@@ -11,12 +11,17 @@ import { Skills } from '../../../bindings/github.com/coolerks/Fealdhord/internal
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ChatModelMenu } from './ChatModelMenu'
 import { ChatTimelineRail } from './ChatTimelineRail'
+import { ChatToolbarActions } from './ChatToolbarActions'
+import type { ChatToolbarAction } from './toolbar-actions'
+import { ChatWorkspacePanel } from './ChatWorkspacePanel'
+import type { FilePreviewTarget } from './ChatWorkspacePanel'
+import { Splitter } from '@/components/splitter'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { ClipboardEvent } from 'react'
+import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, useIsPresent } from 'motion/react'
@@ -161,7 +166,13 @@ function ChatSession({ target, close, workspace }: {
   const defaultApprovalMode = useWorkspace(state => state.preferences?.chat_approval_mode) ?? 'ask'
   const approvalPresentation = useWorkspace(state => state.preferences?.chat_approval_presentation) ?? 'composer'
   const busySendMode = useWorkspace(state => state.preferences?.chat_busy_send_mode) ?? 'queue'
+  const chatToolbarPinned = useWorkspace(state => state.preferences?.chat_toolbar_pinned) ?? ['files', 'open-folder']
+  const filePreviewCodeTheme = useWorkspace(state => state.preferences?.chat_file_preview_code_theme) ?? 'app'
+  const savedFilesPanelWidth = useWorkspace(state => state.preferences?.chat_files_panel_width) ?? 400
   const patchPreferences = useWorkspace(state => state.patch)
+  const [filesPanelOpen, setFilesPanelOpen] = useState(false)
+  const [previewState, setPreviewState] = useState<{ conversationId: string; target: FilePreviewTarget } | null>(null)
+  const [filesPanelWidthDraft, setFilesPanelWidthDraft] = useState<number | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [greeting, setGreeting] = useState(() => pickGreeting())
   const [draft, setDraft] = useState('')
@@ -396,7 +407,92 @@ function ChatSession({ target, close, workspace }: {
       if (action === 'pin' || action === 'branch') void notify(conversationActionError(error), undefined, true)
     },
   })
+  function openConversationFolder(convId: string) {
+    if (!convId) return
+    void api.WorkspaceInfo(convId).then(info => {
+      const target = (info.roots ?? []).find(r => r.exists)
+      if (!target) {
+        void notify(info.isGroup ? '分组目录不可用' : '该会话尚未生成文件')
+        return
+      }
+      return api.OpenWorkspacePath(convId, target.path)
+    }).catch(() => notify('无法打开会话目录', undefined, true))
+  }
+  function openGroupFolder(group: Group) {
+    void api.GroupDetails(group.id).then(details => {
+      const folder = details.folders?.[0]
+      if (!folder) {
+        void notify('该分组尚未添加文件夹')
+        return
+      }
+      return api.OpenGroupFolder(group.id, folder)
+    }).catch(() => notify('无法打开分组目录', undefined, true))
+  }
+  function openFilePreview(target: FilePreviewTarget) {
+    if (!conversationId) return
+    setFilesPanelOpen(true)
+    setPreviewState({ conversationId, target })
+  }
+  function openFileLink(href: string) {
+    if (!conversationId) return
+    void api.ResolveWorkspaceLink(conversationId, href).then(resolved => {
+      if (!resolved.exists) {
+        void notify('文件不存在或已移动', undefined, true)
+        return
+      }
+      if (resolved.isDir) {
+        setFilesPanelOpen(true)
+        setPreviewState(null)
+        return
+      }
+      openFilePreview({
+        path: resolved.path,
+        startLine: resolved.startLine || undefined,
+        endLine: resolved.endLine || undefined,
+      })
+    }).catch(() => notify('该文件不在当前会话工作区范围内', undefined, true))
+  }
+  function revealWorkspaceFile(path: string) {
+    if (!conversationId) return
+    void api.RevealWorkspacePath(conversationId, path).catch(() => notify('无法在文件管理器中显示', undefined, true))
+  }
+  function openExternalWorkspaceFile(path: string) {
+    if (!conversationId) return
+    void api.OpenWorkspacePath(conversationId, path).catch(() => notify('无法用默认应用打开', undefined, true))
+  }
+  function saveWorkspaceFileAs(path: string) {
+    if (!conversationId) return
+    void api.SaveWorkspaceFileAs(conversationId, path).then(saved => {
+      if (saved) void notify('文件已另存为')
+    }).catch(() => notify('另存为失败', undefined, true))
+  }
+  function handleToolbarAction(action: ChatToolbarAction) {
+    if (action === 'files') {
+      setFilesPanelOpen(open => !open)
+      return
+    }
+    if (action === 'open-folder') {
+      openConversationFolder(conversationId)
+      return
+    }
+    if (action === 'context') {
+      setContextOpen(true)
+      return
+    }
+    if (action === 'new-chat') {
+      newConversation()
+      return
+    }
+    if (!activeConversation) return
+    if (action === 'branch' || action === 'rename' || action === 'archive' || action === 'delete') {
+      openConversationAction(action, activeConversation)
+    }
+  }
   function openConversationAction(action: ConversationAction, item: Conversation) {
+    if (action === 'open-folder') {
+      openConversationFolder(item.id)
+      return
+    }
     manageConversation.reset()
     if (action === 'pin' || action === 'branch') {
       manageConversation.mutate({ action, item })
@@ -477,6 +573,10 @@ function ChatSession({ target, close, workspace }: {
     if (!send.isPending) choose('', workspace ? selectedGroup?.id : undefined)
   }
   function manageGroup(group: Group, action: GroupAction) {
+    if (action === 'open-folder') {
+      openGroupFolder(group)
+      return
+    }
     if (action === 'edit') setGroupEditor({ id: group.id })
     if (action === 'archive') groupChange.mutate({ group, archive: true })
     if (action === 'remove') {
@@ -722,7 +822,16 @@ function ChatSession({ target, close, workspace }: {
       </li>
     })
   }
-  return <div className={workspace ? 'chat-session reader-html' : 'flex min-h-0 flex-col gap-3'} data-code-theme={workspace ? theme : undefined} data-empty={isEmptyWorkspace ? 'true' : undefined}>
+  const currentPreviewTarget = previewState?.conversationId === conversationId ? previewState.target : null
+  const workspaceRefreshSignal = (messages.data ?? []).reduce((sum, msg) => {
+    const completedTools = (msg.details?.work?.tools ?? []).filter(t => t.status === 'completed').length
+    return sum + (msg.status === 'complete' ? 1 : 0) + completedTools
+  }, 0)
+
+  const effectiveFilesPanelWidth = filesPanelWidthDraft ?? savedFilesPanelWidth
+  const showFilesPanel = Boolean(workspace && filesPanelOpen && conversationId && !tasksOpen)
+
+  const sessionContent = <div className={workspace ? 'chat-session reader-html' : 'flex min-h-0 flex-col gap-3'} data-code-theme={workspace ? theme : undefined} data-empty={isEmptyWorkspace ? 'true' : undefined}>
     {workspace?.sidebar && createPortal(
       <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar workspace-mode-chat"
         aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}
@@ -801,6 +910,13 @@ function ChatSession({ target, close, workspace }: {
       {workspace.collapsed && <Button type="button" variant="ghost" size="icon" aria-label="定时任务" title="定时任务" onClick={openTasks}><CalendarClock /></Button>}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
+      <ChatToolbarActions
+        pinned={chatToolbarPinned}
+        hasConversation={Boolean(conversationId)}
+        filesPanelOpen={filesPanelOpen}
+        busy={send.isPending || active || manageConversation.isPending}
+        onAction={handleToolbarAction}
+      />
     </header> : <div className="flex flex-wrap items-center gap-3">
       <span className="min-w-0 truncate" title={target.label}>{target.label}</span>
       {model.data ? <span className="text-muted-foreground">{model.data.displayName}</span> : model.isError &&
@@ -839,8 +955,16 @@ function ChatSession({ target, close, workspace }: {
       {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className={workspace ? 'chat-message group/message' : message.role === 'user' ? 'ml-auto w-fit max-w-[90%] rounded-xl bg-muted p-3' : 'mr-3 rounded-xl border p-3'} data-role={workspace ? message.role : undefined}>
         {!workspace && message.role === 'user' && <p className="text-xs text-muted-foreground">你</p>}
         {message.role === 'assistant'
-          ? <ReplyBody message={message} markdown={Boolean(workspace)}
-            reveal={workspace?.motionMode === 'off' ? undefined : message.reveal} />
+          ? <ReplyBody
+              message={message}
+              markdown={Boolean(workspace)}
+              reveal={workspace?.motionMode === 'off' ? undefined : message.reveal}
+              onOpenFile={workspace ? path => openFilePreview({ path }) : undefined}
+              onOpenFileLink={workspace ? openFileLink : undefined}
+              onRevealFile={workspace ? revealWorkspaceFile : undefined}
+              onOpenExternalFile={workspace ? openExternalWorkspaceFile : undefined}
+              onSaveFileAs={workspace ? saveWorkspaceFileAs : undefined}
+            />
           : (message.text || (message.attachments?.length ?? 0) > 0) && (workspace
             ? <div className="chat-user-stack">
                 <SkillMarks skills={message.skills} />
@@ -1087,6 +1211,47 @@ function ChatSession({ target, close, workspace }: {
     </div>
     </div>
   </div>
+
+  if (!workspace) return sessionContent
+
+  return (
+    <div
+      className="relative flex min-h-0 min-w-0 flex-1"
+      style={{ '--chat-files-panel-width': `${effectiveFilesPanelWidth}px` } as CSSProperties}
+    >
+      {sessionContent}
+      {showFilesPanel && (
+        <>
+          <Splitter
+            reverse
+            label="调整工作区文件面板宽度"
+            value={effectiveFilesPanelWidth}
+            min={280}
+            max={720}
+            onResize={setFilesPanelWidthDraft}
+            onCommit={next => {
+              patchPreferences({ chat_files_panel_width: next })
+              setFilesPanelWidthDraft(null)
+            }}
+            onCollapse={() => {
+              setFilesPanelWidthDraft(null)
+              setFilesPanelOpen(false)
+            }}
+          />
+          <ChatWorkspacePanel
+            conversationId={conversationId}
+            open={showFilesPanel}
+            previewTarget={currentPreviewTarget}
+            codeTheme={filePreviewCodeTheme}
+            refreshSignal={workspaceRefreshSignal}
+            onOpenPreview={openFilePreview}
+            onClearPreview={() => setPreviewState(null)}
+            onClose={() => setFilesPanelOpen(false)}
+          />
+        </>
+      )}
+    </div>
+  )
 }
 
 function UserCopyButton({ text }: { text: string }) {

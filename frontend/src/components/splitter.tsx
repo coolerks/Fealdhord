@@ -2,10 +2,11 @@ import { useRef, useState } from 'react'
 import type { PointerEvent, KeyboardEvent } from 'react'
 import { cn } from '@/lib/utils'
 
-export function Splitter({ label, value, min, max, disabled = false, onResize, onCommit, onCollapse }: { label: string; value: number; min: number; max: number; disabled?: boolean; onResize: (value: number | null) => void; onCommit: (value: number) => void; onCollapse?: () => void }) {
+export function Splitter({ label, value, min, max, disabled = false, reverse = false, onResize, onCommit, onCollapse }: { label: string; value: number; min: number; max: number; disabled?: boolean; reverse?: boolean; onResize: (value: number | null) => void; onCommit: (value: number) => void; onCollapse?: () => void }) {
   const drag = useRef<{ x: number; width: number; pointerId: number } | null>(null)
   const [dragging, setDragging] = useState(false)
   const clamp = (next: number) => Math.max(min, Math.min(max, Math.round(next)))
+  const deltaOf = (clientX: number, startX: number) => (reverse ? startX - clientX : clientX - startX)
   function finish(event: PointerEvent<HTMLDivElement>, commit: boolean) {
     const active = drag.current
     if (!active || active.pointerId !== event.pointerId) return
@@ -16,7 +17,7 @@ export function Splitter({ label, value, min, max, disabled = false, onResize, o
       onResize(null)
       return
     }
-    const next = active.width + event.clientX - active.x
+    const next = active.width + deltaOf(event.clientX, active.x)
     if (onCollapse && next <= min - 32) {
       onResize(null)
       onCollapse()
@@ -26,17 +27,25 @@ export function Splitter({ label, value, min, max, disabled = false, onResize, o
   }
   function keyboard(event: KeyboardEvent<HTMLDivElement>) {
     if (disabled) return
+    const step = event.shiftKey ? 20 : 8
     let next: number
     switch (event.key) {
       case 'ArrowLeft':
-        if (value === min && onCollapse) {
+        if (!reverse && value === min && onCollapse) {
           event.preventDefault()
           onCollapse()
           return
         }
-        next = value - (event.shiftKey ? 20 : 8)
+        next = reverse ? value + step : value - step
         break
-      case 'ArrowRight': next = value + (event.shiftKey ? 20 : 8); break
+      case 'ArrowRight':
+        if (reverse && value === min && onCollapse) {
+          event.preventDefault()
+          onCollapse()
+          return
+        }
+        next = reverse ? value - step : value + step
+        break
       case 'Home': next = min; break
       case 'End': next = max; break
       default: return
@@ -52,7 +61,7 @@ export function Splitter({ label, value, min, max, disabled = false, onResize, o
     }}
     onPointerMove={event => {
       const active = drag.current
-      if (!disabled && active && active.pointerId === event.pointerId) onResize(clamp(active.width + event.clientX - active.x))
+      if (!disabled && active && active.pointerId === event.pointerId) onResize(clamp(active.width + deltaOf(event.clientX, active.x)))
     }}
     onPointerUp={event => finish(event, true)}
     onPointerCancel={event => finish(event, false)}

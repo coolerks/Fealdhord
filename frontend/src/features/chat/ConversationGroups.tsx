@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
-import { Archive, ChevronRight, Folder, Pencil, Trash2, X } from 'lucide-react'
+import { Archive, ChevronRight, Folder, FolderOpen, Pencil, Trash2, X } from 'lucide-react'
 import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -48,7 +48,7 @@ export function GroupIcon({ group }: { group: Group }) {
   </span>
 }
 
-export type GroupAction = 'edit' | 'archive' | 'remove'
+export type GroupAction = 'edit' | 'archive' | 'remove' | 'open-folder'
 
 export function GroupMenu({ children, onAction, disabled }: { children: ReactElement; onAction: (action: GroupAction) => void; disabled: boolean }) {
   return <ContextMenu>
@@ -62,6 +62,7 @@ export function GroupMenu({ children, onAction, disabled }: { children: ReactEle
       }))
     }}>{children}</ContextMenuTrigger>
     <ContextMenuContent aria-label="分组操作" className="action-menu">
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><FolderOpen />打开所在文件夹</ContextMenuItem>
       <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><Pencil />编辑分组</ContextMenuItem>
       <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><Archive />归档分组</ContextMenuItem>
       <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><Trash2 />移除分组</ContextMenuItem>

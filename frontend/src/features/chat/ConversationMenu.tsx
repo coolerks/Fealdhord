@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { Archive, GitBranch, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
+import { Archive, FolderOpen, GitBranch, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { ConfirmDialog } from '@/features/settings/settings-primitives'
 import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
-export type ConversationAction = 'rename' | 'pin' | 'branch' | 'archive' | 'delete'
+export type ConversationAction = 'rename' | 'pin' | 'branch' | 'archive' | 'delete' | 'open-folder'
 export const archivedConversationsKey = ['chat', 'archived-conversations'] as const
 export const globalConversationsKey = ['chat', 'conversations', 'global', ''] as const
 
@@ -40,6 +40,7 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
     }}>{children}</ContextMenuTrigger>
     <ContextMenuContent aria-label="会话操作" className="action-menu">
       <ContextMenuGroup>
+        <ContextMenuItem onSelect={() => onAction('open-folder', item)}><FolderOpen />打开所在文件夹</ContextMenuItem>
         <ContextMenuItem onSelect={() => onAction('rename', item)}><Pencil />重命名</ContextMenuItem>
         <ContextMenuItem onSelect={() => onAction('pin', item)}>
           {item.pinned ? <><PinOff />取消置顶</> : <><Pin />置顶</>}
