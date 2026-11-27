@@ -29,16 +29,6 @@ export interface EditedFileItem {
   tool: 'write' | 'edit'
 }
 
-function parseToolPath(raw?: string | null): string {
-  if (!raw) return ''
-  try {
-    const parsed = JSON.parse(raw) as { path?: unknown }
-    return typeof parsed?.path === 'string' ? parsed.path.trim() : ''
-  } catch {
-    return ''
-  }
-}
-
 function splitPathParts(fullPath: string): { dir: string; name: string } {
   const normalized = fullPath.replace(/\\/g, '/')
   const idx = normalized.lastIndexOf('/')
@@ -52,7 +42,7 @@ export function extractEditedFiles(tools?: readonly ReplyToolStep[] | null): Edi
   for (const step of tools) {
     if (step.status !== 'completed') continue
     if (step.name !== 'write' && step.name !== 'edit') continue
-    const path = parseToolPath(step.result) || parseToolPath(step.arguments)
+    const path = step.filePath
     if (!path) continue
     if (!seen.has(path)) {
       const { dir, name } = splitPathParts(path)
@@ -95,9 +85,10 @@ export function EditedFilesCard({
 
   return (
     <div className="chat-edited-files-card" aria-label={`已编辑 ${files.length} 个文件`}>
-      <button
+      <Button
         type="button"
-        className="chat-edited-files-header"
+        variant="ghost"
+        className="chat-edited-files-header h-auto justify-start rounded-none"
         aria-expanded={!collapsed}
         onClick={() => setCollapsed(v => !v)}
       >
@@ -110,7 +101,7 @@ export function EditedFilesCard({
         {collapsed
           ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           : <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-      </button>
+      </Button>
 
       {!collapsed && (
         <div className="chat-edited-files-list">

@@ -4,6 +4,8 @@
 
 `work` 可包含 `reasoningText`、`reasoningSummary`、`reasoningTruncated` 和工具步骤。每项 `work.tools` 可包含经过结构化凭据脱敏的 `arguments` 与 `result`（文本），以及各自的截断标记。字段缺失表示未记录或执行未返回，空字符串表示工具返回了空文本。运行中的 `retryAttempt` 和 `retryMax` 表示当前重试进度。可选的 `retryCount` 表示本条回复实际启动的自动重试次数，涵盖生成和压缩，终态仍保留。
 
+成功的内置 `write` 和 `edit` 步骤可附带 `work.tools[].filePath`，值为后端确定的实际绝对路径。该字段与工具原始 `arguments`、`result` 分别记录，后两项继续按本机工具活动脱敏。旧消息可省略路径。
+
 `work.positions` 记录正文 UTF-16 偏移、推理文本与摘要的累计 UTF-16 边界、累计工具数及过程耗时。同偏移的记录按数组顺序呈现。聊天更新事件的 `workChanged` 触发工作记录快照刷新。
 
 `Chat.Send.approvalMode` 接受 `ask`、`bypass`、`deny` 以及全局聊天的 `custom`。省略时使用 `ask`，非法值返回 `ValidationError`。自定义模式在发送时读取规则，存储不可用时返回 `ToolPermissionsUnavailable`。聊天审批返回 `PendingAction.conversationId`，供界面匹配所属输入框。
@@ -19,6 +21,10 @@
 全局聊天偏好 `chat_max_model_rounds` 与 `chat_max_tool_calls` 独立保存，默认值分别为 200 和 300。因这两项上限结束的助手消息返回 `AgentLimitExceeded`，并带 `details.limit`。其中 `kind` 为 `model_rounds` 或 `tool_calls`，`value` 是该次运行的上限快照。
 
 `Chat.Groups()` 返回未归档分组。`Chat.ArchivedGroups()` 返回已归档分组及 `archivedAt`。分组 DTO 含 `id`、`name`、可选的 `icon` 和 `color`。`Chat.GroupDetails(id)` 附带 `folders`。`Chat.PickGroupFolders()` 打开原生目录选择器。`Chat.SaveGroup(input)` 新建或编辑活跃分组，输入含可选 `id` 以及 `name`、`folders`、`icon`、`color`。现有 `Chat.CreateGroup(name, folders)` 仍可创建默认外观分组。目录接受空列表，无效路径返回 `ChatFolderUnavailable`。`Chat.SetGroupArchived(id, archived)` 归档或恢复分组。`Chat.DeleteGroup(id, archived)` 要求当前归档状态一致，解除会话关联并保留磁盘目录与消息。组内仍有运行时，归档或删除返回 `Conflict`。`Chat.CreateInGroup(id, title)` 和 `Chat.GroupConversations(id)` 使用可用分组，普通 `Chat.List` 只列出未分组会话。
+
+`Chat.WorkspaceInfo(conversationID)` 返回可授权目录。`Chat.ListWorkspaceDir(conversationID, rootIndex, relPath, offset, limit)` 列出指定目录的一页。`Chat.ResolveWorkspaceLink(conversationID, href)` 返回一次解码后的授权路径和可选行号，目标尚不存在时可返回 `exists=false`。`ReadWorkspaceFile`、`OpenWorkspacePath`、`RevealWorkspacePath` 与 `SaveWorkspaceFileAs` 使用当前会话的目录和显式附件权限。越界目标被拒绝。另存为取消返回 `false`，来源与目标为同一文件或目标在复制期间变化时返回 `FileChanged`。
+
+`fealdhord:chat-workspace-changed` 载荷含 `conversationId`、`rootIndex`、`relPath`、`kind` 和 `path`。`file` 的 `path` 为写入的文件，`dir` 的 `path` 为包含结构变更的监听目录。一个 `dir` 事件可以代表目录内多项变更。
 
 `API.ImportSkill()` 通过本地文件选择器返回预览。ZIP 预览携带 `importId` 和不含文件正文的资源清单。确认时 `API.SaveSkillPackage(input)` 使用预览标识、编辑后的声明、启用状态及可选的 `icon`／`color`。`API.CancelSkillImport(id)` 取消暂存。`API.Skills()` 返回元数据，`API.SkillDetails(name)` 加载说明及清单，`API.SetSkillEnabled(name, enabled)` 更新启用状态。支持 UTF-8 BOM 和 CRLF。压缩包、解包总量、单文件和条目超限分别返回 `SkillArchiveTooLarge`、`SkillArchiveExpandedTooLarge`、`SkillArchiveFileTooLarge`、`SkillArchiveEntriesExceeded`。预览失效返回 `SkillImportExpired`。旧版本变化返回 `SkillChanged`。ZIP 路径或结构异常返回 `InvalidSkillPackage`。声明错误沿用 `SkillEncodingInvalid`、`SkillFrontMatterInvalid`、`SkillNameInvalid`、`SkillDescriptionInvalid`、`SkillBodyRequired` 和 `SkillTextTooLarge`。外观无效返回 `InvalidSkillAppearance`。
 

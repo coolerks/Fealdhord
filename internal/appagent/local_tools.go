@@ -13,6 +13,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/coolerks/Fealdhord/internal/ai"
+	"github.com/coolerks/Fealdhord/internal/localfs"
 	"github.com/invopop/jsonschema"
 )
 
@@ -61,7 +62,7 @@ func resolveFileTarget(ctx context.Context, name string) (fileTarget, error) {
 			return fileTarget{}, errors.New("PathNotAllowed")
 		}
 		for _, root := range workspace.Roots {
-			test, err := openLocalRoot(root)
+			test, err := localfs.OpenDirectory(root)
 			if err == nil {
 				test.Close()
 				name = filepath.Join(root, name)
@@ -107,13 +108,9 @@ func resolveReadTarget(ctx context.Context, name string) (fileTarget, error) {
 
 func (target fileTarget) open(create bool) (*os.Root, error) {
 	if target.home != "" {
-		return openOutputRoot(target.home, target.root, create)
+		return localfs.OpenOutputRoot(target.home, target.root, create)
 	}
-	real, err := filepath.EvalSymlinks(target.root)
-	if err != nil || filepath.Clean(real) != filepath.Clean(target.root) {
-		return nil, errors.New("DirectoryUnavailable")
-	}
-	return openLocalRoot(target.root)
+	return localfs.OpenCanonicalDirectory(target.root)
 }
 
 type skillRun struct {
@@ -181,12 +178,12 @@ func (a *Platform) readRunSkill(ctx context.Context, run *skillRun, input localR
 		}
 		return localReadPage{}, errors.New("FileUnavailable")
 	}
-	root, err := openLocalRoot(a.skillDirectory(value))
+	root, err := localfs.OpenDirectory(a.skillDirectory(value))
 	if err != nil {
 		return localReadPage{}, err
 	}
 	defer root.Close()
-	file, err := regularLocalFile(root, filepath.FromSlash(relative))
+	file, err := localfs.OpenRegularFile(root, filepath.FromSlash(relative))
 	if err != nil {
 		return localReadPage{}, err
 	}
@@ -200,7 +197,7 @@ func buildLocalTool[I any](a *Platform, conversationID string, tool Tool, invoke
 	reflector := jsonschema.Reflector{DoNotReference: true, ExpandedStruct: true, RequiredFromJSONSchemaTags: true}
 	schema, _ := json.Marshal(reflector.Reflect(new(I)))
 	principal := "会话 " + conversationID
-	return agentrun.ReadTool{
+	activity := agentrun.ReadTool{
 		Definition:       ai.ToolDefinition{Name: tool.Name, Description: tool.Description, InputSchema: schema},
 		MaxResultBytes:   localReadBytes,
 		PrivateActivity:  true,
@@ -244,6 +241,20 @@ func buildLocalTool[I any](a *Platform, conversationID string, tool Tool, invoke
 			return string(data), nil
 		},
 	}
+	if tool.Name == "write" || tool.Name == "edit" {
+		activity.ActivityFilePath = localFileActivityPath
+	}
+	return activity
+}
+
+func localFileActivityPath(result string) string {
+	var change struct {
+		Path string `json:"path"`
+	}
+	if json.Unmarshal([]byte(result), &change) != nil || !filepath.IsAbs(change.Path) {
+		return ""
+	}
+	return change.Path
 }
 
 func (a *Platform) localChatTools(conversationID string, run *skillRun) []agentrun.ReadTool {
@@ -274,7 +285,7 @@ func (a *Platform) localChatTools(conversationID string, run *skillRun) []agentr
 				return nil, err
 			}
 			defer root.Close()
-			file, err := regularLocalFile(root, target.relative)
+			file, err := localfs.OpenRegularFile(root, target.relative)
 			if err != nil {
 				return nil, err
 			}
@@ -348,7 +359,7 @@ func (a *Platform) localChatTools(conversationID string, run *skillRun) []agentr
 			if err != nil || !sameWriteTarget(before, current) {
 				return nil, errors.New("FileChanged")
 			}
-			file, err := regularLocalFile(root, target.relative)
+			file, err := localfs.OpenRegularFile(root, target.relative)
 			if err != nil {
 				return nil, err
 			}

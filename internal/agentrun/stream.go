@@ -25,6 +25,7 @@ type ReadTool struct {
 	activityCall     func(ai.ToolCall) ai.ToolCall
 	MaxResultBytes   int
 	PrivateActivity  bool
+	ActivityFilePath func(result string) string
 	RequiresApproval bool
 }
 
@@ -185,6 +186,9 @@ func run(ctx context.Context, model ai.Model, request ai.ModelRequest, tools []R
 				event.Type = "tool_work_finished"
 				event.ToolStatus = toolWorkStatus(result, err)
 				event.ToolCall = nil
+				if event.ToolStatus == "completed" && tool.ActivityFilePath != nil {
+					event.ToolFilePath = tool.ActivityFilePath(result)
+				}
 				if !tool.PrivateActivity && (err == nil || result != "") {
 					event.ToolOutput = &result
 				}

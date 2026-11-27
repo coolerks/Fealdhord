@@ -82,6 +82,7 @@ type ModelEvent struct {
 	ToolName         string
 	ToolStatus       string
 	ToolOutput       *string
+	ToolFilePath     string
 	ArgumentsDelta   string
 	ToolCall         *ToolCall
 	Usage            *Usage

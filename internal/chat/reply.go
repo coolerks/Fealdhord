@@ -64,6 +64,7 @@ type ReplyToolStep struct {
 	Status             string  `json:"status"`
 	Arguments          *string `json:"arguments,omitempty"`
 	Result             *string `json:"result,omitempty"`
+	FilePath           string  `json:"filePath,omitempty"`
 	ArgumentsTruncated bool    `json:"argumentsTruncated,omitempty"`
 	ResultTruncated    bool    `json:"resultTruncated,omitempty"`
 }
@@ -251,6 +252,7 @@ func (w *replyWork) observe(event ai.ModelEvent, now time.Time) {
 		if len(w.tools) > 0 {
 			step := &w.tools[len(w.tools)-1]
 			step.Status = event.ToolStatus
+			step.FilePath = event.ToolFilePath
 			if event.ToolOutput != nil {
 				step.Result, step.ResultTruncated = toolPreview(*event.ToolOutput)
 			}

@@ -1,29 +1,31 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { ReplyToolStep } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import { ChatMarkdown } from './ChatMarkdown'
 import { EditedFilesCard, extractEditedFiles } from './EditedFilesCard'
 
 describe('EditedFilesCard', () => {
-  const sampleTools = [
-    { name: 'write', status: 'completed', result: JSON.stringify({ path: '/repo/src/a.go', bytes: 10 }) },
-    { name: 'edit', status: 'completed', result: JSON.stringify({ path: '/repo/src/a.go', replacements: 1 }) },
-    { name: 'write', status: 'completed', result: JSON.stringify({ path: '/repo/src/b.ts', bytes: 20 }) },
-    { name: 'edit', status: 'completed', result: JSON.stringify({ path: '/repo/src/c.py', replacements: 1 }) },
-    { name: 'write', status: 'completed', result: JSON.stringify({ path: '/repo/docs/d.md', bytes: 30 }) },
-    { name: 'read', status: 'completed', result: JSON.stringify({ path: '/repo/ignored.txt' }) },
-    { name: 'write', status: 'failed', result: JSON.stringify({ path: '/repo/failed.txt' }) },
+  const sampleTools: ReplyToolStep[] = [
+    { name: 'write', status: 'completed', filePath: '/repo/src/a.go' },
+    { name: 'edit', status: 'completed', filePath: '/repo/src/a.go' },
+    { name: 'write', status: 'completed', filePath: '/repo/src/b.ts' },
+    { name: 'edit', status: 'completed', filePath: '/repo/src/c.py' },
+    { name: 'write', status: 'completed', filePath: '/repo/docs/d.md' },
+    { name: 'read', status: 'completed', filePath: '/repo/ignored.txt' },
+    { name: 'write', status: 'failed', filePath: '/repo/failed.txt' },
+    { name: 'edit', status: 'completed', result: '{"path":"/repo/unverified.txt"}' },
   ]
 
   it('deduplicates completed write/edit files and ignores read/failed tools', () => {
-    const files = extractEditedFiles(sampleTools as never)
+    const files = extractEditedFiles(sampleTools)
     expect(files.map(f => f.name)).toEqual(['a.go', 'b.ts', 'c.py', 'd.md'])
   })
 
   it('shows first 3 files by default, expands remaining, and opens file on click', async () => {
     const user = userEvent.setup()
     const onOpenFile = vi.fn()
-    render(<EditedFilesCard tools={sampleTools as never} onOpenFile={onOpenFile} />)
+    render(<EditedFilesCard tools={sampleTools} onOpenFile={onOpenFile} />)
 
     expect(screen.getByText('已编辑 4 个文件')).toBeInTheDocument()
     expect(screen.getByText('a.go')).toBeInTheDocument()

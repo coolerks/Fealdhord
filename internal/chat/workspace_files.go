@@ -119,8 +119,9 @@ func (s *Service) DefaultWorkspaceDir(ctx context.Context) (string, error) {
 type resolvedWorkspace struct {
 	isGroup       bool
 	outputDir     string
+	outputAnchor  string
 	roots         []string
-	readOnlyPaths []string
+	readOnlyPaths []MessageAttachment
 }
 
 func (s *Service) resolveConversationWorkspace(ctx context.Context, conversationID string, includeReadOnly bool) (resolvedWorkspace, error) {
@@ -140,8 +141,9 @@ func (s *Service) resolveConversationWorkspace(ctx context.Context, conversation
 		return resolvedWorkspace{}, err
 	}
 	res := resolvedWorkspace{
-		isGroup:   len(ws.Roots) > 0,
-		outputDir: ws.OutputDir,
+		isGroup:      len(ws.Roots) > 0,
+		outputDir:    ws.OutputDir,
+		outputAnchor: ws.HomeDir,
 	}
 	if len(ws.Roots) > 0 {
 		res.roots = append(res.roots, ws.Roots...)
@@ -167,7 +169,8 @@ func (s *Service) resolveConversationWorkspace(ctx context.Context, conversation
 					clean := filepath.Clean(att.Path)
 					if _, ok := seen[clean]; !ok {
 						seen[clean] = struct{}{}
-						res.readOnlyPaths = append(res.readOnlyPaths, clean)
+						att.Path = clean
+						res.readOnlyPaths = append(res.readOnlyPaths, att)
 					}
 				}
 			}
@@ -188,8 +191,11 @@ func (s *Service) WorkspaceInfo(ctx context.Context, conversationID string) (Wor
 		Roots:            make([]WorkspaceRootInfo, 0, len(ws.roots)),
 	}
 	for i, rootPath := range ws.roots {
-		stat, err := os.Stat(rootPath)
-		exists := err == nil && stat.IsDir()
+		root, err := ws.atRoot(i, ".").openRoot()
+		exists := err == nil
+		if exists {
+			root.Close()
+		}
 		unavailable := ws.isGroup && !exists
 		name := filepath.Base(rootPath)
 		if !ws.isGroup {
@@ -247,28 +253,28 @@ func (s *Service) ListWorkspaceDir(ctx context.Context, conversationID string, r
 	if limit > maxDirPageLimit {
 		limit = maxDirPageLimit
 	}
-	rootDir := ws.roots[rootIndex]
-	stat, err := os.Stat(rootDir)
+	target := ws.atRoot(rootIndex, ".")
+	root, err := target.openRoot()
 	if errors.Is(err, os.ErrNotExist) {
 		return WorkspaceDirPage{RootIndex: rootIndex, RelPath: rel, Exists: false, Entries: []WorkspaceEntry{}}, nil
 	}
-	if err != nil || !stat.IsDir() {
-		return WorkspaceDirPage{}, modelError("DirectoryUnavailable")
-	}
-	root, err := os.OpenRoot(rootDir)
 	if err != nil {
 		return WorkspaceDirPage{}, modelError("DirectoryUnavailable")
 	}
 	defer root.Close()
 
-	target := "."
+	dir := root
 	if rel != "" {
-		target = filepath.FromSlash(rel)
+		dir, err = root.OpenRoot(filepath.FromSlash(rel))
+		if errors.Is(err, os.ErrNotExist) {
+			return WorkspaceDirPage{RootIndex: rootIndex, RelPath: rel, Exists: false, Entries: []WorkspaceEntry{}}, nil
+		}
+		if err != nil {
+			return WorkspaceDirPage{}, modelError("DirectoryUnavailable")
+		}
+		defer dir.Close()
 	}
-	dirFile, err := root.Open(target)
-	if errors.Is(err, os.ErrNotExist) {
-		return WorkspaceDirPage{RootIndex: rootIndex, RelPath: rel, Exists: false, Entries: []WorkspaceEntry{}}, nil
-	}
+	dirFile, err := dir.Open(".")
 	if err != nil {
 		return WorkspaceDirPage{}, modelError("DirectoryUnavailable")
 	}
@@ -301,7 +307,7 @@ func (s *Service) ListWorkspaceDir(ctx context.Context, conversationID string, r
 		entries = append(entries, WorkspaceEntry{
 			Name:    name,
 			RelPath: itemRel,
-			Path:    filepath.Join(rootDir, filepath.FromSlash(itemRel)),
+			Path:    filepath.Join(target.root, filepath.FromSlash(itemRel)),
 			IsDir:   isDir,
 			Size:    size,
 			ModTime: modTime,
@@ -333,116 +339,6 @@ func (s *Service) ListWorkspaceDir(ctx context.Context, conversationID string, r
 		Total:     total,
 		HasMore:   end < total,
 	}, nil
-}
-
-func withinBaseDir(base, candidate string) (string, bool) {
-	if base == "" || candidate == "" {
-		return "", false
-	}
-	rel, err := filepath.Rel(base, candidate)
-	if err != nil {
-		return "", false
-	}
-	if rel == "." {
-		return "", true
-	}
-	if !filepath.IsLocal(rel) {
-		return "", false
-	}
-	return filepath.ToSlash(rel), true
-}
-
-func resolveWithinAuthorized(ws resolvedWorkspace, rawPath string) (rootDir, relPath, absPath string, ok bool) {
-	if rawPath == "" || strings.ContainsRune(rawPath, 0) {
-		return "", "", "", false
-	}
-	clean := filepath.Clean(rawPath)
-	if !filepath.IsAbs(clean) {
-		if !filepath.IsLocal(clean) {
-			return "", "", "", false
-		}
-		// 相对路径优先匹配已存在文件的根目录，其次匹配首个根目录。
-		for _, r := range ws.roots {
-			candidate := filepath.Join(r, clean)
-			if _, err := os.Stat(candidate); err == nil {
-				if rel, inside := withinBaseDir(r, candidate); inside {
-					return r, rel, candidate, true
-				}
-			}
-		}
-		if len(ws.roots) > 0 {
-			candidate := filepath.Join(ws.roots[0], clean)
-			if rel, inside := withinBaseDir(ws.roots[0], candidate); inside {
-				return ws.roots[0], rel, candidate, true
-			}
-		}
-		return "", "", "", false
-	}
-	// 绝对路径先直接比对根目录；必要时解析符号链接再比对。
-	candidates := []string{clean}
-	if eval, err := filepath.EvalSymlinks(clean); err == nil && eval != clean {
-		candidates = append(candidates, eval)
-	}
-	for _, cand := range candidates {
-		for _, r := range ws.roots {
-			if rel, inside := withinBaseDir(r, cand); inside {
-				return r, rel, cand, true
-			}
-			if evalRoot, err := filepath.EvalSymlinks(r); err == nil && evalRoot != r {
-				if rel, inside := withinBaseDir(evalRoot, cand); inside {
-					return evalRoot, rel, cand, true
-				}
-			}
-		}
-		for _, ro := range ws.readOnlyPaths {
-			info, err := os.Stat(ro)
-			if err != nil {
-				continue
-			}
-			if info.IsDir() {
-				if rel, inside := withinBaseDir(ro, cand); inside {
-					return ro, rel, cand, true
-				}
-			} else if cand == filepath.Clean(ro) {
-				return filepath.Dir(cand), filepath.Base(cand), cand, true
-			}
-		}
-	}
-	return "", "", "", false
-}
-
-func (s *Service) AuthorizeWorkspacePath(ctx context.Context, conversationID, targetPath string) (string, bool, error) {
-	ws, err := s.resolveConversationWorkspace(ctx, conversationID, true)
-	if err != nil {
-		return "", false, err
-	}
-	_, _, absPath, ok := resolveWithinAuthorized(ws, targetPath)
-	if !ok {
-		return "", false, modelError("PathNotAllowed")
-	}
-	info, err := os.Stat(absPath)
-	if err != nil {
-		return absPath, false, modelError("FileUnavailable")
-	}
-	return absPath, info.IsDir(), nil
-}
-
-func (s *Service) AuthorizeGroupFolder(ctx context.Context, groupID, folderPath string) (string, error) {
-	group, err := s.GroupDetails(ctx, groupID)
-	if err != nil {
-		return "", err
-	}
-	clean := filepath.Clean(folderPath)
-	for _, f := range group.Folders {
-		if filepath.Clean(f) == clean {
-			info, err := os.Stat(clean)
-			if err != nil || !info.IsDir() {
-				return "", modelError("DirectoryUnavailable")
-			}
-			return clean, nil
-		}
-	}
-	return "", modelError("PathNotAllowed")
 }
 
 var lineAnchorPattern = regexp.MustCompile(`^L(\d+)(?:-L?(\d+))?$`)
@@ -482,15 +378,18 @@ func (s *Service) ResolveWorkspaceLink(ctx context.Context, conversationID, rawH
 			return WorkspaceLinkTarget{}, modelError("PathNotAllowed")
 		}
 		pathPart = parsed.Path
-		if parsed.Host != "" && parsed.Host != "localhost" {
+		if parsed.Host != "" && !strings.EqualFold(parsed.Host, "localhost") {
 			pathPart = "//" + parsed.Host + pathPart
+			if filepath.VolumeName(pathPart) == "" {
+				return WorkspaceLinkTarget{}, modelError("PathNotAllowed")
+			}
 		}
 		// 兼容 Windows file:///C:/... 形式
-		if len(pathPart) >= 3 && pathPart[0] == '/' && pathPart[2] == ':' {
+		if strings.HasPrefix(pathPart, "/") && filepath.VolumeName(pathPart[1:]) != "" {
 			pathPart = pathPart[1:]
 		}
-		if decoded, err := url.PathUnescape(pathPart); err == nil {
-			pathPart = decoded
+		if !filepath.IsAbs(pathPart) {
+			return WorkspaceLinkTarget{}, modelError("PathNotAllowed")
 		}
 		fragment = parsed.Fragment
 	} else {
@@ -500,18 +399,25 @@ func (s *Service) ResolveWorkspaceLink(ctx context.Context, conversationID, rawH
 		}
 	}
 	startLine, endLine := parseLineAnchor(fragment)
-	_, relPath, absPath, ok := resolveWithinAuthorized(ws, pathPart)
-	if !ok {
+	target, err := ws.target(pathPart)
+	if err != nil {
+		return WorkspaceLinkTarget{}, err
+	}
+	_, info, err := target.nativePath()
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return WorkspaceLinkTarget{}, modelError("PathNotAllowed")
 	}
-	info, err := os.Stat(absPath)
 	exists := err == nil
-	isDir := exists && info.IsDir()
+	relPath := filepath.ToSlash(target.relative)
+	if relPath == "." {
+		relPath = ""
+	}
+
 	return WorkspaceLinkTarget{
-		Path:      absPath,
+		Path:      target.absolute(),
 		RelPath:   relPath,
 		Exists:    exists,
-		IsDir:     isDir,
+		IsDir:     exists && info.IsDir(),
 		StartLine: startLine,
 		EndLine:   endLine,
 	}, nil
@@ -619,35 +525,23 @@ func looksLikeText(data []byte) bool {
 }
 
 func (s *Service) ReadWorkspaceFile(ctx context.Context, conversationID, targetPath string) (WorkspaceFilePreview, error) {
-	ws, err := s.resolveConversationWorkspace(ctx, conversationID, true)
+	target, err := s.workspaceTarget(ctx, conversationID, targetPath)
 	if err != nil {
 		return WorkspaceFilePreview{}, err
 	}
-	rootDir, relPath, absPath, ok := resolveWithinAuthorized(ws, targetPath)
-	if !ok {
-		return WorkspaceFilePreview{}, modelError("PathNotAllowed")
-	}
-	if relPath == "" {
-		return WorkspaceFilePreview{}, modelError("FileUnavailable")
-	}
-	root, err := os.OpenRoot(rootDir)
+	file, info, err := target.openFile()
 	if err != nil {
-		return WorkspaceFilePreview{}, modelError("DirectoryUnavailable")
-	}
-	defer root.Close()
-
-	nativeRel := filepath.FromSlash(relPath)
-	info, err := root.Stat(nativeRel)
-	if err != nil || !info.Mode().IsRegular() {
 		return WorkspaceFilePreview{}, modelError("FileUnavailable")
 	}
+	defer file.Close()
+	absPath := target.absolute()
 	name := filepath.Base(absPath)
 	kind, lang, mimeType := detectPreviewKind(name)
 
 	preview := WorkspaceFilePreview{
 		Name:     name,
 		Path:     absPath,
-		RelPath:  relPath,
+		RelPath:  filepath.ToSlash(target.relative),
 		Kind:     kind,
 		Size:     info.Size(),
 		ModTime:  info.ModTime().UnixMilli(),
@@ -660,11 +554,7 @@ func (s *Service) ReadWorkspaceFile(ctx context.Context, conversationID, targetP
 			preview.Kind = "binary"
 			return preview, nil
 		}
-		file, err := root.Open(nativeRel)
-		if err != nil {
-			return WorkspaceFilePreview{}, modelError("FileUnavailable")
-		}
-		defer file.Close()
+
 		data, err := io.ReadAll(io.LimitReader(file, maxPreviewImageBytes+1))
 		if err != nil || int64(len(data)) > maxPreviewImageBytes {
 			preview.Kind = "binary"
@@ -674,12 +564,6 @@ func (s *Service) ReadWorkspaceFile(ctx context.Context, conversationID, targetP
 		return preview, nil
 	}
 
-	file, err := root.Open(nativeRel)
-	if err != nil {
-		return WorkspaceFilePreview{}, modelError("FileUnavailable")
-	}
-	defer file.Close()
-
 	data, err := io.ReadAll(io.LimitReader(file, maxPreviewTextBytes+1))
 	if err != nil {
 		return WorkspaceFilePreview{}, modelError("FileUnavailable")
@@ -687,9 +571,13 @@ func (s *Service) ReadWorkspaceFile(ctx context.Context, conversationID, targetP
 	truncated := len(data) > maxPreviewTextBytes
 	if truncated {
 		data = data[:maxPreviewTextBytes]
-		// 避免截断在多字节 UTF-8 字符中间
-		for len(data) > 0 && !utf8.Valid(data[max(0, len(data)-4):]) {
-			data = data[:len(data)-1]
+		// Locate the last rune's beginning within the four-byte UTF-8 window.
+		start := len(data) - 1
+		for start > len(data)-utf8.UTFMax && !utf8.RuneStart(data[start]) {
+			start--
+		}
+		if !utf8.FullRune(data[start:]) {
+			data = data[:start]
 		}
 	}
 	if !looksLikeText(data) {
@@ -702,27 +590,4 @@ func (s *Service) ReadWorkspaceFile(ctx context.Context, conversationID, targetP
 	preview.Content = string(data)
 	preview.Truncated = truncated
 	return preview, nil
-}
-
-func copyFileToPath(srcPath, dstPath string) error {
-	src, err := os.Open(srcPath)
-	if err != nil {
-		return modelError("FileUnavailable")
-	}
-	defer src.Close()
-	if err := os.MkdirAll(filepath.Dir(dstPath), 0o755); err != nil {
-		return modelError("StorageError")
-	}
-	dst, err := os.Create(dstPath)
-	if err != nil {
-		return modelError("StorageError")
-	}
-	if _, err := io.Copy(dst, src); err != nil {
-		dst.Close()
-		return modelError("StorageError")
-	}
-	if err := dst.Close(); err != nil {
-		return modelError("StorageError")
-	}
-	return nil
 }

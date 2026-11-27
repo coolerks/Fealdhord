@@ -358,7 +358,16 @@ func (a *API) SaveWorkspaceFileAs(ctx context.Context, conversationID, targetPat
 	if dst == "" {
 		return false, nil
 	}
-	if err := copyFileToPath(absPath, dst); err != nil {
+	target, err := a.service.workspaceTarget(ctx, conversationID, targetPath)
+	if err != nil {
+		return false, err
+	}
+	source, info, err := target.openFile()
+	if err != nil {
+		return false, modelError("FileUnavailable")
+	}
+	defer source.Close()
+	if err := copyWorkspaceFile(ctx, source, info, dst); err != nil {
 		return false, err
 	}
 	return true, nil

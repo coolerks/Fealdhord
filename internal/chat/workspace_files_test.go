@@ -93,7 +93,7 @@ func TestWorkspaceListPreviewAndLinkResolution(t *testing.T) {
 	}
 
 	// 解析带行号的 file:// 链接
-	target, err := svc.ResolveWorkspaceLink(ctx, conv.ID, "file://"+filepath.ToSlash(filepath.Join(workDir, "src", "main.go"))+"#L1-L2")
+	target, err := svc.ResolveWorkspaceLink(ctx, conv.ID, workspaceFileURL(filepath.Join(workDir, "src", "main.go"), "L1-L2"))
 	if err != nil {
 		t.Fatal(err)
 	}

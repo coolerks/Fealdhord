@@ -116,6 +116,7 @@ export interface ReplyToolStep {
     "status": string;
     "arguments"?: string | null;
     "result"?: string | null;
+    "filePath"?: string;
     "argumentsTruncated"?: boolean;
     "resultTruncated"?: boolean;
 }

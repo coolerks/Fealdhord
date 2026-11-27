@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -24,6 +25,7 @@ type watchedTarget struct {
 	conversationID string
 	rootIndex      int
 	relPath        string
+	displayDir     string
 }
 
 type workspaceWatcher struct {
@@ -31,10 +33,12 @@ type workspaceWatcher struct {
 	watcher  *fsnotify.Watcher
 	publish  func(WorkspaceChangedEvent)
 	byDir    map[string]map[watchedTarget]struct{}
-	timers   map[string]*time.Timer
+	timers   map[string]*workspaceDebounce
 	closed   bool
 	degraded bool
 }
+
+type workspaceDebounce struct{ timer *time.Timer }
 
 const watchDebounce = 150 * time.Millisecond
 
@@ -42,7 +46,7 @@ func newWorkspaceWatcher(publish func(WorkspaceChangedEvent)) *workspaceWatcher 
 	w := &workspaceWatcher{
 		publish: publish,
 		byDir:   make(map[string]map[watchedTarget]struct{}),
-		timers:  make(map[string]*time.Timer),
+		timers:  make(map[string]*workspaceDebounce),
 	}
 	fsw, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -67,37 +71,19 @@ func (w *workspaceWatcher) watch(absDir string, target watchedTarget) {
 		return
 	}
 	cleanDir := filepath.Clean(absDir)
+	// Add is idempotent and restores a watch after the directory was recreated.
+	if err := w.watcher.Add(cleanDir); err != nil {
+		return
+	}
 	targets := w.byDir[cleanDir]
 	if targets == nil {
-		if err := w.watcher.Add(cleanDir); err != nil {
-			// 句柄耗尽或目录尚不存在时优雅降级，不中断主流程。
-			return
-		}
 		targets = make(map[watchedTarget]struct{})
 		w.byDir[cleanDir] = targets
 	}
 	targets[target] = struct{}{}
 }
 
-func (w *workspaceWatcher) unwatch(absDir string, target watchedTarget) {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if w.closed || w.watcher == nil {
-		return
-	}
-	cleanDir := filepath.Clean(absDir)
-	targets := w.byDir[cleanDir]
-	if targets == nil {
-		return
-	}
-	delete(targets, target)
-	if len(targets) == 0 {
-		delete(w.byDir, cleanDir)
-		_ = w.watcher.Remove(cleanDir)
-	}
-}
-
-func (w *workspaceWatcher) clearConversation(conversationID string) {
+func (w *workspaceWatcher) removeTargets(match func(watchedTarget) bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.closed || w.watcher == nil {
@@ -105,7 +91,7 @@ func (w *workspaceWatcher) clearConversation(conversationID string) {
 	}
 	for dir, targets := range w.byDir {
 		for target := range targets {
-			if target.conversationID == conversationID {
+			if match(target) {
 				delete(targets, target)
 			}
 		}
@@ -141,39 +127,41 @@ func (w *workspaceWatcher) handleEvent(ev fsnotify.Event) {
 		w.mu.Unlock()
 		return
 	}
-	// 判断事件是落在已监听目录本身还是其直接子项
-	var matchedDir string
-	if _, ok := w.byDir[cleanPath]; ok {
-		matchedDir = cleanPath
-	} else if _, ok := w.byDir[dir]; ok {
-		matchedDir = dir
-	} else {
-		w.mu.Unlock()
+	defer w.mu.Unlock()
+	if ev.Op != fsnotify.Write {
+		if _, ok := w.byDir[dir]; ok {
+			w.schedule(dir, dir, dir, "dir")
+		}
+		if _, ok := w.byDir[cleanPath]; ok && cleanPath != dir {
+			w.schedule(cleanPath, cleanPath, cleanPath, "dir")
+		}
 		return
 	}
-
-	isWriteOnly := ev.Op == fsnotify.Write
-	key := matchedDir
-	kind := "dir"
-	if isWriteOnly {
-		key = "file:" + cleanPath
-		kind = "file"
+	if _, ok := w.byDir[dir]; ok {
+		w.schedule("file:"+cleanPath, dir, cleanPath, "file")
 	}
-	if existing, ok := w.timers[key]; ok {
-		existing.Reset(watchDebounce)
-		w.mu.Unlock()
-		return
-	}
-	w.timers[key] = time.AfterFunc(watchDebounce, func() {
-		w.flush(key, matchedDir, cleanPath, kind)
-	})
-	w.mu.Unlock()
 }
 
-func (w *workspaceWatcher) flush(timerKey, matchedDir, eventPath, kind string) {
+// schedule is called with w.mu held.
+func (w *workspaceWatcher) schedule(key, matchedDir, eventPath, kind string) {
+	if previous := w.timers[key]; previous != nil {
+		previous.timer.Stop()
+	}
+	pending := &workspaceDebounce{}
+	pending.timer = time.AfterFunc(watchDebounce, func() {
+		w.flush(key, pending, matchedDir, eventPath, kind)
+	})
+	w.timers[key] = pending
+}
+
+func (w *workspaceWatcher) flush(timerKey string, pending *workspaceDebounce, matchedDir, eventPath, kind string) {
 	w.mu.Lock()
+	if w.closed || w.timers[timerKey] != pending {
+		w.mu.Unlock()
+		return
+	}
 	delete(w.timers, timerKey)
-	if w.closed || w.publish == nil {
+	if w.publish == nil {
 		w.mu.Unlock()
 		return
 	}
@@ -185,11 +173,15 @@ func (w *workspaceWatcher) flush(timerKey, matchedDir, eventPath, kind string) {
 	w.mu.Unlock()
 
 	for _, target := range targets {
+		path := target.displayDir
+		if kind == "file" {
+			path = filepath.Join(path, filepath.Base(eventPath))
+		}
 		publish(WorkspaceChangedEvent{
 			ConversationID: target.conversationID,
 			RootIndex:      target.rootIndex,
 			RelPath:        target.relPath,
-			Path:           eventPath,
+			Path:           path,
 			Kind:           kind,
 		})
 	}
@@ -203,7 +195,7 @@ func (w *workspaceWatcher) close() {
 	}
 	w.closed = true
 	for _, t := range w.timers {
-		t.Stop()
+		t.timer.Stop()
 	}
 	w.timers = nil
 	fsw := w.watcher
@@ -235,45 +227,34 @@ func (s *Service) WatchWorkspaceDir(ctx context.Context, conversationID string, 
 	if err != nil {
 		return err
 	}
-	absDir := ws.roots[rootIndex]
-	if rel != "" {
-		absDir = filepath.Join(absDir, filepath.FromSlash(rel))
-	}
-	if info, err := os.Stat(absDir); err != nil || !info.IsDir() {
+	target := ws.atRoot(rootIndex, filepath.Clean(filepath.FromSlash(rel)))
+	absDir, info, err := target.nativePath()
+	if errors.Is(err, os.ErrNotExist) {
 		return nil
+	}
+	if err != nil || !info.IsDir() {
+		return modelError("DirectoryUnavailable")
 	}
 	s.ensureWatcher().watch(absDir, watchedTarget{
 		conversationID: conversationID,
 		rootIndex:      rootIndex,
 		relPath:        rel,
+		displayDir:     target.absolute(),
 	})
 	return nil
 }
 
-func (s *Service) UnwatchWorkspaceDir(ctx context.Context, conversationID string, rootIndex int, relPath string) error {
-	ws, err := s.resolveConversationWorkspace(ctx, conversationID, false)
-	if err != nil {
-		return err
-	}
-	if rootIndex < 0 || rootIndex >= len(ws.roots) {
-		return modelError("ValidationError")
-	}
+func (s *Service) UnwatchWorkspaceDir(_ context.Context, conversationID string, rootIndex int, relPath string) error {
 	rel, err := cleanRelPath(relPath)
 	if err != nil {
 		return err
-	}
-	absDir := ws.roots[rootIndex]
-	if rel != "" {
-		absDir = filepath.Join(absDir, filepath.FromSlash(rel))
 	}
 	s.mu.Lock()
 	w := s.watcher
 	s.mu.Unlock()
 	if w != nil {
-		w.unwatch(absDir, watchedTarget{
-			conversationID: conversationID,
-			rootIndex:      rootIndex,
-			relPath:        rel,
+		w.removeTargets(func(target watchedTarget) bool {
+			return target.conversationID == conversationID && target.rootIndex == rootIndex && target.relPath == rel
 		})
 	}
 	return nil
@@ -284,6 +265,8 @@ func (s *Service) ClearWorkspaceWatches(conversationID string) {
 	w := s.watcher
 	s.mu.Unlock()
 	if w != nil {
-		w.clearConversation(conversationID)
+		w.removeTargets(func(target watchedTarget) bool {
+			return target.conversationID == conversationID
+		})
 	}
 }

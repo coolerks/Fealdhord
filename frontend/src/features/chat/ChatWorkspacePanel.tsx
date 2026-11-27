@@ -58,11 +58,39 @@ interface WorkspaceChangedPayload {
   kind?: 'dir' | 'file'
 }
 
+interface LoadedDirectory extends WorkspaceDirPage {
+  nextOffset: number
+}
+
+interface DirectoryRequest {
+  pending: boolean
+  nextOffset?: number
+}
+
+interface PanelRequests {
+  conversationId: string
+  dirs: Map<string, DirectoryRequest>
+  info?: symbol
+  initialized: boolean
+}
+
 const WORKSPACE_CHANGED_EVENT = 'fealdhord:chat-workspace-changed'
 const PAGE_LIMIT = 500
 
 function dirKey(rootIndex: number, relPath: string): string {
   return `${rootIndex}:${relPath}`
+}
+
+function comparablePath(path: string) {
+  return /^[a-z]:|^\\\\/i.test(path) ? path.replace(/\\/g, '/').toLowerCase() : path
+}
+
+function previewAffected(previewPath: string, eventPath: string, kind: WorkspaceChangedPayload['kind']) {
+  const preview = comparablePath(previewPath)
+  const changed = comparablePath(eventPath)
+  if (kind === 'file') return preview === changed
+  if (kind === 'dir') return preview.startsWith(changed.endsWith('/') ? changed : changed + '/')
+  return false
 }
 
 function formatFileSize(bytes: number): string {
@@ -119,7 +147,7 @@ export function ChatWorkspacePanel({
   const [infoLoading, setInfoLoading] = useState(false)
   const [infoError, setInfoError] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  const [pages, setPages] = useState<Record<string, WorkspaceDirPage>>({})
+  const [pages, setPages] = useState<Record<string, LoadedDirectory>>({})
   const [loadingDirs, setLoadingDirs] = useState<Record<string, boolean>>({})
   const [previewVersion, setPreviewVersion] = useState(0)
 
@@ -127,85 +155,95 @@ export function ChatWorkspacePanel({
   expandedRef.current = expanded
   const previewTargetRef = useRef(previewTarget)
   previewTargetRef.current = previewTarget
-  const convRef = useRef(conversationId)
-  convRef.current = conversationId
+  const requests = useRef<PanelRequests | null>(null)
 
-  const loadDir = useCallback(async (rootIndex: number, relPath: string, offset = 0, append = false) => {
-    const cid = convRef.current
-    if (!cid) return
+  const loadDir = useCallback(async (rootIndex: number, relPath: string, offset = 0) => {
+    const scope = requests.current
+    if (!scope) return
     const key = dirKey(rootIndex, relPath)
+    const previous = scope.dirs.get(key)
+    if (offset > 0 && (previous?.pending || previous?.nextOffset !== offset)) return
+
+    const request: DirectoryRequest = { pending: true, nextOffset: previous?.nextOffset }
+    scope.dirs.set(key, request)
+    const isCurrent = () => requests.current === scope && scope.dirs.get(key) === request
     setLoadingDirs(prev => ({ ...prev, [key]: true }))
     try {
-      const page = await ListWorkspaceDir(cid, rootIndex, relPath, offset, PAGE_LIMIT)
-      if (convRef.current !== cid) return
+      const page = await ListWorkspaceDir(scope.conversationId, rootIndex, relPath, offset, PAGE_LIMIT)
+      if (!isCurrent()) return
+      const nextOffset = offset + (page.entries?.length ?? 0)
+      request.nextOffset = nextOffset
       setPages(prev => {
-        if (!append || !prev[key]) return { ...prev, [key]: page }
-        return {
-          ...prev,
-          [key]: {
-            ...page,
-            entries: [...(prev[key].entries ?? []), ...(page.entries ?? [])],
-          },
+        const entries = new Map<string, WorkspaceEntry>()
+        if (offset > 0) {
+          for (const entry of prev[key]?.entries ?? []) entries.set(entry.relPath, entry)
         }
+        for (const entry of page.entries ?? []) entries.set(entry.relPath, entry)
+        return { ...prev, [key]: { ...page, entries: [...entries.values()], nextOffset } }
       })
     } catch {
-      // 单个目录读取失败不阻断其他目录展示
+      // 保留已显示页面，允许重试。
     } finally {
-      setLoadingDirs(prev => {
-        const next = { ...prev }
-        delete next[key]
-        return next
-      })
+      if (isCurrent()) {
+        request.pending = false
+        setLoadingDirs(prev => {
+          const next = { ...prev }
+          delete next[key]
+          return next
+        })
+      }
     }
   }, [])
 
-  const loadWorkspaceInfo = useCallback(async (autoExpandFirst: boolean) => {
-    const cid = convRef.current
-    if (!cid) {
-      setInfo(null)
-      return
-    }
+  const loadWorkspaceInfo = useCallback(async () => {
+    const scope = requests.current
+    if (!scope) return
+    const token = Symbol()
+    scope.info = token
+    const isCurrent = () => requests.current === scope && scope.info === token
     setInfoLoading(true)
     setInfoError('')
     try {
-      const next = await WorkspaceInfo(cid)
-      if (convRef.current !== cid) return
+      const next = await WorkspaceInfo(scope.conversationId)
+      if (!isCurrent()) return
       setInfo(next)
-      if (autoExpandFirst && next.roots?.length) {
-        const firstAvailable = next.roots.find(r => r.exists) ?? next.roots[0]
-        if (firstAvailable) {
-          const key = dirKey(firstAvailable.index, '')
-          setExpanded(prev => (key in prev ? prev : { ...prev, [key]: true }))
-          if (firstAvailable.exists) {
-            void loadDir(firstAvailable.index, '')
-            void WatchWorkspaceDir(cid, firstAvailable.index, '').catch(() => { /* 监听降级 */ })
+      if (!scope.initialized) {
+        scope.initialized = true
+        const first = next.roots?.find(root => root.exists) ?? next.roots?.[0]
+        if (first) {
+          const key = dirKey(first.index, '')
+          setExpanded(prev => ({ ...prev, [key]: true }))
+          if (first.exists) {
+            void loadDir(first.index, '')
+            void WatchWorkspaceDir(scope.conversationId, first.index, '').catch(() => { /* 监听降级 */ })
           }
         }
       }
     } catch {
-      if (convRef.current === cid) setInfoError('无法读取工作区信息')
+      if (isCurrent()) setInfoError('无法读取工作区信息')
     } finally {
-      if (convRef.current === cid) setInfoLoading(false)
+      if (isCurrent()) setInfoLoading(false)
     }
   }, [loadDir])
 
-  // 切换会话或打开面板时初始化工作区并在退出时清理监听
   useEffect(() => {
     setInfo(null)
     setExpanded({})
     setPages({})
     setLoadingDirs({})
     if (!open || !conversationId) return
-    void loadWorkspaceInfo(true)
+    requests.current = { conversationId, dirs: new Map(), initialized: false }
+    void loadWorkspaceInfo()
     return () => {
+      requests.current = null
       void ClearWorkspaceWatches(conversationId).catch(() => { /* 忽略清理错误 */ })
     }
   }, [open, conversationId, loadWorkspaceInfo])
 
   const refreshExpanded = useCallback(() => {
-    const cid = convRef.current
-    if (!open || !cid) return
-    void loadWorkspaceInfo(false)
+    const scope = requests.current
+    if (!scope) return
+    void loadWorkspaceInfo()
     for (const [key, isOpen] of Object.entries(expandedRef.current)) {
       if (!isOpen) continue
       const sep = key.indexOf(':')
@@ -213,12 +251,12 @@ export function ChatWorkspacePanel({
       const rootIndex = Number(key.slice(0, sep))
       const relPath = key.slice(sep + 1)
       void loadDir(rootIndex, relPath)
-      void WatchWorkspaceDir(cid, rootIndex, relPath).catch(() => { /* 忽略 */ })
+      void WatchWorkspaceDir(scope.conversationId, rootIndex, relPath).catch(() => { /* 忽略 */ })
     }
     if (previewTargetRef.current) {
       setPreviewVersion(v => v + 1)
     }
-  }, [loadDir, loadWorkspaceInfo, open])
+  }, [loadDir, loadWorkspaceInfo])
 
   // 工具执行完毕或消息更新信号触发轻量刷新
   useEffect(() => {
@@ -240,13 +278,11 @@ export function ChatWorkspacePanel({
     return Events.On(WORKSPACE_CHANGED_EVENT, (ev: { data?: WorkspaceChangedPayload }) => {
       const payload = ev?.data
       if (!payload || payload.conversationId !== conversationId) return
-      if (payload.kind === 'file') {
-        if (previewTargetRef.current && payload.path && previewTargetRef.current.path === payload.path) {
-          setPreviewVersion(v => v + 1)
-        }
-        return
+      const previewPath = previewTargetRef.current?.path
+      if (previewPath && payload.path && previewAffected(previewPath, payload.path, payload.kind)) {
+        setPreviewVersion(v => v + 1)
       }
-      if (typeof payload.rootIndex === 'number') {
+      if (payload.kind === 'dir' && typeof payload.rootIndex === 'number') {
         const rel = payload.relPath ?? ''
         const key = dirKey(payload.rootIndex, rel)
         if (expandedRef.current[key]) {
@@ -348,7 +384,7 @@ export function ChatWorkspacePanel({
                 pages={pages}
                 loadingDirs={loadingDirs}
                 onToggleDir={toggleDir}
-                onLoadMore={(rootIndex, relPath, offset) => void loadDir(rootIndex, relPath, offset, true)}
+                onLoadMore={(rootIndex, relPath, offset) => void loadDir(rootIndex, relPath, offset)}
                 onSelectFile={path => onOpenPreview({ path })}
                 onReveal={revealPath}
                 onOpenExternal={openExternal}
@@ -376,7 +412,7 @@ function RootBranch({
 }: {
   root: WorkspaceRootInfo
   expanded: Record<string, boolean>
-  pages: Record<string, WorkspaceDirPage>
+  pages: Record<string, LoadedDirectory>
   loadingDirs: Record<string, boolean>
   onToggleDir: (rootIndex: number, relPath: string) => void
   onLoadMore: (rootIndex: number, relPath: string, offset: number) => void
@@ -475,9 +511,9 @@ function TreeChildren({
   rootIndex: number
   relPath: string
   depth: number
-  page: WorkspaceDirPage
+  page: LoadedDirectory
   expanded: Record<string, boolean>
-  pages: Record<string, WorkspaceDirPage>
+  pages: Record<string, LoadedDirectory>
   loadingDirs: Record<string, boolean>
   onToggleDir: (rootIndex: number, relPath: string) => void
   onLoadMore: (rootIndex: number, relPath: string, offset: number) => void
@@ -578,14 +614,16 @@ function TreeChildren({
         )
       })}
       {page.hasMore && (
-        <button
+        <Button
           type="button"
-          className="chat-tree-row text-xs text-muted-foreground hover:text-foreground"
+          variant="ghost"
+          className="chat-tree-row h-auto justify-start rounded-none text-xs text-muted-foreground hover:text-foreground"
           style={{ paddingInlineStart: `${indentPx + 18}px` }}
-          onClick={() => onLoadMore(rootIndex, relPath, entries.length)}
+          disabled={Boolean(loadingDirs[dirKey(rootIndex, relPath)])}
+          onClick={() => onLoadMore(rootIndex, relPath, page.nextOffset)}
         >
-          加载更多（剩余 {Math.max(0, page.total - entries.length)} 项）
-        </button>
+          加载更多（剩余 {Math.max(0, page.total - page.nextOffset)} 项）
+        </Button>
       )}
     </>
   )

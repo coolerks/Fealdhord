@@ -15,6 +15,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
+	"github.com/coolerks/Fealdhord/internal/localfs"
 )
 
 type localShellInput struct {
@@ -82,7 +83,7 @@ func (a *Platform) shellDirectory(ctx context.Context, run *skillRun, directory 
 		if !validPackagePath(relative) {
 			return "", errors.New("PathNotAllowed")
 		}
-		root, err := openLocalRoot(base)
+		root, err := localfs.OpenDirectory(base)
 		if err != nil {
 			return "", err
 		}
@@ -96,7 +97,7 @@ func (a *Platform) shellDirectory(ctx context.Context, run *skillRun, directory 
 	workspace := agentrun.WorkspaceFrom(ctx)
 	if workspace.OutputDir != "" {
 		if directory == "" {
-			root, err := openOutputRoot(workspace.HomeDir, workspace.OutputDir, false)
+			root, err := localfs.OpenOutputRoot(workspace.HomeDir, workspace.OutputDir, false)
 			if err != nil {
 				return os.TempDir(), nil
 			}
@@ -110,7 +111,7 @@ func (a *Platform) shellDirectory(ctx context.Context, run *skillRun, directory 
 			directory = filepath.Join(workspace.OutputDir, directory)
 		}
 		if relative, ok := withinDirectory(workspace.OutputDir, directory); ok {
-			root, err := openOutputRoot(workspace.HomeDir, workspace.OutputDir, false)
+			root, err := localfs.OpenOutputRoot(workspace.HomeDir, workspace.OutputDir, false)
 			if err != nil {
 				return "", err
 			}
