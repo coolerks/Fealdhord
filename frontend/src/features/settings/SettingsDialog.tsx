@@ -26,6 +26,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
+import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
 import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -337,6 +338,24 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 options={codeThemeOptions}
                 value={availableCodeTheme(preferences.chat_code_theme)}
                 onValueChange={value => set('chat_code_theme', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="chat-file-preview-code-theme" className="font-normal">文件预览代码主题</FieldLabel>
+              <SearchableSelect id="chat-file-preview-code-theme" label="文件预览代码主题" className="min-w-44"
+                options={codeThemeOptions}
+                value={availableCodeTheme(preferences.chat_file_preview_code_theme ?? 'app')}
+                onValueChange={value => set('chat_file_preview_code_theme', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="chat-toolbar-pinned" className="font-normal">聊天常驻工具栏按钮</FieldLabel>
+              <SearchableSelect id="chat-toolbar-pinned" label="聊天常驻工具栏按钮" className="min-w-44"
+                options={chatToolbarOptions.map(({ value, label }) => ({ value, label }))}
+                value={preferences.chat_toolbar_pinned ?? ['files', 'open-folder']}
+                placeholder={(preferences.chat_toolbar_pinned ?? []).length ? `已常驻 ${(preferences.chat_toolbar_pinned ?? []).length} 项` : '全部放入更多'}
+                onValueChange={id => {
+                  const pinned = preferences.chat_toolbar_pinned ?? ['files', 'open-folder']
+                  set('chat_toolbar_pinned', pinned.includes(id) ? pinned.filter(item => item !== id) : [...pinned, id])
+                }} />
             </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>

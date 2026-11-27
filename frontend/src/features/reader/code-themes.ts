@@ -34,37 +34,41 @@ function scopeRules(rules: CSSRuleList, scope: string) {
   }
 }
 
-export function useReaderCodeTheme(theme: string, hasBlocks: boolean) {
+export function useScopedCodeTheme(theme: string, scopePrefix: string, active: boolean) {
   const [loaded, setLoaded] = useState(defaultCodeTheme)
 
   useEffect(() => {
     const load = themes.get(theme)
-    if (!hasBlocks || !load) return
+    if (!active || !load) return
 
-    let active = true
+    let alive = true
     const style = document.createElement('style')
-    // 应用选择器之前先保持禁用，避免正文以外的样式短暂变化。
+    // 应用选择器之前先保持禁用，避免目标容器以外的样式短暂变化。
     style.media = 'not all'
-    style.dataset.readerCodeTheme = theme
+    style.dataset.codeThemeScope = `${scopePrefix}:${theme}`
     void load().then(css => {
-      if (!active || !css.trim()) return
+      if (!alive || !css.trim()) return
       style.textContent = css
       document.head.append(style)
       if (!style.sheet) {
         style.remove()
         return
       }
-      scopeRules(style.sheet.cssRules, `.reader-html[data-code-theme="${theme}"]`)
+      scopeRules(style.sheet.cssRules, `${scopePrefix}[data-code-theme="${theme}"]`)
       style.textContent = Array.from(style.sheet.cssRules, rule => rule.cssText).join('\n')
       style.media = 'all'
       setLoaded(theme)
     }).catch(() => style.remove())
 
     return () => {
-      active = false
+      alive = false
       style.remove()
     }
-  }, [hasBlocks, theme])
+  }, [active, scopePrefix, theme])
 
-  return hasBlocks && loaded === theme ? theme : defaultCodeTheme
+  return active && loaded === theme ? theme : defaultCodeTheme
+}
+
+export function useReaderCodeTheme(theme: string, hasBlocks: boolean) {
+  return useScopedCodeTheme(theme, '.reader-html', hasBlocks)
 }
