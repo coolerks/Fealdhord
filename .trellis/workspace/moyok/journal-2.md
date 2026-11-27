@@ -88,3 +88,30 @@
 ### Next Steps
 
 - 真实厂商凭据和桌面实机待验证。
+
+
+## Session 81: 修复聊天工作区文件审查问题
+<!-- trellis-session: v=2 fp=c628f6196d2aa81a -->
+
+**Date**: 2026-11-27
+**Task**: 修复聊天工作区文件审查问题
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+修复真实产物记录、路径授权、另存为、链接和文本预览及目录分页的七项审查问题。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `bd879a1` | fix(chat): 修复工作区文件审查问题 |
+
+### Testing
+
+- [OK] Go 全量、vet 与相关包竞态通过。
+- [OK] 前端 125 项回归、类型检查、lint、生产构建及 Windows 交叉编译通过。
+
+### Status
+
+[OK] **Completed**
