@@ -1,0 +1,209 @@
+import { useMemo, useState } from 'react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
+  ExternalLink,
+  FileDiff,
+  FolderOpen,
+} from 'lucide-react'
+import { FileTypeIcon } from '@/components/FileTypeIcon'
+import { Button } from '@/components/ui/button'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import { notify } from '@/lib/notifications'
+import type { ReplyToolStep } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+
+const DEFAULT_VISIBLE_COUNT = 3
+
+export interface EditedFileItem {
+  path: string
+  dir: string
+  name: string
+  tool: 'write' | 'edit'
+}
+
+function parseToolPath(raw?: string | null): string {
+  if (!raw) return ''
+  try {
+    const parsed = JSON.parse(raw) as { path?: unknown }
+    return typeof parsed?.path === 'string' ? parsed.path.trim() : ''
+  } catch {
+    return ''
+  }
+}
+
+function splitPathParts(fullPath: string): { dir: string; name: string } {
+  const normalized = fullPath.replace(/\\/g, '/')
+  const idx = normalized.lastIndexOf('/')
+  if (idx < 0) return { dir: '', name: normalized }
+  return { dir: normalized.slice(0, idx + 1), name: normalized.slice(idx + 1) }
+}
+
+export function extractEditedFiles(tools?: readonly ReplyToolStep[] | null): EditedFileItem[] {
+  if (!tools?.length) return []
+  const seen = new Map<string, EditedFileItem>()
+  for (const step of tools) {
+    if (step.status !== 'completed') continue
+    if (step.name !== 'write' && step.name !== 'edit') continue
+    const path = parseToolPath(step.result) || parseToolPath(step.arguments)
+    if (!path) continue
+    if (!seen.has(path)) {
+      const { dir, name } = splitPathParts(path)
+      seen.set(path, { path, dir, name, tool: step.name })
+    }
+  }
+  return Array.from(seen.values())
+}
+
+async function copyFilePath(path: string) {
+  try {
+    await navigator.clipboard.writeText(path)
+    void notify('已复制路径')
+  } catch {
+    void notify('无法复制路径', undefined, true)
+  }
+}
+
+export function EditedFilesCard({
+  tools,
+  onOpenFile,
+  onRevealFile,
+  onOpenExternalFile,
+  onSaveFileAs,
+}: {
+  tools?: readonly ReplyToolStep[] | null
+  onOpenFile?: (path: string) => void
+  onRevealFile?: (path: string) => void
+  onOpenExternalFile?: (path: string) => void
+  onSaveFileAs?: (path: string) => void
+}) {
+  const files = useMemo(() => extractEditedFiles(tools), [tools])
+  const [collapsed, setCollapsed] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+
+  if (files.length === 0) return null
+
+  const hasOverflow = files.length > DEFAULT_VISIBLE_COUNT
+  const visibleFiles = showAll ? files : files.slice(0, DEFAULT_VISIBLE_COUNT)
+
+  return (
+    <div className="chat-edited-files-card" aria-label={`已编辑 ${files.length} 个文件`}>
+      <button
+        type="button"
+        className="chat-edited-files-header"
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed(v => !v)}
+      >
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-border/80 bg-muted/40 text-muted-foreground">
+          <FileDiff className="size-3.5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground">
+          已编辑 {files.length} 个文件
+        </span>
+        {collapsed
+          ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          : <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+      </button>
+
+      {!collapsed && (
+        <div className="chat-edited-files-list">
+          {visibleFiles.map(file => (
+            <ContextMenu key={file.path}>
+              <ContextMenuTrigger asChild>
+                <div className="chat-edited-file-row group/file">
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                    title={file.path}
+                    onClick={() => onOpenFile?.(file.path)}
+                  >
+                    <FileTypeIcon name={file.name} className="size-3.5" />
+                    {file.dir && (
+                      <span className="min-w-0 truncate text-xs text-muted-foreground">
+                        {file.dir}
+                      </span>
+                    )}
+                    <span className="shrink-0 text-xs font-medium text-foreground">
+                      {file.name}
+                    </span>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/file:opacity-100 focus-within:opacity-100">
+                    {onOpenExternalFile && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-6"
+                        aria-label={`用默认应用打开 ${file.name}`}
+                        title="用默认应用打开"
+                        onClick={() => onOpenExternalFile(file.path)}
+                      >
+                        <ExternalLink className="size-3" aria-hidden="true" />
+                      </Button>
+                    )}
+                    {onRevealFile && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-6"
+                        aria-label={`在文件管理器中显示 ${file.name}`}
+                        title="在文件管理器中显示"
+                        onClick={() => onRevealFile(file.path)}
+                      >
+                        <FolderOpen className="size-3" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent className="action-menu">
+                {onOpenFile && (
+                  <ContextMenuItem onSelect={() => onOpenFile(file.path)}>
+                    预览文件
+                  </ContextMenuItem>
+                )}
+                {onOpenExternalFile && (
+                  <ContextMenuItem onSelect={() => onOpenExternalFile(file.path)}>
+                    <ExternalLink />用默认应用打开
+                  </ContextMenuItem>
+                )}
+                {onRevealFile && (
+                  <ContextMenuItem onSelect={() => onRevealFile(file.path)}>
+                    <FolderOpen />在文件管理器中显示
+                  </ContextMenuItem>
+                )}
+                {onSaveFileAs && (
+                  <ContextMenuItem onSelect={() => onSaveFileAs(file.path)}>
+                    <Download />另存为…
+                  </ContextMenuItem>
+                )}
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => void copyFilePath(file.path)}>
+                  <Copy />复制路径
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          ))}
+
+          {hasOverflow && (
+            <button
+              type="button"
+              className="chat-edited-files-more"
+              onClick={() => setShowAll(v => !v)}
+            >
+              {showAll ? '收起列表' : `展开全部 ${files.length} 个文件（还有 ${files.length - DEFAULT_VISIBLE_COUNT} 个）`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

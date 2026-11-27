@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Message, ReplyToolStep, ReplyWork } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import { ChatMarkdown } from './ChatMarkdown'
+import { EditedFilesCard } from './EditedFilesCard'
 import type { RevealBatch } from './stream-reveal'
 import { getToolMeta, summarizeToolActivity } from './tool-meta'
 
@@ -264,8 +265,24 @@ function SingleStageProgress({ message }: { message: Message }) {
   </div>
 }
 
-export function ReplyBody({ message, markdown, reveal }: {
-  message: Message; markdown: boolean; reveal?: readonly RevealBatch[]
+export function ReplyBody({
+  message,
+  markdown,
+  reveal,
+  onOpenFile,
+  onOpenFileLink,
+  onRevealFile,
+  onOpenExternalFile,
+  onSaveFileAs,
+}: {
+  message: Message
+  markdown: boolean
+  reveal?: readonly RevealBatch[]
+  onOpenFile?: (path: string) => void
+  onOpenFileLink?: (href: string) => void
+  onRevealFile?: (path: string) => void
+  onOpenExternalFile?: (path: string) => void
+  onSaveFileAs?: (path: string) => void
 }) {
   const work = message.details?.work
   const positions = work?.positions
@@ -281,7 +298,7 @@ export function ReplyBody({ message, markdown, reveal }: {
     if (!markdown) return <p className="whitespace-pre-wrap break-words">{text}</p>
     const batches = reveal?.filter(batch => batch.end > start && batch.start < end)
       .map(batch => ({ ...batch, start: Math.max(batch.start, start) - start, end: Math.min(batch.end, end) - start }))
-    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} />
+    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} onOpenFileLink={onOpenFileLink} />
   }
 
   const hasMultiStage = Boolean(work && positions?.length)
@@ -311,12 +328,23 @@ export function ReplyBody({ message, markdown, reveal }: {
     </div>
   )
 
+  const editedFilesCard = markdown && !running ? (
+    <EditedFilesCard
+      tools={work?.tools}
+      onOpenFile={onOpenFile}
+      onRevealFile={onRevealFile}
+      onOpenExternalFile={onOpenExternalFile}
+      onSaveFileAs={onSaveFileAs}
+    />
+  ) : null
+
   if (!hasMultiStage) {
     const body = textBetween(0, message.text.length)
     return <div className="flex flex-col gap-2">
       <SingleStageProgress message={message} />
       {steerBanner}
       {body}
+      {editedFilesCard}
     </div>
   }
 
@@ -383,5 +411,6 @@ export function ReplyBody({ message, markdown, reveal }: {
     </div>
     {steerBanner}
     {finalBody}
+    {editedFilesCard}
   </div>
 }
