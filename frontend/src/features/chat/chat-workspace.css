@@ -118,6 +118,110 @@
   height: 14px;
 }
 
+.chat-workspace-panel {
+  display: flex;
+  flex-direction: column;
+  width: var(--chat-files-panel-width, 400px);
+  min-width: 280px;
+  max-width: min(720px, 55vw);
+  min-height: 0;
+  border-inline-start: 1px solid var(--border);
+  background: var(--background);
+}
+
+.chat-workspace-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--toolbar-height, 44px);
+  padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.chat-workspace-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-block: 4px;
+}
+
+.chat-tree-root + .chat-tree-root {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.chat-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-tree-row:hover {
+  background: var(--accent);
+}
+
+.chat-tree-row:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.file-preview-code {
+  min-height: 100%;
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.file-preview-code-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.file-preview-code-table tr[data-highlighted-line=true] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
+.file-preview-line-no {
+  width: 1%;
+  min-width: 38px;
+  padding: 0 10px 0 12px;
+  color: var(--muted-foreground);
+  text-align: right;
+  vertical-align: top;
+  user-select: none;
+  opacity: 0.65;
+}
+
+.file-preview-line-code {
+  padding: 0 12px 0 4px;
+  white-space: pre;
+}
+
+@media (max-width: 900px) {
+  .chat-workspace-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 20;
+    width: min(88vw, 440px);
+    max-width: 92vw;
+    box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
+  }
+}
+
 .chat-thinking-label {
   display: inline-block;
 }

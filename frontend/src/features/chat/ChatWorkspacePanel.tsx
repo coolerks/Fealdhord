@@ -1,0 +1,876 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Events } from '@wailsio/runtime'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
+  RefreshCw,
+  X,
+} from 'lucide-react'
+import { FileTypeIcon } from '@/components/FileTypeIcon'
+import { Button } from '@/components/ui/button'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import { availableCodeTheme, useScopedCodeTheme } from '@/features/reader/code-themes'
+import type { highlightText } from '@/features/reader/highlight-code'
+import { notify } from '@/lib/notifications'
+import { cn } from '@/lib/utils'
+import {
+  ClearWorkspaceWatches,
+  ListWorkspaceDir,
+  OpenWorkspacePath,
+  ReadWorkspaceFile,
+  RevealWorkspacePath,
+  SaveWorkspaceFileAs,
+  UnwatchWorkspaceDir,
+  WatchWorkspaceDir,
+  WorkspaceInfo,
+} from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
+import type {
+  WorkspaceDirPage,
+  WorkspaceEntry,
+  WorkspaceFilePreview,
+  WorkspaceInfo as WorkspaceInfoModel,
+  WorkspaceRootInfo,
+} from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import { ChatMarkdown } from './ChatMarkdown'
+
+export interface FilePreviewTarget {
+  path: string
+  startLine?: number
+  endLine?: number
+}
+
+interface WorkspaceChangedPayload {
+  conversationId?: string
+  rootIndex?: number
+  relPath?: string
+  path?: string
+  kind?: 'dir' | 'file'
+}
+
+const WORKSPACE_CHANGED_EVENT = 'fealdhord:chat-workspace-changed'
+const PAGE_LIMIT = 500
+
+function dirKey(rootIndex: number, relPath: string): string {
+  return `${rootIndex}:${relPath}`
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  const units = ['KB', 'MB', 'GB']
+  let value = bytes / 1024
+  let idx = 0
+  while (value >= 1024 && idx < units.length - 1) {
+    value /= 1024
+    idx++
+  }
+  return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[idx]}`
+}
+
+function formatModTime(ms: number): string {
+  if (!ms) return ''
+  try {
+    return new Date(ms).toLocaleString()
+  } catch {
+    return ''
+  }
+}
+
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    void notify(`已复制${label}`)
+  } catch {
+    void notify(`无法复制${label}`, undefined, true)
+  }
+}
+
+export function ChatWorkspacePanel({
+  conversationId,
+  open,
+  previewTarget,
+  codeTheme,
+  refreshSignal,
+  onOpenPreview,
+  onClearPreview,
+  onClose,
+}: {
+  conversationId: string
+  open: boolean
+  previewTarget: FilePreviewTarget | null
+  codeTheme: string
+  refreshSignal: number
+  onOpenPreview: (target: FilePreviewTarget) => void
+  onClearPreview: () => void
+  onClose: () => void
+}) {
+  const [info, setInfo] = useState<WorkspaceInfoModel | null>(null)
+  const [infoLoading, setInfoLoading] = useState(false)
+  const [infoError, setInfoError] = useState('')
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [pages, setPages] = useState<Record<string, WorkspaceDirPage>>({})
+  const [loadingDirs, setLoadingDirs] = useState<Record<string, boolean>>({})
+  const [previewVersion, setPreviewVersion] = useState(0)
+
+  const expandedRef = useRef(expanded)
+  expandedRef.current = expanded
+  const previewTargetRef = useRef(previewTarget)
+  previewTargetRef.current = previewTarget
+  const convRef = useRef(conversationId)
+  convRef.current = conversationId
+
+  const loadDir = useCallback(async (rootIndex: number, relPath: string, offset = 0, append = false) => {
+    const cid = convRef.current
+    if (!cid) return
+    const key = dirKey(rootIndex, relPath)
+    setLoadingDirs(prev => ({ ...prev, [key]: true }))
+    try {
+      const page = await ListWorkspaceDir(cid, rootIndex, relPath, offset, PAGE_LIMIT)
+      if (convRef.current !== cid) return
+      setPages(prev => {
+        if (!append || !prev[key]) return { ...prev, [key]: page }
+        return {
+          ...prev,
+          [key]: {
+            ...page,
+            entries: [...(prev[key].entries ?? []), ...(page.entries ?? [])],
+          },
+        }
+      })
+    } catch {
+      // 单个目录读取失败不阻断其他目录展示
+    } finally {
+      setLoadingDirs(prev => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+    }
+  }, [])
+
+  const loadWorkspaceInfo = useCallback(async (autoExpandFirst: boolean) => {
+    const cid = convRef.current
+    if (!cid) {
+      setInfo(null)
+      return
+    }
+    setInfoLoading(true)
+    setInfoError('')
+    try {
+      const next = await WorkspaceInfo(cid)
+      if (convRef.current !== cid) return
+      setInfo(next)
+      if (autoExpandFirst && next.roots?.length) {
+        const firstAvailable = next.roots.find(r => r.exists) ?? next.roots[0]
+        if (firstAvailable) {
+          const key = dirKey(firstAvailable.index, '')
+          setExpanded(prev => (key in prev ? prev : { ...prev, [key]: true }))
+          if (firstAvailable.exists) {
+            void loadDir(firstAvailable.index, '')
+            void WatchWorkspaceDir(cid, firstAvailable.index, '').catch(() => { /* 监听降级 */ })
+          }
+        }
+      }
+    } catch {
+      if (convRef.current === cid) setInfoError('无法读取工作区信息')
+    } finally {
+      if (convRef.current === cid) setInfoLoading(false)
+    }
+  }, [loadDir])
+
+  // 切换会话或打开面板时初始化工作区并在退出时清理监听
+  useEffect(() => {
+    setInfo(null)
+    setExpanded({})
+    setPages({})
+    setLoadingDirs({})
+    if (!open || !conversationId) return
+    void loadWorkspaceInfo(true)
+    return () => {
+      void ClearWorkspaceWatches(conversationId).catch(() => { /* 忽略清理错误 */ })
+    }
+  }, [open, conversationId, loadWorkspaceInfo])
+
+  const refreshExpanded = useCallback(() => {
+    const cid = convRef.current
+    if (!open || !cid) return
+    void loadWorkspaceInfo(false)
+    for (const [key, isOpen] of Object.entries(expandedRef.current)) {
+      if (!isOpen) continue
+      const sep = key.indexOf(':')
+      if (sep < 0) continue
+      const rootIndex = Number(key.slice(0, sep))
+      const relPath = key.slice(sep + 1)
+      void loadDir(rootIndex, relPath)
+      void WatchWorkspaceDir(cid, rootIndex, relPath).catch(() => { /* 忽略 */ })
+    }
+    if (previewTargetRef.current) {
+      setPreviewVersion(v => v + 1)
+    }
+  }, [loadDir, loadWorkspaceInfo, open])
+
+  // 工具执行完毕或消息更新信号触发轻量刷新
+  useEffect(() => {
+    if (!open || !conversationId || refreshSignal === 0) return
+    refreshExpanded()
+  }, [open, conversationId, refreshSignal, refreshExpanded])
+
+  // 窗口重新聚焦时兜底同步
+  useEffect(() => {
+    if (!open || !conversationId) return
+    const onFocus = () => refreshExpanded()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [open, conversationId, refreshExpanded])
+
+  // 订阅后端 fsnotify 按需目录变更事件
+  useEffect(() => {
+    if (!open || !conversationId) return
+    return Events.On(WORKSPACE_CHANGED_EVENT, (ev: { data?: WorkspaceChangedPayload }) => {
+      const payload = ev?.data
+      if (!payload || payload.conversationId !== conversationId) return
+      if (payload.kind === 'file') {
+        if (previewTargetRef.current && payload.path && previewTargetRef.current.path === payload.path) {
+          setPreviewVersion(v => v + 1)
+        }
+        return
+      }
+      if (typeof payload.rootIndex === 'number') {
+        const rel = payload.relPath ?? ''
+        const key = dirKey(payload.rootIndex, rel)
+        if (expandedRef.current[key]) {
+          void loadDir(payload.rootIndex, rel)
+        }
+      }
+    })
+  }, [open, conversationId, loadDir])
+
+  const toggleDir = useCallback((rootIndex: number, relPath: string) => {
+    const key = dirKey(rootIndex, relPath)
+    const currentlyOpen = Boolean(expandedRef.current[key])
+    const nextOpen = !currentlyOpen
+    setExpanded(prev => ({ ...prev, [key]: nextOpen }))
+    if (nextOpen) {
+      void loadDir(rootIndex, relPath)
+      void WatchWorkspaceDir(conversationId, rootIndex, relPath).catch(() => { /* 忽略 */ })
+    } else {
+      void UnwatchWorkspaceDir(conversationId, rootIndex, relPath).catch(() => { /* 忽略 */ })
+    }
+  }, [conversationId, loadDir])
+
+  const revealPath = useCallback((path: string) => {
+    void RevealWorkspacePath(conversationId, path).catch(() => notify('无法在文件管理器中显示', undefined, true))
+  }, [conversationId])
+
+  const openExternal = useCallback((path: string) => {
+    void OpenWorkspacePath(conversationId, path).catch(() => notify('无法使用默认应用打开', undefined, true))
+  }, [conversationId])
+
+  const saveAs = useCallback((path: string) => {
+    void SaveWorkspaceFileAs(conversationId, path).then(saved => {
+      if (saved) void notify('文件已另存为')
+    }).catch(() => notify('另存为失败', undefined, true))
+  }, [conversationId])
+
+  if (!open) return null
+
+  return (
+    <aside className="chat-workspace-panel" aria-label="工作区文件">
+      {previewTarget ? (
+        <WorkspaceFileViewer
+          conversationId={conversationId}
+          target={previewTarget}
+          codeTheme={codeTheme}
+          version={previewVersion}
+          onBack={onClearPreview}
+          onClose={onClose}
+          onOpenExternal={openExternal}
+          onReveal={revealPath}
+          onSaveAs={saveAs}
+        />
+      ) : (
+        <>
+          <header className="chat-workspace-panel-header">
+            <span className="truncate text-sm font-medium text-foreground">工作区文件</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="刷新文件列表"
+                title="刷新"
+                onClick={refreshExpanded}
+              >
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="关闭文件面板"
+                title="关闭"
+                onClick={onClose}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </header>
+          <div className="chat-workspace-panel-body">
+            {infoLoading && !info && (
+              <div className="space-y-2 p-3">
+                <Skeleton className="h-6 w-3/4" />
+                <Skeleton className="h-6 w-2/3" />
+                <Skeleton className="h-6 w-4/5" />
+              </div>
+            )}
+            {infoError && (
+              <div className="p-4 text-xs text-destructive">{infoError}</div>
+            )}
+            {!infoLoading && !infoError && info && (info.roots ?? []).length === 0 && (
+              <div className="p-4 text-xs text-muted-foreground">当前会话暂无可用的本地目录。</div>
+            )}
+            {info && (info.roots ?? []).map(root => (
+              <RootBranch
+                key={`${root.index}-${root.path}`}
+                root={root}
+                expanded={expanded}
+                pages={pages}
+                loadingDirs={loadingDirs}
+                onToggleDir={toggleDir}
+                onLoadMore={(rootIndex, relPath, offset) => void loadDir(rootIndex, relPath, offset, true)}
+                onSelectFile={path => onOpenPreview({ path })}
+                onReveal={revealPath}
+                onOpenExternal={openExternal}
+                onSaveAs={saveAs}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </aside>
+  )
+}
+
+function RootBranch({
+  root,
+  expanded,
+  pages,
+  loadingDirs,
+  onToggleDir,
+  onLoadMore,
+  onSelectFile,
+  onReveal,
+  onOpenExternal,
+  onSaveAs,
+}: {
+  root: WorkspaceRootInfo
+  expanded: Record<string, boolean>
+  pages: Record<string, WorkspaceDirPage>
+  loadingDirs: Record<string, boolean>
+  onToggleDir: (rootIndex: number, relPath: string) => void
+  onLoadMore: (rootIndex: number, relPath: string, offset: number) => void
+  onSelectFile: (path: string) => void
+  onReveal: (path: string) => void
+  onOpenExternal: (path: string) => void
+  onSaveAs: (path: string) => void
+}) {
+  const key = dirKey(root.index, '')
+  const isOpen = Boolean(expanded[key])
+  const page = pages[key]
+  const loading = Boolean(loadingDirs[key])
+
+  return (
+    <div className="chat-tree-root">
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <button
+            type="button"
+            className="chat-tree-row chat-tree-root-row"
+            aria-expanded={isOpen}
+            title={root.path}
+            onClick={() => onToggleDir(root.index, '')}
+          >
+            <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+            <FileTypeIcon name={root.name} isDir open={isOpen} className="size-4" />
+            <span className="min-w-0 flex-1 truncate font-medium">{root.name}</span>
+            {root.unavailable && <span className="shrink-0 text-[11px] text-destructive">不可用</span>}
+          </button>
+        </ContextMenuTrigger>
+        <ContextMenuContent className="action-menu">
+          <ContextMenuItem disabled={!root.exists} onSelect={() => onOpenExternal(root.path)}>
+            <FolderOpen />打开文件夹
+          </ContextMenuItem>
+          <ContextMenuItem disabled={!root.exists} onSelect={() => onReveal(root.path)}>
+            <ExternalLink />在文件管理器中显示
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => void copyText(root.path, '路径')}>
+            <Copy />复制路径
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+
+      {isOpen && (
+        <div role="group">
+          {!root.exists ? (
+            <div className="py-2 pl-7 pr-3 text-xs text-muted-foreground">
+              {root.unavailable ? '目录不存在或无法访问' : '尚未生成任何文件'}
+            </div>
+          ) : loading && !page ? (
+            <div className="space-y-1.5 py-1.5 pl-7 pr-3">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-5 w-1/2" />
+            </div>
+          ) : page && (page.entries ?? []).length === 0 ? (
+            <div className="py-1.5 pl-7 pr-3 text-xs text-muted-foreground">空目录</div>
+          ) : page ? (
+            <TreeChildren
+              rootIndex={root.index}
+              relPath=""
+              depth={1}
+              page={page}
+              expanded={expanded}
+              pages={pages}
+              loadingDirs={loadingDirs}
+              onToggleDir={onToggleDir}
+              onLoadMore={onLoadMore}
+              onSelectFile={onSelectFile}
+              onReveal={onReveal}
+              onOpenExternal={onOpenExternal}
+              onSaveAs={onSaveAs}
+            />
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TreeChildren({
+  rootIndex,
+  relPath,
+  depth,
+  page,
+  expanded,
+  pages,
+  loadingDirs,
+  onToggleDir,
+  onLoadMore,
+  onSelectFile,
+  onReveal,
+  onOpenExternal,
+  onSaveAs,
+}: {
+  rootIndex: number
+  relPath: string
+  depth: number
+  page: WorkspaceDirPage
+  expanded: Record<string, boolean>
+  pages: Record<string, WorkspaceDirPage>
+  loadingDirs: Record<string, boolean>
+  onToggleDir: (rootIndex: number, relPath: string) => void
+  onLoadMore: (rootIndex: number, relPath: string, offset: number) => void
+  onSelectFile: (path: string) => void
+  onReveal: (path: string) => void
+  onOpenExternal: (path: string) => void
+  onSaveAs: (path: string) => void
+}) {
+  const indentPx = 10 + depth * 14
+  const entries = page.entries ?? []
+
+  return (
+    <>
+      {entries.map((entry: WorkspaceEntry) => {
+        const entryKey = dirKey(rootIndex, entry.relPath)
+        const isOpen = entry.isDir && Boolean(expanded[entryKey])
+        const childPage = entry.isDir ? pages[entryKey] : undefined
+        const childLoading = entry.isDir && Boolean(loadingDirs[entryKey])
+
+        return (
+          <div key={entry.relPath}>
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="chat-tree-row"
+                  style={{ paddingInlineStart: `${indentPx}px` }}
+                  aria-expanded={entry.isDir ? isOpen : undefined}
+                  title={entry.path}
+                  onClick={() => {
+                    if (entry.isDir) onToggleDir(rootIndex, entry.relPath)
+                    else onSelectFile(entry.path)
+                  }}
+                >
+                  {entry.isDir ? (
+                    <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+                  ) : (
+                    <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <FileTypeIcon name={entry.name} isDir={entry.isDir} open={isOpen} className="size-4" />
+                  <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                </button>
+              </ContextMenuTrigger>
+              <ContextMenuContent className="action-menu">
+                {!entry.isDir && (
+                  <ContextMenuItem onSelect={() => onSelectFile(entry.path)}>
+                    预览文件
+                  </ContextMenuItem>
+                )}
+                <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>
+                  <ExternalLink />用默认应用打开
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => onReveal(entry.path)}>
+                  <FolderOpen />在文件管理器中显示
+                </ContextMenuItem>
+                {!entry.isDir && (
+                  <ContextMenuItem onSelect={() => onSaveAs(entry.path)}>
+                    <Download />另存为…
+                  </ContextMenuItem>
+                )}
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => void copyText(entry.path, '路径')}>
+                  <Copy />复制路径
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+
+            {entry.isDir && isOpen && (
+              <div role="group">
+                {childLoading && !childPage ? (
+                  <div className="space-y-1 py-1 pr-3" style={{ paddingInlineStart: `${indentPx + 18}px` }}>
+                    <Skeleton className="h-5 w-2/3" />
+                  </div>
+                ) : childPage && (childPage.entries ?? []).length === 0 ? (
+                  <div className="py-1 pr-3 text-xs text-muted-foreground" style={{ paddingInlineStart: `${indentPx + 18}px` }}>
+                    空目录
+                  </div>
+                ) : childPage ? (
+                  <TreeChildren
+                    rootIndex={rootIndex}
+                    relPath={entry.relPath}
+                    depth={depth + 1}
+                    page={childPage}
+                    expanded={expanded}
+                    pages={pages}
+                    loadingDirs={loadingDirs}
+                    onToggleDir={onToggleDir}
+                    onLoadMore={onLoadMore}
+                    onSelectFile={onSelectFile}
+                    onReveal={onReveal}
+                    onOpenExternal={onOpenExternal}
+                    onSaveAs={onSaveAs}
+                  />
+                ) : null}
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {page.hasMore && (
+        <button
+          type="button"
+          className="chat-tree-row text-xs text-muted-foreground hover:text-foreground"
+          style={{ paddingInlineStart: `${indentPx + 18}px` }}
+          onClick={() => onLoadMore(rootIndex, relPath, entries.length)}
+        >
+          加载更多（剩余 {Math.max(0, page.total - entries.length)} 项）
+        </button>
+      )}
+    </>
+  )
+}
+
+function WorkspaceFileViewer({
+  conversationId,
+  target,
+  codeTheme,
+  version,
+  onBack,
+  onClose,
+  onOpenExternal,
+  onReveal,
+  onSaveAs,
+}: {
+  conversationId: string
+  target: FilePreviewTarget
+  codeTheme: string
+  version: number
+  onBack: () => void
+  onClose: () => void
+  onOpenExternal: (path: string) => void
+  onReveal: (path: string) => void
+  onSaveAs: (path: string) => void
+}) {
+  const [preview, setPreview] = useState<WorkspaceFilePreview | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [mdMode, setMdMode] = useState<'rendered' | 'source'>('rendered')
+  const [imageActual, setImageActual] = useState(false)
+  const [highlighted, setHighlighted] = useState<{ path: string; content: string; result?: ReturnType<typeof highlightText> }>()
+  const codeContainerRef = useRef<HTMLDivElement>(null)
+
+  const resolvedTheme = availableCodeTheme(codeTheme || 'app')
+  const isCodeLike = preview?.kind === 'code' || preview?.kind === 'text' || (preview?.kind === 'markdown' && mdMode === 'source')
+  const activeCodeTheme = useScopedCodeTheme(resolvedTheme, '.file-preview-code', Boolean(isCodeLike))
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    setError('')
+    setImageActual(false)
+    void ReadWorkspaceFile(conversationId, target.path)
+      .then(data => {
+        if (!alive) return
+        setPreview(data)
+        if (data.kind === 'markdown' && target.startLine) {
+          setMdMode('source')
+        } else if (data.kind === 'markdown') {
+          setMdMode('rendered')
+        }
+      })
+      .catch(() => {
+        if (alive) {
+          setPreview(null)
+          setError('文件不存在、已移动或无访问权限。')
+        }
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => { alive = false }
+  }, [conversationId, target.path, target.startLine, version])
+
+  useEffect(() => {
+    const content = preview?.content
+    if (!preview || !isCodeLike || !content) return
+    let alive = true
+    void import('@/features/reader/highlight-code').then(({ highlightText }) => {
+      if (!alive) return
+      // 对较长代码文件放宽上限，同时保持单文件保护在 200KB 内高亮，超出直接纯文本展示防主线程卡顿
+      const result = content.length <= 200_000
+        ? highlightText(content, preview.language || undefined, 200_000)
+        : undefined
+      setHighlighted({ path: preview.path, content, result })
+    }).catch(() => { /* 回退纯文本 */ })
+    return () => { alive = false }
+  }, [preview, isCodeLike])
+
+  const codeLines = useMemo(() => {
+    if (!preview?.content) return []
+    return preview.content.split('\n')
+  }, [preview?.content])
+
+  const highlightedLines = useMemo(() => {
+    if (!preview || highlighted?.path !== preview.path || highlighted?.content !== preview.content || !highlighted.result?.html) {
+      return null
+    }
+    return highlighted.result.html.split('\n')
+  }, [highlighted, preview])
+
+  // 定位到行号锚点
+  useEffect(() => {
+    if (!target.startLine || !isCodeLike || loading) return
+    const el = codeContainerRef.current?.querySelector(`[data-line="${target.startLine}"]`)
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+  }, [target.startLine, target.endLine, isCodeLike, loading, highlightedLines])
+
+  const displayName = preview?.name || target.path.split(/[/\\]/).at(-1) || target.path
+
+  return (
+    <>
+      <header className="chat-workspace-panel-header">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="返回文件树"
+            title="返回文件树"
+            onClick={onBack}
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+          </Button>
+          <FileTypeIcon name={displayName} className="size-4" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={target.path}>
+            {displayName}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {preview?.kind === 'markdown' && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs"
+              onClick={() => setMdMode(m => (m === 'rendered' ? 'source' : 'rendered'))}
+            >
+              {mdMode === 'rendered' ? '源码' : '预览'}
+            </Button>
+          )}
+          {preview && preview.content && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="复制文件内容"
+              title="复制内容"
+              onClick={() => void copyText(preview.content ?? '', '文件内容')}
+            >
+              <Copy className="size-3.5" aria-hidden="true" />
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="用默认应用打开"
+            title="用默认应用打开"
+            onClick={() => onOpenExternal(target.path)}
+          >
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="在文件管理器中显示"
+            title="在文件管理器中显示"
+            onClick={() => onReveal(target.path)}
+          >
+            <FolderOpen className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="另存为"
+            title="另存为"
+            onClick={() => onSaveAs(target.path)}
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="关闭文件面板"
+            title="关闭"
+            onClick={onClose}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+
+      <div className="chat-workspace-panel-body">
+        {loading && (
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        )}
+        {!loading && error && (
+          <div className="flex flex-col items-start gap-3 p-4 text-sm text-muted-foreground">
+            <p className="text-destructive">{error}</p>
+            <Button type="button" size="sm" variant="outline" onClick={onBack}>返回文件列表</Button>
+          </div>
+        )}
+        {!loading && !error && preview && (
+          <>
+            {preview.truncated && (
+              <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
+                文件较大，仅预览前 2 MB，可用默认应用打开查看完整内容。
+              </div>
+            )}
+            {preview.kind === 'markdown' && mdMode === 'rendered' && (
+              <div className="p-4">
+                <ChatMarkdown text={preview.content ?? ''} streaming={false} />
+              </div>
+            )}
+            {isCodeLike && (
+              <div
+                ref={codeContainerRef}
+                className="file-preview-code hljs"
+                data-code-theme={activeCodeTheme}
+              >
+                <table className="file-preview-code-table">
+                  <tbody>
+                    {codeLines.map((rawLine, index) => {
+                      const lineNumber = index + 1
+                      const inRange = Boolean(
+                        target.startLine &&
+                        lineNumber >= target.startLine &&
+                        lineNumber <= (target.endLine ?? target.startLine),
+                      )
+                      const htmlLine = highlightedLines?.[index]
+                      return (
+                        <tr key={lineNumber} data-line={lineNumber} data-highlighted-line={inRange || undefined}>
+                          <td className="file-preview-line-no" aria-hidden="true">{lineNumber}</td>
+                          <td className="file-preview-line-code">
+                            {htmlLine !== undefined
+                              ? <span dangerouslySetInnerHTML={{ __html: htmlLine || ' ' }} />
+                              : (rawLine || ' ')}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {preview.kind === 'image' && preview.dataUrl && (
+              <div className="flex min-h-full flex-col items-center justify-center p-4">
+                <img
+                  src={preview.dataUrl}
+                  alt={preview.name}
+                  className={cn(
+                    'cursor-zoom-in rounded-md border border-border/60 transition-transform',
+                    imageActual ? 'max-w-none cursor-zoom-out' : 'max-h-[75vh] max-w-full object-contain',
+                  )}
+                  onClick={() => setImageActual(v => !v)}
+                />
+                <div className="mt-2 text-xs text-muted-foreground">
+                  {formatFileSize(preview.size)} · 点击切换{imageActual ? '适应窗口' : '原始尺寸'}
+                </div>
+              </div>
+            )}
+            {preview.kind === 'binary' && (
+              <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+                <FileTypeIcon name={preview.name} className="size-12" />
+                <div className="max-w-full truncate text-sm font-medium">{preview.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {formatFileSize(preview.size)}{preview.modTime ? ` · ${formatModTime(preview.modTime)}` : ''}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                  <Button type="button" size="sm" onClick={() => onOpenExternal(preview.path)}>
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    用默认应用打开
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => onReveal(preview.path)}>
+                    <FolderOpen className="size-3.5" aria-hidden="true" />
+                    在文件管理器中显示
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  )
+}
