@@ -230,22 +230,23 @@ func (q *Queries) CopyChatBranchMessages(ctx context.Context, arg CopyChatBranch
 }
 
 const createChatBranch = `-- name: CreateChatBranch :one
-INSERT INTO conversations (id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, auto_compact, group_id, workspace_day)
+INSERT INTO conversations (id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, auto_compact, group_id, workspace_day, workspace_root)
 SELECT ?1, c.scope_type, c.scope_id, c.title, ?2, ?2,
  min(c.context_after, m.position), CASE WHEN c.context_after <= m.position THEN c.context_summary ELSE '' END, c.auto_compact,
- c.group_id, ?3
+ c.group_id, ?3, ?4
 FROM conversations c JOIN messages m ON m.conversation_id=c.id
-WHERE c.id=?4 AND c.archived_at IS NULL AND m.id=?5 AND m.role='assistant' AND m.status<>'running'
+WHERE c.id=?5 AND c.archived_at IS NULL AND m.id=?6 AND m.role='assistant' AND m.status<>'running'
 AND (c.group_id IS NULL OR EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=c.group_id AND g.archived_at IS NULL))
-RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day
+RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root
 `
 
 type CreateChatBranchParams struct {
-	NewID        string `json:"new_id"`
-	Now          int64  `json:"now"`
-	WorkspaceDay string `json:"workspace_day"`
-	SourceID     string `json:"source_id"`
-	MessageID    string `json:"message_id"`
+	NewID         string `json:"new_id"`
+	Now           int64  `json:"now"`
+	WorkspaceDay  string `json:"workspace_day"`
+	WorkspaceRoot string `json:"workspace_root"`
+	SourceID      string `json:"source_id"`
+	MessageID     string `json:"message_id"`
 }
 
 func (q *Queries) CreateChatBranch(ctx context.Context, arg CreateChatBranchParams) (Conversation, error) {
@@ -253,6 +254,7 @@ func (q *Queries) CreateChatBranch(ctx context.Context, arg CreateChatBranchPara
 		arg.NewID,
 		arg.Now,
 		arg.WorkspaceDay,
+		arg.WorkspaceRoot,
 		arg.SourceID,
 		arg.MessageID,
 	)
@@ -274,24 +276,26 @@ func (q *Queries) CreateChatBranch(ctx context.Context, arg CreateChatBranchPara
 		&i.ArchivedAt,
 		&i.GroupID,
 		&i.WorkspaceDay,
+		&i.WorkspaceRoot,
 	)
 	return i, err
 }
 
 const createConversation = `-- name: CreateConversation :one
-INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day)
-VALUES (?,?,?,?,?,?,?,?) RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day
+INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day,workspace_root)
+VALUES (?,?,?,?,?,?,?,?,?) RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root
 `
 
 type CreateConversationParams struct {
-	ID           string         `json:"id"`
-	ScopeType    string         `json:"scope_type"`
-	ScopeID      string         `json:"scope_id"`
-	Title        string         `json:"title"`
-	CreatedAt    int64          `json:"created_at"`
-	UpdatedAt    int64          `json:"updated_at"`
-	GroupID      sql.NullString `json:"group_id"`
-	WorkspaceDay string         `json:"workspace_day"`
+	ID            string         `json:"id"`
+	ScopeType     string         `json:"scope_type"`
+	ScopeID       string         `json:"scope_id"`
+	Title         string         `json:"title"`
+	CreatedAt     int64          `json:"created_at"`
+	UpdatedAt     int64          `json:"updated_at"`
+	GroupID       sql.NullString `json:"group_id"`
+	WorkspaceDay  string         `json:"workspace_day"`
+	WorkspaceRoot string         `json:"workspace_root"`
 }
 
 func (q *Queries) CreateConversation(ctx context.Context, arg CreateConversationParams) (Conversation, error) {
@@ -304,6 +308,7 @@ func (q *Queries) CreateConversation(ctx context.Context, arg CreateConversation
 		arg.UpdatedAt,
 		arg.GroupID,
 		arg.WorkspaceDay,
+		arg.WorkspaceRoot,
 	)
 	var i Conversation
 	err := row.Scan(
@@ -323,6 +328,7 @@ func (q *Queries) CreateConversation(ctx context.Context, arg CreateConversation
 		&i.ArchivedAt,
 		&i.GroupID,
 		&i.WorkspaceDay,
+		&i.WorkspaceRoot,
 	)
 	return i, err
 }
@@ -437,7 +443,7 @@ func (q *Queries) GetChatGroup(ctx context.Context, id string) (ChatGroup, error
 }
 
 const getConversation = `-- name: GetConversation :one
-SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day FROM conversations WHERE id=?
+SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root FROM conversations WHERE id=?
 `
 
 func (q *Queries) GetConversation(ctx context.Context, id string) (Conversation, error) {
@@ -460,6 +466,7 @@ func (q *Queries) GetConversation(ctx context.Context, id string) (Conversation,
 		&i.ArchivedAt,
 		&i.GroupID,
 		&i.WorkspaceDay,
+		&i.WorkspaceRoot,
 	)
 	return i, err
 }
@@ -568,7 +575,7 @@ func (q *Queries) ListArchivedChatGroups(ctx context.Context) ([]ChatGroup, erro
 }
 
 const listArchivedConversations = `-- name: ListArchivedConversations :many
-SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day FROM conversations WHERE scope_type='global' AND archived_at IS NOT NULL
+SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root FROM conversations WHERE scope_type='global' AND archived_at IS NOT NULL
 ORDER BY archived_at DESC,id LIMIT 51 OFFSET ?1
 `
 
@@ -598,6 +605,7 @@ func (q *Queries) ListArchivedConversations(ctx context.Context, pageOffset int6
 			&i.ArchivedAt,
 			&i.GroupID,
 			&i.WorkspaceDay,
+			&i.WorkspaceRoot,
 		); err != nil {
 			return nil, err
 		}
@@ -800,7 +808,7 @@ func (q *Queries) ListConversationMessages(ctx context.Context, conversationID s
 }
 
 const listConversations = `-- name: ListConversations :many
-SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day FROM conversations WHERE scope_type=? AND scope_id=? AND group_id IS NULL AND archived_at IS NULL ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100
+SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root FROM conversations WHERE scope_type=? AND scope_id=? AND group_id IS NULL AND archived_at IS NULL ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100
 `
 
 type ListConversationsParams struct {
@@ -834,6 +842,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.ArchivedAt,
 			&i.GroupID,
 			&i.WorkspaceDay,
+			&i.WorkspaceRoot,
 		); err != nil {
 			return nil, err
 		}
@@ -849,7 +858,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 }
 
 const listGroupConversations = `-- name: ListGroupConversations :many
-SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day FROM conversations WHERE scope_type='global' AND group_id=? AND archived_at IS NULL
+SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root FROM conversations WHERE scope_type='global' AND group_id=? AND archived_at IS NULL
 AND EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=conversations.group_id AND g.archived_at IS NULL)
 ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100
 `
@@ -880,6 +889,7 @@ func (q *Queries) ListGroupConversations(ctx context.Context, groupID sql.NullSt
 			&i.ArchivedAt,
 			&i.GroupID,
 			&i.WorkspaceDay,
+			&i.WorkspaceRoot,
 		); err != nil {
 			return nil, err
 		}
@@ -911,7 +921,7 @@ func (q *Queries) RecordContextUsage(ctx context.Context, arg RecordContextUsage
 
 const renameGlobalConversation = `-- name: RenameGlobalConversation :one
 UPDATE conversations SET title=?1
-WHERE id=?2 AND scope_type='global' AND archived_at IS NULL RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day
+WHERE id=?2 AND scope_type='global' AND archived_at IS NULL RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root
 `
 
 type RenameGlobalConversationParams struct {
@@ -939,6 +949,7 @@ func (q *Queries) RenameGlobalConversation(ctx context.Context, arg RenameGlobal
 		&i.ArchivedAt,
 		&i.GroupID,
 		&i.WorkspaceDay,
+		&i.WorkspaceRoot,
 	)
 	return i, err
 }
@@ -1044,7 +1055,7 @@ func (q *Queries) SetChatGroupArchive(ctx context.Context, arg SetChatGroupArchi
 
 const setGlobalConversationPin = `-- name: SetGlobalConversationPin :one
 UPDATE conversations SET pinned_at=?1
-WHERE id=?2 AND scope_type='global' AND archived_at IS NULL RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day
+WHERE id=?2 AND scope_type='global' AND archived_at IS NULL RETURNING id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root
 `
 
 type SetGlobalConversationPinParams struct {
@@ -1072,6 +1083,7 @@ func (q *Queries) SetGlobalConversationPin(ctx context.Context, arg SetGlobalCon
 		&i.ArchivedAt,
 		&i.GroupID,
 		&i.WorkspaceDay,
+		&i.WorkspaceRoot,
 	)
 	return i, err
 }

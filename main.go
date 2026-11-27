@@ -246,6 +246,9 @@ func main() {
 		chatService.SetToolSessionSource(platform.RunToolSession)
 		chatService.SetSkillReferences(platform.SkillReferences)
 		chatService.SetToolPermissions(platform)
+		chatService.SetWorkspaceChangePublisher(func(event chat.WorkspaceChangedEvent) {
+			desktop.Event.Emit(chat.WorkspaceChangedEventName, event)
+		})
 	}
 	for _, boundService := range []application.Service{
 		application.NewService(appagent.NewAPI(platform, func(ctx context.Context) (string, error) {
@@ -273,6 +276,13 @@ func main() {
 				return desktop.Dialog.OpenFile().SetTitle("添加文件夹").CanChooseFiles(false).CanChooseDirectories(true).
 					AttachToWindow(mainWindow).PromptForMultipleSelection()
 			},
+			PickSingleFolder: func(ctx context.Context, title string) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).CanChooseDirectories(true).
+					AttachToWindow(mainWindow).PromptForSingleSelection()
+			},
 			ReadClipboardFiles: func() []string {
 				return desktopintegration.ReadClipboardFiles(mainWindow)
 			},
@@ -287,6 +297,8 @@ func main() {
 					Window:   mainWindow,
 				}).PromptForSingleSelection()
 			},
+			RevealPath: desktopintegration.RevealInFileManager,
+			OpenPath:   desktopintegration.OpenPath,
 		})),
 		application.NewService(articleAIAPI),
 		application.NewService(articlesummary.New(toolStore, aiConfig, readerService)),

@@ -48,6 +48,10 @@ export interface Preferences {
     "reader_image_backdrop_close": boolean;
     "reader_code_theme": string;
     "chat_code_theme": string;
+    "chat_file_preview_code_theme": string;
+    "chat_toolbar_pinned": string[] | null;
+    "chat_default_workspace_dir": string;
+    "chat_files_panel_width"?: number;
     "chat_model_id": string;
     "chat_approval_mode": string;
     "chat_approval_presentation": string;

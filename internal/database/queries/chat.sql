@@ -1,6 +1,6 @@
 -- name: CreateConversation :one
-INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day)
-VALUES (?,?,?,?,?,?,?,?) RETURNING *;
+INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day,workspace_root)
+VALUES (?,?,?,?,?,?,?,?,?) RETURNING *;
 
 -- name: ListConversations :many
 SELECT * FROM conversations WHERE scope_type=? AND scope_id=? AND group_id IS NULL AND archived_at IS NULL ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100;
@@ -155,10 +155,10 @@ UPDATE conversations SET context_after=sqlc.arg(new_after), context_summary=sqlc
 WHERE id=sqlc.arg(id) AND context_after=sqlc.arg(old_after) AND auto_compact=1;
 
 -- name: CreateChatBranch :one
-INSERT INTO conversations (id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, auto_compact, group_id, workspace_day)
+INSERT INTO conversations (id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, auto_compact, group_id, workspace_day, workspace_root)
 SELECT sqlc.arg(new_id), c.scope_type, c.scope_id, c.title, sqlc.arg(now), sqlc.arg(now),
  min(c.context_after, m.position), CASE WHEN c.context_after <= m.position THEN c.context_summary ELSE '' END, c.auto_compact,
- c.group_id, sqlc.arg(workspace_day)
+ c.group_id, sqlc.arg(workspace_day), sqlc.arg(workspace_root)
 FROM conversations c JOIN messages m ON m.conversation_id=c.id
 WHERE c.id=sqlc.arg(source_id) AND c.archived_at IS NULL AND m.id=sqlc.arg(message_id) AND m.role='assistant' AND m.status<>'running'
 AND (c.group_id IS NULL OR EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=c.group_id AND g.archived_at IS NULL))

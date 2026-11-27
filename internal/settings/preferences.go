@@ -4,7 +4,10 @@ package settings
 import (
 	"errors"
 	"math"
+	"path/filepath"
 	"regexp"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 )
@@ -57,6 +60,10 @@ type Preferences struct {
 	ReaderImageBackdropClose    bool                    `json:"reader_image_backdrop_close"`
 	ReaderCodeTheme             string                  `json:"reader_code_theme"`
 	ChatCodeTheme               string                  `json:"chat_code_theme"`
+	ChatFilePreviewCodeTheme    string                  `json:"chat_file_preview_code_theme"`
+	ChatToolbarPinned           []string                `json:"chat_toolbar_pinned"`
+	ChatDefaultWorkspaceDir     string                  `json:"chat_default_workspace_dir"`
+	ChatFilesPanelWidth         int                     `json:"chat_files_panel_width,omitempty"`
 	ChatModelID                 string                  `json:"chat_model_id"`
 	ChatApprovalMode            string                  `json:"chat_approval_mode"`
 	ChatApprovalPresentation    string                  `json:"chat_approval_presentation"`
@@ -77,6 +84,7 @@ func Defaults() Preferences {
 		ReaderToolbarPinned: []string{"refresh", "favorite", "translate", "summary", "ai"},
 		ScrollAnchors:       map[string]ScrollAnchor{}, ReaderFontSize: 17, ReaderLineHeight: 1.7, ReaderWidth: 720,
 		ReaderImageWheel: "zoom", ReaderImageBackdropClose: true, ReaderOutline: "ticks", ReaderCodeTheme: "app", ChatCodeTheme: "app",
+		ChatFilePreviewCodeTheme: "app", ChatToolbarPinned: []string{"files", "open-folder"}, ChatFilesPanelWidth: 400,
 		ChatApprovalMode: agentrun.ApprovalAsk, ChatApprovalPresentation: "composer", ChatBusySendMode: "queue", ChatMaxRetries: DefaultChatMaxRetries,
 		ChatMaxModelRounds: DefaultChatMaxModelRounds, ChatMaxToolCalls: DefaultChatMaxToolCalls,
 		ReaderTranslationDisplay: "bilingual", ListShowTranslated: true,
@@ -120,6 +128,27 @@ func validReaderToolbarPinned(actions []string) bool {
 	return true
 }
 
+func validChatToolbarPinned(actions []string) bool {
+	if len(actions) > 8 {
+		return false
+	}
+	seen := make(map[string]bool, len(actions))
+	for _, action := range actions {
+		if seen[action] || !oneOf(action, "files", "open-folder", "context", "new-chat", "branch", "rename", "archive", "delete") {
+			return false
+		}
+		seen[action] = true
+	}
+	return true
+}
+
+func validWorkspaceDir(dir string) bool {
+	if dir == "" {
+		return true
+	}
+	return len(dir) <= 1024 && utf8.ValidString(dir) && !strings.ContainsRune(dir, 0) && filepath.IsAbs(dir)
+}
+
 func (p Preferences) Validate() error {
 	if !agentrun.ValidApprovalMode(p.ChatApprovalMode) || !oneOf(p.ChatApprovalPresentation, "composer", "dialog") {
 		return errors.New("聊天工具审批选项无效。")
@@ -133,8 +162,17 @@ func (p Preferences) Validate() error {
 	if p.ChatMaxModelRounds < 1 || p.ChatMaxToolCalls < 1 {
 		return errors.New("聊天模型轮次与工具调用上限须为正整数。")
 	}
-	if !codeThemeID.MatchString(p.ReaderCodeTheme) || !codeThemeID.MatchString(p.ChatCodeTheme) {
+	if !codeThemeID.MatchString(p.ReaderCodeTheme) || !codeThemeID.MatchString(p.ChatCodeTheme) || !codeThemeID.MatchString(p.ChatFilePreviewCodeTheme) {
 		return errors.New("代码块主题选项无效。")
+	}
+	if !validChatToolbarPinned(p.ChatToolbarPinned) {
+		return errors.New("聊天工具栏选项无效。")
+	}
+	if !validWorkspaceDir(p.ChatDefaultWorkspaceDir) {
+		return errors.New("默认会话文件目录必须是有效的绝对路径。")
+	}
+	if p.ChatFilesPanelWidth < 280 || p.ChatFilesPanelWidth > 720 {
+		return errors.New("文件面板宽度超出允许范围。")
 	}
 	if len(p.ChatModelID) > maxChatModelID {
 		return errors.New("聊天模型标识无效。")
@@ -217,6 +255,18 @@ func (p *Preferences) normalize() {
 	}
 	if !codeThemeID.MatchString(p.ChatCodeTheme) {
 		p.ChatCodeTheme = d.ChatCodeTheme
+	}
+	if !codeThemeID.MatchString(p.ChatFilePreviewCodeTheme) {
+		p.ChatFilePreviewCodeTheme = d.ChatFilePreviewCodeTheme
+	}
+	if p.ChatToolbarPinned == nil || !validChatToolbarPinned(p.ChatToolbarPinned) {
+		p.ChatToolbarPinned = d.ChatToolbarPinned
+	}
+	if !validWorkspaceDir(p.ChatDefaultWorkspaceDir) {
+		p.ChatDefaultWorkspaceDir = d.ChatDefaultWorkspaceDir
+	}
+	if p.ChatFilesPanelWidth < 280 || p.ChatFilesPanelWidth > 720 {
+		p.ChatFilesPanelWidth = d.ChatFilesPanelWidth
 	}
 	if len(p.ChatModelID) > maxChatModelID {
 		p.ChatModelID = d.ChatModelID

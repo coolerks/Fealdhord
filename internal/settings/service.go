@@ -89,6 +89,15 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.ReaderTranslationDisplay == "" {
 		req.Preferences.ReaderTranslationDisplay = Defaults().ReaderTranslationDisplay
 	}
+	if req.Preferences.ChatFilePreviewCodeTheme == "" {
+		req.Preferences.ChatFilePreviewCodeTheme = Defaults().ChatFilePreviewCodeTheme
+	}
+	if req.Preferences.ChatFilesPanelWidth == 0 {
+		req.Preferences.ChatFilesPanelWidth = Defaults().ChatFilesPanelWidth
+	}
+	if req.Preferences.ChatToolbarPinned == nil {
+		req.Preferences.ChatToolbarPinned = Defaults().ChatToolbarPinned
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}

@@ -29,6 +29,10 @@ export function Cancel(id: string): $CancellablePromise<void> {
     return $Call.ByID(1421854345, id);
 }
 
+export function ClearWorkspaceWatches(conversationID: string): $CancellablePromise<void> {
+    return $Call.ByID(4144039620, conversationID);
+}
+
 export function ContextStatus(id: string, modelID: string): $CancellablePromise<$models.ContextStatus> {
     return $Call.ByID(2370131800, id, modelID);
 }
@@ -43,6 +47,10 @@ export function CreateGroup(name: string, folders: string[] | null): $Cancellabl
 
 export function CreateInGroup(id: string, title: string): $CancellablePromise<$models.Conversation> {
     return $Call.ByID(1397630863, id, title);
+}
+
+export function DefaultWorkspaceDir(): $CancellablePromise<string> {
+    return $Call.ByID(3649831188);
 }
 
 export function Delete(id: string, archived: boolean): $CancellablePromise<void> {
@@ -77,6 +85,10 @@ export function List(scope: $models.Scope): $CancellablePromise<$models.Conversa
     return $Call.ByID(1215161111, scope);
 }
 
+export function ListWorkspaceDir(conversationID: string, rootIndex: number, relPath: string, offset: number, limit: number): $CancellablePromise<$models.WorkspaceDirPage> {
+    return $Call.ByID(1731014851, conversationID, rootIndex, relPath, offset, limit);
+}
+
 export function Messages(id: string): $CancellablePromise<$models.Message[] | null> {
     return $Call.ByID(1717403751, id);
 }
@@ -85,8 +97,24 @@ export function Model(): $CancellablePromise<aiconfig$0.Model> {
     return $Call.ByID(686777260);
 }
 
+export function OpenDefaultWorkspaceDir(): $CancellablePromise<void> {
+    return $Call.ByID(222087680);
+}
+
+export function OpenGroupFolder(groupID: string, folderPath: string): $CancellablePromise<void> {
+    return $Call.ByID(3847763346, groupID, folderPath);
+}
+
+export function OpenWorkspacePath(conversationID: string, targetPath: string): $CancellablePromise<void> {
+    return $Call.ByID(1731722671, conversationID, targetPath);
+}
+
 export function PickAttachments(kind: string): $CancellablePromise<$models.AttachmentCandidate[] | null> {
     return $Call.ByID(2522817796, kind);
+}
+
+export function PickDefaultWorkspaceDir(): $CancellablePromise<string> {
+    return $Call.ByID(2537982059);
 }
 
 export function PickGroupFolders(): $CancellablePromise<string[] | null> {
@@ -97,8 +125,20 @@ export function PinContextArticle(conversationID: string, articleID: string, pin
     return $Call.ByID(421779093, conversationID, articleID, pinned);
 }
 
+export function ReadWorkspaceFile(conversationID: string, targetPath: string): $CancellablePromise<$models.WorkspaceFilePreview> {
+    return $Call.ByID(2907909422, conversationID, targetPath);
+}
+
 export function Rename(id: string, title: string): $CancellablePromise<$models.Conversation> {
     return $Call.ByID(2629741349, id, title);
+}
+
+export function ResolveWorkspaceLink(conversationID: string, rawHref: string): $CancellablePromise<$models.WorkspaceLinkTarget> {
+    return $Call.ByID(1445926098, conversationID, rawHref);
+}
+
+export function RevealWorkspacePath(conversationID: string, targetPath: string): $CancellablePromise<void> {
+    return $Call.ByID(3860578068, conversationID, targetPath);
 }
 
 export function SaveContext(id: string, summary: string, restore: boolean): $CancellablePromise<void> {
@@ -111,6 +151,10 @@ export function SaveGroup(input: $models.GroupInput): $CancellablePromise<$model
 
 export function SaveMermaidImage(defaultName: string, format: string, data: string): $CancellablePromise<boolean> {
     return $Call.ByID(4079209426, defaultName, format, data);
+}
+
+export function SaveWorkspaceFileAs(conversationID: string, targetPath: string): $CancellablePromise<boolean> {
+    return $Call.ByID(1870139469, conversationID, targetPath);
 }
 
 export function Send(input: $models.SendInput): $CancellablePromise<void> {
@@ -135,4 +179,16 @@ export function SetPinned(id: string, pinned: boolean): $CancellablePromise<$mod
 
 export function Steer(input: $models.SteerInput): $CancellablePromise<void> {
     return $Call.ByID(2231617172, input);
+}
+
+export function UnwatchWorkspaceDir(conversationID: string, rootIndex: number, relPath: string): $CancellablePromise<void> {
+    return $Call.ByID(4032231351, conversationID, rootIndex, relPath);
+}
+
+export function WatchWorkspaceDir(conversationID: string, rootIndex: number, relPath: string): $CancellablePromise<void> {
+    return $Call.ByID(3310666406, conversationID, rootIndex, relPath);
+}
+
+export function WorkspaceInfo(conversationID: string): $CancellablePromise<$models.WorkspaceInfo> {
+    return $Call.ByID(1797199464, conversationID);
 }

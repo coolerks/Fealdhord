@@ -76,6 +76,7 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		ALTER TABLE messages DROP COLUMN created_at;
 		ALTER TABLE messages DROP COLUMN selected_skills;
 		ALTER TABLE messages DROP COLUMN reply_details;
+		ALTER TABLE conversations DROP COLUMN workspace_root;
 		ALTER TABLE conversations DROP COLUMN auto_compact;
 		ALTER TABLE article_ai_results DROP COLUMN profile_key;
 		ALTER TABLE article_ai_results DROP COLUMN reason;

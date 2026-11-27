@@ -128,10 +128,12 @@ type Service struct {
 	config          *aiconfig.Service
 	root            context.Context
 	stop            context.CancelFunc
-	publish         func(UpdateEvent)
-	mu              sync.Mutex
-	active          map[string]*run
-	workers         sync.WaitGroup
+	publish                func(UpdateEvent)
+	publishWorkspaceChange func(WorkspaceChangedEvent)
+	watcher                *workspaceWatcher
+	mu                     sync.Mutex
+	active                 map[string]*run
+	workers                sync.WaitGroup
 }
 
 func New(ctx context.Context, store *database.Store, config *aiconfig.Service, publish func(UpdateEvent)) (*Service, error) {
@@ -140,6 +142,16 @@ func New(ctx context.Context, store *database.Store, config *aiconfig.Service, p
 	}
 	root, cancel := context.WithCancel(ctx)
 	return &Service{store: store, config: config, root: root, stop: cancel, publish: publish, active: make(map[string]*run)}, nil
+}
+
+func (s *Service) SetWorkspaceChangePublisher(publish func(WorkspaceChangedEvent)) {
+	s.mu.Lock()
+	s.publishWorkspaceChange = publish
+	w := s.watcher
+	s.mu.Unlock()
+	if w != nil {
+		w.setPublisher(publish)
+	}
 }
 
 func (s *Service) SetToolSource(source ToolSource) {
@@ -162,7 +174,12 @@ func (s *Service) SetSkillReferences(source func([]string) ([]agentrun.SkillRefe
 func (s *Service) Close() {
 	s.mu.Lock()
 	s.stop()
+	w := s.watcher
+	s.watcher = nil
 	s.mu.Unlock()
+	if w != nil {
+		w.close()
+	}
 	s.workers.Wait()
 }
 
@@ -192,12 +209,14 @@ func (s *Service) createConversation(ctx context.Context, scope Scope, title str
 	}
 	now := time.Now()
 	day := ""
+	workspaceRoot := ""
 	if scope.Kind == "global" {
 		day = now.Format(time.DateOnly)
+		workspaceRoot = s.defaultWorkspaceRoot(ctx)
 	}
 	row, err := s.store.ChatQueries().CreateConversation(ctx, sqlc.CreateConversationParams{
 		ID: rand.Text(), ScopeType: scope.Kind, ScopeID: scope.ID, Title: title, CreatedAt: now.UnixMilli(), UpdatedAt: now.UnixMilli(),
-		GroupID: group, WorkspaceDay: day,
+		GroupID: group, WorkspaceDay: day, WorkspaceRoot: workspaceRoot,
 	})
 	if err != nil {
 		return Conversation{}, modelError("StorageError")

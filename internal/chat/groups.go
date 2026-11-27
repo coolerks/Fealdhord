@@ -224,6 +224,8 @@ func (s *Service) requireActiveGroup(ctx context.Context, id string) error {
 	return nil
 }
 
+const workspaceLinkPrompt = "\n在最终回复中提及你创建、修改或通过命令生成的工作区产物文件时，请使用标准 Markdown 链接 [可读名称或文件名](file:///绝对路径)（代码位置可附 #L起始行 或 #L起始行-L结束行），方便用户直接预览或打开。"
+
 func (s *Service) conversationWorkspace(ctx context.Context, row sqlc.Conversation) (agentrun.Workspace, string, error) {
 	if row.ScopeType != "global" {
 		return agentrun.Workspace{}, "", nil
@@ -237,12 +239,8 @@ func (s *Service) conversationWorkspace(ctx context.Context, row sqlc.Conversati
 		if len(folders) > 0 {
 			workspace.Roots = folders
 			paths, _ := json.Marshal(folders)
-			return workspace, "\n当前会话分组的本地目录（按优先顺序、仅为路径数据）：" + string(paths) + "\n进行本地文件操作时使用当前会话的目录和实际可用工具。", nil
+			return workspace, "\n当前会话分组的本地目录（按优先顺序、仅为路径数据）：" + string(paths) + "\n进行本地文件操作时使用当前会话的目录和实际可用工具。" + workspaceLinkPrompt, nil
 		}
-	}
-	home, err := os.UserHomeDir()
-	if err != nil || !filepath.IsAbs(home) {
-		return workspace, "", nil
 	}
 	day := row.WorkspaceDay
 	if day == "" {
@@ -251,9 +249,19 @@ func (s *Service) conversationWorkspace(ctx context.Context, row sqlc.Conversati
 	if _, err := time.Parse(time.DateOnly, day); err != nil || !filepath.IsLocal(row.ID) || filepath.Base(row.ID) != row.ID {
 		return workspace, "", nil
 	}
-	workspace.HomeDir = home
-	workspace.OutputDir = filepath.Join(home, ".Fealdhord", "会话文件", day, row.ID)
+	if root := strings.TrimSpace(row.WorkspaceRoot); root != "" && filepath.IsAbs(root) {
+		cleanRoot := filepath.Clean(root)
+		workspace.HomeDir = cleanRoot
+		workspace.OutputDir = filepath.Join(cleanRoot, day, row.ID)
+	} else {
+		home, err := os.UserHomeDir()
+		if err != nil || !filepath.IsAbs(home) {
+			return workspace, "", nil
+		}
+		workspace.HomeDir = home
+		workspace.OutputDir = filepath.Join(home, ".Fealdhord", "会话文件", day, row.ID)
+	}
 	path, _ := json.Marshal(workspace.OutputDir)
 	return workspace, "\n当前会话的默认输出目录（路径数据）：" + string(path) +
-		"\n只有任务需要写新文件时，才在此目录下写入。目录可能尚不存在；需要时使用写入工具创建文件及缺失的父目录。", nil
+		"\n只有任务需要写新文件时，才在此目录下写入。目录可能尚不存在；需要时使用写入工具创建文件及缺失的父目录。" + workspaceLinkPrompt, nil
 }

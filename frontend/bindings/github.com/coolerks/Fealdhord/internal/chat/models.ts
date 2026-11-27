@@ -208,3 +208,63 @@ export interface UpdateEvent {
     "workChanged"?: boolean;
     "resetText"?: boolean;
 }
+
+export interface WorkspaceDirPage {
+    "rootIndex": number;
+    "relPath": string;
+    "exists": boolean;
+    "entries": WorkspaceEntry[] | null;
+    "total": number;
+    "hasMore": boolean;
+}
+
+export interface WorkspaceEntry {
+    "name": string;
+    "relPath": string;
+    "path": string;
+    "isDir": boolean;
+    "size": number;
+    "modTime": number;
+}
+
+export interface WorkspaceFilePreview {
+    "name": string;
+    "path": string;
+    "relPath": string;
+
+    /**
+     * markdown | code | text | image | binary
+     */
+    "kind": string;
+    "size": number;
+    "modTime": number;
+    "content"?: string;
+    "truncated"?: boolean;
+    "mimeType"?: string;
+    "dataUrl"?: string;
+    "language"?: string;
+}
+
+export interface WorkspaceInfo {
+    "conversationId": string;
+    "isGroup": boolean;
+    "defaultOutputDir"?: string;
+    "roots": WorkspaceRootInfo[] | null;
+}
+
+export interface WorkspaceLinkTarget {
+    "path": string;
+    "relPath": string;
+    "exists": boolean;
+    "isDir": boolean;
+    "startLine"?: number;
+    "endLine"?: number;
+}
+
+export interface WorkspaceRootInfo {
+    "index": number;
+    "name": string;
+    "path": string;
+    "exists": boolean;
+    "unavailable"?: boolean;
+}

@@ -26,5 +26,11 @@ export type {
     SendInput,
     SteerInput,
     ToolActivity,
-    UpdateEvent
+    UpdateEvent,
+    WorkspaceDirPage,
+    WorkspaceEntry,
+    WorkspaceFilePreview,
+    WorkspaceInfo,
+    WorkspaceLinkTarget,
+    WorkspaceRootInfo
 } from "./models.js";

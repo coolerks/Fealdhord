@@ -187,11 +187,12 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		"ALTER TABLE conversations DROP COLUMN workspace_day",
 		"ALTER TABLE conversations DROP COLUMN group_id",
 		"DROP TABLE chat_group_folders",
+		"ALTER TABLE conversations DROP COLUMN workspace_root",
 		"DROP TABLE chat_groups",
 		"ALTER TABLE messages DROP COLUMN attachments",
 		"ALTER TABLE messages DROP COLUMN created_at",
 		"ALTER TABLE messages DROP COLUMN selected_skills",
-		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36)",
+		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37)",
 	}...)
 	for _, stmt := range stmts {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
@@ -261,6 +262,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE article_ai_settings DROP COLUMN translation_engine",
 		"DROP TABLE translation_providers",
 		"DROP INDEX conversations_group",
+		"ALTER TABLE conversations DROP COLUMN workspace_root",
 		"ALTER TABLE conversations DROP COLUMN workspace_day",
 		"ALTER TABLE conversations DROP COLUMN group_id",
 		"DROP TABLE chat_group_folders",
@@ -268,7 +270,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN attachments",
 		"ALTER TABLE messages DROP COLUMN created_at",
 		"ALTER TABLE messages DROP COLUMN selected_skills",
-		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36)",
+		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37)",
 	}...) {
 		if _, err := store.db.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)

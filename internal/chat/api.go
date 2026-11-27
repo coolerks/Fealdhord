@@ -2,6 +2,8 @@ package chat
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
 )
@@ -9,8 +11,11 @@ import (
 type DesktopHooks struct {
 	PickFiles          func(context.Context) ([]string, error)
 	PickFolders        func(context.Context) ([]string, error)
+	PickSingleFolder   func(ctx context.Context, title string) (string, error)
 	ReadClipboardFiles func() []string
 	SaveFile           func(ctx context.Context, title, filename, displayName, pattern string) (string, error)
+	RevealPath         func(path string) error
+	OpenPath           func(path string) error
 }
 
 type API struct {
@@ -252,4 +257,161 @@ func (a *API) Delete(ctx context.Context, id string, archived bool) error {
 		return modelError("StorageError")
 	}
 	return a.service.Delete(ctx, id, archived)
+}
+
+func (a *API) WorkspaceInfo(ctx context.Context, conversationID string) (WorkspaceInfo, error) {
+	if a.service == nil {
+		return WorkspaceInfo{}, modelError("StorageError")
+	}
+	return a.service.WorkspaceInfo(ctx, conversationID)
+}
+
+func (a *API) ListWorkspaceDir(ctx context.Context, conversationID string, rootIndex int, relPath string, offset, limit int) (WorkspaceDirPage, error) {
+	if a.service == nil {
+		return WorkspaceDirPage{}, modelError("StorageError")
+	}
+	return a.service.ListWorkspaceDir(ctx, conversationID, rootIndex, relPath, offset, limit)
+}
+
+func (a *API) ReadWorkspaceFile(ctx context.Context, conversationID, targetPath string) (WorkspaceFilePreview, error) {
+	if a.service == nil {
+		return WorkspaceFilePreview{}, modelError("StorageError")
+	}
+	return a.service.ReadWorkspaceFile(ctx, conversationID, targetPath)
+}
+
+func (a *API) ResolveWorkspaceLink(ctx context.Context, conversationID, rawHref string) (WorkspaceLinkTarget, error) {
+	if a.service == nil {
+		return WorkspaceLinkTarget{}, modelError("StorageError")
+	}
+	return a.service.ResolveWorkspaceLink(ctx, conversationID, rawHref)
+}
+
+func (a *API) RevealWorkspacePath(ctx context.Context, conversationID, targetPath string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	if a.hooks.RevealPath == nil {
+		return modelError("Unavailable")
+	}
+	absPath, _, err := a.service.AuthorizeWorkspacePath(ctx, conversationID, targetPath)
+	if err != nil {
+		return err
+	}
+	return a.hooks.RevealPath(absPath)
+}
+
+func (a *API) OpenWorkspacePath(ctx context.Context, conversationID, targetPath string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	if a.hooks.OpenPath == nil {
+		return modelError("Unavailable")
+	}
+	absPath, _, err := a.service.AuthorizeWorkspacePath(ctx, conversationID, targetPath)
+	if err != nil {
+		return err
+	}
+	return a.hooks.OpenPath(absPath)
+}
+
+func (a *API) OpenGroupFolder(ctx context.Context, groupID, folderPath string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	if a.hooks.OpenPath == nil {
+		return modelError("Unavailable")
+	}
+	absPath, err := a.service.AuthorizeGroupFolder(ctx, groupID, folderPath)
+	if err != nil {
+		return err
+	}
+	return a.hooks.OpenPath(absPath)
+}
+
+func (a *API) SaveWorkspaceFileAs(ctx context.Context, conversationID, targetPath string) (bool, error) {
+	if a.service == nil {
+		return false, modelError("StorageError")
+	}
+	if a.hooks.SaveFile == nil {
+		return false, modelError("Unavailable")
+	}
+	absPath, isDir, err := a.service.AuthorizeWorkspacePath(ctx, conversationID, targetPath)
+	if err != nil {
+		return false, err
+	}
+	if isDir {
+		return false, modelError("FileUnavailable")
+	}
+	name := filepath.Base(absPath)
+	ext := filepath.Ext(name)
+	pattern := "*"
+	displayName := "所有文件"
+	if ext != "" {
+		pattern = "*" + ext
+		displayName = ext + " 文件"
+	}
+	dst, err := a.hooks.SaveFile(ctx, "另存为", name, displayName, pattern)
+	if err != nil {
+		return false, err
+	}
+	if dst == "" {
+		return false, nil
+	}
+	if err := copyFileToPath(absPath, dst); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (a *API) WatchWorkspaceDir(ctx context.Context, conversationID string, rootIndex int, relPath string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	return a.service.WatchWorkspaceDir(ctx, conversationID, rootIndex, relPath)
+}
+
+func (a *API) UnwatchWorkspaceDir(ctx context.Context, conversationID string, rootIndex int, relPath string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	return a.service.UnwatchWorkspaceDir(ctx, conversationID, rootIndex, relPath)
+}
+
+func (a *API) ClearWorkspaceWatches(conversationID string) {
+	if a.service == nil {
+		return
+	}
+	a.service.ClearWorkspaceWatches(conversationID)
+}
+
+func (a *API) DefaultWorkspaceDir(ctx context.Context) (string, error) {
+	if a.service == nil {
+		return "", modelError("StorageError")
+	}
+	return a.service.DefaultWorkspaceDir(ctx)
+}
+
+func (a *API) PickDefaultWorkspaceDir(ctx context.Context) (string, error) {
+	if a.hooks.PickSingleFolder == nil {
+		return "", modelError("Unavailable")
+	}
+	return a.hooks.PickSingleFolder(ctx, "选择默认会话文件目录")
+}
+
+func (a *API) OpenDefaultWorkspaceDir(ctx context.Context) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	if a.hooks.OpenPath == nil {
+		return modelError("Unavailable")
+	}
+	dir, err := a.service.DefaultWorkspaceDir(ctx)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return modelError("DirectoryUnavailable")
+	}
+	return a.hooks.OpenPath(dir)
 }

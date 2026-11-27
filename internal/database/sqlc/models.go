@@ -258,6 +258,7 @@ type Conversation struct {
 	ArchivedAt      sql.NullInt64  `json:"archived_at"`
 	GroupID         sql.NullString `json:"group_id"`
 	WorkspaceDay    string         `json:"workspace_day"`
+	WorkspaceRoot   string         `json:"workspace_root"`
 }
 
 type EffectiveArticleCategory struct {
