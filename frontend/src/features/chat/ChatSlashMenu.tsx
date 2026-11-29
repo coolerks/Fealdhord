@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -25,8 +25,35 @@ export function ChatSlashMenu({ composer, label, active, items, onHighlight, onC
   composer: RefObject<HTMLTextAreaElement | null>; label: string; active?: SlashItem; items: SlashItem[]
   onHighlight: (key: string) => void; onChoose: (item: SlashItem) => void; onBack?: () => void
 }) {
+  const menuRef = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
+  const [layout, setLayout] = useState<{ placement: 'top' | 'bottom'; maxHeight: number }>({
+    placement: 'top',
+    maxHeight: 304,
+  })
   const activeKey = active?.key
+
+  useLayoutEffect(() => {
+    const updateLayout = () => {
+      const anchor = menuRef.current?.parentElement
+      if (!anchor) return
+      const rect = anchor.getBoundingClientRect()
+      const header = anchor.closest('.chat-session')?.querySelector<HTMLElement>('.chat-header')
+      const topBoundary = header ? header.getBoundingClientRect().bottom : 0
+      const headerHeight = onBack ? 34 : 0
+      const margin = 12
+      const spaceAbove = Math.max(0, rect.top - topBoundary - margin)
+      const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - margin)
+      const placement: 'top' | 'bottom' = spaceAbove < 180 && spaceBelow > spaceAbove ? 'bottom' : 'top'
+      const available = placement === 'top' ? spaceAbove : spaceBelow
+      const maxHeight = Math.max(96, Math.min(304, Math.floor(available - headerHeight)))
+      setLayout(prev => (prev.placement === placement && prev.maxHeight === maxHeight ? prev : { placement, maxHeight }))
+    }
+    updateLayout()
+    window.addEventListener('resize', updateLayout)
+    return () => window.removeEventListener('resize', updateLayout)
+  }, [onBack, items.length])
+
   useLayoutEffect(() => {
     const input = composer.current
     const options = list.current
@@ -42,7 +69,8 @@ export function ChatSlashMenu({ composer, label, active, items, onHighlight, onC
       input.removeAttribute('aria-activedescendant')
     }
   }, [activeKey, composer])
-  return <div className="chat-slash-menu bg-popover" onMouseDown={event => event.preventDefault()}>
+
+  return <div ref={menuRef} className="chat-slash-menu bg-popover" data-placement={layout.placement} onMouseDown={event => event.preventDefault()}>
     {onBack && <div className="flex items-center gap-1 border-b border-border/70 px-2 py-1 text-xs text-muted-foreground">
       <Button type="button" variant="ghost" size="icon-xs" aria-label="返回斜杠命令" onClick={onBack}>
         <ChevronLeft />
@@ -51,7 +79,7 @@ export function ChatSlashMenu({ composer, label, active, items, onHighlight, onC
       <Kbd className="ml-auto">Esc</Kbd>
     </div>}
     <Command label={label} value={active?.key ?? ''} shouldFilter={false} onValueChange={onHighlight}>
-      <CommandList ref={list} aria-label={label} showScrollbar className="max-h-[min(40dvh,19rem)]">
+      <CommandList ref={list} aria-label={label} showScrollbar style={{ maxHeight: `${layout.maxHeight}px` }}>
         <CommandEmpty>没有匹配命令</CommandEmpty>
         <CommandGroup>
           {items.map(item => <CommandItem key={item.key} data-slash-active={activeKey === item.key ? true : undefined} value={item.key}
