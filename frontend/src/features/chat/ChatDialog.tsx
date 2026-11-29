@@ -576,7 +576,7 @@ function ChatSession({ target, close, workspace }: {
       send.reset()
       cancel.reset()
     }
-    if (!id) setGreeting(pickGreeting())
+    if (!id && (conversationId !== '' || tasksOpen)) setGreeting(pickGreeting())
     if (workspace && !id) composer.current?.focus({ preventScroll: true })
   }
   function newConversation() {
