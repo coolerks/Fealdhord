@@ -4,11 +4,14 @@ import { Popover } from 'radix-ui'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { cn } from '@/lib/utils'
 
 export type ModelMenuOption = {
   value: string
   label: string
+  providerName?: string
+  hoverContent?: ReactNode
   accessibleLabel?: string
   keywords?: readonly string[]
   graphic?: ReactNode
@@ -99,15 +102,18 @@ function SubPickerRow({
               <CommandGroup className="p-0">
                 {options.map(option => {
                   const checked = option.value === selectedValue
-                  return (
+                  const itemNode = (
                     <CommandItem
                       key={option.value}
                       value={option.value}
-                      keywords={[option.label, ...(option.keywords ?? [])]}
+                      keywords={[option.label, ...(option.providerName ? [option.providerName] : []), ...(option.keywords ?? [])]}
                       data-checked={checked}
                       aria-checked={checked}
                       aria-label={option.accessibleLabel}
-                      className="h-8 min-w-0 rounded-lg px-2 py-0"
+                      className={cn(
+                        'min-w-0 rounded-lg px-2',
+                        option.providerName ? 'h-auto min-h-9 py-1.5' : 'h-8 py-0',
+                      )}
                       onSelect={() => {
                         onSelect(option.value)
                         setOpen(false)
@@ -115,8 +121,24 @@ function SubPickerRow({
                       }}
                     >
                       {option.graphic}
-                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate leading-tight">{option.label}</span>
+                        {option.providerName && (
+                          <span className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
+                            {option.providerName}
+                          </span>
+                        )}
+                      </span>
                     </CommandItem>
+                  )
+                  if (!option.hoverContent) return itemNode
+                  return (
+                    <HoverCard key={option.value} openDelay={180} closeDelay={80}>
+                      <HoverCardTrigger asChild>{itemNode}</HoverCardTrigger>
+                      <HoverCardContent side="left" align="start" sideOffset={8} className="w-64">
+                        {option.hoverContent}
+                      </HoverCardContent>
+                    </HoverCard>
                   )
                 })}
               </CommandGroup>
@@ -135,6 +157,7 @@ export function ChatModelMenu({
   selectedEffort,
   selectedEffortLabel,
   defaultEffortValue,
+  showProviderInTrigger = false,
   disabled,
   onSelectModel,
   onSelectEffort,
@@ -145,6 +168,7 @@ export function ChatModelMenu({
   selectedEffort?: string
   selectedEffortLabel?: string
   defaultEffortValue: string
+  showProviderInTrigger?: boolean
   disabled?: boolean
   onSelectModel: (id: string) => void
   onSelectEffort: (effort: string) => void
@@ -167,6 +191,9 @@ export function ChatModelMenu({
         >
           {selectedModel?.graphic}
           <span className="truncate">{selectedModel?.label ?? '选择模型'}</span>
+          {showProviderInTrigger && selectedModel?.providerName && (
+            <span className="max-w-28 shrink-0 truncate text-muted-foreground">· {selectedModel.providerName}</span>
+          )}
           {selectedEffortLabel && (
             <span className="max-w-24 shrink-0 truncate text-muted-foreground">{selectedEffortLabel}</span>
           )}

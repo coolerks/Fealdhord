@@ -392,9 +392,12 @@ export function AISettings() {
                   onValueChange={brand => setModel({ ...model, metadata: { ...model.metadata, brandOverride: brand === 'auto' ? undefined : brand } })}
                 />
               </Field>
-              {model.metadata && (
+              {(model.metadata || model.providerId) && (
                 <div className="rounded-lg border border-border bg-muted/35 p-3">
-                  <ModelDetails metadata={model.metadata} />
+                  <ModelDetails
+                    metadata={model.metadata}
+                    providerName={providers.find(p => p.id === model.providerId)?.name}
+                  />
                 </div>
               )}
               <fieldset className="space-y-2.5 rounded-lg border border-border p-3" disabled={busy}>
@@ -525,7 +528,7 @@ export function AISettings() {
             <HoverCardContent align="start" side="top">
               <div className="flex flex-col gap-2">
                 <p className="wrap-anywhere font-medium">{item.displayName}</p>
-                <ModelDetails metadata={item.metadata} />
+                <ModelDetails metadata={item.metadata} providerName={providerName} />
               </div>
             </HoverCardContent>
           </HoverCard>

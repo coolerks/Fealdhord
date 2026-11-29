@@ -26,22 +26,23 @@ export function ModelCapabilities({ metadata }: { metadata?: Metadata }) {
   </>
 }
 
-export function ModelDetails({ metadata }: { metadata?: Metadata }) {
-  if (!metadata) return null
-  const inputPrice = metadata.promptPrice
-  const outputPrice = metadata.completionPrice
+export function ModelDetails({ metadata, providerName }: { metadata?: Metadata; providerName?: string }) {
+  if (!metadata && !providerName) return null
+  const inputPrice = metadata?.promptPrice
+  const outputPrice = metadata?.completionPrice
   const hasPrices = inputPrice != null || outputPrice != null
   return <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-xs">
-    {metadata.modalities?.length ? <><dt className="text-muted-foreground">支持输入</dt>
+    {providerName && <><dt className="text-muted-foreground">供应商</dt><dd className="text-right">{providerName}</dd></>}
+    {metadata?.modalities?.length ? <><dt className="text-muted-foreground">支持输入</dt>
       <dd className="text-right">{metadata.modalities.map(input => modalities[input as keyof typeof modalities]?.[1] ?? input).join('、')}</dd></> : null}
-    {metadata.context ? <><dt className="text-muted-foreground">上下文窗口</dt><dd className="text-right tabular-nums">{metadata.context.toLocaleString()}</dd></> : null}
-    {metadata.outputLimit ? <><dt className="text-muted-foreground">最大输出</dt><dd className="text-right tabular-nums">{metadata.outputLimit.toLocaleString()}</dd></> : null}
+    {metadata?.context ? <><dt className="text-muted-foreground">上下文窗口</dt><dd className="text-right tabular-nums">{metadata.context.toLocaleString()}</dd></> : null}
+    {metadata?.outputLimit ? <><dt className="text-muted-foreground">最大输出</dt><dd className="text-right tabular-nums">{metadata.outputLimit.toLocaleString()}</dd></> : null}
     {hasPrices && <>
-      <dt className="col-span-2 text-muted-foreground">{metadata.referencePrice ? '目录参考价' : '价格'} / 百万令牌</dt>
+      <dt className="col-span-2 text-muted-foreground">{metadata?.referencePrice ? '目录参考价' : '价格'} / 百万令牌</dt>
       {inputPrice != null && <><dt className="text-muted-foreground">输入</dt><dd className="text-right tabular-nums">{price.format(inputPrice)}</dd></>}
       {outputPrice != null && <><dt className="text-muted-foreground">输出</dt><dd className="text-right tabular-nums">{price.format(outputPrice)}</dd></>}
     </>}
-    {metadata.source && <><dt className="text-muted-foreground">来源</dt>
+    {metadata?.source && <><dt className="text-muted-foreground">信息来源</dt>
       <dd className="text-right" title={metadata.updatedAt ? new Date(metadata.updatedAt).toLocaleString() : undefined}>{metadata.source}</dd>
     </>}
   </dl>

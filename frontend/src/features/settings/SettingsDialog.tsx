@@ -358,6 +358,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 }} />
             </SettingRow>
             <SettingRow>
+              <FieldLabel htmlFor="chat-show-model-provider" className="font-normal">输入框模型显示供应商</FieldLabel>
+              <Switch
+                id="chat-show-model-provider"
+                checked={Boolean(preferences.chat_show_model_provider)}
+                onCheckedChange={value => set('chat_show_model_provider', value)}
+              />
+            </SettingRow>
+            <SettingRow>
               <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>
               <SearchableSelect id="chat-max-retries" label="失败自动重试次数" className="min-w-44"
                 options={chatRetryOptions}

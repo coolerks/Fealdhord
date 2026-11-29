@@ -50,6 +50,7 @@ export interface Preferences {
     "chat_code_theme": string;
     "chat_file_preview_code_theme": string;
     "chat_toolbar_pinned": string[] | null;
+    "chat_show_model_provider": boolean;
     "chat_default_workspace_dir": string;
     "chat_files_panel_width"?: number;
     "chat_model_id": string;

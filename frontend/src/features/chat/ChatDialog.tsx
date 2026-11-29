@@ -5,7 +5,7 @@ import type { SlashItem, SlashPage } from './ChatSlashMenu'
 import { AppMark, pickGreeting } from './ChatGreeting'
 import { ChatContext } from './ChatContext'
 import { ScheduledTasks } from './ScheduledTasks'
-import { ModelBrand } from '@/features/settings/ModelMetadata'
+import { ModelBrand, ModelDetails } from '@/features/settings/ModelMetadata'
 import { skillsKey } from '@/features/settings/AIPlatformSettings'
 import { Skills } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -167,6 +167,7 @@ function ChatSession({ target, close, workspace }: {
   const approvalPresentation = useWorkspace(state => state.preferences?.chat_approval_presentation) ?? 'composer'
   const busySendMode = useWorkspace(state => state.preferences?.chat_busy_send_mode) ?? 'queue'
   const chatToolbarPinned = useWorkspace(state => state.preferences?.chat_toolbar_pinned) ?? ['files']
+  const showModelProvider = useWorkspace(state => state.preferences?.chat_show_model_provider) ?? false
   const filePreviewCodeTheme = useWorkspace(state => state.preferences?.chat_file_preview_code_theme) ?? 'app'
   const savedFilesPanelWidth = useWorkspace(state => state.preferences?.chat_files_panel_width) ?? 400
   const patchPreferences = useWorkspace(state => state.patch)
@@ -228,9 +229,18 @@ function ChatSession({ target, close, workspace }: {
   const modelOptions = (configuration.data?.models ?? []).flatMap(item => {
     const provider = providers.find(service => service.id === item.providerId && service.enabled)
     return item.enabled && provider ? [{
-      value: item.id, label: item.displayName, keywords: [item.name, provider.name],
+      value: item.id,
+      label: item.displayName,
+      providerName: provider.name,
+      keywords: [item.name, provider.name],
       accessibleLabel: `${item.displayName} · ${provider.name} · ${item.name}`,
       graphic: <ModelBrand brand={item.metadata?.brand} override={item.metadata?.brandOverride} />,
+      hoverContent: (
+        <div className="flex flex-col gap-2">
+          <p className="wrap-anywhere font-medium">{item.displayName}</p>
+          <ModelDetails metadata={item.metadata} providerName={provider.name} />
+        </div>
+      ),
       reasoningLevels: item.reasoningLevels ?? [],
     }] : []
   })
@@ -1161,6 +1171,7 @@ function ChatSession({ target, close, workspace }: {
               selectedEffort={reasoningEffort}
               selectedEffortLabel={selectedEffortLabel}
               defaultEffortValue={defaultEffortOption.value}
+              showProviderInTrigger={showModelProvider}
               disabled={send.isPending}
               onSelectModel={selectModel}
               onSelectEffort={effort => {

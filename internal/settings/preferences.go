@@ -62,6 +62,7 @@ type Preferences struct {
 	ChatCodeTheme               string                  `json:"chat_code_theme"`
 	ChatFilePreviewCodeTheme    string                  `json:"chat_file_preview_code_theme"`
 	ChatToolbarPinned           []string                `json:"chat_toolbar_pinned"`
+	ChatShowModelProvider       bool                    `json:"chat_show_model_provider"`
 	ChatDefaultWorkspaceDir     string                  `json:"chat_default_workspace_dir"`
 	ChatFilesPanelWidth         int                     `json:"chat_files_panel_width,omitempty"`
 	ChatModelID                 string                  `json:"chat_model_id"`
