@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { Archive, ChevronRight, Folder, FolderOpen, Pencil, Trash2, X } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -44,7 +45,7 @@ export function GroupDisclosure({ label, open, controls, onToggle, group }: {
 export function GroupIcon({ group }: { group: Group }) {
   const color = group.color && hexColorRegex.test(group.color) ? group.color : undefined
   return <span className="inline-flex size-4 shrink-0 items-center justify-center" style={{ color }}>
-    {group.icon ? <CustomIcon value={group.icon} className="size-4" /> : <Folder className="size-4" aria-hidden="true" />}
+    {group.icon ? <CustomIcon value={group.icon} className="size-4" /> : <AnimatedGlyph icon={Folder} meaning="folder-open" className="size-4" />}
   </span>
 }
 
@@ -62,10 +63,10 @@ export function GroupMenu({ children, onAction, disabled }: { children: ReactEle
       }))
     }}>{children}</ContextMenuTrigger>
     <ContextMenuContent aria-label="分组操作" className="action-menu">
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><FolderOpen />打开所在文件夹</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><Pencil />编辑分组</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><Archive />归档分组</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><Trash2 />移除分组</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开所在文件夹</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><AnimatedGlyph icon={Pencil} meaning="square-pen" />编辑分组</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><AnimatedGlyph icon={Archive} meaning="archive" />归档分组</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><AnimatedGlyph icon={Trash2} meaning="delete" />移除分组</ContextMenuItem>
     </ContextMenuContent>
   </ContextMenu>
 }

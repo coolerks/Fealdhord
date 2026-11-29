@@ -852,7 +852,7 @@ function ChatSession({ target, close, workspace }: {
           <Button variant={tasksOpen ? 'secondary' : 'ghost'} className={cn('nav-item', tasksOpen && 'is-current')}
             aria-current={tasksOpen ? 'page' : undefined} onClick={openTasks}>
             {tasksOpen && <span className="nav-selected-surface" />}
-            <CalendarClock />定时任务
+            <AnimatedGlyph icon={CalendarClock} meaning="calendar-days" />定时任务
           </Button>
         </div>
         <div className="sidebar-organize-wrap" data-scrolled={conversationsScrolled}>
@@ -917,7 +917,7 @@ function ChatSession({ target, close, workspace }: {
     {workspace ? <header className="workspace-toolbar chat-header" data-sidebar-collapsed={workspace.collapsed}>
       {workspace.collapsed && <SemanticButton icon={BookOpen} meaning="book" label="阅读" onClick={close} />}
       <h1>{activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
-      {workspace.collapsed && <Button type="button" variant="ghost" size="icon" aria-label="定时任务" title="定时任务" onClick={openTasks}><CalendarClock /></Button>}
+      {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label="定时任务" onClick={openTasks} />}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
       <ChatToolbarActions

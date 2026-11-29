@@ -9,6 +9,7 @@ import {
   FileDiff,
   FolderOpen,
 } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import {
@@ -137,7 +138,7 @@ export function EditedFilesCard({
                         title="用默认应用打开"
                         onClick={() => onOpenExternalFile(file.path)}
                       >
-                        <ExternalLink className="size-3" aria-hidden="true" />
+                        <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3" />
                       </Button>
                     )}
                     {onRevealFile && (
@@ -150,7 +151,7 @@ export function EditedFilesCard({
                         title="在文件管理器中显示"
                         onClick={() => onRevealFile(file.path)}
                       >
-                        <FolderOpen className="size-3" aria-hidden="true" />
+                        <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3" />
                       </Button>
                     )}
                   </div>
@@ -159,27 +160,27 @@ export function EditedFilesCard({
               <ContextMenuContent className="action-menu">
                 {onOpenFile && (
                   <ContextMenuItem onSelect={() => onOpenFile(file.path)}>
-                    <Eye />预览文件
+                    <AnimatedGlyph icon={Eye} meaning="eye" />预览文件
                   </ContextMenuItem>
                 )}
                 {onOpenExternalFile && (
                   <ContextMenuItem onSelect={() => onOpenExternalFile(file.path)}>
-                    <ExternalLink />用默认应用打开
+                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" />用默认应用打开
                   </ContextMenuItem>
                 )}
                 {onRevealFile && (
                   <ContextMenuItem onSelect={() => onRevealFile(file.path)}>
-                    <FolderOpen />在文件管理器中显示
+                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />在文件管理器中显示
                   </ContextMenuItem>
                 )}
                 {onSaveFileAs && (
                   <ContextMenuItem onSelect={() => onSaveFileAs(file.path)}>
-                    <Download />另存为…
+                    <AnimatedGlyph icon={Download} meaning="download" />另存为…
                   </ContextMenuItem>
                 )}
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => void copyFilePath(file.path)}>
-                  <Copy />复制路径
+                  <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>

@@ -11,6 +11,7 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import {
@@ -349,7 +350,7 @@ export function ChatWorkspacePanel({
                 title="刷新"
                 onClick={refreshExpanded}
               >
-                <RefreshCw className="size-3.5" aria-hidden="true" />
+                <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5" />
               </Button>
               <Button
                 type="button"
@@ -359,7 +360,7 @@ export function ChatWorkspacePanel({
                 title="关闭"
                 onClick={onClose}
               >
-                <X className="size-4" aria-hidden="true" />
+                <AnimatedGlyph icon={X} meaning="x" className="size-4" />
               </Button>
             </div>
           </header>
@@ -446,14 +447,14 @@ function RootBranch({
         </ContextMenuTrigger>
         <ContextMenuContent className="action-menu">
           <ContextMenuItem disabled={!root.exists} onSelect={() => onOpenExternal(root.path)}>
-            <FolderOpen />打开文件夹
+            <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开文件夹
           </ContextMenuItem>
           <ContextMenuItem disabled={!root.exists} onSelect={() => onReveal(root.path)}>
-            <ExternalLink />在文件管理器中显示
+            <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />在文件管理器中显示
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => void copyText(root.path, '路径')}>
-            <Copy />复制路径
+            <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -561,23 +562,23 @@ function TreeChildren({
               <ContextMenuContent className="action-menu">
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSelectFile(entry.path)}>
-                    <Eye />预览文件
+                    <AnimatedGlyph icon={Eye} meaning="eye" />预览文件
                   </ContextMenuItem>
                 )}
                 <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>
-                  <ExternalLink />用默认应用打开
+                  <AnimatedGlyph icon={ExternalLink} meaning="external-link" />用默认应用打开
                 </ContextMenuItem>
                 <ContextMenuItem onSelect={() => onReveal(entry.path)}>
-                  <FolderOpen />在文件管理器中显示
+                  <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />在文件管理器中显示
                 </ContextMenuItem>
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSaveAs(entry.path)}>
-                    <Download />另存为…
+                    <AnimatedGlyph icon={Download} meaning="download" />另存为…
                   </ContextMenuItem>
                 )}
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => void copyText(entry.path, '路径')}>
-                  <Copy />复制路径
+                  <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -740,7 +741,7 @@ function WorkspaceFileViewer({
             title="返回文件树"
             onClick={onBack}
           >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5" />
           </Button>
           <FileTypeIcon name={displayName} className="size-4" />
           <span className="min-w-0 flex-1 truncate text-sm font-medium" title={target.path}>
@@ -768,7 +769,7 @@ function WorkspaceFileViewer({
               title="复制内容"
               onClick={() => void copyText(preview.content ?? '', '文件内容')}
             >
-              <Copy className="size-3.5" aria-hidden="true" />
+              <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5" />
             </Button>
           )}
           <Button
@@ -779,7 +780,7 @@ function WorkspaceFileViewer({
             title="用默认应用打开"
             onClick={() => onOpenExternal(target.path)}
           >
-            <ExternalLink className="size-3.5" aria-hidden="true" />
+            <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5" />
           </Button>
           <Button
             type="button"
@@ -789,7 +790,7 @@ function WorkspaceFileViewer({
             title="在文件管理器中显示"
             onClick={() => onReveal(target.path)}
           >
-            <FolderOpen className="size-3.5" aria-hidden="true" />
+            <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5" />
           </Button>
           <Button
             type="button"
@@ -799,7 +800,7 @@ function WorkspaceFileViewer({
             title="另存为"
             onClick={() => onSaveAs(target.path)}
           >
-            <Download className="size-3.5" aria-hidden="true" />
+            <AnimatedGlyph icon={Download} meaning="download" className="size-3.5" />
           </Button>
           <Button
             type="button"
@@ -809,7 +810,7 @@ function WorkspaceFileViewer({
             title="关闭"
             onClick={onClose}
           >
-            <X className="size-4" aria-hidden="true" />
+            <AnimatedGlyph icon={X} meaning="x" className="size-4" />
           </Button>
         </div>
       </header>
@@ -897,11 +898,11 @@ function WorkspaceFileViewer({
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   <Button type="button" size="sm" onClick={() => onOpenExternal(preview.path)}>
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5" />
                     用默认应用打开
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => onReveal(preview.path)}>
-                    <FolderOpen className="size-3.5" aria-hidden="true" />
+                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5" />
                     在文件管理器中显示
                   </Button>
                 </div>
