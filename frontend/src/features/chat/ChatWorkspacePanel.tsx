@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
   FolderOpen,
   RefreshCw,
   X,
@@ -560,7 +561,7 @@ function TreeChildren({
               <ContextMenuContent className="action-menu">
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSelectFile(entry.path)}>
-                    预览文件
+                    <Eye />预览文件
                   </ContextMenuItem>
                 )}
                 <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>

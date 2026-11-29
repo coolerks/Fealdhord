@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
   FileDiff,
   FolderOpen,
 } from 'lucide-react'
@@ -158,7 +159,7 @@ export function EditedFilesCard({
               <ContextMenuContent className="action-menu">
                 {onOpenFile && (
                   <ContextMenuItem onSelect={() => onOpenFile(file.path)}>
-                    预览文件
+                    <Eye />预览文件
                   </ContextMenuItem>
                 )}
                 {onOpenExternalFile && (
