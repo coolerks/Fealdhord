@@ -19,10 +19,12 @@ describe('FileTypeIcon resolver', () => {
     expect(resolveMaterialFileIcon('unknown.fealdhord_ext_xyz')).toBe('document')
   })
 
-  it('matches known folder names and falls back to folder-base for generic folders', () => {
+  it('matches known folder names and falls back to folder / folder-open for generic folders', () => {
     expect(resolveMaterialFolderIcon('src')).toBe('folder-src')
     expect(resolveMaterialFolderIcon('docs')).toBe('folder-docs')
-    expect(resolveMaterialFolderIcon('some-random-folder-xyz')).toBe('folder-base')
-    expect(resolveMaterialFolderIcon('阅读归档')).toBe('folder-base')
+    expect(resolveMaterialFolderIcon('some-random-folder-xyz', false)).toBe('folder')
+    expect(resolveMaterialFolderIcon('some-random-folder-xyz', true)).toBe('folder-open')
+    expect(resolveMaterialFolderIcon('阅读归档', false)).toBe('folder')
+    expect(resolveMaterialFolderIcon('阅读归档', true)).toBe('folder-open')
   })
 })

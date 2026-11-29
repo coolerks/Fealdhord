@@ -31,10 +31,11 @@ export function resolveMaterialFileIcon(nameOrPath: string): string {
   return 'document'
 }
 
-export function resolveMaterialFolderIcon(nameOrPath: string): string {
+export function resolveMaterialFolderIcon(nameOrPath: string, open = false): string {
+  const fallback = open ? 'folder-open' : 'folder'
   const base = extractBaseName(nameOrPath).toLowerCase()
-  if (!base) return 'folder-base'
-  return materialFolderNames[base] ?? 'folder-base'
+  if (!base) return fallback
+  return materialFolderNames[base] ?? fallback
 }
 
 export function FileTypeIcon({
@@ -48,7 +49,7 @@ export function FileTypeIcon({
   open?: boolean
   className?: string
 }) {
-  const iconName = isDir ? resolveMaterialFolderIcon(name) : resolveMaterialFileIcon(name)
+  const iconName = isDir ? resolveMaterialFolderIcon(name, open) : resolveMaterialFileIcon(name)
   const [failedIcon, setFailedIcon] = useState<string | null>(null)
 
   if (!iconName || failedIcon === iconName) {
