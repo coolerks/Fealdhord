@@ -34,18 +34,19 @@ export function GroupDisclosure({ label, open, controls, onToggle, group }: {
   onToggle: () => void
   group?: Group
 }) {
-  return <Button type="button" variant="ghost" size="sm" data-navigation={controls}
-    className="min-w-0 flex-1 justify-start px-2.5" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
+  return <Button type="button" variant="ghost" size={group ? undefined : 'sm'} data-navigation={controls}
+    className={group ? 'nav-item min-w-0 flex-1' : 'min-w-0 flex-1 justify-start px-2.5'}
+    aria-expanded={open} aria-controls={controls} onClick={onToggle}>
     {group && <GroupIcon group={group} />}
-    <span className="truncate" title={label}>{label}</span>
+    <span className={group ? 'nav-node-label' : 'truncate'} title={label}>{label}</span>
     {!group && <ChevronRight className={cn('size-3 shrink-0', open && 'rotate-90')} aria-hidden="true" />}
   </Button>
 }
 
 export function GroupIcon({ group }: { group: Group }) {
   const color = group.color && hexColorRegex.test(group.color) ? group.color : undefined
-  return <span className="inline-flex size-4 shrink-0 items-center justify-center" style={{ color }}>
-    {group.icon ? <CustomIcon value={group.icon} className="size-4" /> : <AnimatedGlyph icon={Folder} meaning="folder-open" className="size-4" />}
+  return <span className={cn('inline-flex size-4 shrink-0 items-center justify-center [&_svg]:size-4', color && 'category-glyph')} style={{ color }}>
+    <CustomIcon value={group.icon} fallback="folder" />
   </span>
 }
 
