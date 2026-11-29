@@ -84,7 +84,7 @@ func Defaults() Preferences {
 		ReaderToolbarPinned: []string{"refresh", "favorite", "translate", "summary", "ai"},
 		ScrollAnchors:       map[string]ScrollAnchor{}, ReaderFontSize: 17, ReaderLineHeight: 1.7, ReaderWidth: 720,
 		ReaderImageWheel: "zoom", ReaderImageBackdropClose: true, ReaderOutline: "ticks", ReaderCodeTheme: "app", ChatCodeTheme: "app",
-		ChatFilePreviewCodeTheme: "app", ChatToolbarPinned: []string{"files", "open-folder"}, ChatFilesPanelWidth: 400,
+		ChatFilePreviewCodeTheme: "app", ChatToolbarPinned: []string{"files"}, ChatFilesPanelWidth: 400,
 		ChatApprovalMode: agentrun.ApprovalAsk, ChatApprovalPresentation: "composer", ChatBusySendMode: "queue", ChatMaxRetries: DefaultChatMaxRetries,
 		ChatMaxModelRounds: DefaultChatMaxModelRounds, ChatMaxToolCalls: DefaultChatMaxToolCalls,
 		ReaderTranslationDisplay: "bilingual", ListShowTranslated: true,

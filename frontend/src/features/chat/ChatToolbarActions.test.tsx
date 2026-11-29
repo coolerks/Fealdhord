@@ -12,7 +12,7 @@ describe('ChatToolbarActions', () => {
     render(
       <TooltipProvider>
         <ChatToolbarActions
-          pinned={['files', 'open-folder']}
+          pinned={['files']}
           hasConversation
           filesPanelOpen={false}
           busy={false}
@@ -22,14 +22,15 @@ describe('ChatToolbarActions', () => {
     )
 
     expect(screen.getByRole('button', { name: '工作区文件' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '打开工作目录' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '打开工作目录' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '重命名会话' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '工作区文件' }))
     expect(onAction).toHaveBeenCalledWith('files')
 
     await user.click(screen.getByRole('button', { name: '更多会话操作' }))
-    await user.click(await screen.findByRole('menuitem', { name: '重命名会话' }))
+    expect(await screen.findByRole('menuitem', { name: '打开工作目录' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: '重命名会话' }))
     expect(onAction).toHaveBeenCalledWith('rename')
   })
 

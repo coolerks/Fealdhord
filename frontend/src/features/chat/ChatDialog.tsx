@@ -166,7 +166,7 @@ function ChatSession({ target, close, workspace }: {
   const defaultApprovalMode = useWorkspace(state => state.preferences?.chat_approval_mode) ?? 'ask'
   const approvalPresentation = useWorkspace(state => state.preferences?.chat_approval_presentation) ?? 'composer'
   const busySendMode = useWorkspace(state => state.preferences?.chat_busy_send_mode) ?? 'queue'
-  const chatToolbarPinned = useWorkspace(state => state.preferences?.chat_toolbar_pinned) ?? ['files', 'open-folder']
+  const chatToolbarPinned = useWorkspace(state => state.preferences?.chat_toolbar_pinned) ?? ['files']
   const filePreviewCodeTheme = useWorkspace(state => state.preferences?.chat_file_preview_code_theme) ?? 'app'
   const savedFilesPanelWidth = useWorkspace(state => state.preferences?.chat_files_panel_width) ?? 400
   const patchPreferences = useWorkspace(state => state.patch)

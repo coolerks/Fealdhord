@@ -1,6 +1,6 @@
 import {
   Archive,
-  FolderOpen,
+  FolderOutput,
   FolderTree,
   GitBranch,
   Layers,
@@ -31,8 +31,8 @@ export interface ChatToolbarOption {
 }
 
 export const chatToolbarOptions: readonly ChatToolbarOption[] = [
-  { value: 'files', label: '工作区文件', icon: FolderTree, meaning: 'folder', requiresConversation: true },
-  { value: 'open-folder', label: '打开工作目录', icon: FolderOpen, meaning: 'folder-open', requiresConversation: true },
+  { value: 'files', label: '工作区文件', icon: FolderTree, meaning: 'folder-tree', requiresConversation: true },
+  { value: 'open-folder', label: '打开工作目录', icon: FolderOutput, meaning: 'folder-output', requiresConversation: true },
   { value: 'context', label: '会话上下文', icon: Layers, meaning: 'layers', requiresConversation: true },
   { value: 'new-chat', label: '新对话', icon: Plus, meaning: 'add' },
   { value: 'branch', label: '分支会话', icon: GitBranch, meaning: 'git-branch', requiresConversation: true },

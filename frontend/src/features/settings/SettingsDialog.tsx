@@ -350,10 +350,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <FieldLabel htmlFor="chat-toolbar-pinned" className="font-normal">聊天常驻工具栏按钮</FieldLabel>
               <SearchableSelect id="chat-toolbar-pinned" label="聊天常驻工具栏按钮" className="min-w-44"
                 options={chatToolbarOptions.map(({ value, label }) => ({ value, label }))}
-                value={preferences.chat_toolbar_pinned ?? ['files', 'open-folder']}
+                value={preferences.chat_toolbar_pinned ?? ['files']}
                 placeholder={(preferences.chat_toolbar_pinned ?? []).length ? `已常驻 ${(preferences.chat_toolbar_pinned ?? []).length} 项` : '全部放入更多'}
                 onValueChange={id => {
-                  const pinned = preferences.chat_toolbar_pinned ?? ['files', 'open-folder']
+                  const pinned = preferences.chat_toolbar_pinned ?? ['files']
                   set('chat_toolbar_pinned', pinned.includes(id) ? pinned.filter(item => item !== id) : [...pinned, id])
                 }} />
             </SettingRow>
