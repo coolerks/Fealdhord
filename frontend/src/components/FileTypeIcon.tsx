@@ -31,10 +31,10 @@ export function resolveMaterialFileIcon(nameOrPath: string): string {
   return 'document'
 }
 
-export function resolveMaterialFolderIcon(nameOrPath: string): string | null {
+export function resolveMaterialFolderIcon(nameOrPath: string): string {
   const base = extractBaseName(nameOrPath).toLowerCase()
-  if (!base) return null
-  return materialFolderNames[base] ?? null
+  if (!base) return 'folder-base'
+  return materialFolderNames[base] ?? 'folder-base'
 }
 
 export function FileTypeIcon({
