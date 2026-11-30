@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
@@ -280,6 +281,7 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 	}
 	document, response, err := FetchDocument(ctx, s.fetcher, request.URL, netpolicy.Request{})
 	if err != nil {
+		slog.WarnContext(ctx, "添加订阅抓取失败", "component", "feed", "url", request.URL, "error", err)
 		return Result{RequestID: rand.Text(), Error: SafeError(err)}
 	}
 	canonical, err := netpolicy.NormalizeURL(request.URL)
@@ -314,8 +316,10 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 	now := s.now().UTC().UnixMilli()
 	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
+		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "url", canonical, "error", err)
 		return Result{RequestID: rand.Text(), Error: DataError(err)}
 	}
+	slog.InfoContext(ctx, "已添加订阅", "component", "feed", "feed_id", id, "url", canonical, "articles", len(document.Items))
 	if s.onChange != nil {
 		s.onChange()
 	}
@@ -422,8 +426,10 @@ func (s *Service) archive(ctx context.Context, request RevisionRequest, restore 
 		err = s.repository.ArchiveFeed(ctx, request.ID, request.Revision)
 	}
 	if err != nil {
+		slog.WarnContext(ctx, "更新订阅归档状态失败", "component", "feed", "feed_id", request.ID, "restore", restore, "error", err)
 		return Result{RequestID: rand.Text(), Error: DataError(err)}
 	}
+	slog.InfoContext(ctx, "已更新订阅归档状态", "component", "feed", "feed_id", request.ID, "restore", restore)
 	if s.onChange != nil {
 		s.onChange()
 	}

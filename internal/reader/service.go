@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"html"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -144,9 +145,11 @@ func (s *Service) Get(ctx context.Context, request Request) Result {
 	return Result{OK: true, RequestID: rand.Text(), Data: &Detail{ArticleID: article.ID, HTML: display, Text: text, Mode: request.Mode, HasCached: hasCached, HasOriginal: originalURL != "", HasFullFeedBody: article.ExplicitContent && strings.TrimSpace(article.Text) != "", SourceVersion: sourceVersion}}
 }
 func (s *Service) Extract(ctx context.Context, request Request) (out Result) {
+	start := time.Now()
 	// 解析器只操作有界字节；局部恢复第三方异常，不允许把堆栈返回界面。
 	defer func() {
-		if recover() != nil {
+		if recovered := recover(); recovered != nil {
+			slog.ErrorContext(ctx, "正文提取发生异常恢复", "component", "reader", "article_id", request.ArticleID, "panic", recovered)
 			out = failed(ErrContent)
 		}
 	}()
@@ -174,9 +177,11 @@ func (s *Service) Extract(ctx context.Context, request Request) (out Result) {
 		if safe.Code == "PermissionError" {
 			safe.Message = "该地址不允许用于原文请求。"
 		}
+		slog.WarnContext(ctx, "正文提取抓取失败", "component", "reader", "article_id", article.ID, "code", safe.Code, "duration_ms", time.Since(start).Milliseconds())
 		return Result{RequestID: rand.Text(), Error: safe}
 	}
 	if response.Status != 200 {
+		slog.WarnContext(ctx, "正文提取返回非 200 状态码", "component", "reader", "article_id", article.ID, "status", response.Status, "duration_ms", time.Since(start).Milliseconds())
 		return failed(ErrContent)
 	}
 	doc, err := boundedDocument(ctx, string(response.Body))
@@ -209,8 +214,10 @@ func (s *Service) Extract(ctx context.Context, request Request) (out Result) {
 	}
 	err = s.repository.SaveReaderDocument(ctx, article.ID, database.ReaderDocument{HTML: safe, Text: textBody.String(), URL: response.URL, Hash: article.Hash, Version: extractorVersion})
 	if err != nil {
+		slog.ErrorContext(ctx, "保存提取正文失败", "component", "reader", "article_id", article.ID, "error", err)
 		return failed(err)
 	}
+	slog.InfoContext(ctx, "正文提取完成", "component", "reader", "article_id", article.ID, "bytes", len(safe), "duration_ms", time.Since(start).Milliseconds())
 	return s.Get(ctx, Request{ArticleID: article.ID, Mode: "reader"})
 }
 func (s *Service) OpenLink(ctx context.Context, request LinkRequest) OpenResult {

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -484,20 +485,33 @@ func (s *Service) Translate(ctx context.Context, req TranslateRequest) (Record, 
 	}
 
 	engineID := NormalizeEngineID(settings.TranslationEngine)
+	start := time.Now()
+	var (
+		res    Record
+		runErr error
+	)
 	if req.SourceMode == "summary" {
 		if engineID != EngineAI {
-			return s.translateSummaryWithAPI(runCtx, article, req, detectedLang, engineID)
+			res, runErr = s.translateSummaryWithAPI(runCtx, article, req, detectedLang, engineID)
+		} else {
+			modelCfg, adapter, resolveErr := s.resolveModel(runCtx)
+			if resolveErr != nil {
+				runErr = resolveErr
+			} else {
+				res, runErr = s.translateSummary(runCtx, article, req, detectedLang, customPrompt, modelCfg, adapter)
+			}
 		}
-		modelCfg, adapter, err := s.resolveModel(runCtx)
-		if err != nil {
-			return Record{}, err
-		}
-		return s.translateSummary(runCtx, article, req, detectedLang, customPrompt, modelCfg, adapter)
+	} else if engineID != EngineAI {
+		res, runErr = s.translateBodyWithAPI(runCtx, article, req, engineID, existing)
+	} else {
+		res, runErr = s.translateBody(runCtx, article, req, customPrompt, int(settings.TranslationBatchKib), existing)
 	}
-	if engineID != EngineAI {
-		return s.translateBodyWithAPI(runCtx, article, req, engineID, existing)
+	if runErr != nil {
+		slog.WarnContext(runCtx, "文章翻译失败", "component", "translation", "article_id", req.ArticleID, "mode", req.SourceMode, "engine", string(engineID), "target_lang", req.TargetLang, "background", req.Background, "code", modelErrorCode(runErr), "blocks", res.TranslatedBlocks, "total_blocks", res.TotalBlocks, "duration_ms", time.Since(start).Milliseconds())
+		return res, runErr
 	}
-	return s.translateBody(runCtx, article, req, customPrompt, int(settings.TranslationBatchKib), existing)
+	slog.InfoContext(runCtx, "文章翻译完成", "component", "translation", "article_id", req.ArticleID, "mode", req.SourceMode, "engine", string(engineID), "target_lang", req.TargetLang, "status", res.Status, "blocks", res.TranslatedBlocks, "total_blocks", res.TotalBlocks, "duration_ms", time.Since(start).Milliseconds())
+	return res, nil
 }
 
 func (s *Service) resolveModel(ctx context.Context) (aiconfig.Model, ai.Model, error) {

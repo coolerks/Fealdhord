@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
@@ -437,7 +438,15 @@ func (s *Service) PolicyChanged(ctx context.Context, policy Policy) error {
 	return nil
 }
 func (s *Service) CacheSize(ctx context.Context) (int64, error) { return s.cache.size(ctx) }
-func (s *Service) ClearCache() error                           { return s.cache.clear() }
+func (s *Service) ClearCache() error {
+	err := s.cache.clear()
+	if err != nil {
+		slog.Error("清理媒体图片缓存失败", "component", "media", "error", err)
+		return err
+	}
+	slog.Info("已清理媒体图片缓存", "component", "media")
+	return nil
+}
 func (s *Service) Close() {
 	s.mu.Lock()
 	s.closed = true

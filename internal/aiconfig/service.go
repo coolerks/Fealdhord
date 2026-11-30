@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/url"
 	"regexp"
 	"strings"
@@ -298,17 +299,22 @@ func (s *Service) Assign(ctx context.Context, task, modelID string) error {
 	}
 	if modelID == "" {
 		if err := s.db.ClearModelAssignment(ctx, task); err != nil {
+			slog.ErrorContext(ctx, "清除模型用途分配失败", "component", "aiconfig", "task", task, "error", err)
 			return storageError(err)
 		}
+		slog.InfoContext(ctx, "已清除模型用途分配", "component", "aiconfig", "task", task)
 		return nil
 	}
 	count, err := s.db.SetModelAssignment(ctx, sqlc.SetModelAssignmentParams{TaskType: task, ModelID: modelID})
 	if err != nil {
+		slog.ErrorContext(ctx, "设置模型用途分配失败", "component", "aiconfig", "task", task, "model_id", modelID, "error", err)
 		return storageError(err)
 	}
 	if count != 1 {
+		slog.WarnContext(ctx, "模型用途分配目标不可用", "component", "aiconfig", "task", task, "model_id", modelID)
 		return configError("ConfigurationError")
 	}
+	slog.InfoContext(ctx, "已更新模型用途分配", "component", "aiconfig", "task", task, "model_id", modelID)
 	return nil
 }
 
@@ -348,15 +354,22 @@ func (s *Service) resolve(ctx context.Context, task, id string, modelRevision, p
 }
 
 func (s *Service) TestConnection(ctx context.Context, modelID string) error {
+	start := time.Now()
 	model, adapter, err := s.ResolveEnabledModel(ctx, modelID)
 	if err != nil {
+		slog.WarnContext(ctx, "AI 模型连通性测试解析失败", "component", "aiconfig", "model_id", modelID, "error", err)
 		return err
 	}
 	limit := 32
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	_, err = adapter.Generate(ctx, &ai.ModelRequest{Model: model.Name, MaxOutputTokens: &limit, Messages: []ai.Message{{Role: "user", Content: []ai.ContentBlock{{Type: "text", Text: "Reply OK."}}}}})
-	return err
+	if err != nil {
+		slog.WarnContext(ctx, "AI 模型连通性测试失败", "component", "aiconfig", "model_id", modelID, "model", model.Name, "error", err, "duration_ms", time.Since(start).Milliseconds())
+		return err
+	}
+	slog.InfoContext(ctx, "AI 模型连通性测试成功", "component", "aiconfig", "model_id", modelID, "model", model.Name, "duration_ms", time.Since(start).Milliseconds())
+	return nil
 }
 
 func (s *Service) ResolveEnabledModel(ctx context.Context, id string) (Model, ai.Model, error) {

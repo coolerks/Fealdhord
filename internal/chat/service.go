@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -908,7 +909,16 @@ stream:
 			_ = s.store.ChatQueries().RecordContextUsage(finishCtx, sqlc.RecordContextUsageParams{ID: id, LastInputTokens: lastInput, LastUsageModel: modelName})
 		}
 		delete(s.active, id)
+		durationMs := ended.Sub(current.started).Milliseconds()
+		if status == "failed" {
+			slog.Warn("AI 对话轮次失败", "component", "chat", "conversation_id", id, "model", modelName, "code", code, "duration_ms", durationMs)
+		} else if status == "cancelled" {
+			slog.Debug("AI 对话轮次已取消", "component", "chat", "conversation_id", id, "model", modelName, "duration_ms", durationMs)
+		} else {
+			slog.Info("AI 对话轮次完成", "component", "chat", "conversation_id", id, "model", modelName, "duration_ms", durationMs)
+		}
 	} else {
+		slog.Error("保存 AI 对话结果失败", "component", "chat", "conversation_id", id, "status", status, "error", err)
 		current.failed = true
 	}
 }

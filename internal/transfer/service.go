@@ -323,9 +323,11 @@ func (s *Service) importOPML(ctx context.Context, request ImportRequest) ImportR
 	defer s.finish(request.PreviewID)
 	report, err := s.repository.ImportOPML(ctx, value.plan, request.Selected, request.ApplyExisting)
 	if err != nil {
+		slog.ErrorContext(ctx, "OPML 导入失败", "component", "transfer", "error", err)
 		out.Error = safeError(err)
 		return out
 	}
+	slog.InfoContext(ctx, "OPML 导入完成", "component", "transfer", "feeds", len(report.FeedIDs), "refresh", request.Refresh)
 	if s.changed != nil {
 		s.changed()
 	}
@@ -428,9 +430,11 @@ func (s *Service) exportOPML(ctx context.Context, request TokenRequest) FileResu
 		err = s.writeFile(ctx, value, data)
 	}
 	if err != nil {
+		slog.ErrorContext(ctx, "OPML 导出失败", "component", "transfer", "error", err)
 		out.Error = safeError(err)
 		return out
 	}
+	slog.InfoContext(ctx, "OPML 导出完成", "component", "transfer", "file", filepath.Base(value.path), "bytes", len(data))
 	out.OK = true
 	out.Data = &FileData{Name: filepath.Base(value.path), Bytes: len(data)}
 	return out

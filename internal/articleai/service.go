@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"math"
 	"strings"
 	"time"
@@ -160,8 +161,13 @@ func (s *Service) Save(ctx context.Context, input Settings) (Settings, error) {
 		p.TranslateOnOpen = 1
 	}
 	row, err := s.store.SaveArticleAISettings(ctx, p)
-	if err == nil && s.changed != nil {
-		s.changed()
+	if err != nil {
+		slog.WarnContext(ctx, "保存文章 AI 设置失败", "component", "articleai", "error", publicError(err))
+	} else {
+		slog.InfoContext(ctx, "已保存文章 AI 设置", "component", "articleai", "classification", input.Classification, "featured", input.Featured, "translation_engine", row.TranslationEngine)
+		if s.changed != nil {
+			s.changed()
+		}
 	}
 	return publicSettings(row), publicError(err)
 }
@@ -180,6 +186,7 @@ func (s *Service) Evaluate(ctx context.Context, request Request) (Result, error)
 }
 
 func (s *Service) evaluate(ctx context.Context, request Request) (Result, error) {
+	startedAt := time.Now()
 	out := Result{Matches: []database.ArticleAIMatch{}}
 	snapshot, err := s.store.ArticleAISnapshot(ctx, request.ArticleID, request.Task, request.Preview)
 	if err != nil {
@@ -204,6 +211,7 @@ func (s *Service) evaluate(ctx context.Context, request Request) (Result, error)
 		end := min(start+16, len(snapshot.Categories))
 		matches, scores, usage, err := s.evaluateGroup(ctx, request.Preview, snapshot, model.Name, adapter, snapshot.Categories[start:end])
 		if err != nil {
+			slog.WarnContext(ctx, "文章 AI 评估失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "preview", request.Preview, "error", err, "duration_ms", time.Since(startedAt).Milliseconds())
 			return out, err
 		}
 		out.Matches = append(out.Matches, matches...)
@@ -224,12 +232,14 @@ func (s *Service) evaluate(ctx context.Context, request Request) (Result, error)
 	}
 	if !request.Preview {
 		if err := s.store.CommitArticleAI(ctx, snapshot, out.Scores, out.Matches, input, output, time.Now()); err != nil {
+			slog.ErrorContext(ctx, "提交文章 AI 评估结果失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "error", err)
 			return out, publicError(err)
 		}
 		if s.changed != nil {
 			s.changed()
 		}
 	}
+	slog.InfoContext(ctx, "文章 AI 评估完成", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "preview", request.Preview, "matches", len(out.Matches), "duration_ms", time.Since(startedAt).Milliseconds())
 	return out, nil
 }
 

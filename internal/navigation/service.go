@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"strings"
 
 	"github.com/coolerks/Fealdhord/internal/app"
@@ -127,6 +128,11 @@ func (s *Service) Save(ctx context.Context, input database.CategoryInput) Result
 		return s.result("", database.ErrNotFound)
 	}
 	id, err := s.repository.SaveCategory(ctx, input)
+	if err != nil {
+		slog.WarnContext(ctx, "保存分类失败", "component", "navigation", "category_id", input.ID, "error", err)
+	} else {
+		slog.InfoContext(ctx, "已保存分类", "component", "navigation", "category_id", id)
+	}
 	return s.result(id, err)
 }
 func (s *Service) Reorder(ctx context.Context, input ReorderRequest) Result {
@@ -154,7 +160,13 @@ func (s *Service) Remove(ctx context.Context, input database.CategoryDeletion) R
 	if s.repository == nil || input.ID == "" || len(input.ID) > 256 {
 		return s.result("", database.ErrInvalidInput)
 	}
-	return s.result(input.ID, s.repository.DeleteCategoryChecked(ctx, input))
+	err := s.repository.DeleteCategoryChecked(ctx, input)
+	if err != nil {
+		slog.WarnContext(ctx, "删除分类失败", "component", "navigation", "category_id", input.ID, "error", err)
+	} else {
+		slog.InfoContext(ctx, "已删除分类", "component", "navigation", "category_id", input.ID)
+	}
+	return s.result(input.ID, err)
 }
 func (s *Service) Memberships(ctx context.Context, input IDRequest) MembershipResult {
 	out := MembershipResult{RequestID: rand.Text()}

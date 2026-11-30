@@ -254,11 +254,14 @@ func (s *Service) generate(ctx context.Context, key runKey) (Result, error) {
 	}
 	record.UpdatedAt = time.Now().UTC().UnixMilli()
 	if err := s.store.SaveCurrentArticleSummary(ctx, record); err != nil {
+		slog.ErrorContext(ctx, "保存文章摘要失败", "component", "articlesummary", "article_id", source.ArticleID, "error", err)
 		return Result{}, publicError(err)
 	}
 	if record.Status == "generated" {
+		slog.InfoContext(ctx, "文章摘要生成完成", "component", "articlesummary", "article_id", source.ArticleID, "target_lang", key.targetLang, "duration_ms", time.Since(queuedAt).Milliseconds())
 		return Result{Status: "generated", Text: record.SummaryText}, nil
 	}
+	slog.DebugContext(ctx, "文章摘要已跳过", "component", "articlesummary", "article_id", source.ArticleID, "status", record.Status)
 	return Result{Status: "skipped"}, nil
 }
 

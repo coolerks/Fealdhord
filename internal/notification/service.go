@@ -203,6 +203,14 @@ func (s *Service) deliver(ctx context.Context) (bool, error) {
 	if result.state == "pending" && row.Attempts >= 4 {
 		result.state = "failed"
 	}
+	switch result.state {
+	case "sent":
+		slog.InfoContext(ctx, "通知发送成功", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "platform", channel.Platform)
+	case "failed":
+		slog.WarnContext(ctx, "通知发送失败", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "platform", channel.Platform, "detail", result.detail)
+	case "pending":
+		slog.WarnContext(ctx, "通知发送待重试", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "attempt", row.Attempts+1, "detail", result.detail)
+	}
 	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	return true, s.q.FinishNotificationDelivery(writeCtx, sqlc.FinishNotificationDeliveryParams{

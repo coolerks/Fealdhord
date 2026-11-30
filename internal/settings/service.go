@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"log/slog"
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/app"
@@ -129,9 +130,11 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	}
 	ok, err := s.repository.SavePreferences(ctx, string(encoded), req.Revision, time.Now().UTC().UnixMilli())
 	if err != nil {
+		slog.ErrorContext(ctx, "保存本地偏好设置失败", "component", "settings", "error", err)
 		return failure("DatabaseError", "设置保存失败，请重试。", true)
 	}
 	if !ok {
+		slog.WarnContext(ctx, "保存本地偏好设置发生版本冲突", "component", "settings", "revision", req.Revision)
 		return failure("Conflict", "设置已在其他窗口更新，请重新载入。", true)
 	}
 	if s.hooks.WindowCloseSaved != nil {

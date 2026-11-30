@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/feed"
@@ -278,6 +279,11 @@ func (s *Service) worker(r *run) {
 		r.next++
 		s.mu.Unlock()
 		outcome := s.refresh(r.ctx, id)
+		if outcome.Status == "failed" {
+			slog.Warn("订阅刷新失败", "component", "refresh", "feed_id", id, "code", outcome.Code)
+		} else if outcome.Status == "completed" {
+			slog.Debug("订阅刷新完成", "component", "refresh", "feed_id", id)
+		}
 		s.mu.Lock()
 		r.snapshot.Completed++
 		r.snapshot.Results = append(r.snapshot.Results, outcome)
@@ -309,6 +315,9 @@ func (s *Service) worker(r *run) {
 			if s.active == r {
 				s.active = nil
 			}
+			slog.Info("订阅刷新批次完成", "component", "refresh", "status", r.snapshot.Status,
+				"total", r.snapshot.Total, "success", r.snapshot.SuccessCount,
+				"failed", r.snapshot.FailedCount, "skipped", r.snapshot.SkippedCount)
 		}
 		value := eventSnapshot(r)
 		s.mu.Unlock()

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"crypto/rand"
+	"log/slog"
 	"time"
 	"unicode"
 	"unicode/utf16"
@@ -138,6 +139,7 @@ type IndexResult struct {
 }
 
 func (s *Service) RebuildSearch(ctx context.Context) IndexResult {
+	start := time.Now()
 	out := IndexResult{RequestID: rand.Text()}
 	repository, ok := s.repository.(interface{ RebuildSearchIndex(context.Context) error })
 	if !ok {
@@ -145,9 +147,11 @@ func (s *Service) RebuildSearch(ctx context.Context) IndexResult {
 		return out
 	}
 	if err := repository.RebuildSearchIndex(ctx); err != nil {
+		slog.ErrorContext(ctx, "重建全文搜索索引失败", "component", "library", "error", err, "duration_ms", time.Since(start).Milliseconds())
 		out.Error = safeError(err)
 		return out
 	}
+	slog.InfoContext(ctx, "重建全文搜索索引完成", "component", "library", "duration_ms", time.Since(start).Milliseconds())
 	out.OK = true
 	return out
 }

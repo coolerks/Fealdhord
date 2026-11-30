@@ -3,6 +3,7 @@ package appagent
 import (
 	"context"
 	"errors"
+	"log/slog"
 )
 
 // API binds desktop controls only. Tool execution is reached through Chat or authenticated MCP.
@@ -43,10 +44,24 @@ func (a *API) MCPServer() ServerStatus                 { return a.platform.MCPSe
 func (a *API) SaveMCPServer(config ServerConfig) error { return a.platform.SaveMCPServer(config) }
 func (a *API) RotateMCPToken() (string, error)         { return a.platform.RotateMCPToken() }
 func (a *API) ConnectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {
-	return a.platform.ConnectMCP(ctx, config)
+	status, err := a.platform.ConnectMCP(ctx, config)
+	if err != nil {
+		slog.WarnContext(ctx, "连接 MCP 服务失败", "component", "appagent", "name", config.Name, "error", err)
+		return status, err
+	}
+	slog.InfoContext(ctx, "已连接 MCP 服务", "component", "appagent", "id", status.ID, "name", status.Name, "tools", len(status.Tools))
+	return status, nil
 }
 func (a *API) MCPClients() ([]ClientStatus, error) { return a.platform.MCPClients() }
-func (a *API) DisconnectMCP(id string) error       { return a.platform.DisconnectMCP(id) }
+func (a *API) DisconnectMCP(id string) error {
+	err := a.platform.DisconnectMCP(id)
+	if err != nil {
+		slog.Warn("断开 MCP 服务失败", "component", "appagent", "id", id, "error", err)
+		return err
+	}
+	slog.Info("已断开 MCP 服务", "component", "appagent", "id", id)
+	return nil
+}
 func (a *API) Skills() []Skill {
 	skills := a.platform.Skills()
 	for i := range skills {
@@ -64,7 +79,15 @@ func (a *API) CancelSkillImport(id string) { a.platform.cancelSkillImport(id) }
 func (a *API) SaveSkill(markdown string, enabled bool) (Skill, error) {
 	return a.platform.saveSkill(markdown, enabled)
 }
-func (a *API) DeleteSkill(name string) error { return a.platform.removeSkill(name) }
+func (a *API) DeleteSkill(name string) error {
+	err := a.platform.removeSkill(name)
+	if err != nil {
+		slog.Warn("删除 Skill 失败", "component", "appagent", "skill", name, "error", err)
+		return err
+	}
+	slog.Info("已删除 Skill", "component", "appagent", "skill", name)
+	return nil
+}
 
 func (a *API) ForgetMCP(name string) error { return a.platform.ForgetMCP(name) }
 
