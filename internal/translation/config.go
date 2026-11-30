@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
@@ -186,6 +187,7 @@ func (s *Service) DeleteProviderConfig(ctx context.Context, id string) error {
 	if existing.CredentialRef != "" {
 		_ = s.credentialStore().Delete(existing.CredentialRef)
 	}
+	slog.Info("已删除翻译供应商配置", "component", "translation", "provider", string(eid))
 	return nil
 }
 
@@ -317,6 +319,7 @@ func (s *Service) SaveProviderConfig(ctx context.Context, input SaveProviderInpu
 	if existing.CredentialRef != "" && existing.CredentialRef != credRef {
 		_ = creds.Delete(existing.CredentialRef)
 	}
+	slog.Info("已保存翻译供应商配置", "component", "translation", "provider", string(eid), "edition", edition, "has_secret", credRef != "")
 	return s.getProviderConfig(ctx, string(eid))
 }
 
@@ -421,6 +424,7 @@ func (s *Service) TestProvider(ctx context.Context, id string, draft *SaveProvid
 	}, false)
 	latency := time.Since(start).Milliseconds()
 	if err != nil {
+		slog.Warn("翻译供应商连通性测试失败", "component", "translation", "provider", string(eid), "code", modelErrorCode(err), "latency_ms", latency)
 		return TestResult{OK: false, LatencyMs: latency, ErrorCode: modelErrorCode(err), ErrorDetail: err.Error()}
 	}
 	out := ""
@@ -428,7 +432,9 @@ func (s *Service) TestProvider(ctx context.Context, id string, draft *SaveProvid
 		out = strings.TrimSpace(res.Translations[0])
 	}
 	if out == "" {
+		slog.Warn("翻译供应商连通性测试返回空结果", "component", "translation", "provider", string(eid), "latency_ms", latency)
 		return TestResult{OK: false, LatencyMs: latency, ErrorCode: "InvalidModelOutput"}
 	}
+	slog.Info("翻译供应商连通性测试成功", "component", "translation", "provider", string(eid), "latency_ms", latency)
 	return TestResult{OK: true, SampleOut: out, LatencyMs: latency}
 }

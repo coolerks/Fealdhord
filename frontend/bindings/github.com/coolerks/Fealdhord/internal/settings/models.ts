@@ -63,6 +63,8 @@ export interface Preferences {
     "reader_outline": string;
     "reader_translation_display": string;
     "list_show_translated": boolean;
+    "log_retention_days": number;
+    "log_dir": string;
 }
 
 export interface Result {

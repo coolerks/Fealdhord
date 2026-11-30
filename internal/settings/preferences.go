@@ -75,7 +75,14 @@ type Preferences struct {
 	ReaderOutline               string                  `json:"reader_outline"`
 	ReaderTranslationDisplay    string                  `json:"reader_translation_display"`
 	ListShowTranslated          bool                    `json:"list_show_translated"`
+	LogRetentionDays            int                     `json:"log_retention_days"`
+	LogDir                      string                  `json:"log_dir"`
 }
+
+const (
+	DefaultLogRetentionDays = 7
+	MaxLogRetentionDays     = 90
+)
 
 func Defaults() Preferences {
 	return Preferences{RefreshIntervalMinutes: 30, NotificationMode: "toast", RefreshNotificationsEnabled: false, ArticleShareCount: 10, ArticleShareSummaryLimit: DefaultArticleShareSummaryLimit, ReaderLayout: "fill", ReaderOpenMode: "full", ReaderAutoRead: true, ReaderFontFamily: "sans", RemoteImages: "subscriptions", MediaCacheEnabled: true,
@@ -89,6 +96,7 @@ func Defaults() Preferences {
 		ChatApprovalMode: agentrun.ApprovalAsk, ChatApprovalPresentation: "composer", ChatBusySendMode: "queue", ChatMaxRetries: DefaultChatMaxRetries,
 		ChatMaxModelRounds: DefaultChatMaxModelRounds, ChatMaxToolCalls: DefaultChatMaxToolCalls,
 		ReaderTranslationDisplay: "bilingual", ListShowTranslated: true,
+		LogRetentionDays: DefaultLogRetentionDays,
 	}
 }
 
@@ -171,6 +179,12 @@ func (p Preferences) Validate() error {
 	}
 	if !validWorkspaceDir(p.ChatDefaultWorkspaceDir) {
 		return errors.New("默认会话文件目录必须是有效的绝对路径。")
+	}
+	if p.LogRetentionDays < 1 || p.LogRetentionDays > MaxLogRetentionDays {
+		return errors.New("日志保留天数须为 1 至 90 天。")
+	}
+	if !validWorkspaceDir(p.LogDir) {
+		return errors.New("日志文件夹必须是有效的绝对路径。")
 	}
 	if p.ChatFilesPanelWidth < 280 || p.ChatFilesPanelWidth > 720 {
 		return errors.New("文件面板宽度超出允许范围。")
@@ -265,6 +279,12 @@ func (p *Preferences) normalize() {
 	}
 	if !validWorkspaceDir(p.ChatDefaultWorkspaceDir) {
 		p.ChatDefaultWorkspaceDir = d.ChatDefaultWorkspaceDir
+	}
+	if p.LogRetentionDays < 1 || p.LogRetentionDays > MaxLogRetentionDays {
+		p.LogRetentionDays = d.LogRetentionDays
+	}
+	if !validWorkspaceDir(p.LogDir) {
+		p.LogDir = d.LogDir
 	}
 	if p.ChatFilesPanelWidth < 280 || p.ChatFilesPanelWidth > 720 {
 		p.ChatFilesPanelWidth = d.ChatFilesPanelWidth

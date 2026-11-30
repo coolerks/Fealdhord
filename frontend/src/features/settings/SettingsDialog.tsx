@@ -15,7 +15,7 @@ import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import type { effectiveMotion } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import {
-  Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -48,6 +48,7 @@ import { CategoryManager } from '@/features/categories/CategoryManager'
 import { FeedSettings } from '@/features/feeds/FeedSettings'
 import { TransferPanel } from '@/features/transfer/TransferPanel'
 import { AboutPanel } from './AboutPanel'
+import { LogSettings } from './LogSettings'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
@@ -116,6 +117,7 @@ const sectionGroups: SectionGroup[] = [
   {
     label: '系统',
     items: [
+      { id: 'logs', title: '日志', icon: ScrollText, meaning: 'file-text' },
       { id: 'about', title: '关于', icon: Info, meaning: 'circle-help' },
     ],
   },
@@ -433,6 +435,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'archived-chat' && <ArchivedConversations />}
       {tab === 'archived-groups' && <ArchivedGroups />}
       {tab === 'skills' && <SkillsSettings />}
+      {tab === 'logs' && <LogSettings />}
       {tab === 'about' && <AboutPanel developerMode={preferences.developer_mode}
         onDeveloperModeChange={enabled => set('developer_mode', enabled)} />}
     </div>,

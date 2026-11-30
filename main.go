@@ -15,6 +15,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
 	fealdhord "github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/appagent"
+	"github.com/coolerks/Fealdhord/internal/applog"
 	"github.com/coolerks/Fealdhord/internal/articleai"
 	"github.com/coolerks/Fealdhord/internal/articlesummary"
 	"github.com/coolerks/Fealdhord/internal/chat"
@@ -49,6 +50,7 @@ func init() {
 	application.RegisterEvent[desktopintegration.CommandEvent](desktopintegration.CommandEventName)
 	application.RegisterEvent[chat.UpdateEvent](chat.UpdateEventName)
 	application.RegisterEvent[notification.LocalNotice](notification.EventName)
+	application.RegisterEvent[applog.Entry](applog.EntryEventName)
 }
 
 func main() {
@@ -97,6 +99,15 @@ func main() {
 	var chatService *chat.Service
 	var toolStore *database.Store
 	dataDir, pathErr := os.UserConfigDir()
+	defaultLogDir := ""
+	if pathErr == nil {
+		defaultLogDir = filepath.Join(dataDir, "Fealdhord", "logs")
+	}
+	logService := applog.New(defaultLogDir, applog.DefaultRetentionDays, os.Stderr)
+	logService.SetEmitter(func(entry applog.Entry) {
+		desktop.Event.Emit(applog.EntryEventName, entry)
+	})
+	slog.SetDefault(slog.New(logService.Handler()))
 	if pathErr == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		store, err := database.Open(ctx, filepath.Join(dataDir, "Fealdhord", "fealdhord.db"))
@@ -158,7 +169,10 @@ func main() {
 		if setDeveloperMenu != nil {
 			setDeveloperMenu(enabled, revision)
 		}
-	}, WindowCloseSaved: windowClose.Update})
+	}, WindowCloseSaved: windowClose.Update, LogSettingsChanged: func(dir string, retentionDays int) {
+		logService.Configure(dir, retentionDays)
+		slog.Info("日志配置已更新", "log_dir", logService.ActiveDir(), "retention_days", logService.RetentionDays())
+	}})
 	policy := func(ctx context.Context) media.Policy {
 		result := settingsService.Get(ctx)
 		if !result.OK || result.Data == nil {
@@ -258,6 +272,27 @@ func main() {
 			return desktop.Dialog.OpenFile().SetTitle("导入 Skill").AddFilter("Skill（Markdown 或 ZIP）", "*.md;*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
 		})),
 		application.NewService(service), application.NewService(settingsService), application.NewService(notification.NewAPI(notifications, readerService)),
+		application.NewService(applog.NewAPI(logService, applog.DesktopHooks{
+			PickFolder: func(ctx context.Context, title string) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).CanChooseDirectories(true).
+					AttachToWindow(mainWindow).PromptForSingleSelection()
+			},
+			SaveFile: func(ctx context.Context, title, filename, displayName, pattern string) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+					Title:    title,
+					Filename: filename,
+					Filters:  []application.FileFilter{{DisplayName: displayName, Pattern: pattern}},
+					Window:   mainWindow,
+				}).PromptForSingleSelection()
+			},
+			OpenPath: desktopintegration.OpenPath,
+		})),
 		application.NewService(desktopintegration.NewNotifier()),
 		application.NewService(readerService),
 		application.NewService(aiconfig.NewAPI(aiConfig)),
@@ -324,6 +359,7 @@ func main() {
 			mediaService.Close()
 		}
 		client.CloseIdleConnections()
+		_ = logService.Close()
 	})
 	if err := notifications.Prepare(context.Background()); err != nil {
 		slog.Warn("本地通知恢复标记不可用")
@@ -339,7 +375,9 @@ func main() {
 	initialSettings := settingsService.Get(context.Background())
 	if initialSettings.OK {
 		windowClose.Update(initialSettings.Data.Preferences.QuitOnWindowClose, initialSettings.Data.Revision)
+		logService.Configure(initialSettings.Data.Preferences.LogDir, initialSettings.Data.Preferences.LogRetentionDays)
 	}
+	slog.Info("应用启动完成", "log_dir", logService.ActiveDir(), "retention_days", logService.RetentionDays())
 	windowClose.Install(desktop, mainWindow)
 	if runtime.GOOS == "linux" {
 		mainWindow.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {

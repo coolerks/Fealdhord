@@ -42,6 +42,7 @@ type Hooks struct {
 	MediaChanged         func(context.Context, Preferences)
 	DeveloperModeChanged func(enabled bool, revision int64)
 	WindowCloseSaved     func(quit bool, revision int64)
+	LogSettingsChanged   func(dir string, retentionDays int)
 }
 
 func NewService(repository Repository, hooks ...Hooks) *Service {
@@ -98,6 +99,9 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.ChatToolbarPinned == nil {
 		req.Preferences.ChatToolbarPinned = Defaults().ChatToolbarPinned
 	}
+	if req.Preferences.LogRetentionDays == 0 {
+		req.Preferences.LogRetentionDays = Defaults().LogRetentionDays
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}
@@ -133,7 +137,7 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if s.hooks.WindowCloseSaved != nil {
 		s.hooks.WindowCloseSaved(req.Preferences.QuitOnWindowClose, req.Revision+1)
 	}
-	if s.hooks.MediaChanged != nil || s.hooks.DeveloperModeChanged != nil {
+	if s.hooks.MediaChanged != nil || s.hooks.DeveloperModeChanged != nil || s.hooks.LogSettingsChanged != nil {
 		previous := Defaults()
 		decodeErr := json.Unmarshal([]byte(record.JSON), &previous)
 		if s.hooks.MediaChanged != nil && (decodeErr != nil || previous.RemoteImages != req.Preferences.RemoteImages || previous.MediaCacheEnabled != req.Preferences.MediaCacheEnabled || previous.WebImageFallback != req.Preferences.WebImageFallback) {
@@ -141,6 +145,9 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 		}
 		if s.hooks.DeveloperModeChanged != nil && (decodeErr != nil || previous.DeveloperMode != req.Preferences.DeveloperMode) {
 			s.hooks.DeveloperModeChanged(req.Preferences.DeveloperMode, req.Revision+1)
+		}
+		if s.hooks.LogSettingsChanged != nil && (decodeErr != nil || previous.LogDir != req.Preferences.LogDir || previous.LogRetentionDays != req.Preferences.LogRetentionDays) {
+			s.hooks.LogSettingsChanged(req.Preferences.LogDir, req.Preferences.LogRetentionDays)
 		}
 	}
 
