@@ -50,7 +50,8 @@ const notificationAPI = vi.hoisted(() => ({
   ListChannels: vi.fn().mockResolvedValue([]),
   ListRules: vi.fn().mockResolvedValue([]),
   ListTasks: vi.fn().mockResolvedValue([]),
-  ListRuns: vi.fn().mockResolvedValue([]),
+  ListTaskSessionsPage: vi.fn().mockResolvedValue({ sessions: [], has_more: false }),
+  ListTaskSessionTurns: vi.fn().mockResolvedValue({ turns: [], has_more: false }),
   SaveTask: vi.fn(),
   DeleteTask: vi.fn(),
   SaveRule: vi.fn().mockResolvedValue(undefined),
@@ -118,7 +119,8 @@ beforeEach(() => {
   mcpConnections.MCPClientLogs.mockReset().mockResolvedValue([])
   notificationAPI.ListChannels.mockResolvedValue([])
   notificationAPI.ListTasks.mockResolvedValue([])
-  notificationAPI.ListRuns.mockResolvedValue([])
+  notificationAPI.ListTaskSessionsPage.mockResolvedValue({ sessions: [], has_more: false })
+  notificationAPI.ListTaskSessionTurns.mockResolvedValue({ turns: [], has_more: false })
   mcpGrants.Grants.mockResolvedValue([])
   mcpGrants.MCPServer.mockResolvedValue({ url: '', config: { port: 8769, tools: [] } })
   useChatTarget.setState({ target: null })
@@ -480,7 +482,14 @@ describe('Phase 1 阅读 Shell', () => {
       tasks = [saved]
       return saved
     })
-    notificationAPI.ListRuns.mockResolvedValue([{ occurrence: 1700000000000, state: 'complete', result: '已完成一次阅读提醒' }])
+    const occurrence = 1700000000000
+    notificationAPI.ListTaskSessionsPage.mockResolvedValue({ has_more: false, sessions: [{
+      task_id: 'daily', session_id: 'task:daily', title: '晚间阅读', mode: 'same',
+      latest_occurrence: occurrence, run_count: 1, latest_state: 'complete', preview: '已完成一次阅读提醒',
+    }] })
+    notificationAPI.ListTaskSessionTurns.mockResolvedValue({ has_more: false, turns: [{
+      task_id: 'daily', session_id: 'task:daily', occurrence, state: 'complete', fallback_result: '已完成一次阅读提醒',
+    }] })
     notificationAPI.DeleteTask.mockImplementation(async () => { tasks = [] })
 
     setup()
@@ -491,13 +500,13 @@ describe('Phase 1 阅读 Shell', () => {
     const taskEntry = sidebar.getByRole('button', { name: '定时任务' })
     await user.click(taskEntry)
     expect(taskEntry).toHaveAttribute('aria-current', 'page')
-    const manager = within(await screen.findByRole('region', { name: '定时任务' }))
+    let manager = within(await screen.findByRole('region', { name: '定时任务' }))
     expect(screen.queryByRole('textbox', { name: '消息' })).not.toBeInTheDocument()
     await user.click(manager.getByRole('button', { name: '添加任务' }))
     const create = within(await screen.findByRole('dialog', { name: '添加任务' }))
     await user.type(create.getByRole('textbox', { name: '任务名称' }), '阅读提醒')
-    await user.type(create.getByRole('textbox', { name: '任务正文' }), '读一篇文章')
-    await user.click(create.getByRole('button', { name: '保存任务' }))
+    await user.type(create.getByRole('textbox', { name: '提醒内容' }), '读一篇文章')
+    await user.click(create.getByRole('button', { name: '创建任务' }))
     expect(await manager.findByRole('heading', { name: '阅读提醒' })).toBeInTheDocument()
 
     await user.click(manager.getByRole('button', { name: '暂停' }))
@@ -510,10 +519,14 @@ describe('Phase 1 阅读 Shell', () => {
     const name = edit.getByRole('textbox', { name: '任务名称' })
     await user.clear(name)
     await user.type(name, '晚间阅读')
-    await user.click(edit.getByRole('button', { name: '保存任务' }))
+    await user.click(edit.getByRole('button', { name: '保存修改' }))
     expect(await manager.findByRole('heading', { name: '晚间阅读' })).toBeInTheDocument()
-    await user.click(manager.getByRole('button', { name: '运行记录' }))
-    expect(await manager.findByText('已完成一次阅读提醒')).toBeInTheDocument()
+    await user.click(manager.getByRole('button', { name: '会话列表' }))
+    await user.click(await manager.findByRole('button', { name: /已完成一次阅读提醒/ }))
+    const timeline = within(await screen.findByRole('region', { name: '晚间阅读' }))
+    expect(await timeline.findByText('已完成一次阅读提醒')).toBeInTheDocument()
+    await user.click(timeline.getByRole('button', { name: '返回定时任务' }))
+    manager = within(await screen.findByRole('region', { name: '定时任务' }))
     await user.click(manager.getByRole('button', { name: '删除' }))
     const confirmation = within(await screen.findByRole('dialog', { name: '删除 晚间阅读？' }))
     await user.click(confirmation.getByRole('button', { name: '删除任务' }))
