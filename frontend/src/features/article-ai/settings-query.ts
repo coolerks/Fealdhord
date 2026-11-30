@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateRSS } from '@/lib/refresh'
 import { Save, Settings as FetchSettings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import type { Settings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
@@ -30,88 +30,121 @@ export function useArticleAISettings(enabled = true) {
   return useQuery({ queryKey: articleAISettingsKey, queryFn: () => FetchSettings(), enabled, retry: false })
 }
 
-type QueuedUpdate = {
+type SettingsChange = {
   apply: (current: Settings) => Settings
+  commit?: (current: Settings) => Promise<Settings>
+  failureMessage?: string
   onSuccess?: (saved: Settings) => void
   onError?: () => void
 }
 
-export function useArticleAISettingsQueue(data: Settings | undefined) {
-  const cache = useQueryClient()
-  const [optimistic, setOptimistic] = useState<Settings>()
-  const [savingCount, setSavingCount] = useState(0)
-  const [saveError, setSaveError] = useState('')
-  const latestRef = useRef<Settings | undefined>(undefined)
-  const inFlightRef = useRef(false)
-  const queueRef = useRef<QueuedUpdate[]>([])
-  const unmountedRef = useRef(false)
+type QueueSnapshot = { optimistic?: Settings; saving: boolean; saveError: string }
 
-  if (!inFlightRef.current && data) {
-    latestRef.current = data
+const settingsQueues = new WeakMap<QueryClient, SettingsQueue>()
+
+class SettingsQueue {
+  private readonly pending: SettingsChange[] = []
+  private readonly listeners = new Set<() => void>()
+  private confirmed?: Settings
+  private running = false
+  private snapshot: QueueSnapshot = { saving: false, saveError: '' }
+
+  constructor(private readonly cache: QueryClient) {}
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
   }
 
-  useEffect(() => () => {
-    unmountedRef.current = true
-  }, [])
+  getSnapshot = () => this.snapshot
 
-  async function flushQueue() {
-    if (inFlightRef.current) return
-    const base = latestRef.current ?? data
-    if (!base || queueRef.current.length === 0) return
-    const batch = queueRef.current.splice(0, queueRef.current.length)
-    const next = batch.reduce((current, item) => item.apply(current), base)
-    inFlightRef.current = true
-    if (!unmountedRef.current) {
-      setOptimistic(next)
-      setSavingCount(count => count + 1)
-      setSaveError('')
+  private current() {
+    const cached = this.cache.getQueryData<Settings>(articleAISettingsKey)
+    if (!this.confirmed || (cached && cached.revision >= this.confirmed.revision)) return cached
+    return this.confirmed
+  }
+
+  value = () => this.snapshot.optimistic ?? this.current()
+
+  enqueue = (apply: SettingsChange['apply'], options?: Omit<SettingsChange, 'apply'>) => {
+    this.pending.push({ apply, ...options })
+    this.publish('')
+    void this.flush()
+  }
+
+  private publish(saveError = this.snapshot.saveError) {
+    const current = this.current()
+    this.snapshot = {
+      optimistic: current && this.pending.length
+        ? this.pending.reduce((value, change) => change.apply(value), current)
+        : undefined,
+      saving: this.pending.length > 0,
+      saveError,
     }
+    for (const listener of this.listeners) listener()
+  }
+
+  private async flush() {
+    if (this.running) return
+    this.running = true
+    let changed = false
     try {
-      const saved = await Save(next)
-      latestRef.current = saved
-      cache.setQueryData(articleAISettingsKey, saved)
-      for (const item of batch) item.onSuccess?.(saved)
-      inFlightRef.current = false
-      if (queueRef.current.length > 0) {
-        void flushQueue()
-      } else {
-        if (!unmountedRef.current) setOptimistic(undefined)
-        void invalidateRSS(cache)
-      }
-    } catch (cause) {
-      inFlightRef.current = false
-      const remaining = queueRef.current.splice(0, queueRef.current.length)
-      for (const item of batch) item.onError?.()
-      for (const item of remaining) item.onError?.()
-      if (!unmountedRef.current) {
-        setOptimistic(undefined)
-        setSaveError(articleAIErrorMessage(cause))
+      while (this.pending.length > 0) {
+        const change = this.pending[0]
+        const commit = change.commit ?? ((base: Settings) => Save(change.apply(base)))
+        let saved: Settings | undefined
+        let error = this.snapshot.saveError
+        try {
+          await this.cache.cancelQueries({ queryKey: articleAISettingsKey, exact: true })
+          const base = this.current() ?? await FetchSettings()
+          try {
+            saved = await commit(base)
+          } catch (cause) {
+            if (!(cause instanceof Error) || !cause.message.includes('Conflict')) throw cause
+            const refreshed = await FetchSettings()
+            this.confirmed = refreshed
+            this.cache.setQueryData(articleAISettingsKey, refreshed)
+            saved = await commit(refreshed)
+          }
+          this.confirmed = saved
+          await this.cache.cancelQueries({ queryKey: articleAISettingsKey, exact: true })
+          this.cache.setQueryData(articleAISettingsKey, saved)
+          changed = true
+        } catch (cause) {
+          error = change.failureMessage ?? articleAIErrorMessage(cause)
+        }
+        this.pending.shift()
+        this.publish(error)
+        if (saved) change.onSuccess?.(saved)
+        else change.onError?.()
       }
     } finally {
-      if (!unmountedRef.current) setSavingCount(count => Math.max(0, count - 1))
+      this.running = false
+      if (changed) void invalidateRSS(this.cache)
     }
   }
+}
 
-  function enqueueSave(
-    apply: (current: Settings) => Settings,
-    callbacks?: { onSuccess?: (saved: Settings) => void; onError?: () => void },
-  ) {
-    queueRef.current.push({ apply, ...callbacks })
-    if (inFlightRef.current && !unmountedRef.current) {
-      setOptimistic(prev => {
-        const base = prev ?? latestRef.current ?? data
-        return base ? apply(base) : prev
-      })
-    }
-    void flushQueue()
+export function useArticleAISettingsQueue(data: Settings | undefined) {
+  const cache = useQueryClient()
+  let queue = settingsQueues.get(cache)
+  if (!queue) {
+    queue = new SettingsQueue(cache)
+    settingsQueues.set(cache, queue)
   }
+  const { optimistic, saving, saveError } = useSyncExternalStore(queue.subscribe, queue.getSnapshot)
+  const unmountedRef = useRef(false)
+  useEffect(() => {
+    unmountedRef.current = false
+    return () => { unmountedRef.current = true }
+  }, [])
 
   return {
     value: optimistic ?? data,
-    latestRef,
+    currentValue: queue.value,
     unmountedRef,
-    saving: savingCount > 0,
+    saving,
     saveError,
-    enqueueSave,
+    enqueueSave: queue.enqueue,
   }
 }

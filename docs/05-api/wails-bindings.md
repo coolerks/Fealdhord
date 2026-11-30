@@ -18,6 +18,8 @@
 
 `applog.API.StorageStatus()` 与 `applog:storage` 事件提供相同的 `{sequence, state, hasGap}`。状态为 `pending`、`unavailable`、`failed` 或 `ready`。页面按序号接受更新。运行中曾发生落盘缺口时，恢复写入后 `hasGap` 仍为真，直到进程重启。
 
+`articleai.API.SetTranslationMethod(engine, modelID, revision)` 返回保存后的文章 AI 设置。AI 方式要求启用中的模型和供应商，其他方式传空模型 ID。需要凭据的供应商须已保存凭据引用。模型分配和引擎 CAS 在同一事务内提交，失败可返回 `ConfigurationError`、`Conflict` 或 `StorageError`。删除供应商时保留当前引擎 ID，应用用该 ID 显示不可用状态。
+
 全局聊天可使用内部工具 `load_mcp`。参数 `id` 来自本轮可用连接目录，支持 `builtin:load_mcp` 权限规则。成功后更新本轮工具集合。新外部工具调用沿用原审批。加载结果的连接失败码为 `MCPConnectionFailed`，连接暂停或移除后返回 `MCPClientUnavailable`。
 
 全局聊天偏好 `chat_max_model_rounds` 与 `chat_max_tool_calls` 独立保存，默认值分别为 200 和 300。因这两项上限结束的助手消息返回 `AgentLimitExceeded`，并带 `details.limit`。其中 `kind` 为 `model_rounds` 或 `tool_calls`，`value` 是该次运行的上限快照。

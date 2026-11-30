@@ -123,12 +123,10 @@ func (s *Service) Save(ctx context.Context, input Settings) (Settings, error) {
 		p.TranslationBatchKib = sql.NullInt64{Int64: *size, Valid: true}
 	}
 	if engine := strings.TrimSpace(input.TranslationEngine); engine != "" {
-		switch engine {
-		case "ai", "google_free", "google_byok", "microsoft_edge", "microsoft_azure", "alibaba", "caiyun", "baidu", "youdao":
-			p.TranslationEngine = sql.NullString{String: engine, Valid: true}
-		default:
+		if !validTranslationEngine(engine) {
 			return Settings{}, code("ValidationError")
 		}
+		p.TranslationEngine = sql.NullString{String: engine, Valid: true}
 	}
 	if summary := input.Summary; summary != nil {
 		const maxSafeInteger = 1<<53 - 1
@@ -170,6 +168,32 @@ func (s *Service) Save(ctx context.Context, input Settings) (Settings, error) {
 		}
 	}
 	return publicSettings(row), publicError(err)
+}
+
+func validTranslationEngine(engine string) bool {
+	switch engine {
+	case "ai", "google_free", "google_byok", "microsoft_edge", "microsoft_azure", "alibaba", "caiyun", "baidu", "youdao":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Service) SetTranslationMethod(ctx context.Context, engine, modelID string, revision int64) (Settings, error) {
+	if !validTranslationEngine(engine) || (engine == "ai") != (modelID != "") || revision < 0 {
+		return Settings{}, code("ValidationError")
+	}
+	row, err := s.store.SetTranslationMethod(ctx, engine, modelID, revision)
+	if err != nil {
+		safe := publicError(err)
+		slog.WarnContext(ctx, "保存翻译方式失败", "component", "articleai", "engine", engine, "model_id", modelID, "code", safe.Error())
+		return Settings{}, safe
+	}
+	slog.InfoContext(ctx, "已保存翻译方式", "component", "articleai", "engine", engine, "model_id", modelID, "revision", row.Revision)
+	if s.changed != nil {
+		s.changed()
+	}
+	return publicSettings(row), nil
 }
 
 func (s *Service) Evaluate(ctx context.Context, request Request) (Result, error) {

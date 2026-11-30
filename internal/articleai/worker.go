@@ -73,6 +73,13 @@ func (a *API) Save(ctx context.Context, input Settings) (Settings, error) {
 	return a.service.Save(ctx, input)
 }
 
+func (a *API) SetTranslationMethod(ctx context.Context, engine, modelID string, revision int64) (Settings, error) {
+	if a.service == nil {
+		return Settings{}, code("StorageError")
+	}
+	return a.service.SetTranslationMethod(ctx, engine, modelID, revision)
+}
+
 func (a *API) Evaluate(ctx context.Context, input Request) (Result, error) {
 	if a.service == nil {
 		return Result{}, code("StorageError")

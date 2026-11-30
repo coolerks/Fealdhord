@@ -1,9 +1,11 @@
+import { StrictMode, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TranslationSettings } from './TranslationSettings'
+import { ArticleAISettings } from './ArticleAISettings'
 
 const api = vi.hoisted(() => ({
   settings: vi.fn(),
@@ -13,13 +15,14 @@ const api = vi.hoisted(() => ({
   deleteProviderConfig: vi.fn(),
   testProvider: vi.fn(),
   aiList: vi.fn(),
-  aiAssign: vi.fn(),
+  setTranslationMethod: vi.fn(),
 }))
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api', () => ({
   Evaluate: vi.fn(),
   Settings: api.settings,
   Save: api.save,
+  SetTranslationMethod: api.setTranslationMethod,
 }))
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/translation/api', () => ({
@@ -38,7 +41,6 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/translation/ap
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () => ({
   List: api.aiList,
-  Assign: api.aiAssign,
 }))
 
 const baseSettings = {
@@ -74,9 +76,11 @@ const baseAIConfig = {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
   api.aiList.mockResolvedValue(baseAIConfig)
-  api.aiAssign.mockResolvedValue(undefined)
+  api.setTranslationMethod.mockImplementation(async (engine, _modelID, revision) => ({
+    ...baseSettings, translationEngine: engine, revision: revision + 1,
+  }))
   api.listProviderConfigs.mockResolvedValue([])
 })
 
@@ -107,14 +111,14 @@ it('翻译方式仅包含 2 个免费方式、已添加的 BYOK 供应商和所�
 
   // 切换到另一个 AI 模型
   await user.click(screen.getByRole('option', { name: 'Claude 3.5 · OpenAI' }))
-  await waitFor(() => expect(api.aiAssign).toHaveBeenCalledWith('translation', 'model-claude'))
+  await waitFor(() => expect(api.setTranslationMethod).toHaveBeenCalledWith('ai', 'model-claude', 1))
+  await waitFor(() => expect(engineSelect).toBeEnabled())
 
   // 切换到已添加的百度翻译
   await user.click(engineSelect)
   await user.click(screen.getByRole('option', { name: '百度翻译' }))
-  await waitFor(() => expect(api.save).toHaveBeenLastCalledWith(expect.objectContaining({
-    translationEngine: 'baidu',
-  })))
+  await waitFor(() => expect(api.setTranslationMethod).toHaveBeenLastCalledWith('baidu', '', 2))
+  await waitFor(() => expect(engineSelect).toHaveTextContent('百度翻译'))
   expect(screen.queryByLabelText('翻译提示词')).toBeNull()
 })
 
@@ -155,7 +159,7 @@ it('仅翻译提示词在输入框下方显示放弃更改和保存按钮，其�
   api.save.mockImplementation(async value => ({ ...value, revision: ++revision }))
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider>)
+  render(<StrictMode><QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider></StrictMode>)
 
   const promptInput = await screen.findByLabelText('翻译提示词')
   const translateOnOpen = screen.getByRole('switch', { name: '打开文章时自动翻译正文' })
@@ -186,4 +190,84 @@ it('仅翻译提示词在输入框下方显示放弃更改和保存按钮，其�
     translationPrompt: '技术术语保留英文',
   })))
   await waitFor(() => expect(screen.queryByRole('button', { name: '保存' })).toBeNull())
+  expect(promptInput).toBeEnabled()
+  await user.type(promptInput, '，统一大小写')
+  await user.click(screen.getByRole('button', { name: '保存' }))
+  await waitFor(() => expect(promptInput).toBeEnabled())
+  expect(api.save).toHaveBeenLastCalledWith(expect.objectContaining({ translationPrompt: '技术术语保留英文，统一大小写' }))
+})
+
+it('从文章 AI 切到翻译时，保存继续使用第一笔成功返回的版本', async () => {
+  const user = userEvent.setup()
+  let finishFirstSave!: () => void
+  const firstSaveDone = new Promise<void>(resolve => { finishFirstSave = resolve })
+  api.settings.mockResolvedValue(baseSettings)
+  api.save.mockImplementationOnce(async value => {
+    await firstSaveDone
+    return { ...value, revision: 2 }
+  })
+  api.save.mockImplementationOnce(async value => ({ ...value, revision: 3 }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const page = (content: ReactNode) =>
+    <QueryClientProvider client={client}><TooltipProvider>{content}</TooltipProvider></QueryClientProvider>
+  const { rerender } = render(page(<ArticleAISettings />))
+  try {
+    await user.click(await screen.findByRole('switch', { name: '自动分类' }))
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1))
+    rerender(page(<TranslationSettings />))
+    await user.click(await screen.findByRole('switch', { name: '打开文章时自动翻译正文' }))
+    expect(api.save).toHaveBeenCalledTimes(1)
+  } finally {
+    finishFirstSave()
+  }
+  await waitFor(() => expect(api.save).toHaveBeenLastCalledWith(expect.objectContaining({
+    classification: true, translateOnOpen: true, revision: 2,
+  })))
+})
+
+it('重读版本冲突的设置并保留后台保存的其他字段', async () => {
+  const user = userEvent.setup()
+  api.settings.mockResolvedValueOnce(baseSettings)
+    .mockResolvedValue({ ...baseSettings, revision: 2, featured: true })
+  api.save.mockRejectedValueOnce(new Error('Conflict'))
+    .mockImplementationOnce(async value => ({ ...value, revision: 3 }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider>)
+  await user.click(await screen.findByRole('switch', { name: '打开文章时自动翻译正文' }))
+  await waitFor(() => expect(api.save).toHaveBeenLastCalledWith(expect.objectContaining({
+    revision: 2, featured: true, translateOnOpen: true,
+  })))
+})
+
+it('切换翻译方式失败时保留原引擎', async () => {
+  const user = userEvent.setup()
+  api.settings.mockResolvedValue({ ...baseSettings, translationEngine: 'microsoft_edge' })
+  api.setTranslationMethod.mockRejectedValue(new Error('ConfigurationError'))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider>)
+  const selection = await screen.findByLabelText('翻译方式')
+  await user.click(selection)
+  await user.click(screen.getByRole('option', { name: 'Claude 3.5 · OpenAI' }))
+  expect(await screen.findByText('切换翻译方式失败，请检查所选服务或模型后重试。')).toBeInTheDocument()
+  expect(selection).toHaveTextContent('Microsoft Edge（免费）')
+  expect(api.save).not.toHaveBeenCalled()
+})
+
+it('删除正在使用的供应商会提示不可用，且不会自动选择另一供应商', async () => {
+  const user = userEvent.setup()
+  api.settings.mockResolvedValue({ ...baseSettings, translationEngine: 'baidu', autoTranslate: true })
+  api.listProviderConfigs.mockResolvedValue([
+    { id: 'baidu', appId: 'test', hasSecret: true, edition: 'standard' },
+  ])
+  api.deleteProviderConfig.mockResolvedValue(undefined)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider>)
+  await user.click(await screen.findByRole('button', { name: /^删除$/ }))
+  const confirm = await screen.findByText(/自动翻译将暂停/)
+  expect(confirm).toBeInTheDocument()
+  await user.click(screen.getAllByRole('button', { name: /^删除$/ }).at(-1)!)
+  expect(await screen.findByText('当前翻译供应商已移除。请选择可用的翻译方式。')).toBeInTheDocument()
+  expect(api.deleteProviderConfig).toHaveBeenCalledWith('baidu')
+  expect(api.setTranslationMethod).not.toHaveBeenCalled()
+  expect(api.save).not.toHaveBeenCalled()
 })

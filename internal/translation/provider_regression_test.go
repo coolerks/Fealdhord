@@ -456,3 +456,53 @@ func TestTranslationClientRejectsCredentialRedirects(t *testing.T) {
 		}
 	}
 }
+
+func TestRemovedSelectedProviderDoesNotSendArticleToDifferentService(t *testing.T) {
+	ctx := context.Background()
+	_, store, articleID := phase1Article(t, "<p>This is an English article about reliable translation.</p>")
+	svc := New(store, nil, reader.NewService(store, nil, nil, nil), nil, nil)
+	svc.credentials = newMemoryCreds()
+	sends := 0
+	svc.httpClient = mockHTTPClient(func(*http.Request) (*http.Response, error) {
+		sends++
+		return nil, errors.New("unexpected network request")
+	})
+	if _, err := svc.SaveProviderConfig(ctx, SaveProviderInput{
+		ID: string(EngineBaidu), AppID: "20240001", Secret: "fixture-secret",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	settingsService := articleai.New(store, nil, nil)
+	settings, err := settingsService.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.AutoTranslate = true
+	settings.TranslateOnOpen = true
+	settings, err = settingsService.Save(ctx, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := settingsService.SetTranslationMethod(ctx, string(EngineBaidu), "", settings.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.DeleteProviderConfig(ctx, string(EngineBaidu)); err != nil {
+		t.Fatal(err)
+	}
+	for _, request := range []TranslateRequest{
+		{ArticleID: articleID, SourceMode: "summary", TargetLang: "zh-CN", Force: true},
+		{ArticleID: articleID, SourceMode: "feed", TargetLang: "zh-CN", Force: true},
+		{ArticleID: articleID, SourceMode: "summary", TargetLang: "zh-CN", Background: true},
+	} {
+		if _, err := svc.Translate(ctx, request); modelErrorCode(err) != "ConfigurationError" {
+			t.Fatalf("供应商移除后应在发送前报配置错误: %v", err)
+		}
+	}
+	if sends != 0 {
+		t.Fatalf("不可用的翻译方式发送了 %d 次请求", sends)
+	}
+	current, err := settingsService.Settings(ctx)
+	if err != nil || current.TranslationEngine != string(EngineBaidu) || !current.AutoTranslate || !current.TranslateOnOpen {
+		t.Fatalf("删除供应商改变了翻译偏好: %+v %v", current, err)
+	}
+}

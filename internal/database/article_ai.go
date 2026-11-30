@@ -69,6 +69,40 @@ func (s *Store) SaveArticleAISettings(ctx context.Context, input sqlc.SaveArticl
 	return row, err
 }
 
+// SetTranslationMethod 使翻译模型分配与文章 AI 设置一次提交。
+func (s *Store) SetTranslationMethod(ctx context.Context, engine, modelID string, revision int64) (row sqlc.ArticleAiSetting, err error) {
+	err = s.transaction(ctx, func(q *sqlc.Queries) error {
+		switch engine {
+		case "ai":
+			count, assignErr := q.SetModelAssignment(ctx, sqlc.SetModelAssignmentParams{TaskType: "translation", ModelID: modelID})
+			if assignErr != nil {
+				return assignErr
+			}
+			if count != 1 {
+				return ErrArticleAIModel
+			}
+		case "google_free", "microsoft_edge":
+		default:
+			provider, providerErr := q.GetTranslationProvider(ctx, engine)
+			if errors.Is(providerErr, sql.ErrNoRows) || (providerErr == nil && provider.CredentialRef == "") {
+				return ErrArticleAIModel
+			}
+			if providerErr != nil {
+				return providerErr
+			}
+		}
+		row, err = q.SetArticleAITranslationEngine(ctx, sqlc.SetArticleAITranslationEngineParams{Engine: engine, Revision: revision})
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		return q.IncrementSearchGeneration(ctx)
+	})
+	return row, err
+}
+
 func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string, preview bool) (ArticleAISnapshot, error) {
 	out := ArticleAISnapshot{Task: task}
 	if task != "classification" && task != "featured" {

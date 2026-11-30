@@ -19,6 +19,11 @@ UPDATE article_ai_settings SET
  revision=revision+1
 WHERE id=1 AND revision=sqlc.arg(revision) RETURNING *;
 
+-- name: SetArticleAITranslationEngine :one
+UPDATE article_ai_settings
+SET translation_engine=sqlc.arg(engine), revision=revision+1
+WHERE id=1 AND revision=sqlc.arg(revision) RETURNING *;
+
 -- name: ArticleAIInput :one
 SELECT a.id, a.content_hash, substr(a.title,1,512) AS title, substr(a.summary,1,2048) AS summary,
  substr(a.content_text,1,4096) AS body

@@ -360,3 +360,42 @@ func (q *Queries) SaveArticleAISettings(ctx context.Context, arg SaveArticleAISe
 	)
 	return i, err
 }
+
+const setArticleAITranslationEngine = `-- name: SetArticleAITranslationEngine :one
+UPDATE article_ai_settings
+SET translation_engine=?1, revision=revision+1
+WHERE id=1 AND revision=?2 RETURNING id, classification, featured, prompt, revision, requests_per_hour, tokens_per_hour, minimum_importance, minimum_relevance, profile_revision, auto_translate, auto_translate_scope, translate_on_open, translation_target_lang, translation_prompt, summarize_on_open, summary_han_limit, summary_english_limit, translation_batch_kib, translation_engine
+`
+
+type SetArticleAITranslationEngineParams struct {
+	Engine   string `json:"engine"`
+	Revision int64  `json:"revision"`
+}
+
+func (q *Queries) SetArticleAITranslationEngine(ctx context.Context, arg SetArticleAITranslationEngineParams) (ArticleAiSetting, error) {
+	row := q.db.QueryRowContext(ctx, setArticleAITranslationEngine, arg.Engine, arg.Revision)
+	var i ArticleAiSetting
+	err := row.Scan(
+		&i.ID,
+		&i.Classification,
+		&i.Featured,
+		&i.Prompt,
+		&i.Revision,
+		&i.RequestsPerHour,
+		&i.TokensPerHour,
+		&i.MinimumImportance,
+		&i.MinimumRelevance,
+		&i.ProfileRevision,
+		&i.AutoTranslate,
+		&i.AutoTranslateScope,
+		&i.TranslateOnOpen,
+		&i.TranslationTargetLang,
+		&i.TranslationPrompt,
+		&i.SummarizeOnOpen,
+		&i.SummaryHanLimit,
+		&i.SummaryEnglishLimit,
+		&i.TranslationBatchKib,
+		&i.TranslationEngine,
+	)
+	return i, err
+}

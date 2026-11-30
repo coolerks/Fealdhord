@@ -22,6 +22,7 @@ import {
   type TestResult,
 } from '@/lib/translation-api'
 import * as aiConfigAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
+import { SetTranslationMethod } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import { useArticleAISettings, useArticleAISettingsQueue } from './settings-query'
 import {
   FreeProviderTestRow,
@@ -56,7 +57,7 @@ function providerEditionLabel(id: string, edition?: string) {
 export function TranslationSettings() {
   const cache = useQueryClient()
   const settings = useArticleAISettings()
-  const { value, latestRef, unmountedRef, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
+  const { value, currentValue, unmountedRef, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
   const providerConfigsQuery = useQuery({
     queryKey: translationProviderConfigsKey,
     queryFn: async () => (await translationAPI.listProviderConfigs()) ?? [],
@@ -75,9 +76,11 @@ export function TranslationSettings() {
   const [batchDraft, setBatchDraft] = useState<string | undefined>(undefined)
   const [translationPromptDraft, setTranslationPromptDraft] = useState<string | null>(null)
   const [savingPrompt, setSavingPrompt] = useState(false)
+  const [savingEngine, setSavingEngine] = useState(false)
   const [assignError, setAssignError] = useState('')
   const batchTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pendingBatchCommitRef = useRef<(() => void) | undefined>(undefined)
+  const latestBatchSave = useRef<symbol | undefined>(undefined)
 
   useEffect(() => () => {
     if (batchTimerRef.current) {
@@ -88,18 +91,6 @@ export function TranslationSettings() {
     pendingBatchCommitRef.current = undefined
     commit?.()
   }, [])
-
-  const assignModel = useMutation({
-    mutationFn: (modelId: string) => aiConfigAPI.Assign('translation', modelId),
-    onSuccess: async () => {
-      setAssignError('')
-      await cache.invalidateQueries({ queryKey: aiConfigurationKey })
-      void invalidateRSS(cache)
-    },
-    onError: () => {
-      setAssignError('切换翻译模型失败，请重试。')
-    },
-  })
 
   const deleteProvider = useMutation({
     mutationFn: (id: string) => translationAPI.deleteProviderConfig(id),
@@ -112,12 +103,9 @@ export function TranslationSettings() {
         return next
       })
       cache.setQueryData<ProviderConfig[]>(translationProviderConfigsKey, prev => (prev ?? []).filter(item => item.id !== id))
-      if ((latestRef.current?.translationEngine || 'ai') === id) {
-        const assignedModelId = aiConfig.data?.assignments?.find(item => item.task === 'translation')?.modelId
-        const fallback = assignedModelId ? 'ai' : 'microsoft_edge'
-        enqueueSave(current => ({ ...current, translationEngine: fallback }))
-      }
+      void invalidateRSS(cache)
     },
+    onError: cause => { setAssignError(translationErrorMessage(cause)) },
   })
 
   if (!value) {
@@ -138,6 +126,8 @@ export function TranslationSettings() {
   const assignedModelId = aiConfig.data?.assignments?.find(item => item.task === 'translation')?.modelId ?? ''
 
   const translationEngine = value.translationEngine || 'ai'
+  const missingProvider = byokProviders.some(provider => provider.id === translationEngine) &&
+    providerConfigsQuery.isSuccess && !configuredIds.has(translationEngine)
   const isAI = translationEngine === 'ai'
   const isFree = translationEngine === 'microsoft_edge' || translationEngine === 'google_free'
   const selectedEngineValue = isAI ? (assignedModelId ? `ai:${assignedModelId}` : '') : translationEngine
@@ -158,6 +148,7 @@ export function TranslationSettings() {
         value: cfg.id,
         label: meta?.label ?? cfg.id,
         keywords: [cfg.id, ...(meta?.aliases ?? [])],
+        disabled: !isProviderConfigured(cfg.id, cfg),
       }
     }),
     ...activeAIModels.map(item => {
@@ -215,9 +206,15 @@ export function TranslationSettings() {
     const parsed = parseBatchKiB(raw)
     if (parsed === null) return
     if (!unmountedRef.current) setBatchDraft(undefined)
-    const current = latestRef.current ?? value!
+    const current = currentValue() ?? value!
     if (parsed === (current.translationBatchKiB ?? 0)) return
-    enqueueSave(item => ({ ...item, translationBatchKiB: parsed }))
+    const save = Symbol('translationBatchKiB')
+    latestBatchSave.current = save
+    enqueueSave(item => ({ ...item, translationBatchKiB: parsed }), {
+      onError: () => {
+        if (!unmountedRef.current && latestBatchSave.current === save) setBatchDraft(current => current ?? raw)
+      },
+    })
   }
 
   function saveTranslationPrompt() {
@@ -258,14 +255,27 @@ export function TranslationSettings() {
   }
 
   function handleEngineChange(next: string) {
-    if (!next || next === selectedEngineValue) return
-    if (next.startsWith('ai:')) {
-      const modelId = next.slice(3)
-      if (modelId !== assignedModelId) assignModel.mutate(modelId)
-      if (translationEngine !== 'ai') enqueueSave(current => ({ ...current, translationEngine: 'ai' }))
-      return
-    }
-    enqueueSave(current => ({ ...current, translationEngine: next }))
+    if (!next || next === selectedEngineValue || savingEngine) return
+    const engine = next.startsWith('ai:') ? 'ai' : next
+    const modelId = engine === 'ai' ? next.slice(3) : ''
+    setSavingEngine(true)
+    setAssignError('')
+    enqueueSave(current => current, {
+      commit: current => SetTranslationMethod(engine, modelId, current.revision),
+      failureMessage: '切换翻译方式失败，请检查所选服务或模型后重试。',
+      onSuccess: () => {
+        if (!unmountedRef.current) setSavingEngine(false)
+        if (modelId) {
+          cache.setQueryData<typeof aiConfig.data>(aiConfigurationKey, current => current && ({
+            ...current, assignments: [...(current.assignments ?? []).filter(item => item.task !== 'translation'), { task: 'translation', modelId }],
+          }))
+          void cache.invalidateQueries({ queryKey: aiConfigurationKey })
+        }
+      },
+      onError: () => {
+        if (!unmountedRef.current) setSavingEngine(false)
+      },
+    })
   }
 
   return (
@@ -350,6 +360,7 @@ export function TranslationSettings() {
       </SettingSection>
 
       <SettingSection title="翻译设置">
+        {missingProvider && <FieldError>当前翻译供应商已移除。请选择可用的翻译方式。</FieldError>}
         <SettingCard>
           <SettingRow>
             <FieldLabel htmlFor="translation-engine" className="font-normal">翻译方式</FieldLabel>
@@ -358,7 +369,7 @@ export function TranslationSettings() {
               label="翻译方式"
               className="min-w-56 max-w-[65%]"
               placeholder="选择翻译方式"
-              disabled={assignModel.isPending}
+              disabled={savingEngine}
               value={selectedEngineValue}
               options={engineOptions}
               onValueChange={handleEngineChange}
@@ -534,7 +545,9 @@ export function TranslationSettings() {
         open={Boolean(deleting)}
         onOpenChange={open => { if (!open) setDeleting(null) }}
         title="删除翻译供应商"
-        description={deleting ? `确认删除「${providerLabel(deleting.id)}」？将同时移除已保存的密钥。` : ''}
+        description={deleting
+          ? `将移除「${providerLabel(deleting.id)}」已保存的密钥。${deleting.id === translationEngine ? '重新配置该供应商或选择其他翻译方式前，自动翻译将暂停。' : ''}`
+          : ''}
         confirmLabel="删除"
         busy={deleteProvider.isPending}
         onConfirm={() => { if (deleting) deleteProvider.mutate(deleting.id) }}

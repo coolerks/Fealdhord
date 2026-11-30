@@ -17,6 +17,10 @@ export function Save(input: $models.Settings): $CancellablePromise<$models.Setti
     return $Call.ByID(862206746, input);
 }
 
+export function SetTranslationMethod(engine: string, modelID: string, revision: number): $CancellablePromise<$models.Settings> {
+    return $Call.ByID(2190947957, engine, modelID, revision);
+}
+
 export function Settings(): $CancellablePromise<$models.Settings> {
     return $Call.ByID(2984739842);
 }

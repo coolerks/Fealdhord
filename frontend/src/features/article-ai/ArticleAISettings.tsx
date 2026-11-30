@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
 import { libraryAPI } from '@/lib/library-api'
 import { Evaluate } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
-import type { Result } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
+import type { Result, Settings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
 import { articleAIErrorMessage, useArticleAISettings, useArticleAISettingsQueue } from './settings-query'
 
 const defaultSummary = { onOpen: false, hanLimit: 600, englishLimit: 350 }
@@ -39,7 +39,7 @@ function parseBoundedInt(raw: string, min: number, max: number) {
 
 export function ArticleAISettings() {
   const settings = useArticleAISettings()
-  const { value, latestRef, unmountedRef, saving, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
+  const { value, currentValue, unmountedRef, saving, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
   const [fieldDrafts, setFieldDrafts] = useState<Partial<Record<AutoDraftFieldKey, string>>>({})
   const [sliderDrafts, setSliderDrafts] = useState<Partial<Record<ThresholdKey, number>>>({})
   const [sample, setSample] = useState('')
@@ -51,6 +51,7 @@ export function ArticleAISettings() {
   const active = useRef<ReturnType<typeof Evaluate> | null>(null)
   const timersRef = useRef<Partial<Record<AutoDraftFieldKey, ReturnType<typeof setTimeout>>>>({})
   const pendingCommitsRef = useRef<Partial<Record<AutoDraftFieldKey, () => void>>>({})
+  const latestFieldSave = useRef<Partial<Record<AutoDraftFieldKey, symbol>>>({})
 
   const samples = useQuery({
     queryKey: ['article-ai', 'samples'],
@@ -87,6 +88,18 @@ export function ArticleAISettings() {
       const next = { ...prev }
       delete next[key]
       return next
+    })
+  }
+
+  function enqueueFieldSave(key: AutoDraftFieldKey, raw: string, apply: (current: Settings) => Settings) {
+    const save = Symbol(key)
+    latestFieldSave.current[key] = save
+    enqueueSave(apply, {
+      onError: () => {
+        if (!unmountedRef.current && latestFieldSave.current[key] === save) {
+          setFieldDrafts(previous => key in previous ? previous : { ...previous, [key]: raw })
+        }
+      },
     })
   }
 
@@ -145,9 +158,9 @@ export function ArticleAISettings() {
     const parsed = parseBoundedInt(raw, 1, Number.MAX_SAFE_INTEGER)
     if (parsed === null) return
     clearFieldDraft(key)
-    const current = latestRef.current ?? value!
+    const current = currentValue() ?? value!
     if (parsed === (current.summary ?? defaultSummary)[key]) return
-    enqueueSave(item => ({
+    enqueueFieldSave(key, raw, item => ({
       ...item,
       summary: { ...(item.summary ?? defaultSummary), [key]: parsed },
     }))
@@ -158,17 +171,17 @@ export function ArticleAISettings() {
     const parsed = parseBoundedInt(raw, min, max)
     if (parsed === null) return
     clearFieldDraft(key)
-    const current = latestRef.current ?? value!
+    const current = currentValue() ?? value!
     if (parsed === current[key]) return
-    enqueueSave(item => ({ ...item, [key]: parsed }))
+    enqueueFieldSave(key, raw, item => ({ ...item, [key]: parsed }))
   }
 
   function commitClassificationPrompt(raw: string) {
     clearFieldTimer('prompt')
     clearFieldDraft('prompt')
-    const current = latestRef.current ?? value!
+    const current = currentValue() ?? value!
     if (raw.trim() === current.prompt) return
-    enqueueSave(item => ({ ...item, prompt: raw }))
+    enqueueFieldSave('prompt', raw, item => ({ ...item, prompt: raw }))
   }
 
   return <div className="space-y-6">

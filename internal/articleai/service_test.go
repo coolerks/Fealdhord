@@ -202,3 +202,51 @@ func TestArticleAIWorkflow(t *testing.T) {
 	}
 
 }
+
+func TestTranslationMethodCommitsAssignmentAndEngineTogether(t *testing.T) {
+	ctx := context.Background()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "local.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	config := aiconfig.New(store.AIProviderQueries(), nil)
+	provider, err := config.SaveProvider(ctx, aiconfig.ProviderInput{Provider: aiconfig.Provider{
+		Name: "local", Protocol: "responses", BaseURL: "https://example.test", Enabled: true,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := config.SaveModel(ctx, aiconfig.Model{ProviderID: provider.ID, Name: "mock", Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := New(store, nil, nil)
+	settings, err := service.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	free, err := service.SetTranslationMethod(ctx, "microsoft_edge", "", settings.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.SetTranslationMethod(ctx, "ai", model.ID, settings.Revision); err == nil || err.Error() != "Conflict" {
+		t.Fatalf("旧版本更新应回滚: %v", err)
+	}
+	if _, err = service.SetTranslationMethod(ctx, "ai", "missing", free.Revision); err == nil || err.Error() != "ConfigurationError" {
+		t.Fatalf("缺失模型应拒绝切换: %v", err)
+	}
+	if _, err = config.AssignedModel(ctx, "translation"); err == nil {
+		t.Fatal("失败更新留下了模型分配")
+	}
+	if current, err := service.Settings(ctx); err != nil || current.TranslationEngine != "microsoft_edge" || current.Revision != free.Revision {
+		t.Fatalf("失败更新改变了引擎: %+v %v", current, err)
+	}
+	saved, err := service.SetTranslationMethod(ctx, "ai", model.ID, free.Revision)
+	if err != nil || saved.TranslationEngine != "ai" || saved.Revision != free.Revision+1 {
+		t.Fatalf("有效模型未能切换: %+v %v", saved, err)
+	}
+	if assigned, err := config.AssignedModel(ctx, "translation"); err != nil || assigned.ID != model.ID {
+		t.Fatalf("有效模型未能分配: %+v %v", assigned, err)
+	}
+}
