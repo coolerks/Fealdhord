@@ -34,7 +34,29 @@ func (a *API) PickDir(ctx context.Context) (string, error) {
 	if a.hooks.PickFolder == nil {
 		return "", errors.New("当前环境不支持选择文件夹")
 	}
-	return a.hooks.PickFolder(ctx, "选择日志文件夹")
+	dir, err := a.hooks.PickFolder(ctx, "选择日志文件夹")
+	if err != nil || dir == "" {
+		return dir, err
+	}
+	if err := checkDirectory(dir); err != nil {
+		return "", errors.New("所选日志文件夹不可写，请选择其他文件夹")
+	}
+	return dir, nil
+}
+
+func checkDirectory(dir string) error {
+	file, err := os.CreateTemp(dir, ".fealdhord-log-check-*")
+	if err != nil {
+		return err
+	}
+	return errors.Join(file.Close(), os.Remove(file.Name()))
+}
+
+func (a *API) StorageStatus() StorageStatus {
+	if a.service == nil {
+		return StorageStatus{State: "unavailable"}
+	}
+	return a.service.StorageStatus()
 }
 
 func (a *API) OpenDir(_ context.Context) error {
@@ -45,7 +67,7 @@ func (a *API) OpenDir(_ context.Context) error {
 	if dir == "" {
 		return errors.New("未配置日志文件夹")
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	return a.hooks.OpenPath(dir)

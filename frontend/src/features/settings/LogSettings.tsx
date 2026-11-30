@@ -11,10 +11,11 @@ import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
 import * as logAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/applog/api'
-import type { Entry } from '../../../bindings/github.com/coolerks/Fealdhord/internal/applog/models'
+import type { Entry, StorageStatus } from '../../../bindings/github.com/coolerks/Fealdhord/internal/applog/models'
 import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 
 const logEntryEvent = 'applog:entry'
+const logStorageEvent = 'applog:storage'
 const defaultLogDirKey = ['app-log', 'default-dir'] as const
 const availableDatesKey = ['app-log', 'available-dates'] as const
 const maxLiveEntries = 500
@@ -81,6 +82,7 @@ export function LogSettings() {
   const [level, setLevel] = useState<string>('all')
   const [paused, setPaused] = useState(false)
   const [liveEntries, setLiveEntries] = useState<Entry[]>([])
+  const [liveStorage, setLiveStorage] = useState<StorageStatus>()
   const [selectedDate, setSelectedDate] = useState('')
   const [startTime, setStartTime] = useState('00:00')
   const [endTime, setEndTime] = useState('23:59')
@@ -91,6 +93,13 @@ export function LogSettings() {
     queryFn: () => logAPI.DefaultDir(),
     retry: false,
   })
+  const storageQuery = useQuery({
+    queryKey: ['app-log', 'storage'],
+    queryFn: () => logAPI.StorageStatus(),
+    retry: false,
+  })
+  const storage = liveStorage && liveStorage.sequence >= (storageQuery.data?.sequence ?? 0)
+    ? liveStorage : storageQuery.data
 
   const datesQuery = useQuery({
     queryKey: [...availableDatesKey, retentionDays, customDir],
@@ -127,6 +136,9 @@ export function LogSettings() {
         void client.invalidateQueries({ queryKey: availableDatesKey })
       }
     },
+    onError: cause => {
+      void notify('无法使用日志文件夹', cause instanceof Error ? cause.message : undefined, true)
+    },
   })
 
   const openDir = useMutation({
@@ -155,11 +167,16 @@ export function LogSettings() {
   useEffect(() => {
     let active = true
     void logAPI.Recent('all').then(items => {
-      if (active && items) setLiveEntries(items.slice(-maxLiveEntries))
+      if (!active || !items) return
+      setLiveEntries(current => {
+        const byID = new Map([...items, ...current].map(item => [item.id, item]))
+        return [...byID.values()].sort((first, second) => first.id - second.id).slice(-maxLiveEntries)
+      })
     }).catch(() => {})
 
     if (typeof Events?.On !== 'function') return () => { active = false }
     let unsubscribe: (() => void) | undefined
+    let unsubscribeStorage: (() => void) | undefined
     try {
       unsubscribe = Events.On(logEntryEvent, (event: { data?: Entry | [Entry] }) => {
         if (!active) return
@@ -167,18 +184,25 @@ export function LogSettings() {
         if (!payload || typeof payload.id !== 'number') return
         setLiveEntries(prev => {
           if (prev.some(item => item.id === payload.id)) return prev
-          const next = [...prev, payload]
+          const next = [...prev, payload].sort((first, second) => first.id - second.id)
           return next.length > maxLiveEntries ? next.slice(next.length - maxLiveEntries) : next
         })
       })
+      unsubscribeStorage = Events.On(logStorageEvent, (event: { data?: StorageStatus | [StorageStatus] }) => {
+        const status = Array.isArray(event.data) ? event.data[0] : event.data
+        if (!active || !status) return
+        setLiveStorage(current => !current || status.sequence > current.sequence ? status : current)
+        if (status.state === 'ready') void client.invalidateQueries({ queryKey: availableDatesKey })
+      })
     } catch {
-      unsubscribe = undefined
+      // 浏览器预览没有桌面事件，仍可使用查询结果。
     }
     return () => {
       active = false
       unsubscribe?.()
+      unsubscribeStorage?.()
     }
-  }, [])
+  }, [client])
 
   useEffect(() => () => {
     if (retentionTimerRef.current) clearTimeout(retentionTimerRef.current)
@@ -233,6 +257,15 @@ export function LogSettings() {
   return (
     <div className="space-y-6">
       <SettingSection title="日志存储">
+        {storage && storage.state !== 'ready' && (
+          <p role="alert" className="text-sm text-destructive">
+            {storage.state === 'pending' ? '日志存储设置尚未加载。' : '日志无法写入文件夹，请检查目录权限和磁盘空间。'}
+            新日志仅在实时视图中暂存。
+          </p>
+        )}
+        {storage?.state === 'ready' && storage.hasGap && (
+          <p role="status" className="text-sm text-muted-foreground">日志已恢复写入，本次运行期间的历史记录可能不完整。</p>
+        )}
         <SettingCard>
           <SettingRow>
             <FieldLabel htmlFor="log-retention-days" className="font-normal">日志保留天数</FieldLabel>

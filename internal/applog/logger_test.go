@@ -1,7 +1,10 @@
 package applog
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -12,7 +15,8 @@ import (
 
 func TestLoggerWritesJSONLRedactsSecretsAndEmits(t *testing.T) {
 	dir := t.TempDir()
-	svc := New(dir, 7, nil)
+	svc := New(dir, nil)
+	svc.Configure("", 7, true, 1)
 	defer svc.Close()
 
 	var emitted []Entry
@@ -61,9 +65,9 @@ func TestRetentionCleanupAndDateValidation(t *testing.T) {
 		}
 	}
 
-	svc := New(dir, 3, nil)
+	svc := New(dir, nil)
 	svc.now = func() time.Time { return fixedNow }
-	svc.Configure("", 3)
+	svc.Configure("", 3, false, 1)
 	defer svc.Close()
 
 	if _, err := os.Stat(filepath.Join(dir, logFileName("2026-11-25"))); !os.IsNotExist(err) {
@@ -91,12 +95,12 @@ func TestTimeRangeQueryDirectorySwitchAndExport(t *testing.T) {
 	dir2 := t.TempDir()
 	fixedNow := time.Date(2026, 11, 30, 18, 0, 0, 0, time.Local)
 
-	svc := New(dir1, 7, nil)
+	svc := New(dir1, nil)
 	svc.now = func() time.Time { return fixedNow }
 	defer svc.Close()
 
 	// 切换到新目录后再写入不同时间点的日志
-	svc.Configure(dir2, 7)
+	svc.Configure(dir2, 7, false, 1)
 	t1 := time.Date(2026, 11, 30, 9, 15, 0, 0, time.Local)
 	t2 := time.Date(2026, 11, 30, 12, 30, 0, 0, time.Local)
 	t3 := time.Date(2026, 11, 30, 16, 45, 0, 0, time.Local)
@@ -126,5 +130,104 @@ func TestTimeRangeQueryDirectorySwitchAndExport(t *testing.T) {
 	text := string(raw)
 	if !strings.Contains(text, "[WARN] 午间告警 code=Timeout") {
 		t.Fatalf("unexpected exported text: %q", text)
+	}
+}
+
+func TestStartupUsesSavedRetentionAndLevel(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now()
+	retained := filepath.Join(dir, logFileName(now.AddDate(0, 0, -8).Format(dateLayout)))
+	expired := filepath.Join(dir, logFileName(now.AddDate(0, 0, -35).Format(dateLayout)))
+	for _, path := range []string{retained, expired} {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc := New(dir, nil)
+	defer svc.Close()
+	logger := slog.New(svc.Handler())
+	logger.Debug("默认不记录调试")
+	logger.Info("等待偏好")
+	if _, err := os.Stat(expired); err != nil {
+		t.Fatalf("偏好加载前发生了清理: %v", err)
+	}
+
+	svc.Configure("", 30, true, 3)
+	svc.Configure("", 1, false, 2)
+	logger.Debug("开发者模式调试")
+	if _, err := os.Stat(retained); err != nil {
+		t.Fatalf("保存的保留期内日志应留下: %v", err)
+	}
+	if _, err := os.Stat(expired); !os.IsNotExist(err) {
+		t.Fatalf("过期日志应清理: %v", err)
+	}
+	result, err := svc.QueryRange(context.Background(), RangeQuery{})
+	if err != nil || len(result.Entries) != 2 || result.Entries[0].Message != "等待偏好" || result.Entries[1].Level != "DEBUG" {
+		t.Fatalf("启动日志应补写且等级应用最新配置: %+v %v", result, err)
+	}
+}
+
+func TestAllLogSinksAndLegacyExportRedactCredentials(t *testing.T) {
+	const secret = "fixture-sensitive"
+	dir := t.TempDir()
+	var stderr bytes.Buffer
+	svc := New(dir, &stderr)
+	defer svc.Close()
+	svc.Configure("", 7, false, 1)
+	var emitted Entry
+	svc.SetEmitter(func(entry Entry) { emitted = entry })
+	logger := slog.New(svc.Handler()).With("component", "feed").WithGroup("request")
+	logger.Info("抓取失败", "error", errors.New("GET https://example.invalid/"+secret),
+		"url", "https://example.invalid/rss?token="+secret, "api_key", secret,
+		slog.Group("headers", "name", secret), slog.Any("nested", map[string]string{"Authorization": secret}))
+	if emitted.Attrs["component"] != "feed" || emitted.Attrs["request.headers"] != redacted ||
+		emitted.Attrs["request.nested"] != redacted || strings.Contains(stderr.String(), secret) {
+		t.Fatalf("实时和 stderr 脱敏不一致: %+v %s", emitted.Attrs, stderr.String())
+	}
+	path := filepath.Join(dir, logFileName(time.Now().Format(dateLayout)))
+	raw, err := os.ReadFile(path)
+	if err != nil || bytes.Contains(raw, []byte(secret)) {
+		t.Fatalf("JSONL 脱敏失败: %v", err)
+	}
+	legacy := Entry{Timestamp: time.Now().UnixMilli(), Level: "WARN", Message: "旧记录",
+		Attrs: map[string]any{"url": "https://example.invalid/" + secret, "error": "Authorization: Bearer " + secret}}
+	line, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, append(raw, append(line, '\n')...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	export := filepath.Join(t.TempDir(), "export.log")
+	if count, err := svc.WriteExportFile(export, RangeQuery{}); err != nil || count != 2 {
+		t.Fatalf("导出失败: %d %v", count, err)
+	}
+	data, err := os.ReadFile(export)
+	if err != nil || bytes.Contains(data, []byte(secret)) || !bytes.Contains(data, []byte("旧记录")) {
+		t.Fatalf("历史记录导出脱敏失败: %v", err)
+	}
+}
+
+func TestStorageFailureRemainsVisibleAfterRecovery(t *testing.T) {
+	root := t.TempDir()
+	blocked := filepath.Join(root, "blocked")
+	if err := os.WriteFile(blocked, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := New(filepath.Join(blocked, "logs"), nil)
+	defer svc.Close()
+	var events []StorageStatus
+	svc.SetStorageEmitter(func(status StorageStatus) { events = append(events, status) })
+	svc.Configure("", 7, false, 1)
+	logger := slog.New(svc.Handler())
+	logger.Info("仍可实时查看")
+	if status := svc.StorageStatus(); status.State != "failed" || !status.HasGap || len(svc.Recent("all")) != 1 {
+		t.Fatalf("落盘失败未反馈或实时记录缺失: %+v", status)
+	}
+	svc.Configure(filepath.Join(root, "valid"), 7, false, 2)
+	logger.Info("写入恢复")
+	status := svc.StorageStatus()
+	if status.State != "ready" || !status.HasGap || len(events) != 3 || events[2] != status {
+		t.Fatalf("恢复后的缺口状态不正确: %+v %+v", status, events)
 	}
 }

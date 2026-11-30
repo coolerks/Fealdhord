@@ -14,6 +14,11 @@ import "../github.com/wailsapp/wails/v3/internal/eventcreate.js";
 export const ApplogEntry = "applog:entry";
 
 /**
+ * Name of the custom event "applog:storage".
+ */
+export const ApplogStorage = "applog:storage";
+
+/**
  * Name of the custom event "fealdhord:chat-update".
  */
 export const FealdhordChatUpdate = "fealdhord:chat-update";

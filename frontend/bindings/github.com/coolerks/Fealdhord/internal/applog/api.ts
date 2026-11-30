@@ -41,3 +41,7 @@ export function QueryRange(query: $models.RangeQuery): $CancellablePromise<$mode
 export function Recent(level: string): $CancellablePromise<$models.Entry[] | null> {
     return $Call.ByID(663355559, level);
 }
+
+export function StorageStatus(): $CancellablePromise<$models.StorageStatus> {
+    return $Call.ByID(3311263919);
+}

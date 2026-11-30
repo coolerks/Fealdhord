@@ -148,8 +148,8 @@ func (s *Service) Extract(ctx context.Context, request Request) (out Result) {
 	start := time.Now()
 	// 解析器只操作有界字节；局部恢复第三方异常，不允许把堆栈返回界面。
 	defer func() {
-		if recovered := recover(); recovered != nil {
-			slog.ErrorContext(ctx, "正文提取发生异常恢复", "component", "reader", "article_id", request.ArticleID, "panic", recovered)
+		if recover() != nil {
+			slog.ErrorContext(ctx, "正文提取发生异常恢复", "component", "reader", "article_id", request.ArticleID, "code", "ParserPanic")
 			out = failed(ErrContent)
 		}
 	}()

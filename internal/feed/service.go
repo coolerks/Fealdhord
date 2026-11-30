@@ -4,10 +4,10 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -41,16 +41,16 @@ type Feed struct {
 	ReaderOpenMode    string   `json:"reader_open_mode,omitempty"`
 	AutoTranslateMode string   `json:"auto_translate_mode,omitempty"`
 	ID                string   `json:"id"`
-	Title          string   `json:"title"`
-	URL            string   `json:"url"`
-	SiteURL        string   `json:"site_url"`
-	IconData       string   `json:"icon_data,omitempty"`
-	Description    string   `json:"description"`
-	Revision       int64    `json:"revision"`
-	Archived       bool     `json:"archived"`
-	LastError      string   `json:"last_error"`
-	NextCheckAt    *string  `json:"next_check_at,omitempty"`
-	CategoryIDs    []string `json:"category_ids"`
+	Title             string   `json:"title"`
+	URL               string   `json:"url"`
+	SiteURL           string   `json:"site_url"`
+	IconData          string   `json:"icon_data,omitempty"`
+	Description       string   `json:"description"`
+	Revision          int64    `json:"revision"`
+	Archived          bool     `json:"archived"`
+	LastError         string   `json:"last_error"`
+	NextCheckAt       *string  `json:"next_check_at,omitempty"`
+	CategoryIDs       []string `json:"category_ids"`
 }
 type Page struct {
 	Items      []Feed                     `json:"items"`
@@ -97,10 +97,10 @@ type UpdateRequest struct {
 	ReaderOpenMode    string   `json:"reader_open_mode,omitempty"`
 	AutoTranslateMode string   `json:"auto_translate_mode,omitempty"`
 	ID                string   `json:"id"`
-	Revision       int64    `json:"revision"`
-	URL            string   `json:"url"`
-	Title          string   `json:"title"`
-	CategoryIDs    []string `json:"category_ids"`
+	Revision          int64    `json:"revision"`
+	URL               string   `json:"url"`
+	Title             string   `json:"title"`
+	CategoryIDs       []string `json:"category_ids"`
 }
 type Result struct {
 	OK        bool          `json:"ok"`
@@ -281,8 +281,9 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 	}
 	document, response, err := FetchDocument(ctx, s.fetcher, request.URL, netpolicy.Request{})
 	if err != nil {
-		slog.WarnContext(ctx, "添加订阅抓取失败", "component", "feed", "url", request.URL, "error", err)
-		return Result{RequestID: rand.Text(), Error: SafeError(err)}
+		result := Result{RequestID: rand.Text(), Error: SafeError(err)}
+		slog.WarnContext(ctx, "添加订阅抓取失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
+		return result
 	}
 	canonical, err := netpolicy.NormalizeURL(request.URL)
 	if err != nil {
@@ -316,10 +317,11 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 	now := s.now().UTC().UnixMilli()
 	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
-		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "url", canonical, "error", err)
-		return Result{RequestID: rand.Text(), Error: DataError(err)}
+		result := Result{RequestID: rand.Text(), Error: DataError(err)}
+		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
+		return result
 	}
-	slog.InfoContext(ctx, "已添加订阅", "component", "feed", "feed_id", id, "url", canonical, "articles", len(document.Items))
+	slog.InfoContext(ctx, "已添加订阅", "component", "feed", "feed_id", id, "articles", len(document.Items))
 	if s.onChange != nil {
 		s.onChange()
 	}

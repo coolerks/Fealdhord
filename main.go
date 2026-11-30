@@ -51,6 +51,7 @@ func init() {
 	application.RegisterEvent[chat.UpdateEvent](chat.UpdateEventName)
 	application.RegisterEvent[notification.LocalNotice](notification.EventName)
 	application.RegisterEvent[applog.Entry](applog.EntryEventName)
+	application.RegisterEvent[applog.StorageStatus](applog.StorageEventName)
 }
 
 func main() {
@@ -103,9 +104,12 @@ func main() {
 	if pathErr == nil {
 		defaultLogDir = filepath.Join(dataDir, "Fealdhord", "logs")
 	}
-	logService := applog.New(defaultLogDir, applog.DefaultRetentionDays, os.Stderr)
+	logService := applog.New(defaultLogDir, os.Stderr)
 	logService.SetEmitter(func(entry applog.Entry) {
 		desktop.Event.Emit(applog.EntryEventName, entry)
+	})
+	logService.SetStorageEmitter(func(status applog.StorageStatus) {
+		desktop.Event.Emit(applog.StorageEventName, status)
 	})
 	slog.SetDefault(slog.New(logService.Handler()))
 	if pathErr == nil {
@@ -169,10 +173,19 @@ func main() {
 		if setDeveloperMenu != nil {
 			setDeveloperMenu(enabled, revision)
 		}
-	}, WindowCloseSaved: windowClose.Update, LogSettingsChanged: func(dir string, retentionDays int) {
-		logService.Configure(dir, retentionDays)
-		slog.Info("日志配置已更新", "log_dir", logService.ActiveDir(), "retention_days", logService.RetentionDays())
+	}, WindowCloseSaved: windowClose.Update, LogPreferencesSaved: func(prefs settings.Preferences, revision int64) {
+		if logService.Configure(prefs.LogDir, prefs.LogRetentionDays, prefs.DeveloperMode, revision) {
+			slog.Info("日志配置已更新", "component", "applog", "custom_directory", prefs.LogDir != "", "retention_days", prefs.LogRetentionDays)
+		}
 	}})
+	initialSettings := settingsService.Get(context.Background())
+	if initialSettings.OK {
+		prefs := initialSettings.Data.Preferences
+		windowClose.Update(prefs.QuitOnWindowClose, initialSettings.Data.Revision)
+		logService.Configure(prefs.LogDir, prefs.LogRetentionDays, prefs.DeveloperMode, initialSettings.Data.Revision)
+	} else {
+		slog.Warn("日志保留设置未加载", "component", "applog", "code", initialSettings.Error.Code)
+	}
 	policy := func(ctx context.Context) media.Policy {
 		result := settingsService.Get(ctx)
 		if !result.OK || result.Data == nil {
@@ -372,12 +385,7 @@ func main() {
 		defer translationService.Start(context.Background())()
 	}
 	mainWindow = desktop.Window.NewWithOptions(desktopintegration.WindowOptions())
-	initialSettings := settingsService.Get(context.Background())
-	if initialSettings.OK {
-		windowClose.Update(initialSettings.Data.Preferences.QuitOnWindowClose, initialSettings.Data.Revision)
-		logService.Configure(initialSettings.Data.Preferences.LogDir, initialSettings.Data.Preferences.LogRetentionDays)
-	}
-	slog.Info("应用启动完成", "log_dir", logService.ActiveDir(), "retention_days", logService.RetentionDays())
+	slog.Info("后端服务初始化完成", "component", "app")
 	windowClose.Install(desktop, mainWindow)
 	if runtime.GOOS == "linux" {
 		mainWindow.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {

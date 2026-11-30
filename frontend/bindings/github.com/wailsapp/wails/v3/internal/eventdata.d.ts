@@ -31,6 +31,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "applog:entry": applog$0.Entry;
+            "applog:storage": applog$0.StorageStatus;
             "fealdhord:chat-update": chat$0.UpdateEvent;
             "fealdhord:command": desktop$0.CommandEvent;
             "fealdhord:event": app$0.OperationEvent;

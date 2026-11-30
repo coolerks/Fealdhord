@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   defaultDir: vi.fn(),
   pickDir: vi.fn(),
   openDir: vi.fn(),
+  storageStatus: vi.fn(),
   recent: vi.fn(),
   availableDates: vi.fn(),
   queryRange: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/applog/api', (
   DefaultDir: api.defaultDir,
   PickDir: api.pickDir,
   OpenDir: api.openDir,
+  StorageStatus: api.storageStatus,
   Recent: api.recent,
   AvailableDates: api.availableDates,
   QueryRange: api.queryRange,
@@ -53,6 +55,7 @@ beforeEach(() => {
   api.defaultDir.mockResolvedValue('/Users/demo/Library/Application Support/Fealdhord/logs')
   api.pickDir.mockResolvedValue('/tmp/custom-logs')
   api.openDir.mockResolvedValue(undefined)
+  api.storageStatus.mockResolvedValue({ sequence: 1, state: 'ready', hasGap: false })
   api.recent.mockResolvedValue([
     { id: 1, time: '2026-11-30T10:00:00+08:00', timestamp: Date.parse('2026-11-30T10:00:00+08:00'), level: 'INFO', message: '应用启动完成' },
     { id: 2, time: '2026-11-30T10:01:00+08:00', timestamp: Date.parse('2026-11-30T10:01:00+08:00'), level: 'WARN', message: '请求重试', attrs: { code: 'Timeout' } },
@@ -135,6 +138,19 @@ it('支持修改日志保留天数与选择日志文件夹', async () => {
 
   await user.click(screen.getByRole('button', { name: '选择目录' }))
   await waitFor(() => expect(patchMock).toHaveBeenCalledWith({ log_dir: '/tmp/custom-logs' }))
+})
+
+it('提示日志落盘失败及恢复后的历史缺口', async () => {
+  api.storageStatus.mockResolvedValue({ sequence: 2, state: 'failed', hasGap: true })
+  renderLogs()
+  expect(await screen.findByRole('alert')).toHaveTextContent('日志无法写入文件夹')
+
+  act(() => {
+    api.listeners.get('applog:storage')?.({ data: { sequence: 3, state: 'ready', hasGap: true } })
+    api.listeners.get('applog:storage')?.({ data: { sequence: 2, state: 'failed', hasGap: true } })
+  })
+  expect(await screen.findByText(/日志已恢复写入/)).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
 })
 
 it('支持在历史模式按日期与时间范围查询并单独导出该范围日志', async () => {

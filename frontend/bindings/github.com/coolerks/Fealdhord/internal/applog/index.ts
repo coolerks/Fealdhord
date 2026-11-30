@@ -11,5 +11,6 @@ export type {
     Entry,
     ExportResult,
     RangeQuery,
-    RangeResult
+    RangeResult,
+    StorageStatus
 } from "./models.js";

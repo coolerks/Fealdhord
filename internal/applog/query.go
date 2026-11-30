@@ -128,7 +128,7 @@ func (s *Service) WriteExportFile(path string, query RangeQuery) (int, error) {
 		b.WriteString(formatEntryLine(entry))
 		b.WriteByte('\n')
 	}
-	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(b.String()), 0o600); err != nil {
 		return 0, err
 	}
 	return len(entries), nil
@@ -240,7 +240,7 @@ func readFilteredEntries(path string, startAt, endAt time.Time, levelFilter stri
 			truncated = true
 			continue
 		}
-		entries = append(entries, entry)
+		entries = append(entries, sanitizeSavedEntry(entry))
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, 0, false, err

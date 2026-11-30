@@ -65,3 +65,12 @@ export interface RangeResult {
     "total": number;
     "truncated": boolean;
 }
+
+/**
+ * StorageStatus 报告本次运行中的持久化状态及已知落盘缺口。
+ */
+export interface StorageStatus {
+    "sequence": number;
+    "state": string;
+    "hasGap": boolean;
+}
