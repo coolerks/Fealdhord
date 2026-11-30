@@ -77,7 +77,10 @@ func (s *Service) runBodyBatch(ctx context.Context, work *bodyWork, adapter ai.M
 	defer cancel()
 	events, err := adapter.Stream(batchCtx, request)
 	if err != nil {
-		slog.WarnContext(ctx, "正文翻译请求失败", "code", modelErrorCode(err), "repair", repair, "items", len(batch), "duration_ms", time.Since(start).Milliseconds())
+		code := modelErrorCode(err)
+		slog.Log(ctx, translationFailureLevel(code), "正文翻译请求未完成", "component", "translation",
+			"article_id", work.record.ArticleID, "mode", work.record.SourceMode, "code", code, "repair", repair,
+			"items", len(batch), "duration_ms", time.Since(start).Milliseconds())
 		return batch, title, err
 	}
 
@@ -198,7 +201,8 @@ readStream:
 			missing = append(missing, unit)
 		}
 	}
-	slog.DebugContext(ctx, "正文翻译模型耗时", "repair", repair, "items", len(batch), "first_text_ms", firstText.Milliseconds(),
+	slog.DebugContext(ctx, "正文翻译模型耗时", "component", "translation", "article_id", work.record.ArticleID, "mode", work.record.SourceMode,
+		"repair", repair, "items", len(batch), "first_text_ms", firstText.Milliseconds(),
 		"duration_ms", time.Since(start).Milliseconds(), "estimated_input", ai.EstimateRequest(*request), "output_limit", *request.MaxOutputTokens)
 	if err != nil || len(missing) > 0 || titleMissing {
 		code := "InvalidModelOutput"
@@ -213,7 +217,8 @@ readStream:
 			}
 			missingDetails = append(missingDetails, unit.ID+":"+reason)
 		}
-		slog.WarnContext(ctx, "正文翻译批次未齐", "code", code, "finish", finishReason,
+		slog.Log(ctx, translationFailureLevel(code), "正文翻译批次未齐", "component", "translation", "article_id", work.record.ArticleID,
+			"mode", work.record.SourceMode, "code", code, "finish", finishReason,
 			"repair", repair, "items", len(batch), "missing", len(missing), "title_missing", titleMissing,
 			"missing_details", missingDetails, "malformed_records", malformedRecords,
 			"first_text_ms", firstText.Milliseconds(), "output_limit", *request.MaxOutputTokens, "duration_ms", time.Since(start).Milliseconds())

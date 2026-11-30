@@ -363,7 +363,9 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 		}
 		document, response, err := FetchDocument(ctx, s.fetcher, input.URL, netpolicy.Request{})
 		if err != nil {
-			return Result{RequestID: rand.Text(), Error: SafeError(err)}
+			result := Result{RequestID: rand.Text(), Error: SafeError(err)}
+			slog.WarnContext(ctx, "编辑订阅时抓取失败", "component", "feed", "feed_id", request.ID, "code", result.Error.Code)
+			return result
 		}
 		input.SiteURL = document.SiteURL
 		input.Description = document.Description
@@ -404,8 +406,11 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 		input.IconData = &icon
 	}
 	if err = s.repository.UpdateSubscription(ctx, request.ID, request.Revision, input); err != nil {
-		return Result{RequestID: rand.Text(), Error: DataError(err)}
+		result := Result{RequestID: rand.Text(), Error: DataError(err)}
+		slog.WarnContext(ctx, "保存订阅编辑失败", "component", "feed", "feed_id", request.ID, "code", result.Error.Code)
+		return result
 	}
+	slog.InfoContext(ctx, "已更新订阅", "component", "feed", "feed_id", request.ID, "source_changed", input.URL != old.URL)
 	if s.onChange != nil {
 		s.onChange()
 	}
@@ -428,8 +433,9 @@ func (s *Service) archive(ctx context.Context, request RevisionRequest, restore 
 		err = s.repository.ArchiveFeed(ctx, request.ID, request.Revision)
 	}
 	if err != nil {
-		slog.WarnContext(ctx, "更新订阅归档状态失败", "component", "feed", "feed_id", request.ID, "restore", restore, "error", err)
-		return Result{RequestID: rand.Text(), Error: DataError(err)}
+		result := Result{RequestID: rand.Text(), Error: DataError(err)}
+		slog.WarnContext(ctx, "更新订阅归档状态失败", "component", "feed", "feed_id", request.ID, "restore", restore, "code", result.Error.Code)
+		return result
 	}
 	slog.InfoContext(ctx, "已更新订阅归档状态", "component", "feed", "feed_id", request.ID, "restore", restore)
 	if s.onChange != nil {

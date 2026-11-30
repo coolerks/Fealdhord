@@ -16,6 +16,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
+	"github.com/zalando/go-keyring"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
@@ -200,6 +201,7 @@ func (s *Service) SaveProvider(ctx context.Context, input ProviderInput) (Provid
 		if *input.APIKey != "" {
 			ref = rand.Text()
 			if s.credentials.Set(ref, *input.APIKey) != nil {
+				slog.ErrorContext(ctx, "保存 AI 服务凭据失败", "component", "aiconfig", "provider_id", input.ID, "code", "CredentialError")
 				return Provider{}, configError("CredentialError")
 			}
 		}
@@ -215,14 +217,34 @@ func (s *Service) SaveProvider(ctx context.Context, input ProviderInput) (Provid
 	}
 	if err != nil {
 		if ref != "" && ref != previous.CredentialRef {
-			_ = s.credentials.Delete(ref)
+			s.deleteProviderCredential(ctx, input.ID, ref)
 		}
-		return Provider{}, conflictError(err)
+		return Provider{}, logConfigWriteError(ctx, "保存 AI 服务失败", "provider_id", input.ID, conflictError(err))
 	}
 	if previous.CredentialRef != "" && previous.CredentialRef != ref {
-		_ = s.credentials.Delete(previous.CredentialRef)
+		s.deleteProviderCredential(ctx, row.ID, previous.CredentialRef)
 	}
+	slog.InfoContext(ctx, "已保存 AI 服务", "component", "aiconfig", "provider_id", row.ID, "enabled", row.Enabled != 0, "protocol", row.Protocol, "revision", row.Revision)
 	return publicProvider(row), nil
+}
+
+func (s *Service) deleteProviderCredential(ctx context.Context, providerID, ref string) {
+	if err := s.credentials.Delete(ref); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+		slog.ErrorContext(ctx, "清理 AI 服务凭据失败", "component", "aiconfig", "provider_id", providerID, "code", "CredentialError")
+	}
+}
+
+func logConfigWriteError(ctx context.Context, message, idKey, id string, err error) error {
+	code := err.Error()
+	level := slog.LevelWarn
+	switch code {
+	case "StorageError":
+		level = slog.LevelError
+	case "Cancelled":
+		level = slog.LevelDebug
+	}
+	slog.Log(ctx, level, message, "component", "aiconfig", idKey, id, "code", code)
+	return err
 }
 
 func (s *Service) DeleteProvider(ctx context.Context, id string, revision int64) error {
@@ -234,14 +256,15 @@ func (s *Service) DeleteProvider(ctx context.Context, id string, revision int64)
 	}
 	count, err := s.db.DeleteAIProvider(ctx, sqlc.DeleteAIProviderParams{ID: id, Revision: revision})
 	if err != nil {
-		return storageError(err)
+		return logConfigWriteError(ctx, "删除 AI 服务失败", "provider_id", id, storageError(err))
 	}
 	if count != 1 {
-		return configError("Conflict")
+		return logConfigWriteError(ctx, "删除 AI 服务失败", "provider_id", id, configError("Conflict"))
 	}
 	if row.CredentialRef != "" {
-		_ = s.credentials.Delete(row.CredentialRef)
+		s.deleteProviderCredential(ctx, id, row.CredentialRef)
 	}
+	slog.InfoContext(ctx, "已删除 AI 服务", "component", "aiconfig", "provider_id", id, "revision", revision)
 	return nil
 }
 
@@ -275,19 +298,21 @@ func (s *Service) SaveModel(ctx context.Context, input Model) (Model, error) {
 			Model: input.Name, DisplayName: input.DisplayName, Enabled: flag(input.Enabled), UpdatedAt: now, ReasoningLevels: levels, Metadata: string(metadata)})
 	}
 	if err != nil {
-		return Model{}, conflictError(err)
+		return Model{}, logConfigWriteError(ctx, "保存 AI 模型失败", "model_id", input.ID, conflictError(err))
 	}
+	slog.InfoContext(ctx, "已保存 AI 模型", "component", "aiconfig", "provider_id", row.ProviderID, "model_id", row.ID, "enabled", row.Enabled != 0, "revision", row.Revision)
 	return publicModel(row), nil
 }
 
 func (s *Service) DeleteModel(ctx context.Context, id string, revision int64) error {
 	count, err := s.db.DeleteAIModel(ctx, sqlc.DeleteAIModelParams{ID: id, Revision: revision})
 	if err != nil {
-		return storageError(err)
+		return logConfigWriteError(ctx, "删除 AI 模型失败", "model_id", id, storageError(err))
 	}
 	if count != 1 {
-		return configError("Conflict")
+		return logConfigWriteError(ctx, "删除 AI 模型失败", "model_id", id, configError("Conflict"))
 	}
+	slog.InfoContext(ctx, "已删除 AI 模型", "component", "aiconfig", "model_id", id, "revision", revision)
 	return nil
 }
 

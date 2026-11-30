@@ -78,7 +78,7 @@ func (a *Platform) loadSavedMCP(ctx context.Context, id string) (mcpCatalogEntry
 			}
 			return mcpCatalogEntry{}, err
 		}
-		a.installClient(config, connection, log)
+		a.installClient(ctx, config, connection, log)
 		conn = connection
 	}
 	return mcpCatalogEntry{ID: id, Name: config.Name, Tools: mcpToolHints(conn.status.Tools)}, nil

@@ -44,23 +44,11 @@ func (a *API) MCPServer() ServerStatus                 { return a.platform.MCPSe
 func (a *API) SaveMCPServer(config ServerConfig) error { return a.platform.SaveMCPServer(config) }
 func (a *API) RotateMCPToken() (string, error)         { return a.platform.RotateMCPToken() }
 func (a *API) ConnectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {
-	status, err := a.platform.ConnectMCP(ctx, config)
-	if err != nil {
-		slog.WarnContext(ctx, "连接 MCP 服务失败", "component", "appagent", "name", config.Name, "error", err)
-		return status, err
-	}
-	slog.InfoContext(ctx, "已连接 MCP 服务", "component", "appagent", "id", status.ID, "name", status.Name, "tools", len(status.Tools))
-	return status, nil
+	return a.platform.ConnectMCP(ctx, config)
 }
 func (a *API) MCPClients() ([]ClientStatus, error) { return a.platform.MCPClients() }
 func (a *API) DisconnectMCP(id string) error {
-	err := a.platform.DisconnectMCP(id)
-	if err != nil {
-		slog.Warn("断开 MCP 服务失败", "component", "appagent", "id", id, "error", err)
-		return err
-	}
-	slog.Info("已断开 MCP 服务", "component", "appagent", "id", id)
-	return nil
+	return a.platform.DisconnectMCP(id)
 }
 func (a *API) Skills() []Skill {
 	skills := a.platform.Skills()

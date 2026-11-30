@@ -8,11 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -100,18 +102,29 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 			log.finish()
 			log.add("client", "error", err.Error())
 		}
+		code, level := "StorageError", slog.LevelError
+		switch err.Error() {
+		case "CredentialError":
+			code = "CredentialError"
+		case "ClientSettingsTooLarge":
+			code, level = "ClientSettingsTooLarge", slog.LevelWarn
+		}
+		slog.Log(ctx, level, "保存 MCP 连接配置失败", "component", "appagent", "connection_id", config.ID, "code", code)
 		return ClientStatus{}, err
 	}
-	return a.installClient(values[config.ID], conn, log), nil
+	return a.installClient(ctx, values[config.ID], conn, log), nil
 }
 
 func (a *Platform) openConfiguredClient(ctx context.Context, config, previous ClientConfig) (*clientConnection, *clientLogBuffer, clientSecrets, error) {
+	startedAt := time.Now()
 	secrets, err := a.resolveClientSecrets(config, previous)
 	if err != nil {
+		slog.WarnContext(ctx, "读取 MCP 连接凭据失败", "component", "appagent", "connection_id", config.ID, "code", "CredentialError")
 		return nil, nil, clientSecrets{}, err
 	}
 	effective, expanded, err := expandClientConfig(config, secrets)
 	if err != nil {
+		slog.WarnContext(ctx, "MCP 连接配置不可用", "component", "appagent", "connection_id", config.ID, "code", "ConfigurationError")
 		return nil, nil, clientSecrets{}, err
 	}
 	var log *clientLogBuffer
@@ -125,12 +138,20 @@ func (a *Platform) openConfiguredClient(ctx context.Context, config, previous Cl
 			log.finish()
 			log.add("client", "error", err.Error())
 		}
+		code, level := "MCPConnectionFailed", slog.LevelWarn
+		if errors.Is(ctx.Err(), context.Canceled) || err.Error() == "Cancelled" {
+			code, level = "Cancelled", slog.LevelDebug
+		} else if errors.Is(ctx.Err(), context.DeadlineExceeded) || err.Error() == "MCPConnectionTimeout" {
+			code = "Timeout"
+		}
+		slog.Log(ctx, level, "MCP 服务连接未完成", "component", "appagent", "connection_id", config.ID,
+			"code", code, "duration_ms", time.Since(startedAt).Milliseconds())
 		return nil, nil, clientSecrets{}, err
 	}
 	return conn, log, secrets, nil
 }
 
-func (a *Platform) installClient(config ClientConfig, conn *clientConnection, log *clientLogBuffer) ClientStatus {
+func (a *Platform) installClient(ctx context.Context, config ClientConfig, conn *clientConnection, log *clientLogBuffer) ClientStatus {
 	conn.status.Config = config.public()
 	a.mu.Lock()
 	online := a.clients[config.ID]
@@ -147,15 +168,20 @@ func (a *Platform) installClient(config ClientConfig, conn *clientConnection, lo
 	if online != nil {
 		_ = online.session.Close()
 	}
+	slog.InfoContext(ctx, "已连接 MCP 服务", "component", "appagent", "connection_id", config.ID, "tools", len(conn.status.Tools))
 	go func() {
 		_ = conn.session.Wait()
 		if log != nil {
 			log.finish()
 		}
 		a.mu.Lock()
-		defer a.mu.Unlock()
-		if a.clients[config.ID] == conn {
+		unexpected := a.clients[config.ID] == conn
+		if unexpected {
 			delete(a.clients, config.ID)
+		}
+		a.mu.Unlock()
+		if unexpected {
+			slog.Warn("MCP 服务连接意外结束", "component", "appagent", "connection_id", config.ID, "code", "ConnectionClosed")
 		}
 	}()
 	return conn.status
@@ -367,15 +393,21 @@ func (a *Platform) DisconnectMCP(id string) error {
 			}
 		}
 	}
-	if config, ok := values[id]; ok && !config.Paused {
+	config, exists := values[id]
+	changed := exists && !config.Paused
+	if changed {
 		config.Paused = true
 		values[id] = config
 		data, err := json.Marshal(values)
 		if err != nil || len(data) > maxMCPClientSettings || atomicFile(a.dir, "mcp-clients.json", data) != nil {
+			slog.Error("保存 MCP 停用状态失败", "component", "appagent", "connection_id", id, "code", "StorageError")
 			return errors.New("StorageError")
 		}
 	}
 	a.disconnectMCP(id)
+	if changed {
+		slog.Info("已手动断开 MCP 服务", "component", "appagent", "connection_id", id)
+	}
 	return nil
 }
 

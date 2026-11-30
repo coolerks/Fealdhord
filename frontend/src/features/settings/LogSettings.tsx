@@ -184,7 +184,8 @@ export function LogSettings() {
         if (!payload || typeof payload.id !== 'number') return
         setLiveEntries(prev => {
           if (prev.some(item => item.id === payload.id)) return prev
-          const next = [...prev, payload].sort((first, second) => first.id - second.id)
+          const next = [...prev, payload]
+          if (payload.id < (prev.at(-1)?.id ?? 0)) next.sort((first, second) => first.id - second.id)
           return next.length > maxLiveEntries ? next.slice(next.length - maxLiveEntries) : next
         })
       })
@@ -192,7 +193,10 @@ export function LogSettings() {
         const status = Array.isArray(event.data) ? event.data[0] : event.data
         if (!active || !status) return
         setLiveStorage(current => !current || status.sequence > current.sequence ? status : current)
-        if (status.state === 'ready') void client.invalidateQueries({ queryKey: availableDatesKey })
+        if (status.state === 'ready') {
+          void client.invalidateQueries({ queryKey: availableDatesKey })
+          void client.invalidateQueries({ queryKey: ['app-log', 'history'] })
+        }
       })
     } catch {
       // 浏览器预览没有桌面事件，仍可使用查询结果。

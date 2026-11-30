@@ -182,13 +182,20 @@ func (s *Service) DeleteProviderConfig(ctx context.Context, id string) error {
 		return &ai.ModelError{Code: "StorageError"}
 	}
 	if err := s.store.DeleteTranslationProvider(ctx, string(eid)); err != nil {
+		slog.ErrorContext(ctx, "删除翻译供应商配置失败", "component", "translation", "provider", string(eid), "code", "StorageError")
 		return &ai.ModelError{Code: "StorageError"}
 	}
 	if existing.CredentialRef != "" {
-		_ = s.credentialStore().Delete(existing.CredentialRef)
+		deleteProviderCredential(ctx, s.credentialStore(), eid, existing.CredentialRef)
 	}
-	slog.Info("已删除翻译供应商配置", "component", "translation", "provider", string(eid))
+	slog.InfoContext(ctx, "已删除翻译供应商配置", "component", "translation", "provider", string(eid))
 	return nil
+}
+
+func deleteProviderCredential(ctx context.Context, creds aiconfig.CredentialStore, provider EngineID, ref string) {
+	if err := creds.Delete(ref); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+		slog.ErrorContext(ctx, "清理翻译供应商凭据失败", "component", "translation", "provider", string(provider), "code", "CredentialError")
+	}
 }
 
 func (s *Service) GetProviderConfig(ctx context.Context, id string) (ProviderConfig, error) {
@@ -297,6 +304,7 @@ func (s *Service) SaveProviderConfig(ctx context.Context, input SaveProviderInpu
 	case secret != "":
 		credRef = "translation:" + string(eid) + ":" + rand.Text()
 		if setErr := creds.Set(credRef, secret); setErr != nil {
+			slog.ErrorContext(ctx, "保存翻译供应商凭据失败", "component", "translation", "provider", string(eid), "code", "CredentialError")
 			return ProviderConfig{}, &ai.ModelError{Code: "CredentialError"}
 		}
 	}
@@ -312,14 +320,15 @@ func (s *Service) SaveProviderConfig(ctx context.Context, input SaveProviderInpu
 	})
 	if err != nil {
 		if credRef != "" && credRef != existing.CredentialRef {
-			_ = creds.Delete(credRef)
+			deleteProviderCredential(ctx, creds, eid, credRef)
 		}
+		slog.ErrorContext(ctx, "保存翻译供应商配置失败", "component", "translation", "provider", string(eid), "code", "StorageError")
 		return ProviderConfig{}, &ai.ModelError{Code: "StorageError"}
 	}
 	if existing.CredentialRef != "" && existing.CredentialRef != credRef {
-		_ = creds.Delete(existing.CredentialRef)
+		deleteProviderCredential(ctx, creds, eid, existing.CredentialRef)
 	}
-	slog.Info("已保存翻译供应商配置", "component", "translation", "provider", string(eid), "edition", edition, "has_secret", credRef != "")
+	slog.InfoContext(ctx, "已保存翻译供应商配置", "component", "translation", "provider", string(eid), "edition", edition, "configured", credRef != "")
 	return s.getProviderConfig(ctx, string(eid))
 }
 

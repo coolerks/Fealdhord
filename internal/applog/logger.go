@@ -185,6 +185,9 @@ func (s *Service) Configure(dir string, retentionDays int, debug bool, revision 
 				}
 			}
 		}
+		if s.storage == before {
+			s.storage.Sequence++
+		}
 	}
 	after := s.storage
 	s.mu.Unlock()
@@ -257,6 +260,11 @@ func (s *Service) setStorageLocked(state string, gap bool) {
 func (s *Service) publishStorage(before, after StorageStatus) {
 	if before == after {
 		return
+	}
+	if after.State == "failed" && before.State != after.State {
+		record := slog.NewRecord(s.now(), slog.LevelError, "运行日志落盘失败", 0)
+		record.AddAttrs(slog.String("component", "applog"), slog.String("code", "LogStorageError"))
+		_ = s.stderr.Handle(context.Background(), record)
 	}
 	s.emitMu.RLock()
 	emit := s.emitStorage

@@ -506,12 +506,40 @@ func (s *Service) Translate(ctx context.Context, req TranslateRequest) (Record, 
 	} else {
 		res, runErr = s.translateBody(runCtx, article, req, customPrompt, int(settings.TranslationBatchKib), existing)
 	}
-	if runErr != nil {
-		slog.WarnContext(runCtx, "文章翻译失败", "component", "translation", "article_id", req.ArticleID, "mode", req.SourceMode, "engine", string(engineID), "target_lang", req.TargetLang, "background", req.Background, "code", modelErrorCode(runErr), "blocks", res.TranslatedBlocks, "total_blocks", res.TotalBlocks, "duration_ms", time.Since(start).Milliseconds())
-		return res, runErr
+	attrs := []slog.Attr{
+		slog.String("component", "translation"), slog.String("article_id", req.ArticleID), slog.String("mode", req.SourceMode),
+		slog.String("engine", string(engineID)), slog.String("target_lang", req.TargetLang), slog.Bool("background", req.Background),
+		slog.String("status", res.Status), slog.Int("blocks", res.TranslatedBlocks), slog.Int("total_blocks", res.TotalBlocks),
+		slog.Int64("duration_ms", time.Since(start).Milliseconds()),
 	}
-	slog.InfoContext(runCtx, "文章翻译完成", "component", "translation", "article_id", req.ArticleID, "mode", req.SourceMode, "engine", string(engineID), "target_lang", req.TargetLang, "status", res.Status, "blocks", res.TranslatedBlocks, "total_blocks", res.TotalBlocks, "duration_ms", time.Since(start).Milliseconds())
-	return res, nil
+	level, message := slog.LevelDebug, "文章翻译已跳过"
+	if runErr != nil {
+		code := modelErrorCode(runErr)
+		attrs = append(attrs, slog.String("code", code))
+		level, message = translationFailureLevel(code), "文章翻译失败"
+		if code == "Cancelled" {
+			message = "文章翻译已取消"
+		} else if res.Status == "partial" {
+			message = "文章翻译部分完成"
+		}
+	} else if res.Status == "completed" {
+		level, message = slog.LevelInfo, "文章翻译完成"
+	} else if res.Status == "partial" {
+		level, message = slog.LevelWarn, "文章翻译部分完成"
+	}
+	slog.LogAttrs(runCtx, level, message, attrs...)
+	return res, runErr
+}
+
+func translationFailureLevel(code string) slog.Level {
+	switch code {
+	case "Cancelled", "Busy", "Conflict", "BudgetExceeded":
+		return slog.LevelDebug
+	case "StorageError", "CredentialError":
+		return slog.LevelError
+	default:
+		return slog.LevelWarn
+	}
 }
 
 func (s *Service) resolveModel(ctx context.Context) (aiconfig.Model, ai.Model, error) {
