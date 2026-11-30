@@ -138,7 +138,7 @@ export function EditedFilesCard({
                         title="用默认应用打开"
                         onClick={() => onOpenExternalFile(file.path)}
                       >
-                        <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3" />
+                        <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
                       </Button>
                     )}
                     {onRevealFile && (
@@ -151,7 +151,7 @@ export function EditedFilesCard({
                         title="在文件管理器中显示"
                         onClick={() => onRevealFile(file.path)}
                       >
-                        <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3" />
+                        <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
                       </Button>
                     )}
                   </div>

@@ -350,7 +350,7 @@ export function ChatWorkspacePanel({
                 title="刷新"
                 onClick={refreshExpanded}
               >
-                <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5" />
+                <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5 [&_svg]:size-3.5" />
               </Button>
               <Button
                 type="button"
@@ -360,7 +360,7 @@ export function ChatWorkspacePanel({
                 title="关闭"
                 onClick={onClose}
               >
-                <AnimatedGlyph icon={X} meaning="x" className="size-4" />
+                <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
               </Button>
             </div>
           </header>
@@ -741,7 +741,7 @@ function WorkspaceFileViewer({
             title="返回文件树"
             onClick={onBack}
           >
-            <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5" />
+            <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5 [&_svg]:size-3.5" />
           </Button>
           <FileTypeIcon name={displayName} className="size-4" />
           <span className="min-w-0 flex-1 truncate text-sm font-medium" title={target.path}>
@@ -769,7 +769,7 @@ function WorkspaceFileViewer({
               title="复制内容"
               onClick={() => void copyText(preview.content ?? '', '文件内容')}
             >
-              <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5" />
+              <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
           )}
           <Button
@@ -780,7 +780,7 @@ function WorkspaceFileViewer({
             title="用默认应用打开"
             onClick={() => onOpenExternal(target.path)}
           >
-            <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5" />
+            <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
           </Button>
           <Button
             type="button"
@@ -790,7 +790,7 @@ function WorkspaceFileViewer({
             title="在文件管理器中显示"
             onClick={() => onReveal(target.path)}
           >
-            <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5" />
+            <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
           </Button>
           <Button
             type="button"
@@ -800,7 +800,7 @@ function WorkspaceFileViewer({
             title="另存为"
             onClick={() => onSaveAs(target.path)}
           >
-            <AnimatedGlyph icon={Download} meaning="download" className="size-3.5" />
+            <AnimatedGlyph icon={Download} meaning="download" className="size-3.5 [&_svg]:size-3.5" />
           </Button>
           <Button
             type="button"
@@ -810,7 +810,7 @@ function WorkspaceFileViewer({
             title="关闭"
             onClick={onClose}
           >
-            <AnimatedGlyph icon={X} meaning="x" className="size-4" />
+            <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
           </Button>
         </div>
       </header>
@@ -898,11 +898,11 @@ function WorkspaceFileViewer({
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   <Button type="button" size="sm" onClick={() => onOpenExternal(preview.path)}>
-                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5" />
+                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
                     用默认应用打开
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => onReveal(preview.path)}>
-                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5" />
+                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
                     在文件管理器中显示
                   </Button>
                 </div>
