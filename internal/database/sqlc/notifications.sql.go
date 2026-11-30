@@ -99,13 +99,16 @@ func (q *Queries) BeginNotificationDelivery(ctx context.Context, id string) (int
 	return result.RowsAffected()
 }
 
-const cancelPendingNotificationDelivery = `-- name: CancelPendingNotificationDelivery :exec
+const cancelPendingNotificationDelivery = `-- name: CancelPendingNotificationDelivery :execrows
 UPDATE notification_deliveries SET state='cancelled',detail='configuration_changed' WHERE id=? AND state='pending'
 `
 
-func (q *Queries) CancelPendingNotificationDelivery(ctx context.Context, id string) error {
-	_, err := q.db.ExecContext(ctx, cancelPendingNotificationDelivery, id)
-	return err
+func (q *Queries) CancelPendingNotificationDelivery(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, cancelPendingNotificationDelivery, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const claimScheduledTask = `-- name: ClaimScheduledTask :execrows
@@ -372,7 +375,7 @@ func (q *Queries) DueNotificationDigest(ctx context.Context, arg DueNotification
 	return items, nil
 }
 
-const finishNotificationDelivery = `-- name: FinishNotificationDelivery :exec
+const finishNotificationDelivery = `-- name: FinishNotificationDelivery :execrows
 UPDATE notification_deliveries SET state=?,due_at=?,detail=? WHERE id=? AND state='sending'
 `
 
@@ -383,14 +386,17 @@ type FinishNotificationDeliveryParams struct {
 	ID     string `json:"id"`
 }
 
-func (q *Queries) FinishNotificationDelivery(ctx context.Context, arg FinishNotificationDeliveryParams) error {
-	_, err := q.db.ExecContext(ctx, finishNotificationDelivery,
+func (q *Queries) FinishNotificationDelivery(ctx context.Context, arg FinishNotificationDeliveryParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, finishNotificationDelivery,
 		arg.State,
 		arg.DueAt,
 		arg.Detail,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const finishScheduledRun = `-- name: FinishScheduledRun :execrows
@@ -948,27 +954,58 @@ func (q *Queries) ListScheduledSessionRunsPage(ctx context.Context, arg ListSche
 	return items, nil
 }
 
-const listScheduledTaskRuns = `-- name: ListScheduledTaskRuns :many
-SELECT task_id, occurrence, task_revision, state, result, local_pending, session_id, input_snapshot, output_snapshot FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 500
+const listScheduledTaskSessionsPage = `-- name: ListScheduledTaskSessionsPage :many
+WITH sessions AS (
+  SELECT COALESCE(NULLIF(session_id, ''), 'task:' || task_id) AS normalized_session_id,
+         MAX(occurrence) AS latest_occurrence,
+         COUNT(*) AS run_count
+  FROM scheduled_runs
+  WHERE task_id = ?1
+  GROUP BY COALESCE(NULLIF(session_id, ''), 'task:' || task_id)
+)
+SELECT CAST(s.normalized_session_id AS TEXT) AS session_id,
+       CAST(s.latest_occurrence AS INTEGER) AS latest_occurrence,
+       CAST(s.run_count AS INTEGER) AS run_count,
+       r.state, r.result, r.input_snapshot, r.output_snapshot
+FROM sessions s
+JOIN scheduled_runs r ON r.task_id = ?1 AND r.occurrence = s.latest_occurrence
+WHERE CAST(?2 AS INTEGER) = 0
+   OR s.latest_occurrence < CAST(?2 AS INTEGER)
+ORDER BY s.latest_occurrence DESC
+LIMIT ?3
 `
 
-func (q *Queries) ListScheduledTaskRuns(ctx context.Context, taskID string) ([]ScheduledRun, error) {
-	rows, err := q.db.QueryContext(ctx, listScheduledTaskRuns, taskID)
+type ListScheduledTaskSessionsPageParams struct {
+	TaskID           string `json:"task_id"`
+	BeforeOccurrence int64  `json:"before_occurrence"`
+	PageLimit        int64  `json:"page_limit"`
+}
+
+type ListScheduledTaskSessionsPageRow struct {
+	SessionID        string `json:"session_id"`
+	LatestOccurrence int64  `json:"latest_occurrence"`
+	RunCount         int64  `json:"run_count"`
+	State            string `json:"state"`
+	Result           string `json:"result"`
+	InputSnapshot    string `json:"input_snapshot"`
+	OutputSnapshot   string `json:"output_snapshot"`
+}
+
+func (q *Queries) ListScheduledTaskSessionsPage(ctx context.Context, arg ListScheduledTaskSessionsPageParams) ([]ListScheduledTaskSessionsPageRow, error) {
+	rows, err := q.db.QueryContext(ctx, listScheduledTaskSessionsPage, arg.TaskID, arg.BeforeOccurrence, arg.PageLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ScheduledRun
+	var items []ListScheduledTaskSessionsPageRow
 	for rows.Next() {
-		var i ScheduledRun
+		var i ListScheduledTaskSessionsPageRow
 		if err := rows.Scan(
-			&i.TaskID,
-			&i.Occurrence,
-			&i.TaskRevision,
+			&i.SessionID,
+			&i.LatestOccurrence,
+			&i.RunCount,
 			&i.State,
 			&i.Result,
-			&i.LocalPending,
-			&i.SessionID,
 			&i.InputSnapshot,
 			&i.OutputSnapshot,
 		); err != nil {

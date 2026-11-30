@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -141,6 +141,7 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-expanded={mode === 'new' ? openedTask === task.id : undefined}
                     onClick={() => {
                       if (mode === 'same') {
                         setActiveSession({ taskId: task.id, sessionId: `task:${task.id}`, title: task.name })
@@ -200,21 +201,30 @@ function TaskSessionList({
   task: Task
   onOpenSession: (session: TaskSessionSummary) => void
 }) {
-  const sessions = useQuery({
-    queryKey: [...tasksKey, 'sessions', task.id],
-    queryFn: () => api.ListTaskSessions(task.id),
+  const sessions = useInfiniteQuery({
+    queryKey: [...tasksKey, 'session-pages', task.id],
+    queryFn: ({ pageParam }) => api.ListTaskSessionsPage(task.id, pageParam, 30),
+    initialPageParam: 0,
+    getNextPageParam: lastPage => lastPage.has_more ? lastPage.next_before : undefined,
     retry: false,
   })
+  const items = sessions.data?.pages.flatMap(page => page.sessions ?? []) ?? []
   return (
     <div className="space-y-1 rounded-lg border p-2 text-sm">
       {sessions.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">正在读取会话记录…</p>}
-      {sessions.isError && <p role="alert" className="px-2 py-1.5 text-destructive">暂时无法读取会话记录</p>}
-      {sessions.data?.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">还没有执行记录</p>}
-      {sessions.data?.map(session => (
-        <button
+      {sessions.isError && !sessions.data && (
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+          <p role="alert" className="text-destructive">暂时无法读取会话记录</p>
+          <Button size="sm" variant="outline" onClick={() => void sessions.refetch()}>重试</Button>
+        </div>
+      )}
+      {sessions.isSuccess && items.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">还没有执行记录</p>}
+      {items.map(session => (
+        <Button
           key={session.session_id}
           type="button"
-          className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted"
+          variant="ghost"
+          className="h-auto w-full justify-start gap-3 px-2.5 py-2 text-left font-normal"
           onClick={() => onOpenSession(session)}
         >
           <div className="min-w-0 flex-1">
@@ -234,8 +244,16 @@ function TaskSessionList({
             )}
           </div>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </button>
+        </Button>
       ))}
+      {sessions.hasNextPage && (
+        <div className="flex flex-wrap items-center justify-center gap-2 py-1">
+          {sessions.isFetchNextPageError && <p role="alert" className="text-destructive">暂时无法加载更早会话</p>}
+          <Button size="sm" variant="outline" disabled={sessions.isFetching} onClick={() => void sessions.fetchNextPage()}>
+            {sessions.isFetchingNextPage ? '正在加载…' : sessions.isFetchNextPageError ? '重试加载更早会话' : '加载更早会话'}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

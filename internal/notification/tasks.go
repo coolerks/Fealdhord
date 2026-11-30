@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -147,6 +148,7 @@ func (s *Service) processTasks(ctx context.Context) error {
 		}, sessionID, inputSnapshot); err != nil {
 			return err
 		}
+		slog.InfoContext(ctx, "已领取定时任务", "component", "notification", "task_id", task.ID, "occurrence", row.NextAt, "action", task.Action)
 		if err := s.runTask(ctx, task, occurrence, now); err != nil {
 			return err
 		}
@@ -172,13 +174,18 @@ func (s *Service) recoverTasks(ctx context.Context) error {
 		}
 		task, err := s.GetTask(ctx, row.TaskID)
 		if err != nil || !task.Enabled || task.Revision != row.TaskRevision {
-			if _, err := s.q.FinishScheduledRun(ctx, sqlc.FinishScheduledRunParams{
+			count, err := s.q.FinishScheduledRun(ctx, sqlc.FinishScheduledRunParams{
 				TaskID: row.TaskID, Occurrence: row.Occurrence, State: "cancelled",
-			}); err != nil {
+			})
+			if err != nil {
 				return err
+			}
+			if count == 1 {
+				slog.InfoContext(ctx, "已取消失效的定时任务执行", "component", "notification", "task_id", row.TaskID, "occurrence", row.Occurrence, "code", "TaskChanged")
 			}
 			continue
 		}
+		slog.InfoContext(ctx, "已恢复中断的定时任务", "component", "notification", "task_id", row.TaskID, "occurrence", row.Occurrence)
 		if err := s.runTask(ctx, task, time.UnixMilli(row.Occurrence), s.now()); err != nil {
 			return err
 		}
@@ -187,8 +194,10 @@ func (s *Service) recoverTasks(ctx context.Context) error {
 }
 
 func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.Time) error {
+	startedAt := time.Now()
 	messages, runErr := s.taskMessages(ctx, task, occurrence, now)
 	if ctx.Err() != nil {
+		slog.DebugContext(ctx, "定时任务执行已停止，等待恢复", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli())
 		return ctx.Err()
 	}
 	state, result := "complete", ""
@@ -210,7 +219,23 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: flag(localPending), OutputSnapshot: outputSnapshot,
 	}, deliveries)
 	if err != nil {
+		slog.ErrorContext(ctx, "保存定时任务终态失败", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(), "state", state, "code", "StorageError")
 		return err
+	}
+	if runErr != nil {
+		code := "ExecutionError"
+		level := slog.LevelWarn
+		if failure, ok := errors.AsType[*taskRunFailure](runErr); ok {
+			code = failure.code
+			if code == "ArticleReadError" || code == "CategoryReadError" {
+				level = slog.LevelError
+			}
+		}
+		slog.Log(ctx, level, "定时任务执行失败", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(),
+			"action", task.Action, "code", code, "duration_ms", time.Since(startedAt).Milliseconds())
+	} else {
+		slog.InfoContext(ctx, "定时任务执行完成", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(),
+			"action", task.Action, "messages", len(messages), "duration_ms", time.Since(startedAt).Milliseconds())
 	}
 	if len(deliveries) != 0 {
 		s.Wake()
@@ -221,6 +246,12 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 	return nil
 }
 
+type taskRunFailure struct {
+	code, message string
+}
+
+func (f *taskRunFailure) Error() string { return f.message }
+
 func (s *Service) taskMessages(ctx context.Context, task Task, occurrence, now time.Time) ([]Message, error) {
 	if task.Action == "reminder" {
 		return []Message{{Title: task.Name, Text: task.Text}}, nil
@@ -229,17 +260,17 @@ func (s *Service) taskMessages(ctx context.Context, task Task, occurrence, now t
 	since := occurrence.In(loc).AddDate(0, 0, -max(task.LookbackDays, 1))
 	rows, err := s.q.ListTaskArticles(ctx, sqlc.ListTaskArticlesParams{Since: since.UnixMilli(), Until: now.UnixMilli()})
 	if err != nil {
-		return nil, errors.New("读取文章失败")
+		return nil, &taskRunFailure{code: "ArticleReadError", message: "读取文章失败"}
 	}
 	parents, err := s.categoryParents(ctx)
 	if err != nil {
-		return nil, errors.New("读取分类失败")
+		return nil, &taskRunFailure{code: "CategoryReadError", message: "读取分类失败"}
 	}
 	messages := make([]Message, 0, len(rows))
 	for _, row := range rows {
 		ok, err := s.matchesEvent(ctx, row.ID, task.Categories, parents)
 		if err != nil {
-			return nil, errors.New("读取文章分类失败")
+			return nil, &taskRunFailure{code: "CategoryReadError", message: "读取文章分类失败"}
 		}
 		if ok {
 			messages = append(messages, Message{Title: row.Title, URL: row.Url, Text: row.Summary})
@@ -249,11 +280,11 @@ func (s *Service) taskMessages(ctx context.Context, task Task, occurrence, now t
 		return messages, nil
 	}
 	if s.summarize == nil {
-		return nil, errors.New("没有可用的摘要模型")
+		return nil, &taskRunFailure{code: "ConfigurationError", message: "没有可用的摘要模型"}
 	}
 	text, err := s.summarize(ctx, task.Text, messages)
 	if err != nil {
-		return nil, errors.New("生成文章摘要失败")
+		return nil, &taskRunFailure{code: "SummaryError", message: "生成文章摘要失败"}
 	}
 	return []Message{{Title: task.Name, Text: text}}, nil
 }

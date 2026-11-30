@@ -168,6 +168,12 @@ export interface TaskSessionTurn {
     "fallback_result"?: string;
 }
 
+export interface TaskSessionsPage {
+    "sessions": TaskSessionSummary[] | null;
+    "has_more": boolean;
+    "next_before"?: number;
+}
+
 export interface WeChatBinding {
     "id": string;
     "image"?: string;

@@ -56,6 +56,12 @@ type TaskSessionSummary struct {
 	Preview          string `json:"preview"`
 }
 
+type TaskSessionsPage struct {
+	Sessions   []TaskSessionSummary `json:"sessions"`
+	HasMore    bool                 `json:"has_more"`
+	NextBefore int64                `json:"next_before,omitempty"`
+}
+
 type TaskSessionTurn struct {
 	TaskID         string             `json:"task_id"`
 	SessionID      string             `json:"session_id"`
@@ -193,7 +199,7 @@ func parseOutputSnapshot(raw string) *RunOutputSnapshot {
 	return &snap
 }
 
-func previewLine(row sqlc.ScheduledRun) string {
+func previewLine(row sqlc.ListScheduledTaskSessionsPageRow) string {
 	if out := parseOutputSnapshot(row.OutputSnapshot); out != nil {
 		if out.Error != "" {
 			return out.Error
@@ -214,49 +220,56 @@ func previewLine(row sqlc.ScheduledRun) string {
 }
 
 func (s *Service) ListTaskSessions(ctx context.Context, taskID string) ([]TaskSessionSummary, error) {
+	page, err := s.listTaskSessionsPage(ctx, taskID, 0, 500)
+	return page.Sessions, err
+}
+
+func (s *Service) ListTaskSessionsPage(ctx context.Context, taskID string, beforeOccurrence int64, limit int) (TaskSessionsPage, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 30
+	}
+	return s.listTaskSessionsPage(ctx, taskID, beforeOccurrence, limit)
+}
+
+func (s *Service) listTaskSessionsPage(ctx context.Context, taskID string, beforeOccurrence int64, limit int) (TaskSessionsPage, error) {
 	task, err := s.GetTask(ctx, taskID)
 	if err != nil {
-		return nil, err
+		return TaskSessionsPage{}, err
 	}
-	rows, err := s.q.ListScheduledTaskRuns(ctx, taskID)
+	sharedID := defaultTaskSessionID(task.ID)
+	rows, err := s.q.ListScheduledTaskSessionsPage(ctx, sqlc.ListScheduledTaskSessionsPageParams{
+		TaskID: task.ID, BeforeOccurrence: beforeOccurrence, PageLimit: int64(limit + 1),
+	})
 	if err != nil {
-		return nil, err
+		return TaskSessionsPage{}, err
 	}
-	sharedID := defaultTaskSessionID(taskID)
-	bySession := make(map[string]*TaskSessionSummary)
-	var order []string
+	page := TaskSessionsPage{HasMore: len(rows) > limit}
+	if page.HasMore {
+		rows = rows[:limit]
+		page.NextBefore = rows[len(rows)-1].LatestOccurrence
+	}
+	page.Sessions = make([]TaskSessionSummary, 0, len(rows))
 	for _, row := range rows {
-		sid := row.SessionID
 		mode := ConversationModeNew
-		if sid == "" || sid == sharedID {
-			sid = sharedID
+		if row.SessionID == sharedID {
 			mode = ConversationModeSame
 		}
-		existing, ok := bySession[sid]
-		if !ok {
-			title := task.Name
-			if in := parseInputSnapshot(row.InputSnapshot); in != nil && in.TaskName != "" {
-				title = in.TaskName
-			}
-			existing = &TaskSessionSummary{
-				SessionID:        sid,
-				TaskID:           taskID,
-				Title:            title,
-				Mode:             mode,
-				LatestOccurrence: row.Occurrence,
-				LatestState:      row.State,
-				Preview:          previewLine(row),
-			}
-			bySession[sid] = existing
-			order = append(order, sid)
+		title := task.Name
+		if in := parseInputSnapshot(row.InputSnapshot); in != nil && in.TaskName != "" {
+			title = in.TaskName
 		}
-		existing.RunCount++
+		page.Sessions = append(page.Sessions, TaskSessionSummary{
+			SessionID:        row.SessionID,
+			TaskID:           task.ID,
+			Title:            title,
+			Mode:             mode,
+			LatestOccurrence: row.LatestOccurrence,
+			RunCount:         int(row.RunCount),
+			LatestState:      row.State,
+			Preview:          previewLine(row),
+		})
 	}
-	result := make([]TaskSessionSummary, 0, len(order))
-	for _, sid := range order {
-		result = append(result, *bySession[sid])
-	}
-	return result, nil
+	return page, nil
 }
 
 func (s *Service) ListTaskSessionTurns(ctx context.Context, taskID, sessionID string, beforeOccurrence int64, limit int) (TaskSessionPage, error) {

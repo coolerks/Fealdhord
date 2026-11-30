@@ -79,6 +79,12 @@ func (a *API) ListTaskSessions(ctx context.Context, taskID string) ([]TaskSessio
 	return available(a, func(s *Service) ([]TaskSessionSummary, error) { return s.ListTaskSessions(ctx, taskID) })
 }
 
+func (a *API) ListTaskSessionsPage(ctx context.Context, taskID string, beforeOccurrence int64, limit int) (TaskSessionsPage, error) {
+	return available(a, func(s *Service) (TaskSessionsPage, error) {
+		return s.ListTaskSessionsPage(ctx, taskID, beforeOccurrence, limit)
+	})
+}
+
 func (a *API) ListTaskSessionTurns(ctx context.Context, taskID, sessionID string, beforeOccurrence int64, limit int) (TaskSessionPage, error) {
 	return available(a, func(s *Service) (TaskSessionPage, error) {
 		return s.ListTaskSessionTurns(ctx, taskID, sessionID, beforeOccurrence, limit)

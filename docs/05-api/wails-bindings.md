@@ -20,6 +20,8 @@
 
 `articleai.API.SetTranslationMethod(engine, modelID, revision)` 返回保存后的文章 AI 设置。AI 方式要求启用中的模型和供应商，其他方式传空模型 ID。需要凭据的供应商须已保存凭据引用。模型分配和引擎 CAS 在同一事务内提交，失败可返回 `ConfigurationError`、`Conflict` 或 `StorageError`。删除供应商时保留当前引擎 ID，应用用该 ID 显示不可用状态。
 
+`notification.API.ListTaskSessionsPage(taskID, beforeOccurrence, limit)` 返回 `{sessions, has_more, next_before?}`。首次传 0，下一页使用前一页的 `next_before`。游标对应当页最后一个会话的最新运行时间，按毫秒降序严格向前。限制为 1–100，超出范围采用 30。`run_count` 按任务内整个会话计算，旧空 ID 运行和 `task:<taskID>` 同组。会话内轮次继续通过 `ListTaskSessionTurns` 分页。
+
 全局聊天可使用内部工具 `load_mcp`。参数 `id` 来自本轮可用连接目录，支持 `builtin:load_mcp` 权限规则。成功后更新本轮工具集合。新外部工具调用沿用原审批。加载结果的连接失败码为 `MCPConnectionFailed`，连接暂停或移除后返回 `MCPClientUnavailable`。
 
 全局聊天偏好 `chat_max_model_rounds` 与 `chat_max_tool_calls` 独立保存，默认值分别为 200 和 300。因这两项上限结束的助手消息返回 `AgentLimitExceeded`，并带 `details.limit`。其中 `kind` 为 `model_rounds` 或 `tool_calls`，`value` 是该次运行的上限快照。

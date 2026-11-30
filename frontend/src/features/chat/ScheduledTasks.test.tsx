@@ -9,7 +9,7 @@ const mockApi = vi.hoisted(() => ({
   SaveTask: vi.fn(),
   DeleteTask: vi.fn(),
   ListChannels: vi.fn(),
-  ListTaskSessions: vi.fn(),
+  ListTaskSessionsPage: vi.fn(),
   ListTaskSessionTurns: vi.fn(),
 }))
 
@@ -88,7 +88,7 @@ describe('ScheduledTasks sessions', () => {
         },
       ],
     })
-    mockApi.ListTaskSessions.mockResolvedValue([
+    mockApi.ListTaskSessionsPage.mockResolvedValue({ has_more: false, sessions: [
       {
         session_id: 'run:task-new:1001',
         task_id: 'task-new',
@@ -99,7 +99,7 @@ describe('ScheduledTasks sessions', () => {
         latest_state: 'complete',
         preview: '喝水提醒',
       },
-    ])
+    ] })
   })
 
   it('opens ChatGPT-style timeline for same-session task and reveals input snapshot on click', async () => {
@@ -125,4 +125,35 @@ describe('ScheduledTasks sessions', () => {
     await user.click(item)
     expect(mockApi.ListTaskSessionTurns).toHaveBeenCalledWith('task-new', 'run:task-new:1001', 0, 20)
   })
+  it('分页失败后可用键盘重试，并进入较早的独立会话', async () => {
+    const user = userEvent.setup()
+    const summary = {
+      task_id: 'task-new', title: '独立会话提醒', mode: 'new', run_count: 1, latest_state: 'complete',
+    }
+    mockApi.ListTaskSessionsPage
+      .mockResolvedValueOnce({
+        has_more: true, next_before: 1001, sessions: [
+          { ...summary, session_id: 'run:task-new:1001', latest_occurrence: 1001, preview: '较新执行' },
+        ],
+      })
+      .mockRejectedValueOnce(new Error('read failed'))
+      .mockResolvedValueOnce({
+        has_more: false, sessions: [
+          { ...summary, session_id: 'run:task-new:1', latest_occurrence: 1, preview: '最早执行' },
+        ],
+      })
+    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} />))
+    await user.click(await screen.findByRole('button', { name: '会话记录' }))
+    expect(await screen.findByRole('button', { name: /较新执行/ })).toBeInTheDocument()
+    const next = screen.getByRole('button', { name: '加载更早会话' })
+    next.focus()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('暂时无法加载更早会话')
+    expect(screen.getByRole('button', { name: /较新执行/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '重试加载更早会话' }))
+    await user.click(await screen.findByRole('button', { name: /最早执行/ }))
+    expect(mockApi.ListTaskSessionsPage).toHaveBeenLastCalledWith('task-new', 1001, 30)
+    expect(mockApi.ListTaskSessionTurns).toHaveBeenCalledWith('task-new', 'run:task-new:1', 0, 20)
+  })
+
 })

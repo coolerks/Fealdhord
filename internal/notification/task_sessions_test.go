@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/database"
+	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 	"github.com/coolerks/Fealdhord/internal/schedule"
 )
 
@@ -109,5 +110,70 @@ func TestScheduledTaskSessionModesAndSnapshots(t *testing.T) {
 	singlePage, err := svc.ListTaskSessionTurns(ctx, newTask.ID, newSessions[0].SessionID, 0, 20)
 	if err != nil || len(singlePage.Turns) != 1 {
 		t.Fatalf("expected 1 turn in single session, got %+v err=%v", singlePage, err)
+	}
+}
+
+func TestTaskSessionPagesReachOldestAndCountLegacySharedRuns(t *testing.T) {
+	ctx := context.Background()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "app.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	svc := New(store, nil, nil)
+	task, err := svc.SaveTask(ctx, Task{
+		Name: "历史分页", Action: "reminder", ConversationMode: ConversationModeNew, Text: "提醒",
+		Calendar: schedule.Calendar{Kind: "daily", Timezone: "UTC", LocalTime: "09:00"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	insert := func(occurrence int64, session string) {
+		t.Helper()
+		if err := svc.q.StartScheduledRun(ctx, sqlc.StartScheduledRunParams{
+			TaskID: task.ID, Occurrence: occurrence, TaskRevision: task.Revision, SessionID: session,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sharedID := defaultTaskSessionID(task.ID)
+	insert(1, "")
+	insert(2, sharedID)
+	for occurrence := int64(3); occurrence <= 515; occurrence++ {
+		insert(occurrence, buildRunSessionID(task, time.UnixMilli(occurrence)))
+	}
+	insert(516, sharedID)
+
+	var before int64
+	first := true
+	seen := make(map[string]bool)
+	for {
+		page, err := svc.ListTaskSessionsPage(ctx, task.ID, before, 30)
+		if err != nil || len(page.Sessions) == 0 {
+			t.Fatalf("会话分页失败: %+v %v", page, err)
+		}
+		if first {
+			shared := page.Sessions[0]
+			if shared.SessionID != sharedID || shared.RunCount != 3 || shared.LatestOccurrence != 516 {
+				t.Fatalf("共用会话应计入界面范围外的旧记录: %+v", shared)
+			}
+			first = false
+		}
+		for _, item := range page.Sessions {
+			if seen[item.SessionID] || (before != 0 && item.LatestOccurrence >= before) {
+				t.Fatalf("会话重复或排序错误: %+v", item)
+			}
+			seen[item.SessionID] = true
+			before = item.LatestOccurrence
+		}
+		if !page.HasMore {
+			break
+		}
+		if page.NextBefore != before {
+			t.Fatalf("游标不对应本页末项: %+v", page)
+		}
+	}
+	if len(seen) != 514 || !seen[buildRunSessionID(task, time.UnixMilli(3))] {
+		t.Fatalf("历史会话缺失，共读取 %d 个", len(seen))
 	}
 }

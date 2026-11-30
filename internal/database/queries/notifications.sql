@@ -80,9 +80,9 @@ AND CASE
  )
  ELSE 1
 END;
--- name: CancelPendingNotificationDelivery :exec
+-- name: CancelPendingNotificationDelivery :execrows
 UPDATE notification_deliveries SET state='cancelled',detail='configuration_changed' WHERE id=? AND state='pending';
--- name: FinishNotificationDelivery :exec
+-- name: FinishNotificationDelivery :execrows
 UPDATE notification_deliveries SET state=?,due_at=?,detail=? WHERE id=? AND state='sending';
 -- name: RecoverNotificationDeliveries :exec
 UPDATE notification_deliveries SET state='unknown',detail='interrupted' WHERE state='sending';
@@ -105,8 +105,25 @@ INSERT INTO scheduled_runs(task_id,occurrence,task_revision,state,session_id,inp
 UPDATE scheduled_runs SET state=?,result=?,local_pending=?,output_snapshot=? WHERE task_id=? AND occurrence=? AND state='running';
 -- name: ListScheduledRuns :many
 SELECT * FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 50;
--- name: ListScheduledTaskRuns :many
-SELECT * FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 500;
+-- name: ListScheduledTaskSessionsPage :many
+WITH sessions AS (
+  SELECT COALESCE(NULLIF(session_id, ''), 'task:' || task_id) AS normalized_session_id,
+         MAX(occurrence) AS latest_occurrence,
+         COUNT(*) AS run_count
+  FROM scheduled_runs
+  WHERE task_id = sqlc.arg(task_id)
+  GROUP BY COALESCE(NULLIF(session_id, ''), 'task:' || task_id)
+)
+SELECT CAST(s.normalized_session_id AS TEXT) AS session_id,
+       CAST(s.latest_occurrence AS INTEGER) AS latest_occurrence,
+       CAST(s.run_count AS INTEGER) AS run_count,
+       r.state, r.result, r.input_snapshot, r.output_snapshot
+FROM sessions s
+JOIN scheduled_runs r ON r.task_id = sqlc.arg(task_id) AND r.occurrence = s.latest_occurrence
+WHERE CAST(sqlc.arg(before_occurrence) AS INTEGER) = 0
+   OR s.latest_occurrence < CAST(sqlc.arg(before_occurrence) AS INTEGER)
+ORDER BY s.latest_occurrence DESC
+LIMIT sqlc.arg(page_limit);
 -- name: ListScheduledSessionRunsPage :many
 SELECT * FROM scheduled_runs
 WHERE task_id = sqlc.arg(task_id)

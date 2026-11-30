@@ -86,7 +86,7 @@ type workerWarning bool
 
 func (warning *workerWarning) report(ctx context.Context, operation string, err error) {
 	if err != nil && !*warning && ctx.Err() == nil {
-		slog.Warn(operation, "error", err)
+		slog.WarnContext(ctx, operation, "component", "notification", "code", "WorkerError")
 	}
 	*warning = err != nil
 }
@@ -185,8 +185,14 @@ func (s *Service) deliver(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	if count != 1 {
-		return true, s.q.CancelPendingNotificationDelivery(ctx, row.ID)
+		cancelled, err := s.q.CancelPendingNotificationDelivery(ctx, row.ID)
+		if cancelled == 1 && err == nil {
+			slog.DebugContext(ctx, "通知投递已取消", "component", "notification", "delivery_id", row.ID,
+				"channel_id", row.ChannelID, "state", "cancelled", "code", "configuration_changed")
+		}
+		return true, err
 	}
+	startedAt := time.Now()
 	channel, err := s.q.GetNotificationChannel(ctx, row.ChannelID)
 	if err != nil {
 		return false, err
@@ -203,19 +209,38 @@ func (s *Service) deliver(ctx context.Context) (bool, error) {
 	if result.state == "pending" && row.Attempts >= 4 {
 		result.state = "failed"
 	}
-	switch result.state {
-	case "sent":
-		slog.InfoContext(ctx, "通知发送成功", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "platform", channel.Platform)
-	case "failed":
-		slog.WarnContext(ctx, "通知发送失败", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "platform", channel.Platform, "detail", result.detail)
-	case "pending":
-		slog.WarnContext(ctx, "通知发送待重试", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID, "attempt", row.Attempts+1, "detail", result.detail)
-	}
 	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
-	return true, s.q.FinishNotificationDelivery(writeCtx, sqlc.FinishNotificationDeliveryParams{
+	count, err = s.q.FinishNotificationDelivery(writeCtx, sqlc.FinishNotificationDeliveryParams{
 		ID: row.ID, State: result.state, Detail: result.detail, DueAt: s.now().Add(result.wait).UnixMilli(),
 	})
+	if err != nil {
+		slog.ErrorContext(ctx, "保存通知投递状态失败", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID,
+			"state", result.state, "code", "StorageError")
+		return true, err
+	}
+	if count != 1 {
+		slog.WarnContext(ctx, "通知投递状态已变化", "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID,
+			"state", result.state, "code", "Conflict")
+		return true, nil
+	}
+	level, message := slog.LevelDebug, "通知投递状态已更新"
+	switch result.state {
+	case "accepted":
+		level, message = slog.LevelInfo, "通知平台已接受请求"
+	case "failed":
+		level, message = slog.LevelWarn, "通知发送失败"
+	case "pending":
+		level, message = slog.LevelWarn, "通知发送待重试"
+	case "unknown":
+		level, message = slog.LevelWarn, "通知发送结果未知"
+	case "cancelled":
+		message = "通知投递已取消"
+	}
+	slog.Log(ctx, level, message, "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID,
+		"platform", channel.Platform, "attempt", row.Attempts+1, "state", result.state, "code", result.detail,
+		"duration_ms", time.Since(startedAt).Milliseconds())
+	return true, nil
 }
 
 func (s *Service) secret(ref string) (connectionSecret, error) {

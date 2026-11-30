@@ -73,6 +73,10 @@ export function ListTaskSessions(taskID: string): $CancellablePromise<$models.Ta
     return $Call.ByID(2179801200, taskID);
 }
 
+export function ListTaskSessionsPage(taskID: string, beforeOccurrence: number, limit: number): $CancellablePromise<$models.TaskSessionsPage> {
+    return $Call.ByID(3984289147, taskID, beforeOccurrence, limit);
+}
+
 export function ListTasks(): $CancellablePromise<$models.Task[] | null> {
     return $Call.ByID(3495271926);
 }

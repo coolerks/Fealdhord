@@ -1,9 +1,13 @@
 package notification
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -266,5 +270,74 @@ func TestLateCategoryMatchDoesNotRepeatDelivery(t *testing.T) {
 	}
 	if rows, err := s.q.ListNotificationDeliveries(ctx); err != nil || len(rows) != 1 {
 		t.Fatalf("expected one late match: %+v, %v", rows, err)
+	}
+}
+
+func TestDeliveryLogsDistinguishAcceptanceUnknownAndStateConflict(t *testing.T) {
+	s, _ := newTestNotification(t)
+	ctx := t.Context()
+	fail := false
+	recoverWhileSending := false
+	s.transport.client.Transport = sender(func(r *http.Request) (*http.Response, error) {
+		if recoverWhileSending {
+			if err := s.q.RecoverNotificationDeliveries(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if fail {
+			return nil, errors.New("fixture-private-transport-error")
+		}
+		if r.URL.Hostname() == "hooks.slack.com" {
+			return response(200, "ok"), nil
+		}
+		return response(200, `{"ok":true}`), nil
+	})
+	targets := setupChannels(t, s)
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	send := func() {
+		t.Helper()
+		if err := s.Send(ctx, []string{targets[0]}, Message{Title: "fixture-private-notification"}); err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := s.deliver(ctx); !ok || err != nil {
+			t.Fatalf("deliver = %t, %v", ok, err)
+		}
+	}
+	send()
+	fail = true
+	send()
+	fail = false
+	recoverWhileSending = true
+	send()
+
+	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("应分别记录接受、未知和冲突: %s", logs.String())
+	}
+	for i, want := range []struct{ level, state, code string }{
+		{"INFO", "accepted", ""}, {"WARN", "unknown", "response_unknown"}, {"WARN", "accepted", "Conflict"},
+	} {
+		var entry map[string]any
+		if err := json.Unmarshal([]byte(lines[i]), &entry); err != nil {
+			t.Fatal(err)
+		}
+		if entry["level"] != want.level || entry["state"] != want.state || entry["code"] != want.code ||
+			entry["component"] != "notification" || entry["delivery_id"] == "" || strings.Contains(lines[i], "fixture-private") {
+			t.Fatalf("投递日志状态或字段不正确: %s", lines[i])
+		}
+	}
+	rows, err := s.q.ListNotificationDeliveries(ctx)
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("持久化结果缺失: %+v %v", rows, err)
+	}
+	counts := map[string]int{}
+	for _, row := range rows {
+		counts[row.State]++
+	}
+	if counts["accepted"] != 1 || counts["unknown"] != 2 {
+		t.Fatalf("结果未知记录被覆盖: %+v", counts)
 	}
 }

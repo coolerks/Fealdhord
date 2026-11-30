@@ -23,5 +23,6 @@ export type {
     TaskSessionPage,
     TaskSessionSummary,
     TaskSessionTurn,
+    TaskSessionsPage,
     WeChatBinding
 } from "./models.js";
