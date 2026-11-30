@@ -13,9 +13,10 @@ import { native } from '@/lib/native'
 
 const groups: {title:string;sections:CommandID[][]}[] = [
  {title:'文件',sections:[['feeds','categories','refresh'],['import-opml','export-opml'],['settings','close','quit']]},
- {title:'显示',sections:[['all','unread','favorites'],['list','masonry','sidebar','reader'],['theme-system','theme-light','theme-dark'],['fullscreen']]},
+ {title:'显示',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark'],['fullscreen']]},
  {title:'文章',sections:[['previous','next'],['reader-mode','open-original'],['favorite','read']]},
- {title:'窗口',sections:[['minimize','maximize'],['palette']]},
+ {title:'AI',sections:[['chat'],['ai','article-ai','translation'],['tool-permissions','mcp','skills','notifications']]},
+ {title:'窗口',sections:[['minimize','maximize']]},
 ]
 export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarToggle?: ReactNode }) {
  const client=useQueryClient()
@@ -33,7 +34,7 @@ export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarTogg
  <MenubarGroup aria-label="搜索">{command('search')}</MenubarGroup>
  </MenubarContent></MenubarMenu>
  {groups.slice(1).map(renderGroup)}
- {renderGroup({ title: '帮助', sections: developerMode ? [['help', 'about', 'diagnostics'], ['devtools']] : [['help', 'about', 'diagnostics']] })}
+ {renderGroup({ title: '帮助', sections: developerMode ? [['help', 'logs', 'diagnostics', 'about'], ['devtools']] : [['help', 'logs', 'diagnostics', 'about']] })}
  </Menubar>
  {titleBarSidebarToggle && <>
    <div className="window-drag-area" onDoubleClick={() => runCommand('maximize',client)} />

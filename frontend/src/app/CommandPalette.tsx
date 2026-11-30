@@ -12,7 +12,7 @@ import { commandShortcut } from '@/lib/command-presentation'
 import { askGlobalAI, useChatTarget } from '@/features/chat/chat-scope'
 import { native } from '@/lib/native'
 
-const entries: CommandID[] = ['all', 'favorites', 'search', 'masonry', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'theme-light', 'theme-dark', 'help']
+const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'help']
 
 export function CommandPalette() {
   const open = useWorkspace(state => state.paletteOpen)
@@ -104,9 +104,9 @@ export function CommandPalette() {
                 </div>
               ) : '没有找到匹配命令'}
             </CommandEmpty>
-            <CommandGroup heading="阅读与导航">{items(0, 4)}</CommandGroup>
+            <CommandGroup heading="阅读与导航">{items(0, 6)}</CommandGroup>
             <CommandSeparator />
-            <CommandGroup heading="应用">{items(4, entries.length)}</CommandGroup>
+            <CommandGroup heading="应用">{items(6, entries.length)}</CommandGroup>
           </CommandList>
         </Command>
       </DialogContent>

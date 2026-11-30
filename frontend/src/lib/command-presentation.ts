@@ -2,7 +2,7 @@ import type { IconMeaning } from '@/components/animated-glyph'
 import type { CommandID } from './commands'
 
 export const commandIcons = {
-  'import-opml':'folder','export-opml':'folder','reader-mode':'book','open-original':'book',categories:'folder',refresh:'refresh',settings:'settings',about:'circle-help',diagnostics:'radio-tower',devtools:'monitor-cog',help:'circle-help',feeds:'radio-tower',ai:'ai',search:'search',palette:'search',
+  'import-opml':'folder','export-opml':'folder','reader-mode':'book','open-original':'book',categories:'folder',refresh:'refresh',settings:'settings',about:'circle-help',diagnostics:'radio-tower',devtools:'monitor-cog',help:'circle-help',feeds:'radio-tower',ai:'ai',chat:'ai','article-ai':'bot',translation:'languages','tool-permissions':'sliders-horizontal',mcp:'webhook',skills:'blocks',notifications:'bell',logs:'file-text',search:'search',palette:'search',
   all:'book',unread:'unread',favorites:'favorite',featured:'ai',list:'list',masonry:'grid',sidebar:'collapse',reader:'panel-right-open',
   'theme-system':'monitor-cog','theme-light':'sun','theme-dark':'moon',next:'chevron-right',previous:'chevron-left',favorite:'favorite',read:'read',
   close:'x',minimize:'minimize',maximize:'maximize',fullscreen:'maximize',quit:'x',
@@ -25,6 +25,7 @@ export function commandShortcut(id:CommandID,mac:boolean,articleTargetMatches=tr
     case 'all':return modified('1',mac)
     case 'unread':return modified('2',mac)
     case 'favorites':return modified('3',mac)
+    case 'featured':return modified('4',mac)
     case 'feeds':return mac?modified('N',mac):undefined
     case 'sidebar':return mac?modified('L',mac,true):undefined
     case 'next':return {label:'J',keys:'J'}

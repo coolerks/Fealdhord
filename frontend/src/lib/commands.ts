@@ -4,13 +4,14 @@ import { libraryArticles,visibleArticles } from './library-query'
 import type { LibraryData } from './library-query'
 import { toggleArticleState } from './article-state'
 import { useWorkspace } from '@/stores/workspace'
+import { openChat } from '@/features/chat/chat-scope'
 import { startRefresh } from './refresh'
 import { readerAPI } from './reader-api'
 import { native } from './native'
 
-export type CommandID = 'import-opml'|'export-opml'|'reader-mode'|'open-original'|'categories'|'refresh'|'settings'|'about'|'diagnostics'|'devtools'|'help'|'feeds'|'ai'|'search'|'palette'|'all'|'unread'|'favorites'|'featured'|'list'|'masonry'|'sidebar'|'reader'|'theme-system'|'theme-light'|'theme-dark'|'next'|'previous'|'favorite'|'read'|'close'|'minimize'|'maximize'|'fullscreen'|'quit'
+export type CommandID = 'import-opml'|'export-opml'|'reader-mode'|'open-original'|'categories'|'refresh'|'settings'|'about'|'diagnostics'|'devtools'|'help'|'feeds'|'ai'|'chat'|'article-ai'|'translation'|'tool-permissions'|'mcp'|'skills'|'notifications'|'logs'|'search'|'palette'|'all'|'unread'|'favorites'|'featured'|'list'|'masonry'|'sidebar'|'reader'|'theme-system'|'theme-light'|'theme-dark'|'next'|'previous'|'favorite'|'read'|'close'|'minimize'|'maximize'|'fullscreen'|'quit'
 export const commandLabels: Record<CommandID, string> = {
- 'import-opml':'导入 OPML…','export-opml':'导出 OPML…','reader-mode':'切换 Reader 模式','open-original':'在浏览器打开原文',categories:'分类管理…',refresh:'刷新订阅',settings:'设置…',about:'关于折栈',diagnostics:'连接诊断…',devtools:'开发者工具',help:'键盘快捷键',feeds:'订阅管理…',ai:'AI 与扩展…',search:'搜索文章',palette:'命令面板…',all:'全部文章',unread:'未读文章',favorites:'收藏文章',featured:'精选',list:'列表视图',masonry:'瀑布流视图',sidebar:'显示／隐藏侧栏',reader:'显示／隐藏阅读面板','theme-system':'跟随系统外观','theme-light':'浅色外观','theme-dark':'深色外观',next:'下一篇',previous:'上一篇',favorite:'收藏／取消收藏',read:'切换已读状态',close:'关闭窗口',minimize:'最小化',maximize:'缩放窗口',fullscreen:'切换全屏',quit:'退出折栈',
+ 'import-opml':'导入 OPML…','export-opml':'导出 OPML…','reader-mode':'切换阅读模式','open-original':'在浏览器打开原文',categories:'分类管理…',refresh:'刷新订阅',settings:'设置…',about:'关于折栈',diagnostics:'连接诊断…',devtools:'开发者工具',help:'键盘快捷键',feeds:'订阅管理…',ai:'服务与模型…',chat:'打开 AI 助手','article-ai':'文章 AI…',translation:'翻译设置…','tool-permissions':'工具权限…',mcp:'MCP 扩展…',skills:'Skills…',notifications:'通知设置…',logs:'运行日志…',search:'搜索文章',palette:'命令面板…',all:'全部文章',unread:'未读文章',favorites:'收藏文章',featured:'精选文章',list:'列表视图',masonry:'瀑布流视图',sidebar:'显示／隐藏侧栏',reader:'显示／隐藏阅读面板','theme-system':'跟随系统外观','theme-light':'浅色外观','theme-dark':'深色外观',next:'下一篇',previous:'上一篇',favorite:'收藏／取消收藏',read:'切换已读状态',close:'关闭窗口',minimize:'最小化',maximize:'缩放窗口',fullscreen:'切换全屏',quit:'退出折栈',
 }
 export function isCommand(id: string): id is CommandID { return Object.hasOwn(commandLabels,id) }
 export function runCommand(id: CommandID, client: QueryClient, articleID?: string) {
@@ -31,7 +32,12 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
   break
  case 'help':useWorkspace.setState({ helpOpen:true });break
  case 'feeds':state.showSettings('feeds');break
- case 'ai':state.showSettings('ai');break
+ case 'ai':case 'article-ai':case 'translation':case 'tool-permissions':case 'mcp':case 'skills':case 'notifications':case 'logs':
+  state.showSettings(id);break
+ case 'chat':
+  if (state.settingsOpen) state.closeSettings()
+  openChat({ kind: 'global', id: '', label: 'AI 助手' })
+  break
  case 'palette':useWorkspace.setState({ paletteOpen:true });break
  case 'search':
   patch({reader_open:false});useWorkspace.setState({searchOpen:true});requestAnimationFrame(()=>document.getElementById('article-search')?.focus());break
