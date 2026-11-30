@@ -354,27 +354,27 @@ it('未配置翻译模型时提示可关闭打开时自动翻译并提供对应�
  try {
   setup()
   const alert = await screen.findByRole('alert')
-  expect(alert).toHaveTextContent('请先在「设置 → 服务与模型」的用途分配中为「翻译」选择已启用的模型；若不想看到此提示，可在「设置 → 文章 AI」关闭「打开文章时自动翻译正文」。')
+  expect(alert).toHaveTextContent('请先在「设置 → 翻译」的翻译方式中选择已启用的 AI 模型；若不想看到此提示，可关闭「打开文章时自动翻译正文」。')
   await user.click(screen.getByRole('button', { name: '配置模型' }))
   expect(useWorkspace.getState().settingsTab).toBe('ai')
-  await user.click(screen.getByRole('button', { name: '文章 AI 设置' }))
-  expect(useWorkspace.getState().settingsTab).toBe('article-ai')
+  await user.click(screen.getByRole('button', { name: '翻译设置' }))
+  expect(useWorkspace.getState().settingsTab).toBe('translation')
  } finally {
   translationPreferences.translateOnOpen = false
  }
 })
 
-it('机器翻译缺少凭据时直接打开文章 AI 设置', async () => {
+it('机器翻译缺少凭据时直接打开翻译设置', async () => {
  const user = userEvent.setup()
  translationMock.translate.mockRejectedValueOnce(new Error('ConfigurationError'))
  translationPreferences.engine = 'baidu'
  translationPreferences.translateOnOpen = true
  try {
   setup()
-  expect(await screen.findByRole('alert')).toHaveTextContent('凭据配置')
+  expect(await screen.findByRole('alert')).toHaveTextContent('设置 → 翻译')
   expect(screen.queryByRole('button', { name: '配置模型' })).not.toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: '文章 AI 设置' }))
-  expect(useWorkspace.getState().settingsTab).toBe('article-ai')
+  await user.click(screen.getByRole('button', { name: '翻译设置' }))
+  expect(useWorkspace.getState().settingsTab).toBe('translation')
  } finally {
   translationPreferences.engine = 'ai'
   translationPreferences.translateOnOpen = false

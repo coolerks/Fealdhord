@@ -33,6 +33,15 @@ func (q *Queries) DeleteArticleTranslations(ctx context.Context, arg DeleteArtic
 	return err
 }
 
+const deleteTranslationProvider = `-- name: DeleteTranslationProvider :exec
+DELETE FROM translation_providers WHERE id=?
+`
+
+func (q *Queries) DeleteTranslationProvider(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, deleteTranslationProvider, id)
+	return err
+}
+
 const getArticleForTranslation = `-- name: GetArticleForTranslation :one
 SELECT a.id,a.feed_id,a.title,a.summary,a.content_html,a.content_text,a.url,a.content_hash,
  f.url AS feed_url,f.auto_translate_mode

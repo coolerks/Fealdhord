@@ -128,6 +128,67 @@ func (s *Service) credentialStore() aiconfig.CredentialStore {
 	return aiconfig.SystemCredentials{}
 }
 
+func (s *Service) ListProviderConfigs(ctx context.Context) ([]ProviderConfig, error) {
+	if s.store == nil {
+		return nil, &ai.ModelError{Code: "StorageError"}
+	}
+	s.credentialMu.RLock()
+	defer s.credentialMu.RUnlock()
+	rows, err := s.store.ListTranslationProviders(ctx)
+	if err != nil {
+		return nil, &ai.ModelError{Code: "StorageError"}
+	}
+	creds := s.credentialStore()
+	out := make([]ProviderConfig, 0, len(rows))
+	for _, row := range rows {
+		eid := EngineID(strings.TrimSpace(row.ID))
+		if !IsBYOKProvider(eid) {
+			continue
+		}
+		item := ProviderConfig{
+			ID:       string(eid),
+			AppID:    row.AppID,
+			Region:   row.Region,
+			Endpoint: row.Endpoint,
+			Edition:  row.Edition,
+		}
+		if item.Edition == "" {
+			item.Edition = defaultProviderEdition(eid)
+		}
+		if row.CredentialRef != "" {
+			if secret, secErr := creds.Get(row.CredentialRef); secErr == nil && strings.TrimSpace(secret) != "" {
+				item.HasSecret = true
+				item.SecretMasked = maskSecret(secret)
+			}
+		}
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func (s *Service) DeleteProviderConfig(ctx context.Context, id string) error {
+	if s.store == nil {
+		return &ai.ModelError{Code: "StorageError"}
+	}
+	eid := EngineID(strings.TrimSpace(id))
+	if !IsBYOKProvider(eid) {
+		return &ai.ModelError{Code: "ValidationError"}
+	}
+	s.credentialMu.Lock()
+	defer s.credentialMu.Unlock()
+	existing, err := s.store.GetTranslationProvider(ctx, string(eid))
+	if err != nil && !errors.Is(err, database.ErrNotFound) {
+		return &ai.ModelError{Code: "StorageError"}
+	}
+	if err := s.store.DeleteTranslationProvider(ctx, string(eid)); err != nil {
+		return &ai.ModelError{Code: "StorageError"}
+	}
+	if existing.CredentialRef != "" {
+		_ = s.credentialStore().Delete(existing.CredentialRef)
+	}
+	return nil
+}
+
 func (s *Service) GetProviderConfig(ctx context.Context, id string) (ProviderConfig, error) {
 	s.credentialMu.RLock()
 	defer s.credentialMu.RUnlock()

@@ -66,3 +66,6 @@ ON CONFLICT(id) DO UPDATE SET
  edition=excluded.edition,
  credential_ref=excluded.credential_ref,
  updated_at=excluded.updated_at;
+
+-- name: DeleteTranslationProvider :exec
+DELETE FROM translation_providers WHERE id=?;

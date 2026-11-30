@@ -22,6 +22,10 @@ export function Clear(articleID: string, targetLang: string): $CancellablePromis
     return $Call.ByID(1200503791, articleID, targetLang);
 }
 
+export function DeleteProviderConfig(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1610506654, id);
+}
+
 export function Get(articleID: string, targetLang: string, sourceMode: string): $CancellablePromise<$models.Record> {
     return $Call.ByID(4056392106, articleID, targetLang, sourceMode);
 }
@@ -32,6 +36,10 @@ export function GetProviderConfig(id: string): $CancellablePromise<$models.Provi
 
 export function Languages(): $CancellablePromise<$models.LanguageOption[] | null> {
     return $Call.ByID(1781592381);
+}
+
+export function ListProviderConfigs(): $CancellablePromise<$models.ProviderConfig[] | null> {
+    return $Call.ByID(3736220962);
 }
 
 export function Providers(): $CancellablePromise<$models.ProviderMeta[] | null> {

@@ -15,7 +15,7 @@ import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import type { effectiveMotion } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import {
-  Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -38,6 +38,7 @@ import { approvalModes, approvalPresentations } from '@/features/chat/approval-o
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
 import { ToolPermissionsSettings } from './ToolPermissionsSettings'
 import { ArticleAISettings } from '@/features/article-ai/ArticleAISettings'
+import { TranslationSettings } from '@/features/article-ai/TranslationSettings'
 import { useWorkspace } from '@/stores/workspace'
 import type { SettingsTab } from '@/stores/workspace'
 import { preferencesAPI } from '@/lib/preferences'
@@ -106,6 +107,7 @@ const sectionGroups: SectionGroup[] = [
       { id: 'archived-chat', title: '已归档会话', icon: Archive, meaning: 'box' },
       { id: 'archived-groups', title: '已归档分组', icon: FolderTree, meaning: 'folder-tree' },
       { id: 'article-ai', title: '文章 AI', icon: Bot, meaning: 'bot' },
+      { id: 'translation', title: '翻译', icon: Languages, meaning: 'languages' },
       { id: 'tool-permissions', title: '工具权限', icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
       { id: 'mcp', title: 'MCP', icon: Plug, meaning: 'webhook' },
       { id: 'skills', title: 'Skills', icon: Blocks, meaning: 'blocks' },
@@ -425,6 +427,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         </SettingSection>
       </>}
       {tab === 'article-ai' && <ArticleAISettings />}
+      {tab === 'translation' && <TranslationSettings />}
       {tab === 'tool-permissions' && <ToolPermissionsSettings />}
       {tab === 'mcp' && <MCPSettings />}
       {tab === 'archived-chat' && <ArchivedConversations />}

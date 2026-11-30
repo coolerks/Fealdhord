@@ -256,7 +256,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
         <Button variant="outline" size="sm" onClick={() => showSettings('ai')}>配置模型</Button>}
        {(translation.errorCode === 'ConfigurationError' || (!translation.usingAIModel &&
          ['AuthenticationError', 'CredentialError', 'CredentialRequired', 'InvalidEndpoint'].includes(translation.errorCode))) &&
-        <Button variant="ghost" size="sm" onClick={() => showSettings('article-ai')}>文章 AI 设置</Button>
+        <Button variant="ghost" size="sm" onClick={() => showSettings('translation')}>翻译设置</Button>
        }
        {translation.bodyStatus === 'partial' && translation.record && translation.record.translatedBlocks < translation.record.totalBlocks &&
         <Button variant="ghost" size="sm" onClick={() => {

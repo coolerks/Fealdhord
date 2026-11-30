@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,9 +13,10 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SettingRow, StatusBadge } from '@/features/settings/settings-primitives'
+import { StatusBadge } from '@/features/settings/settings-primitives'
 import { native } from '@/lib/native'
 import {
+  defaultTranslationProviders,
   translationAPI,
   translationErrorMessage,
   type ProviderConfig,
@@ -23,7 +24,7 @@ import {
   type TestResult,
 } from '@/lib/translation-api'
 
-interface ProviderGuide {
+export interface ProviderGuide {
   title: string
   docsURL: string
   steps: string
@@ -39,7 +40,7 @@ interface ProviderGuide {
   editionLabel?: string
 }
 
-const providerGuides: Record<string, ProviderGuide> = {
+export const providerGuides: Record<string, ProviderGuide> = {
   google_byok: {
     title: 'Google Cloud Translation（v2 Basic）',
     docsURL: 'https://cloud.google.com/translate/docs/setup',
@@ -148,20 +149,15 @@ function defaultEdition(id: string) {
   return ''
 }
 
-export function TranslationProviderRow({ engineId, disabled }: { engineId: string; disabled?: boolean }) {
-  const cache = useQueryClient()
-  const isFree = engineId === 'microsoft_edge' || engineId === 'google_free'
+export function isProviderConfigured(engineId: string, config?: ProviderConfig) {
   const guide = providerGuides[engineId]
-  const [open, setOpen] = useState(false)
+  if (!guide || !config) return false
+  return Boolean(config.hasSecret && (!guide.appIDLabel || config.appId))
+}
+
+export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; disabled?: boolean }) {
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<TestResult | null>(null)
-
-  const configQuery = useQuery({
-    queryKey: ['translation-provider', engineId],
-    queryFn: () => translationAPI.getProviderConfig(engineId),
-    enabled: Boolean(guide),
-    retry: false,
-  })
 
   useEffect(() => {
     setTestResult(null)
@@ -180,68 +176,26 @@ export function TranslationProviderRow({ engineId, disabled }: { engineId: strin
     }
   }
 
-  if (isFree) {
-    return (
-      <div className="space-y-2 px-3.5 py-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px]">免费接口</span>
-              <StatusBadge tone="warning">非官方</StatusBadge>
-            </div>
-            <p className="text-xs text-muted-foreground">无需配置密钥，可能受网络、代理或频率限制。</p>
-          </div>
-          <Button type="button" size="sm" variant="outline" disabled={disabled || testing} onClick={() => void runQuickTest()}>
-            {testing ? '测试中…' : '测试连接'}
-          </Button>
-        </div>
-        {testResult && <ProviderTestBanner result={testResult} />}
-      </div>
-    )
-  }
-
-  if (!guide) return null
-
-  const cfg = configQuery.data
-  const configured = Boolean(cfg?.hasSecret && (!guide.appIDLabel || cfg.appId))
-
   return (
-    <SettingRow>
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-[13px]">接口凭据</span>
-          <StatusBadge tone={configured ? 'active' : 'muted'}>
-            {configured ? `已配置${cfg?.secretMasked ? ` · ${cfg.secretMasked}` : ''}` : '未配置'}
-          </StatusBadge>
+    <div className="space-y-2 px-3.5 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px]">免费接口</span>
+            <StatusBadge tone="warning">非官方</StatusBadge>
+          </div>
+          <p className="text-xs text-muted-foreground">无需配置密钥，可能受网络、代理或频率限制。</p>
         </div>
-        {testResult && <div className="mt-1.5"><ProviderTestBanner result={testResult} /></div>}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button type="button" size="sm" variant="ghost" disabled={disabled || testing || !configured} onClick={() => void runQuickTest()}>
+        <Button type="button" size="sm" variant="outline" disabled={disabled || testing} onClick={() => void runQuickTest()}>
           {testing ? '测试中…' : '测试连接'}
         </Button>
-        <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
-          {configured ? '修改凭据' : '配置凭据'}
-        </Button>
       </div>
-      {open && (
-        <ProviderConfigDialog
-          engineId={engineId}
-          guide={guide}
-          initial={cfg}
-          open={open}
-          onOpenChange={setOpen}
-          onSaved={saved => {
-            cache.setQueryData(['translation-provider', engineId], saved)
-            setTestResult(null)
-          }}
-        />
-      )}
-    </SettingRow>
+      {testResult && <ProviderTestBanner result={testResult} />}
+    </div>
   )
 }
 
-function ProviderTestBanner({ result }: { result: TestResult }) {
+export function ProviderTestBanner({ result }: { result: TestResult }) {
   if (result.ok) {
     return (
       <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">
@@ -253,21 +207,27 @@ function ProviderTestBanner({ result }: { result: TestResult }) {
   return <FieldError>{msg}</FieldError>
 }
 
-function ProviderConfigDialog({
-  engineId,
-  guide,
+export function ProviderConfigDialog({
+  mode,
+  engineId: initialEngineId,
+  availableIds,
   initial,
   open,
   onOpenChange,
   onSaved,
 }: {
-  engineId: string
-  guide: ProviderGuide
+  mode: 'add' | 'edit'
+  engineId?: string
+  availableIds?: string[]
   initial?: ProviderConfig
   open: boolean
   onOpenChange(open: boolean): void
   onSaved(saved: ProviderConfig): void
 }) {
+  const defaultSelected = initialEngineId || availableIds?.[0] || ''
+  const [selectedId, setSelectedId] = useState(defaultSelected)
+  const engineId = mode === 'edit' ? (initialEngineId ?? '') : selectedId
+  const guide = providerGuides[engineId]
   const [appId, setAppId] = useState(initial?.appId ?? '')
   const [secret, setSecret] = useState('')
   const [clearSecret, setClearSecret] = useState(false)
@@ -279,14 +239,24 @@ function ProviderConfigDialog({
 
   useEffect(() => {
     if (!open) return
-    setAppId(initial?.appId ?? '')
+    const nextId = mode === 'edit' ? (initialEngineId ?? '') : (initialEngineId || availableIds?.[0] || '')
+    setSelectedId(nextId)
+    setAppId(mode === 'edit' ? (initial?.appId ?? '') : '')
     setSecret('')
     setClearSecret(false)
-    setRegion(initial?.region ?? '')
-    setEndpoint(initial?.endpoint ?? '')
-    setEdition(initial?.edition || defaultEdition(engineId))
+    setRegion(mode === 'edit' ? (initial?.region ?? '') : '')
+    setEndpoint(mode === 'edit' ? (initial?.endpoint ?? '') : '')
+    setEdition(mode === 'edit' ? (initial?.edition || defaultEdition(nextId)) : defaultEdition(nextId))
     setTestResult(null)
-  }, [open, initial, engineId])
+  }, [open, mode, initial, initialEngineId, availableIds])
+
+  const selectableProviders = defaultTranslationProviders
+    .filter(item => item.group === 'byok' && (!availableIds || availableIds.includes(item.id)))
+    .map(item => ({
+      value: item.id,
+      label: item.label,
+      keywords: [item.id, ...(item.aliases ?? [])],
+    }))
 
   const draftInput: SaveProviderInput = {
     id: engineId,
@@ -307,6 +277,7 @@ function ProviderConfigDialog({
   })
 
   async function handleTest() {
+    if (!engineId) return
     setTesting(true)
     setTestResult(null)
     try {
@@ -326,141 +297,172 @@ function ProviderConfigDialog({
       <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center justify-between gap-2 pr-6">
-            <DialogTitle>配置 {guide.title}</DialogTitle>
-            <div className="flex items-center gap-1">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{guide.title} 获取与配置步骤</DialogTitle>
-                    <DialogDescription className="leading-relaxed">
-                      {renderHighlightedSteps(guide.steps)}
-                    </DialogDescription>
-                  </DialogHeader>
-                </DialogContent>
-              </Dialog>
-              <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
-                <a
-                  href={guide.docsURL}
-                  onClick={event => {
-                    event.preventDefault()
-                    void native.openURL(guide.docsURL)
-                  }}
-                >
-                  查看官方文档
-                </a>
-              </Button>
-            </div>
+            <DialogTitle>{mode === 'add' ? '添加翻译供应商' : `配置 ${guide?.title ?? engineId}`}</DialogTitle>
+            {guide && (
+              <div className="flex items-center gap-1">
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{guide.title} 获取与配置步骤</DialogTitle>
+                      <DialogDescription className="leading-relaxed">
+                        {renderHighlightedSteps(guide.steps)}
+                      </DialogDescription>
+                    </DialogHeader>
+                  </DialogContent>
+                </Dialog>
+                <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
+                  <a
+                    href={guide.docsURL}
+                    onClick={event => {
+                      event.preventDefault()
+                      void native.openURL(guide.docsURL)
+                    }}
+                  >
+                    查看官方文档
+                  </a>
+                </Button>
+              </div>
+            )}
           </div>
         </DialogHeader>
 
-        <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          {renderHighlightedSteps(guide.steps)}
-        </div>
-
         <FieldGroup>
-          {guide.appIDLabel && (
+          {mode === 'add' && (
             <Field>
-              <FieldLabel htmlFor="tp-appid">{guide.appIDLabel}</FieldLabel>
-              <Input
-                id="tp-appid"
-                disabled={busy}
-                value={appId}
-                placeholder={guide.appIDPlaceholder}
-                onChange={event => setAppId(event.target.value)}
-              />
-            </Field>
-          )}
-
-          <Field>
-            <div className="flex items-center justify-between gap-2">
-              <FieldLabel htmlFor="tp-secret">{guide.secretLabel}</FieldLabel>
-              {initial?.hasSecret && !clearSecret && (
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="ghost"
-                  className="text-muted-foreground"
-                  disabled={busy}
-                  onClick={() => { setClearSecret(true); setSecret('') }}
-                >
-                  清除已保存密钥
-                </Button>
-              )}
-            </div>
-            <Input
-              id="tp-secret"
-              type="password"
-              autoComplete="off"
-              disabled={busy}
-              value={secret}
-              placeholder={
-                initial?.hasSecret && !clearSecret
-                  ? `已保存（${initial.secretMasked || '****'}），留空保持不变`
-                  : guide.secretPlaceholder
-              }
-              onChange={event => {
-                setSecret(event.target.value)
-                if (event.target.value) setClearSecret(false)
-              }}
-            />
-          </Field>
-
-          {guide.regionLabel && (
-            <Field>
-              <FieldLabel htmlFor="tp-region">{guide.regionLabel}</FieldLabel>
-              <Input
-                id="tp-region"
-                disabled={busy}
-                value={region}
-                placeholder={guide.regionPlaceholder}
-                onChange={event => setRegion(event.target.value)}
-              />
-              {guide.regionHint && <p className="text-xs text-muted-foreground">{guide.regionHint}</p>}
-            </Field>
-          )}
-
-          {guide.editions && guide.editionLabel && (
-            <Field>
-              <FieldLabel htmlFor="tp-edition">{guide.editionLabel}</FieldLabel>
+              <FieldLabel htmlFor="tp-provider">供应商</FieldLabel>
               <SearchableSelect
-                id="tp-edition"
-                label={guide.editionLabel}
+                id="tp-provider"
+                label="供应商"
                 className="w-full"
                 disabled={busy}
-                value={edition}
-                options={guide.editions}
-                onValueChange={setEdition}
+                value={selectedId}
+                options={selectableProviders}
+                onValueChange={next => {
+                  setSelectedId(next)
+                  setAppId('')
+                  setSecret('')
+                  setClearSecret(false)
+                  setRegion('')
+                  setEndpoint('')
+                  setEdition(defaultEdition(next))
+                  setTestResult(null)
+                  save.reset()
+                }}
               />
             </Field>
           )}
 
-          {guide.endpointHint && (
-            <Field>
-              <FieldLabel htmlFor="tp-endpoint">自定义接口地址（可选）</FieldLabel>
-              <Input
-                id="tp-endpoint"
-                type="url"
-                disabled={busy}
-                value={endpoint}
-                placeholder="留空使用官方默认地址"
-                onChange={event => setEndpoint(event.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">{guide.endpointHint} 仅支持 HTTPS。更换域名或端口时请重新输入密钥。</p>
-            </Field>
+          {guide && (
+            <>
+              <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                {renderHighlightedSteps(guide.steps)}
+              </div>
+
+              {guide.appIDLabel && (
+                <Field>
+                  <FieldLabel htmlFor="tp-appid">{guide.appIDLabel}</FieldLabel>
+                  <Input
+                    id="tp-appid"
+                    disabled={busy}
+                    value={appId}
+                    placeholder={guide.appIDPlaceholder}
+                    onChange={event => setAppId(event.target.value)}
+                  />
+                </Field>
+              )}
+
+              <Field>
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor="tp-secret">{guide.secretLabel}</FieldLabel>
+                  {mode === 'edit' && initial?.hasSecret && !clearSecret && (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="text-muted-foreground"
+                      disabled={busy}
+                      onClick={() => { setClearSecret(true); setSecret('') }}
+                    >
+                      清除已保存密钥
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  id="tp-secret"
+                  type="password"
+                  autoComplete="off"
+                  disabled={busy}
+                  value={secret}
+                  placeholder={
+                    mode === 'edit' && initial?.hasSecret && !clearSecret
+                      ? `已保存（${initial.secretMasked || '****'}），留空保持不变`
+                      : guide.secretPlaceholder
+                  }
+                  onChange={event => {
+                    setSecret(event.target.value)
+                    if (event.target.value) setClearSecret(false)
+                  }}
+                />
+              </Field>
+
+              {guide.regionLabel && (
+                <Field>
+                  <FieldLabel htmlFor="tp-region">{guide.regionLabel}</FieldLabel>
+                  <Input
+                    id="tp-region"
+                    disabled={busy}
+                    value={region}
+                    placeholder={guide.regionPlaceholder}
+                    onChange={event => setRegion(event.target.value)}
+                  />
+                  {guide.regionHint && <p className="text-xs text-muted-foreground">{guide.regionHint}</p>}
+                </Field>
+              )}
+
+              {guide.editions && guide.editionLabel && (
+                <Field>
+                  <FieldLabel htmlFor="tp-edition">{guide.editionLabel}</FieldLabel>
+                  <SearchableSelect
+                    id="tp-edition"
+                    label={guide.editionLabel}
+                    className="w-full"
+                    disabled={busy}
+                    value={edition}
+                    options={guide.editions}
+                    onValueChange={setEdition}
+                  />
+                </Field>
+              )}
+
+              {guide.endpointHint && (
+                <Field>
+                  <FieldLabel htmlFor="tp-endpoint">自定义接口地址（可选）</FieldLabel>
+                  <Input
+                    id="tp-endpoint"
+                    type="url"
+                    disabled={busy}
+                    value={endpoint}
+                    placeholder="留空使用官方默认地址"
+                    onChange={event => setEndpoint(event.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">{guide.endpointHint} 仅支持 HTTPS。更换域名或端口时请重新输入密钥。</p>
+                </Field>
+              )}
+            </>
           )}
 
           {testResult && <ProviderTestBanner result={testResult} />}
           {save.isError && <FieldError>{translationErrorMessage(save.error)}</FieldError>}
 
           <DialogFooter>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void handleTest()}>
+            <Button type="button" size="sm" variant="outline" disabled={busy || !engineId} onClick={() => void handleTest()}>
               {testing ? '测试中…' : '测试连接'}
             </Button>
-            <Button type="button" size="sm" disabled={busy} onClick={() => save.mutate()}>
-              {save.isPending ? '保存中…' : '保存凭据'}
+            <Button type="button" size="sm" disabled={busy || !engineId} onClick={() => save.mutate()}>
+              {save.isPending ? '保存中…' : (mode === 'add' ? '添加供应商' : '保存凭据')}
             </Button>
           </DialogFooter>
         </FieldGroup>

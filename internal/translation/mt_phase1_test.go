@@ -310,3 +310,47 @@ func TestProviderConfigSaveMaskAndTestProvider(t *testing.T) {
 		t.Fatalf("expected detailError to unwrap to ai.ModelError")
 	}
 }
+
+func TestProviderConfigListAndDelete(t *testing.T) {
+	ctx := context.Background()
+	store, err := database.Open(ctx, t.TempDir()+"/test.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	creds := newMemoryCreds()
+	svc := New(store, nil, nil, nil, nil)
+	svc.credentials = creds
+
+	list, err := svc.ListProviderConfigs(ctx)
+	if err != nil || len(list) != 0 {
+		t.Fatalf("expected empty list, got %+v err=%v", list, err)
+	}
+
+	if _, err := svc.SaveProviderConfig(ctx, SaveProviderInput{
+		ID:      string(EngineBaidu),
+		AppID:   "20240001",
+		Secret:  "baidu-secret-1234",
+		Edition: "senior",
+	}); err != nil {
+		t.Fatalf("save baidu: %v", err)
+	}
+
+	list, err = svc.ListProviderConfigs(ctx)
+	if err != nil || len(list) != 1 || list[0].ID != string(EngineBaidu) || !list[0].HasSecret {
+		t.Fatalf("unexpected listed configs: %+v err=%v", list, err)
+	}
+
+	if err := svc.DeleteProviderConfig(ctx, string(EngineBaidu)); err != nil {
+		t.Fatalf("delete baidu: %v", err)
+	}
+
+	list, err = svc.ListProviderConfigs(ctx)
+	if err != nil || len(list) != 0 {
+		t.Fatalf("expected empty list after delete, got %+v err=%v", list, err)
+	}
+	if len(creds.data) != 0 {
+		t.Fatalf("expected credentials to be deleted, remaining: %+v", creds.data)
+	}
+}

@@ -284,3 +284,7 @@ func (s *Store) ListTranslationProviders(ctx context.Context) ([]sqlc.Translatio
 func (s *Store) SaveTranslationProvider(ctx context.Context, params sqlc.SaveTranslationProviderParams) error {
 	return s.queries.SaveTranslationProvider(ctx, params)
 }
+
+func (s *Store) DeleteTranslationProvider(ctx context.Context, id string) error {
+	return s.queries.DeleteTranslationProvider(ctx, id)
+}

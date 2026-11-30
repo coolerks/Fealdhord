@@ -114,6 +114,13 @@ func (a *API) Providers() []ProviderMeta {
 	return SupportedProviders()
 }
 
+func (a *API) ListProviderConfigs(ctx context.Context) ([]ProviderConfig, error) {
+	if a.service == nil {
+		return nil, &ai.ModelError{Code: "StorageError"}
+	}
+	return a.service.ListProviderConfigs(ctx)
+}
+
 func (a *API) GetProviderConfig(ctx context.Context, id string) (ProviderConfig, error) {
 	if a.service == nil {
 		return ProviderConfig{}, &ai.ModelError{Code: "StorageError"}
@@ -126,6 +133,13 @@ func (a *API) SaveProviderConfig(ctx context.Context, input SaveProviderInput) (
 		return ProviderConfig{}, &ai.ModelError{Code: "StorageError"}
 	}
 	return a.service.SaveProviderConfig(ctx, input)
+}
+
+func (a *API) DeleteProviderConfig(ctx context.Context, id string) error {
+	if a.service == nil {
+		return &ai.ModelError{Code: "StorageError"}
+	}
+	return a.service.DeleteProviderConfig(ctx, id)
 }
 
 func (a *API) TestProvider(ctx context.Context, id string, draft *SaveProviderInput) TestResult {
