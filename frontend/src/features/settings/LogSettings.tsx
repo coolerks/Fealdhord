@@ -442,15 +442,13 @@ export function LogSettings() {
                 {displayedEntries.map(entry => {
                   const attrsText = formatAttrs(entry.attrs)
                   return (
-                    <li key={`${entry.id}-${entry.timestamp}`} className="flex items-start gap-2 rounded px-1.5 py-0.5 hover:bg-muted/50">
-                      <span className="shrink-0 tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>
-                      <span className={`inline-flex w-13 shrink-0 justify-center rounded px-1 py-0.25 text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
+                    <li key={`${entry.id}-${entry.timestamp}`} className="rounded px-1.5 py-0.5 text-foreground [overflow-wrap:anywhere] hover:bg-muted/50">
+                      <span className="mr-2 tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>
+                      <span className={`mr-2 inline-block rounded px-1.5 py-0.25 align-baseline text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
                         {entry.level}
                       </span>
-                      <span className="min-w-0 flex-1 break-all text-foreground">
-                        {entry.message}
-                        {attrsText && <span className="ml-2 text-muted-foreground">{attrsText}</span>}
-                      </span>
+                      <span>{entry.message}</span>
+                      {attrsText && <span className="ml-2 text-muted-foreground">{attrsText}</span>}
                     </li>
                   )
                 })}
