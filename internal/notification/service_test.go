@@ -142,7 +142,7 @@ func TestScheduledRunRecoveryAndDigestBoundaries(t *testing.T) {
 	}
 	if err = s.store.ClaimNotificationTask(ctx, sqlc.ClaimScheduledTaskParams{
 		ID: task.ID, Revision: task.Revision, NextAt_2: task.NextAt,
-	}); err != nil {
+	}, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err = s.q.RecoverScheduledRuns(ctx); err != nil {

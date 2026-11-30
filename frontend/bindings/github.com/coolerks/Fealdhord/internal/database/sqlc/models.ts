@@ -27,4 +27,7 @@ export interface ScheduledRun {
     "state": string;
     "result": string;
     "local_pending": number;
+    "session_id": string;
+    "input_snapshot": string;
+    "output_snapshot": string;
 }

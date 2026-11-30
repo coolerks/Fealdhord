@@ -100,11 +100,23 @@ UPDATE scheduled_tasks SET enabled=0,next_at=-1,revision=revision+1 WHERE id=? A
 -- name: ClaimScheduledTask :execrows
 UPDATE scheduled_tasks SET next_at=? WHERE id=? AND revision=? AND next_at=? AND enabled=1;
 -- name: StartScheduledRun :exec
-INSERT INTO scheduled_runs(task_id,occurrence,task_revision,state) VALUES(?,?,?,'running');
+INSERT INTO scheduled_runs(task_id,occurrence,task_revision,state,session_id,input_snapshot) VALUES(?,?,?,'running',?,?);
 -- name: FinishScheduledRun :execrows
-UPDATE scheduled_runs SET state=?,result=?,local_pending=? WHERE task_id=? AND occurrence=? AND state='running';
+UPDATE scheduled_runs SET state=?,result=?,local_pending=?,output_snapshot=? WHERE task_id=? AND occurrence=? AND state='running';
 -- name: ListScheduledRuns :many
 SELECT * FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 50;
+-- name: ListScheduledTaskRuns :many
+SELECT * FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 500;
+-- name: ListScheduledSessionRunsPage :many
+SELECT * FROM scheduled_runs
+WHERE task_id = sqlc.arg(task_id)
+  AND (
+    session_id = sqlc.arg(session_id)
+    OR (sqlc.arg(include_legacy) = 1 AND session_id = '')
+  )
+  AND (sqlc.arg(before_occurrence) = 0 OR occurrence < sqlc.arg(before_occurrence))
+ORDER BY occurrence DESC
+LIMIT sqlc.arg(page_limit);
 -- name: ListUnfinishedScheduledRuns :many
 SELECT * FROM scheduled_runs WHERE state IN ('running','interrupted') ORDER BY occurrence LIMIT 100;
 -- name: ResumeScheduledRun :execrows

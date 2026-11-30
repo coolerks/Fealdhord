@@ -91,10 +91,40 @@ export interface RulePreview {
     "end": number;
 }
 
+export interface RunCategoryRef {
+    "id": string;
+    "name": string;
+}
+
+export interface RunInputSnapshot {
+    "task_name": string;
+    "action": string;
+    "conversation_mode": string;
+    "text"?: string;
+    "lookback_days"?: number;
+    "timezone"?: string;
+    "categories"?: RunCategoryRef[] | null;
+}
+
+export interface RunOutputItem {
+    "title": string;
+    "url"?: string;
+    "text"?: string;
+}
+
+export interface RunOutputSnapshot {
+    "title"?: string;
+    "markdown"?: string;
+    "items"?: RunOutputItem[] | null;
+    "empty"?: boolean;
+    "error"?: string;
+}
+
 export interface Task {
     "id": string;
     "name": string;
     "action": string;
+    "conversation_mode"?: string;
     "lookback_days": number;
     "text": string;
     "calendar": schedule$0.Calendar;
@@ -103,6 +133,39 @@ export interface Task {
     "enabled": boolean;
     "revision": number;
     "next_at": number;
+}
+
+export interface TaskSessionPage {
+    "session_id": string;
+    "task_id": string;
+    "turns": TaskSessionTurn[] | null;
+    "has_more": boolean;
+    "next_before"?: number;
+}
+
+export interface TaskSessionSummary {
+    "session_id": string;
+    "task_id": string;
+    "title": string;
+
+    /**
+     * same | new
+     */
+    "mode": string;
+    "latest_occurrence": number;
+    "run_count": number;
+    "latest_state": string;
+    "preview": string;
+}
+
+export interface TaskSessionTurn {
+    "task_id": string;
+    "session_id": string;
+    "occurrence": number;
+    "state": string;
+    "input"?: RunInputSnapshot | null;
+    "output"?: RunOutputSnapshot | null;
+    "fallback_result"?: string;
 }
 
 export interface WeChatBinding {

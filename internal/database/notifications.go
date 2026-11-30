@@ -41,7 +41,7 @@ func (s *Store) SaveNotificationBatch(ctx context.Context, rule sqlc.AdvanceNoti
 	})
 }
 
-func (s *Store) ClaimNotificationTask(ctx context.Context, task sqlc.ClaimScheduledTaskParams) error {
+func (s *Store) ClaimNotificationTask(ctx context.Context, task sqlc.ClaimScheduledTaskParams, sessionID, inputSnapshot string) error {
 	return s.transaction(ctx, func(q *sqlc.Queries) error {
 		count, err := q.ClaimScheduledTask(ctx, task)
 		if err != nil {
@@ -50,7 +50,13 @@ func (s *Store) ClaimNotificationTask(ctx context.Context, task sqlc.ClaimSchedu
 		if count != 1 {
 			return ErrConflict
 		}
-		return q.StartScheduledRun(ctx, sqlc.StartScheduledRunParams{TaskID: task.ID, Occurrence: task.NextAt_2, TaskRevision: task.Revision})
+		return q.StartScheduledRun(ctx, sqlc.StartScheduledRunParams{
+			TaskID:        task.ID,
+			Occurrence:    task.NextAt_2,
+			TaskRevision:  task.Revision,
+			SessionID:     sessionID,
+			InputSnapshot: inputSnapshot,
+		})
 	})
 }
 

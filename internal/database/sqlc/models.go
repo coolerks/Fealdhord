@@ -429,12 +429,15 @@ type ReadingState struct {
 }
 
 type ScheduledRun struct {
-	TaskID       string `json:"task_id"`
-	Occurrence   int64  `json:"occurrence"`
-	TaskRevision int64  `json:"task_revision"`
-	State        string `json:"state"`
-	Result       string `json:"result"`
-	LocalPending int64  `json:"local_pending"`
+	TaskID         string `json:"task_id"`
+	Occurrence     int64  `json:"occurrence"`
+	TaskRevision   int64  `json:"task_revision"`
+	State          string `json:"state"`
+	Result         string `json:"result"`
+	LocalPending   int64  `json:"local_pending"`
+	SessionID      string `json:"session_id"`
+	InputSnapshot  string `json:"input_snapshot"`
+	OutputSnapshot string `json:"output_snapshot"`
 }
 
 type ScheduledTask struct {

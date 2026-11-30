@@ -394,15 +394,16 @@ func (q *Queries) FinishNotificationDelivery(ctx context.Context, arg FinishNoti
 }
 
 const finishScheduledRun = `-- name: FinishScheduledRun :execrows
-UPDATE scheduled_runs SET state=?,result=?,local_pending=? WHERE task_id=? AND occurrence=? AND state='running'
+UPDATE scheduled_runs SET state=?,result=?,local_pending=?,output_snapshot=? WHERE task_id=? AND occurrence=? AND state='running'
 `
 
 type FinishScheduledRunParams struct {
-	State        string `json:"state"`
-	Result       string `json:"result"`
-	LocalPending int64  `json:"local_pending"`
-	TaskID       string `json:"task_id"`
-	Occurrence   int64  `json:"occurrence"`
+	State          string `json:"state"`
+	Result         string `json:"result"`
+	LocalPending   int64  `json:"local_pending"`
+	OutputSnapshot string `json:"output_snapshot"`
+	TaskID         string `json:"task_id"`
+	Occurrence     int64  `json:"occurrence"`
 }
 
 func (q *Queries) FinishScheduledRun(ctx context.Context, arg FinishScheduledRunParams) (int64, error) {
@@ -410,6 +411,7 @@ func (q *Queries) FinishScheduledRun(ctx context.Context, arg FinishScheduledRun
 		arg.State,
 		arg.Result,
 		arg.LocalPending,
+		arg.OutputSnapshot,
 		arg.TaskID,
 		arg.Occurrence,
 	)
@@ -851,7 +853,7 @@ func (q *Queries) ListPendingLocalNotices(ctx context.Context) ([]ListPendingLoc
 }
 
 const listScheduledRuns = `-- name: ListScheduledRuns :many
-SELECT task_id, occurrence, task_revision, state, result, local_pending FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 50
+SELECT task_id, occurrence, task_revision, state, result, local_pending, session_id, input_snapshot, output_snapshot FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 50
 `
 
 func (q *Queries) ListScheduledRuns(ctx context.Context, taskID string) ([]ScheduledRun, error) {
@@ -870,6 +872,105 @@ func (q *Queries) ListScheduledRuns(ctx context.Context, taskID string) ([]Sched
 			&i.State,
 			&i.Result,
 			&i.LocalPending,
+			&i.SessionID,
+			&i.InputSnapshot,
+			&i.OutputSnapshot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listScheduledSessionRunsPage = `-- name: ListScheduledSessionRunsPage :many
+SELECT task_id, occurrence, task_revision, state, result, local_pending, session_id, input_snapshot, output_snapshot FROM scheduled_runs
+WHERE task_id = ?1
+  AND (
+    session_id = ?2
+    OR (?3 = 1 AND session_id = '')
+  )
+  AND (?4 = 0 OR occurrence < ?4)
+ORDER BY occurrence DESC
+LIMIT ?5
+`
+
+type ListScheduledSessionRunsPageParams struct {
+	TaskID           string      `json:"task_id"`
+	SessionID        string      `json:"session_id"`
+	IncludeLegacy    interface{} `json:"include_legacy"`
+	BeforeOccurrence interface{} `json:"before_occurrence"`
+	PageLimit        int64       `json:"page_limit"`
+}
+
+func (q *Queries) ListScheduledSessionRunsPage(ctx context.Context, arg ListScheduledSessionRunsPageParams) ([]ScheduledRun, error) {
+	rows, err := q.db.QueryContext(ctx, listScheduledSessionRunsPage,
+		arg.TaskID,
+		arg.SessionID,
+		arg.IncludeLegacy,
+		arg.BeforeOccurrence,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ScheduledRun
+	for rows.Next() {
+		var i ScheduledRun
+		if err := rows.Scan(
+			&i.TaskID,
+			&i.Occurrence,
+			&i.TaskRevision,
+			&i.State,
+			&i.Result,
+			&i.LocalPending,
+			&i.SessionID,
+			&i.InputSnapshot,
+			&i.OutputSnapshot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listScheduledTaskRuns = `-- name: ListScheduledTaskRuns :many
+SELECT task_id, occurrence, task_revision, state, result, local_pending, session_id, input_snapshot, output_snapshot FROM scheduled_runs WHERE task_id=? ORDER BY occurrence DESC LIMIT 500
+`
+
+func (q *Queries) ListScheduledTaskRuns(ctx context.Context, taskID string) ([]ScheduledRun, error) {
+	rows, err := q.db.QueryContext(ctx, listScheduledTaskRuns, taskID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ScheduledRun
+	for rows.Next() {
+		var i ScheduledRun
+		if err := rows.Scan(
+			&i.TaskID,
+			&i.Occurrence,
+			&i.TaskRevision,
+			&i.State,
+			&i.Result,
+			&i.LocalPending,
+			&i.SessionID,
+			&i.InputSnapshot,
+			&i.OutputSnapshot,
 		); err != nil {
 			return nil, err
 		}
@@ -964,7 +1065,7 @@ func (q *Queries) ListTaskArticles(ctx context.Context, arg ListTaskArticlesPara
 }
 
 const listUnfinishedScheduledRuns = `-- name: ListUnfinishedScheduledRuns :many
-SELECT task_id, occurrence, task_revision, state, result, local_pending FROM scheduled_runs WHERE state IN ('running','interrupted') ORDER BY occurrence LIMIT 100
+SELECT task_id, occurrence, task_revision, state, result, local_pending, session_id, input_snapshot, output_snapshot FROM scheduled_runs WHERE state IN ('running','interrupted') ORDER BY occurrence LIMIT 100
 `
 
 func (q *Queries) ListUnfinishedScheduledRuns(ctx context.Context) ([]ScheduledRun, error) {
@@ -983,6 +1084,9 @@ func (q *Queries) ListUnfinishedScheduledRuns(ctx context.Context) ([]ScheduledR
 			&i.State,
 			&i.Result,
 			&i.LocalPending,
+			&i.SessionID,
+			&i.InputSnapshot,
+			&i.OutputSnapshot,
 		); err != nil {
 			return nil, err
 		}
@@ -1179,17 +1283,25 @@ func (q *Queries) RetryNotificationDelivery(ctx context.Context, arg RetryNotifi
 }
 
 const startScheduledRun = `-- name: StartScheduledRun :exec
-INSERT INTO scheduled_runs(task_id,occurrence,task_revision,state) VALUES(?,?,?,'running')
+INSERT INTO scheduled_runs(task_id,occurrence,task_revision,state,session_id,input_snapshot) VALUES(?,?,?,'running',?,?)
 `
 
 type StartScheduledRunParams struct {
-	TaskID       string `json:"task_id"`
-	Occurrence   int64  `json:"occurrence"`
-	TaskRevision int64  `json:"task_revision"`
+	TaskID        string `json:"task_id"`
+	Occurrence    int64  `json:"occurrence"`
+	TaskRevision  int64  `json:"task_revision"`
+	SessionID     string `json:"session_id"`
+	InputSnapshot string `json:"input_snapshot"`
 }
 
 func (q *Queries) StartScheduledRun(ctx context.Context, arg StartScheduledRunParams) error {
-	_, err := q.db.ExecContext(ctx, startScheduledRun, arg.TaskID, arg.Occurrence, arg.TaskRevision)
+	_, err := q.db.ExecContext(ctx, startScheduledRun,
+		arg.TaskID,
+		arg.Occurrence,
+		arg.TaskRevision,
+		arg.SessionID,
+		arg.InputSnapshot,
+	)
 	return err
 }
 

@@ -15,6 +15,13 @@ export type {
     Recipient,
     Rule,
     RulePreview,
+    RunCategoryRef,
+    RunInputSnapshot,
+    RunOutputItem,
+    RunOutputSnapshot,
     Task,
+    TaskSessionPage,
+    TaskSessionSummary,
+    TaskSessionTurn,
     WeChatBinding
 } from "./models.js";

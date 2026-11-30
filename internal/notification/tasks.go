@@ -14,23 +14,25 @@ import (
 )
 
 type Task struct {
-	ID           string            `json:"id"`
-	Name         string            `json:"name"`
-	Action       string            `json:"action"`
-	LookbackDays int               `json:"lookback_days"`
-	Text         string            `json:"text"`
-	Calendar     schedule.Calendar `json:"calendar"`
-	Categories   []string          `json:"categories"`
-	Channels     []string          `json:"channels"`
-	Enabled      bool              `json:"enabled"`
-	Revision     int64             `json:"revision"`
-	NextAt       int64             `json:"next_at"`
+	ID               string            `json:"id"`
+	Name             string            `json:"name"`
+	Action           string            `json:"action"`
+	ConversationMode string            `json:"conversation_mode,omitempty"`
+	LookbackDays     int               `json:"lookback_days"`
+	Text             string            `json:"text"`
+	Calendar         schedule.Calendar `json:"calendar"`
+	Categories       []string          `json:"categories"`
+	Channels         []string          `json:"channels"`
+	Enabled          bool              `json:"enabled"`
+	Revision         int64             `json:"revision"`
+	NextAt           int64             `json:"next_at"`
 }
 
 func taskView(row sqlc.ScheduledTask) (Task, error) {
 	var task Task
 	err := json.Unmarshal([]byte(row.Configuration), &task)
 	task.ID, task.Revision, task.Enabled, task.NextAt = row.ID, row.Revision, row.Enabled != 0, row.NextAt
+	task.ConversationMode = normalizeConversationMode(task.ConversationMode)
 	return task, err
 }
 
@@ -73,6 +75,10 @@ func (s *Service) SaveTask(ctx context.Context, task Task) (Task, error) {
 	default:
 		return Task{}, errors.New("不支持该任务操作")
 	}
+	if task.ConversationMode != "" && task.ConversationMode != ConversationModeSame && task.ConversationMode != ConversationModeNew {
+		return Task{}, errors.New("不支持该会话方式")
+	}
+	task.ConversationMode = normalizeConversationMode(task.ConversationMode)
 	if task.Enabled && len(task.Channels) > 0 {
 		if err := s.validTargets(ctx, task.Channels); err != nil {
 			return Task{}, err
@@ -134,9 +140,11 @@ func (s *Service) processTasks(ctx context.Context) error {
 		}
 		occurrence := time.UnixMilli(row.NextAt)
 		next := schedule.Millis(task.Calendar.Next(now))
+		sessionID := buildRunSessionID(task, occurrence)
+		inputSnapshot := s.buildRunInputSnapshot(ctx, task)
 		if err := s.store.ClaimNotificationTask(ctx, sqlc.ClaimScheduledTaskParams{
 			ID: task.ID, Revision: task.Revision, NextAt_2: row.NextAt, NextAt: next,
-		}); err != nil {
+		}, sessionID, inputSnapshot); err != nil {
 			return err
 		}
 		if err := s.runTask(ctx, task, occurrence, now); err != nil {
@@ -197,8 +205,9 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 		deliveries = deliveriesFor("task:"+task.ID, fmt.Sprint(occurrence.UnixMilli()), task.Revision, task.Channels, messages, now)
 	}
 	localPending := len(task.Channels) == 0 && result != "" && state == "complete"
+	outputSnapshot := buildRunOutputSnapshot(task, messages, runErr)
 	err := s.store.CompleteNotificationTask(ctx, sqlc.FinishScheduledRunParams{
-		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: flag(localPending),
+		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: flag(localPending), OutputSnapshot: outputSnapshot,
 	}, deliveries)
 	if err != nil {
 		return err

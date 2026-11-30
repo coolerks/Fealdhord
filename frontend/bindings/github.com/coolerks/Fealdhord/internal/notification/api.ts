@@ -65,6 +65,14 @@ export function ListRuns(id: string): $CancellablePromise<sqlc$0.ScheduledRun[] 
     return $Call.ByID(3646000150, id);
 }
 
+export function ListTaskSessionTurns(taskID: string, sessionID: string, beforeOccurrence: number, limit: number): $CancellablePromise<$models.TaskSessionPage> {
+    return $Call.ByID(1303965377, taskID, sessionID, beforeOccurrence, limit);
+}
+
+export function ListTaskSessions(taskID: string): $CancellablePromise<$models.TaskSessionSummary[] | null> {
+    return $Call.ByID(2179801200, taskID);
+}
+
 export function ListTasks(): $CancellablePromise<$models.Task[] | null> {
     return $Call.ByID(3495271926);
 }

@@ -75,6 +75,16 @@ func (a *API) ListRuns(ctx context.Context, id string) ([]sqlc.ScheduledRun, err
 	return available(a, func(s *Service) ([]sqlc.ScheduledRun, error) { return s.q.ListScheduledRuns(ctx, id) })
 }
 
+func (a *API) ListTaskSessions(ctx context.Context, taskID string) ([]TaskSessionSummary, error) {
+	return available(a, func(s *Service) ([]TaskSessionSummary, error) { return s.ListTaskSessions(ctx, taskID) })
+}
+
+func (a *API) ListTaskSessionTurns(ctx context.Context, taskID, sessionID string, beforeOccurrence int64, limit int) (TaskSessionPage, error) {
+	return available(a, func(s *Service) (TaskSessionPage, error) {
+		return s.ListTaskSessionTurns(ctx, taskID, sessionID, beforeOccurrence, limit)
+	})
+}
+
 func (a *API) DeleteTask(ctx context.Context, id string, revision int64) error {
 	_, err := available(a, func(s *Service) (bool, error) { return true, s.DeleteTask(ctx, id, revision) })
 	return err
