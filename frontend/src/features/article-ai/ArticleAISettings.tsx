@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -19,6 +19,18 @@ import { Evaluate, Save } from '../../../bindings/github.com/coolerks/Fealdhord/
 import type { Result, Settings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
 import { articleAISettingsKey, useArticleAISettings } from './settings-query'
 import { TranslationProviderRow } from './TranslationProviderConfig'
+
+const defaultSummary = { onOpen: false, hanLimit: 600, englishLimit: 350 }
+const autoSaveDelayMs = 500
+
+type AutoDraftFieldKey = 'hanLimit' | 'englishLimit' | 'translationBatchKiB' | 'requestsPerHour' | 'tokensPerHour' | 'prompt'
+type ThresholdKey = 'minimumImportance' | 'minimumRelevance'
+
+type QueuedUpdate = {
+  apply: (current: Settings) => Settings
+  onSuccess?: (saved: Settings) => void
+  onError?: () => void
+}
 
 const messages: Record<string, string> = {
   Busy: '文章 AI 正在运行，请稍后重试。',
@@ -50,10 +62,27 @@ function message(error: unknown) {
   return Object.entries(messages).find(([code]) => raw.includes(code))?.[1] ?? '文章 AI 请求失败，请检查设置后重试。'
 }
 
+function parseBoundedInt(raw: string, min: number, max: number) {
+  if (!/^\d+$/.test(raw)) return null
+  const value = Number(raw)
+  return Number.isSafeInteger(value) && value >= min && value <= max ? value : null
+}
+
+function parseBatchKiB(raw: string) {
+  if (raw === '') return 0
+  return parseBoundedInt(raw, 1, 1024)
+}
+
 export function ArticleAISettings() {
   const cache = useQueryClient()
   const settings = useArticleAISettings()
-  const [draft, setDraft] = useState<Settings>()
+  const [optimistic, setOptimistic] = useState<Settings>()
+  const [fieldDrafts, setFieldDrafts] = useState<Partial<Record<AutoDraftFieldKey, string>>>({})
+  const [sliderDrafts, setSliderDrafts] = useState<Partial<Record<ThresholdKey, number>>>({})
+  const [translationPromptDraft, setTranslationPromptDraft] = useState<string | null>(null)
+  const [savingCount, setSavingCount] = useState(0)
+  const [savingPrompt, setSavingPrompt] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [sample, setSample] = useState('')
   const [task, setTask] = useState('classification')
   const [testing, setTesting] = useState(false)
@@ -61,26 +90,114 @@ export function ArticleAISettings() {
   const [result, setResult] = useState<Result>()
   const [error, setError] = useState('')
   const active = useRef<ReturnType<typeof Evaluate> | null>(null)
+  const latestRef = useRef<Settings | undefined>(undefined)
+  const inFlightRef = useRef(false)
+  const queueRef = useRef<QueuedUpdate[]>([])
+  const timersRef = useRef<Partial<Record<AutoDraftFieldKey, ReturnType<typeof setTimeout>>>>({})
+  const pendingCommitsRef = useRef<Partial<Record<AutoDraftFieldKey, () => void>>>({})
+  const unmountedRef = useRef(false)
+
+  if (!inFlightRef.current && settings.data) {
+    latestRef.current = settings.data
+  }
+
   const samples = useQuery({
     queryKey: ['article-ai', 'samples'],
     queryFn: ({ signal }) => libraryAPI.list({ scope: { kind: 'all' }, sort: 'published_desc', limit: 20 }, signal),
     enabled: sampleOpen,
     retry: false,
   })
-  const save = useMutation({
-    mutationFn: (value: Settings) => Save(value),
-    onSuccess: value => {
-      cache.setQueryData(articleAISettingsKey, value)
-      setDraft(undefined)
-      return invalidateRSS(cache)
-    },
-  })
 
   useEffect(() => () => {
+    unmountedRef.current = true
+    for (const key of Object.keys(timersRef.current) as AutoDraftFieldKey[]) {
+      const timer = timersRef.current[key]
+      if (timer) clearTimeout(timer)
+      delete timersRef.current[key]
+      const commit = pendingCommitsRef.current[key]
+      delete pendingCommitsRef.current[key]
+      commit?.()
+    }
     const request = active.current
     active.current = null
     if (request) void request.cancel()
   }, [])
+
+  async function flushQueue() {
+    if (inFlightRef.current) return
+    const base = latestRef.current ?? settings.data
+    if (!base || queueRef.current.length === 0) return
+    const batch = queueRef.current.splice(0, queueRef.current.length)
+    const next = batch.reduce((current, item) => item.apply(current), base)
+    inFlightRef.current = true
+    if (!unmountedRef.current) {
+      setOptimistic(next)
+      setSavingCount(count => count + 1)
+      setSaveError('')
+    }
+    try {
+      const saved = await Save(next)
+      latestRef.current = saved
+      cache.setQueryData(articleAISettingsKey, saved)
+      for (const item of batch) item.onSuccess?.(saved)
+      inFlightRef.current = false
+      if (queueRef.current.length > 0) {
+        void flushQueue()
+      } else {
+        if (!unmountedRef.current) setOptimistic(undefined)
+        void invalidateRSS(cache)
+      }
+    } catch (cause) {
+      inFlightRef.current = false
+      const remaining = queueRef.current.splice(0, queueRef.current.length)
+      for (const item of batch) item.onError?.()
+      for (const item of remaining) item.onError?.()
+      if (!unmountedRef.current) {
+        setOptimistic(undefined)
+        setSaveError(message(cause))
+      }
+    } finally {
+      if (!unmountedRef.current) setSavingCount(count => Math.max(0, count - 1))
+    }
+  }
+
+  function enqueueSave(apply: (current: Settings) => Settings, callbacks?: { onSuccess?: (saved: Settings) => void; onError?: () => void }) {
+    queueRef.current.push({ apply, ...callbacks })
+    if (inFlightRef.current && !unmountedRef.current) {
+      setOptimistic(prev => {
+        const base = prev ?? latestRef.current ?? settings.data
+        return base ? apply(base) : prev
+      })
+    }
+    void flushQueue()
+  }
+
+  function clearFieldTimer(key: AutoDraftFieldKey) {
+    const timer = timersRef.current[key]
+    if (timer) clearTimeout(timer)
+    delete timersRef.current[key]
+    delete pendingCommitsRef.current[key]
+  }
+
+  function clearFieldDraft(key: AutoDraftFieldKey) {
+    if (unmountedRef.current) return
+    setFieldDrafts(prev => {
+      if (!(key in prev)) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }
+
+  function scheduleFieldCommit(key: AutoDraftFieldKey, commit: () => void) {
+    clearFieldTimer(key)
+    pendingCommitsRef.current[key] = commit
+    timersRef.current[key] = setTimeout(() => {
+      delete timersRef.current[key]
+      delete pendingCommitsRef.current[key]
+      commit()
+    }, autoSaveDelayMs)
+  }
 
   function cancel() {
     const request = active.current
@@ -109,7 +226,7 @@ export function ArticleAISettings() {
     }
   }
 
-  const value = draft ?? settings.data
+  const value = optimistic ?? settings.data
   if (!value) {
     return settings.isError ? (
       <SettingCard divided={false}>
@@ -118,11 +235,10 @@ export function ArticleAISettings() {
     ) : <p role="status" className="text-[13px] text-muted-foreground">正在读取文章 AI 设置…</p>
   }
 
-  const busy = save.isPending || testing
-  const summary = value.summary ?? { onOpen: false, hanLimit: 600, englishLimit: 350 }
-  const validSummaryThresholds = [summary.hanLimit, summary.englishLimit].every(limit => Number.isSafeInteger(limit) && limit > 0)
+  const saving = savingCount > 0
+  const busy = saving || testing
+  const summary = value.summary ?? defaultSummary
   const translationBatchKiB = value.translationBatchKiB ?? 0
-  const validBatchSize = Number.isSafeInteger(translationBatchKiB) && translationBatchKiB >= 0 && translationBatchKiB <= 1024
   const translationEngine = value.translationEngine || 'ai'
   const selectedProvider = defaultTranslationProviders.find(item => item.id === translationEngine) ?? defaultTranslationProviders[0]
   const currentTargetLang = value.translationTargetLang || 'zh-CN'
@@ -133,34 +249,94 @@ export function ArticleAISettings() {
     keywords: [item.id, ...(item.aliases ?? [])],
   }))
   const enabled = task === 'classification' ? settings.data?.classification : settings.data?.featured
-  const showRules = value.classification || value.featured || value.autoTranslate || value.translateOnOpen || Boolean(draft)
+  const showRules = value.classification || value.featured || value.autoTranslate || value.translateOnOpen
   const targetLangOptions = defaultTranslationLanguages.map(item => ({
     value: item.code,
     label: item.label,
     keywords: [item.code, item.promptName],
   }))
 
+  const savedTranslationPrompt = value.translationPrompt ?? ''
+  const translationPromptValue = translationPromptDraft ?? savedTranslationPrompt
+  const translationPromptDirty = translationPromptDraft !== null && translationPromptDraft !== savedTranslationPrompt
+
+  function commitSummaryLimit(key: 'hanLimit' | 'englishLimit', raw: string) {
+    clearFieldTimer(key)
+    const parsed = parseBoundedInt(raw, 1, Number.MAX_SAFE_INTEGER)
+    if (parsed === null) return
+    clearFieldDraft(key)
+    const current = latestRef.current ?? value!
+    if (parsed === (current.summary ?? defaultSummary)[key]) return
+    enqueueSave(item => ({
+      ...item,
+      summary: { ...(item.summary ?? defaultSummary), [key]: parsed },
+    }))
+  }
+
+  function commitBatchKiB(raw: string) {
+    clearFieldTimer('translationBatchKiB')
+    const parsed = parseBatchKiB(raw)
+    if (parsed === null) return
+    clearFieldDraft('translationBatchKiB')
+    const current = latestRef.current ?? value!
+    if (parsed === (current.translationBatchKiB ?? 0)) return
+    enqueueSave(item => ({ ...item, translationBatchKiB: parsed }))
+  }
+
+  function commitBudget(key: 'requestsPerHour' | 'tokensPerHour', min: number, max: number, raw: string) {
+    clearFieldTimer(key)
+    const parsed = parseBoundedInt(raw, min, max)
+    if (parsed === null) return
+    clearFieldDraft(key)
+    const current = latestRef.current ?? value!
+    if (parsed === current[key]) return
+    enqueueSave(item => ({ ...item, [key]: parsed }))
+  }
+
+  function commitClassificationPrompt(raw: string) {
+    clearFieldTimer('prompt')
+    clearFieldDraft('prompt')
+    const current = latestRef.current ?? value!
+    if (raw.trim() === current.prompt) return
+    enqueueSave(item => ({ ...item, prompt: raw }))
+  }
+
+  function saveTranslationPrompt() {
+    if (savingPrompt || translationPromptDraft === null) return
+    const nextPrompt = translationPromptDraft
+    setSavingPrompt(true)
+    enqueueSave(
+      current => ({ ...current, translationPrompt: nextPrompt }),
+      {
+        onSuccess: () => {
+          if (!unmountedRef.current) {
+            setTranslationPromptDraft(null)
+            setSavingPrompt(false)
+          }
+        },
+        onError: () => {
+          if (!unmountedRef.current) setSavingPrompt(false)
+        },
+      },
+    )
+  }
+
+  const batchRaw = fieldDrafts.translationBatchKiB ?? (translationBatchKiB === 0 ? '' : String(translationBatchKiB))
+  const validBatchSize = parseBatchKiB(batchRaw) !== null
+
   return <div className="space-y-6">
-    <form className="space-y-6" onSubmit={event => { event.preventDefault(); if (!busy && draft && validSummaryThresholds && validBatchSize) save.mutate(draft) }}>
-      <SettingSection
-        title="自动评估"
-        actions={draft && (
-          <>
-            <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(undefined)}>放弃更改</Button>
-            <Button type="submit" size="sm" disabled={busy || !validSummaryThresholds || !validBatchSize}>保存文章 AI 设置</Button>
-          </>
-        )}
-      >
+    <div className="space-y-6">
+      <SettingSection title="自动评估">
         <SettingCard>
           <SettingRow>
             <FieldLabel htmlFor="automatic-classification" className="font-normal">自动分类</FieldLabel>
-            <Switch id="automatic-classification" disabled={busy} checked={value.classification}
-              onCheckedChange={classification => setDraft({ ...value, classification })} />
+            <Switch id="automatic-classification" disabled={testing} checked={value.classification}
+              onCheckedChange={classification => enqueueSave(current => ({ ...current, classification }))} />
           </SettingRow>
           <SettingRow>
             <FieldLabel htmlFor="automatic-featured" className="font-normal">精选评分</FieldLabel>
-            <Switch id="automatic-featured" disabled={busy} checked={value.featured}
-              onCheckedChange={featured => setDraft({ ...value, featured })} />
+            <Switch id="automatic-featured" disabled={testing} checked={value.featured}
+              onCheckedChange={featured => enqueueSave(current => ({ ...current, featured }))} />
           </SettingRow>
         </SettingCard>
       </SettingSection>
@@ -169,22 +345,41 @@ export function ArticleAISettings() {
         <SettingCard>
           <SettingRow>
             <FieldLabel htmlFor="summary-on-open" className="font-normal">打开文章时自动生成摘要</FieldLabel>
-            <Switch id="summary-on-open" disabled={busy} checked={summary.onOpen}
-              onCheckedChange={onOpen => setDraft({ ...value, summary: { ...summary, onOpen } })} />
+            <Switch id="summary-on-open" disabled={testing} checked={summary.onOpen}
+              onCheckedChange={onOpen => enqueueSave(current => ({ ...current, summary: { ...(current.summary ?? defaultSummary), onOpen } }))} />
           </SettingRow>
           {([
             { key: 'hanLimit', label: '中文短文阈值（字）' },
             { key: 'englishLimit', label: '英文短文阈值（词）' },
-          ] as const).map(({ key, label }) => (
-            <SettingRow key={key}>
-              <FieldLabel htmlFor={`summary-${key}`} className="font-normal">{label}</FieldLabel>
-              <Input id={`summary-${key}`} type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1}
-                className="w-28" disabled={busy} required
-                aria-invalid={!Number.isSafeInteger(summary[key]) || summary[key] < 1 || undefined}
-                value={Number.isNaN(summary[key]) || summary[key] === 0 ? '' : summary[key]}
-                onChange={event => setDraft({ ...value, summary: { ...summary, [key]: event.target.valueAsNumber } })} />
-            </SettingRow>
-          ))}
+          ] as const).map(({ key, label }) => {
+            const raw = fieldDrafts[key] ?? (summary[key] > 0 ? String(summary[key]) : '')
+            const valid = parseBoundedInt(raw, 1, Number.MAX_SAFE_INTEGER) !== null
+            return (
+              <SettingRow key={key}>
+                <FieldLabel htmlFor={`summary-${key}`} className="font-normal">{label}</FieldLabel>
+                <Input id={`summary-${key}`} type="number" min={1} max={Number.MAX_SAFE_INTEGER} step={1}
+                  className="w-28" disabled={testing} required
+                  aria-invalid={!valid || undefined}
+                  value={raw}
+                  onChange={event => {
+                    const next = event.target.value
+                    setFieldDrafts(prev => ({ ...prev, [key]: next }))
+                    if (parseBoundedInt(next, 1, Number.MAX_SAFE_INTEGER) !== null) {
+                      scheduleFieldCommit(key, () => commitSummaryLimit(key, next))
+                    } else {
+                      clearFieldTimer(key)
+                    }
+                  }}
+                  onBlur={event => commitSummaryLimit(key, event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      commitSummaryLimit(key, event.currentTarget.value)
+                    }
+                  }} />
+              </SettingRow>
+            )
+          })}
         </SettingCard>
       </SettingSection>
 
@@ -196,19 +391,21 @@ export function ArticleAISettings() {
               id="translation-engine"
               label="翻译方式"
               className="min-w-52"
-              disabled={busy}
+              disabled={testing}
               value={translationEngine}
               options={providerOptions}
-              onValueChange={next => setDraft({ ...value, translationEngine: next })}
+              onValueChange={next => {
+                if (next !== translationEngine) enqueueSave(current => ({ ...current, translationEngine: next }))
+              }}
             />
           </SettingRow>
           {translationEngine !== 'ai' && (
-            <TranslationProviderRow engineId={translationEngine} disabled={busy} />
+            <TranslationProviderRow engineId={translationEngine} disabled={testing} />
           )}
           <SettingRow>
             <FieldLabel htmlFor="automatic-translate" className="font-normal">新文章自动翻译</FieldLabel>
-            <Switch id="automatic-translate" disabled={busy} checked={value.autoTranslate}
-              onCheckedChange={autoTranslate => setDraft({ ...value, autoTranslate })} />
+            <Switch id="automatic-translate" disabled={testing} checked={value.autoTranslate}
+              onCheckedChange={autoTranslate => enqueueSave(current => ({ ...current, autoTranslate }))} />
           </SettingRow>
           <SettingRow>
             <div className="min-w-0">
@@ -222,10 +419,14 @@ export function ArticleAISettings() {
               id="translation-target-lang"
               label="目标语言"
               className="min-w-44"
-              disabled={busy}
+              disabled={testing}
               value={currentTargetLang}
               options={targetLangOptions}
-              onValueChange={translationTargetLang => setDraft({ ...value, translationTargetLang })}
+              onValueChange={translationTargetLang => {
+                if (translationTargetLang !== currentTargetLang) {
+                  enqueueSave(current => ({ ...current, translationTargetLang }))
+                }
+              }}
             />
           </SettingRow>
           <SettingRow>
@@ -233,9 +434,13 @@ export function ArticleAISettings() {
             <SegmentedControl
               size="sm"
               aria-labelledby="auto-translate-scope-label"
-              disabled={busy}
+              disabled={testing}
               value={value.autoTranslateScope === 'full' ? 'full' : 'summary'}
-              onValueChange={next => { if (next === 'summary' || next === 'full') setDraft({ ...value, autoTranslateScope: next }) }}
+              onValueChange={next => {
+                if ((next === 'summary' || next === 'full') && next !== (value.autoTranslateScope === 'full' ? 'full' : 'summary')) {
+                  enqueueSave(current => ({ ...current, autoTranslateScope: next }))
+                }
+              }}
             >
               <ToggleGroupItem value="summary"><AnimatedGlyph meaning="book-text" />标题与摘要</ToggleGroupItem>
               <ToggleGroupItem value="full"><AnimatedGlyph meaning="scan-text" />含全文</ToggleGroupItem>
@@ -243,8 +448,8 @@ export function ArticleAISettings() {
           </SettingRow>
           <SettingRow>
             <FieldLabel htmlFor="translate-on-open" className="font-normal">打开文章时自动翻译正文</FieldLabel>
-            <Switch id="translate-on-open" disabled={busy} checked={value.translateOnOpen}
-              onCheckedChange={translateOnOpen => setDraft({ ...value, translateOnOpen })} />
+            <Switch id="translate-on-open" disabled={testing} checked={value.translateOnOpen}
+              onCheckedChange={translateOnOpen => enqueueSave(current => ({ ...current, translateOnOpen }))} />
           </SettingRow>
           {translationEngine === 'ai' && (
             <>
@@ -254,9 +459,24 @@ export function ArticleAISettings() {
                   <p id="translation-batch-hint" className="text-xs text-muted-foreground">留空使用自动上限 50 KiB，实际大小随模型预算调整。</p>
                 </div>
                 <Input id="translation-batch-kib" type="number" min={1} max={1024} step={1} className="w-28"
-                  disabled={busy} aria-invalid={!validBatchSize || undefined} aria-describedby="translation-batch-hint"
-                  placeholder="自动" value={translationBatchKiB === 0 || Number.isNaN(translationBatchKiB) ? '' : translationBatchKiB}
-                  onChange={event => setDraft({ ...value, translationBatchKiB: event.target.value === '' ? 0 : event.target.valueAsNumber })} />
+                  disabled={testing} aria-invalid={!validBatchSize || undefined} aria-describedby="translation-batch-hint"
+                  placeholder="自动" value={batchRaw}
+                  onChange={event => {
+                    const next = event.target.value
+                    setFieldDrafts(prev => ({ ...prev, translationBatchKiB: next }))
+                    if (parseBatchKiB(next) !== null) {
+                      scheduleFieldCommit('translationBatchKiB', () => commitBatchKiB(next))
+                    } else {
+                      clearFieldTimer('translationBatchKiB')
+                    }
+                  }}
+                  onBlur={event => commitBatchKiB(event.target.value)}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      commitBatchKiB(event.currentTarget.value)
+                    }
+                  }} />
               </SettingRow>
               <div className="p-3.5">
                 <Field>
@@ -264,12 +484,33 @@ export function ArticleAISettings() {
                   <Textarea
                     id="translation-prompt"
                     rows={2}
-                    disabled={busy}
+                    disabled={testing || savingPrompt}
                     placeholder="可选：术语表、语气或专有名词保留要求"
-                    value={value.translationPrompt ?? ''}
+                    value={translationPromptValue}
                     maxLength={4096}
-                    onChange={event => setDraft({ ...value, translationPrompt: event.target.value })}
+                    onChange={event => setTranslationPromptDraft(event.target.value)}
                   />
+                  {translationPromptDirty && (
+                    <div className="mt-2 flex items-center justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={savingPrompt}
+                        onClick={() => setTranslationPromptDraft(null)}
+                      >
+                        放弃更改
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={savingPrompt}
+                        onClick={saveTranslationPrompt}
+                      >
+                        保存
+                      </Button>
+                    </div>
+                  )}
                 </Field>
               </div>
             </>
@@ -287,16 +528,21 @@ export function ArticleAISettings() {
                   <Textarea
                     id="classification-prompt"
                     rows={3}
-                    disabled={busy}
-                    value={value.prompt}
+                    disabled={testing}
+                    value={fieldDrafts.prompt ?? value.prompt}
                     maxLength={4096}
-                    onChange={event => setDraft({ ...value, prompt: event.target.value })}
+                    onChange={event => {
+                      const next = event.target.value
+                      setFieldDrafts(prev => ({ ...prev, prompt: next }))
+                      scheduleFieldCommit('prompt', () => commitClassificationPrompt(next))
+                    }}
+                    onBlur={event => commitClassificationPrompt(event.target.value)}
                   />
                 </Field>
               </div>
             )}
             {value.featured && thresholdSettings.map(({ key, label }) => {
-              const current = Number.isFinite(value[key]) ? value[key] : 0
+              const current = sliderDrafts[key] ?? (Number.isFinite(value[key]) ? value[key] : 0)
               return (
                 <div key={key} className="space-y-2.5 px-3.5 py-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -307,45 +553,79 @@ export function ArticleAISettings() {
                     min={0}
                     max={1}
                     step={0.01}
-                    disabled={busy}
+                    disabled={testing}
                     value={[current]}
                     thumbProps={{ 'aria-labelledby': `article-ai-${key}`, 'aria-valuetext': current.toFixed(2) }}
                     onValueChange={([next]) => {
-                      if (Number.isFinite(next)) setDraft({ ...value, [key]: Math.round(next * 100) / 100 })
+                      if (Number.isFinite(next)) {
+                        setSliderDrafts(prev => ({ ...prev, [key]: Math.round(next * 100) / 100 }))
+                      }
+                    }}
+                    onValueCommit={([next]) => {
+                      setSliderDrafts(prev => {
+                        if (!(key in prev)) return prev
+                        const copy = { ...prev }
+                        delete copy[key]
+                        return copy
+                      })
+                      if (!Number.isFinite(next)) return
+                      const rounded = Math.round(next * 100) / 100
+                      if (rounded !== value[key]) {
+                        enqueueSave(item => ({ ...item, [key]: rounded }))
+                      }
                     }}
                   />
                 </div>
               )
             })}
             <div className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-2">
-              {budgetSettings.map(({ key, label, min, max, step }) => (
-                <Field key={key}>
-                  <FieldLabel htmlFor={`article-ai-${key}`}>{label}</FieldLabel>
-                  <Input
-                    id={`article-ai-${key}`}
-                    type="number"
-                    required
-                    min={min}
-                    max={max}
-                    step={step}
-                    disabled={busy}
-                    value={Number.isFinite(value[key]) ? value[key] : ''}
-                    onChange={event => setDraft({ ...value, [key]: event.target.valueAsNumber })}
-                  />
-                </Field>
-              ))}
+              {budgetSettings.map(({ key, label, min, max, step }) => {
+                const raw = fieldDrafts[key] ?? (Number.isFinite(value[key]) ? String(value[key]) : '')
+                const valid = parseBoundedInt(raw, min, max) !== null
+                return (
+                  <Field key={key}>
+                    <FieldLabel htmlFor={`article-ai-${key}`}>{label}</FieldLabel>
+                    <Input
+                      id={`article-ai-${key}`}
+                      type="number"
+                      required
+                      min={min}
+                      max={max}
+                      step={step}
+                      disabled={testing}
+                      aria-invalid={!valid || undefined}
+                      value={raw}
+                      onChange={event => {
+                        const next = event.target.value
+                        setFieldDrafts(prev => ({ ...prev, [key]: next }))
+                        if (parseBoundedInt(next, min, max) !== null) {
+                          scheduleFieldCommit(key, () => commitBudget(key, min, max, next))
+                        } else {
+                          clearFieldTimer(key)
+                        }
+                      }}
+                      onBlur={event => commitBudget(key, min, max, event.target.value)}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault()
+                          commitBudget(key, min, max, event.currentTarget.value)
+                        }
+                      }}
+                    />
+                  </Field>
+                )
+              })}
             </div>
             <SettingRow className="bg-muted/25">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
                 启用后会向已分配模型发送近期文章标题、摘要和部分正文。自动分类还会发送分类名称、描述及自定义提示词。
               </p>
-              <Button type="submit" size="sm" disabled={busy || !draft || !validSummaryThresholds}>保存文章 AI 设置</Button>
             </SettingRow>
           </SettingCard>
         </SettingSection>
       )}
-      {save.isError && <FieldError>{message(save.error)}</FieldError>}
-    </form>
+      {saveError && <FieldError>{saveError}</FieldError>}
+    </div>
 
     <SettingSection title="效果试跑">
       <SettingCard>
@@ -391,7 +671,6 @@ export function ArticleAISettings() {
                 options={[{ value: 'classification', label: '分类' }, { value: 'featured', label: '精选' }]}
               />
             </Field>
-            {draft && <p className="text-xs text-muted-foreground">当前有未保存修改，请先保存后再试跑。</p>}
             {error && <FieldError>{error}</FieldError>}
             {result && (
               <div role="status" className="space-y-2 rounded-lg border border-border bg-muted/35 p-3 text-[13px]">
@@ -419,8 +698,8 @@ export function ArticleAISettings() {
             )}
             <DialogFooter>
               {testing && <Button type="button" size="sm" variant="ghost" onClick={cancel}>取消评估</Button>}
-              <Button type="button" size="sm" variant="outline" disabled={busy || !sample || !!draft} onClick={() => void evaluate(true)}>发送试跑</Button>
-              <Button type="button" size="sm" disabled={busy || !sample || !enabled || !!draft} onClick={() => void evaluate(false)}>评估并应用</Button>
+              <Button type="button" size="sm" variant="outline" disabled={busy || !sample} onClick={() => void evaluate(true)}>发送试跑</Button>
+              <Button type="button" size="sm" disabled={busy || !sample || !enabled} onClick={() => void evaluate(false)}>评估并应用</Button>
             </DialogFooter>
           </FieldGroup>
         </DialogContent>
