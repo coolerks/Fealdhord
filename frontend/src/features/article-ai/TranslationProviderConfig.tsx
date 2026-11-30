@@ -291,48 +291,49 @@ export function ProviderConfigDialog({
   }
 
   const busy = save.isPending || testing
+  const guideActions = guide ? (
+    <div className="flex items-center gap-1">
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{guide.title} 获取与配置步骤</DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              {renderHighlightedSteps(guide.steps)}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+      <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
+        <a
+          href={guide.docsURL}
+          onClick={event => {
+            event.preventDefault()
+            void native.openURL(guide.docsURL)
+          }}
+        >
+          查看官方文档
+        </a>
+      </Button>
+    </div>
+  ) : null
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center justify-between gap-2 pr-6">
-            <DialogTitle>{mode === 'add' ? '添加翻译供应商' : `配置 ${guide?.title ?? engineId}`}</DialogTitle>
-            {guide && (
-              <div className="flex items-center gap-1">
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>{guide.title} 获取与配置步骤</DialogTitle>
-                      <DialogDescription className="leading-relaxed">
-                        {renderHighlightedSteps(guide.steps)}
-                      </DialogDescription>
-                    </DialogHeader>
-                  </DialogContent>
-                </Dialog>
-                <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
-                  <a
-                    href={guide.docsURL}
-                    onClick={event => {
-                      event.preventDefault()
-                      void native.openURL(guide.docsURL)
-                    }}
-                  >
-                    查看官方文档
-                  </a>
-                </Button>
-              </div>
-            )}
-          </div>
+          <DialogTitle>{mode === 'add' ? '添加翻译供应商' : `配置 ${guide?.title ?? engineId}`}</DialogTitle>
         </DialogHeader>
 
         <FieldGroup>
           {mode === 'add' && (
             <Field>
-              <FieldLabel htmlFor="tp-provider">供应商</FieldLabel>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="tp-provider">供应商</FieldLabel>
+                {guideActions}
+              </div>
               <SearchableSelect
                 id="tp-provider"
                 label="供应商"
@@ -357,6 +358,9 @@ export function ProviderConfigDialog({
 
           {guide && (
             <>
+              {mode === 'edit' && guideActions && (
+                <div className="flex items-center justify-end">{guideActions}</div>
+              )}
               <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                 {renderHighlightedSteps(guide.steps)}
               </div>
