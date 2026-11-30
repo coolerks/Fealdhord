@@ -115,3 +115,29 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 82: 修复运行日志、翻译设置与任务会话回归
+<!-- trellis-session: v=2 fp=8c93b8ee6210946e -->
+
+**Date**: 2026-11-30
+**Task**: 修复运行日志、翻译设置与任务会话回归
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+完成八项审查修复和四类日志补充。Go 全量、vet、相关竞态、前端类型、lint、生产构建及定向回归通过。前端全量七项其他失败在修复前基线复现。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e818e93` | fix(logs): 统一脱敏并按已保存偏好落盘 |
+| `9c7f76e` | fix(translation): 串行保存设置并原子切换翻译方式 |
+| `63e64e2` | fix(schedule): 分页读取任务会话并补齐投递终态日志 |
+| `105f871` | fix(logs): 补齐后端诊断与配置生命周期日志 |
+| `4a61175` | test(schedule): 验证主工作区打开任务会话和返回草稿 |
+
+### Status
+
+[OK] **Completed**
