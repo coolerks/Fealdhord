@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Popover } from 'radix-ui'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export type ModelMenuOption = {
@@ -158,6 +159,7 @@ export function ChatModelMenu({
   selectedEffortLabel,
   defaultEffortValue,
   showProviderInTrigger = false,
+  showTooltip = false,
   disabled,
   onSelectModel,
   onSelectEffort,
@@ -169,6 +171,7 @@ export function ChatModelMenu({
   selectedEffortLabel?: string
   defaultEffortValue: string
   showProviderInTrigger?: boolean
+  showTooltip?: boolean
   disabled?: boolean
   onSelectModel: (id: string) => void
   onSelectEffort: (effort: string) => void
@@ -177,29 +180,46 @@ export function ChatModelMenu({
   const allEfforts: ModelMenuOption[] = hasEffort
     ? [{ value: defaultEffortValue, label: '使用服务默认' }, ...effortOptions]
     : []
+  const tooltipText = [
+    selectedModel?.label ?? '选择模型',
+    selectedModel?.providerName,
+    selectedEffortLabel,
+  ].filter(Boolean).join(' · ')
+
+  const triggerButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-label="聊天模型"
+      title={showTooltip ? undefined : tooltipText}
+      className="chat-model chat-toolbar-select max-w-full justify-between gap-1.5 font-normal"
+      disabled={disabled}
+    >
+      {selectedModel?.graphic ?? <Sparkles className="chat-model-fallback-icon size-3.5 shrink-0" aria-hidden="true" />}
+      <span className="chat-model-label truncate">{selectedModel?.label ?? '选择模型'}</span>
+      {showProviderInTrigger && selectedModel?.providerName && (
+        <span className="chat-model-meta max-w-28 shrink-0 truncate text-muted-foreground">· {selectedModel.providerName}</span>
+      )}
+      {selectedEffortLabel && (
+        <span className="chat-model-meta max-w-24 shrink-0 truncate text-muted-foreground">{selectedEffortLabel}</span>
+      )}
+      <ChevronDown className="chat-model-chevron size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+    </Button>
+  )
 
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-label="聊天模型"
-          className="chat-model chat-toolbar-select max-w-full justify-between gap-1.5 font-normal"
-          disabled={disabled}
-        >
-          {selectedModel?.graphic}
-          <span className="truncate">{selectedModel?.label ?? '选择模型'}</span>
-          {showProviderInTrigger && selectedModel?.providerName && (
-            <span className="max-w-28 shrink-0 truncate text-muted-foreground">· {selectedModel.providerName}</span>
-          )}
-          {selectedEffortLabel && (
-            <span className="max-w-24 shrink-0 truncate text-muted-foreground">{selectedEffortLabel}</span>
-          )}
-          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </Button>
-      </Popover.Trigger>
+      {showTooltip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
+          </TooltipTrigger>
+          <TooltipContent>{tooltipText}</TooltipContent>
+        </Tooltip>
+      ) : (
+        <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
+      )}
       <Popover.Portal>
         <Popover.Content
           role="dialog"

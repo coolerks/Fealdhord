@@ -107,7 +107,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
 
 export function SearchableSelect({
   id, label, options, value, onValueChange, disabled, className, variant = 'outline',
-  announceSelection = false, placeholder = '请选择', multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch, portalContainer,
+  announceSelection = false, placeholder = '请选择', multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch, portalContainer, showSelectedIcon = false, triggerTooltip,
 }: {
   id?: string
   label: string
@@ -124,6 +124,8 @@ export function SearchableSelect({
   onSubValueChange?: (value: string, subValue: string) => void
   alwaysShowSearch?: boolean
   portalContainer?: HTMLElement
+  showSelectedIcon?: boolean
+  triggerTooltip?: string
 }) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState<{ value: string; anchor: HTMLDivElement } | null>(null)
@@ -146,34 +148,44 @@ export function SearchableSelect({
     setOpen(next)
     if (!next) setExpanded(null)
   }
+  const triggerButton = (
+    <Button type="button" id={id} aria-label={label} variant={variant} disabled={disabled}
+      aria-description={announceSelection && selected ? [selected.accessibleLabel ?? selected.label, summary].filter(Boolean).join(' · ') : undefined}
+      className={cn('min-w-0 justify-between font-normal', showTags && 'h-auto min-h-8 py-1', className)}>
+      {selected?.graphic ?? (showSelectedIcon && selected?.icon && <AnimatedGlyph icon={selected.icon} meaning={selected.meaning} className="searchable-select-icon shrink-0" />)}
+      {showTags ? (
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {selectedOptions.slice(0, 4).map(option => (
+            <span key={option.value} className="inline-flex max-w-36 items-center truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
+              {option.label}
+            </span>
+          ))}
+          {selectedOptions.length > 4 && (
+            <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
+              +{selectedOptions.length - 4}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className={cn('searchable-select-label truncate', !selected && (!multiple || (multipleDisplay === 'tags' && selectedOptions.length === 0)) && 'text-muted-foreground')}>
+          {selected?.label ?? placeholder}
+        </span>
+      )}
+      {summary && <span className="searchable-select-summary max-w-24 shrink-0 truncate text-muted-foreground">{summary}</span>}
+      <AnimatedGlyph meaning="chevron-right" className="searchable-select-chevron rotate-90 text-muted-foreground" />
+    </Button>
+  )
   return <Popover.Root open={open && !disabled} onOpenChange={changeOpen} modal={!portalContainer || portalContainer.ownerDocument === document}>
-    <Popover.Trigger asChild>
-      <Button type="button" id={id} aria-label={label} variant={variant} disabled={disabled}
-        aria-description={announceSelection && selected ? [selected.accessibleLabel ?? selected.label, summary].filter(Boolean).join(' · ') : undefined}
-        className={cn('min-w-0 justify-between font-normal', showTags && 'h-auto min-h-8 py-1', className)}>
-        {selected?.graphic}
-        {showTags ? (
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
-            {selectedOptions.slice(0, 4).map(option => (
-              <span key={option.value} className="inline-flex max-w-36 items-center truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
-                {option.label}
-              </span>
-            ))}
-            {selectedOptions.length > 4 && (
-              <span className="inline-flex items-center rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums">
-                +{selectedOptions.length - 4}
-              </span>
-            )}
-          </span>
-        ) : (
-          <span className={cn('truncate', !selected && (!multiple || (multipleDisplay === 'tags' && selectedOptions.length === 0)) && 'text-muted-foreground')}>
-            {selected?.label ?? placeholder}
-          </span>
-        )}
-        {summary && <span className="max-w-24 shrink-0 truncate text-muted-foreground">{summary}</span>}
-        <AnimatedGlyph meaning="chevron-right" className="rotate-90 text-muted-foreground" />
-      </Button>
-    </Popover.Trigger>
+    {triggerTooltip ? (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
+        </TooltipTrigger>
+        <TooltipContent>{triggerTooltip}</TooltipContent>
+      </Tooltip>
+    ) : (
+      <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
+    )}
     <Popover.Portal container={portalContainer}>
       <Popover.Content ref={submenus ? setContent : undefined} align={submenus ? 'end' : 'start'} sideOffset={4} aria-label={label}
         className={cn(panel, 'max-w-[min(var(--radix-popover-content-available-width),24rem)]')}

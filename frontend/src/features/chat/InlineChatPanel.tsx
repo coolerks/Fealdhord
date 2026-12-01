@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Splitter } from '@/components/splitter'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
@@ -64,8 +65,6 @@ export function InlineChatPanel({
     return () => observer.disconnect()
   }, [visible])
 
-  if (!visible || !inlineContext) return null
-
   const preferredMode = preferences?.inline_chat_mode === 'docked' ? 'docked' : 'floating'
   const canDock = containerSize.width >= DOCK_MIN_CONTAINER_WIDTH
   const effectiveMode: 'floating' | 'docked' = preferredMode === 'docked' && canDock ? 'docked' : 'floating'
@@ -83,6 +82,9 @@ export function InlineChatPanel({
   const dockedWidth = clamp(dockedWidthDraft ?? savedDockedWidth, MIN_WIDTH, maxDockedWidth)
 
   const theme = preferences?.chat_code_theme ?? 'app'
+  const animatePanel = motionMode !== 'off'
+  const panelEase: [number, number, number, number] = [0.22, 1, 0.36, 1]
+  const isResizingDocked = dockedWidthDraft !== null
 
   function toggleMode() {
     const next = preferredMode === 'floating' ? 'docked' : 'floating'
@@ -131,7 +133,7 @@ export function InlineChatPanel({
     }
   }
 
-  const inlineProps = {
+  const inlineProps = inlineContext ? {
     kind: inlineContext.kind,
     id: inlineContext.id,
     label: inlineContext.label,
@@ -142,42 +144,54 @@ export function InlineChatPanel({
     onToggleMode: toggleMode,
     onOpenInWorkspace: (conversationId?: string) => openGlobalConversation(conversationId),
     onClose: closeInlineChat,
-  }
+  } : null
 
-  if (effectiveMode === 'docked') {
-    return (
-      <>
-        <Splitter
-          reverse
-          label="调整 AI 助手侧栏宽度"
-          value={dockedWidth}
-          min={MIN_WIDTH}
-          max={maxDockedWidth}
-          onResize={setDockedWidthDraft}
-          onCommit={next => {
-            patch({ inline_chat_docked_width: clamp(next, MIN_WIDTH, MAX_WIDTH) })
-            setDockedWidthDraft(null)
-          }}
-          onCollapse={() => {
-            setDockedWidthDraft(null)
-            closeInlineChat()
-          }}
-        />
-        <aside
-          ref={panelRef}
-          className="inline-chat-panel inline-chat-docked"
-          aria-label="AI 助手侧栏"
-          data-inline-chat="docked"
-          style={{ '--inline-chat-width': `${dockedWidth}px` } as CSSProperties}
-        >
-          <InlineChatSession inline={inlineProps} />
-        </aside>
-      </>
-    )
-  }
+  if (!animatePanel && (!visible || !inlineProps)) return null
 
-  return (
-    <aside
+  const dockedNode = visible && inlineProps && effectiveMode === 'docked' ? (
+    <motion.div
+      key="inline-chat-docked"
+      className="inline-chat-docked-shell"
+      initial={animatePanel ? { width: 0, opacity: 0 } : false}
+      animate={{ width: dockedWidth + 4, opacity: 1 }}
+      exit={animatePanel ? { width: 0, opacity: 0 } : undefined}
+      transition={
+        !animatePanel || isResizingDocked
+          ? { duration: 0 }
+          : { duration: 0.22, ease: panelEase }
+      }
+    >
+      <Splitter
+        reverse
+        label="调整 AI 助手侧栏宽度"
+        value={dockedWidth}
+        min={MIN_WIDTH}
+        max={maxDockedWidth}
+        onResize={setDockedWidthDraft}
+        onCommit={next => {
+          patch({ inline_chat_docked_width: clamp(next, MIN_WIDTH, MAX_WIDTH) })
+          setDockedWidthDraft(null)
+        }}
+        onCollapse={() => {
+          setDockedWidthDraft(null)
+          closeInlineChat()
+        }}
+      />
+      <aside
+        ref={panelRef}
+        className="inline-chat-panel inline-chat-docked"
+        aria-label="AI 助手侧栏"
+        data-inline-chat="docked"
+        style={{ '--inline-chat-width': `${dockedWidth}px` } as CSSProperties}
+      >
+        <InlineChatSession inline={inlineProps} />
+      </aside>
+    </motion.div>
+  ) : null
+
+  const floatingNode = visible && inlineProps && effectiveMode === 'floating' ? (
+    <motion.aside
+      key="inline-chat-floating"
       ref={panelRef}
       className={cn('inline-chat-panel inline-chat-floating')}
       aria-label="AI 助手悬浮窗"
@@ -185,7 +199,12 @@ export function InlineChatPanel({
       style={{
         width: `${floatingWidth}px`,
         height: `${floatingHeight}px`,
+        transformOrigin: 'bottom right',
       }}
+      initial={animatePanel ? { opacity: 0, scale: 0.94, y: 12 } : false}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={animatePanel ? { opacity: 0, scale: 0.95, y: 10 } : undefined}
+      transition={animatePanel ? { duration: 0.2, ease: panelEase } : { duration: 0 }}
     >
       <div
         className="inline-chat-resize-left"
@@ -207,6 +226,12 @@ export function InlineChatPanel({
         onPointerDown={startFloatingResize('both')}
       />
       <InlineChatSession inline={inlineProps} />
-    </aside>
+    </motion.aside>
+  ) : null
+
+  return (
+    <AnimatePresence initial={false}>
+      {dockedNode ?? floatingNode}
+    </AnimatePresence>
   )
 }

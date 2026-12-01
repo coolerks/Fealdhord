@@ -1319,8 +1319,10 @@ function ChatSession({ target, close, workspace, inline }: {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <SearchableSelect label="审批方式" className="chat-toolbar-select" value={approvalMode} options={approvalModes} variant="ghost"
-              announceSelection disabled={active || send.isPending}
+            <SearchableSelect label="审批方式" className="chat-toolbar-select chat-approval-select" value={approvalMode} options={approvalModes} variant="ghost"
+              announceSelection showSelectedIcon
+              triggerTooltip={`审批方式：${approvalModes.find(item => item.value === approvalMode)?.label ?? approvalMode}`}
+              disabled={active || send.isPending}
               onValueChange={value => setApprovalChoices(current => ({ ...current, [conversationId]: value }))} />
           </div>
           <div className="chat-composer-actions">
@@ -1337,6 +1339,7 @@ function ChatSession({ target, close, workspace, inline }: {
               selectedEffortLabel={selectedEffortLabel}
               defaultEffortValue={defaultEffortOption.value}
               showProviderInTrigger={showModelProvider}
+              showTooltip
               disabled={send.isPending}
               onSelectModel={selectModel}
               onSelectEffort={effort => {
