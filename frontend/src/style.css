@@ -236,12 +236,13 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .gl
   pointer-events: none;
 }
 
-.reading-workspace { position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden; }
+.reading-workspace { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .reading-workspace-body { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size; }
 .workspace-mode-reading, .workspace-mode-chat {
   translate: 0 var(--workspace-mode-offset, 0px);
 }
 .workspace-mode-reading {
+  display: flex;
   transition: opacity 220ms var(--ease-standard), translate 220ms var(--ease-standard);
 }
 .app-shell > .workspace-mode-reading {
@@ -406,7 +407,8 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-nav-heading { padding: 2px 8px 4px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
 .settings-nav-items { display: flex; flex-direction: column; gap: 2px; }
 .app-shell > .settings-workspace {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
   background: var(--background);
 }
 .settings-workspace-heading { justify-content: flex-start; }
