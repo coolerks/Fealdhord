@@ -6,7 +6,7 @@ export {
     Service
 };
 
-export type {
+export {
     Detail,
     LinkRequest,
     OpenResult,

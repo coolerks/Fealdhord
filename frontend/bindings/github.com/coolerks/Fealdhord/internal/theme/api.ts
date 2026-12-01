@@ -8,18 +8,22 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function ActiveCSS(): $CancellablePromise<$models.ActiveCSS> {
-    return $Call.ByID(1498186477);
+    return $Call.ByID(1498186477).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function Apply(lightThemeID: string, darkThemeID: string, appearance: string): $CancellablePromise<$models.AppliedEvent> {
-    return $Call.ByID(3546688112, lightThemeID, darkThemeID, appearance);
+    return $Call.ByID(3546688112, lightThemeID, darkThemeID, appearance).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function Delete(id: string): $CancellablePromise<void> {
@@ -35,19 +39,27 @@ export function ExportZip(id: string): $CancellablePromise<string> {
 }
 
 export function Get(id: string): $CancellablePromise<$models.Detail> {
-    return $Call.ByID(1701016744, id);
+    return $Call.ByID(1701016744, id).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
 
 export function ImportCSS(cssPath: string, name: string, mode: string, author: string, rawURL: string): $CancellablePromise<$models.Summary> {
-    return $Call.ByID(2394538500, cssPath, name, mode, author, rawURL);
+    return $Call.ByID(2394538500, cssPath, name, mode, author, rawURL).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function ImportZip(zipPath: string, conflictMode: string): $CancellablePromise<$models.ImportZipResult> {
-    return $Call.ByID(1767286696, zipPath, conflictMode);
+    return $Call.ByID(1767286696, zipPath, conflictMode).then(($result: any) => {
+        return $$createType4($result);
+    });
 }
 
-export function List(): $CancellablePromise<$models.Summary[] | null> {
-    return $Call.ByID(2972561924);
+export function List(): $CancellablePromise<$models.Summary[]> {
+    return $Call.ByID(2972561924).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 export function OpenThemesDir(): $CancellablePromise<void> {
@@ -71,5 +83,16 @@ export function ResetToDefault(): $CancellablePromise<void> {
 }
 
 export function Save(input: $models.SaveInput): $CancellablePromise<$models.SaveResult> {
-    return $Call.ByID(4023748505, input);
+    return $Call.ByID(4023748505, input).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.ActiveCSS.createFrom;
+const $$createType1 = $models.AppliedEvent.createFrom;
+const $$createType2 = $models.Detail.createFrom;
+const $$createType3 = $models.Summary.createFrom;
+const $$createType4 = $models.ImportZipResult.createFrom;
+const $$createType5 = $Create.Array($$createType3);
+const $$createType6 = $models.SaveResult.createFrom;

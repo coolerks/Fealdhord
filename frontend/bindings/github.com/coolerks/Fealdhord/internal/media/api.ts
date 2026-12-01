@@ -8,20 +8,31 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function CacheSize(): $CancellablePromise<$models.CacheSizeResult> {
-    return $Call.ByID(1097240442);
+    return $Call.ByID(1097240442).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function ClearCache(): $CancellablePromise<$models.ClearResult> {
-    return $Call.ByID(2259656370);
+    return $Call.ByID(2259656370).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function CopyInlineImage(id: string): $CancellablePromise<$models.CopyImageResult> {
-    return $Call.ByID(3726014616, id);
+    return $Call.ByID(3726014616, id).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.CacheSizeResult.createFrom;
+const $$createType1 = $models.ClearResult.createFrom;
+const $$createType2 = $models.CopyImageResult.createFrom;

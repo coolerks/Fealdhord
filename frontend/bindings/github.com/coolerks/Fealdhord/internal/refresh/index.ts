@@ -6,7 +6,7 @@ export {
     API
 };
 
-export type {
+export {
     Event,
     FeedResult,
     OperationRequest,

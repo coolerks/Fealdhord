@@ -182,6 +182,27 @@ func (a *API) List(ctx context.Context, scope Scope) ([]Conversation, error) {
 	return a.service.List(ctx, scope)
 }
 
+func (a *API) ListContextConversations(ctx context.Context, kind, id string) ([]Conversation, error) {
+	if a.service == nil {
+		return nil, modelError("StorageError")
+	}
+	return a.service.ListContextConversations(ctx, kind, id)
+}
+
+func (a *API) CreateWithContext(ctx context.Context, title string, link ContextLink) (Conversation, error) {
+	if a.service == nil {
+		return Conversation{}, modelError("StorageError")
+	}
+	return a.service.CreateWithContext(ctx, title, link)
+}
+
+func (a *API) ActiveConversationIDs() []string {
+	if a.service == nil {
+		return nil
+	}
+	return a.service.ActiveConversationIDs()
+}
+
 func (a *API) ListScheduledConversations(ctx context.Context, taskID string) ([]Conversation, error) {
 	if a.service == nil {
 		return nil, modelError("StorageError")

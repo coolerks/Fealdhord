@@ -3,32 +3,54 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as database$0 from "../database/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Get(request: $models.IDRequest): $CancellablePromise<$models.DetailResult> {
-    return $Call.ByID(726952673, request);
+    return $Call.ByID(726952673, request).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function List(request: $models.ListRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(3735443839, request);
+    return $Call.ByID(3735443839, request).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function Query(request: $models.QueryRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(1818819389, request);
+    return $Call.ByID(1818819389, request).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function RebuildSearch(): $CancellablePromise<$models.IndexResult> {
-    return $Call.ByID(2155886422);
+    return $Call.ByID(2155886422).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
 
 export function SetFavorite(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(564494613, request);
+    return $Call.ByID(564494613, request).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function SetRead(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(911832973, request);
+    return $Call.ByID(911832973, request).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.DetailResult.createFrom;
+const $$createType1 = $models.ListResult.createFrom;
+const $$createType2 = $models.IndexResult.createFrom;
+const $$createType3 = $models.StateResult.createFrom;

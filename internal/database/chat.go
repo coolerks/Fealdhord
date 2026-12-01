@@ -43,6 +43,25 @@ func insertChatGroupFolders(ctx context.Context, q *sqlc.Queries, id string, fol
 	return nil
 }
 
+func (s *Store) CreateConversationWithContext(ctx context.Context, conv sqlc.CreateConversationParams, link *sqlc.LinkConversationContextParams) (sqlc.Conversation, error) {
+	var created sqlc.Conversation
+	err := s.transaction(ctx, func(q *sqlc.Queries) error {
+		var err error
+		created, err = q.CreateConversation(ctx, conv)
+		if err != nil {
+			return err
+		}
+		if link != nil && link.ContextType != "" && link.ContextID != "" {
+			link.ConversationID = created.ID
+			if err := q.LinkConversationContext(ctx, *link); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return created, err
+}
+
 func (s *Store) BranchChat(ctx context.Context, input sqlc.CreateChatBranchParams) (sqlc.Conversation, error) {
 	var branch sqlc.Conversation
 	err := s.transaction(ctx, func(q *sqlc.Queries) error {
@@ -51,8 +70,13 @@ func (s *Store) BranchChat(ctx context.Context, input sqlc.CreateChatBranchParam
 		if err != nil {
 			return err
 		}
-		return q.CopyChatBranchMessages(ctx, sqlc.CopyChatBranchMessagesParams{
+		if err := q.CopyChatBranchMessages(ctx, sqlc.CopyChatBranchMessagesParams{
 			NewID: branch.ID, SourceID: input.SourceID, MessageID: input.MessageID,
+		}); err != nil {
+			return err
+		}
+		return q.CopyChatBranchContextLinks(ctx, sqlc.CopyChatBranchContextLinksParams{
+			NewID: branch.ID, SourceID: input.SourceID, Now: input.Now,
 		})
 	})
 	return branch, err

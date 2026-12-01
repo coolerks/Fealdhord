@@ -3,20 +3,30 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Extract(request: $models.Request): $CancellablePromise<$models.Result> {
-    return $Call.ByID(1348707146, request);
+    return $Call.ByID(1348707146, request).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function Get(request: $models.Request): $CancellablePromise<$models.Result> {
-    return $Call.ByID(664051011, request);
+    return $Call.ByID(664051011, request).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function OpenLink(request: $models.LinkRequest): $CancellablePromise<$models.OpenResult> {
-    return $Call.ByID(909175009, request);
+    return $Call.ByID(909175009, request).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.Result.createFrom;
+const $$createType1 = $models.OpenResult.createFrom;

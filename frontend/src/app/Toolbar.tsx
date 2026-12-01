@@ -1,4 +1,4 @@
-import { openChat } from '@/features/chat/chat-scope'
+import { toggleInlineChat, useContextAIStatus } from '@/features/chat/chat-scope'
 import { ArrowDownWideNarrow, LayoutGrid, List, PanelRightClose, PanelRightOpen, RefreshCw, Search, Send, SlidersHorizontal, Sparkles, X } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -26,8 +26,12 @@ export function Toolbar({ count, overlay, hasSelection, shareDisabled, onShare }
   const readFilter=useWorkspace(state=>state.readFilter),favoriteFilter=useWorkspace(state=>state.favoriteFilter)
   const showSettings = useWorkspace(state => state.showSettings)
   const title = preferences.selected_scope==='feed' ? navigation.data?.feeds?.find(feed=>feed.id===preferences.selected_scope_id)?.title ?? '订阅' : preferences.selected_scope==='category' ? navigation.data?.categories?.find(category=>category.id===preferences.selected_scope_id)?.name ?? '分类' : scopes.find(scope=>scope.id===preferences.selected_scope)?.title ?? '全部文章'
+  const categoryAIStatus = useContextAIStatus('category', preferences.selected_scope === 'category' ? preferences.selected_scope_id : '')
   return <><header className="workspace-toolbar articles-toolbar"><div className="articles-heading"><h1>{title}</h1><span>{count} 篇</span></div><div className="toolbar-actions" role="group" aria-label="文章操作">
-    {preferences.selected_scope === 'category' && <SemanticButton icon={Sparkles} meaning="ai" label="分类 AI 助手" onClick={() => openChat({kind:'category', id:preferences.selected_scope_id, label:title})}/>}
+    {preferences.selected_scope === 'category' && <SemanticButton icon={Sparkles} meaning="ai" label="分类 AI 助手"
+      className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
+      data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}
+      onClick={() => toggleInlineChat({ kind: 'category', id: preferences.selected_scope_id, label: title })}/>}
     <SemanticButton icon={RefreshCw} label="刷新所有订阅" meaning="refresh" onClick={()=>runCommand('refresh',client)} />
     <SemanticButton icon={Search} label="搜索文章" meaning="search" active={searchOpen} onClick={() => {if(searchOpen)useWorkspace.setState({searchOpen:false});else runCommand('search',client)}} />
     <SemanticButton icon={Send} label="发送列表文章" meaning="send" disabled={shareDisabled} onClick={event => onShare(event.currentTarget)} />

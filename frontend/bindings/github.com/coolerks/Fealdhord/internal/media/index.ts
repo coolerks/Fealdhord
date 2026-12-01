@@ -6,7 +6,7 @@ export {
     API
 };
 
-export type {
+export {
     CacheSizeData,
     CacheSizeResult,
     ClearResult,

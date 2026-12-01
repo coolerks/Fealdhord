@@ -38,6 +38,7 @@ sql:
       - migrations/00037_chat_workspace_root.sql
       - migrations/00038_scheduled_task_sessions.sql
       - migrations/00039_scheduled_chat_conversations.sql
+      - migrations/00040_chat_context_links.sql
     queries: internal/database/queries
     gen:
       go:

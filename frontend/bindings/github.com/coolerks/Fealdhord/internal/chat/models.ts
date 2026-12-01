@@ -3,17 +3,45 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as agentrun$0 from "../agentrun/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as ai$0 from "../ai/models.js";
 
-export interface ArchivedPage {
-    "items": Conversation[] | null;
+export class ArchivedPage {
+    "items": Conversation[];
     "hasMore": boolean;
+
+    /** Creates a new ArchivedPage instance. */
+    constructor($$source: Partial<ArchivedPage> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("hasMore" in $$source)) {
+            this["hasMore"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ArchivedPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ArchivedPage {
+        const $$createField0_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        return new ArchivedPage($$parsedSource as Partial<ArchivedPage>);
+    }
 }
 
-export interface AttachmentCandidate {
+export class AttachmentCandidate {
     /**
      * "image" | "file" | "folder"
      */
@@ -22,26 +50,144 @@ export interface AttachmentCandidate {
     "path": string;
     "mimeType"?: string;
     "preview"?: string;
+
+    /** Creates a new AttachmentCandidate instance. */
+    constructor($$source: Partial<AttachmentCandidate> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AttachmentCandidate instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AttachmentCandidate {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AttachmentCandidate($$parsedSource as Partial<AttachmentCandidate>);
+    }
 }
 
-export interface ContextPin {
+export class ContextLink {
+    "kind": string;
+    "id": string;
+    "title"?: string;
+
+    /** Creates a new ContextLink instance. */
+    constructor($$source: Partial<ContextLink> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ContextLink instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ContextLink {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ContextLink($$parsedSource as Partial<ContextLink>);
+    }
+}
+
+export class ContextPin {
     "id": string;
     "title": string;
+
+    /** Creates a new ContextPin instance. */
+    constructor($$source: Partial<ContextPin> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ContextPin instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ContextPin {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ContextPin($$parsedSource as Partial<ContextPin>);
+    }
 }
 
-export interface ContextStatus {
+export class ContextStatus {
     "budget": ai$0.Budget;
     "history": number;
     "used": number;
     "contextAfter": number;
     "summary": string;
-    "pins": ContextPin[] | null;
+    "pins": ContextPin[];
     "lastInput": number;
     "autoCompact": boolean;
     "lastModel": string;
+
+    /** Creates a new ContextStatus instance. */
+    constructor($$source: Partial<ContextStatus> = {}) {
+        if (!("budget" in $$source)) {
+            this["budget"] = (new ai$0.Budget());
+        }
+        if (!("history" in $$source)) {
+            this["history"] = 0;
+        }
+        if (!("used" in $$source)) {
+            this["used"] = 0;
+        }
+        if (!("contextAfter" in $$source)) {
+            this["contextAfter"] = 0;
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = "";
+        }
+        if (!("pins" in $$source)) {
+            this["pins"] = [];
+        }
+        if (!("lastInput" in $$source)) {
+            this["lastInput"] = 0;
+        }
+        if (!("autoCompact" in $$source)) {
+            this["autoCompact"] = false;
+        }
+        if (!("lastModel" in $$source)) {
+            this["lastModel"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ContextStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ContextStatus {
+        const $$createField0_0 = $$createType2;
+        const $$createField5_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("budget" in $$parsedSource) {
+            $$parsedSource["budget"] = $$createField0_0($$parsedSource["budget"]);
+        }
+        if ("pins" in $$parsedSource) {
+            $$parsedSource["pins"] = $$createField5_0($$parsedSource["pins"]);
+        }
+        return new ContextStatus($$parsedSource as Partial<ContextStatus>);
+    }
 }
 
-export interface Conversation {
+export class Conversation {
     "id": string;
     "title": string;
     "groupId"?: string;
@@ -50,40 +196,166 @@ export interface Conversation {
     "createdAt"?: number;
     "updatedAt"?: number;
     "scheduledTaskId"?: string;
+
+    /** Creates a new Conversation instance. */
+    constructor($$source: Partial<Conversation> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Conversation instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Conversation {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Conversation($$parsedSource as Partial<Conversation>);
+    }
 }
 
-export interface Group {
+export class Group {
     "id": string;
     "name": string;
     "icon"?: string;
     "color"?: string;
-    "folders"?: string[] | null;
+    "folders"?: string[];
     "archivedAt"?: number;
+
+    /** Creates a new Group instance. */
+    constructor($$source: Partial<Group> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Group instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Group {
+        const $$createField4_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("folders" in $$parsedSource) {
+            $$parsedSource["folders"] = $$createField4_0($$parsedSource["folders"]);
+        }
+        return new Group($$parsedSource as Partial<Group>);
+    }
 }
 
-export interface GroupInput {
+export class GroupInput {
     "id"?: string;
     "name": string;
     "icon": string;
     "color": string;
-    "folders": string[] | null;
+    "folders": string[];
+
+    /** Creates a new GroupInput instance. */
+    constructor($$source: Partial<GroupInput> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("icon" in $$source)) {
+            this["icon"] = "";
+        }
+        if (!("color" in $$source)) {
+            this["color"] = "";
+        }
+        if (!("folders" in $$source)) {
+            this["folders"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GroupInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GroupInput {
+        const $$createField4_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("folders" in $$parsedSource) {
+            $$parsedSource["folders"] = $$createField4_0($$parsedSource["folders"]);
+        }
+        return new GroupInput($$parsedSource as Partial<GroupInput>);
+    }
 }
 
-export interface Message {
+export class Message {
     "id": string;
     "role": string;
     "text": string;
+    "quoteText"?: string;
     "status": string;
     "errorCode": string;
     "modelName": string;
     "createdAt": number;
-    "attachments"?: MessageAttachment[] | null;
-    "skills"?: agentrun$0.SkillReference[] | null;
+    "attachments"?: MessageAttachment[];
+    "skills"?: agentrun$0.SkillReference[];
     "details"?: ReplyDetails | null;
-    "tools"?: ToolActivity[] | null;
+    "tools"?: ToolActivity[];
+
+    /** Creates a new Message instance. */
+    constructor($$source: Partial<Message> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("role" in $$source)) {
+            this["role"] = "";
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("errorCode" in $$source)) {
+            this["errorCode"] = "";
+        }
+        if (!("modelName" in $$source)) {
+            this["modelName"] = "";
+        }
+        if (!("createdAt" in $$source)) {
+            this["createdAt"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Message instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Message {
+        const $$createField8_0 = $$createType7;
+        const $$createField9_0 = $$createType9;
+        const $$createField10_0 = $$createType11;
+        const $$createField11_0 = $$createType13;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("attachments" in $$parsedSource) {
+            $$parsedSource["attachments"] = $$createField8_0($$parsedSource["attachments"]);
+        }
+        if ("skills" in $$parsedSource) {
+            $$parsedSource["skills"] = $$createField9_0($$parsedSource["skills"]);
+        }
+        if ("details" in $$parsedSource) {
+            $$parsedSource["details"] = $$createField10_0($$parsedSource["details"]);
+        }
+        if ("tools" in $$parsedSource) {
+            $$parsedSource["tools"] = $$createField11_0($$parsedSource["tools"]);
+        }
+        return new Message($$parsedSource as Partial<Message>);
+    }
 }
 
-export interface MessageAttachment {
+export class MessageAttachment {
     /**
      * "image" | "file" | "folder"
      */
@@ -92,9 +364,29 @@ export interface MessageAttachment {
     "path"?: string;
     "mimeType"?: string;
     "preview"?: string;
+
+    /** Creates a new MessageAttachment instance. */
+    constructor($$source: Partial<MessageAttachment> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MessageAttachment instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MessageAttachment {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MessageAttachment($$parsedSource as Partial<MessageAttachment>);
+    }
 }
 
-export interface ReplyDetails {
+export class ReplyDetails {
     "limit"?: agentrun$0.RunLimit | null;
     "durationMs": number;
     "rounds": number;
@@ -105,16 +397,74 @@ export interface ReplyDetails {
     "firstTokenMs"?: number | null;
     "outputTokensPerSecond"?: number | null;
     "work"?: ReplyWork | null;
+
+    /** Creates a new ReplyDetails instance. */
+    constructor($$source: Partial<ReplyDetails> = {}) {
+        if (!("durationMs" in $$source)) {
+            this["durationMs"] = 0;
+        }
+        if (!("rounds" in $$source)) {
+            this["rounds"] = 0;
+        }
+        if (!("reasoningEffort" in $$source)) {
+            this["reasoningEffort"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReplyDetails instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReplyDetails {
+        const $$createField0_0 = $$createType15;
+        const $$createField9_0 = $$createType17;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("limit" in $$parsedSource) {
+            $$parsedSource["limit"] = $$createField0_0($$parsedSource["limit"]);
+        }
+        if ("work" in $$parsedSource) {
+            $$parsedSource["work"] = $$createField9_0($$parsedSource["work"]);
+        }
+        return new ReplyDetails($$parsedSource as Partial<ReplyDetails>);
+    }
 }
 
-export interface ReplySteer {
+export class ReplySteer {
     "text": string;
     "offset": number;
     "at": number;
-    "skills"?: agentrun$0.SkillReference[] | null;
+    "skills"?: agentrun$0.SkillReference[];
+
+    /** Creates a new ReplySteer instance. */
+    constructor($$source: Partial<ReplySteer> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("offset" in $$source)) {
+            this["offset"] = 0;
+        }
+        if (!("at" in $$source)) {
+            this["at"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReplySteer instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReplySteer {
+        const $$createField3_0 = $$createType9;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("skills" in $$parsedSource) {
+            $$parsedSource["skills"] = $$createField3_0($$parsedSource["skills"]);
+        }
+        return new ReplySteer($$parsedSource as Partial<ReplySteer>);
+    }
 }
 
-export interface ReplyToolStep {
+export class ReplyToolStep {
     "name": string;
     "status": string;
     "arguments"?: string | null;
@@ -122,39 +472,140 @@ export interface ReplyToolStep {
     "filePath"?: string;
     "argumentsTruncated"?: boolean;
     "resultTruncated"?: boolean;
+
+    /** Creates a new ReplyToolStep instance. */
+    constructor($$source: Partial<ReplyToolStep> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReplyToolStep instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReplyToolStep {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReplyToolStep($$parsedSource as Partial<ReplyToolStep>);
+    }
 }
 
-export interface ReplyWork {
+export class ReplyWork {
     "durationMs": number;
     "reasoningObserved": boolean;
     "reasoningSummary"?: string;
     "reasoningText"?: string;
     "reasoningTruncated"?: boolean;
-    "tools"?: ReplyToolStep[] | null;
-    "positions"?: ReplyWorkPosition[] | null;
-    "steers"?: ReplySteer[] | null;
+    "tools"?: ReplyToolStep[];
+    "positions"?: ReplyWorkPosition[];
+    "steers"?: ReplySteer[];
     "retryAttempt"?: number;
     "retryMax"?: number;
     "retryCount"?: number;
+
+    /** Creates a new ReplyWork instance. */
+    constructor($$source: Partial<ReplyWork> = {}) {
+        if (!("durationMs" in $$source)) {
+            this["durationMs"] = 0;
+        }
+        if (!("reasoningObserved" in $$source)) {
+            this["reasoningObserved"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReplyWork instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReplyWork {
+        const $$createField5_0 = $$createType19;
+        const $$createField6_0 = $$createType21;
+        const $$createField7_0 = $$createType23;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("tools" in $$parsedSource) {
+            $$parsedSource["tools"] = $$createField5_0($$parsedSource["tools"]);
+        }
+        if ("positions" in $$parsedSource) {
+            $$parsedSource["positions"] = $$createField6_0($$parsedSource["positions"]);
+        }
+        if ("steers" in $$parsedSource) {
+            $$parsedSource["steers"] = $$createField7_0($$parsedSource["steers"]);
+        }
+        return new ReplyWork($$parsedSource as Partial<ReplyWork>);
+    }
 }
 
 /**
  * All string offsets use UTF-16 code units to match the frontend's source text.
  */
-export interface ReplyWorkPosition {
+export class ReplyWorkPosition {
     "offset": number;
     "summaryEnd": number;
     "reasoningEnd": number;
     "toolEnd": number;
     "durationMs": number;
+
+    /** Creates a new ReplyWorkPosition instance. */
+    constructor($$source: Partial<ReplyWorkPosition> = {}) {
+        if (!("offset" in $$source)) {
+            this["offset"] = 0;
+        }
+        if (!("summaryEnd" in $$source)) {
+            this["summaryEnd"] = 0;
+        }
+        if (!("reasoningEnd" in $$source)) {
+            this["reasoningEnd"] = 0;
+        }
+        if (!("toolEnd" in $$source)) {
+            this["toolEnd"] = 0;
+        }
+        if (!("durationMs" in $$source)) {
+            this["durationMs"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ReplyWorkPosition instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ReplyWorkPosition {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ReplyWorkPosition($$parsedSource as Partial<ReplyWorkPosition>);
+    }
 }
 
-export interface Scope {
+export class Scope {
     "kind": string;
     "id": string;
+
+    /** Creates a new Scope instance. */
+    constructor($$source: Partial<Scope> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Scope instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Scope {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Scope($$parsedSource as Partial<Scope>);
+    }
 }
 
-export interface SendAttachment {
+export class SendAttachment {
     /**
      * "image" | "file" | "folder"
      */
@@ -167,10 +618,30 @@ export interface SendAttachment {
      * base64 without data: prefix
      */
     "data"?: string;
+
+    /** Creates a new SendAttachment instance. */
+    constructor($$source: Partial<SendAttachment> = {}) {
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SendAttachment instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SendAttachment {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SendAttachment($$parsedSource as Partial<SendAttachment>);
+    }
 }
 
-export interface SendInput {
-    "skills"?: string[] | null;
+export class SendInput {
+    "skills"?: string[];
     "disableTools"?: boolean;
     "approvalMode"?: string;
     "conversationId": string;
@@ -179,27 +650,125 @@ export interface SendInput {
     "text": string;
     "includeContext": boolean;
     "selection": string;
-    "articleIds": string[] | null;
+    "articleIds": string[];
     "allowArticleReads": boolean;
-    "attachments"?: SendAttachment[] | null;
+    "attachments"?: SendAttachment[];
     "planMode"?: boolean;
+
+    /** Creates a new SendInput instance. */
+    constructor($$source: Partial<SendInput> = {}) {
+        if (!("conversationId" in $$source)) {
+            this["conversationId"] = "";
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("includeContext" in $$source)) {
+            this["includeContext"] = false;
+        }
+        if (!("selection" in $$source)) {
+            this["selection"] = "";
+        }
+        if (!("articleIds" in $$source)) {
+            this["articleIds"] = [];
+        }
+        if (!("allowArticleReads" in $$source)) {
+            this["allowArticleReads"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SendInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SendInput {
+        const $$createField0_0 = $$createType5;
+        const $$createField9_0 = $$createType5;
+        const $$createField11_0 = $$createType25;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("skills" in $$parsedSource) {
+            $$parsedSource["skills"] = $$createField0_0($$parsedSource["skills"]);
+        }
+        if ("articleIds" in $$parsedSource) {
+            $$parsedSource["articleIds"] = $$createField9_0($$parsedSource["articleIds"]);
+        }
+        if ("attachments" in $$parsedSource) {
+            $$parsedSource["attachments"] = $$createField11_0($$parsedSource["attachments"]);
+        }
+        return new SendInput($$parsedSource as Partial<SendInput>);
+    }
 }
 
-export interface SteerInput {
+export class SteerInput {
     "conversationId": string;
     "text": string;
-    "attachments"?: SendAttachment[] | null;
-    "skills"?: string[] | null;
+    "attachments"?: SendAttachment[];
+    "skills"?: string[];
+
+    /** Creates a new SteerInput instance. */
+    constructor($$source: Partial<SteerInput> = {}) {
+        if (!("conversationId" in $$source)) {
+            this["conversationId"] = "";
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SteerInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SteerInput {
+        const $$createField2_0 = $$createType25;
+        const $$createField3_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("attachments" in $$parsedSource) {
+            $$parsedSource["attachments"] = $$createField2_0($$parsedSource["attachments"]);
+        }
+        if ("skills" in $$parsedSource) {
+            $$parsedSource["skills"] = $$createField3_0($$parsedSource["skills"]);
+        }
+        return new SteerInput($$parsedSource as Partial<SteerInput>);
+    }
 }
 
-export interface ToolActivity {
+export class ToolActivity {
     "id": string;
     "name": string;
     "status": string;
     "errorCode": string;
+
+    /** Creates a new ToolActivity instance. */
+    constructor($$source: Partial<ToolActivity> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("errorCode" in $$source)) {
+            this["errorCode"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ToolActivity instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ToolActivity {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ToolActivity($$parsedSource as Partial<ToolActivity>);
+    }
 }
 
-export interface UpdateEvent {
+export class UpdateEvent {
     "conversationId": string;
     "messageId": string;
 
@@ -211,27 +780,124 @@ export interface UpdateEvent {
     "done": boolean;
     "workChanged"?: boolean;
     "resetText"?: boolean;
+
+    /** Creates a new UpdateEvent instance. */
+    constructor($$source: Partial<UpdateEvent> = {}) {
+        if (!("conversationId" in $$source)) {
+            this["conversationId"] = "";
+        }
+        if (!("messageId" in $$source)) {
+            this["messageId"] = "";
+        }
+        if (!("offset" in $$source)) {
+            this["offset"] = 0;
+        }
+        if (!("delta" in $$source)) {
+            this["delta"] = "";
+        }
+        if (!("done" in $$source)) {
+            this["done"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateEvent instance from a string or object.
+     */
+    static createFrom($$source: any = {}): UpdateEvent {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateEvent($$parsedSource as Partial<UpdateEvent>);
+    }
 }
 
-export interface WorkspaceDirPage {
+export class WorkspaceDirPage {
     "rootIndex": number;
     "relPath": string;
     "exists": boolean;
-    "entries": WorkspaceEntry[] | null;
+    "entries": WorkspaceEntry[];
     "total": number;
     "hasMore": boolean;
+
+    /** Creates a new WorkspaceDirPage instance. */
+    constructor($$source: Partial<WorkspaceDirPage> = {}) {
+        if (!("rootIndex" in $$source)) {
+            this["rootIndex"] = 0;
+        }
+        if (!("relPath" in $$source)) {
+            this["relPath"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("entries" in $$source)) {
+            this["entries"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("hasMore" in $$source)) {
+            this["hasMore"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceDirPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceDirPage {
+        const $$createField3_0 = $$createType27;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("entries" in $$parsedSource) {
+            $$parsedSource["entries"] = $$createField3_0($$parsedSource["entries"]);
+        }
+        return new WorkspaceDirPage($$parsedSource as Partial<WorkspaceDirPage>);
+    }
 }
 
-export interface WorkspaceEntry {
+export class WorkspaceEntry {
     "name": string;
     "relPath": string;
     "path": string;
     "isDir": boolean;
     "size": number;
     "modTime": number;
+
+    /** Creates a new WorkspaceEntry instance. */
+    constructor($$source: Partial<WorkspaceEntry> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("relPath" in $$source)) {
+            this["relPath"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("isDir" in $$source)) {
+            this["isDir"] = false;
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("modTime" in $$source)) {
+            this["modTime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceEntry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceEntry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WorkspaceEntry($$parsedSource as Partial<WorkspaceEntry>);
+    }
 }
 
-export interface WorkspaceFilePreview {
+export class WorkspaceFilePreview {
     "name": string;
     "path": string;
     "relPath": string;
@@ -247,28 +913,171 @@ export interface WorkspaceFilePreview {
     "mimeType"?: string;
     "dataUrl"?: string;
     "language"?: string;
+
+    /** Creates a new WorkspaceFilePreview instance. */
+    constructor($$source: Partial<WorkspaceFilePreview> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("relPath" in $$source)) {
+            this["relPath"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("modTime" in $$source)) {
+            this["modTime"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceFilePreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceFilePreview {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WorkspaceFilePreview($$parsedSource as Partial<WorkspaceFilePreview>);
+    }
 }
 
-export interface WorkspaceInfo {
+export class WorkspaceInfo {
     "conversationId": string;
     "isGroup": boolean;
     "defaultOutputDir"?: string;
-    "roots": WorkspaceRootInfo[] | null;
+    "roots": WorkspaceRootInfo[];
+
+    /** Creates a new WorkspaceInfo instance. */
+    constructor($$source: Partial<WorkspaceInfo> = {}) {
+        if (!("conversationId" in $$source)) {
+            this["conversationId"] = "";
+        }
+        if (!("isGroup" in $$source)) {
+            this["isGroup"] = false;
+        }
+        if (!("roots" in $$source)) {
+            this["roots"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceInfo {
+        const $$createField3_0 = $$createType29;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("roots" in $$parsedSource) {
+            $$parsedSource["roots"] = $$createField3_0($$parsedSource["roots"]);
+        }
+        return new WorkspaceInfo($$parsedSource as Partial<WorkspaceInfo>);
+    }
 }
 
-export interface WorkspaceLinkTarget {
+export class WorkspaceLinkTarget {
     "path": string;
     "relPath": string;
     "exists": boolean;
     "isDir": boolean;
     "startLine"?: number;
     "endLine"?: number;
+
+    /** Creates a new WorkspaceLinkTarget instance. */
+    constructor($$source: Partial<WorkspaceLinkTarget> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("relPath" in $$source)) {
+            this["relPath"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+        if (!("isDir" in $$source)) {
+            this["isDir"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceLinkTarget instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceLinkTarget {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WorkspaceLinkTarget($$parsedSource as Partial<WorkspaceLinkTarget>);
+    }
 }
 
-export interface WorkspaceRootInfo {
+export class WorkspaceRootInfo {
     "index": number;
     "name": string;
     "path": string;
     "exists": boolean;
     "unavailable"?: boolean;
+
+    /** Creates a new WorkspaceRootInfo instance. */
+    constructor($$source: Partial<WorkspaceRootInfo> = {}) {
+        if (!("index" in $$source)) {
+            this["index"] = 0;
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("exists" in $$source)) {
+            this["exists"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WorkspaceRootInfo instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WorkspaceRootInfo {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WorkspaceRootInfo($$parsedSource as Partial<WorkspaceRootInfo>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = Conversation.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = ai$0.Budget.createFrom;
+const $$createType3 = ContextPin.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = $Create.Array($Create.Any);
+const $$createType6 = MessageAttachment.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = agentrun$0.SkillReference.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = ReplyDetails.createFrom;
+const $$createType11 = $Create.Nullable($$createType10);
+const $$createType12 = ToolActivity.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = agentrun$0.RunLimit.createFrom;
+const $$createType15 = $Create.Nullable($$createType14);
+const $$createType16 = ReplyWork.createFrom;
+const $$createType17 = $Create.Nullable($$createType16);
+const $$createType18 = ReplyToolStep.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = ReplyWorkPosition.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = ReplySteer.createFrom;
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = SendAttachment.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = WorkspaceEntry.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = WorkspaceRootInfo.createFrom;
+const $$createType29 = $Create.Array($$createType28);

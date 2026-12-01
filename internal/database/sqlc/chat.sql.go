@@ -36,10 +36,10 @@ func (q *Queries) AdvanceContextSummary(ctx context.Context, arg AdvanceContextS
 }
 
 const appendChatMessage = `-- name: AppendChatMessage :one
-INSERT INTO messages (id,conversation_id,position,role,content,status,model_name,created_at,attachments,selected_skills)
+INSERT INTO messages (id,conversation_id,position,role,content,status,model_name,created_at,attachments,selected_skills,quote_text)
 VALUES (?1,?2,
  (SELECT COALESCE(MAX(position),0)+1 FROM messages WHERE conversation_id=?2),
- ?3,?4,?5,?6,?7,?8,?9) RETURNING id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills
+ ?3,?4,?5,?6,?7,?8,?9,?10) RETURNING id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text
 `
 
 type AppendChatMessageParams struct {
@@ -52,6 +52,7 @@ type AppendChatMessageParams struct {
 	CreatedAt      int64          `json:"created_at"`
 	Attachments    string         `json:"attachments"`
 	SelectedSkills sql.NullString `json:"selected_skills"`
+	QuoteText      string         `json:"quote_text"`
 }
 
 func (q *Queries) AppendChatMessage(ctx context.Context, arg AppendChatMessageParams) (Message, error) {
@@ -65,6 +66,7 @@ func (q *Queries) AppendChatMessage(ctx context.Context, arg AppendChatMessagePa
 		arg.CreatedAt,
 		arg.Attachments,
 		arg.SelectedSkills,
+		arg.QuoteText,
 	)
 	var i Message
 	err := row.Scan(
@@ -80,6 +82,7 @@ func (q *Queries) AppendChatMessage(ctx context.Context, arg AppendChatMessagePa
 		&i.CreatedAt,
 		&i.Attachments,
 		&i.SelectedSkills,
+		&i.QuoteText,
 	)
 	return i, err
 }
@@ -174,6 +177,17 @@ func (q *Queries) ChatCategoryContext(ctx context.Context, categoryID string) ([
 	return items, nil
 }
 
+const chatCategoryTitle = `-- name: ChatCategoryTitle :one
+SELECT name FROM categories WHERE id = ?
+`
+
+func (q *Queries) ChatCategoryTitle(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRowContext(ctx, chatCategoryTitle, id)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const chatGroupHasActiveRun = `-- name: ChatGroupHasActiveRun :one
 SELECT EXISTS (SELECT 1 FROM conversations c JOIN messages m ON m.conversation_id=c.id
 WHERE c.group_id=? AND m.status='running')
@@ -209,9 +223,27 @@ func (q *Queries) ClearChatGroupFolders(ctx context.Context, groupID string) err
 	return err
 }
 
+const copyChatBranchContextLinks = `-- name: CopyChatBranchContextLinks :exec
+INSERT OR IGNORE INTO conversation_context_links (conversation_id, context_type, context_id, context_title, created_at)
+SELECT ?1, l.context_type, l.context_id, l.context_title, ?2
+FROM conversation_context_links l
+WHERE l.conversation_id = ?3
+`
+
+type CopyChatBranchContextLinksParams struct {
+	NewID    string `json:"new_id"`
+	Now      int64  `json:"now"`
+	SourceID string `json:"source_id"`
+}
+
+func (q *Queries) CopyChatBranchContextLinks(ctx context.Context, arg CopyChatBranchContextLinksParams) error {
+	_, err := q.db.ExecContext(ctx, copyChatBranchContextLinks, arg.NewID, arg.Now, arg.SourceID)
+	return err
+}
+
 const copyChatBranchMessages = `-- name: CopyChatBranchMessages :exec
-INSERT INTO messages (id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills)
-SELECT lower(hex(randomblob(16))), ?1, source.position, source.role, source.content, source.status, source.error_code, source.model_name, source.reply_details, source.created_at, source.attachments, source.selected_skills
+INSERT INTO messages (id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text)
+SELECT lower(hex(randomblob(16))), ?1, source.position, source.role, source.content, source.status, source.error_code, source.model_name, source.reply_details, source.created_at, source.attachments, source.selected_skills, source.quote_text
 FROM messages source
 WHERE source.conversation_id=?2 AND source.position <= (
  SELECT branch_point.position FROM messages branch_point WHERE branch_point.id=?3
@@ -576,6 +608,30 @@ func (q *Queries) LatestScheduledTaskConversation(ctx context.Context, scheduled
 	return i, err
 }
 
+const linkConversationContext = `-- name: LinkConversationContext :exec
+INSERT OR IGNORE INTO conversation_context_links (conversation_id, context_type, context_id, context_title, created_at)
+VALUES (?, ?, ?, ?, ?)
+`
+
+type LinkConversationContextParams struct {
+	ConversationID string `json:"conversation_id"`
+	ContextType    string `json:"context_type"`
+	ContextID      string `json:"context_id"`
+	ContextTitle   string `json:"context_title"`
+	CreatedAt      int64  `json:"created_at"`
+}
+
+func (q *Queries) LinkConversationContext(ctx context.Context, arg LinkConversationContextParams) error {
+	_, err := q.db.ExecContext(ctx, linkConversationContext,
+		arg.ConversationID,
+		arg.ContextType,
+		arg.ContextID,
+		arg.ContextTitle,
+		arg.CreatedAt,
+	)
+	return err
+}
+
 const listArchivedChatGroups = `-- name: ListArchivedChatGroups :many
 SELECT id, name, created_at, icon, color, archived_at FROM chat_groups WHERE archived_at IS NOT NULL ORDER BY archived_at DESC,id
 `
@@ -756,9 +812,65 @@ func (q *Queries) ListChatToolAudit(ctx context.Context, conversationID string) 
 	return items, nil
 }
 
+const listContextConversations = `-- name: ListContextConversations :many
+SELECT c.id, c.scope_type, c.scope_id, c.title, c.created_at, c.updated_at, c.context_after, c.context_summary, c.context_pins, c.last_input_tokens, c.last_usage_model, c.auto_compact, c.pinned_at, c.archived_at, c.group_id, c.workspace_day, c.workspace_root, c.scheduled_task_id
+FROM conversation_context_links l
+JOIN conversations c ON c.id = l.conversation_id
+WHERE l.context_type = ? AND l.context_id = ? AND c.archived_at IS NULL AND c.scheduled_task_id = ''
+ORDER BY c.updated_at DESC, c.id
+LIMIT 100
+`
+
+type ListContextConversationsParams struct {
+	ContextType string `json:"context_type"`
+	ContextID   string `json:"context_id"`
+}
+
+func (q *Queries) ListContextConversations(ctx context.Context, arg ListContextConversationsParams) ([]Conversation, error) {
+	rows, err := q.db.QueryContext(ctx, listContextConversations, arg.ContextType, arg.ContextID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Conversation
+	for rows.Next() {
+		var i Conversation
+		if err := rows.Scan(
+			&i.ID,
+			&i.ScopeType,
+			&i.ScopeID,
+			&i.Title,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.ContextAfter,
+			&i.ContextSummary,
+			&i.ContextPins,
+			&i.LastInputTokens,
+			&i.LastUsageModel,
+			&i.AutoCompact,
+			&i.PinnedAt,
+			&i.ArchivedAt,
+			&i.GroupID,
+			&i.WorkspaceDay,
+			&i.WorkspaceRoot,
+			&i.ScheduledTaskID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listContextMessages = `-- name: ListContextMessages :many
-SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills FROM (
- SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills FROM messages WHERE conversation_id = ?1
+SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text FROM (
+ SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text FROM messages WHERE conversation_id = ?1
  AND position > ?2 ORDER BY position DESC LIMIT 200
 ) ORDER BY position
 `
@@ -790,6 +902,42 @@ func (q *Queries) ListContextMessages(ctx context.Context, arg ListContextMessag
 			&i.CreatedAt,
 			&i.Attachments,
 			&i.SelectedSkills,
+			&i.QuoteText,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listConversationContextLinks = `-- name: ListConversationContextLinks :many
+SELECT conversation_id, context_type, context_id, context_title, created_at FROM conversation_context_links
+WHERE conversation_id = ?
+ORDER BY created_at DESC, context_type, context_id
+`
+
+func (q *Queries) ListConversationContextLinks(ctx context.Context, conversationID string) ([]ConversationContextLink, error) {
+	rows, err := q.db.QueryContext(ctx, listConversationContextLinks, conversationID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConversationContextLink
+	for rows.Next() {
+		var i ConversationContextLink
+		if err := rows.Scan(
+			&i.ConversationID,
+			&i.ContextType,
+			&i.ContextID,
+			&i.ContextTitle,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -805,7 +953,7 @@ func (q *Queries) ListContextMessages(ctx context.Context, arg ListContextMessag
 }
 
 const listConversationMessages = `-- name: ListConversationMessages :many
-SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills FROM (SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills FROM messages WHERE conversation_id=? ORDER BY position DESC LIMIT 100) ORDER BY position
+SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text FROM (SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text FROM messages WHERE conversation_id=? ORDER BY position DESC LIMIT 100) ORDER BY position
 `
 
 func (q *Queries) ListConversationMessages(ctx context.Context, conversationID string) ([]Message, error) {
@@ -830,6 +978,7 @@ func (q *Queries) ListConversationMessages(ctx context.Context, conversationID s
 			&i.CreatedAt,
 			&i.Attachments,
 			&i.SelectedSkills,
+			&i.QuoteText,
 		); err != nil {
 			return nil, err
 		}

@@ -1,7 +1,8 @@
 import { notify } from '@/lib/notifications'
 import { useScheduledNotices } from './use-scheduled-notices'
 import { ShortcutKeys } from '@/components/shortcut-keys'
-import { useChatTarget } from '@/features/chat/chat-scope'
+import { requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
+import { useChatActivityTracker } from '@/features/chat/useChatActivityTracker'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -28,13 +29,14 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
 import { findCachedArticle,libraryAnchorKey } from '@/lib/library-query'
 import { Sidebar } from './Sidebar'
+import { SelectionToolbar } from '@/components/SelectionToolbar'
 import { ThemeRuntime } from '@/features/themes/ThemeRuntime'
 import { Toolbar } from './Toolbar'
 import { clearSelectionWithin } from './TextSelection'
 import { cn } from '@/lib/utils'
 
 const DiagnosticPanel = lazy(() => import('@/features/settings/DiagnosticPanel'))
-const ChatDialog = lazy(() => import('@/features/chat/ChatDialog').then(module => ({ default: module.ChatDialog })))
+const InlineChatPanel = lazy(() => import('@/features/chat/InlineChatPanel').then(module => ({ default: module.InlineChatPanel })))
 const GlobalChat = lazy(() => import('@/features/chat/ChatDialog').then(module => ({ default: module.GlobalChat })))
 const SettingsDialog = lazy(() => import('@/features/settings/SettingsDialog').then(module => ({ default: module.SettingsDialog })))
 const CommandPalette = lazy(() => import('./CommandPalette').then(module => ({ default: module.CommandPalette })))
@@ -85,6 +87,7 @@ function ReaderTransition({ children, className, mode }: {
 export function Shell() {
   useRSSSync()
   useScheduledNotices()
+  useChatActivityTracker()
   const chatKind = useChatTarget(state => state.target?.kind)
   const globalChat = chatKind === 'global'
   const [chatSidebar, setChatSidebar] = useState<HTMLDivElement | null>(null)
@@ -183,7 +186,18 @@ export function Shell() {
 
   const findOrSearch = useEffectEvent(() => {
     const settings = useWorkspace.getState()
-    if (settings.settingsOpen || settings.paletteOpen || chatKind || sharing || helpOpen || diagnosticsOpen) return
+    if (settings.settingsOpen || settings.paletteOpen || sharing || helpOpen || diagnosticsOpen) return
+    if (globalChat) {
+      const timeline = document.querySelector('.chat-workspace .chat-timeline')
+      requestChatFind(readReaderSelection(timeline))
+      return
+    }
+    const inlineFocused = document.activeElement?.closest('[data-inline-chat]')
+    if (inlineFocused) {
+      const timeline = inlineFocused.querySelector('.chat-timeline')
+      requestChatFind(readReaderSelection(timeline))
+      return
+    }
     if (!readerVisible || !selected) {
       runCommand('search', client)
       return
@@ -193,6 +207,16 @@ export function Shell() {
     if (reader?.dataset.articleId !== selected.id || !content) return
     requestReaderFind(selected.id, readReaderSelection(content))
   })
+
+  const selectedArticleId = selected?.id
+  const selectedArticleTitle = selected?.title
+  useEffect(() => {
+    if (readerVisible && selectedArticleId) {
+      syncInlineContext({ kind: 'article', id: selectedArticleId, label: selectedArticleTitle ?? '当前文章' })
+    } else {
+      syncInlineContext(null)
+    }
+  }, [readerVisible, selectedArticleId, selectedArticleTitle, preferences?.selected_scope, preferences?.selected_scope_id])
 
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -212,6 +236,12 @@ export function Shell() {
         return
       }
       if (globalChat) {
+        const findModifier = native.isMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+        if (findModifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+          event.preventDefault()
+          findOrSearch()
+          return
+        }
         if (!native.isMac() && (event.metaKey || event.ctrlKey) && event.key === ',') {
           event.preventDefault()
           showSettings('ai')
@@ -311,38 +341,43 @@ export function Shell() {
           patch({ sidebar_width: value })
           setSidebarDraft(null)
         }} />}
-      <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', !overlay && 'reader-columns', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
+      <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
         hidden={settingsWorkspace} inert={chatVisible || settingsWorkspace} aria-hidden={chatVisible || settingsWorkspace || undefined}>
-        <section className="article-pane" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
-          <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
-            shareDisabled={articles.length === 0 || library.searchPending}
-            onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
-          {!settingsOpen && <RefreshStatus />}
-          <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
-            {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
-          </ArticleViewTransition>
-          {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
-          {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
-          {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}
-          {pageFailed && <p className="library-limit" role="alert">{library.expired ? '列表已变化，请重新载入。' : '继续读取失败。'}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>重试</Button></p>}
-        </section>
-        {!overlay && <><Splitter label="调整文章列表宽度" value={Math.min(listWidth, listLimit)}
-          min={Math.min(listMinWidth, listLimit)} max={listLimit} disabled={listLimit <= listMinWidth}
-          onResize={setListDraft} onCommit={value => { patch({ list_width: value }); setListDraft(null) }} />
-          <div className="reader-slot">
-            <aside className="reader-pane" aria-label="阅读面板" inert={readerVisible} aria-hidden={readerVisible || undefined}><ReaderEmpty /></aside>
-            <AnimatePresence initial={false}>{reader && <ReaderTransition className="reader-slot-content" mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
-          </div>
-        </>}
-        <AnimatePresence initial={false}>{overlay && reader && <ReaderTransition className={cn('reader-overlay', fillReader ? 'reader-fill' : 'reader-drawer')} mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
-        <div className="article-view-overlay" aria-hidden="true" ref={articleTransitionHost} />
+        <div className={cn('reading-workspace-body', !overlay && 'reader-columns')}>
+          <section className="article-pane" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
+            <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
+              shareDisabled={articles.length === 0 || library.searchPending}
+              onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
+            {!settingsOpen && <RefreshStatus />}
+            <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
+              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
+            </ArticleViewTransition>
+            {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
+            {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
+            {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}
+            {pageFailed && <p className="library-limit" role="alert">{library.expired ? '列表已变化，请重新载入。' : '继续读取失败。'}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>重试</Button></p>}
+          </section>
+          {!overlay && <><Splitter label="调整文章列表宽度" value={Math.min(listWidth, listLimit)}
+            min={Math.min(listMinWidth, listLimit)} max={listLimit} disabled={listLimit <= listMinWidth}
+            onResize={setListDraft} onCommit={value => { patch({ list_width: value }); setListDraft(null) }} />
+            <div className="reader-slot">
+              <aside className="reader-pane" aria-label="阅读面板" inert={readerVisible} aria-hidden={readerVisible || undefined}><ReaderEmpty /></aside>
+              <AnimatePresence initial={false}>{reader && <ReaderTransition className="reader-slot-content" mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
+            </div>
+          </>}
+          <AnimatePresence initial={false}>{overlay && reader && <ReaderTransition className={cn('reader-overlay', fillReader ? 'reader-fill' : 'reader-drawer')} mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
+          <div className="article-view-overlay" aria-hidden="true" ref={articleTransitionHost} />
+        </div>
+        <Suspense fallback={null}>
+          <InlineChatPanel containerRef={workspace} motionMode={mode} hidden={chatVisible || settingsWorkspace} />
+        </Suspense>
       </main>
       <Suspense fallback={null}>
         <AnimatePresence>
           {globalChat && <GlobalChat key="global-chat" sidebar={chatSidebar} collapsed={preferences.sidebar_collapsed} suspended={settingsWorkspace}
             theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
         </AnimatePresence>
-        {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}{chatKind && !globalChat && !settingsWorkspace && <ChatDialog />}
+        {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}
       </Suspense>
       <Suspense fallback={null}>
         {sharing && <ArticleShareDialog articles={sharing.articles} batch={sharing.batch} defaultCount={preferences.article_share_count}
@@ -354,6 +389,7 @@ export function Shell() {
       </Suspense>
       <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? '已切换到瀑布流视图' : '已切换到列表视图'}</div>
       <ThemeRuntime />
+      <SelectionToolbar />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
         <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>连接诊断</DialogTitle></DialogHeader>
           <Suspense fallback={null}><DiagnosticPanel /></Suspense>

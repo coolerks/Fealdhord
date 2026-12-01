@@ -6,7 +6,7 @@ export {
     Service
 };
 
-export type {
+export {
     Preferences,
     Result,
     ScrollAnchor,

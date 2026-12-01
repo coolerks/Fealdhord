@@ -77,6 +77,11 @@ type Preferences struct {
 	ReaderOutline               string                  `json:"reader_outline"`
 	ReaderTranslationDisplay    string                  `json:"reader_translation_display"`
 	ListShowTranslated          bool                    `json:"list_show_translated"`
+	SelectionToolbarEnabled     bool                    `json:"selection_toolbar_enabled"`
+	InlineChatMode              string                  `json:"inline_chat_mode"`
+	InlineChatFloatingWidth     int                     `json:"inline_chat_floating_width,omitempty"`
+	InlineChatFloatingHeight    int                     `json:"inline_chat_floating_height,omitempty"`
+	InlineChatDockedWidth       int                     `json:"inline_chat_docked_width,omitempty"`
 	LogRetentionDays            int                     `json:"log_retention_days"`
 	LogDir                      string                  `json:"log_dir"`
 }
@@ -98,6 +103,8 @@ func Defaults() Preferences {
 		ChatApprovalMode: agentrun.ApprovalAsk, ChatApprovalPresentation: "composer", ChatBusySendMode: "queue", ChatMaxRetries: DefaultChatMaxRetries,
 		ChatMaxModelRounds: DefaultChatMaxModelRounds, ChatMaxToolCalls: DefaultChatMaxToolCalls,
 		ReaderTranslationDisplay: "bilingual", ListShowTranslated: true,
+		SelectionToolbarEnabled: true, InlineChatMode: "floating",
+		InlineChatFloatingWidth: 420, InlineChatFloatingHeight: 560, InlineChatDockedWidth: 420,
 		LogRetentionDays: DefaultLogRetentionDays,
 	}
 }
@@ -226,6 +233,14 @@ func (p Preferences) Validate() error {
 	if !oneOf(p.ReaderTranslationDisplay, "bilingual", "translated", "original") {
 		return errors.New("阅读器翻译显示方式无效。")
 	}
+	if !oneOf(p.InlineChatMode, "floating", "docked") {
+		return errors.New("文章内 AI 面板展示方式无效。")
+	}
+	if p.InlineChatFloatingWidth < 320 || p.InlineChatFloatingWidth > 760 ||
+		p.InlineChatFloatingHeight < 360 || p.InlineChatFloatingHeight > 960 ||
+		p.InlineChatDockedWidth < 320 || p.InlineChatDockedWidth > 760 {
+		return errors.New("文章内 AI 面板尺寸超出允许范围。")
+	}
 	if !oneOf(p.RemoteImages, "always", "subscriptions", "never") || !oneOf(p.Theme, "light", "dark", "system") || !oneOf(p.ArticleViewMode, "list", "masonry") ||
 		!oneOf(p.ListDensity, "compact", "comfortable") || !oneOf(p.ListThumbnail, "none", "small") ||
 		!oneOf(p.MasonryImageMode, "original_ratio", "cropped") || !oneOf(p.Animation, "full", "subtle", "off") {
@@ -336,6 +351,18 @@ func (p *Preferences) normalize() {
 	}
 	if !oneOf(p.ReaderTranslationDisplay, "bilingual", "translated", "original") {
 		p.ReaderTranslationDisplay = d.ReaderTranslationDisplay
+	}
+	if !oneOf(p.InlineChatMode, "floating", "docked") {
+		p.InlineChatMode = d.InlineChatMode
+	}
+	if p.InlineChatFloatingWidth < 320 || p.InlineChatFloatingWidth > 760 {
+		p.InlineChatFloatingWidth = d.InlineChatFloatingWidth
+	}
+	if p.InlineChatFloatingHeight < 360 || p.InlineChatFloatingHeight > 960 {
+		p.InlineChatFloatingHeight = d.InlineChatFloatingHeight
+	}
+	if p.InlineChatDockedWidth < 320 || p.InlineChatDockedWidth > 760 {
+		p.InlineChatDockedWidth = d.InlineChatDockedWidth
 	}
 	if !oneOf(p.RemoteImages, "always", "subscriptions", "never") {
 		p.RemoteImages = d.RemoteImages

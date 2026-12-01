@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,20 +18,32 @@ import * as $models from "./models.js";
  * Cancel 请求取消但不预判终态；最终事实由 worker 快照决定。
  */
 export function Cancel(req: $models.OperationRequest): $CancellablePromise<$models.OperationResult> {
-    return $Call.ByID(813467463, req);
+    return $Call.ByID(813467463, req).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function GetInfo(): $CancellablePromise<$models.InfoResult> {
-    return $Call.ByID(3591189039);
+    return $Call.ByID(3591189039).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function GetOperation(req: $models.OperationRequest): $CancellablePromise<$models.OperationResult> {
-    return $Call.ByID(1299345816, req);
+    return $Call.ByID(1299345816, req).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 /**
  * StartProbe 合并同时开始的诊断；每次只有一个活动任务。
  */
 export function StartProbe(): $CancellablePromise<$models.OperationResult> {
-    return $Call.ByID(1830545519);
+    return $Call.ByID(1830545519).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.OperationResult.createFrom;
+const $$createType1 = $models.InfoResult.createFrom;

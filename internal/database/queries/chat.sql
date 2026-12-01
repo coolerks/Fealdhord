@@ -88,10 +88,10 @@ SELECT * FROM conversations WHERE id=?;
 SELECT * FROM (SELECT * FROM messages WHERE conversation_id=? ORDER BY position DESC LIMIT 100) ORDER BY position;
 
 -- name: AppendChatMessage :one
-INSERT INTO messages (id,conversation_id,position,role,content,status,model_name,created_at,attachments,selected_skills)
+INSERT INTO messages (id,conversation_id,position,role,content,status,model_name,created_at,attachments,selected_skills,quote_text)
 VALUES (sqlc.arg(id),sqlc.arg(conversation_id),
  (SELECT COALESCE(MAX(position),0)+1 FROM messages WHERE conversation_id=sqlc.arg(conversation_id)),
- sqlc.arg(role),sqlc.arg(content),sqlc.arg(status),sqlc.arg(model_name),sqlc.arg(created_at),sqlc.arg(attachments),sqlc.narg(selected_skills)) RETURNING *;
+ sqlc.arg(role),sqlc.arg(content),sqlc.arg(status),sqlc.arg(model_name),sqlc.arg(created_at),sqlc.arg(attachments),sqlc.narg(selected_skills),sqlc.arg(quote_text)) RETURNING *;
 
 -- name: FinishChatMessage :execrows
 UPDATE messages SET status=?, content=?, error_code=?, reply_details=? WHERE id=? AND status='running';
@@ -176,8 +176,8 @@ AND (c.group_id IS NULL OR EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=c.grou
 RETURNING *;
 
 -- name: CopyChatBranchMessages :exec
-INSERT INTO messages (id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills)
-SELECT lower(hex(randomblob(16))), sqlc.arg(new_id), source.position, source.role, source.content, source.status, source.error_code, source.model_name, source.reply_details, source.created_at, source.attachments, source.selected_skills
+INSERT INTO messages (id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text)
+SELECT lower(hex(randomblob(16))), sqlc.arg(new_id), source.position, source.role, source.content, source.status, source.error_code, source.model_name, source.reply_details, source.created_at, source.attachments, source.selected_skills, source.quote_text
 FROM messages source
 WHERE source.conversation_id=sqlc.arg(source_id) AND source.position <= (
  SELECT branch_point.position FROM messages branch_point WHERE branch_point.id=sqlc.arg(message_id)
@@ -187,3 +187,29 @@ WHERE source.conversation_id=sqlc.arg(source_id) AND source.position <= (
 SELECT m.id FROM messages m JOIN conversations c ON c.id=m.conversation_id
 WHERE c.id=? AND c.scope_type='global' AND c.archived_at IS NULL AND m.role='assistant' AND m.status<>'running'
 ORDER BY m.position DESC LIMIT 1;
+
+-- name: LinkConversationContext :exec
+INSERT OR IGNORE INTO conversation_context_links (conversation_id, context_type, context_id, context_title, created_at)
+VALUES (?, ?, ?, ?, ?);
+
+-- name: ListContextConversations :many
+SELECT c.*
+FROM conversation_context_links l
+JOIN conversations c ON c.id = l.conversation_id
+WHERE l.context_type = ? AND l.context_id = ? AND c.archived_at IS NULL AND c.scheduled_task_id = ''
+ORDER BY c.updated_at DESC, c.id
+LIMIT 100;
+
+-- name: ListConversationContextLinks :many
+SELECT * FROM conversation_context_links
+WHERE conversation_id = ?
+ORDER BY created_at DESC, context_type, context_id;
+
+-- name: CopyChatBranchContextLinks :exec
+INSERT OR IGNORE INTO conversation_context_links (conversation_id, context_type, context_id, context_title, created_at)
+SELECT sqlc.arg(new_id), l.context_type, l.context_id, l.context_title, sqlc.arg(now)
+FROM conversation_context_links l
+WHERE l.conversation_id = sqlc.arg(source_id);
+
+-- name: ChatCategoryTitle :one
+SELECT name FROM categories WHERE id = ?;

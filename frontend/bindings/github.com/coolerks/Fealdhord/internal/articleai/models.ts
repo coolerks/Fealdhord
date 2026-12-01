@@ -3,21 +3,79 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as database$0 from "../database/models.js";
 
-export interface Request {
+export class Request {
     "articleId": string;
     "task": string;
     "preview": boolean;
+
+    /** Creates a new Request instance. */
+    constructor($$source: Partial<Request> = {}) {
+        if (!("articleId" in $$source)) {
+            this["articleId"] = "";
+        }
+        if (!("task" in $$source)) {
+            this["task"] = "";
+        }
+        if (!("preview" in $$source)) {
+            this["preview"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Request instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Request {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Request($$parsedSource as Partial<Request>);
+    }
 }
 
-export interface Result {
+export class Result {
     "cached": boolean;
-    "matches": database$0.ArticleAIMatch[] | null;
+    "matches": database$0.ArticleAIMatch[];
     "scores": database$0.ArticleAIScores;
+
+    /** Creates a new Result instance. */
+    constructor($$source: Partial<Result> = {}) {
+        if (!("cached" in $$source)) {
+            this["cached"] = false;
+        }
+        if (!("matches" in $$source)) {
+            this["matches"] = [];
+        }
+        if (!("scores" in $$source)) {
+            this["scores"] = (new database$0.ArticleAIScores());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Result instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Result {
+        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("matches" in $$parsedSource) {
+            $$parsedSource["matches"] = $$createField1_0($$parsedSource["matches"]);
+        }
+        if ("scores" in $$parsedSource) {
+            $$parsedSource["scores"] = $$createField2_0($$parsedSource["scores"]);
+        }
+        return new Result($$parsedSource as Partial<Result>);
+    }
 }
 
-export interface Settings {
+export class Settings {
     "classification": boolean;
     "featured": boolean;
     "prompt": string;
@@ -34,10 +92,97 @@ export interface Settings {
     "translationBatchKiB"?: number | null;
     "translationEngine"?: string;
     "summary"?: SummarySettings | null;
+
+    /** Creates a new Settings instance. */
+    constructor($$source: Partial<Settings> = {}) {
+        if (!("classification" in $$source)) {
+            this["classification"] = false;
+        }
+        if (!("featured" in $$source)) {
+            this["featured"] = false;
+        }
+        if (!("prompt" in $$source)) {
+            this["prompt"] = "";
+        }
+        if (!("revision" in $$source)) {
+            this["revision"] = 0;
+        }
+        if (!("requestsPerHour" in $$source)) {
+            this["requestsPerHour"] = 0;
+        }
+        if (!("tokensPerHour" in $$source)) {
+            this["tokensPerHour"] = 0;
+        }
+        if (!("minimumImportance" in $$source)) {
+            this["minimumImportance"] = 0;
+        }
+        if (!("minimumRelevance" in $$source)) {
+            this["minimumRelevance"] = 0;
+        }
+        if (!("autoTranslate" in $$source)) {
+            this["autoTranslate"] = false;
+        }
+        if (!("autoTranslateScope" in $$source)) {
+            this["autoTranslateScope"] = "";
+        }
+        if (!("translateOnOpen" in $$source)) {
+            this["translateOnOpen"] = false;
+        }
+        if (!("translationTargetLang" in $$source)) {
+            this["translationTargetLang"] = "";
+        }
+        if (!("translationPrompt" in $$source)) {
+            this["translationPrompt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Settings instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Settings {
+        const $$createField15_0 = $$createType4;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("summary" in $$parsedSource) {
+            $$parsedSource["summary"] = $$createField15_0($$parsedSource["summary"]);
+        }
+        return new Settings($$parsedSource as Partial<Settings>);
+    }
 }
 
-export interface SummarySettings {
+export class SummarySettings {
     "onOpen": boolean;
     "hanLimit": number;
     "englishLimit": number;
+
+    /** Creates a new SummarySettings instance. */
+    constructor($$source: Partial<SummarySettings> = {}) {
+        if (!("onOpen" in $$source)) {
+            this["onOpen"] = false;
+        }
+        if (!("hanLimit" in $$source)) {
+            this["hanLimit"] = 0;
+        }
+        if (!("englishLimit" in $$source)) {
+            this["englishLimit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SummarySettings instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SummarySettings {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SummarySettings($$parsedSource as Partial<SummarySettings>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = database$0.ArticleAIMatch.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = database$0.ArticleAIScores.createFrom;
+const $$createType3 = SummarySettings.createFrom;
+const $$createType4 = $Create.Nullable($$createType3);

@@ -16,7 +16,6 @@ import type { ChatToolbarAction } from './toolbar-actions'
 import { ChatWorkspacePanel } from './ChatWorkspacePanel'
 import type { FilePreviewTarget } from './ChatWorkspacePanel'
 import { Splitter } from '@/components/splitter'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -25,18 +24,19 @@ import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion, useIsPresent } from 'motion/react'
-import { ArrowDown, ArrowUp, BookOpen, CalendarClock, Check, ClipboardList, Copy, CornerDownRight, File as FileIcon, Folder, Image as ImageIcon, Pin, Plus, Settings, Square, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, BookOpen, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Settings, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { SidebarAction } from '@/components/sidebar-action'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { ReaderFindBar } from '@/features/reader/ReaderFindBar'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
-import { useChatTarget } from './chat-scope'
+import { contextKey, markConversationRunning, registerContextConversations, useChatTarget } from './chat-scope'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
 import { chatMessagesKey, useChatMessages } from './useChatMessages'
@@ -69,6 +69,19 @@ const slashCommand = /^\/([^\s/\\]*)$/u
 type WorkspaceView = {
   sidebar: HTMLElement | null; collapsed: boolean; theme: string
   motionMode: 'full' | 'subtle' | 'off'; present: boolean
+}
+
+export type InlineChatView = {
+  kind: 'article' | 'category'
+  id: string
+  label: string
+  mode: 'floating' | 'docked'
+  theme: string
+  motionMode: 'full' | 'subtle' | 'off'
+  panelWidth: number
+  onToggleMode: () => void
+  onOpenInWorkspace: (conversationId?: string) => void
+  onClose: () => void
 }
 
 function chatTransition(mode: WorkspaceView['motionMode']) {
@@ -121,15 +134,9 @@ function errorText(error: unknown) {
   return Object.entries(errorLabels).find(([code]) => message.includes(code))?.[1] ?? '操作失败，请重试。'
 }
 
-export function ChatDialog() {
-  const target = useChatTarget(state => state.target)
-  const close = () => useChatTarget.setState({ target: null })
-  return <Dialog open={Boolean(target)} onOpenChange={value => { if (!value) close() }}>
-    {target && <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto w-[min(92vw,760px)] sm:max-w-none">
-      <DialogHeader><DialogTitle>AI 助手</DialogTitle></DialogHeader>
-      <ChatSession key={`${target.kind}:${target.id}`} target={target} close={close} />
-    </DialogContent>}
-  </Dialog>
+export function InlineChatSession({ inline }: { inline: InlineChatView }) {
+  const target = { kind: inline.kind, id: inline.id, label: inline.label }
+  return <ChatSession key={`inline:${inline.kind}:${inline.id}`} target={target} close={inline.onClose} inline={inline} />
 }
 
 export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, suspended }: Omit<WorkspaceView, 'present'> & {
@@ -158,9 +165,10 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
   </motion.main>
 }
 
-function ChatSession({ target, close, workspace }: {
-  target: NonNullable<ReturnType<typeof useChatTarget.getState>['target']>; close: () => void; workspace?: WorkspaceView
+function ChatSession({ target, close, workspace, inline }: {
+  target: NonNullable<ReturnType<typeof useChatTarget.getState>['target']>; close: () => void; workspace?: WorkspaceView; inline?: InlineChatView
 }) {
+  const rich = Boolean(workspace || inline)
   const cache = useQueryClient()
   const showSettings = useWorkspace(state => state.showSettings)
   const rememberedModelID = useWorkspace(state => state.preferences?.chat_model_id)
@@ -186,9 +194,9 @@ function ChatSession({ target, close, workspace }: {
   const [tasksOpen, setTasksOpen] = useState(false)
   const [scheduledContext, setScheduledContext] = useState<{ task: ScheduledTask; conversation: Conversation } | null>(null)
   const [approvalChoices, setApprovalChoices] = useState<Record<string, string>>({})
-  const slashQuery = workspace && composerFocused && !slashDismissed ? slashCommand.exec(draft)?.[1] : undefined
-  const [includeContext, setIncludeContext] = useState(false)
-  const [allowArticleReads, setAllowArticleReads] = useState(false)
+  const [inlineHistoryOpen, setInlineHistoryOpen] = useState(false)
+  const [dismissedFindRequest, setDismissedFindRequest] = useState<{ id: number; query: string } | null>(null)
+  const slashQuery = rich && composerFocused && !slashDismissed ? slashCommand.exec(draft)?.[1] : undefined
   const [selection, setSelection] = useState(target.selection ?? '')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const [planMode, setPlanMode] = useState(false)
@@ -208,10 +216,12 @@ function ChatSession({ target, close, workspace }: {
   const timeline = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const scope = { kind: target.kind, id: target.id }
+  const globalListKey = ['chat', 'conversations', 'global', ''] as const
   const listKey = ['chat', 'conversations', scope.kind, scope.id] as const
+  const inlineCtxKey = inline ? contextKey(inline.kind, inline.id) : undefined
   const history = useQuery({
     queryKey: listKey,
-    queryFn: () => api.List(scope),
+    queryFn: () => inline ? api.ListContextConversations(inline.kind, inline.id) : api.List(scope),
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -224,9 +234,8 @@ function ChatSession({ target, close, workspace }: {
     enabled: Boolean(workspace) && (draftGroup === group.id || (!closed.groups && !closed[group.id])),
     retry: false,
   })) })
-  const model = useQuery({ queryKey: ['chat', 'model'], queryFn: () => api.Model(), enabled: !workspace, retry: false })
-  const configuration = useQuery({ queryKey: aiConfigurationKey, queryFn: listAIConfiguration, enabled: Boolean(workspace), retry: false })
-  const skills = useQuery({ queryKey: skillsKey, queryFn: () => Skills(), enabled: Boolean(workspace && slashQuery !== undefined), retry: false })
+  const configuration = useQuery({ queryKey: aiConfigurationKey, queryFn: listAIConfiguration, enabled: rich, retry: false })
+  const skills = useQuery({ queryKey: skillsKey, queryFn: () => Skills(), enabled: Boolean(rich && slashQuery !== undefined), retry: false })
   const providers = configuration.data?.providers ?? []
   const modelOptions = (configuration.data?.models ?? []).flatMap(item => {
     const provider = providers.find(service => service.id === item.providerId && service.enabled)
@@ -250,16 +259,21 @@ function ChatSession({ target, close, workspace }: {
   const selectedModel = modelOptions.find(option => option.value === rememberedModelID) ??
     modelOptions.find(option => option.value === assigned) ?? modelOptions[0]
   const modelID = selectedModel?.value
-  const modelReady = workspace ? Boolean(selectedModel) : Boolean(model.data)
+  const modelReady = Boolean(selectedModel)
   const selectedConfig = configuration.data?.models?.find(item => item.id === modelID)
   const modelSupportsImage = Boolean(selectedConfig?.metadata?.modalities?.includes('image'))
   const hasImageAttachment = attachments.some(item => item.kind === 'image')
-  const imageBlocked = Boolean(workspace && hasImageAttachment && !modelSupportsImage)
+  const imageBlocked = Boolean(rich && hasImageAttachment && !modelSupportsImage)
   const effortLevels = selectedConfig?.reasoningLevels ?? []
   const reasoningEffort = modelID ? effortChoices[modelID] : undefined
   const selectedEffortLabel = effortLevels.find(level => level.value === reasoningEffort)?.label
   const invalidEffort = Boolean(reasoningEffort && !effortLevels.some(option => option.value === reasoningEffort))
   const conversationId = chosen ?? history.data?.[0]?.id ?? ''
+  const runningConversations = useChatTarget(state => state.runningConversations)
+  useEffect(() => {
+    if (!inlineCtxKey || !history.data) return
+    registerContextConversations(inlineCtxKey, history.data.map(item => item.id))
+  }, [inlineCtxKey, history.data])
   const selectedGroup = groupItems.find(group => group.id === draftGroup)
   const groupChange = useMutation({
     mutationFn: ({ group, archive }: { group: Group; archive: boolean }) => archive
@@ -288,10 +302,11 @@ function ChatSession({ target, close, workspace }: {
   const active = messages.data?.some(message => message.status === 'running') ?? false
   const inlineQuestion = useInlineQuestion(conversationId, active && !tasksOpen && (!workspace || workspace.present))
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
-  const theme = useReaderCodeTheme(workspace?.theme ?? 'app', Boolean(workspace && messages.data?.some(message => message.role === 'assistant')))
+  const theme = useReaderCodeTheme((workspace?.theme ?? inline?.theme) ?? 'app', Boolean(rich && messages.data?.some(message => message.role === 'assistant')))
   const send = useMutation({
-    mutationFn: async (override?: { text?: string; attachments?: SendAttachment[]; planMode?: boolean; newConversation?: boolean; skills?: string[]; queued?: QueuedChatMessage }) => {
+    mutationFn: async (override?: { text?: string; attachments?: SendAttachment[]; planMode?: boolean; newConversation?: boolean; skills?: string[]; queued?: QueuedChatMessage; selection?: string }) => {
       const messageText = override?.text ?? draft
+      const messageSelection = override?.selection ?? (override ? '' : selection)
       const sendAttachments: SendAttachment[] = override?.attachments ?? attachments.map(({ kind, name, path, mimeType, data }) => ({
         kind, name, ...(path ? { path } : {}), ...(mimeType ? { mimeType } : {}), ...(data ? { data } : {}),
       }))
@@ -299,10 +314,14 @@ function ChatSession({ target, close, workspace }: {
       const sendSkills = override?.skills ?? (override?.newConversation ? [] : selectedSkills)
       let id = override?.newConversation ? '' : conversationId
       if (!id) {
-        const titleSource = messageText.trim() || sendAttachments[0]?.name || '新对话'
+        const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || '新对话'
         const title = Array.from(titleSource).slice(0, 64).join('')
-        const group = override?.newConversation ? '' : draftGroup
-        const conversation = group ? await api.CreateInGroup(group, title) : await api.Create(scope, title)
+        const group = override?.newConversation || inline ? '' : draftGroup
+        const conversation = inline
+          ? await api.CreateWithContext(title, { kind: inline.kind, id: inline.id, title: inline.label })
+          : group
+            ? await api.CreateInGroup(group, title)
+            : await api.Create(scope, title)
         id = conversation.id
         setApprovalChoices(current => {
           const { '': draftMode, ...existing } = current
@@ -310,27 +329,33 @@ function ChatSession({ target, close, workspace }: {
         })
         setChosen(id)
         setDraftGroup(group)
+        if (inlineCtxKey) {
+          registerContextConversations(inlineCtxKey, [id, ...(history.data ?? []).map(item => item.id)])
+        }
         if (group) cache.setQueryData<Conversation[]>([...groupHistoryKey, group], items => [conversation, ...(items ?? [])])
         void cache.invalidateQueries({ queryKey: group ? [...groupHistoryKey, group] : listKey })
+        if (inline) void cache.invalidateQueries({ queryKey: globalListKey })
       }
+      markConversationRunning(id, true, inlineCtxKey)
       await api.Send({
-        conversationId: id, text: messageText, includeContext, selection, allowArticleReads,
-        articleIds: [], ...(workspace && modelID ? { modelId: modelID } : {}),
-        ...(workspace && sendSkills.length ? { skills: sendSkills } : {}),
-        ...(workspace && reasoningEffort ? { reasoningEffort } : {}),
-        ...(workspace ? { approvalMode } : {}),
-        ...(workspace && sendAttachments.length ? { attachments: sendAttachments } : {}),
-        ...(workspace && usePlanMode ? { planMode: true } : {}),
+        conversationId: id, text: messageText, includeContext: false, selection: messageSelection, allowArticleReads: false,
+        articleIds: [], ...(rich && modelID ? { modelId: modelID } : {}),
+        ...(rich && sendSkills.length ? { skills: sendSkills } : {}),
+        ...(rich && reasoningEffort ? { reasoningEffort } : {}),
+        ...(rich ? { approvalMode } : {}),
+        ...(rich && sendAttachments.length ? { attachments: sendAttachments } : {}),
+        ...(rich && usePlanMode ? { planMode: true } : {}),
       })
       await Promise.all([
         cache.invalidateQueries({ queryKey: chatMessagesKey(id) }),
-        workspace && cache.invalidateQueries({ queryKey: listKey }),
+        rich && cache.invalidateQueries({ queryKey: listKey }),
+        inline && cache.invalidateQueries({ queryKey: globalListKey }),
         workspace && cache.invalidateQueries({ queryKey: groupHistoryKey }),
       ])
       return id
     },
     onError: () => {
-      if (workspace) void cache.invalidateQueries({ queryKey: aiConfigurationKey })
+      if (rich) void cache.invalidateQueries({ queryKey: aiConfigurationKey })
     },
     onSuccess: (id, override) => {
       follow.current = true
@@ -342,8 +367,6 @@ function ChatSession({ target, close, workspace }: {
       }
       if (override?.queued) removeQueueItem(id, override.queued.id)
       setSelection('')
-      setIncludeContext(false)
-      setAllowArticleReads(false)
     },
   })
   const steer = useMutation({
@@ -385,6 +408,7 @@ function ChatSession({ target, close, workspace }: {
     mutationFn: ({ id, messageId }: { id: string; messageId: string }) => api.Branch(id, messageId),
     onSuccess: (created, { id }) => {
       void cache.invalidateQueries({ queryKey: listKey })
+      if (inline) void cache.invalidateQueries({ queryKey: globalListKey })
       void cache.invalidateQueries({ queryKey: groupHistoryKey })
       if (conversationId === id) {
         choose(created.id, created.groupId)
@@ -407,12 +431,17 @@ function ChatSession({ target, close, workspace }: {
       setConversationDialog(null)
       if (action === 'branch' && result) choose(result.id, result.groupId)
       if (action === 'archive' || action === 'delete') {
-        if (conversationId === item.id) choose('')
+        if (conversationId === item.id) {
+          const remaining = (history.data ?? []).filter(entry => entry.id !== item.id)
+          choose(inline ? (remaining[0]?.id ?? '') : '')
+        }
         cache.setQueryData<Conversation[]>(listKey, current => current?.filter(entry => entry.id !== item.id))
+        if (inline) cache.setQueryData<Conversation[]>(globalListKey, current => current?.filter(entry => entry.id !== item.id))
         cache.removeQueries({ queryKey: chatMessagesKey(item.id) })
         void cache.invalidateQueries({ queryKey: archivedConversationsKey })
       }
       void cache.invalidateQueries({ queryKey: listKey })
+      if (inline) void cache.invalidateQueries({ queryKey: globalListKey })
       void cache.invalidateQueries({ queryKey: groupHistoryKey })
     },
     onError: (error, { action }) => {
@@ -536,7 +565,7 @@ function ChatSession({ target, close, workspace }: {
   useEffect(() => {
     const wasActive = prevActive.current
     prevActive.current = active
-    if (!workspace || !wasActive || active || send.isPending) return
+    if (!rich || !wasActive || active || send.isPending) return
     const last = messages.data?.at(-1)
     if (last?.role !== 'assistant' || last.status !== 'complete') return
     const next = queues[conversationId]?.[0]
@@ -546,11 +575,11 @@ function ChatSession({ target, close, workspace }: {
       return
     }
     drainQueue(next)
-  }, [active, workspace, conversationId, messages.data, queues, send.isPending, modelSupportsImage])
+  }, [active, rich, conversationId, messages.data, queues, send.isPending, modelSupportsImage])
   const inWorkspace = Boolean(workspace?.present)
   useLayoutEffect(() => {
-    if (inWorkspace && !tasksOpen) composer.current?.focus({ preventScroll: true })
-  }, [inWorkspace, tasksOpen])
+    if ((inWorkspace || Boolean(inline)) && !tasksOpen) composer.current?.focus({ preventScroll: true })
+  }, [inWorkspace, inline, tasksOpen])
   function openTasks() {
     if (chatContent.current) clearSelectionWithin(chatContent.current)
     setScheduledContext(null)
@@ -570,6 +599,7 @@ function ChatSession({ target, close, workspace }: {
     if (id !== conversationId && timeline.current) clearSelectionWithin(timeline.current)
     setScheduledContext(null)
     setTasksOpen(false)
+    setInlineHistoryOpen(false)
     follow.current = true
     setFollowing(true)
     setChosen(id)
@@ -579,23 +609,51 @@ function ChatSession({ target, close, workspace }: {
       delete existing['']
       return existing
     })
-    if (workspace && (id !== conversationId || group !== draftGroup)) {
+    if (rich && (id !== conversationId || group !== draftGroup)) {
       setSelectedSkills([])
       setSlashPage('actions')
       setHighlightedSlash('')
       setDraft('')
       setAttachments([])
       setPlanMode(false)
-      setAllowArticleReads(false)
       send.reset()
       cancel.reset()
     }
     if (!id && (conversationId !== '' || tasksOpen)) setGreeting(pickGreeting())
-    if (workspace && !id) composer.current?.focus({ preventScroll: true })
+    if (rich && !id) composer.current?.focus({ preventScroll: true })
   }
   function newConversation() {
     if (!send.isPending) choose('', workspace ? selectedGroup?.id : undefined)
   }
+  const jumpConversationId = useChatTarget(state => workspace ? state.target?.conversationId : undefined)
+  const applyJumpConversation = useEffectEvent((id: string) => {
+    choose(id)
+  })
+  useEffect(() => {
+    if (!workspace || !jumpConversationId) return
+    useChatTarget.setState(state => state.target?.conversationId === jumpConversationId
+      ? { target: { ...state.target, conversationId: undefined } }
+      : state)
+    applyJumpConversation(jumpConversationId)
+  }, [workspace, jumpConversationId])
+
+  const pendingQuote = useChatTarget(state => state.pendingQuote)
+  const applyPendingQuote = useEffectEvent((text: string) => {
+    setSelection(text)
+    setInlineHistoryOpen(false)
+    requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
+  })
+  useEffect(() => {
+    if (!pendingQuote) return
+    const matches = (workspace && pendingQuote.target === 'global') || (inline && pendingQuote.target === 'inline')
+    if (!matches) return
+    useChatTarget.setState(state => state.pendingQuote?.id === pendingQuote.id ? { pendingQuote: null } : state)
+    applyPendingQuote(pendingQuote.text)
+  }, [workspace, inline, pendingQuote])
+
+  const rawChatFindRequest = useChatTarget(state => state.chatFindRequest)
+  const findEligible = Boolean((workspace && workspace.present && !tasksOpen) || (inline && !inlineHistoryOpen))
+  const activeFindRequest = findEligible && rawChatFindRequest && rawChatFindRequest !== dismissedFindRequest ? rawChatFindRequest : null
   function manageGroup(group: Group, action: GroupAction) {
     if (action === 'open-folder') {
       openGroupFolder(group)
@@ -703,12 +761,12 @@ function ChatSession({ target, close, workspace }: {
     }
   }
   const newConversationShortcut = native.isMac() ? 'Meta+Shift+N' : 'Control+Shift+N'
-  const hasInput = Boolean(draft.trim()) || (Boolean(workspace) && attachments.length > 0)
+  const hasInput = Boolean(draft.trim()) || Boolean(selection.trim()) || (rich && attachments.length > 0)
   const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !history.isPending &&
     !(conversationId && messages.isPending)
-  const canBusySend = Boolean(workspace && active && !slashOpen && hasInput && !imageBlocked && !steer.isPending)
-  const isEmptyWorkspace = Boolean(workspace && !tasksOpen && (!conversationId || (!messages.isPending && !messages.isError && (messages.data?.length ?? 0) === 0)))
-  const hasComposerChips = Boolean(workspace && (planMode || selectedSkills.length > 0 || attachments.length > 0))
+  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steer.isPending)
+  const isEmptyWorkspace = Boolean(rich && !tasksOpen && !inlineHistoryOpen && (!conversationId || (!messages.isPending && !messages.isError && (messages.data?.length ?? 0) === 0)))
+  const hasComposerChips = Boolean(rich && (planMode || selectedSkills.length > 0 || attachments.length > 0 || Boolean(selection.trim())))
 
   function addAttachments(incoming: ComposerAttachment[]) {
     if (incoming.length === 0) return
@@ -744,7 +802,7 @@ function ChatSession({ target, close, workspace }: {
   }
 
   async function handleComposerPaste(event: ClipboardEvent<HTMLTextAreaElement>) {
-    if (!workspace) return
+    if (!rich) return
     const items = Array.from(event.clipboardData?.items ?? [])
     const imageFiles = items
       .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
@@ -803,15 +861,16 @@ function ChatSession({ target, close, workspace }: {
       void notify('当前模型不是多模态模型，不支持图片', '请移除图片或切换至支持多模态的模型。', true)
       return
     }
-    if (workspace && active) {
+    if (rich && active) {
       if (!canBusySend) return
       const payloadAttachments: SendAttachment[] = attachments.map(({ kind, name, path, mimeType, data }) => ({
         kind, name, ...(path ? { path } : {}), ...(mimeType ? { mimeType } : {}), ...(data ? { data } : {}),
       }))
-      const trimmed = draft.trim()
+      const trimmed = draft.trim() || (selection.trim() ? `引用：\n${selection.trim()}` : '')
       if (busySendMode === 'steer') {
         steer.mutate({ conversationId, text: trimmed, attachments: payloadAttachments, skills: selectedSkills,
           composerDraft: { text: draft, attachments, skills: selectedSkills } })
+        setSelection('')
         return
       } else {
         const queued: QueuedChatMessage = {
@@ -824,6 +883,7 @@ function ChatSession({ target, close, workspace }: {
         setQueues(current => ({ ...current, [conversationId]: [...(current[conversationId] ?? []), queued] }))
       }
       setDraft('')
+      setSelection('')
       setAttachments([])
       setSelectedSkills([])
       return
@@ -854,8 +914,64 @@ function ChatSession({ target, close, workspace }: {
 
   const effectiveFilesPanelWidth = filesPanelWidthDraft ?? savedFilesPanelWidth
   const showFilesPanel = Boolean(workspace && filesPanelOpen && conversationId && !tasksOpen)
+  const useInlineDrawer = Boolean(inline && inline.panelWidth >= 520)
+  const showInlineHistoryView = Boolean(inline && inlineHistoryOpen && !useInlineDrawer)
+  const showInlineHistoryDrawer = Boolean(inline && inlineHistoryOpen && useInlineDrawer)
 
-  const sessionContent = <div className={workspace ? 'chat-session reader-html' : 'flex min-h-0 flex-col gap-3'} data-code-theme={workspace ? theme : undefined} data-empty={isEmptyWorkspace ? 'true' : undefined}>
+  function inlineHistoryList() {
+    const items = history.data ?? []
+    return <div className="inline-chat-history-list">
+      <div className="inline-chat-history-header">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {!useInlineDrawer && <Button type="button" variant="ghost" size="icon-xs" aria-label="返回对话" onClick={() => setInlineHistoryOpen(false)}>
+            <ChevronLeft className="size-4" />
+          </Button>}
+          <span className="truncate text-xs font-medium text-muted-foreground">关联会话（{items.length}）</span>
+        </div>
+        <Button type="button" variant="ghost" size="xs" disabled={send.isPending} onClick={() => { newConversation(); setInlineHistoryOpen(false) }}>
+          <Plus className="size-3.5" />新建
+        </Button>
+      </div>
+      <div className="inline-chat-history-body">
+        {history.isPending && <p className="px-3 py-4 text-xs text-muted-foreground" role="status">正在读取会话…</p>}
+        {!history.isPending && items.length === 0 && (
+          <div className="px-3 py-8 text-center text-xs text-muted-foreground">
+            <p>暂无关联会话</p>
+            <p className="mt-1 opacity-75">发送第一条消息后将自动关联当前{inline?.kind === 'article' ? '文章' : '分类'}</p>
+          </div>
+        )}
+        {items.length > 0 && <ul className="space-y-0.5 p-1.5">
+          {items.map(item => {
+            const current = item.id === conversationId
+            const itemRunning = Boolean(runningConversations[item.id]) || (current && active)
+            return <li key={item.id}>
+              <ConversationMenu item={item} active={itemRunning} busy={send.isPending || manageConversation.isPending}
+                onAction={openConversationAction}>
+                <button
+                  type="button"
+                  className={cn('inline-chat-history-item', current && 'is-current')}
+                  aria-current={current ? 'page' : undefined}
+                  disabled={send.isPending}
+                  onClick={() => choose(item.id, item.groupId)}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                    {itemRunning && <span className="inline-chat-running-dot" aria-label="正在生成" />}
+                    <span className="truncate">{item.title}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                    {item.pinned && <Pin className="size-3" aria-hidden="true" />}
+                    {formatMessageTime(item.updatedAt) && <time className="tabular-nums">{formatMessageTime(item.updatedAt)}</time>}
+                  </div>
+                </button>
+              </ConversationMenu>
+            </li>
+          })}
+        </ul>}
+      </div>
+    </div>
+  }
+
+  const sessionContent = <div className={cn('chat-session reader-html', inline && 'chat-session-inline')} data-code-theme={theme} data-empty={isEmptyWorkspace ? 'true' : undefined}>
     {workspace?.sidebar && createPortal(
       <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar workspace-mode-chat"
         aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}
@@ -919,7 +1035,7 @@ function ChatSession({ target, close, workspace }: {
       busy={groupChange.isPending} error={groupChange.isError ? groupActionError(groupChange.error) : undefined}
       onOpenChange={open => { if (!open) setRemovingGroup(null) }}
       onConfirm={() => groupChange.mutate({ group: removingGroup, archive: false })} />}
-    {workspace && conversationDialog && (conversationDialog.action === 'rename'
+    {rich && conversationDialog && (conversationDialog.action === 'rename'
       ? <RenameConversationDialog item={conversationDialog.item} title={conversationTitle} onChange={setConversationTitle}
         busy={manageConversation.isPending} error={manageConversation.isError ? conversationActionError(manageConversation.error) : undefined}
         onClose={closeConversationAction} onConfirm={() => manageConversation.mutate(conversationDialog)} />
@@ -942,24 +1058,84 @@ function ChatSession({ target, close, workspace }: {
         busy={send.isPending || active || manageConversation.isPending}
         onAction={handleToolbarAction}
       />
-    </header> : <div className="flex flex-wrap items-center gap-3">
-      <span className="min-w-0 truncate" title={target.label}>{target.label}</span>
-      {model.data ? <span className="text-muted-foreground">{model.data.displayName}</span> : model.isError &&
-        <Button size="sm" variant="outline" onClick={() => { close(); useWorkspace.getState().showSettings('ai') }}>配置聊天模型</Button>}
-      <SearchableSelect label="对话历史" className="max-w-full" value={conversationId || 'new-conversation'}
-        onValueChange={value => choose(value === 'new-conversation' ? '' : value)} disabled={send.isPending}
-        options={[
-          { value: 'new-conversation', label: '新对话' },
-          ...(history.data ?? []).map(item => ({ value: item.id, label: item.title })),
-        ]} />
-    </div>}
-    <div className={workspace ? 'chat-timeline' : 'h-[min(40vh,400px)] min-h-20 space-y-3 overflow-y-auto'}
-      ref={timeline} role={workspace ? 'region' : undefined} aria-label="对话消息" tabIndex={workspace ? -1 : undefined} onScroll={event => {
+    </header> : inline && <header className="inline-chat-header">
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant={inlineHistoryOpen ? 'secondary' : 'ghost'} size="icon-xs"
+              aria-label="会话列表" aria-pressed={inlineHistoryOpen}
+              onClick={() => setInlineHistoryOpen(open => !open)}>
+              <History className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>会话列表</TooltipContent>
+        </Tooltip>
+        <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={activeConversation?.title ?? inline.label}>
+          {activeConversation?.title ?? '新对话'}
+        </h2>
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label="新建会话" disabled={send.isPending} onClick={newConversation}>
+              <Plus className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>新建会话</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-xs"
+              aria-label={inline.mode === 'floating' ? '切换为侧栏分栏' : '切换为悬浮窗口'}
+              onClick={inline.onToggleMode}>
+              {inline.mode === 'floating' ? <PanelRight className="size-3.5" /> : <PictureInPicture2 className="size-3.5" />}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{inline.mode === 'floating' ? '切换为侧栏分栏' : '切换为悬浮窗口'}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label="在 AI 助手中打开"
+              onClick={() => inline.onOpenInWorkspace(conversationId || undefined)}>
+              <ExternalLink className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>在 AI 助手中打开</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label="收起 AI 面板" onClick={inline.onClose}>
+              <X className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>收起</TooltipContent>
+        </Tooltip>
+      </div>
+    </header>}
+    {showInlineHistoryView ? (
+      <div className="inline-chat-history-view">{inlineHistoryList()}</div>
+    ) : (
+    <>
+    <div className="chat-find-host">
+      <ReaderFindBar
+        open={Boolean(activeFindRequest)}
+        request={activeFindRequest}
+        containerRef={timeline}
+        viewportRef={timeline}
+        contentKey={`${conversationId}:${messages.data?.length ?? 0}:${messages.data?.at(-1)?.text?.length ?? 0}`}
+        onClose={() => {
+          setDismissedFindRequest(rawChatFindRequest)
+          composer.current?.focus({ preventScroll: true })
+        }}
+      />
+    </div>
+    <div className="chat-timeline"
+      ref={timeline} role="region" aria-label="对话消息" tabIndex={-1} onScroll={event => {
       const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
       follow.current = scrollHeight - scrollTop - clientHeight < 32
-      if (workspace) setFollowing(follow.current)
+      setFollowing(follow.current)
     }}>
-      {workspace && conversationId && messages.isPending && <div className="chat-message space-y-4 py-2" aria-busy="true">
+      {conversationId && messages.isPending && <div className="chat-message space-y-4 py-2" aria-busy="true">
         <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
         <div className="space-y-2">
           <Skeleton className="h-4 w-3/4" />
@@ -967,56 +1143,56 @@ function ChatSession({ target, close, workspace }: {
           <Skeleton className="h-4 w-2/3" />
         </div>
       </div>}
-      {messages.isError && (workspace
-        ? <div className="chat-message flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-            <span className="text-destructive">暂时无法读取消息。</span>
-            <Button size="sm" variant="outline" onClick={() => void messages.refetch()}>重新读取消息</Button>
-          </div>
-        : <Button size="sm" variant="ghost" onClick={() => void messages.refetch()}>重新读取消息</Button>)}
+      {messages.isError && (
+        <div className="chat-message flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+          <span className="text-destructive">暂时无法读取消息。</span>
+          <Button size="sm" variant="outline" onClick={() => void messages.refetch()}>重新读取消息</Button>
+        </div>
+      )}
       {isEmptyWorkspace && <div className="chat-empty-state">
-        <AppMark className="size-14" />
-        <p className="text-lg font-medium text-foreground">{greeting}</p>
+        <AppMark className={inline ? 'size-10' : 'size-14'} />
+        <p className={cn('font-medium text-foreground', inline ? 'text-base' : 'text-lg')}>{greeting}</p>
       </div>}
-      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className={workspace ? 'chat-message group/message' : message.role === 'user' ? 'ml-auto w-fit max-w-[90%] rounded-xl bg-muted p-3' : 'mr-3 rounded-xl border p-3'} data-role={workspace ? message.role : undefined}>
-        {!workspace && message.role === 'user' && <p className="text-xs text-muted-foreground">你</p>}
+      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className="chat-message group/message" data-role={message.role}>
         {message.role === 'assistant'
           ? <ReplyBody
               message={message}
-              markdown={Boolean(workspace)}
-              reveal={workspace?.motionMode === 'off' ? undefined : message.reveal}
+              markdown={true}
+              reveal={(workspace?.motionMode ?? inline?.motionMode) === 'off' ? undefined : message.reveal}
               onOpenFile={workspace ? path => openFilePreview({ path }) : undefined}
               onOpenFileLink={workspace ? openFileLink : undefined}
-              onRevealFile={workspace ? revealWorkspaceFile : undefined}
-              onOpenExternalFile={workspace ? openExternalWorkspaceFile : undefined}
-              onSaveFileAs={workspace ? saveWorkspaceFileAs : undefined}
+              onRevealFile={revealWorkspaceFile}
+              onOpenExternalFile={openExternalWorkspaceFile}
+              onSaveFileAs={saveWorkspaceFileAs}
             />
-          : (message.text || (message.attachments?.length ?? 0) > 0) && (workspace
-            ? <div className="chat-user-stack">
-                <SkillMarks skills={message.skills} />
-                {message.attachments && message.attachments.length > 0 && <div className="chat-user-attachments">
-                  {message.attachments.map((att, idx) => att.kind === 'image' && att.preview
-                    ? <img key={`${att.name}-${idx}`} src={att.preview} alt={att.name} className="chat-user-image" />
-                    : <span key={`${att.path ?? att.name}-${idx}`} className="chat-chip max-w-64 pr-2" title={att.path || att.name}>
-                        {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                            : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                        <span className="truncate">{att.name}</span>
-                      </span>)}
-                </div>}
-                {message.text && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
-                <div className="chat-user-meta">
-                  {formatMessageTime(message.createdAt) && <time className="text-xs tabular-nums text-muted-foreground/80" title={formatMessageTimeTitle(message.createdAt)}>
-                    {formatMessageTime(message.createdAt)}
-                  </time>}
-                  {message.text && <UserCopyButton text={message.text} />}
-                </div>
+          : (message.text || message.quoteText || (message.attachments?.length ?? 0) > 0) && (
+            <div className="chat-user-stack">
+              {message.quoteText && <UserQuotePill text={message.quoteText} />}
+              <SkillMarks skills={message.skills} />
+              {message.attachments && message.attachments.length > 0 && <div className="chat-user-attachments">
+                {message.attachments.map((att, idx) => att.kind === 'image' && att.preview
+                  ? <img key={`${att.name}-${idx}`} src={att.preview} alt={att.name} className="chat-user-image" />
+                  : <span key={`${att.path ?? att.name}-${idx}`} className="chat-chip max-w-64 pr-2" title={att.path || att.name}>
+                      {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                      <span className="truncate">{att.name}</span>
+                    </span>)}
+              </div>}
+              {message.text && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
+              <div className="chat-user-meta">
+                {formatMessageTime(message.createdAt) && <time className="text-xs tabular-nums text-muted-foreground/80" title={formatMessageTimeTitle(message.createdAt)}>
+                  {formatMessageTime(message.createdAt)}
+                </time>}
+                {(message.text || message.quoteText) && <UserCopyButton text={message.text || message.quoteText || ''} />}
               </div>
-            : <p className="whitespace-pre-wrap break-words">{message.text}</p>)}
+            </div>
+          )}
         {statusLabels[message.status] && <p className={cn('mt-1 text-sm', message.status === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
           {statusLabels[message.status]}{message.details?.limit
             ? ` · 已达到${message.details.limit.kind === 'model_rounds' ? '模型轮次' : '工具调用'}上限（${message.details.limit.value}${message.details.limit.kind === 'model_rounds' ? ' 轮' : ' 次'}），已保留部分回复。`
             : errorLabels[message.errorCode] && ` · ${errorLabels[message.errorCode]}`}
-          {workspace && message.details?.limit && <Button type="button" size="xs" variant="link"
+          {rich && message.details?.limit && <Button type="button" size="xs" variant="link"
             onClick={() => showSettings('ai')}>在设置中修改上限</Button>}
           {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && ` · 已自动重试 ${message.details?.work?.retryCount} 次`}
         </p>}
@@ -1025,27 +1201,13 @@ function ChatSession({ target, close, workspace }: {
       </section>)}
     </div>
     {workspace && !isEmptyWorkspace && <ChatTimelineRail messages={messages.data} viewport={timeline} />}
-    {workspace && !following && <Button className="chat-latest" variant="outline" size="icon" aria-label="回到最新" onClick={() => {
+    {!following && <Button className="chat-latest" variant="outline" size="icon" aria-label="回到最新" onClick={() => {
       timeline.current?.focus({ preventScroll: true })
       follow.current = true
       setFollowing(true)
     }}><ArrowDown /></Button>}
-    <div className={workspace ? 'chat-composer' : 'flex flex-col gap-3'}>
-      {target.kind !== 'global' && <label htmlFor="chat-include-context" className="flex items-center gap-2 text-sm">
-        <Checkbox id="chat-include-context" checked={includeContext} disabled={send.isPending} onCheckedChange={value => setIncludeContext(value === true)} />
-        {target.kind === 'article' ? '附加订阅正文（最多 24 KiB）' : '附加当前分类最近 5 篇文章的摘要'}
-      </label>}
-      {target.kind === 'article' &&
-        <label htmlFor="chat-allow-article-reads" className="flex items-center gap-2 text-sm">
-          <Checkbox id="chat-allow-article-reads" checked={allowArticleReads} disabled={send.isPending}
-            onCheckedChange={value => setAllowArticleReads(value === true)} />
-          允许模型读取当前文章正文
-        </label>}
-      {selection && <div className="flex items-center gap-2 text-sm">
-        <span className="truncate" title={selection}>选段 · {selection}</span>
-        <Button size="sm" variant="ghost" disabled={send.isPending} onClick={() => setSelection('')}>移除</Button>
-      </div>}
-      {workspace && currentQueue.length > 0 && <ChatQueueBar
+    <div className="chat-composer">
+      {currentQueue.length > 0 && <ChatQueueBar
         items={currentQueue}
         busySteer={!active || steer.isPending}
         failedID={!active && send.isError ? send.variables?.queued?.id : undefined}
@@ -1065,17 +1227,17 @@ function ChatSession({ target, close, workspace }: {
         }}
         onDelete={itemId => removeQueueItem(conversationId, itemId)}
       />}
-      {inlinePlan ? <section aria-label="计划确认" className={cn('flex flex-col gap-3 px-4 py-3', workspace ? 'chat-composer-form chat-composer-approval' : 'rounded-xl border')}>
+      {inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         <PlanConfirmPrompt key={inlinePlan.id} pending={inlinePlan}
           onDecision={decision => { if (decision === 'approve' || decision === 'reject') setPlanMode(false) }}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
-      </section> : inlineQuestion ? <section aria-label="AI 提问" className={cn('flex flex-col gap-3 px-4 py-3', workspace ? 'chat-composer-form chat-composer-approval' : 'rounded-xl border')}>
+      </section> : inlineQuestion ? <section aria-label="AI 提问" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         <UserQuestionPrompt key={inlineQuestion.id} pending={inlineQuestion}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
-      </section> : inlineApproval ? <section aria-label="工具审批" className={cn('flex flex-col gap-3 px-4 py-3', workspace ? 'chat-composer-form chat-composer-approval' : 'rounded-xl border')}>
+      </section> : inlineApproval ? <section aria-label="工具审批" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         <ToolApproval key={inlineApproval.id} action={inlineApproval} inline
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
-      </section> : <form className={workspace ? 'chat-composer-form' : 'flex items-end gap-2'} onSubmit={event => {
+      </section> : <form className="chat-composer-form" onSubmit={event => {
         event.preventDefault()
         submitComposer()
       }}>
@@ -1083,6 +1245,12 @@ function ChatSession({ target, close, workspace }: {
           onHighlight={setHighlightedSlash} onChoose={chooseSlash}
           onBack={slashPage !== 'actions' ? () => { setSlashPage('actions'); setHighlightedSlash(''); setDraft('/') } : undefined} />}
         {hasComposerChips && <div className="chat-composer-chips">
+          {selection.trim() && <div className="chat-chip max-w-full border-border/80 bg-muted/60">
+            <MessageSquareText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="truncate" title={selection}>{selection.replace(/\s+/g, ' ').trim()}</span>
+            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label="移除引用" disabled={send.isPending}
+              onClick={() => setSelection('')}><X /></Button>
+          </div>}
           {planMode && <div className="chat-chip border-primary/40 bg-primary/10 text-primary">
             <ClipboardList className="size-3 shrink-0" aria-hidden="true" />
             <span>计划模式</span>
@@ -1106,12 +1274,12 @@ function ChatSession({ target, close, workspace }: {
               onClick={() => setAttachments(current => current.filter(entry => entry.id !== item.id))}><X /></Button>
           </div>)}
         </div>}
-        <Textarea ref={composer} className={workspace ? 'chat-input' : 'max-h-40 resize-y'} aria-label="消息"
-          placeholder={active && workspace ? (busySendMode === 'steer' ? '输入引导消息，AI 将在下一轮次接收…' : '输入消息加入排队，当前完成后自动发送…') : '输入消息…（输入 / 打开命令，支持粘贴文件/文件夹/图片）'}
+        <Textarea ref={composer} className="chat-input" aria-label="消息"
+          placeholder={active ? (busySendMode === 'steer' ? '输入引导消息，AI 将在下一轮次接收…' : '输入消息加入排队，当前完成后自动发送…') : inline ? '输入消息，或直接发送引用…（/ 打开命令）' : '输入消息…（输入 / 打开命令，支持粘贴文件/文件夹/图片）'}
           value={draft}
-          onPaste={workspace ? event => void handleComposerPaste(event) : undefined}
-          onFocus={workspace ? () => setComposerFocused(true) : undefined}
-          onBlur={workspace ? () => setComposerFocused(false) : undefined}
+          onPaste={event => void handleComposerPaste(event)}
+          onFocus={() => setComposerFocused(true)}
+          onBlur={() => setComposerFocused(false)}
           onChange={event => {
             const next = event.target.value
             setDraft(next)
@@ -1119,8 +1287,8 @@ function ChatSession({ target, close, workspace }: {
             setHighlightedSlash('')
             if (!slashCommand.test(next)) setSlashPage('actions')
           }} maxLength={2700}
-          readOnly={Boolean(workspace && send.isPending)} disabled={!workspace && send.isPending}
-          onKeyDown={workspace ? event => {
+          readOnly={send.isPending}
+          onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
             if (slashOpen && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
               event.preventDefault()
@@ -1148,9 +1316,9 @@ function ChatSession({ target, close, workspace }: {
                 submitComposer()
               }
             }
-          } : undefined} />
-        <div className={workspace ? 'chat-composer-toolbar' : undefined}>
-          {workspace && <div className="flex min-w-0 items-center gap-1">
+          }} />
+        <div className="chat-composer-toolbar">
+          <div className="flex min-w-0 items-center gap-1">
             <DropdownMenu>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -1172,14 +1340,14 @@ function ChatSession({ target, close, workspace }: {
             <SearchableSelect label="审批方式" className="chat-toolbar-select" value={approvalMode} options={approvalModes} variant="ghost"
               announceSelection disabled={active || send.isPending}
               onValueChange={value => setApprovalChoices(current => ({ ...current, [conversationId]: value }))} />
-          </div>}
-          <div className={workspace ? 'chat-composer-actions' : undefined}>
-            {workspace && draft.length >= 2400 && <span className={cn('px-1 text-xs tabular-nums', draft.length >= 2700 ? 'text-destructive' : 'text-muted-foreground')}>
+          </div>
+          <div className="chat-composer-actions">
+            {draft.length >= 2400 && <span className={cn('px-1 text-xs tabular-nums', draft.length >= 2700 ? 'text-destructive' : 'text-muted-foreground')}>
               {draft.length.toLocaleString()} / 2,700
             </span>}
-            {workspace && selectedConfig && modelID && <ChatContext id={conversationId} modelId={modelID} modelRevision={selectedConfig.revision}
+            {selectedConfig && modelID && <ChatContext id={conversationId} modelId={modelID} modelRevision={selectedConfig.revision}
               disabled={active || send.isPending} attachments={[]} open={contextOpen} onOpenChange={setContextOpen} />}
-            {workspace && (modelOptions.length ? <ChatModelMenu
+            {modelOptions.length ? <ChatModelMenu
               modelOptions={modelOptions}
               selectedModel={selectedModel}
               effortOptions={effortLevels}
@@ -1195,8 +1363,8 @@ function ChatSession({ target, close, workspace }: {
             />
               : configuration.isError ? <Button type="button" size="sm" variant="ghost" onClick={() => void configuration.refetch()}>重新读取模型</Button>
                 : configuration.isPending ? <span role="status" className="px-2 text-xs text-muted-foreground">正在读取模型…</span>
-                  : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>配置模型</Button>)}
-            {workspace ? (active
+                  : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>配置模型</Button>}
+            {active
               ? <>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -1219,9 +1387,7 @@ function ChatSession({ target, close, workspace }: {
                     <Button type="submit" size="icon-sm" className="rounded-full" aria-label="发送" disabled={!canSend}><ArrowUp /></Button>
                   </TooltipTrigger>
                   <TooltipContent>发送</TooltipContent>
-                </Tooltip>)
-              : active ? <Button type="button" variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate(conversationId)}>停止回复</Button>
-                : <Button type="submit" disabled={!canSend}>发送</Button>}
+                </Tooltip>}
           </div>
         </div>
       </form>}
@@ -1231,10 +1397,19 @@ function ChatSession({ target, close, workspace }: {
         <Button type="button" variant="ghost" size="icon-xs" aria-label="取消新对话的分组" disabled={send.isPending}
           onClick={() => { setDraftGroup(''); composer.current?.focus({ preventScroll: true }) }}><X /></Button>
       </div>}
-      {workspace && imageBlocked && <p role="alert">{errorLabels.ModelImageUnsupported}</p>}
-      {workspace && invalidEffort && !send.isError && <p role="alert">{errorLabels.ChatReasoningUnavailable}</p>}
+      {imageBlocked && <p role="alert">{errorLabels.ModelImageUnsupported}</p>}
+      {invalidEffort && !send.isError && <p role="alert">{errorLabels.ChatReasoningUnavailable}</p>}
       {(send.isError || cancel.isError) && <p role="alert">{errorText(send.error ?? cancel.error)}</p>}
     </div>
+    </>
+    )}
+    {showInlineHistoryDrawer && (
+      <div className="inline-chat-drawer-backdrop" onClick={() => setInlineHistoryOpen(false)}>
+        <div className="inline-chat-drawer" onClick={event => event.stopPropagation()}>
+          {inlineHistoryList()}
+        </div>
+      </div>
+    )}
     </div>
   </div>
 
@@ -1278,6 +1453,26 @@ function ChatSession({ target, close, workspace }: {
       )}
     </div>
   )
+}
+
+function UserQuotePill({ text }: { text: string }) {
+  const preview = text.replace(/\s+/g, ' ').trim()
+  if (!preview) return null
+  return <HoverCard openDelay={180} closeDelay={120}>
+    <HoverCardTrigger asChild>
+      <button type="button" className="chat-user-quote-pill" aria-label={`引用内容：${preview}`}>
+        <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <span className="truncate">{preview}</span>
+      </button>
+    </HoverCardTrigger>
+    <HoverCardContent align="end" side="top" className="w-80 max-w-[min(85vw,380px)] p-3">
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <MessageSquareText className="size-3.5" aria-hidden="true" />
+        <span>引用内容</span>
+      </div>
+      <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">{text}</p>
+    </HoverCardContent>
+  </HoverCard>
 }
 
 function UserCopyButton({ text }: { text: string }) {

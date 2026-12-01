@@ -8,13 +8,13 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function AnswerQuestion(id: string, answers: $models.UserQuestionAnswer[] | null, cancelled: boolean): $CancellablePromise<boolean> {
+export function AnswerQuestion(id: string, answers: $models.UserQuestionAnswer[], cancelled: boolean): $CancellablePromise<boolean> {
     return $Call.ByID(716453335, id, answers, cancelled);
 }
 
@@ -23,7 +23,9 @@ export function CancelSkillImport(id: string): $CancellablePromise<void> {
 }
 
 export function ConnectMCP(config: $models.ClientConfig): $CancellablePromise<$models.ClientStatus> {
-    return $Call.ByID(2649804259, config);
+    return $Call.ByID(2649804259, config).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function DecideAction(id: string, allow: boolean): $CancellablePromise<boolean> {
@@ -42,40 +44,58 @@ export function ForgetMCP(name: string): $CancellablePromise<void> {
     return $Call.ByID(2794015476, name);
 }
 
-export function Grants(): $CancellablePromise<$models.MCPGrant[] | null> {
-    return $Call.ByID(408844190);
+export function Grants(): $CancellablePromise<$models.MCPGrant[]> {
+    return $Call.ByID(408844190).then(($result: any) => {
+        return $$createType2($result);
+    });
 }
 
 export function ImportSkill(): $CancellablePromise<$models.Skill> {
-    return $Call.ByID(3099533909);
+    return $Call.ByID(3099533909).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
-export function MCPClientLogs(id: string, attempt: boolean): $CancellablePromise<$models.MCPClientLog[] | null> {
-    return $Call.ByID(3198391091, id, attempt);
+export function MCPClientLogs(id: string, attempt: boolean): $CancellablePromise<$models.MCPClientLog[]> {
+    return $Call.ByID(3198391091, id, attempt).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
-export function MCPClients(): $CancellablePromise<$models.ClientStatus[] | null> {
-    return $Call.ByID(2685091385);
+export function MCPClients(): $CancellablePromise<$models.ClientStatus[]> {
+    return $Call.ByID(2685091385).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
 
 export function MCPServer(): $CancellablePromise<$models.ServerStatus> {
-    return $Call.ByID(1514945300);
+    return $Call.ByID(1514945300).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function PendingActions(): $CancellablePromise<$models.PendingAction[] | null> {
-    return $Call.ByID(4076113139);
+export function PendingActions(): $CancellablePromise<$models.PendingAction[]> {
+    return $Call.ByID(4076113139).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
-export function PendingPlans(): $CancellablePromise<$models.PendingPlan[] | null> {
-    return $Call.ByID(933065944);
+export function PendingPlans(): $CancellablePromise<$models.PendingPlan[]> {
+    return $Call.ByID(933065944).then(($result: any) => {
+        return $$createType11($result);
+    });
 }
 
-export function PendingQuestions(): $CancellablePromise<$models.PendingQuestion[] | null> {
-    return $Call.ByID(3521160645);
+export function PendingQuestions(): $CancellablePromise<$models.PendingQuestion[]> {
+    return $Call.ByID(3521160645).then(($result: any) => {
+        return $$createType13($result);
+    });
 }
 
-export function RecentAudit(): $CancellablePromise<$models.AuditEntry[] | null> {
-    return $Call.ByID(3140995925);
+export function RecentAudit(): $CancellablePromise<$models.AuditEntry[]> {
+    return $Call.ByID(3140995925).then(($result: any) => {
+        return $$createType15($result);
+    });
 }
 
 export function ResolvePlan(id: string, decision: string, feedback: string): $CancellablePromise<boolean> {
@@ -91,11 +111,15 @@ export function RotateMCPToken(): $CancellablePromise<string> {
 }
 
 export function SaveCustomShell(path: string): $CancellablePromise<$models.ShellSettings> {
-    return $Call.ByID(287315539, path);
+    return $Call.ByID(287315539, path).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function SaveDefaultShell(id: string): $CancellablePromise<$models.ShellSettings> {
-    return $Call.ByID(1946494661, id);
+    return $Call.ByID(1946494661, id).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function SaveGrant(grant: $models.MCPGrant, revoke: boolean): $CancellablePromise<string> {
@@ -107,45 +131,85 @@ export function SaveMCPServer(config: $models.ServerConfig): $CancellablePromise
 }
 
 export function SaveSkill(markdown: string, enabled: boolean): $CancellablePromise<$models.Skill> {
-    return $Call.ByID(1970098953, markdown, enabled);
+    return $Call.ByID(1970098953, markdown, enabled).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function SaveSkillPackage(input: $models.Skill): $CancellablePromise<$models.Skill> {
-    return $Call.ByID(2692555815, input);
+    return $Call.ByID(2692555815, input).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function SaveToolPermission(id: string, mode: string): $CancellablePromise<void> {
     return $Call.ByID(1927512529, id, mode);
 }
 
-export function SaveToolPermissions(changes: $models.ToolPermissionChange[] | null): $CancellablePromise<void> {
+export function SaveToolPermissions(changes: $models.ToolPermissionChange[]): $CancellablePromise<void> {
     return $Call.ByID(2116358662, changes);
 }
 
 export function SetSkillEnabled(name: string, enabled: boolean): $CancellablePromise<$models.Skill> {
-    return $Call.ByID(3761599245, name, enabled);
+    return $Call.ByID(3761599245, name, enabled).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function ShellSettings(): $CancellablePromise<$models.ShellSettings> {
-    return $Call.ByID(3384543168);
+    return $Call.ByID(3384543168).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function SkillDetails(name: string): $CancellablePromise<$models.Skill> {
-    return $Call.ByID(2123999288, name);
+    return $Call.ByID(2123999288, name).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
-export function Skills(): $CancellablePromise<$models.Skill[] | null> {
-    return $Call.ByID(4029147643);
+export function Skills(): $CancellablePromise<$models.Skill[]> {
+    return $Call.ByID(4029147643).then(($result: any) => {
+        return $$createType17($result);
+    });
 }
 
-export function ToolList(): $CancellablePromise<$models.Tool[] | null> {
-    return $Call.ByID(3802819707);
+export function ToolList(): $CancellablePromise<$models.Tool[]> {
+    return $Call.ByID(3802819707).then(($result: any) => {
+        return $$createType19($result);
+    });
 }
 
-export function ToolPermissions(): $CancellablePromise<$models.ToolPermission[] | null> {
-    return $Call.ByID(3733276133);
+export function ToolPermissions(): $CancellablePromise<$models.ToolPermission[]> {
+    return $Call.ByID(3733276133).then(($result: any) => {
+        return $$createType21($result);
+    });
 }
 
 export function UpdateGrant(grant: $models.MCPGrant): $CancellablePromise<void> {
     return $Call.ByID(2870472278, grant);
 }
+
+// Private type creation functions
+const $$createType0 = $models.ClientStatus.createFrom;
+const $$createType1 = $models.MCPGrant.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = $models.Skill.createFrom;
+const $$createType4 = $models.MCPClientLog.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $Create.Array($$createType0);
+const $$createType7 = $models.ServerStatus.createFrom;
+const $$createType8 = $models.PendingAction.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $models.PendingPlan.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = $models.PendingQuestion.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = $models.AuditEntry.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = $models.ShellSettings.createFrom;
+const $$createType17 = $Create.Array($$createType3);
+const $$createType18 = $models.Tool.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = $models.ToolPermission.createFrom;
+const $$createType21 = $Create.Array($$createType20);

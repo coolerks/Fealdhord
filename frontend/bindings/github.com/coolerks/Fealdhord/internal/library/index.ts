@@ -6,7 +6,7 @@ export {
     Service
 };
 
-export type {
+export {
     Article,
     Cover,
     Detail,

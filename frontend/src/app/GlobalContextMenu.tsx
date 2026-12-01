@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy } from 'lucide-react'
+import { Copy, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -15,15 +15,21 @@ import { FieldSelection } from './FieldSelection'
 import { selectedTextRange, TextSelection } from './TextSelection'
 import { copyReaderImage, readerImageID } from '@/lib/reader-image'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
+import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
 
 type ReaderFindTarget = { articleID: string; selection: string }
+type AskAITarget =
+  | { kind: 'reader'; articleID: string; title: string; text: string }
+  | { kind: 'chat'; inline: boolean; text: string }
 
 export function GlobalContextMenu({children}:{children:ReactNode}) {
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
- const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
+ const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: string; askAI?: AskAITarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
  const findAfterClose = useRef<ReaderFindTarget>(null)
+ const chatFindAfterClose = useRef<string | null>(null)
+ const askAIAfterClose = useRef<AskAITarget | null>(null)
  const imageID = target.imageID
  const field = target.text?.field
  const hasSelection = Boolean(target.text?.text)
@@ -43,28 +49,68 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
   const text = captureTextTarget(event.target)
   const reader = element?.closest<HTMLElement>('.reader-pane[data-article-id]')
   const readerID = reader?.dataset.articleId
+  const inInlineChat = Boolean(element?.closest('[data-inline-chat]'))
+  const inChat = inInlineChat || Boolean(element?.closest('.chat-workspace, .chat-sidebar'))
+  const readerSelection = readerID ? readReaderSelection(reader?.querySelector('.reader-content')) : ''
+  const chatTimeline = element?.closest('.chat-timeline')
+  const chatSelection = chatTimeline ? readReaderSelection(chatTimeline) : ''
+  let askAI: AskAITarget | undefined
+  if (!text.field && readerID && readerSelection.trim()) {
+    askAI = {
+      kind: 'reader',
+      articleID: readerID,
+      title: reader?.querySelector('h1')?.textContent?.trim() || '当前文章',
+      text: readerSelection.trim(),
+    }
+  } else if (!text.field && chatSelection.trim()) {
+    askAI = { kind: 'chat', inline: inInlineChat, text: chatSelection.trim() }
+  }
   setTarget({articleID:element?.closest<HTMLElement>('[data-article-id]')?.dataset.articleId??'',imageID,
-    inChat:Boolean(element?.closest('.chat-workspace, .chat-sidebar')),text,
-    find: readerID ? { articleID: readerID, selection: readReaderSelection(reader?.querySelector('.reader-content')) } : undefined,
+    inChat, text, askAI,
+    chatFind: chatTimeline ? chatSelection : undefined,
+    find: readerID ? { articleID: readerID, selection: readerSelection } : undefined,
     range: !text.field && text.text ? selectedTextRange()?.cloneRange() : undefined})
  }}>{children}</div></ContextMenuTrigger>{open && target.text && <FieldSelection target={target.text} />}
  <TextSelection menuRange={open ? target.range : undefined} />
  <ContextMenuContent className="action-menu global-context-menu" aria-label={target.inChat ? 'AI 上下文菜单' : '阅读上下文菜单'} onCloseAutoFocus={event=>{
+  const ask = askAIAfterClose.current
+  askAIAfterClose.current = null
   const find = findAfterClose.current
   findAfterClose.current = null
-  if (find) {
+  const chatFind = chatFindAfterClose.current
+  chatFindAfterClose.current = null
+  if (ask) {
+   event.preventDefault()
+   if (ask.kind === 'reader') {
+    sendQuoteToChat(ask.text, { target: 'inline', context: { kind: 'article', id: ask.articleID, label: ask.title } })
+   } else if (ask.inline) {
+    const currentInline = useChatTarget.getState().inlineContext
+    if (currentInline) sendQuoteToChat(ask.text, { target: 'inline', context: currentInline })
+    else sendQuoteToChat(ask.text, { target: 'global' })
+   } else {
+    sendQuoteToChat(ask.text, { target: 'global' })
+   }
+  } else if (find) {
    event.preventDefault()
    requestReaderFind(find.articleID, find.selection)
+  } else if (chatFind !== null) {
+   event.preventDefault()
+   requestChatFind(chatFind)
   } else if (field?.isConnected) {
    event.preventDefault()
    field.focus({preventScroll:true})
   }
  }}>
  {imageID && <><ContextMenuGroup aria-label="图片"><ContextMenuItem onSelect={() => { void copyReaderImage(imageID) }}><Copy />复制图片</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
+ {target.askAI && <><ContextMenuGroup aria-label="AI"><ContextMenuItem onSelect={() => { askAIAfterClose.current = target.askAI ?? null }}><Sparkles />询问 AI</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
  {(field||hasSelection)&&<><ContextMenuGroup aria-label="文本编辑">
  {field&&textItem('cut',!hasSelection||readOnly)}
  {textItem('copy',!hasSelection)}
  {field&&<>{textItem('paste',readOnly)}{textItem('selectAll')}</>}
+ </ContextMenuGroup><ContextMenuSeparator/></>}
+ {target.chatFind !== undefined && <><ContextMenuGroup aria-label="对话查找">
+ <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}
+  onSelect={() => { chatFindAfterClose.current = target.chatFind ?? '' }}><ReaderFindPresentation /></ContextMenuItem>
  </ContextMenuGroup><ContextMenuSeparator/></>}
  {target.articleID&&<><ContextMenuGroup aria-label="文章操作">
  {target.find && <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}

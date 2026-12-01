@@ -6,7 +6,7 @@ export {
     API
 };
 
-export type {
+export {
     ActionResult,
     DiscardRequest,
     FileData,

@@ -3,24 +3,36 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Evaluate(input: $models.Request): $CancellablePromise<$models.Result> {
-    return $Call.ByID(4056633248, input);
+    return $Call.ByID(4056633248, input).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function Save(input: $models.Settings): $CancellablePromise<$models.Settings> {
-    return $Call.ByID(862206746, input);
+    return $Call.ByID(862206746, input).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function SetTranslationMethod(engine: string, modelID: string, revision: number): $CancellablePromise<$models.Settings> {
-    return $Call.ByID(2190947957, engine, modelID, revision);
+    return $Call.ByID(2190947957, engine, modelID, revision).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function Settings(): $CancellablePromise<$models.Settings> {
-    return $Call.ByID(2984739842);
+    return $Call.ByID(2984739842).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.Result.createFrom;
+const $$createType1 = $models.Settings.createFrom;

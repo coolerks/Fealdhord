@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Copy, Search, Sparkles } from 'lucide-react'
+import { native } from '@/lib/native'
+import { notify } from '@/lib/notifications'
+import { requestReaderFind } from '@/lib/reader-find'
+import { useWorkspace } from '@/stores/workspace'
+import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
+
+type SelectionPopupState = {
+  text: string
+  left: number
+  top: number
+  placement: 'above' | 'below'
+  source:
+    | { kind: 'reader'; articleId: string; articleTitle: string }
+    | { kind: 'chat'; target: 'global' | 'inline' }
+}
+
+function resolveSelectionContext(node: Node | null): SelectionPopupState['source'] | null {
+  const el = node instanceof Element ? node : node?.parentElement
+  if (!el) return null
+  if (el.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [data-selection-toolbar], .reader-find-bar')) {
+    return null
+  }
+  const readerContent = el.closest('.reader-content')
+  if (readerContent) {
+    const readerPane = readerContent.closest<HTMLElement>('.reader-pane[data-article-id]')
+    const articleId = readerPane?.dataset.articleId
+    if (!articleId) return null
+    const heading = readerPane.querySelector('h1')?.textContent?.trim() || '当前文章'
+    return { kind: 'reader', articleId, articleTitle: heading }
+  }
+  const chatTimeline = el.closest('.chat-timeline')
+  if (chatTimeline) {
+    const inInline = Boolean(chatTimeline.closest('[data-inline-chat]'))
+    return { kind: 'chat', target: inInline ? 'inline' : 'global' }
+  }
+  return null
+}
+
+export function SelectionToolbar() {
+  const enabled = useWorkspace(state => state.preferences?.selection_toolbar_enabled ?? true)
+  const [popup, setPopup] = useState<SelectionPopupState | null>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
+
+  const hide = useCallback(() => setPopup(null), [])
+
+  const inspectSelection = useCallback(() => {
+    if (!enabled) {
+      setPopup(null)
+      return
+    }
+    const sel = window.getSelection()
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+      setPopup(null)
+      return
+    }
+    const text = sel.toString().trim()
+    if (!text) {
+      setPopup(null)
+      return
+    }
+    const anchorSource = resolveSelectionContext(sel.anchorNode)
+    const focusSource = resolveSelectionContext(sel.focusNode)
+    if (!anchorSource || !focusSource || anchorSource.kind !== focusSource.kind) {
+      setPopup(null)
+      return
+    }
+    const range = sel.getRangeAt(0)
+    const rect = range.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) {
+      setPopup(null)
+      return
+    }
+    const rects = range.getClientRects()
+    const anchorRect = rects.length > 0 ? rects[rects.length - 1] : rect
+    const toolbarHalfWidth = 86
+    const centerX = anchorRect.left + anchorRect.width / 2
+    const left = Math.max(toolbarHalfWidth + 8, Math.min(window.innerWidth - toolbarHalfWidth - 8, centerX))
+    const preferBelow = anchorRect.bottom + 42 < window.innerHeight
+    const placement: 'above' | 'below' = preferBelow ? 'below' : 'above'
+    const top = placement === 'below' ? anchorRect.bottom + 8 : Math.max(8, anchorRect.top - 8)
+    setPopup({ text, left, top, placement, source: anchorSource })
+  }, [enabled])
+
+  useEffect(() => {
+    if (!enabled) return
+    const onMouseUp = (event: MouseEvent) => {
+      if (event.button !== 0) return
+      if (event.target instanceof Element && event.target.closest('[data-selection-toolbar]')) return
+      requestAnimationFrame(inspectSelection)
+    }
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPopup(null)
+        return
+      }
+      if (event.shiftKey && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+        requestAnimationFrame(inspectSelection)
+      }
+    }
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-selection-toolbar]')) return
+      setPopup(null)
+    }
+    const onContextMenu = () => setPopup(null)
+    const onScroll = () => setPopup(null)
+    const onSelectionChange = () => {
+      const sel = window.getSelection()
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+        setPopup(null)
+      }
+    }
+    document.addEventListener('mouseup', onMouseUp)
+    document.addEventListener('keyup', onKeyUp)
+    document.addEventListener('mousedown', onMouseDown)
+    document.addEventListener('contextmenu', onContextMenu, true)
+    document.addEventListener('scroll', onScroll, true)
+    document.addEventListener('selectionchange', onSelectionChange)
+    window.addEventListener('blur', hide)
+    return () => {
+      document.removeEventListener('mouseup', onMouseUp)
+      document.removeEventListener('keyup', onKeyUp)
+      document.removeEventListener('mousedown', onMouseDown)
+      document.removeEventListener('contextmenu', onContextMenu, true)
+      document.removeEventListener('scroll', onScroll, true)
+      document.removeEventListener('selectionchange', onSelectionChange)
+      window.removeEventListener('blur', hide)
+    }
+  }, [enabled, inspectSelection, hide])
+
+  if (!enabled || !popup) return null
+
+  function handleAskAI() {
+    if (!popup) return
+    const { text, source } = popup
+    setPopup(null)
+    if (source.kind === 'reader') {
+      sendQuoteToChat(text, {
+        target: 'inline',
+        context: { kind: 'article', id: source.articleId, label: source.articleTitle },
+      })
+      return
+    }
+    if (source.target === 'inline') {
+      const currentInline = useChatTarget.getState().inlineContext
+      if (currentInline) {
+        sendQuoteToChat(text, { target: 'inline', context: currentInline })
+        return
+      }
+    }
+    sendQuoteToChat(text, { target: 'global' })
+  }
+
+  function handleCopy() {
+    if (!popup) return
+    const text = popup.text
+    setPopup(null)
+    void native.copy(text).then(() => notify('已复制选中文本')).catch(() => notify('复制失败', undefined, true))
+  }
+
+  function handleFind() {
+    if (!popup) return
+    const { text, source } = popup
+    setPopup(null)
+    if (source.kind === 'reader') {
+      requestReaderFind(source.articleId, text)
+    } else {
+      requestChatFind(text)
+    }
+  }
+
+  return createPortal(
+    <div
+      ref={toolbarRef}
+      data-selection-toolbar=""
+      role="toolbar"
+      aria-label="选中文本快捷操作"
+      className="selection-toolbar"
+      data-placement={popup.placement}
+      style={{ left: `${popup.left}px`, top: `${popup.top}px` }}
+      onMouseDown={event => event.preventDefault()}
+    >
+      <button type="button" className="selection-toolbar-btn selection-toolbar-ai" onClick={handleAskAI}>
+        <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+        <span>询问 AI</span>
+      </button>
+      <span className="selection-toolbar-sep" aria-hidden="true" />
+      <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="复制" title="复制" onClick={handleCopy}>
+        <Copy className="size-3 shrink-0" aria-hidden="true" />
+      </button>
+      <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="查找" title="查找" onClick={handleFind}>
+        <Search className="size-3 shrink-0" aria-hidden="true" />
+      </button>
+    </div>,
+    document.body,
+  )
+}

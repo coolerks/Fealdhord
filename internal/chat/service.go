@@ -34,6 +34,12 @@ type Scope struct {
 	ID   string `json:"id"`
 }
 
+type ContextLink struct {
+	Kind  string `json:"kind"`
+	ID    string `json:"id"`
+	Title string `json:"title,omitempty"`
+}
+
 type SendInput struct {
 	Skills            []string         `json:"skills,omitempty"`
 	DisableTools      bool             `json:"disableTools,omitempty"`
@@ -73,6 +79,7 @@ type Message struct {
 	ID          string                    `json:"id"`
 	Role        string                    `json:"role"`
 	Text        string                    `json:"text"`
+	QuoteText   string                    `json:"quoteText,omitempty"`
 	Status      string                    `json:"status"`
 	ErrorCode   string                    `json:"errorCode"`
 	ModelName   string                    `json:"modelName"`
@@ -193,6 +200,9 @@ func (s *Service) List(ctx context.Context, scope Scope) ([]Conversation, error)
 	if !validScope(scope) {
 		return nil, modelError("ValidationError")
 	}
+	if scope.Kind == "article" || scope.Kind == "category" {
+		return s.ListContextConversations(ctx, scope.Kind, scope.ID)
+	}
 	rows, err := s.store.ChatQueries().ListConversations(ctx, sqlc.ListConversationsParams{ScopeType: scope.Kind, ScopeID: scope.ID})
 	if err != nil {
 		return nil, modelError("StorageError")
@@ -204,8 +214,83 @@ func (s *Service) List(ctx context.Context, scope Scope) ([]Conversation, error)
 	return items, nil
 }
 
+func (s *Service) ListContextConversations(ctx context.Context, kind, id string) ([]Conversation, error) {
+	if (kind != "article" && kind != "category") || id == "" || len(id) > 128 {
+		return nil, modelError("ValidationError")
+	}
+	rows, err := s.store.ChatQueries().ListContextConversations(ctx, sqlc.ListContextConversationsParams{
+		ContextType: kind,
+		ContextID:   id,
+	})
+	if err != nil {
+		return nil, modelError("StorageError")
+	}
+	items := make([]Conversation, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, conversationDTO(row))
+	}
+	return items, nil
+}
+
+func (s *Service) ActiveConversationIDs() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := make([]string, 0, len(s.active))
+	for id := range s.active {
+		ids = append(ids, id)
+	}
+	return ids
+}
+
 func (s *Service) Create(ctx context.Context, scope Scope, title string) (Conversation, error) {
+	if scope.Kind == "article" || scope.Kind == "category" {
+		return s.CreateWithContext(ctx, title, ContextLink{Kind: scope.Kind, ID: scope.ID, Title: title})
+	}
 	return s.createConversation(ctx, scope, title, sql.NullString{})
+}
+
+func (s *Service) CreateWithContext(ctx context.Context, title string, link ContextLink) (Conversation, error) {
+	title = strings.TrimSpace(title)
+	if title == "" || len(title) > 320 || !utf8.ValidString(title) {
+		return Conversation{}, modelError("ValidationError")
+	}
+	if link.Kind != "" && ((link.Kind != "article" && link.Kind != "category") || link.ID == "" || len(link.ID) > 128) {
+		return Conversation{}, modelError("ValidationError")
+	}
+	now := time.Now()
+	nowMs := now.UnixMilli()
+	convParams := sqlc.CreateConversationParams{
+		ID:            rand.Text(),
+		ScopeType:     "global",
+		ScopeID:       "",
+		Title:         title,
+		CreatedAt:     nowMs,
+		UpdatedAt:     nowMs,
+		WorkspaceDay:  now.Format(time.DateOnly),
+		WorkspaceRoot: s.defaultWorkspaceRoot(ctx),
+	}
+	var linkParams *sqlc.LinkConversationContextParams
+	if link.Kind != "" {
+		contextTitle := strings.TrimSpace(link.Title)
+		if contextTitle == "" {
+			contextTitle = title
+		}
+		linkParams = &sqlc.LinkConversationContextParams{
+			ContextType:  link.Kind,
+			ContextID:    link.ID,
+			ContextTitle: boundedText(contextTitle, 320),
+			CreatedAt:    nowMs,
+		}
+	}
+	row, err := s.store.CreateConversationWithContext(ctx, convParams, linkParams)
+	if err != nil {
+		slog.ErrorContext(ctx, "创建上下文关联对话失败", "component", "chat", "context_type", link.Kind, "context_id", link.ID, "error", err)
+		return Conversation{}, modelError("StorageError")
+	}
+	if linkParams != nil {
+		slog.InfoContext(ctx, "已创建上下文关联对话", "component", "chat", "conversation_id", row.ID, "context_type", link.Kind, "context_id", link.ID)
+	}
+	return conversationDTO(row), nil
 }
 
 func (s *Service) createConversation(ctx context.Context, scope Scope, title string, group sql.NullString) (Conversation, error) {
@@ -263,7 +348,7 @@ func (s *Service) Messages(ctx context.Context, id string) ([]Message, error) {
 	current := s.active[id]
 	for _, row := range rows {
 		message := Message{
-			ID: row.ID, Role: row.Role, Text: row.Content, Status: row.Status, ErrorCode: row.ErrorCode,
+			ID: row.ID, Role: row.Role, Text: row.Content, QuoteText: row.QuoteText, Status: row.Status, ErrorCode: row.ErrorCode,
 			ModelName: row.ModelName, CreatedAt: row.CreatedAt, Attachments: unmarshalAttachments(row.Attachments), Tools: tools[row.ID],
 		}
 		if row.SelectedSkills.Valid {
@@ -295,10 +380,11 @@ func (s *Service) Model(ctx context.Context) (aiconfig.Model, error) {
 
 func (s *Service) Send(ctx context.Context, input SendInput) error {
 	input.Text = strings.TrimSpace(input.Text)
+	quoteText := strings.TrimSpace(input.Selection)
 	if input.ApprovalMode != "" && !agentrun.ValidApprovalMode(input.ApprovalMode) {
 		return modelError("ValidationError")
 	}
-	if (input.Text == "" && len(input.Attachments) == 0) || len(input.Text) > maxQuestionBytes || len(input.Selection) > maxContextBytes || len(input.ArticleIDs) > 3 {
+	if (input.Text == "" && len(input.Attachments) == 0 && quoteText == "") || len(input.Text) > maxQuestionBytes || len(quoteText) > maxContextBytes || len(input.ArticleIDs) > 3 {
 		return modelError("ValidationError")
 	}
 	s.mu.Lock()
@@ -322,17 +408,31 @@ func (s *Service) Send(ctx context.Context, input SendInput) error {
 			return err
 		}
 	}
-	if (input.Selection != "" && conversation.ScopeType != "article") || (input.IncludeContext && conversation.ScopeType == "global") ||
+	contextLinks, err := q.ListConversationContextLinks(ctx, conversation.ID)
+	if err != nil {
+		return modelError("StorageError")
+	}
+	var linkedArticleID, linkedCategoryID string
+	for _, link := range contextLinks {
+		if link.ContextType == "article" && linkedArticleID == "" {
+			linkedArticleID = link.ContextID
+		} else if link.ContextType == "category" && linkedCategoryID == "" {
+			linkedCategoryID = link.ContextID
+		}
+	}
+	if (input.IncludeContext && conversation.ScopeType == "global" && linkedArticleID == "" && linkedCategoryID == "") ||
 		((len(input.ArticleIDs) > 0 || input.ModelID != "" || input.ReasoningEffort != "") && conversation.ScopeType != "global") {
 		return modelError("ValidationError")
 	}
 	var readIDs []string
 	if input.AllowArticleReads {
-		switch conversation.ScopeType {
-		case "article":
+		switch {
+		case conversation.ScopeType == "article":
 			readIDs = []string{conversation.ScopeID}
-		case "global":
+		case len(input.ArticleIDs) > 0:
 			readIDs = input.ArticleIDs
+		case linkedArticleID != "":
+			readIDs = []string{linkedArticleID}
 		}
 		if len(readIDs) == 0 {
 			return modelError("ValidationError")
@@ -353,20 +453,32 @@ func (s *Service) Send(ctx context.Context, input SendInput) error {
 	}
 	history, positions := chatHistory(rows)
 	question := input.Text
-	if input.IncludeContext && conversation.ScopeType == "article" {
-		article, err := s.store.ArticleText(ctx, conversation.ScopeID)
+	articleContextID := ""
+	if conversation.ScopeType == "article" {
+		articleContextID = conversation.ScopeID
+	} else if linkedArticleID != "" {
+		articleContextID = linkedArticleID
+	}
+	categoryContextID := ""
+	if conversation.ScopeType == "category" {
+		categoryContextID = conversation.ScopeID
+	} else if linkedCategoryID != "" {
+		categoryContextID = linkedCategoryID
+	}
+	if input.IncludeContext && articleContextID != "" {
+		article, err := s.store.ArticleText(ctx, articleContextID)
 		if err != nil {
 			return modelError("StorageError")
 		}
-		excerpt := boundedText(article, maxContextBytes-len(input.Selection))
+		excerpt := boundedText(article, maxContextBytes-len(quoteText))
 		label := "订阅正文"
 		if len(excerpt) < len(article) {
 			label = "订阅正文预览，仅包含开头。全文需通过本轮授权的正文工具读取"
 		}
 		input.Text += "\n\n[" + label + "]\n" + excerpt
 	}
-	if input.IncludeContext && conversation.ScopeType == "category" {
-		articles, err := q.ChatCategoryContext(ctx, conversation.ScopeID)
+	if input.IncludeContext && categoryContextID != "" {
+		articles, err := q.ChatCategoryContext(ctx, categoryContextID)
 		if err != nil {
 			return modelError("StorageError")
 		}
@@ -412,8 +524,12 @@ func (s *Service) Send(ctx context.Context, input SendInput) error {
 			input.Text += "\n\n[用户选择的本地文章摘要]\n" + sources.String()
 		}
 	}
-	if input.Selection != "" {
-		input.Text += "\n\n[用户选段]\n" + input.Selection
+	if quoteText != "" {
+		if input.Text == "" {
+			input.Text = "请结合当前上下文分析以下引用内容：\n\n[用户选段]\n" + quoteText
+		} else {
+			input.Text += "\n\n[用户选段]\n" + quoteText
+		}
 	}
 	imageBlocks, readOnlyPaths, persistedAttachments, attachmentPrompt, err := prepareAttachments(input.Attachments, model.Metadata.SupportsImage())
 	if err != nil {
@@ -481,10 +597,13 @@ func (s *Service) Send(ctx context.Context, input SendInput) error {
 		workspace.ReadOnlyPaths = append(workspace.ReadOnlyPaths, readOnlyPaths...)
 	}
 	request.System += workspacePrompt
+	if contextPrompt := s.buildContextLinksPrompt(ctx, contextLinks); contextPrompt != "" {
+		request.System += contextPrompt
+	}
 	now := time.Now().UnixMilli()
 	user := sqlc.AppendChatMessageParams{
 		ID: rand.Text(), ConversationID: conversation.ID, Role: "user", Status: "complete",
-		Content: question, CreatedAt: now, Attachments: marshalAttachments(persistedAttachments), SelectedSkills: selectedSkills,
+		Content: question, CreatedAt: now, Attachments: marshalAttachments(persistedAttachments), SelectedSkills: selectedSkills, QuoteText: quoteText,
 	}
 	reply := sqlc.AppendChatMessageParams{
 		ID: rand.Text(), ConversationID: conversation.ID, Role: "assistant", Status: "running",
@@ -970,6 +1089,47 @@ func (s *Service) checkpoint(ctx context.Context, current *run) {
 	}
 }
 
+func (s *Service) buildContextLinksPrompt(ctx context.Context, links []sqlc.ConversationContextLink) string {
+	if len(links) == 0 {
+		return ""
+	}
+	q := s.store.ChatQueries()
+	var b strings.Builder
+	for _, link := range links {
+		switch link.ContextType {
+		case "article":
+			title := strings.TrimSpace(link.ContextTitle)
+			if article, err := q.ChatArticleContext(ctx, link.ContextID); err == nil && strings.TrimSpace(article.Title) != "" {
+				title = strings.TrimSpace(article.Title)
+			}
+			b.WriteString("\n当前会话关联文章：")
+			if title != "" {
+				b.WriteString("《")
+				b.WriteString(boundedText(title, 256))
+				b.WriteString("》")
+			}
+			b.WriteString("（article_id: ")
+			b.WriteString(link.ContextID)
+			b.WriteString("）。用户当前正在阅读该文章；如需查看文章正文、摘要或详情，请直接调用已提供的阅读工具按需读取。")
+		case "category":
+			title := strings.TrimSpace(link.ContextTitle)
+			if name, err := q.ChatCategoryTitle(ctx, link.ContextID); err == nil && strings.TrimSpace(name) != "" {
+				title = strings.TrimSpace(name)
+			}
+			b.WriteString("\n当前会话关联分类：")
+			if title != "" {
+				b.WriteString("「")
+				b.WriteString(boundedText(title, 128))
+				b.WriteString("」")
+			}
+			b.WriteString("（category_id: ")
+			b.WriteString(link.ContextID)
+			b.WriteString("）。用户当前正在浏览该分类；如需查看该分类下的文章列表或内容，请直接调用已提供的查询工具按需读取。")
+		}
+	}
+	return b.String()
+}
+
 func chatHistory(rows []sqlc.Message) ([]ai.Message, []int64) {
 	history := make([]ai.Message, 0, 24)
 	positions := make([]int64, 0, 24)
@@ -980,11 +1140,19 @@ func chatHistory(rows []sqlc.Message) ([]ai.Message, []int64) {
 			continue
 		}
 		question := rows[index-1]
-		bytes += len(question.Content) + len(answer.Content)
+		userText := question.Content
+		if question.QuoteText != "" {
+			if userText == "" {
+				userText = "[用户选段]\n" + question.QuoteText
+			} else {
+				userText += "\n\n[用户选段]\n" + question.QuoteText
+			}
+		}
+		bytes += len(userText) + len(answer.Content)
 		if bytes > maxHistoryBytes {
 			break
 		}
-		history = append(history, textMessage("assistant", answer.Content), textMessage("user", question.Content))
+		history = append(history, textMessage("assistant", answer.Content), textMessage("user", userText))
 		positions = append(positions, answer.Position, question.Position)
 		index--
 	}

@@ -51,6 +51,7 @@ type Props = {
   onOriginal: () => void
   onShare?: (trigger: HTMLButtonElement) => void
   readSelection: () => string
+  aiStatus?: 'idle' | 'running' | 'done'
   onAI: (selection: string) => void
 }
 
@@ -104,8 +105,9 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
 
 export function ReaderToolbarActions({
   articleID, pinned, view, isFavorite, isRead, extracting, hasOriginal, translation, summary, onViewChange,
-  onRefresh, onFavorite, onRead, onOriginal, onShare, readSelection, onAI,
+  onRefresh, onFavorite, onRead, onOriginal, onShare, readSelection, aiStatus = 'idle', onAI,
 }: Props) {
+  const aiPinned = pinned.includes('ai')
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const categoryTrigger = useRef<HTMLButtonElement>(null)
@@ -195,6 +197,8 @@ export function ReaderToolbarActions({
             onClick={summary.pending ? summary.onCancel : summary.onGenerate} />
         }
         return <SemanticButton key={value} ref={value === 'categories' ? categoryTrigger : undefined} icon={icon} meaning={meaning} label={value === 'read' ? readLabel : label}
+          className={value === 'ai' && aiStatus !== 'idle' ? 'ai-status-trigger' : undefined}
+          data-ai-status={value === 'ai' && aiStatus !== 'idle' ? aiStatus : undefined}
           disabled={isDisabled(value)}
           active={value === 'favorite' && isFavorite} aria-pressed={value === 'favorite' ? isFavorite : undefined}
           onMouseDown={value === 'ai' ? event => { if (event.button === 0 && readSelection()) event.preventDefault() } : undefined}
@@ -204,6 +208,8 @@ export function ReaderToolbarActions({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={moreTrigger} variant="ghost" size="icon" aria-label="更多" title="更多"
+          className={!aiPinned && aiStatus !== 'idle' ? 'ai-status-trigger' : undefined}
+          data-ai-status={!aiPinned && aiStatus !== 'idle' ? aiStatus : undefined}
           onPointerDown={() => { selection.current = readSelection() }}
           onKeyDown={event => { if (['Enter', ' ', 'ArrowDown'].includes(event.key)) selection.current = readSelection() }}>
           <AnimatedGlyph meaning="ellipsis" />
@@ -253,7 +259,11 @@ export function ReaderToolbarActions({
               </DropdownMenuCheckboxItem>
             }
             return <DropdownMenuItem key={value} disabled={isDisabled(value)} onSelect={() => runAction(value, true)}>
-              <AnimatedGlyph icon={icon} meaning={meaning} />{value === 'read' ? readLabel : label}
+              <AnimatedGlyph icon={icon} meaning={meaning} />
+              <span className="flex-1">{value === 'read' ? readLabel : label}</span>
+              {value === 'ai' && aiStatus !== 'idle' && (
+                <span className="ai-menu-status-dot" data-ai-status={aiStatus} aria-label={aiStatus === 'running' ? '正在回答' : '已有新回答'} />
+              )}
             </DropdownMenuItem>
           })}
           <DropdownMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys} onSelect={() => {

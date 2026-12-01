@@ -3,27 +3,130 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as app$0 from "../app/models.js";
 
-export interface CacheSizeData {
+export class CacheSizeData {
     "bytes": number;
+
+    /** Creates a new CacheSizeData instance. */
+    constructor($$source: Partial<CacheSizeData> = {}) {
+        if (!("bytes" in $$source)) {
+            this["bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CacheSizeData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CacheSizeData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new CacheSizeData($$parsedSource as Partial<CacheSizeData>);
+    }
 }
 
-export interface CacheSizeResult {
+export class CacheSizeResult {
     "ok": boolean;
     "data"?: CacheSizeData | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
+
+    /** Creates a new CacheSizeResult instance. */
+    constructor($$source: Partial<CacheSizeResult> = {}) {
+        if (!("ok" in $$source)) {
+            this["ok"] = false;
+        }
+        if (!("request_id" in $$source)) {
+            this["request_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CacheSizeResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CacheSizeResult {
+        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        if ("error" in $$parsedSource) {
+            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
+        }
+        return new CacheSizeResult($$parsedSource as Partial<CacheSizeResult>);
+    }
 }
 
-export interface ClearResult {
+export class ClearResult {
     "ok": boolean;
     "error"?: app$0.AppError | null;
     "request_id": string;
+
+    /** Creates a new ClearResult instance. */
+    constructor($$source: Partial<ClearResult> = {}) {
+        if (!("ok" in $$source)) {
+            this["ok"] = false;
+        }
+        if (!("request_id" in $$source)) {
+            this["request_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ClearResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ClearResult {
+        const $$createField1_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("error" in $$parsedSource) {
+            $$parsedSource["error"] = $$createField1_0($$parsedSource["error"]);
+        }
+        return new ClearResult($$parsedSource as Partial<ClearResult>);
+    }
 }
 
-export interface CopyImageResult {
+export class CopyImageResult {
     "ok": boolean;
     "error"?: app$0.AppError | null;
     "request_id": string;
+
+    /** Creates a new CopyImageResult instance. */
+    constructor($$source: Partial<CopyImageResult> = {}) {
+        if (!("ok" in $$source)) {
+            this["ok"] = false;
+        }
+        if (!("request_id" in $$source)) {
+            this["request_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new CopyImageResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): CopyImageResult {
+        const $$createField1_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("error" in $$parsedSource) {
+            $$parsedSource["error"] = $$createField1_0($$parsedSource["error"]);
+        }
+        return new CopyImageResult($$parsedSource as Partial<CopyImageResult>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = CacheSizeData.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = app$0.AppError.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);

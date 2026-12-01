@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -26,7 +26,9 @@ export function CancelWeChatBinding(id: string): $CancellablePromise<void> {
 }
 
 export function CompleteWeChatBinding(id: string, input: $models.ChannelInput): $CancellablePromise<$models.Channel> {
-    return $Call.ByID(317641650, id, input);
+    return $Call.ByID(317641650, id, input).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function ConfirmRecipientVerification(channelID: string, revision: number, recipientID: string, code: string): $CancellablePromise<void> {
@@ -45,48 +47,70 @@ export function DeleteTask(id: string, revision: number): $CancellablePromise<vo
     return $Call.ByID(3260859294, id, revision);
 }
 
-export function ListChannels(): $CancellablePromise<$models.Channel[] | null> {
-    return $Call.ByID(4014755756);
+export function ListChannels(): $CancellablePromise<$models.Channel[]> {
+    return $Call.ByID(4014755756).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
-export function ListDeliveries(): $CancellablePromise<sqlc$0.ListNotificationDeliveriesRow[] | null> {
-    return $Call.ByID(4118302992);
+export function ListDeliveries(): $CancellablePromise<sqlc$0.ListNotificationDeliveriesRow[]> {
+    return $Call.ByID(4118302992).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
-export function ListLocalNotices(): $CancellablePromise<sqlc$0.ListPendingLocalNoticesRow[] | null> {
-    return $Call.ByID(1829003324);
+export function ListLocalNotices(): $CancellablePromise<sqlc$0.ListPendingLocalNoticesRow[]> {
+    return $Call.ByID(1829003324).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
-export function ListRules(): $CancellablePromise<$models.Rule[] | null> {
-    return $Call.ByID(2905756011);
+export function ListRules(): $CancellablePromise<$models.Rule[]> {
+    return $Call.ByID(2905756011).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function ListRuns(id: string): $CancellablePromise<sqlc$0.ScheduledRun[] | null> {
-    return $Call.ByID(3646000150, id);
+export function ListRuns(id: string): $CancellablePromise<sqlc$0.ScheduledRun[]> {
+    return $Call.ByID(3646000150, id).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
 export function ListTaskSessionTurns(taskID: string, sessionID: string, beforeOccurrence: number, limit: number): $CancellablePromise<$models.TaskSessionPage> {
-    return $Call.ByID(1303965377, taskID, sessionID, beforeOccurrence, limit);
+    return $Call.ByID(1303965377, taskID, sessionID, beforeOccurrence, limit).then(($result: any) => {
+        return $$createType10($result);
+    });
 }
 
-export function ListTaskSessions(taskID: string): $CancellablePromise<$models.TaskSessionSummary[] | null> {
-    return $Call.ByID(2179801200, taskID);
+export function ListTaskSessions(taskID: string): $CancellablePromise<$models.TaskSessionSummary[]> {
+    return $Call.ByID(2179801200, taskID).then(($result: any) => {
+        return $$createType12($result);
+    });
 }
 
 export function ListTaskSessionsPage(taskID: string, beforeOccurrence: number, limit: number): $CancellablePromise<$models.TaskSessionsPage> {
-    return $Call.ByID(3984289147, taskID, beforeOccurrence, limit);
+    return $Call.ByID(3984289147, taskID, beforeOccurrence, limit).then(($result: any) => {
+        return $$createType13($result);
+    });
 }
 
-export function ListTasks(): $CancellablePromise<$models.Task[] | null> {
-    return $Call.ByID(3495271926);
+export function ListTasks(): $CancellablePromise<$models.Task[]> {
+    return $Call.ByID(3495271926).then(($result: any) => {
+        return $$createType15($result);
+    });
 }
 
 export function PollWeChatBinding(id: string, pin: string, listen: boolean): $CancellablePromise<$models.WeChatBinding> {
-    return $Call.ByID(2715266292, id, pin, listen);
+    return $Call.ByID(2715266292, id, pin, listen).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function PreviewRule(input: $models.Rule): $CancellablePromise<$models.RulePreview> {
-    return $Call.ByID(2165589606, input);
+    return $Call.ByID(2165589606, input).then(($result: any) => {
+        return $$createType17($result);
+    });
 }
 
 export function PreviewTask(input: $models.Task): $CancellablePromise<number> {
@@ -94,11 +118,15 @@ export function PreviewTask(input: $models.Task): $CancellablePromise<number> {
 }
 
 export function RecipientPairingStatus(id: string): $CancellablePromise<$models.PairingStatus> {
-    return $Call.ByID(4208952735, id);
+    return $Call.ByID(4208952735, id).then(($result: any) => {
+        return $$createType18($result);
+    });
 }
 
 export function ResumeWeChatBinding(input: $models.ChannelInput): $CancellablePromise<$models.WeChatBinding> {
-    return $Call.ByID(909671086, input);
+    return $Call.ByID(909671086, input).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function RetryDelivery(id: string): $CancellablePromise<void> {
@@ -106,15 +134,21 @@ export function RetryDelivery(id: string): $CancellablePromise<void> {
 }
 
 export function SaveChannel(input: $models.ChannelInput): $CancellablePromise<$models.Channel> {
-    return $Call.ByID(1001183056, input);
+    return $Call.ByID(1001183056, input).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function SaveRule(input: $models.Rule): $CancellablePromise<$models.Rule> {
-    return $Call.ByID(1103378143, input);
+    return $Call.ByID(1103378143, input).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
 
 export function SaveTask(input: $models.Task): $CancellablePromise<$models.Task> {
-    return $Call.ByID(2218215256, input);
+    return $Call.ByID(2218215256, input).then(($result: any) => {
+        return $$createType14($result);
+    });
 }
 
 export function SendArticle(input: $models.ArticleShare): $CancellablePromise<void> {
@@ -126,11 +160,15 @@ export function SendRecipientVerification(channelID: string, revision: number, r
 }
 
 export function StartRecipientPairing(input: $models.ChannelInput, slackAppToken: string): $CancellablePromise<$models.PairingStatus> {
-    return $Call.ByID(3426582233, input, slackAppToken);
+    return $Call.ByID(3426582233, input, slackAppToken).then(($result: any) => {
+        return $$createType18($result);
+    });
 }
 
 export function StartWeChatBinding(): $CancellablePromise<$models.WeChatBinding> {
-    return $Call.ByID(621958475);
+    return $Call.ByID(621958475).then(($result: any) => {
+        return $$createType16($result);
+    });
 }
 
 export function TestChannel(id: string): $CancellablePromise<void> {
@@ -140,3 +178,24 @@ export function TestChannel(id: string): $CancellablePromise<void> {
 export function TestRecipient(channelID: string, recipientID: string): $CancellablePromise<void> {
     return $Call.ByID(2255223543, channelID, recipientID);
 }
+
+// Private type creation functions
+const $$createType0 = $models.Channel.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = sqlc$0.ListNotificationDeliveriesRow.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = sqlc$0.ListPendingLocalNoticesRow.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $models.Rule.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = sqlc$0.ScheduledRun.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = $models.TaskSessionPage.createFrom;
+const $$createType11 = $models.TaskSessionSummary.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = $models.TaskSessionsPage.createFrom;
+const $$createType14 = $models.Task.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = $models.WeChatBinding.createFrom;
+const $$createType17 = $models.RulePreview.createFrom;
+const $$createType18 = $models.PairingStatus.createFrom;

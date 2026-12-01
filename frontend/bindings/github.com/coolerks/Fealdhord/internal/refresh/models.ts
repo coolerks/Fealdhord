@@ -3,9 +3,13 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as app$0 from "../app/models.js";
 
-export interface Event {
+export class Event {
     "schema_version": number;
     "event_id": string;
     "operation_id": string;
@@ -13,27 +17,131 @@ export interface Event {
     "type": string;
     "occurred_at": string;
     "payload": Snapshot;
+
+    /** Creates a new Event instance. */
+    constructor($$source: Partial<Event> = {}) {
+        if (!("schema_version" in $$source)) {
+            this["schema_version"] = 0;
+        }
+        if (!("event_id" in $$source)) {
+            this["event_id"] = "";
+        }
+        if (!("operation_id" in $$source)) {
+            this["operation_id"] = "";
+        }
+        if (!("sequence" in $$source)) {
+            this["sequence"] = 0;
+        }
+        if (!("type" in $$source)) {
+            this["type"] = "";
+        }
+        if (!("occurred_at" in $$source)) {
+            this["occurred_at"] = "";
+        }
+        if (!("payload" in $$source)) {
+            this["payload"] = (new Snapshot());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Event instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Event {
+        const $$createField6_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("payload" in $$parsedSource) {
+            $$parsedSource["payload"] = $$createField6_0($$parsedSource["payload"]);
+        }
+        return new Event($$parsedSource as Partial<Event>);
+    }
 }
 
-export interface FeedResult {
+export class FeedResult {
     "feed_id": string;
     "status": string;
     "code"?: string;
     "message"?: string;
+
+    /** Creates a new FeedResult instance. */
+    constructor($$source: Partial<FeedResult> = {}) {
+        if (!("feed_id" in $$source)) {
+            this["feed_id"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FeedResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FeedResult {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FeedResult($$parsedSource as Partial<FeedResult>);
+    }
 }
 
-export interface OperationRequest {
+export class OperationRequest {
     "operation_id": string;
+
+    /** Creates a new OperationRequest instance. */
+    constructor($$source: Partial<OperationRequest> = {}) {
+        if (!("operation_id" in $$source)) {
+            this["operation_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new OperationRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): OperationRequest {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new OperationRequest($$parsedSource as Partial<OperationRequest>);
+    }
 }
 
-export interface Result {
+export class Result {
     "ok": boolean;
     "data"?: Snapshot | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
+
+    /** Creates a new Result instance. */
+    constructor($$source: Partial<Result> = {}) {
+        if (!("ok" in $$source)) {
+            this["ok"] = false;
+        }
+        if (!("request_id" in $$source)) {
+            this["request_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Result instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Result {
+        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
+        }
+        if ("error" in $$parsedSource) {
+            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
+        }
+        return new Result($$parsedSource as Partial<Result>);
+    }
 }
 
-export interface Snapshot {
+export class Snapshot {
     "success_count"?: number;
     "cancelled_count"?: number;
     "skipped_count"?: number;
@@ -45,9 +153,78 @@ export interface Snapshot {
     "completed": number;
     "total": number;
     "sequence": number;
-    "results": FeedResult[] | null;
+    "results": FeedResult[];
+
+    /** Creates a new Snapshot instance. */
+    constructor($$source: Partial<Snapshot> = {}) {
+        if (!("generation" in $$source)) {
+            this["generation"] = 0;
+        }
+        if (!("operation_id" in $$source)) {
+            this["operation_id"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+        if (!("completed" in $$source)) {
+            this["completed"] = 0;
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("sequence" in $$source)) {
+            this["sequence"] = 0;
+        }
+        if (!("results" in $$source)) {
+            this["results"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Snapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Snapshot {
+        const $$createField11_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("results" in $$parsedSource) {
+            $$parsedSource["results"] = $$createField11_0($$parsedSource["results"]);
+        }
+        return new Snapshot($$parsedSource as Partial<Snapshot>);
+    }
 }
 
-export interface StartRequest {
-    "feed_ids": string[] | null;
+export class StartRequest {
+    "feed_ids": string[];
+
+    /** Creates a new StartRequest instance. */
+    constructor($$source: Partial<StartRequest> = {}) {
+        if (!("feed_ids" in $$source)) {
+            this["feed_ids"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StartRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StartRequest {
+        const $$createField0_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("feed_ids" in $$parsedSource) {
+            $$parsedSource["feed_ids"] = $$createField0_0($$parsedSource["feed_ids"]);
+        }
+        return new StartRequest($$parsedSource as Partial<StartRequest>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = Snapshot.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = app$0.AppError.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = FeedResult.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $Create.Array($Create.Any);

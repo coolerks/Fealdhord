@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -27,33 +27,59 @@ export function DeleteProviderConfig(id: string): $CancellablePromise<void> {
 }
 
 export function Get(articleID: string, targetLang: string, sourceMode: string): $CancellablePromise<$models.Record> {
-    return $Call.ByID(4056392106, articleID, targetLang, sourceMode);
+    return $Call.ByID(4056392106, articleID, targetLang, sourceMode).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
 
 export function GetProviderConfig(id: string): $CancellablePromise<$models.ProviderConfig> {
-    return $Call.ByID(1479310597, id);
+    return $Call.ByID(1479310597, id).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
-export function Languages(): $CancellablePromise<$models.LanguageOption[] | null> {
-    return $Call.ByID(1781592381);
+export function Languages(): $CancellablePromise<$models.LanguageOption[]> {
+    return $Call.ByID(1781592381).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
-export function ListProviderConfigs(): $CancellablePromise<$models.ProviderConfig[] | null> {
-    return $Call.ByID(3736220962);
+export function ListProviderConfigs(): $CancellablePromise<$models.ProviderConfig[]> {
+    return $Call.ByID(3736220962).then(($result: any) => {
+        return $$createType4($result);
+    });
 }
 
-export function Providers(): $CancellablePromise<$models.ProviderMeta[] | null> {
-    return $Call.ByID(60968280);
+export function Providers(): $CancellablePromise<$models.ProviderMeta[]> {
+    return $Call.ByID(60968280).then(($result: any) => {
+        return $$createType6($result);
+    });
 }
 
 export function SaveProviderConfig(input: $models.SaveProviderInput): $CancellablePromise<$models.ProviderConfig> {
-    return $Call.ByID(1193609540, input);
+    return $Call.ByID(1193609540, input).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function TestProvider(id: string, draft: $models.SaveProviderInput | null): $CancellablePromise<$models.TestResult> {
-    return $Call.ByID(3318049091, id, draft);
+    return $Call.ByID(3318049091, id, draft).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function Translate(input: $models.TranslateRequest): $CancellablePromise<$models.Record> {
-    return $Call.ByID(467150444, input);
+    return $Call.ByID(467150444, input).then(($result: any) => {
+        return $$createType0($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = $models.Record.createFrom;
+const $$createType1 = $models.ProviderConfig.createFrom;
+const $$createType2 = $models.LanguageOption.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = $Create.Array($$createType1);
+const $$createType5 = $models.ProviderMeta.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $models.TestResult.createFrom;

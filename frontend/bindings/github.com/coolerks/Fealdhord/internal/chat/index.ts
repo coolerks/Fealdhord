@@ -6,9 +6,10 @@ export {
     API
 };
 
-export type {
+export {
     ArchivedPage,
     AttachmentCandidate,
+    ContextLink,
     ContextPin,
     ContextStatus,
     Conversation,

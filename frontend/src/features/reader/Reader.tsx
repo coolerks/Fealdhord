@@ -1,4 +1,4 @@
-import { openChat } from '@/features/chat/chat-scope'
+import { toggleInlineChat, useChatTarget, useContextAIStatus } from '@/features/chat/chat-scope'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { BookOpen,CalendarDays,ChevronLeft } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -168,6 +168,13 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   setGallery({ images, index, html: body.html, origin: target.getBoundingClientRect() })
   return true
  }
+ const aiStatus = useContextAIStatus('article', articleID ?? '')
+ useEffect(() => {
+  useChatTarget.setState({ readerGalleryOpen: Boolean(viewing) })
+  return () => {
+   if (useChatTarget.getState().readerGalleryOpen) useChatTarget.setState({ readerGalleryOpen: false })
+  }
+ }, [viewing])
  function closeGallery() {
   const target = viewing?.images[viewing.index]?.element
   setGallery(undefined)
@@ -204,7 +211,8 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      onFavorite={() => onFavorite(article.id)} onRead={() => onRead(article.id)} onOriginal={() => openLink()}
      onShare={onShare && (trigger => onShare(article, trigger))}
      readSelection={() => readReaderSelection(content.current)}
-     onAI={selection => openChat({ kind: 'article', id: article.id, label: article.title, selection: Array.from(selection).slice(0, 6000).join('') })} />
+     aiStatus={aiStatus}
+     onAI={selection => toggleInlineChat({ kind: 'article', id: article.id, label: article.title }, Array.from(selection).slice(0, 6000).join(''))} />
   </header>}
   {article?<Tabs.Content value={view} asChild {...(!preferences.reader_toolbar_pinned.includes('view') && {
    'aria-labelledby': undefined, 'aria-label': readerViews.find(mode => mode.value === view)?.label,

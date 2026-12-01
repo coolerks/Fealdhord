@@ -262,6 +262,14 @@ type Conversation struct {
 	ScheduledTaskID string         `json:"scheduled_task_id"`
 }
 
+type ConversationContextLink struct {
+	ConversationID string `json:"conversation_id"`
+	ContextType    string `json:"context_type"`
+	ContextID      string `json:"context_id"`
+	ContextTitle   string `json:"context_title"`
+	CreatedAt      int64  `json:"created_at"`
+}
+
 type EffectiveArticleCategory struct {
 	ArticleID  string `json:"article_id"`
 	CategoryID string `json:"category_id"`
@@ -317,6 +325,7 @@ type Message struct {
 	CreatedAt      int64          `json:"created_at"`
 	Attachments    string         `json:"attachments"`
 	SelectedSkills sql.NullString `json:"selected_skills"`
+	QuoteText      string         `json:"quote_text"`
 }
 
 type ModelAssignment struct {

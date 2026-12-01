@@ -109,6 +109,18 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.DarkThemeID == "" {
 		req.Preferences.DarkThemeID = Defaults().DarkThemeID
 	}
+	if req.Preferences.InlineChatMode == "" {
+		req.Preferences.InlineChatMode = Defaults().InlineChatMode
+	}
+	if req.Preferences.InlineChatFloatingWidth == 0 {
+		req.Preferences.InlineChatFloatingWidth = Defaults().InlineChatFloatingWidth
+	}
+	if req.Preferences.InlineChatFloatingHeight == 0 {
+		req.Preferences.InlineChatFloatingHeight = Defaults().InlineChatFloatingHeight
+	}
+	if req.Preferences.InlineChatDockedWidth == 0 {
+		req.Preferences.InlineChatDockedWidth = Defaults().InlineChatDockedWidth
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}

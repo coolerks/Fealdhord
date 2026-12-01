@@ -246,6 +246,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="list-show-translated" checked={preferences.list_show_translated}
                 onCheckedChange={value => set('list_show_translated', value)} />
             </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">划词悬浮工具栏</FieldLabel>
+              <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
+                onCheckedChange={value => set('selection_toolbar_enabled', value)} />
+            </SettingRow>
           </SettingCard>
         </SettingSection>
       </>}

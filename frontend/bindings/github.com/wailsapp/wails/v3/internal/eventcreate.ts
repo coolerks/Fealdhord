@@ -6,4 +6,49 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as main$0 from "../../../../coolerks/Fealdhord/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as app$0 from "../../../../coolerks/Fealdhord/internal/app/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as applog$0 from "../../../../coolerks/Fealdhord/internal/applog/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as chat$0 from "../../../../coolerks/Fealdhord/internal/chat/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as desktop$0 from "../../../../coolerks/Fealdhord/internal/desktop/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as notification$0 from "../../../../coolerks/Fealdhord/internal/notification/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as refresh$0 from "../../../../coolerks/Fealdhord/internal/refresh/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "applog:entry": $$createType0,
+        "applog:storage": $$createType1,
+        "fealdhord:chat-update": $$createType2,
+        "fealdhord:command": $$createType3,
+        "fealdhord:event": $$createType4,
+        "fealdhord:library-changed": $$createType5,
+        "fealdhord:refresh": $$createType6,
+        "fealdhord:scheduled-notice": $$createType7,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = applog$0.Entry.createFrom;
+const $$createType1 = applog$0.StorageStatus.createFrom;
+const $$createType2 = chat$0.UpdateEvent.createFrom;
+const $$createType3 = desktop$0.CommandEvent.createFrom;
+const $$createType4 = app$0.OperationEvent.createFrom;
+const $$createType5 = main$0.LibraryChanged.createFrom;
+const $$createType6 = refresh$0.Event.createFrom;
+const $$createType7 = notification$0.LocalNotice.createFrom;
+
+configure();
