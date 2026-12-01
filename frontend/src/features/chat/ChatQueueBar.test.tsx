@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ChatQueueBar } from './ChatQueueBar'
-import type { QueuedChatMessage } from './ChatQueueBar'
+import type { QueuedChatMessage } from './chat-queue'
 
 describe('ChatQueueBar', () => {
   const sample: QueuedChatMessage[] = [
-    { id: 'q1', text: '先检查日志', attachments: [], planMode: false },
+    { id: 'q1', text: '先检查日志', selection: '', attachments: [], planMode: false },
   ]
 
   it('supports editing, deleting, and switching to steer', async () => {

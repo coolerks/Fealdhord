@@ -198,7 +198,9 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN attachments",
 		"ALTER TABLE messages DROP COLUMN created_at",
 		"ALTER TABLE messages DROP COLUMN selected_skills",
-		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39)",
+		"DROP TABLE conversation_context_links",
+		"ALTER TABLE messages DROP COLUMN quote_text",
+		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39,40)",
 	}...)
 	for _, stmt := range stmts {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
@@ -282,7 +284,9 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN attachments",
 		"ALTER TABLE messages DROP COLUMN created_at",
 		"ALTER TABLE messages DROP COLUMN selected_skills",
-		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39)",
+		"DROP TABLE conversation_context_links",
+		"ALTER TABLE messages DROP COLUMN quote_text",
+		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40)",
 	}...) {
 		if _, err := store.db.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { preferencesFixture } from '@/test/fixtures'
@@ -6,6 +6,11 @@ import { useWorkspace } from '@/stores/workspace'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SelectionToolbar } from '@/components/SelectionToolbar'
 import { ReaderToolbarActions } from '@/features/reader/ReaderToolbarActions'
+import { FealdhordChatUpdate } from '../../../bindings/events'
+import type { UpdateEvent } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import { InlineChatPanel } from './InlineChatPanel'
+import { useChatQueue } from './chat-queue'
+import { useChatActivityTracker } from './useChatActivityTracker'
 import {
   closeInlineChat,
   contextKey,
@@ -15,21 +20,61 @@ import {
   useChatTarget,
 } from './chat-scope'
 
-vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api', () => ({
+const chatAPI = vi.hoisted(() => ({
   ListContextConversations: vi.fn().mockResolvedValue([]),
   CreateWithContext: vi.fn(),
   ActiveConversationIDs: vi.fn().mockResolvedValue([]),
   List: vi.fn().mockResolvedValue([]),
   Messages: vi.fn().mockResolvedValue([]),
   Send: vi.fn().mockResolvedValue(undefined),
+  Steer: vi.fn().mockResolvedValue(undefined),
   Cancel: vi.fn().mockResolvedValue(undefined),
   Branch: vi.fn(),
   Groups: vi.fn().mockResolvedValue([]),
+  ContextStatus: vi.fn().mockResolvedValue({
+    budget: { context: 32768, inputLimit: 24064, outputReserve: 8192, estimated: true },
+    history: 0, used: 0, contextAfter: 0, summary: '', pins: [], lastInput: 0, autoCompact: false, lastModel: '',
+  }),
+}))
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api', () => chatAPI)
+
+const listModels = vi.hoisted(() => vi.fn())
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () => ({
+  List: listModels,
 }))
 
-vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () => ({
-  List: vi.fn().mockResolvedValue({ providers: [], models: [], assignments: [] }),
-}))
+const articleContext = { kind: 'article', id: 'art-42', label: '测试文章' } as const
+const conversationID = 'linked-conversation'
+const runningReply = { id: 'reply', role: 'assistant', text: '', status: 'running', modelName: '模型', errorCode: '', createdAt: 0 }
+const finishedReply = { ...runningReply, text: '已完成回复', status: 'complete' }
+
+function ChatPanelHarness() {
+  useChatActivityTracker()
+  return <TooltipProvider><InlineChatPanel containerRef={{ current: null }} motionMode="off" /></TooltipProvider>
+}
+
+function openPanel(selection?: string) {
+  openChat({ ...articleContext, selection })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(<QueryClientProvider client={client}><ChatPanelHarness /></QueryClientProvider>)
+}
+
+function finishReply() {
+  chatAPI.Messages.mockResolvedValue([finishedReply])
+  const runtime: { dispatchWailsEvent: (event: { name: string; data: UpdateEvent }) => void } = Reflect.get(window, '_wails')
+  const event = { name: FealdhordChatUpdate, data: { conversationId: conversationID, messageId: runningReply.id, offset: 0, delta: '', done: true } }
+  act(() => {
+    runtime.dispatchWailsEvent(event)
+    runtime.dispatchWailsEvent(event)
+  })
+}
+
+async function submitToPanel(action: string, text = '解释这段话') {
+  const button = await screen.findByRole('button', { name: action })
+  fireEvent.change(screen.getByRole('textbox', { name: '消息' }), { target: { value: text } })
+  await waitFor(() => expect(button).toBeEnabled())
+  fireEvent.click(button)
+}
 
 describe('inline chat status and selection toolbar', () => {
   beforeEach(() => {
@@ -37,6 +82,16 @@ describe('inline chat status and selection toolbar', () => {
       document.elementFromPoint = vi.fn(() => null)
     }
     useWorkspace.setState({ preferences: preferencesFixture(), revision: 1 })
+    useChatQueue.setState({ queues: {} })
+    chatAPI.ListContextConversations.mockResolvedValue([{ id: conversationID, title: '文章会话' }])
+    chatAPI.Messages.mockReset().mockResolvedValue([runningReply])
+    chatAPI.Send.mockReset().mockResolvedValue(undefined)
+    chatAPI.Steer.mockReset().mockResolvedValue(undefined)
+    listModels.mockResolvedValue({
+      providers: [{ id: 'provider', name: '本地服务', enabled: true }],
+      models: [{ id: 'model', providerId: 'provider', name: 'model', displayName: '模型', enabled: true }],
+      assignments: [],
+    })
     useChatTarget.setState({
       target: null,
       pendingPrompt: null,
@@ -50,6 +105,66 @@ describe('inline chat status and selection toolbar', () => {
       contextConversationMap: {},
       completedContexts: {},
     })
+  })
+
+  it('收起面板后只发送一次排队消息，并保留正文与引用', async () => {
+    openPanel('这是文章选段')
+    await screen.findByRole('button', { name: '移除引用' })
+    await submitToPanel('加入排队')
+    expect(await screen.findByRole('region', { name: '待发送队列' })).toHaveTextContent('解释这段话')
+    fireEvent.click(screen.getByRole('button', { name: '收起 AI 面板' }))
+    expect(screen.queryByRole('textbox', { name: '消息' })).toBeNull()
+    expect(chatAPI.Send).not.toHaveBeenCalled()
+
+    finishReply()
+    await waitFor(() => expect(chatAPI.Send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      conversationId: conversationID, text: '解释这段话', selection: '这是文章选段', modelId: 'model',
+    })))
+    await waitFor(() => expect(useChatQueue.getState().queues[conversationID]).toBeUndefined())
+  })
+
+  it('错过完成事件时仍会检查后台队列，取消后保留原消息供重试', async () => {
+    openPanel('只发选段')
+    await screen.findByRole('button', { name: '移除引用' })
+    await submitToPanel('加入排队', '')
+    fireEvent.click(screen.getByRole('button', { name: '收起 AI 面板' }))
+    chatAPI.Messages.mockResolvedValue([{ ...finishedReply, status: 'cancelled' }])
+    await waitFor(() => expect(useChatQueue.getState().queues[conversationID]?.failure).toBeDefined(), { timeout: 2500 })
+    expect(chatAPI.Send).not.toHaveBeenCalled()
+
+    act(() => openChat(articleContext))
+    const retry = await screen.findByRole('button', { name: '重试发送' })
+    await waitFor(() => expect(retry).toBeEnabled())
+    fireEvent.click(retry)
+    await waitFor(() => expect(chatAPI.Send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      conversationId: conversationID, text: '', selection: '只发选段',
+    })))
+  })
+
+  it('直接引导发送正文与引用，失败后保留输入供重试', async () => {
+    useWorkspace.setState({ preferences: preferencesFixture({ chat_busy_send_mode: 'steer' }) })
+    chatAPI.Steer.mockRejectedValueOnce(new Error('NoActiveRun'))
+    openPanel('引导引用')
+    await screen.findByRole('button', { name: '移除引用' })
+    await submitToPanel('发送引导')
+    const send = screen.getByRole('button', { name: '发送引导' })
+    await waitFor(() => expect(send).toBeEnabled())
+    expect(screen.getByRole('textbox', { name: '消息' })).toHaveValue('解释这段话')
+    expect(screen.getByRole('button', { name: '移除引用' })).toBeInTheDocument()
+    fireEvent.click(send)
+    await waitFor(() => expect(screen.queryByRole('button', { name: '移除引用' })).toBeNull())
+    expect(chatAPI.Steer).toHaveBeenNthCalledWith(2, { conversationId: conversationID, text: '解释这段话', selection: '引导引用' })
+  })
+
+  it('发送被拒后保留草稿，收起时也不会显示正在生成', async () => {
+    chatAPI.Messages.mockResolvedValue([finishedReply])
+    chatAPI.Send.mockRejectedValueOnce(new Error('ChatModelUnavailable'))
+    openPanel()
+    await submitToPanel('发送')
+    expect(await screen.findByRole('alert')).toHaveTextContent('模型')
+    expect(screen.getByRole('textbox', { name: '消息' })).toHaveValue('解释这段话')
+    fireEvent.click(screen.getByRole('button', { name: '收起 AI 面板' }))
+    expect(useChatTarget.getState().runningConversations[conversationID]).toBeUndefined()
   })
 
   it('tracks collapsed running and done status on AI trigger and overflow More button', () => {

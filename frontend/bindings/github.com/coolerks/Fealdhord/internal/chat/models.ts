@@ -703,6 +703,7 @@ export class SendInput {
 export class SteerInput {
     "conversationId": string;
     "text": string;
+    "selection"?: string;
     "attachments"?: SendAttachment[];
     "skills"?: string[];
 
@@ -722,14 +723,14 @@ export class SteerInput {
      * Creates a new SteerInput instance from a string or object.
      */
     static createFrom($$source: any = {}): SteerInput {
-        const $$createField2_0 = $$createType25;
-        const $$createField3_0 = $$createType5;
+        const $$createField3_0 = $$createType25;
+        const $$createField4_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("attachments" in $$parsedSource) {
-            $$parsedSource["attachments"] = $$createField2_0($$parsedSource["attachments"]);
+            $$parsedSource["attachments"] = $$createField3_0($$parsedSource["attachments"]);
         }
         if ("skills" in $$parsedSource) {
-            $$parsedSource["skills"] = $$createField3_0($$parsedSource["skills"]);
+            $$parsedSource["skills"] = $$createField4_0($$parsedSource["skills"]);
         }
         return new SteerInput($$parsedSource as Partial<SteerInput>);
     }

@@ -82,14 +82,14 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 		t.Fatalf("expected branch to inherit article mapping and sort first, got %+v %v", articleList, err)
 	}
 
-	// 3. 验证系统提示词注入包含文章标题与 article_id
+	// 3. 验证关联资料包含文章标题与 ID
 	links, err := q.ListConversationContextLinks(ctx, branch.ID)
 	if err != nil || len(links) != 1 {
 		t.Fatalf("expected 1 context link on branch, got %+v %v", links, err)
 	}
-	prompt := service.buildContextLinksPrompt(ctx, links)
-	if !strings.Contains(prompt, "深入理解分布式架构") || !strings.Contains(prompt, "article_id: art-100") {
-		t.Fatalf("unexpected article context prompt: %q", prompt)
+	data := service.contextLinksData(ctx, links)
+	if !strings.Contains(data, `"title":"深入理解分布式架构"`) || !strings.Contains(data, `"id":"art-100"`) {
+		t.Fatalf("unexpected article context data: %q", data)
 	}
 
 	// 4. 归档分支后，不再出现在文章上下文列表，自动回退到 first
@@ -110,7 +110,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 		t.Fatalf("deleted conversation should be removed from context list, got %+v %v", articleList, err)
 	}
 
-	// 6. 分类上下文映射与提示词
+	// 6. 分类上下文映射与关联资料
 	catConv, err := service.CreateWithContext(ctx, "分类速览", ContextLink{
 		Kind:  "category",
 		ID:    "cat-tech",
@@ -123,9 +123,9 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	if err != nil || len(catLinks) != 1 {
 		t.Fatalf("expected 1 category link, got %+v %v", catLinks, err)
 	}
-	catPrompt := service.buildContextLinksPrompt(ctx, catLinks)
-	if !strings.Contains(catPrompt, "技术专栏") || !strings.Contains(catPrompt, "category_id: cat-tech") {
-		t.Fatalf("unexpected category context prompt: %q", catPrompt)
+	categoryData := service.contextLinksData(ctx, catLinks)
+	if !strings.Contains(categoryData, `"title":"技术专栏"`) || !strings.Contains(categoryData, `"id":"cat-tech"`) {
+		t.Fatalf("unexpected category context data: %q", categoryData)
 	}
 }
 

@@ -36,7 +36,8 @@ import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
-import { contextKey, markConversationRunning, registerContextConversations, useChatTarget } from './chat-scope'
+import { contextKey, registerContextConversations, useChatTarget } from './chat-scope'
+import { sendChatTurn } from './chat-turn'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
 import { chatMessagesKey, useChatMessages } from './useChatMessages'
@@ -46,7 +47,7 @@ import { pendingActionsKey, ToolApproval, useInlineApproval } from './AIApproval
 import { pendingQuestionsKey, UserQuestionPrompt, useInlineQuestion } from './UserQuestionPrompt'
 import { pendingPlansKey, PlanConfirmPrompt, useInlinePlan } from './PlanConfirmPrompt'
 import { ChatQueueBar } from './ChatQueueBar'
-import type { QueuedChatMessage } from './ChatQueueBar'
+import { claimQueuedChatMessage, clearChatQueue, editQueuedChatMessage, enqueueChatMessage, removeQueuedChatMessage, sendQueuedChatMessage, settleQueuedChatMessage, useChatQueue } from './chat-queue'
 import { formatMessageTime, formatMessageTimeTitle } from './format-time'
 import { approvalModes } from './approval-options'
 import { ConversationConfirmation, ConversationMenu, RenameConversationDialog, archivedConversationsKey, conversationActionError } from './ConversationMenu'
@@ -62,6 +63,12 @@ import { List as listAIConfiguration } from '../../../bindings/github.com/cooler
 import './chat-workspace.css'
 
 type ComposerAttachment = SendAttachment & { id: string; preview?: string }
+
+function prepareSendAttachments(attachments: ComposerAttachment[]): SendAttachment[] {
+  return attachments.map(({ kind, name, path, mimeType, data }) => ({
+    kind, name, ...(path ? { path } : {}), ...(mimeType ? { mimeType } : {}), ...(data ? { data } : {}),
+  }))
+}
 
 const globalTarget = { kind: 'global', id: '', label: 'AI 助手' }
 const defaultEffortOption = { value: ':default', label: '使用服务默认' }
@@ -200,7 +207,6 @@ function ChatSession({ target, close, workspace, inline }: {
   const [selection, setSelection] = useState(target.selection ?? '')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const [planMode, setPlanMode] = useState(false)
-  const [queues, setQueues] = useState<Record<string, QueuedChatMessage[]>>({})
   const [selectedSkills, setSelectedSkills] = useState<string[]>([])
   const [effortChoices, setEffortChoices] = useState<Record<string, string>>({})
   const [following, setFollowing] = useState(true)
@@ -292,10 +298,11 @@ function ChatSession({ target, close, workspace, inline }: {
     },
     onError: (error, { archive }) => { if (archive) void notify(groupActionError(error), undefined, true) },
   })
-  const currentQueue = queues[conversationId] ?? []
+  const queue = useChatQueue(state => state.queues[conversationId])
   const activeConversation = (draftGroup ? groupedLists[groupItems.findIndex(group => group.id === draftGroup)]?.data : history.data)
     ?.find(item => item.id === conversationId)
   const approvalMode = approvalChoices[conversationId] ?? defaultApprovalMode
+  const turnOptions = { modelId: modelID, reasoningEffort, approvalMode }
   const inlineApproval = useInlineApproval(conversationId,
     approvalPresentation === 'composer' && !tasksOpen && (!workspace || workspace.present))
   const messages = useChatMessages(conversationId)
@@ -304,14 +311,11 @@ function ChatSession({ target, close, workspace, inline }: {
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
   const theme = useReaderCodeTheme((workspace?.theme ?? inline?.theme) ?? 'app', Boolean(rich && messages.data?.some(message => message.role === 'assistant')))
   const send = useMutation({
-    mutationFn: async (override?: { text?: string; attachments?: SendAttachment[]; planMode?: boolean; newConversation?: boolean; skills?: string[]; queued?: QueuedChatMessage; selection?: string }) => {
+    mutationFn: async (override?: { text: string; newConversation: boolean }) => {
       const messageText = override?.text ?? draft
-      const messageSelection = override?.selection ?? (override ? '' : selection)
-      const sendAttachments: SendAttachment[] = override?.attachments ?? attachments.map(({ kind, name, path, mimeType, data }) => ({
-        kind, name, ...(path ? { path } : {}), ...(mimeType ? { mimeType } : {}), ...(data ? { data } : {}),
-      }))
-      const usePlanMode = override?.planMode ?? planMode
-      const sendSkills = override?.skills ?? (override?.newConversation ? [] : selectedSkills)
+      const messageSelection = override ? '' : selection
+      const sendAttachments = prepareSendAttachments(attachments)
+      const sendSkills = override?.newConversation ? [] : selectedSkills
       let id = override?.newConversation ? '' : conversationId
       if (!id) {
         const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || '新对话'
@@ -336,15 +340,14 @@ function ChatSession({ target, close, workspace, inline }: {
         void cache.invalidateQueries({ queryKey: group ? [...groupHistoryKey, group] : listKey })
         if (inline) void cache.invalidateQueries({ queryKey: globalListKey })
       }
-      markConversationRunning(id, true, inlineCtxKey)
-      await api.Send({
+      await sendChatTurn({
         conversationId: id, text: messageText, includeContext: false, selection: messageSelection, allowArticleReads: false,
         articleIds: [], ...(rich && modelID ? { modelId: modelID } : {}),
         ...(rich && sendSkills.length ? { skills: sendSkills } : {}),
         ...(rich && reasoningEffort ? { reasoningEffort } : {}),
         ...(rich ? { approvalMode } : {}),
         ...(rich && sendAttachments.length ? { attachments: sendAttachments } : {}),
-        ...(rich && usePlanMode ? { planMode: true } : {}),
+        ...(rich && planMode ? { planMode: true } : {}),
       })
       await Promise.all([
         cache.invalidateQueries({ queryKey: chatMessagesKey(id) }),
@@ -357,7 +360,7 @@ function ChatSession({ target, close, workspace, inline }: {
     onError: () => {
       if (rich) void cache.invalidateQueries({ queryKey: aiConfigurationKey })
     },
-    onSuccess: (id, override) => {
+    onSuccess: (_id, override) => {
       follow.current = true
       setFollowing(true)
       if (!override) {
@@ -365,31 +368,33 @@ function ChatSession({ target, close, workspace, inline }: {
         setAttachments([])
         setSelectedSkills([])
       }
-      if (override?.queued) removeQueueItem(id, override.queued.id)
       setSelection('')
     },
   })
   const steer = useMutation({
-    mutationFn: async (payload: { conversationId: string; text: string; attachments?: SendAttachment[]; skills?: string[]; queued?: QueuedChatMessage; composerDraft?: { text: string; attachments: ComposerAttachment[]; skills: string[] } }) => {
+    mutationFn: async (payload: { conversationId: string; text: string; selection: string; attachments: SendAttachment[]; skills?: string[]; queuedID?: string; composerDraft?: { text: string; selection: string; attachments: ComposerAttachment[]; skills: string[] } }) => {
       await api.Steer({
         conversationId: payload.conversationId,
         text: payload.text,
+        ...(payload.selection ? { selection: payload.selection } : {}),
         ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
         ...(payload.skills?.length ? { skills: payload.skills } : {}),
       })
       await cache.invalidateQueries({ queryKey: chatMessagesKey(payload.conversationId) })
     },
     onSuccess: (_result, payload) => {
-      if (payload.queued) removeQueueItem(payload.conversationId, payload.queued.id)
+      if (payload.queuedID) settleQueuedChatMessage(payload.conversationId, payload.queuedID, 'sent')
       const sent = payload.composerDraft
       if (sent) {
         setDraft(current => current === sent.text ? '' : current)
+        setSelection(current => current === sent.selection ? '' : current)
         setAttachments(current => current === sent.attachments ? [] : current)
         setSelectedSkills(current => current === sent.skills ? [] : current)
       }
       void notify('已发送引导，AI 将在下一轮次接收')
     },
-    onError: error => {
+    onError: (error, payload) => {
+      if (payload.queuedID) settleQueuedChatMessage(payload.conversationId, payload.queuedID, 'released')
       void notify(errorText(error), undefined, true)
     },
   })
@@ -431,6 +436,7 @@ function ChatSession({ target, close, workspace, inline }: {
       setConversationDialog(null)
       if (action === 'branch' && result) choose(result.id, result.groupId)
       if (action === 'archive' || action === 'delete') {
+        clearChatQueue(item.id)
         if (conversationId === item.id) {
           const remaining = (history.data ?? []).filter(entry => entry.id !== item.id)
           choose(inline ? (remaining[0]?.id ?? '') : '')
@@ -554,28 +560,6 @@ function ChatSession({ target, close, workspace, inline }: {
     const element = timeline.current
     if (element && follow.current) element.scrollTop = element.scrollHeight
   }, [messages.data, conversationId, theme, following, tasksOpen, inlineApproval?.id, inlineQuestion?.id, inlinePlan?.id])
-  const prevActive = useRef(false)
-  function removeQueueItem(id: string, itemID: string) {
-    setQueues(current => ({ ...current, [id]: (current[id] ?? []).filter(item => item.id !== itemID) }))
-  }
-  function sendQueuedMessage(item: QueuedChatMessage) {
-    send.mutate({ text: item.text, attachments: item.attachments, planMode: item.planMode, skills: item.skills ?? [], queued: item })
-  }
-  const drainQueue = useEffectEvent(sendQueuedMessage)
-  useEffect(() => {
-    const wasActive = prevActive.current
-    prevActive.current = active
-    if (!rich || !wasActive || active || send.isPending) return
-    const last = messages.data?.at(-1)
-    if (last?.role !== 'assistant' || last.status !== 'complete') return
-    const next = queues[conversationId]?.[0]
-    if (!next) return
-    if (next.attachments.some(att => att.kind === 'image') && !modelSupportsImage) {
-      void notify('当前模型不是多模态模型，不支持图片', '排队消息含图片，请切换模型或编辑队列。', true)
-      return
-    }
-    drainQueue(next)
-  }, [active, rich, conversationId, messages.data, queues, send.isPending, modelSupportsImage])
   const inWorkspace = Boolean(workspace?.present)
   useLayoutEffect(() => {
     if ((inWorkspace || Boolean(inline)) && !tasksOpen) composer.current?.focus({ preventScroll: true })
@@ -763,8 +747,9 @@ function ChatSession({ target, close, workspace, inline }: {
   const newConversationShortcut = native.isMac() ? 'Meta+Shift+N' : 'Control+Shift+N'
   const hasInput = Boolean(draft.trim()) || Boolean(selection.trim()) || (rich && attachments.length > 0)
   const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !history.isPending &&
-    !(conversationId && messages.isPending)
-  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steer.isPending)
+    !(conversationId && messages.isPending) && (!queue || (Boolean(queue.failure) && !queue.pendingID))
+  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steer.isPending &&
+    (busySendMode === 'steer' || (modelReady && !invalidEffort)))
   const isEmptyWorkspace = Boolean(rich && !tasksOpen && !inlineHistoryOpen && (!conversationId || (!messages.isPending && !messages.isError && (messages.data?.length ?? 0) === 0)))
   const hasComposerChips = Boolean(rich && (planMode || selectedSkills.length > 0 || attachments.length > 0 || Boolean(selection.trim())))
 
@@ -863,25 +848,15 @@ function ChatSession({ target, close, workspace, inline }: {
     }
     if (rich && active) {
       if (!canBusySend) return
-      const payloadAttachments: SendAttachment[] = attachments.map(({ kind, name, path, mimeType, data }) => ({
-        kind, name, ...(path ? { path } : {}), ...(mimeType ? { mimeType } : {}), ...(data ? { data } : {}),
-      }))
-      const trimmed = draft.trim() || (selection.trim() ? `引用：\n${selection.trim()}` : '')
+      const payload = { text: draft.trim(), selection: selection.trim(), attachments: prepareSendAttachments(attachments), skills: selectedSkills }
       if (busySendMode === 'steer') {
-        steer.mutate({ conversationId, text: trimmed, attachments: payloadAttachments, skills: selectedSkills,
-          composerDraft: { text: draft, attachments, skills: selectedSkills } })
-        setSelection('')
+        steer.mutate({ conversationId, ...payload, composerDraft: { text: draft, selection, attachments, skills: selectedSkills } })
         return
-      } else {
-        const queued: QueuedChatMessage = {
-          id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          text: trimmed,
-          attachments: payloadAttachments,
-          skills: selectedSkills,
-          planMode,
-        }
-        setQueues(current => ({ ...current, [conversationId]: [...(current[conversationId] ?? []), queued] }))
       }
+      enqueueChatMessage(conversationId, {
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ...payload, ...turnOptions, planMode,
+      })
       setDraft('')
       setSelection('')
       setAttachments([])
@@ -1207,25 +1182,30 @@ function ChatSession({ target, close, workspace, inline }: {
       setFollowing(true)
     }}><ArrowDown /></Button>}
     <div className="chat-composer">
-      {currentQueue.length > 0 && <ChatQueueBar
-        items={currentQueue}
+      {queue && <ChatQueueBar
+        items={queue.items}
         busySteer={!active || steer.isPending}
-        failedID={!active && send.isError ? send.variables?.queued?.id : undefined}
-        onRetry={sendQueuedMessage}
+        pendingID={queue.pendingID}
+        failedID={queue.failure?.id}
+        error={queue.failure?.error ? errorText(queue.failure.error) : undefined}
+        retryDisabled={active || !modelReady || invalidEffort || send.isPending}
+        onRetry={item => {
+          if (item.attachments.some(att => att.kind === 'image') && !modelSupportsImage) {
+            void notify('当前模型不是多模态模型，不支持图片', '请切换模型后重试排队消息。', true)
+            return
+          }
+          void sendQueuedChatMessage(cache, conversationId, item.id, turnOptions)
+        }}
         onSteer={item => {
           if (item.attachments.some(att => att.kind === 'image') && !modelSupportsImage) {
             void notify('当前模型不是多模态模型，不支持图片', '请切换模型或移除图片后再引导。', true)
             return
           }
-          steer.mutate({ conversationId, text: item.text, attachments: item.attachments, skills: item.skills, queued: item })
+          const claimed = claimQueuedChatMessage(conversationId, item.id)
+          if (claimed) steer.mutate({ ...claimed, conversationId, queuedID: item.id })
         }}
-        onEdit={(itemId, nextText) => {
-          setQueues(current => ({
-            ...current,
-            [conversationId]: (current[conversationId] ?? []).map(entry => entry.id === itemId ? { ...entry, text: nextText } : entry),
-          }))
-        }}
-        onDelete={itemId => removeQueueItem(conversationId, itemId)}
+        onEdit={(itemId, nextText) => editQueuedChatMessage(conversationId, itemId, nextText)}
+        onDelete={itemId => removeQueuedChatMessage(conversationId, itemId)}
       />}
       {inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         <PlanConfirmPrompt key={inlinePlan.id} pending={inlinePlan}

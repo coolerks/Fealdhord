@@ -21,6 +21,27 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+func TestSteerKeepsQuoteSeparateFromQuestionBudget(t *testing.T) {
+	const conversationID = "article-chat"
+	service := &Service{active: map[string]*run{conversationID: {id: "running-reply"}}}
+	quote := strings.Repeat("文", maxContextBytes/3)
+	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Text: "解释这段话", Selection: quote}); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Selection: "只带引用"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Selection: quote + "文"}); errorCode(err) != "ValidationError" {
+		t.Fatalf("oversized quote: %v", err)
+	}
+	steers := service.active[conversationID].pendingSteers
+	if len(steers) != 2 || steers[0].message.Role != "user" ||
+		!strings.Contains(steers[0].message.Content[0].Text, "解释这段话\n\n[用户选段]\n"+quote) ||
+		!strings.Contains(steers[0].displayText, quote) || !strings.Contains(steers[1].message.Content[0].Text, "只带引用") {
+		t.Fatal("steer did not preserve the selected text in the request and local work log")
+	}
+}
+
 func TestChatSendsStreamsCancelsAndRestores(t *testing.T) {
 	ctx := context.Background()
 	requests := make(chan string, 2)
@@ -75,7 +96,16 @@ func TestChatSendsStreamsCancelsAndRestores(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer service.Close()
-	scope := Scope{Kind: "article", ID: "local-article"}
+	feed, err := db.EnsureFeed(ctx, "https://example.test/feed", "来源")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const articleTitle = "订阅提供的标题"
+	articleID, err := db.UpsertArticle(ctx, database.ArticleInput{FeedID: feed, GUID: "context", Title: articleTitle, Text: "本地正文", FetchedAt: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := Scope{Kind: "article", ID: articleID}
 	conversation, err := service.Create(ctx, scope, "测试历史")
 	if err != nil {
 		t.Fatal(err)
@@ -102,10 +132,23 @@ func TestChatSendsStreamsCancelsAndRestores(t *testing.T) {
 	if first, done := takeChatUpdate(t, updates), takeChatUpdate(t, updates); first.Delta != "部分回复" || !done.Done || done.MessageID != first.MessageID {
 		t.Fatalf("complete stream events: %+v, %+v", first, done)
 	}
-	if request := <-requests; !strings.Contains(request, "仅本轮选段") {
+	request := <-requests
+	if !strings.Contains(request, "仅本轮选段") {
 		t.Fatalf("missing explicit selection: %s", request)
 	} else if strings.Contains(request, "reasoning_effort") {
 		t.Fatalf("default effort must be omitted: %s", request)
+	}
+	var firstRequest struct {
+		Messages []struct{ Role, Content string }
+	}
+	if err := json.Unmarshal([]byte(request), &firstRequest); err != nil {
+		t.Fatal(err)
+	}
+	if len(firstRequest.Messages) != 2 || firstRequest.Messages[0].Role != "system" || firstRequest.Messages[1].Role != "user" ||
+		strings.Contains(firstRequest.Messages[0].Content, articleTitle) || strings.Contains(firstRequest.Messages[0].Content, articleID) ||
+		!strings.Contains(firstRequest.Messages[1].Content, articleTitle) || !strings.Contains(firstRequest.Messages[1].Content, articleID) ||
+		strings.Contains(request, "本地正文") {
+		t.Fatalf("article metadata crossed its request boundary: %+v", firstRequest.Messages)
 	}
 	if err := service.Send(ctx, SendInput{ConversationID: conversation.ID, Text: "取消这次"}); err != nil {
 		t.Fatal(err)
@@ -152,17 +195,16 @@ func TestChatSendsStreamsCancelsAndRestores(t *testing.T) {
 	if len(messages[4].Tools) != 1 || messages[4].Tools[0].Status != "interrupted" {
 		t.Fatalf("audit recovery = %+v", messages[4].Tools)
 	}
-	if list, err := reopened.List(ctx, Scope{Kind: "global"}); err != nil || len(list) != 0 {
-		t.Fatalf("scope leaked: %+v, %v", list, err)
+	if messages[0].QuoteText != "仅本轮选段" {
+		t.Fatalf("local quote lost after reopening: %+v", messages[0])
+	}
+	if list, err := reopened.List(ctx, Scope{Kind: "global"}); err != nil || len(list) != 1 || list[0].ID != conversation.ID {
+		t.Fatalf("linked conversation missing from global history: %+v, %v", list, err)
 	}
 	if list, err := reopened.List(ctx, scope); err != nil || len(list) != 1 || list[0].ID != conversation.ID {
 		t.Fatalf("missing history: %+v, %v", list, err)
 	}
 	global, err := reopened.Create(ctx, Scope{Kind: "global"}, "来源选择")
-	if err != nil {
-		t.Fatal(err)
-	}
-	feed, err := db.EnsureFeed(ctx, "https://example.test/feed", "来源")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,8 +312,12 @@ func TestChatSendsStreamsCancelsAndRestores(t *testing.T) {
 	if err := reopened.Send(ctx, SendInput{ConversationID: global.ID, ModelID: alternate.ID, Text: "停用模型"}); err == nil || err.Error() != "ChatModelUnavailable" {
 		t.Fatalf("disabled model = %v", err)
 	}
-	if err := reopened.Send(ctx, SendInput{ConversationID: conversation.ID, ModelID: m.ID, Text: "非全局用途"}); err == nil || err.Error() != "ValidationError" {
-		t.Fatalf("non-global override = %v", err)
+	if err := reopened.Send(ctx, SendInput{ConversationID: conversation.ID, ModelID: m.ID, Selection: "只发送引用"}); err != nil {
+		t.Fatalf("linked conversation model override = %v", err)
+	}
+	waitMessage(t, reopened, conversation.ID, 7, "complete")
+	if payload := <-requests; !strings.Contains(payload, "只发送引用") || strings.Contains(payload, "仅本轮选段") {
+		t.Fatalf("unexpected quote-only request: %s", payload)
 	}
 	rows, err := reopened.Messages(ctx, global.ID)
 	if err != nil || len(rows) != 8 {

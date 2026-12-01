@@ -3,23 +3,18 @@ import { Check, CornerDownRight, Paperclip, Pencil, Trash2, X } from 'lucide-rea
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import type { SendAttachment } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import type { QueuedChatMessage } from './chat-queue'
 
-export type QueuedChatMessage = {
-  id: string
-  text: string
-  attachments: SendAttachment[]
-  skills?: string[]
-  planMode: boolean
-}
-
-export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, failedID, onRetry }: {
+export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pendingID, failedID, error, retryDisabled, onRetry }: {
   items: QueuedChatMessage[]
   busySteer: boolean
   onSteer: (item: QueuedChatMessage) => void
   onEdit: (id: string, text: string) => void
   onDelete: (id: string) => void
+  pendingID?: string
   failedID?: string
+  error?: string
+  retryDisabled?: boolean
   onRetry?: (item: QueuedChatMessage) => void
 }) {
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -35,7 +30,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
   function saveEdit(id: string) {
     const trimmed = draft.trim()
     const target = items.find(item => item.id === id)
-    if (!trimmed && (!target || target.attachments.length === 0)) return
+    if (!target || (!trimmed && !target.selection && target.attachments.length === 0)) return
     onEdit(id, trimmed)
     setEditingId(null)
     setDraft('')
@@ -43,8 +38,9 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
 
   return <section className="chat-queue-bar" aria-label="待发送队列">
     <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-      <span>排队中（{items.length}）· 当前回复完成后自动发送</span>
+      <span>{failedID ? `排队暂停（${items.length}）` : `排队中（${items.length}）· 当前回复完成后自动发送`}</span>
     </div>
+    {error && <p role="alert" className="px-1 text-xs text-destructive">{error}</p>}
     {items.map(item => (
       <div key={item.id} className="chat-queue-item">
         {editingId === item.id ? (
@@ -56,6 +52,8 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
               aria-label="编辑排队消息"
               className="h-7 text-xs"
               value={draft}
+              maxLength={2700}
+              disabled={item.id === pendingID}
               onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
                 if (event.key === 'Escape') {
@@ -65,7 +63,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
               }}
               autoFocus
             />
-            <Button type="submit" size="icon-xs" variant="ghost" aria-label="保存编辑">
+            <Button type="submit" size="icon-xs" variant="ghost" aria-label="保存编辑" disabled={item.id === pendingID}>
               <Check className="size-3.5" />
             </Button>
             <Button type="button" size="icon-xs" variant="ghost" aria-label="取消编辑" onClick={() => setEditingId(null)}>
@@ -74,8 +72,8 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
           </form>
         ) : (
           <>
-            <span className="min-w-0 flex-1 truncate text-foreground" title={item.text || '（仅附件）'}>
-              {item.text || '（仅附件）'}
+            <span className="min-w-0 flex-1 truncate text-foreground" title={[item.text, item.selection].filter(Boolean).join('\n') || '（仅附件）'}>
+              {item.text || item.selection || '（仅附件）'}
             </span>
             {item.attachments.length > 0 && (
               <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-muted-foreground">
@@ -85,11 +83,11 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
             )}
             <div className="flex shrink-0 items-center gap-0.5">
               {item.id === failedID && onRetry && <Button type="button" size="xs" variant="ghost"
-                onClick={() => onRetry(item)}>重试发送</Button>}
+                disabled={retryDisabled || Boolean(pendingID)} onClick={() => onRetry(item)}>重试发送</Button>}
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button type="button" size="xs" variant="ghost" className="h-6 gap-1 px-1.5 text-[11px]"
-                    aria-label="切换到引导" disabled={busySteer} onClick={() => onSteer(item)}>
+                    aria-label="切换到引导" disabled={busySteer || Boolean(pendingID)} onClick={() => onSteer(item)}>
                     <CornerDownRight className="size-3" />
                     <span>引导</span>
                   </Button>
@@ -98,7 +96,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button type="button" size="icon-xs" variant="ghost" aria-label="编辑排队消息" onClick={() => startEdit(item)}>
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label="编辑排队消息" disabled={item.id === pendingID} onClick={() => startEdit(item)}>
                     <Pencil className="size-3" />
                   </Button>
                 </TooltipTrigger>
@@ -106,7 +104,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, fail
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button type="button" size="icon-xs" variant="ghost" aria-label="删除排队消息" onClick={() => onDelete(item.id)}>
+                  <Button type="button" size="icon-xs" variant="ghost" aria-label="删除排队消息" disabled={item.id === pendingID} onClick={() => onDelete(item.id)}>
                     <Trash2 className="size-3" />
                   </Button>
                 </TooltipTrigger>

@@ -45,6 +45,7 @@ type AttachmentCandidate struct {
 type SteerInput struct {
 	ConversationID string           `json:"conversationId"`
 	Text           string           `json:"text"`
+	Selection      string           `json:"selection,omitempty"`
 	Attachments    []SendAttachment `json:"attachments,omitempty"`
 	Skills         []string         `json:"skills,omitempty"`
 }

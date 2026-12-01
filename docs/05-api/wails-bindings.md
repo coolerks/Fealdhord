@@ -157,7 +157,9 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 
 ## 基础 Chat
 
-`chat.API` 提供 `List`、`Create`、`Messages`、`Model`、`Send` 与 `Cancel`。`Send` 在本地事务提交后启动后台流，`Messages` 返回当前文本及运行状态。会话固定在全局、分类或文章范围，附加上下文只用于当前发送。详见 [Chat 与上下文规格](../04-specs/chat.md)。
+`chat.API` 提供 `List`、`Create`、`Messages`、`Model`、`Send` 与 `Cancel`。`CreateWithContext(title, link)` 创建带文章或分类关联的全局会话，`ListContextConversations(kind, id)` 列出对应的未归档会话。`Send` 在本地事务提交后启动后台流，`Messages` 返回当前文本及运行状态。关联 ID 和标题作为不可信资料放在本轮用户消息，工具沿用会话审批与授权规则。详见 [Chat 与上下文规格](../04-specs/chat.md)。
+
+`Chat.Send.selection` 和可选的 `Chat.Steer.selection` 接收最多 24 KiB 的选段，独立于正文的 8 KiB 限额，可单独提交。`Messages` 的用户消息通过 `quoteText` 返回已保存的引用。引导的选段随对应引导提交，可随助手的过程记录查看。后续发送与历史摘要仅使用对话正文。
 
 全局会话还支持 `Rename(id, title)`、`SetPinned(id, pinned)`、`SetArchived(id, archived)`、`Archived(offset)` 和 `Delete(id, archived)`。`Archived` 以归档时间倒序返回最多 50 条及 `hasMore`，`Delete` 核对调用方所见的归档状态。`Branch(id, messageId)` 省略分支点时须传空字符串，适用于全局会话，使用最近一条已结束的助手回复。
 
@@ -183,6 +185,6 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 
 `reader.Detail.has_full_feed_body` 为 true 时，表示订阅条目提供了显式正文输入，可参与摘要来源判定。没有该字段的存量订阅内容按可能是预览处理。
 
-`Chat.Send` 的 `allowArticleReads` 默认 false。启用时，文章对话只允许读取会话当前文章，全局对话只允许读取该次请求的已选文章。其他范围返回校验错误。授权仅用于本轮。
+`Chat.Send` 的 `allowArticleReads` 默认 false。启用时，范围为请求显式选择的文章。文章关联会话未传入 `articleIds` 时，范围为该会话关联的文章。缺少可授权的文章时返回校验错误。授权仅用于本轮。
 
 模型目录通过 `aiconfig.API.FetchModels(providerID)` 查询。返回服务当前响应中去重后的 `{id, displayName}`，保存仍使用既有模型写入接口。密钥由后端从已保存的服务配置读取，列表查询有 15 秒总时限并拒绝重定向。
