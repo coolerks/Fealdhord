@@ -343,6 +343,7 @@ func main() {
 	toolRegistry := appagent.Builtins(appagent.Services{
 		Store: toolStore, Library: libraryService, Feed: feedService, Navigation: navigationService, Reader: readerService,
 		Refresh: refreshService, Settings: settingsService, ArticleAI: articleAIAPI, Transfer: transferAPI, Notifications: notifications,
+		Themes: themeService,
 	})
 	platform := appagent.NewPlatform(toolRegistry, platformDirectory)
 	if chatService != nil {

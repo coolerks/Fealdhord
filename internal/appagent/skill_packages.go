@@ -58,7 +58,18 @@ func validPackagePath(name string) bool {
 }
 
 func (a *Platform) skillDetails(name string) (Skill, error) {
-	if a.dir == "" || !skillName.MatchString(name) {
+	if !skillName.MatchString(name) {
+		return Skill{}, errors.New("InvalidSkill")
+	}
+	if builtin, ok := a.builtinSkillByName(name); ok {
+		resources := make([]SkillResource, len(builtin.Resources))
+		for i, res := range builtin.Resources {
+			resources[i] = SkillResource{Path: res.Path, Size: res.Size}
+		}
+		builtin.Resources = resources
+		return builtin, nil
+	}
+	if a.dir == "" {
 		return Skill{}, errors.New("InvalidSkill")
 	}
 	skill, err := readSkill(filepath.Join(a.dir, "skills", name+".json"))
@@ -102,7 +113,18 @@ func (a *Platform) skillDetails(name string) (Skill, error) {
 func (a *Platform) setSkillEnabled(name string, enabled bool) (Skill, error) {
 	a.skillEdit.Lock()
 	defer a.skillEdit.Unlock()
-	if a.dir == "" || !skillName.MatchString(name) {
+	if !skillName.MatchString(name) {
+		return Skill{}, errors.New("InvalidSkill")
+	}
+	if builtin, ok := a.builtinSkillByName(name); ok {
+		if err := a.saveBuiltinSkillState(name, enabled); err != nil {
+			return Skill{}, err
+		}
+		builtin.Enabled = enabled
+		builtin.Markdown, builtin.Resources = "", nil
+		return builtin, nil
+	}
+	if a.dir == "" {
 		return Skill{}, errors.New("InvalidSkill")
 	}
 	skill, err := readSkill(filepath.Join(a.dir, "skills", name+".json"))

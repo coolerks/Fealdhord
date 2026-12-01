@@ -18,6 +18,8 @@ export interface Preferences {
     "remote_images": string;
     "media_cache_enabled": boolean;
     "theme": string;
+    "light_theme_id": string;
+    "dark_theme_id": string;
     "article_view_mode": string;
     "list_density": string;
     "list_thumbnail": string;

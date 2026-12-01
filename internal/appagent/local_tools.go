@@ -143,6 +143,12 @@ func (a *Platform) resolveRunSkill(run *skillRun, name string) (Skill, error) {
 	if !ok || !skillName.MatchString(name) {
 		return Skill{}, errors.New("InvalidSkill")
 	}
+	if builtin, ok := a.builtinSkillByName(name); ok {
+		if !builtin.Enabled {
+			return Skill{}, errors.New("InvalidSkill")
+		}
+		return builtin, nil
+	}
 	current, err := readSkill(filepath.Join(a.dir, "skills", name+".json"))
 	if err != nil || !current.Enabled || current.Revision != value.Revision || (value.Revision == "" && current.Markdown != value.Markdown) {
 		return Skill{}, errors.New("InvalidSkill")

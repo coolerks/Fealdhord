@@ -16,6 +16,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/reader"
 	"github.com/coolerks/Fealdhord/internal/refresh"
 	"github.com/coolerks/Fealdhord/internal/settings"
+	"github.com/coolerks/Fealdhord/internal/theme"
 	"github.com/coolerks/Fealdhord/internal/transfer"
 )
 
@@ -30,6 +31,7 @@ type Services struct {
 	Settings      *settings.Service
 	ArticleAI     *articleai.API
 	Notifications *notification.Service
+	Themes        *theme.Service
 }
 
 type empty struct{}
@@ -63,6 +65,9 @@ func Builtins(s Services) *Registry {
 		registerAskUserQuestionTool(r)
 	}
 	registerConfirmPlanTool(r)
+	if s.Themes != nil {
+		registerThemeTools(r, s.Themes)
+	}
 	if s.Store != nil {
 		r.scopeDB = s.Store.ChatQueries()
 	}

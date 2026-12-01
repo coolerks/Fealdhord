@@ -28,6 +28,7 @@ type Skill struct {
 	ImportID    string          `json:"importId,omitempty"`
 	Icon        string          `json:"icon,omitempty"`
 	Color       string          `json:"color,omitempty"`
+	Builtin     bool            `json:"builtin,omitempty"`
 }
 
 // JSON can expand each input byte and also stores the parsed front matter.
@@ -70,7 +71,7 @@ func parseSkill(markdown string, enabled bool) (Skill, error) {
 }
 
 func (a *Platform) Skills() []Skill {
-	values := []Skill{}
+	values := append([]Skill{}, a.builtinSkills()...)
 	if a.dir == "" {
 		return values
 	}
@@ -81,7 +82,7 @@ func (a *Platform) Skills() []Skill {
 			continue
 		}
 		value, err := readSkillMetadata(filepath.Join(dir, entry.Name()))
-		if err == nil {
+		if err == nil && !isBuiltinSkillName(value.Name) {
 			values = append(values, value)
 		}
 	}
@@ -105,6 +106,9 @@ func (a *Platform) saveSkillInput(input Skill) (Skill, error) {
 	value, err := parseSkill(markdown, enabled)
 	if err != nil {
 		return Skill{}, err
+	}
+	if isBuiltinSkillName(value.Name) {
+		return Skill{}, errors.New("BuiltinSkillReadOnly")
 	}
 	prior, err := readSkill(filepath.Join(a.dir, "skills", value.Name+".json"))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -152,6 +156,9 @@ func (a *Platform) removeSkill(name string) error {
 	defer a.skillEdit.Unlock()
 	if !skillName.MatchString(name) {
 		return errors.New("InvalidSkill")
+	}
+	if isBuiltinSkillName(name) {
+		return errors.New("BuiltinSkillReadOnly")
 	}
 	if err := os.Remove(filepath.Join(a.dir, "skills", name+".json")); err != nil {
 		return errors.New("StorageError")
@@ -345,6 +352,14 @@ func (a *Platform) SkillReferences(names []string) ([]agentrun.SkillReference, e
 	for _, name := range names {
 		if !skillName.MatchString(name) || seen[name] {
 			return nil, errors.New("InvalidSkill")
+		}
+		if builtin, ok := a.builtinSkillByName(name); ok {
+			if !builtin.Enabled {
+				return nil, errors.New("InvalidSkill")
+			}
+			seen[name] = true
+			refs = append(refs, agentrun.SkillReference{Name: name, Icon: builtin.Icon, Color: builtin.Color})
+			continue
 		}
 		skill, err := readSkillMetadata(filepath.Join(a.dir, "skills", name+".json"))
 		if err != nil || skill.Name != name || !skill.Enabled {

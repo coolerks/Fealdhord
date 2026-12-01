@@ -134,6 +134,7 @@ export interface Skill {
     "importId"?: string;
     "icon"?: string;
     "color"?: string;
+    "builtin"?: boolean;
 }
 
 export interface SkillResource {
