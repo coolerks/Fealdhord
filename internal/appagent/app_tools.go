@@ -102,7 +102,7 @@ func Builtins(s Services) *Registry {
 	}
 	Register(r, "article.list", "按范围、状态或订阅列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，sort 可为 published_desc/published_asc", false, query)
 	Register(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，返回稳定文章 ID 和摘要", false, query)
-	Register(r, "article.get", "读取指定文章的订阅正文，支持续读，需用户确认", true, func(ctx context.Context, input articleInput) any {
+	Register(r, "article.get", "读取指定文章的订阅正文，支持续读", false, func(ctx context.Context, input articleInput) any {
 		result := s.Library.Get(ctx, library.IDRequest{ArticleID: input.ID})
 		if result.Data == nil {
 			return result
@@ -122,7 +122,7 @@ func Builtins(s Services) *Registry {
 			Source string `json:"source"`
 		}{result, source})
 	})
-	Register(r, "article.extract", "提取已保存文章的原网页正文，支持续读，需用户确认", true, func(ctx context.Context, input articleInput) any {
+	Register(r, "article.extract", "提取已保存文章的原网页正文，支持续读", false, func(ctx context.Context, input articleInput) any {
 		if input.Offset < 0 || (input.Offset != 0 && input.Version == "") {
 			return map[string]string{"error": "ValidationError"}
 		}

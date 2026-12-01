@@ -636,6 +636,15 @@ html[data-motion=off] .chat-rail-tick {
 
   .chat-approval-select .searchable-select-icon {
     display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+  }
+
+  .chat-approval-select .searchable-select-icon svg {
+    width: 15px;
+    height: 15px;
   }
 
   .chat-approval-select .searchable-select-label,
@@ -985,50 +994,10 @@ html[data-motion=off] .chat-rail-tick {
   50% { opacity: 0.45; transform: scale(0.85); }
 }
 
-/* 收起态 AI / 更多按钮：饱满流光旋转 + 柔光外晕 & 回答完成状态点 */
+/* 收起态 AI / 更多按钮：流光旋转内边框 & 回答完成状态点 */
 .ai-status-trigger {
   position: relative;
   overflow: visible;
-  isolation: isolate;
-}
-
-.ai-status-trigger[data-ai-status="running"] {
-  background: color-mix(in srgb, #a855f7 8%, var(--background));
-  color: color-mix(in srgb, #7c3aed 74%, var(--foreground));
-}
-
-.dark .ai-status-trigger[data-ai-status="running"] {
-  background: color-mix(in srgb, #a855f7 14%, var(--background));
-  color: #c4b5fd;
-}
-
-.ai-status-trigger[data-ai-status="running"] svg {
-  animation: inline-ai-icon-breathe 2.2s ease-in-out infinite;
-}
-
-.ai-status-trigger[data-ai-status="running"]::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  z-index: -1;
-  background: conic-gradient(
-    from var(--summary-glow-angle, 0deg),
-    #818cf8 0deg,
-    #c084fc 65deg,
-    #f472b6 130deg,
-    #fb923c 195deg,
-    #38bdf8 270deg,
-    #818cf8 360deg
-  );
-  filter: blur(6px);
-  opacity: 0.42;
-  animation: reader-summary-glow-spin 2.2s linear infinite;
-  pointer-events: none;
-}
-
-.dark .ai-status-trigger[data-ai-status="running"]::before {
-  opacity: 0.56;
 }
 
 .ai-status-trigger[data-ai-status="running"]::after {
@@ -1054,17 +1023,8 @@ html[data-motion=off] .chat-rail-tick {
   pointer-events: none;
 }
 
-@keyframes inline-ai-icon-breathe {
-  0%, 100% { transform: scale(0.95); opacity: 0.88; }
-  50% { transform: scale(1.06); opacity: 1; }
-}
-
-html[data-motion=subtle] .ai-status-trigger[data-ai-status="running"]::before,
-html[data-motion=off] .ai-status-trigger[data-ai-status="running"]::before,
 html[data-motion=subtle] .ai-status-trigger[data-ai-status="running"]::after,
-html[data-motion=off] .ai-status-trigger[data-ai-status="running"]::after,
-html[data-motion=subtle] .ai-status-trigger[data-ai-status="running"] svg,
-html[data-motion=off] .ai-status-trigger[data-ai-status="running"] svg {
+html[data-motion=off] .ai-status-trigger[data-ai-status="running"]::after {
   animation: none;
 }
 

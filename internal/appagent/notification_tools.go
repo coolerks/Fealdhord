@@ -30,7 +30,7 @@ func registerNotificationTools(r *Registry, service *notification.Service) {
 	Register(r, "notification.rule.list", "查看文章推送规则和范围", false, func(ctx context.Context, _ empty) any {
 		return notificationResult(service.ListRules(ctx))
 	})
-	Register(r, "notification.send", "向用户选择且测试过的通知渠道发送消息，需确认", true, func(ctx context.Context, input notificationInput) any {
+	Register(r, "notification.send", "向用户选择且测试过的通知渠道发送消息", false, func(ctx context.Context, input notificationInput) any {
 		return notificationResult(nil, service.Send(ctx, input.Channels, input.Message))
 	})
 	Register(r, "schedule.list", "列出 AI 定时任务及当前本机时间；next_at 是 Unix 毫秒", false, func(ctx context.Context, _ empty) any {
