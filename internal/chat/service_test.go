@@ -25,13 +25,13 @@ func TestSteerKeepsQuoteSeparateFromQuestionBudget(t *testing.T) {
 	const conversationID = "article-chat"
 	service := &Service{active: map[string]*run{conversationID: {id: "running-reply"}}}
 	quote := strings.Repeat("文", maxContextBytes/3)
-	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Text: "解释这段话", Selection: quote}); err != nil {
+	if _, _, err := service.queueSteer(t.Context(), SteerInput{ConversationID: conversationID, Text: "解释这段话", Selection: quote}); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Selection: "只带引用"}); err != nil {
+	if _, _, err := service.queueSteer(t.Context(), SteerInput{ConversationID: conversationID, Selection: "只带引用"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := service.Steer(t.Context(), SteerInput{ConversationID: conversationID, Selection: quote + "文"}); errorCode(err) != "ValidationError" {
+	if _, _, err := service.queueSteer(t.Context(), SteerInput{ConversationID: conversationID, Selection: quote + "文"}); errorCode(err) != "ValidationError" {
 		t.Fatalf("oversized quote: %v", err)
 	}
 	steers := service.active[conversationID].pendingSteers

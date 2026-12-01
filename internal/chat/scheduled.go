@@ -33,11 +33,9 @@ type ScheduledTurnResult struct {
 func filterNonInteractiveTools(tools []agentrun.ReadTool) []agentrun.ReadTool {
 	filtered := make([]agentrun.ReadTool, 0, len(tools))
 	for _, tool := range tools {
-		name := tool.Definition.Name
-		if name == "AskUserQuestion" || name == "ConfirmPlan" {
-			continue
+		if !tool.RequiresInteraction {
+			filtered = append(filtered, tool)
 		}
-		filtered = append(filtered, tool)
 	}
 	return filtered
 }
@@ -105,56 +103,29 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 		conversationID = created.ID
 	}
 
-	if err := s.Send(ctx, SendInput{
+	current, err := s.startTurn(ctx, SendInput{
 		ConversationID:          conversationID,
 		Text:                    prompt,
 		ModelID:                 strings.TrimSpace(req.ModelID),
 		ReasoningEffort:         strings.TrimSpace(req.ReasoningEffort),
 		ApprovalMode:            agentrun.ApprovalBypass,
 		DisableInteractiveTools: true,
-	}); err != nil {
+	})
+	if err != nil {
 		return ScheduledTurnResult{ConversationID: conversationID, Status: "failed"}, err
 	}
 
-	s.mu.Lock()
-	activeRun := s.active[conversationID]
-	var messageID string
-	var done <-chan struct{}
-	if activeRun != nil {
-		messageID = activeRun.id
-		done = activeRun.done
-	}
-	s.mu.Unlock()
-
-	if done != nil {
-		select {
-		case <-done:
-		case <-ctx.Done():
-			_ = s.Cancel(context.Background(), conversationID)
-			return ScheduledTurnResult{ConversationID: conversationID, MessageID: messageID, Status: "cancelled"}, ctx.Err()
-		}
-	}
-
-	// 读取已落盘的最终 assistant 回复
-	msgs, err := s.store.ChatQueries().ListConversationMessages(ctx, conversationID)
-	if err != nil {
-		return ScheduledTurnResult{ConversationID: conversationID, MessageID: messageID, Status: "failed"}, modelError("StorageError")
-	}
-	for i := len(msgs) - 1; i >= 0; i-- {
-		m := msgs[i]
-		if m.Role != "assistant" {
-			continue
-		}
-		if messageID != "" && m.ID != messageID {
-			continue
-		}
+	select {
+	case <-current.done:
 		return ScheduledTurnResult{
 			ConversationID: conversationID,
-			MessageID:      m.ID,
-			ReplyText:      m.Content,
-			Status:         m.Status,
-			ErrorCode:      m.ErrorCode,
+			MessageID:      current.id,
+			ReplyText:      current.text.String(),
+			Status:         current.terminalStatus,
+			ErrorCode:      current.terminalCode,
 		}, nil
+	case <-ctx.Done():
+		current.cancel()
+		return ScheduledTurnResult{ConversationID: conversationID, MessageID: current.id, Status: "cancelled"}, ctx.Err()
 	}
-	return ScheduledTurnResult{ConversationID: conversationID, MessageID: messageID, Status: "complete"}, nil
 }

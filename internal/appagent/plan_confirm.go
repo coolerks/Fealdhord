@@ -132,7 +132,7 @@ func (r *Registry) confirmPlan(ctx context.Context, conversationID string, input
 }
 
 func registerConfirmPlanTool(r *Registry) {
-	registerPlanningTool(r, "ConfirmPlan", "在计划模式下，向用户提交整理好的执行计划并等待确认。用户确认后才可执行计划，也可以提出修改意见或选择不执行计划。", func(ctx context.Context, input ConfirmPlanInput) any {
+	registerPlanningInteraction(r, "ConfirmPlan", "在计划模式下，向用户提交整理好的执行计划并等待确认。用户确认后才可执行计划，也可以提出修改意见或选择不执行计划。", func(ctx context.Context, input ConfirmPlanInput) any {
 		result, err := r.confirmPlan(ctx, conversationIDFromContext(ctx), input)
 		if err != nil {
 			return map[string]string{"error": err.Error()}

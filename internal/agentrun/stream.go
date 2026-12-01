@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,6 +29,8 @@ type ReadTool struct {
 	ActivityFilePath func(result string) string
 	// AllowedInPlan marks read-only tools and planning interactions.
 	AllowedInPlan bool
+	// RequiresInteraction marks tools that wait for input from the desktop user.
+	RequiresInteraction bool
 }
 
 type StreamOptions struct {
@@ -35,8 +38,13 @@ type StreamOptions struct {
 	MaxTurns     int
 	MaxCalls     int
 	BaseDelay    time.Duration
-	ConsumeSteer func() []ai.Message
+	ConsumeSteer func() SteerBatch
 	RefreshTools func() ([]ReadTool, string, bool)
+}
+
+type SteerBatch struct {
+	Messages      []ai.Message
+	ReadOnlyPaths []string
 }
 
 type RunLimit struct {
@@ -111,6 +119,19 @@ func run(ctx context.Context, model ai.Model, request ai.ModelRequest, tools []R
 	baseSystem := request.System
 	var toolSummary string
 	compaction := &runCompaction{model: model, opts: opts, forward: forward}
+	workspaceContext := ctx
+	workspace := WorkspaceFrom(ctx)
+	consumeSteer := func() []ai.Message {
+		if opts.ConsumeSteer == nil || ctx.Err() != nil {
+			return nil
+		}
+		batch := opts.ConsumeSteer()
+		if len(batch.ReadOnlyPaths) > 0 {
+			workspace.ReadOnlyPaths = slices.Concat(workspace.ReadOnlyPaths, batch.ReadOnlyPaths)
+			ctx = WithWorkspace(workspaceContext, workspace)
+		}
+		return batch.Messages
+	}
 	for turn := 0; turn < opts.MaxTurns; turn++ {
 		if err := compaction.fitToolHistory(ctx, &request, baseSystem, &toolSummary); err != nil {
 			return err
@@ -123,8 +144,8 @@ func run(ctx context.Context, model ai.Model, request ai.ModelRequest, tools []R
 			if len(compaction.incomplete) > 0 {
 				return failure("ArticleReadIncomplete")
 			}
-			if opts.ConsumeSteer != nil && turn+1 < opts.MaxTurns {
-				if steers := opts.ConsumeSteer(); len(steers) > 0 {
+			if turn+1 < opts.MaxTurns {
+				if steers := consumeSteer(); len(steers) > 0 {
 					if reply.text != "" || reply.reasoning != nil {
 						request.Messages = append(request.Messages, ai.Message{Role: "assistant", Content: textContent(reply.text), ReasoningContent: reply.reasoning})
 					}
@@ -224,10 +245,8 @@ func run(ctx context.Context, model ai.Model, request ai.ModelRequest, tools []R
 				}
 			}
 		}
-		if opts.ConsumeSteer != nil {
-			if steers := opts.ConsumeSteer(); len(steers) > 0 {
-				request.Messages = append(request.Messages, steers...)
-			}
+		if steers := consumeSteer(); len(steers) > 0 {
+			request.Messages = append(request.Messages, steers...)
 		}
 	}
 	return limitExceeded("model_rounds", opts.MaxTurns)

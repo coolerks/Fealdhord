@@ -385,13 +385,13 @@ function ChatSession({ target, close, workspace, inline }: {
     onSuccess: (_result, payload) => {
       if (payload.queuedID) settleQueuedChatMessage(payload.conversationId, payload.queuedID, 'sent')
       const sent = payload.composerDraft
-      if (sent) {
+      if (sent && payload.conversationId === conversationId) {
         setDraft(current => current === sent.text ? '' : current)
         setSelection(current => current === sent.selection ? '' : current)
         setAttachments(current => current === sent.attachments ? [] : current)
         setSelectedSkills(current => current === sent.skills ? [] : current)
       }
-      void notify('已发送引导，AI 将在下一轮次接收')
+      void notify('已将引导加入本轮对话')
     },
     onError: (error, payload) => {
       if (payload.queuedID) settleQueuedChatMessage(payload.conversationId, payload.queuedID, 'released')
@@ -746,9 +746,10 @@ function ChatSession({ target, close, workspace, inline }: {
   }
   const newConversationShortcut = native.isMac() ? 'Meta+Shift+N' : 'Control+Shift+N'
   const hasInput = Boolean(draft.trim()) || Boolean(selection.trim()) || (rich && attachments.length > 0)
-  const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !history.isPending &&
+  const steerPending = steer.isPending && steer.variables?.conversationId === conversationId
+  const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !steerPending && !history.isPending &&
     !(conversationId && messages.isPending) && (!queue || (Boolean(queue.failure) && !queue.pendingID))
-  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steer.isPending &&
+  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steerPending &&
     (busySendMode === 'steer' || (modelReady && !invalidEffort)))
   const isEmptyWorkspace = Boolean(rich && !tasksOpen && !inlineHistoryOpen && (!conversationId || (!messages.isPending && !messages.isError && (messages.data?.length ?? 0) === 0)))
   const hasComposerChips = Boolean(rich && (planMode || selectedSkills.length > 0 || attachments.length > 0 || Boolean(selection.trim())))
@@ -1186,7 +1187,7 @@ function ChatSession({ target, close, workspace, inline }: {
     <div className="chat-composer">
       {queue && <ChatQueueBar
         items={queue.items}
-        busySteer={!active || steer.isPending}
+        busySteer={!active || steerPending}
         pendingID={queue.pendingID}
         failedID={queue.failure?.id}
         error={queue.failure?.error ? errorText(queue.failure.error) : undefined}

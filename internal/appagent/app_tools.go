@@ -374,7 +374,8 @@ func Builtins(s Services) *Registry {
 		return map[string]string{"name": "Fealdhord", "version": version}
 	})
 	registerPlanningTool(r, "app.get_diagnostics", "查看脱敏的刷新状态", func(ctx context.Context, _ empty) any { return refresh.NewAPI(s.Refresh).Current(ctx) })
-	Register(r, "opml.preview_import", "打开桌面文件选择器，预览 OPML；需本机用户完成选择", true, func(ctx context.Context, _ empty) any {
+	registerTool(r, Tool{Name: "opml.preview_import", Description: "打开桌面文件选择器，预览 OPML；需本机用户完成选择",
+		RequiresApproval: true, requiresInteraction: true}, func(ctx context.Context, _ empty) any {
 		chosen := s.Transfer.ChooseImport(ctx)
 		if !chosen.OK || chosen.Data == nil || chosen.Data.Cancelled {
 			return chosen
@@ -382,7 +383,8 @@ func Builtins(s Services) *Registry {
 		return s.Transfer.PreviewOPML(ctx, transfer.TokenRequest{Token: chosen.Data.Token})
 	})
 	Register(r, "opml.import", "导入已预览并由用户确认的 OPML 项", true, s.Transfer.ImportOPML)
-	Register(r, "opml.export", "请用户选择保存位置后导出 OPML", true, func(ctx context.Context, _ empty) any {
+	registerTool(r, Tool{Name: "opml.export", Description: "请用户选择保存位置后导出 OPML",
+		RequiresApproval: true, requiresInteraction: true}, func(ctx context.Context, _ empty) any {
 		chosen := s.Transfer.ChooseExport(ctx)
 		if !chosen.OK || chosen.Data == nil || chosen.Data.Cancelled {
 			return chosen

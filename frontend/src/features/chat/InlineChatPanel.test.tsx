@@ -167,6 +167,25 @@ describe('inline chat status and selection toolbar', () => {
     expect(useChatTarget.getState().runningConversations[conversationID]).toBeUndefined()
   })
 
+  it('回复先结束时等候引导结果，未送达则保留输入', async () => {
+    useWorkspace.setState({ preferences: preferencesFixture({ chat_busy_send_mode: 'steer' }) })
+    let rejectSteer: (error: Error) => void = () => {}
+    chatAPI.Steer.mockImplementationOnce(() => new Promise<void>((_resolve, reject) => { rejectSteer = reject }))
+    openPanel('引导引用')
+    await screen.findByRole('button', { name: '移除引用' })
+    await submitToPanel('发送引导')
+    await waitFor(() => expect(chatAPI.Steer).toHaveBeenCalledTimes(1))
+    finishReply()
+    const send = await screen.findByRole('button', { name: /^发送$/ })
+    expect(send).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: '消息' })).toHaveValue('解释这段话')
+    act(() => rejectSteer(new Error('NoActiveRun')))
+    await waitFor(() => expect(send).toBeEnabled())
+    expect(screen.getByRole('textbox', { name: '消息' })).toHaveValue('解释这段话')
+    expect(screen.getByRole('button', { name: '移除引用' })).toBeInTheDocument()
+    expect(chatAPI.Send).not.toHaveBeenCalled()
+  })
+
   it('tracks collapsed running and done status on AI trigger and overflow More button', () => {
     const key = contextKey('article', 'art-1')
     registerContextConversations(key, ['conv-1'])

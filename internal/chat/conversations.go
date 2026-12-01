@@ -93,10 +93,15 @@ func (s *Service) Delete(ctx context.Context, id string, archived bool) error {
 		return modelError("Conflict")
 	}
 	q := s.store.ChatQueries()
+	remove := q.DeleteGlobalConversation
 	if archived {
-		return conversationChange(q.DeleteArchivedGlobalConversation(ctx, id))
+		remove = q.DeleteArchivedGlobalConversation
 	}
-	return conversationChange(q.DeleteGlobalConversation(ctx, id))
+	if err := conversationChange(remove(ctx, id)); err != nil {
+		return err
+	}
+	delete(s.unsavedReplies, id)
+	return nil
 }
 
 func conversationChange(rows int64, err error) error {

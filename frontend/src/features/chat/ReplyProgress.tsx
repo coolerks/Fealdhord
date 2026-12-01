@@ -322,7 +322,7 @@ export function ReplyBody({
       {steers.map((steer, index) => (
         <div key={`${steer.at}-${index}`} className="flex items-start gap-1.5 rounded-lg border border-border/80 bg-muted/45 px-2.5 py-1.5 text-xs text-muted-foreground">
           <span className="shrink-0 font-medium text-foreground">中途引导</span>
-          <div className="min-w-0 break-words"><SkillMarks skills={steer.skills} />{steer.text}</div>
+          <div className="min-w-0 whitespace-pre-wrap break-words"><SkillMarks skills={steer.skills} />{steer.text}</div>
         </div>
       ))}
     </div>

@@ -161,6 +161,8 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 
 `Chat.Send.selection` 和可选的 `Chat.Steer.selection` 接收最多 24 KiB 的选段，独立于正文的 8 KiB 限额，可单独提交。`Messages` 的用户消息通过 `quoteText` 返回已保存的引用。引导的选段随对应引导提交，可随助手的过程记录查看。后续发送与历史摘要仅使用对话正文。
 
+`Chat.Steer` 等待引导加入后续模型轮次才返回成功。当前轮次结束时仍未加入则返回 `NoActiveRun`，绑定调用取消返回 `Cancelled`。文件与目录随引导提供本轮只读授权，路径可在 `details.work.steers` 查看。最终保存失败的回复通过 `Messages` 返回 `failed` 和 `StorageError`。
+
 全局会话还支持 `Rename(id, title)`、`SetPinned(id, pinned)`、`SetArchived(id, archived)`、`Archived(offset)` 和 `Delete(id, archived)`。`Archived` 以归档时间倒序返回最多 50 条及 `hasMore`，`Delete` 核对调用方所见的归档状态。`Branch(id, messageId)` 省略分支点时须传空字符串，适用于全局会话，使用最近一条已结束的助手回复。
 
 `Chat.Send` 可选字段 `modelId` 为 AI 配置中已保存的模型记录 ID，仅接受全局会话使用。服务重新核验模型与服务是否启用，选项不可用时返回 `ChatModelUnavailable`。省略字段使用默认聊天模型，凭据及协议解析继续由服务端负责。

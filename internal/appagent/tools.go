@@ -22,15 +22,16 @@ import (
 )
 
 type Tool struct {
-	Name             string `json:"name"`
-	Description      string `json:"description"`
-	RequiresApproval bool   `json:"requiresApproval"`
-	allowedInPlan    bool
-	permissionID     string
-	externalName     string
-	schema           json.RawMessage
-	invoke           func(context.Context, json.RawMessage) (any, error)
-	verifyScope      func(context.Context, json.RawMessage) error
+	Name                string `json:"name"`
+	Description         string `json:"description"`
+	RequiresApproval    bool   `json:"requiresApproval"`
+	allowedInPlan       bool
+	requiresInteraction bool
+	permissionID        string
+	externalName        string
+	schema              json.RawMessage
+	invoke              func(context.Context, json.RawMessage) (any, error)
+	verifyScope         func(context.Context, json.RawMessage) error
 }
 
 type PendingAction struct {
@@ -80,6 +81,10 @@ func Register[I any, O any](r *Registry, name, description string, guarded bool,
 // registerPlanningTool admits a built-in read or a planning interaction before plan approval.
 func registerPlanningTool[I any, O any](r *Registry, name, description string, f func(context.Context, I) O) {
 	registerTool(r, Tool{Name: name, Description: description, allowedInPlan: true}, f)
+}
+
+func registerPlanningInteraction[I any, O any](r *Registry, name, description string, f func(context.Context, I) O) {
+	registerTool(r, Tool{Name: name, Description: description, allowedInPlan: true, requiresInteraction: true}, f)
 }
 
 func registerTool[I any, O any](r *Registry, tool Tool, f func(context.Context, I) O) {
@@ -283,8 +288,9 @@ func (r *Registry) chatTool(conversationID, wire string, tool Tool) agentrun.Rea
 		}
 	}
 	read := agentrun.ReadTool{
-		Definition:    ai.ToolDefinition{Name: wire, Description: description, InputSchema: schema},
-		AllowedInPlan: tool.allowedInPlan,
+		Definition:          ai.ToolDefinition{Name: wire, Description: description, InputSchema: schema},
+		AllowedInPlan:       tool.allowedInPlan,
+		RequiresInteraction: tool.requiresInteraction,
 		Read: func(ctx context.Context, call ai.ToolCall) (string, error) {
 			result, err := r.executeTool(ctx, "会话 "+conversationID, conversationID, tool, json.RawMessage(call.ArgumentsJSON))
 			if err != nil {

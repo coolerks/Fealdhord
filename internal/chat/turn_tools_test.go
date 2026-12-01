@@ -2,10 +2,12 @@ package chat
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -49,7 +51,7 @@ func (r toolTurnRequest) lastToolResult() string {
 	return ""
 }
 
-func newToolTurnChat(t *testing.T, window int, handler func(http.ResponseWriter, toolTurnRequest)) (*Service, *appagent.Platform) {
+func newToolTurnChat(t *testing.T, window int, handler func(http.ResponseWriter, toolTurnRequest)) (*Service, *appagent.Platform, string) {
 	t.Helper()
 	ctx := t.Context()
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +65,8 @@ func newToolTurnChat(t *testing.T, window int, handler func(http.ResponseWriter,
 		handler(w, request)
 	}))
 	t.Cleanup(gateway.Close)
-	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "chat.db"))
+	dbPath := filepath.Join(t.TempDir(), "chat.db")
+	store, err := database.Open(ctx, dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +98,7 @@ func newToolTurnChat(t *testing.T, window int, handler func(http.ResponseWriter,
 	}
 	t.Cleanup(service.Close)
 	service.SetToolSessionSource(platform.RunToolSession)
-	return service, platform
+	return service, platform, dbPath
 }
 
 func sendFixtureToolCall(w http.ResponseWriter, id, name, arguments string) {
@@ -110,8 +113,8 @@ func sendFixtureReply(w http.ResponseWriter, reply string) {
 func TestScheduledChatFiltersInteractionsOnInitialAndRefreshedRequests(t *testing.T) {
 	var calls atomic.Int32
 	const refreshedName = "refreshed_tool"
-	service, platform := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
-		request.expectTools(t, false, "AskUserQuestion", "ConfirmPlan")
+	service, platform, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
+		request.expectTools(t, false, "AskUserQuestion", "ConfirmPlan", "opml_preview_import", "opml_export")
 		request.expectTools(t, true, "app_get_version")
 		if calls.Add(1) == 1 {
 			request.expectTools(t, false, refreshedName)
@@ -158,7 +161,7 @@ func TestPlanModeGatesSideEffectsUntilApproved(t *testing.T) {
 			sideEffects := []string{"theme_save", "theme_apply", "notification_send", "article_extract", "shell"}
 			compacted := tc.window == 10000
 			var calls atomic.Int32
-			service, platform := newToolTurnChat(t, tc.window, func(w http.ResponseWriter, request toolTurnRequest) {
+			service, platform, _ := newToolTurnChat(t, tc.window, func(w http.ResponseWriter, request toolTurnRequest) {
 				round := calls.Add(1)
 				if compacted && round == 1 {
 					request.expectTools(t, true, "find_app_tools", "run_app_tool", "read")
@@ -221,5 +224,195 @@ func TestPlanModeGatesSideEffectsUntilApproved(t *testing.T) {
 				t.Fatalf("unexpected plan reply: %+v", reply)
 			}
 		})
+	}
+}
+
+func TestSteerDeliversAttachmentOrReturnsUnsent(t *testing.T) {
+	for _, availableRounds := range []int{1, 3} {
+		t.Run(fmt.Sprintf("%d rounds", availableRounds), func(t *testing.T) {
+			firstRequest := make(chan struct{})
+			release := make(chan struct{}, 1)
+			defer func() {
+				select {
+				case release <- struct{}{}:
+				default:
+				}
+			}()
+			const fileContents = "fixture attached after this chat started"
+			file := filepath.Join(t.TempDir(), "notes.txt")
+			if err := os.WriteFile(file, []byte(fileContents), 0600); err != nil {
+				t.Fatal(err)
+			}
+			file, err := filepath.EvalSymlinks(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			arguments, err := json.Marshal(map[string]string{"path": file})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var requests atomic.Int32
+			service, _, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
+				switch requests.Add(1) {
+				case 1:
+					close(firstRequest)
+					<-release
+					sendFixtureReply(w, "首轮回复")
+				case 2:
+					if !slices.ContainsFunc(request.Messages, func(m struct{ Role, Content string }) bool {
+						return m.Role == "user" && strings.Contains(m.Content, file)
+					}) {
+						t.Error("steer attachment is absent from next model request")
+					}
+					sendFixtureToolCall(w, "read-late-file", "read", string(arguments))
+				case 3:
+					if !strings.Contains(request.lastToolResult(), fileContents) {
+						t.Errorf("read tool did not receive the attachment grant: %s", request.lastToolResult())
+					}
+					sendFixtureReply(w, "已读附件")
+				default:
+					t.Error("unexpected model request")
+					sendFixtureReply(w, "额外回复")
+				}
+			})
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			if ok, err := service.store.SavePreferences(ctx, fmt.Sprintf(`{"chat_max_model_rounds":%d}`, availableRounds), 0, time.Now().UnixMilli()); err != nil || !ok {
+				t.Fatalf("save round limit: %v, %v", ok, err)
+			}
+			conversation, err := service.Create(ctx, Scope{Kind: "global"}, "引导")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := service.Send(ctx, SendInput{ConversationID: conversation.ID, Text: "开始"}); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case <-firstRequest:
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
+			steered := make(chan error, 1)
+			go func() {
+				steered <- service.Steer(ctx, SteerInput{ConversationID: conversation.ID,
+					Attachments: []SendAttachment{{Kind: "file", Path: file}}})
+			}()
+			for {
+				service.mu.Lock()
+				queued := len(service.active[conversation.ID].pendingSteers) > 0
+				service.mu.Unlock()
+				if queued {
+					break
+				}
+				select {
+				case err := <-steered:
+					t.Fatalf("steer completed while the current model response was still running: %v", err)
+				case <-ctx.Done():
+					t.Fatal(ctx.Err())
+				case <-time.After(5 * time.Millisecond):
+				}
+			}
+			release <- struct{}{}
+			if err := <-steered; availableRounds == 1 {
+				if errorCode(err) != "NoActiveRun" || requests.Load() != 1 {
+					t.Fatalf("final round should return the steer unsent: %v", err)
+				}
+			} else {
+				if err != nil {
+					t.Fatal(err)
+				}
+				reply := waitMessage(t, service, conversation.ID, 2, "complete")
+				if reply.Details == nil || reply.Details.Work == nil || len(reply.Details.Work.Steers) != 1 ||
+					!strings.Contains(reply.Details.Work.Steers[0].Text, file) {
+					t.Fatalf("reply did not retain the attachment path: %+v", reply)
+				}
+			}
+		})
+	}
+}
+
+func TestChatCanContinueAfterSavingTerminalStateFails(t *testing.T) {
+	service, _, dbPath := newToolTurnChat(t, 262144, func(w http.ResponseWriter, _ toolTurnRequest) {
+		sendFixtureReply(w, "回复已完成")
+	})
+	ctx := t.Context()
+	raw, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	if _, err := raw.ExecContext(ctx, `CREATE TRIGGER fixture_fail_finish BEFORE UPDATE OF status ON messages
+		WHEN NEW.status = 'complete' BEGIN SELECT RAISE(ABORT, 'fixture write failure'); END`); err != nil {
+		t.Fatal(err)
+	}
+	conversation, err := service.Create(ctx, Scope{Kind: "global"}, "终态恢复")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := SendInput{ConversationID: conversation.ID, Text: "开始"}
+	if err := service.Send(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	failed := waitMessage(t, service, conversation.ID, 2, "failed")
+	if failed.ErrorCode != "StorageError" || len(service.ActiveConversationIDs()) != 0 {
+		t.Fatalf("failed terminal write left the conversation running: %+v", failed)
+	}
+	if err := service.SetArchived(ctx, conversation.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.SetArchived(ctx, conversation.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.ExecContext(ctx, "DROP TRIGGER fixture_fail_finish"); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Send(ctx, SendInput{ConversationID: conversation.ID, Text: "重试"}); err != nil {
+		t.Fatal(err)
+	}
+	waitMessage(t, service, conversation.ID, 4, "complete")
+	var status, code string
+	if err := raw.QueryRowContext(ctx, "SELECT status, error_code FROM messages WHERE id = ?", failed.ID).Scan(&status, &code); err != nil ||
+		status != "failed" || code != "StorageError" {
+		t.Fatalf("previous terminal state was not repaired: %q %q %v", status, code, err)
+	}
+}
+
+func TestScheduledChatKeepsItsReplyWhenTheSessionContinues(t *testing.T) {
+	var calls atomic.Int32
+	service, _, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, _ toolTurnRequest) {
+		if calls.Add(1) == 1 {
+			sendFixtureReply(w, "本次定时报告")
+		} else {
+			sendFixtureReply(w, "人工追问回复")
+		}
+	})
+	var startedFollowUp atomic.Bool
+	followUpDone := make(chan string, 1)
+	service.publish = func(event UpdateEvent) {
+		if !event.Done {
+			return
+		}
+		if startedFollowUp.CompareAndSwap(false, true) {
+			if err := service.Send(t.Context(), SendInput{ConversationID: event.ConversationID, Text: "人工追问"}); err != nil {
+				t.Error(err)
+			}
+			select {
+			case id := <-followUpDone:
+				followUpDone <- id
+			case <-time.After(3 * time.Second):
+				t.Error("follow-up did not finish")
+			}
+			return
+		}
+		followUpDone <- event.MessageID
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	result, err := service.RunScheduledTurn(ctx, ScheduledTurnRequest{TaskID: "same-session", Prompt: "生成报告"})
+	if err != nil || result.Status != "complete" || result.ReplyText != "本次定时报告" || result.MessageID == "" {
+		t.Fatalf("scheduled result: %+v %v", result, err)
+	}
+	if len(followUpDone) != 1 || <-followUpDone == result.MessageID {
+		t.Fatal("scheduled turn was attributed to the latest assistant message")
 	}
 }
