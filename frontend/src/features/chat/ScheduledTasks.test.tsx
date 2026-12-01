@@ -4,20 +4,25 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
-const mockApi = vi.hoisted(() => ({
+const mockNotifApi = vi.hoisted(() => ({
   ListTasks: vi.fn(),
   SaveTask: vi.fn(),
   DeleteTask: vi.fn(),
   ListChannels: vi.fn(),
-  ListTaskSessionsPage: vi.fn(),
-  ListTaskSessionTurns: vi.fn(),
 }))
 
-vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api', () => mockApi)
-vi.mock('@/lib/navigation-api', () => ({
-  navigationQueryKey: ['navigation'],
-  navigationAPI: { list: vi.fn().mockResolvedValue({ categories: [] }) },
+const mockChatApi = vi.hoisted(() => ({
+  Groups: vi.fn(),
+  ListScheduledConversations: vi.fn(),
 }))
+
+const mockAIConfigApi = vi.hoisted(() => ({
+  List: vi.fn(),
+}))
+
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api', () => mockNotifApi)
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api', () => mockChatApi)
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () => mockAIConfigApi)
 
 import { ScheduledTasks } from './ScheduledTasks'
 
@@ -30,18 +35,34 @@ function wrap(ui: React.ReactElement) {
   )
 }
 
-describe('ScheduledTasks sessions', () => {
+describe('ScheduledTasks real AI conversations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockApi.ListChannels.mockResolvedValue([])
-    mockApi.ListTasks.mockResolvedValue([
+    mockNotifApi.ListChannels.mockResolvedValue([])
+    mockChatApi.Groups.mockResolvedValue([{ id: 'grp-1', name: '文章整理' }])
+    mockAIConfigApi.List.mockResolvedValue({
+      providers: [{ id: 'p1', name: 'OpenRouter', enabled: true }],
+      models: [{
+        id: 'm1',
+        providerId: 'p1',
+        name: 'deepseek/v4',
+        displayName: 'DeepSeek V4.1 Flash',
+        enabled: true,
+        reasoningLevels: [{ label: '中', value: 'medium' }],
+      }],
+    })
+    mockNotifApi.ListTasks.mockResolvedValue([
       {
         id: 'task-same',
         name: '每日 AI 新闻',
-        action: 'summary',
+        action: 'ai',
         conversation_mode: 'same',
+        group_id: 'grp-1',
+        model_id: 'm1',
+        reasoning_effort: 'medium',
+        notify_enabled: true,
         lookback_days: 1,
-        text: '梳理今天的重要 AI 文章',
+        text: '查看今天的新文章并汇总',
         categories: [],
         channels: [],
         enabled: true,
@@ -51,11 +72,12 @@ describe('ScheduledTasks sessions', () => {
       },
       {
         id: 'task-new',
-        name: '独立会话提醒',
-        action: 'reminder',
+        name: '独立会话巡检',
+        action: 'ai',
         conversation_mode: 'new',
+        notify_enabled: false,
         lookback_days: 1,
-        text: '喝水提醒',
+        text: '检查今日重要更新',
         categories: [],
         channels: [],
         enabled: true,
@@ -64,96 +86,52 @@ describe('ScheduledTasks sessions', () => {
         calendar: { kind: 'daily', timezone: 'Asia/Shanghai', local_time: '10:00' },
       },
     ])
-    mockApi.ListTaskSessionTurns.mockResolvedValue({
-      session_id: 'task:task-same',
-      task_id: 'task-same',
-      has_more: false,
-      turns: [
-        {
-          task_id: 'task-same',
-          session_id: 'task:task-same',
-          occurrence: Date.now() - 60_000,
-          state: 'complete',
-          input: {
-            task_name: '每日 AI 新闻',
-            action: 'summary',
-            conversation_mode: 'same',
-            text: '梳理今天的重要 AI 文章',
-            lookback_days: 1,
-          },
-          output: {
-            title: '每日 AI 新闻',
-            markdown: '1. **今日暂无重要 AI 新闻**',
-          },
-        },
-      ],
+    mockChatApi.ListScheduledConversations.mockImplementation((taskId: string) => {
+      if (taskId === 'task-same') {
+        return Promise.resolve([{ id: 'conv-same-1', title: '每日 AI 新闻', groupId: 'grp-1', updatedAt: Date.now() - 60_000 }])
+      }
+      return Promise.resolve([
+        { id: 'conv-new-2', title: '独立会话巡检 · 12-01 10:00', updatedAt: Date.now() - 60_000 },
+        { id: 'conv-new-1', title: '独立会话巡检 · 11-30 10:00', updatedAt: Date.now() - 86_400_000 },
+      ])
     })
-    mockApi.ListTaskSessionsPage.mockResolvedValue({ has_more: false, sessions: [
-      {
-        session_id: 'run:task-new:1001',
-        task_id: 'task-new',
-        title: '独立会话提醒',
-        mode: 'new',
-        latest_occurrence: Date.now() - 120_000,
-        run_count: 1,
-        latest_state: 'complete',
-        preview: '喝水提醒',
-      },
-    ] })
   })
 
-  it('opens ChatGPT-style timeline for same-session task and reveals input snapshot on click', async () => {
+  it('opens real conversation directly for same-session task', async () => {
     const user = userEvent.setup()
-    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} />))
+    const onOpenConversation = vi.fn()
+    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} onOpenConversation={onOpenConversation} />))
 
     expect(await screen.findByText('每日 AI 新闻')).toBeInTheDocument()
+    expect(screen.getByText('文章整理')).toBeInTheDocument()
+    expect(screen.getByText('DeepSeek V4.1 Flash')).toBeInTheDocument()
+
     await user.click(screen.getByRole('button', { name: '查看会话' }))
-
-    expect(await screen.findByText('今日暂无重要 AI 新闻')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /每日 AI 新闻/ }))
-    expect(screen.getByText(/梳理今天的重要 AI 文章/)).toBeInTheDocument()
+    expect(onOpenConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'conv-same-1', title: '每日 AI 新闻' }),
+      expect.objectContaining({ id: 'task-same' }),
+    )
   })
 
-  it('expands per-run session list for new-session task and opens selected session', async () => {
+  it('lists separate conversations for new-session task and warns when enabling notify without channels', async () => {
     const user = userEvent.setup()
-    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} />))
+    const onOpenConversation = vi.fn()
+    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} onOpenConversation={onOpenConversation} />))
 
-    expect(await screen.findByText('独立会话提醒')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '会话记录' }))
+    expect(await screen.findByText('独立会话巡检')).toBeInTheDocument()
+    const listButtons = screen.getAllByRole('button', { name: '会话列表' })
+    await user.click(listButtons[1])
 
-    const item = await screen.findByRole('button', { name: /喝水提醒/ })
-    await user.click(item)
-    expect(mockApi.ListTaskSessionTurns).toHaveBeenCalledWith('task-new', 'run:task-new:1001', 0, 20)
+    const convBtn = await screen.findByRole('button', { name: /独立会话巡检 · 12-01 10:00/ })
+    await user.click(convBtn)
+    expect(onOpenConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'conv-new-2' }),
+      expect.objectContaining({ id: 'task-new' }),
+    )
+
+    // 打开添加任务弹窗，开启通知开关时提示当前无可用渠道
+    await user.click(screen.getByRole('button', { name: '添加任务' }))
+    await user.click(await screen.findByRole('switch', { name: '任务完成后发送通知' }))
+    expect(await screen.findByText(/当前没有可用的通知渠道/)).toBeInTheDocument()
   })
-  it('分页失败后可用键盘重试，并进入较早的独立会话', async () => {
-    const user = userEvent.setup()
-    const summary = {
-      task_id: 'task-new', title: '独立会话提醒', mode: 'new', run_count: 1, latest_state: 'complete',
-    }
-    mockApi.ListTaskSessionsPage
-      .mockResolvedValueOnce({
-        has_more: true, next_before: 1001, sessions: [
-          { ...summary, session_id: 'run:task-new:1001', latest_occurrence: 1001, preview: '较新执行' },
-        ],
-      })
-      .mockRejectedValueOnce(new Error('read failed'))
-      .mockResolvedValueOnce({
-        has_more: false, sessions: [
-          { ...summary, session_id: 'run:task-new:1', latest_occurrence: 1, preview: '最早执行' },
-        ],
-      })
-    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} />))
-    await user.click(await screen.findByRole('button', { name: '会话记录' }))
-    expect(await screen.findByRole('button', { name: /较新执行/ })).toBeInTheDocument()
-    const next = screen.getByRole('button', { name: '加载更早会话' })
-    next.focus()
-    await user.keyboard('{Enter}')
-    expect(await screen.findByRole('alert')).toHaveTextContent('暂时无法加载更早会话')
-    expect(screen.getByRole('button', { name: /较新执行/ })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '重试加载更早会话' }))
-    await user.click(await screen.findByRole('button', { name: /最早执行/ }))
-    expect(mockApi.ListTaskSessionsPage).toHaveBeenLastCalledWith('task-new', 1001, 30)
-    expect(mockApi.ListTaskSessionTurns).toHaveBeenCalledWith('task-new', 'run:task-new:1', 0, 20)
-  })
-
 })

@@ -182,6 +182,13 @@ func (a *API) List(ctx context.Context, scope Scope) ([]Conversation, error) {
 	return a.service.List(ctx, scope)
 }
 
+func (a *API) ListScheduledConversations(ctx context.Context, taskID string) ([]Conversation, error) {
+	if a.service == nil {
+		return nil, modelError("StorageError")
+	}
+	return a.service.ListScheduledConversations(ctx, taskID)
+}
+
 func (a *API) Create(ctx context.Context, scope Scope, title string) (Conversation, error) {
 	if a.service == nil {
 		return Conversation{}, modelError("StorageError")

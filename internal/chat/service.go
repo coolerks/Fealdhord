@@ -51,11 +51,14 @@ type SendInput struct {
 }
 
 type Conversation struct {
-	ID         string `json:"id"`
-	Title      string `json:"title"`
-	GroupID    string `json:"groupId,omitempty"`
-	Pinned     bool   `json:"pinned,omitempty"`
-	ArchivedAt int64  `json:"archivedAt,omitempty"`
+	ID              string `json:"id"`
+	Title           string `json:"title"`
+	GroupID         string `json:"groupId,omitempty"`
+	Pinned          bool   `json:"pinned,omitempty"`
+	ArchivedAt      int64  `json:"archivedAt,omitempty"`
+	CreatedAt       int64  `json:"createdAt,omitempty"`
+	UpdatedAt       int64  `json:"updatedAt,omitempty"`
+	ScheduledTaskID string `json:"scheduledTaskId,omitempty"`
 }
 
 type ToolActivity struct {
@@ -99,6 +102,7 @@ type queuedSteer struct {
 
 type run struct {
 	cancel             context.CancelFunc
+	done               chan struct{}
 	id                 string
 	started            time.Time
 	text               strings.Builder
@@ -204,6 +208,10 @@ func (s *Service) Create(ctx context.Context, scope Scope, title string) (Conver
 }
 
 func (s *Service) createConversation(ctx context.Context, scope Scope, title string, group sql.NullString) (Conversation, error) {
+	return s.createConversationWithTask(ctx, scope, title, group, "")
+}
+
+func (s *Service) createConversationWithTask(ctx context.Context, scope Scope, title string, group sql.NullString, scheduledTaskID string) (Conversation, error) {
 	title = strings.TrimSpace(title)
 	if !validScope(scope) || title == "" || len(title) > 320 {
 		return Conversation{}, modelError("ValidationError")
@@ -217,7 +225,7 @@ func (s *Service) createConversation(ctx context.Context, scope Scope, title str
 	}
 	row, err := s.store.ChatQueries().CreateConversation(ctx, sqlc.CreateConversationParams{
 		ID: rand.Text(), ScopeType: scope.Kind, ScopeID: scope.ID, Title: title, CreatedAt: now.UnixMilli(), UpdatedAt: now.UnixMilli(),
-		GroupID: group, WorkspaceDay: day, WorkspaceRoot: workspaceRoot,
+		GroupID: group, WorkspaceDay: day, WorkspaceRoot: workspaceRoot, ScheduledTaskID: scheduledTaskID,
 	})
 	if err != nil {
 		return Conversation{}, modelError("StorageError")
@@ -532,7 +540,7 @@ func (s *Service) Send(ctx context.Context, input SendInput) error {
 		return modelError("StorageError")
 	}
 	runCtx, cancel := context.WithCancel(s.root)
-	current := &run{cancel: cancel, id: reply.ID, started: time.Now(), modelSupportsImage: model.Metadata.SupportsImage(),
+	current := &run{cancel: cancel, done: make(chan struct{}), id: reply.ID, started: time.Now(), modelSupportsImage: model.Metadata.SupportsImage(),
 		allowSkills: conversation.ScopeType == "global", disableTools: input.DisableTools}
 	s.active[conversation.ID] = current
 	s.workers.Add(1)
@@ -684,6 +692,11 @@ func (s *Service) chatRunOptions(ctx context.Context, global bool) agentrun.Stre
 func (s *Service) execute(ctx context.Context, id string, current *run, adapter ai.Model, request ai.ModelRequest, tools []agentrun.ReadTool, modelName, effort string, compact *compaction, planUpgrade *planExecutionUpgrade, streamOpts agentrun.StreamOptions) {
 	var usage replyUsage
 	defer s.workers.Done()
+	defer func() {
+		if current.done != nil {
+			close(current.done)
+		}
+	}()
 	defer current.cancel()
 	update := UpdateEvent{ConversationID: id, MessageID: current.id}
 	defer func() {

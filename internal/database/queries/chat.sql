@@ -1,14 +1,25 @@
 -- name: CreateConversation :one
-INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day,workspace_root)
-VALUES (?,?,?,?,?,?,?,?,?) RETURNING *;
+INSERT INTO conversations (id,scope_type,scope_id,title,created_at,updated_at,group_id,workspace_day,workspace_root,scheduled_task_id)
+VALUES (?,?,?,?,?,?,?,?,?,?) RETURNING *;
 
 -- name: ListConversations :many
-SELECT * FROM conversations WHERE scope_type=? AND scope_id=? AND group_id IS NULL AND archived_at IS NULL ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100;
+SELECT * FROM conversations WHERE scope_type=? AND scope_id=? AND group_id IS NULL AND scheduled_task_id='' AND archived_at IS NULL ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100;
 
 -- name: ListGroupConversations :many
-SELECT * FROM conversations WHERE scope_type='global' AND group_id=? AND archived_at IS NULL
+SELECT * FROM conversations WHERE scope_type='global' AND group_id=? AND scheduled_task_id='' AND archived_at IS NULL
 AND EXISTS (SELECT 1 FROM chat_groups g WHERE g.id=conversations.group_id AND g.archived_at IS NULL)
 ORDER BY pinned_at DESC,updated_at DESC,id LIMIT 100;
+
+-- name: ListScheduledTaskConversations :many
+SELECT * FROM conversations WHERE scope_type='global' AND scheduled_task_id=? AND archived_at IS NULL
+ORDER BY updated_at DESC,id LIMIT 100;
+
+-- name: LatestScheduledTaskConversation :one
+SELECT * FROM conversations WHERE scope_type='global' AND scheduled_task_id=? AND archived_at IS NULL
+ORDER BY updated_at DESC,id LIMIT 1;
+
+-- name: UpdateConversationGroup :exec
+UPDATE conversations SET group_id=? WHERE id=?;
 
 -- name: InsertChatGroup :exec
 INSERT INTO chat_groups (id,name,created_at,icon,color) VALUES (?,?,?,?,?);
@@ -45,7 +56,7 @@ SELECT path FROM chat_group_folders WHERE group_id=? ORDER BY position;
 SELECT * FROM chat_groups WHERE id=?;
 
 -- name: ListArchivedConversations :many
-SELECT * FROM conversations WHERE scope_type='global' AND archived_at IS NOT NULL
+SELECT * FROM conversations WHERE scope_type='global' AND scheduled_task_id='' AND archived_at IS NOT NULL
 ORDER BY archived_at DESC,id LIMIT 51 OFFSET sqlc.arg(page_offset);
 
 -- name: RenameGlobalConversation :one

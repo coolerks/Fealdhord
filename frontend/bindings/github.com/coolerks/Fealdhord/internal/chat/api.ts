@@ -85,6 +85,10 @@ export function List(scope: $models.Scope): $CancellablePromise<$models.Conversa
     return $Call.ByID(1215161111, scope);
 }
 
+export function ListScheduledConversations(taskID: string): $CancellablePromise<$models.Conversation[] | null> {
+    return $Call.ByID(3696983530, taskID);
+}
+
 export function ListWorkspaceDir(conversationID: string, rootIndex: number, relPath: string, offset: number, limit: number): $CancellablePromise<$models.WorkspaceDirPage> {
     return $Call.ByID(1731014851, conversationID, rootIndex, relPath, offset, limit);
 }

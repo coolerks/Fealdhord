@@ -37,6 +37,7 @@ sql:
       - migrations/00036_translation_providers.sql
       - migrations/00037_chat_workspace_root.sql
       - migrations/00038_scheduled_task_sessions.sql
+      - migrations/00039_scheduled_chat_conversations.sql
     queries: internal/database/queries
     gen:
       go:

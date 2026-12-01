@@ -47,6 +47,9 @@ export interface Conversation {
     "groupId"?: string;
     "pinned"?: boolean;
     "archivedAt"?: number;
+    "createdAt"?: number;
+    "updatedAt"?: number;
+    "scheduledTaskId"?: string;
 }
 
 export interface Group {

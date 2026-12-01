@@ -1,21 +1,29 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
+import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { SemanticButton } from '@/components/semantic-button'
 import { defaultZone, FlagField, Selection, TextField, time, toggle, zones } from '@/features/notifications/notification-fields'
-import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
+import { ModelBrand } from '@/features/settings/ModelMetadata'
+import { aiConfigurationKey } from '@/lib/ai-configuration'
+import { notify } from '@/lib/notifications'
+import { useWorkspace } from '@/stores/workspace'
+import { List as listAIConfiguration } from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
+import * as chatApi from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
+import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
-import type { Task, TaskSessionSummary } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
-import { ScheduledTaskSession } from './ScheduledTaskSession'
+import type { Task } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
+import { groupKey } from './ConversationGroups'
 
 const tasksKey = ['notifications', 'tasks'] as const
-const actions = [{ value: 'reminder', label: '提醒' }, { value: 'articles', label: '文章列表' }, { value: 'summary', label: 'AI 文章摘要' }]
 const conversationModes = [
-  { value: 'same', label: '同一会话（合并在同一个会话中）' },
+  { value: 'same', label: '同一会话（每次在同一个会话中继续）' },
   { value: 'new', label: '每次新建会话（每次执行独立一条）' },
 ]
 const conversationModeShort: Record<string, string> = {
@@ -24,24 +32,45 @@ const conversationModeShort: Record<string, string> = {
 }
 const frequencies = [{ value: 'once', label: '一次' }, { value: 'daily', label: '每天' }, { value: 'weekly', label: '指定星期' }]
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'].map((label, index) => ({ value: String(index), label }))
-const runStatus: Record<string, string> = {
-  complete: '已完成', running: '运行中', interrupted: '已中断', failed: '失败', cancelled: '已取消',
-}
+
 const blankTask: Task = {
-  id: '', name: '', action: 'reminder', conversation_mode: 'same', lookback_days: 1, text: '', categories: [], channels: [], enabled: true, revision: 0, next_at: 0,
+  id: '',
+  name: '',
+  action: 'ai',
+  conversation_mode: 'same',
+  group_id: '',
+  model_id: '',
+  reasoning_effort: '',
+  notify_enabled: false,
+  lookback_days: 1,
+  text: '',
+  categories: [],
+  channels: [],
+  enabled: true,
+  revision: 0,
+  next_at: 0,
   calendar: { kind: 'daily', timezone: defaultZone, local_time: '20:00' },
 }
 
-export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBack(): void }) {
+export function ScheduledTasks({
+  collapsed,
+  onBack,
+  onOpenConversation,
+}: {
+  collapsed: boolean
+  onBack(): void
+  onOpenConversation(conversation: Conversation, task: Task): void
+}) {
   const client = useQueryClient()
   const title = useRef<HTMLHeadingElement>(null)
   const dialogTrigger = useRef<HTMLButtonElement>(null)
   const [editor, setEditor] = useState<Task>()
   const [deleting, setDeleting] = useState<Task>()
   const [openedTask, setOpenedTask] = useState('')
-  const [activeSession, setActiveSession] = useState<{ taskId: string; sessionId: string; title: string } | null>(null)
   const [actionTarget, setActionTarget] = useState('')
   const tasks = useQuery({ queryKey: tasksKey, queryFn: () => api.ListTasks(), retry: false })
+  const groups = useQuery({ queryKey: groupKey, queryFn: () => chatApi.Groups(), retry: false })
+  const aiConfig = useQuery({ queryKey: aiConfigurationKey, queryFn: listAIConfiguration, retry: false })
   const mutation = useMutation({
     mutationFn: (work: () => Promise<unknown>) => work(),
     onSettled: () => client.invalidateQueries({ queryKey: tasksKey }),
@@ -49,11 +78,21 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
   useLayoutEffect(() => { title.current?.focus({ preventScroll: true }) }, [])
   const busy = mutation.isPending
   const error = mutation.error?.message
+
   function edit(task: Task, trigger?: HTMLButtonElement | null) {
     if (trigger) dialogTrigger.current = trigger
     mutation.reset()
-    setEditor({ ...task, conversation_mode: task.conversation_mode || 'same' })
+    setEditor({
+      ...task,
+      action: 'ai',
+      conversation_mode: task.conversation_mode || 'same',
+      group_id: task.group_id ?? '',
+      model_id: task.model_id ?? '',
+      reasoning_effort: task.reasoning_effort ?? '',
+      notify_enabled: Boolean(task.notify_enabled || (task.channels?.length ?? 0) > 0),
+    })
   }
+
   function restoreDialogFocus(event: Event) {
     event.preventDefault()
     const trigger = dialogTrigger.current
@@ -61,60 +100,31 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
     target?.focus({ preventScroll: true })
   }
 
-  const activeTask = activeSession ? tasks.data?.find(item => item.id === activeSession.taskId) : undefined
-
-  const dialogs = (
-    <>
-      <Dialog open={Boolean(editor)} onOpenChange={open => { if (!open && !busy) { setEditor(undefined); mutation.reset() } }}>
-        {editor && <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreDialogFocus} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader><DialogTitle>{editor.id ? '编辑任务' : '添加任务'}</DialogTitle></DialogHeader>
-          <TaskEditor task={editor} busy={busy} error={error} onChange={setEditor}
-            onCancel={() => { setEditor(undefined); mutation.reset() }}
-            onSave={() => mutation.mutate(async () => { await api.SaveTask(editor); setEditor(undefined) })} />
-        </DialogContent>}
-      </Dialog>
-      <Dialog open={Boolean(deleting)} onOpenChange={open => { if (!open && !busy) { setDeleting(undefined); mutation.reset() } }}>
-        {deleting && <DialogContent onCloseAutoFocus={restoreDialogFocus}>
-          <DialogHeader>
-            <DialogTitle>删除 {deleting.name}？</DialogTitle>
-            <DialogDescription>之后将停止运行此任务，已发送的通知会保留。</DialogDescription>
-          </DialogHeader>
-          {error && <p role="alert" className="text-destructive">{error}</p>}
-          <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => { setDeleting(undefined); mutation.reset() }}>取消</Button>
-            <Button variant="destructive" disabled={busy} onClick={() => mutation.mutate(async () => {
-              await api.DeleteTask(deleting.id, deleting.revision)
-              if (openedTask === deleting.id) setOpenedTask('')
-              if (activeSession?.taskId === deleting.id) setActiveSession(null)
-              setDeleting(undefined)
-            })}>删除任务</Button>
-          </DialogFooter>
-        </DialogContent>}
-      </Dialog>
-    </>
-  )
-
-  if (activeSession && activeTask) {
-    return (
-      <>
-        <ScheduledTaskSession
-          task={activeTask}
-          sessionId={activeSession.sessionId}
-          title={activeSession.title}
-          collapsed={collapsed}
-          onBack={() => setActiveSession(null)}
-          onEditTask={() => edit(activeTask)}
-        />
-        {dialogs}
-      </>
-    )
+  async function openTaskDirectly(task: Task) {
+    try {
+      const list = await chatApi.ListScheduledConversations(task.id)
+      if (list && list.length > 0) {
+        onOpenConversation(list[0], task)
+        return
+      }
+      setOpenedTask(openedTask === task.id ? '' : task.id)
+      void notify('该任务尚未产生会话记录，到达计划时间后将自动执行')
+    } catch {
+      void notify('暂时无法读取任务会话', undefined, true)
+    }
   }
+
+  const groupNameById = new Map((groups.data ?? []).map(g => [g.id, g.name]))
+  const modelNameById = new Map((aiConfig.data?.models ?? []).map(m => [m.id, m.displayName]))
 
   return <section className="row-span-full flex min-h-0 min-w-0 flex-col" aria-labelledby="scheduled-tasks-title">
     <header className="workspace-toolbar chat-header" data-sidebar-collapsed={collapsed}>
       <SemanticButton icon={ChevronLeft} meaning="chevron-left" label="返回对话" onClick={onBack} />
       <h1 id="scheduled-tasks-title" ref={title} tabIndex={-1} className="outline-none">定时任务</h1>
-      <Button size="sm" variant="outline" disabled={busy} onClick={event => edit(blankTask, event.currentTarget)}><Plus />添加任务</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={event => edit(blankTask, event.currentTarget)}>
+        <AnimatedGlyph icon={Plus} meaning="add" className="size-3.5 [&_svg]:size-3.5" />
+        添加任务
+      </Button>
     </header>
     <div className="min-h-0 overflow-auto px-[var(--chat-gutter)] py-6">
       <div className="mx-auto w-full max-w-[var(--chat-column)]">
@@ -125,32 +135,52 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
           {tasks.data?.map(task => {
             const finished = task.enabled && task.next_at === 0
             const mode = task.conversation_mode || 'same'
+            const groupName = task.group_id ? groupNameById.get(task.group_id) : ''
+            const modelName = task.model_id ? modelNameById.get(task.model_id) : ''
+            const notifyEnabled = Boolean(task.notify_enabled || (task.channels?.length ?? 0) > 0)
             return <li key={task.id} className="space-y-3 py-4 first:pt-0">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h2 className="break-words text-sm font-medium">{task.name}</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {actions.find(action => action.value === task.action)?.label}
-                    {' · '}
-                    {conversationModeShort[mode] ?? '同一会话'}
-                    {' · '}
-                    {finished ? '已运行' : task.enabled ? `下次执行 ${time(task.next_at)}` : '已暂停'}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                    <span>{conversationModeShort[mode] ?? '同一会话'}</span>
+                    {groupName && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1"><Folder className="size-3" aria-hidden="true" />{groupName}</span>
+                      </>
+                    )}
+                    {modelName && (
+                      <>
+                        <span>·</span>
+                        <span>{modelName}</span>
+                      </>
+                    )}
+                    {notifyEnabled && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-0.5"><Bell className="size-3" aria-hidden="true" />
+                          {(task.channels?.length ?? 0) > 0 ? `通知 ${task.channels!.length} 个渠道` : '应用内通知'}
+                        </span>
+                      </>
+                    )}
+                    <span>·</span>
+                    <span>{finished ? '已运行' : task.enabled ? `下次执行 ${time(task.next_at)}` : '已暂停'}</span>
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <Button
                     variant="ghost"
                     size="sm"
-                    aria-expanded={mode === 'new' ? openedTask === task.id : undefined}
                     onClick={() => {
                       if (mode === 'same') {
-                        setActiveSession({ taskId: task.id, sessionId: `task:${task.id}`, title: task.name })
+                        void openTaskDirectly(task)
                       } else {
                         setOpenedTask(openedTask === task.id ? '' : task.id)
                       }
                     }}
                   >
-                    {mode === 'same' ? '查看会话' : '会话记录'}
+                    {mode === 'same' ? '查看会话' : '会话列表'}
                   </Button>
                   {mode === 'same' && (
                     <Button
@@ -175,13 +205,9 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
                 </div>
               </div>
               {openedTask === task.id && (
-                <TaskSessionList
+                <TaskConversationList
                   task={task}
-                  onOpenSession={session => setActiveSession({
-                    taskId: task.id,
-                    sessionId: session.session_id,
-                    title: session.mode === 'new' ? `${session.title} · ${time(session.latest_occurrence)}` : session.title,
-                  })}
+                  onOpen={conv => onOpenConversation(conv, task)}
                 />
               )}
               {error && !editor && !deleting && actionTarget === task.id && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -190,70 +216,72 @@ export function ScheduledTasks({ collapsed, onBack }: { collapsed: boolean; onBa
         </ul>
       </div>
     </div>
-    {dialogs}
+    <Dialog open={Boolean(editor)} onOpenChange={open => { if (!open && !busy) { setEditor(undefined); mutation.reset() } }}>
+      {editor && <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreDialogFocus} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader><DialogTitle>{editor.id ? '编辑定时任务' : '添加定时任务'}</DialogTitle></DialogHeader>
+        <TaskEditor task={editor} busy={busy} error={error} onChange={setEditor}
+          onCancel={() => { setEditor(undefined); mutation.reset() }}
+          onSave={() => mutation.mutate(async () => { await api.SaveTask(editor); setEditor(undefined) })} />
+      </DialogContent>}
+    </Dialog>
+    <Dialog open={Boolean(deleting)} onOpenChange={open => { if (!open && !busy) { setDeleting(undefined); mutation.reset() } }}>
+      {deleting && <DialogContent onCloseAutoFocus={restoreDialogFocus}>
+        <DialogHeader>
+          <DialogTitle>删除 {deleting.name}？</DialogTitle>
+          <DialogDescription>之后将停止运行此任务，已发送的通知会保留。</DialogDescription>
+        </DialogHeader>
+        {error && <p role="alert" className="text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button variant="outline" disabled={busy} onClick={() => { setDeleting(undefined); mutation.reset() }}>取消</Button>
+          <Button variant="destructive" disabled={busy} onClick={() => mutation.mutate(async () => {
+            await api.DeleteTask(deleting.id, deleting.revision)
+            if (openedTask === deleting.id) setOpenedTask('')
+            setDeleting(undefined)
+          })}>删除任务</Button>
+        </DialogFooter>
+      </DialogContent>}
+    </Dialog>
   </section>
 }
 
-function TaskSessionList({
+function TaskConversationList({
   task,
-  onOpenSession,
+  onOpen,
 }: {
   task: Task
-  onOpenSession: (session: TaskSessionSummary) => void
+  onOpen: (conv: Conversation) => void
 }) {
-  const sessions = useInfiniteQuery({
-    queryKey: [...tasksKey, 'session-pages', task.id],
-    queryFn: ({ pageParam }) => api.ListTaskSessionsPage(task.id, pageParam, 30),
-    initialPageParam: 0,
-    getNextPageParam: lastPage => lastPage.has_more ? lastPage.next_before : undefined,
+  const conversations = useQuery({
+    queryKey: [...tasksKey, 'conversations', task.id],
+    queryFn: () => chatApi.ListScheduledConversations(task.id),
     retry: false,
   })
-  const items = sessions.data?.pages.flatMap(page => page.sessions ?? []) ?? []
+
   return (
     <div className="space-y-1 rounded-lg border p-2 text-sm">
-      {sessions.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">正在读取会话记录…</p>}
-      {sessions.isError && !sessions.data && (
-        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
-          <p role="alert" className="text-destructive">暂时无法读取会话记录</p>
-          <Button size="sm" variant="outline" onClick={() => void sessions.refetch()}>重试</Button>
-        </div>
+      {conversations.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">正在读取任务会话…</p>}
+      {conversations.isError && <p role="alert" className="px-2 py-1.5 text-destructive">暂时无法读取任务会话</p>}
+      {conversations.data && conversations.data.length === 0 && (
+        <p className="px-2 py-1.5 text-muted-foreground">还没有会话记录，到达计划时间后将自动以绕过审批模式执行。</p>
       )}
-      {sessions.isSuccess && items.length === 0 && <p className="px-2 py-1.5 text-muted-foreground">还没有执行记录</p>}
-      {items.map(session => (
-        <Button
-          key={session.session_id}
+      {conversations.data?.map(conv => (
+        <button
+          key={conv.id}
           type="button"
-          variant="ghost"
-          className="h-auto w-full justify-start gap-3 px-2.5 py-2 text-left font-normal"
-          onClick={() => onOpenSession(session)}
+          className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left transition-colors hover:bg-muted"
+          onClick={() => onOpen(conv)}
         >
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="tabular-nums">{time(session.latest_occurrence)}</span>
-              <span>·</span>
-              <span>{runStatus[session.latest_state] ?? session.latest_state}</span>
-              {session.run_count > 1 && (
-                <>
-                  <span>·</span>
-                  <span>共 {session.run_count} 次执行</span>
-                </>
-              )}
-            </div>
-            {session.preview && (
-              <p className="mt-0.5 truncate text-sm text-foreground">{session.preview}</p>
-            )}
+            <div className="truncate text-sm font-medium text-foreground">{conv.title}</div>
+            {conv.updatedAt ? (
+              <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                更新于 {time(conv.updatedAt)}
+              </div>
+            ) : null}
           </div>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        </Button>
+        </button>
       ))}
-      {sessions.hasNextPage && (
-        <div className="flex flex-wrap items-center justify-center gap-2 py-1">
-          {sessions.isFetchNextPageError && <p role="alert" className="text-destructive">暂时无法加载更早会话</p>}
-          <Button size="sm" variant="outline" disabled={sessions.isFetching} onClick={() => void sessions.fetchNextPage()}>
-            {sessions.isFetchingNextPage ? '正在加载…' : sessions.isFetchNextPageError ? '重试加载更早会话' : '加载更早会话'}
-          </Button>
-        </div>
-      )}
     </div>
   )
 }
@@ -261,26 +289,64 @@ function TaskSessionList({
 function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   task: Task; busy: boolean; error?: string; onChange(task: Task): void; onCancel(): void; onSave(): void
 }) {
+  const showSettings = useWorkspace(state => state.showSettings)
   const channels = useQuery({ queryKey: ['notifications', 'channels'], queryFn: () => api.ListChannels(), retry: false })
-  const navigation = useQuery({ queryKey: navigationQueryKey, queryFn: () => navigationAPI.list(), enabled: task.action !== 'reminder' })
-  const channelOptions = (channels.data ?? []).filter(value => (value.enabled && value.verified) || task.channels?.includes(value.id))
-    .map(value => ({ label: value.name, value: value.id }))
-  const categoryOptions = (navigation.data?.categories ?? []).map(value => ({ label: value.name, value: value.id }))
+  const groups = useQuery({ queryKey: groupKey, queryFn: () => chatApi.Groups(), retry: false })
+  const aiConfig = useQuery({ queryKey: aiConfigurationKey, queryFn: listAIConfiguration, retry: false })
+
+  const availableChannels = (channels.data ?? []).filter(value => (value.enabled && value.verified) || task.channels?.includes(value.id))
+  const channelOptions = availableChannels.map(value => ({ label: value.name, value: value.id }))
+  const providers = aiConfig.data?.providers ?? []
+  const enabledModels = (aiConfig.data?.models ?? []).filter(item => {
+    const provider = providers.find(p => p.id === item.providerId && p.enabled)
+    return item.enabled && Boolean(provider)
+  })
+  const modelOptions = [
+    { value: ':default', label: '跟随全局聊天模型' },
+    ...enabledModels.map(item => {
+      const provider = providers.find(p => p.id === item.providerId)
+      return {
+        value: item.id,
+        label: provider ? `${item.displayName} · ${provider.name}` : item.displayName,
+        keywords: [item.name, provider?.name ?? ''],
+        graphic: <ModelBrand brand={item.metadata?.brand} override={item.metadata?.brandOverride} />,
+      }
+    }),
+  ]
+  const selectedModel = enabledModels.find(item => item.id === task.model_id)
+  const effortLevels = selectedModel?.reasoningLevels ?? []
+  const effortOptions = [
+    { value: ':default', label: '使用服务默认' },
+    ...effortLevels.map(level => ({ value: level.value, label: level.label })),
+  ]
+  const groupOptions = [
+    { value: ':none', label: '不绑定分组（使用默认会话目录）' },
+    ...(groups.data ?? []).map(group => ({ value: group.id, label: group.name })),
+  ]
+
   const setCalendar = (fields: Partial<Task['calendar']>) => onChange({ ...task, calendar: { ...task.calendar, ...fields } })
 
   return <form onSubmit={event => { event.preventDefault(); if (!busy) onSave() }}>
     <FieldGroup>
       <TextField id="notification-task-name" label="任务名称" value={task.name} onChange={value => onChange({ ...task, name: value })} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Selection id="notification-task-action" label="任务类型" value={task.action} options={actions} onChange={value => onChange({ ...task, action: value })} />
-        <Selection
-          id="notification-task-conversation-mode"
-          label="会话方式"
-          value={task.conversation_mode || 'same'}
-          options={conversationModes}
-          onChange={value => onChange({ ...task, conversation_mode: value })}
+      <Field>
+        <FieldLabel htmlFor="notification-task-text">任务指令（Prompt）</FieldLabel>
+        <Textarea
+          id="notification-task-text"
+          rows={4}
+          required
+          placeholder="例如：查看今天新入库的文章，按主题整理成 Markdown 摘要写入文件"
+          value={task.text}
+          onChange={event => onChange({ ...task, text: event.target.value })}
         />
-      </div>
+      </Field>
+      <Selection
+        id="notification-task-conversation-mode"
+        label="会话方式"
+        value={task.conversation_mode || 'same'}
+        options={conversationModes}
+        onChange={value => onChange({ ...task, conversation_mode: value })}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Selection id="notification-task-frequency" label="重复方式" value={task.calendar.kind} options={frequencies} onChange={value => setCalendar({ kind: value })} />
         <Selection id="notification-task-timezone" label="时区" value={task.calendar.timezone} options={zones} onChange={value => setCalendar({ timezone: value })} />
@@ -289,15 +355,90 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
         ? <TextField id="notification-task-once" label="执行时间" type="datetime-local" value={task.calendar.once_at?.slice(0, 16) ?? ''} onChange={value => setCalendar({ once_at: value })} />
         : <TextField id="notification-task-at" label="执行时间" type="time" value={task.calendar.local_time ?? ''} onChange={value => setCalendar({ local_time: value })} />}
       {task.calendar.kind === 'weekly' && <Selection id="notification-task-days" label="星期" value={(task.calendar.weekdays ?? []).map(String)} options={weekdays} onChange={value => setCalendar({ weekdays: toggle(task.calendar.weekdays, Number(value)) })} />}
-      {task.action !== 'reminder' && <>
-        <TextField id="notification-task-days-lookback" label="回看天数" type="number" value={String(task.lookback_days || 1)} onChange={value => onChange({ ...task, lookback_days: Math.max(1, Number(value) || 1) })} />
-        <Selection id="notification-task-categories" label="分类范围（留空为全部）" value={task.categories ?? []} options={categoryOptions} onChange={value => onChange({ ...task, categories: toggle(task.categories, value) })} />
-      </>}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor="notification-task-model">执行模型</FieldLabel>
+          <SearchableSelect
+            id="notification-task-model"
+            label="执行模型"
+            className="w-full"
+            options={modelOptions}
+            value={task.model_id || ':default'}
+            onValueChange={value => onChange({
+              ...task,
+              model_id: value === ':default' ? '' : value,
+              reasoning_effort: '',
+            })}
+          />
+        </Field>
+        {effortLevels.length > 0 && (
+          <Field>
+            <FieldLabel htmlFor="notification-task-effort">思考档位</FieldLabel>
+            <SearchableSelect
+              id="notification-task-effort"
+              label="思考档位"
+              className="w-full"
+              options={effortOptions}
+              value={task.reasoning_effort || ':default'}
+              onValueChange={value => onChange({
+                ...task,
+                reasoning_effort: value === ':default' ? '' : value,
+              })}
+            />
+          </Field>
+        )}
+      </div>
+
       <Field>
-        <FieldLabel htmlFor="notification-task-text">{task.action === 'reminder' ? '提醒内容' : '补充要求（可选）'}</FieldLabel>
-        <Textarea id="notification-task-text" rows={3} value={task.text} onChange={event => onChange({ ...task, text: event.target.value })} />
+        <FieldLabel htmlFor="notification-task-group">会话分组（可选）</FieldLabel>
+        <SearchableSelect
+          id="notification-task-group"
+          label="会话分组"
+          className="w-full"
+          options={groupOptions}
+          value={task.group_id || ':none'}
+          onValueChange={value => onChange({ ...task, group_id: value === ':none' ? '' : value })}
+        />
       </Field>
-      <Selection id="notification-task-channels" label="通知渠道（留空仅本地通知）" value={task.channels ?? []} options={channelOptions} onChange={value => onChange({ ...task, channels: toggle(task.channels, value) })} />
+
+      <div className="space-y-3 rounded-lg border border-border/80 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <FieldLabel htmlFor="notification-task-notify-enabled" className="font-normal">任务完成后发送通知</FieldLabel>
+          <Switch
+            id="notification-task-notify-enabled"
+            checked={Boolean(task.notify_enabled)}
+            onCheckedChange={checked => onChange({ ...task, notify_enabled: checked, channels: checked ? (task.channels ?? []) : [] })}
+          />
+        </div>
+        {task.notify_enabled && (
+          channelOptions.length > 0 ? (
+            <Selection
+              id="notification-task-channels"
+              label="通知渠道（可多选，留空仅应用内通知）"
+              value={task.channels ?? []}
+              options={channelOptions}
+              onChange={value => onChange({ ...task, channels: toggle(task.channels, value) })}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              <span>当前没有可用的通知渠道，留空将仅发送应用内通知。</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  onCancel()
+                  showSettings('notifications')
+                }}
+              >
+                前往配置通知渠道
+              </Button>
+            </div>
+          )
+        )}
+      </div>
+
       <FlagField id="notification-task-enabled" label="启用此任务" value={task.enabled} onChange={enabled => onChange({ ...task, enabled })} />
     </FieldGroup>
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}

@@ -276,6 +276,26 @@ func main() {
 		chatService.SetWorkspaceChangePublisher(func(event chat.WorkspaceChangedEvent) {
 			desktop.Event.Emit(chat.WorkspaceChangedEventName, event)
 		})
+		if notifications != nil {
+			notifications.SetChatRunner(func(ctx context.Context, req notification.ScheduledChatRequest) (notification.ScheduledChatResult, error) {
+				res, err := chatService.RunScheduledTurn(ctx, chat.ScheduledTurnRequest{
+					TaskID:           req.TaskID,
+					Title:            req.Title,
+					Prompt:           req.Prompt,
+					ConversationMode: req.ConversationMode,
+					GroupID:          req.GroupID,
+					ModelID:          req.ModelID,
+					ReasoningEffort:  req.ReasoningEffort,
+				})
+				return notification.ScheduledChatResult{
+					ConversationID: res.ConversationID,
+					MessageID:      res.MessageID,
+					ReplyText:      res.ReplyText,
+					Status:         res.Status,
+					ErrorCode:      res.ErrorCode,
+				}, err
+			})
+		}
 	}
 	for _, boundService := range []application.Service{
 		application.NewService(appagent.NewAPI(platform, func(ctx context.Context) (string, error) {

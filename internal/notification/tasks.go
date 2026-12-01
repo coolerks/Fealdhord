@@ -19,6 +19,10 @@ type Task struct {
 	Name             string            `json:"name"`
 	Action           string            `json:"action"`
 	ConversationMode string            `json:"conversation_mode,omitempty"`
+	GroupID          string            `json:"group_id,omitempty"`
+	ModelID          string            `json:"model_id,omitempty"`
+	ReasoningEffort  string            `json:"reasoning_effort,omitempty"`
+	NotifyEnabled    bool              `json:"notify_enabled"`
 	LookbackDays     int               `json:"lookback_days"`
 	Text             string            `json:"text"`
 	Calendar         schedule.Calendar `json:"calendar"`
@@ -29,11 +33,21 @@ type Task struct {
 	NextAt           int64             `json:"next_at"`
 }
 
+func (s *Service) SetChatRunner(runner ScheduledChatRunner) {
+	s.chatRunner = runner
+}
+
 func taskView(row sqlc.ScheduledTask) (Task, error) {
 	var task Task
 	err := json.Unmarshal([]byte(row.Configuration), &task)
 	task.ID, task.Revision, task.Enabled, task.NextAt = row.ID, row.Revision, row.Enabled != 0, row.NextAt
 	task.ConversationMode = normalizeConversationMode(task.ConversationMode)
+	if task.Action == "" {
+		task.Action = "ai"
+	}
+	if !task.NotifyEnabled && len(task.Channels) > 0 {
+		task.NotifyEnabled = true
+	}
 	return task, err
 }
 
@@ -67,20 +81,21 @@ func (s *Service) SaveTask(ctx context.Context, task Task) (Task, error) {
 	if task.Name == "" || len(task.Name) > 200 || len(task.Text) > 4000 || len(task.Categories) > 100 || task.LookbackDays < 0 || task.LookbackDays > 30 || !task.Calendar.Valid() {
 		return Task{}, errors.New("任务名称、时间或内容无效")
 	}
-	switch task.Action {
-	case "reminder":
-		if task.Text == "" {
-			return Task{}, errors.New("请填写提醒内容")
-		}
-	case "articles", "summary":
-	default:
-		return Task{}, errors.New("不支持该任务操作")
+	if task.Text == "" {
+		return Task{}, errors.New("请填写任务指令内容")
 	}
+	task.Action = "ai"
 	if task.ConversationMode != "" && task.ConversationMode != ConversationModeSame && task.ConversationMode != ConversationModeNew {
 		return Task{}, errors.New("不支持该会话方式")
 	}
 	task.ConversationMode = normalizeConversationMode(task.ConversationMode)
-	if task.Enabled && len(task.Channels) > 0 {
+	task.GroupID = strings.TrimSpace(task.GroupID)
+	task.ModelID = strings.TrimSpace(task.ModelID)
+	task.ReasoningEffort = strings.TrimSpace(task.ReasoningEffort)
+	if !task.NotifyEnabled {
+		task.Channels = nil
+	}
+	if task.Enabled && task.NotifyEnabled && len(task.Channels) > 0 {
 		if err := s.validTargets(ctx, task.Channels); err != nil {
 			return Task{}, err
 		}
@@ -195,13 +210,43 @@ func (s *Service) recoverTasks(ctx context.Context) error {
 
 func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.Time) error {
 	startedAt := time.Now()
-	messages, runErr := s.taskMessages(ctx, task, occurrence, now)
-	if ctx.Err() != nil {
-		slog.DebugContext(ctx, "定时任务执行已停止，等待恢复", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli())
-		return ctx.Err()
+	var messages []Message
+	var runErr error
+	if s.chatRunner != nil {
+		res, err := s.chatRunner(ctx, ScheduledChatRequest{
+			TaskID:           task.ID,
+			Title:            task.Name,
+			Prompt:           task.Text,
+			ConversationMode: normalizeConversationMode(task.ConversationMode),
+			GroupID:          task.GroupID,
+			ModelID:          task.ModelID,
+			ReasoningEffort:  task.ReasoningEffort,
+		})
+		if ctx.Err() != nil {
+			slog.DebugContext(ctx, "定时任务执行已停止，等待恢复", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli())
+			return ctx.Err()
+		}
+		if err != nil {
+			runErr = err
+		} else if res.Status == "failed" || res.Status == "cancelled" || res.Status == "interrupted" {
+			errMsg := res.ErrorCode
+			if errMsg == "" {
+				errMsg = "AI 任务执行失败"
+			}
+			runErr = errors.New(errMsg)
+		} else if strings.TrimSpace(res.ReplyText) != "" {
+			messages = []Message{{Title: task.Name, Text: res.ReplyText}}
+		}
+	} else {
+		messages, runErr = s.taskMessages(ctx, task, occurrence, now)
+		if ctx.Err() != nil {
+			slog.DebugContext(ctx, "定时任务执行已停止，等待恢复", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli())
+			return ctx.Err()
+		}
 	}
 	state, result := "complete", ""
 	var deliveries []sqlc.CreateNotificationDeliveryParams
+	shouldNotify := task.NotifyEnabled || len(task.Channels) > 0
 	switch {
 	case runErr != nil:
 		state, result = "failed", runErr.Error()
@@ -211,9 +256,11 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 			output = append(output, plainMessage(message))
 		}
 		result = strings.Join(output, "\n\n")
-		deliveries = deliveriesFor("task:"+task.ID, fmt.Sprint(occurrence.UnixMilli()), task.Revision, task.Channels, messages, now)
+		if shouldNotify && len(task.Channels) > 0 {
+			deliveries = deliveriesFor("task:"+task.ID, fmt.Sprint(occurrence.UnixMilli()), task.Revision, task.Channels, messages, now)
+		}
 	}
-	localPending := len(task.Channels) == 0 && result != "" && state == "complete"
+	localPending := shouldNotify && len(task.Channels) == 0 && result != "" && state == "complete"
 	outputSnapshot := buildRunOutputSnapshot(task, messages, runErr)
 	err := s.store.CompleteNotificationTask(ctx, sqlc.FinishScheduledRunParams{
 		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: flag(localPending), OutputSnapshot: outputSnapshot,

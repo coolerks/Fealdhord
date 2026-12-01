@@ -28,12 +28,33 @@ type Credentials interface {
 
 type Summarizer func(context.Context, string, []Message) (string, error)
 
+type ScheduledChatRequest struct {
+	TaskID           string
+	Title            string
+	Prompt           string
+	ConversationMode string
+	GroupID          string
+	ModelID          string
+	ReasoningEffort  string
+}
+
+type ScheduledChatResult struct {
+	ConversationID string
+	MessageID      string
+	ReplyText      string
+	Status         string
+	ErrorCode      string
+}
+
+type ScheduledChatRunner func(context.Context, ScheduledChatRequest) (ScheduledChatResult, error)
+
 type Service struct {
 	store         *database.Store
 	q             *sqlc.Queries
 	credentials   Credentials
 	transport     transport
 	summarize     Summarizer
+	chatRunner    ScheduledChatRunner
 	localNotice   func(LocalNotice)
 	now           func() time.Time
 	wake          chan struct{}

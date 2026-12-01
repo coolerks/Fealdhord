@@ -76,6 +76,8 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		ALTER TABLE messages DROP COLUMN created_at;
 		ALTER TABLE messages DROP COLUMN selected_skills;
 		ALTER TABLE messages DROP COLUMN reply_details;
+		DROP INDEX conversations_scheduled_task;
+		ALTER TABLE conversations DROP COLUMN scheduled_task_id;
 		DROP INDEX scheduled_runs_session;
 		ALTER TABLE scheduled_runs DROP COLUMN output_snapshot;
 		ALTER TABLE scheduled_runs DROP COLUMN input_snapshot;

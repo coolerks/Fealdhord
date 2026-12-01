@@ -125,6 +125,10 @@ export interface Task {
     "name": string;
     "action": string;
     "conversation_mode"?: string;
+    "group_id"?: string;
+    "model_id"?: string;
+    "reasoning_effort"?: string;
+    "notify_enabled": boolean;
     "lookback_days": number;
     "text": string;
     "calendar": schedule$0.Calendar;

@@ -259,6 +259,7 @@ type Conversation struct {
 	GroupID         sql.NullString `json:"group_id"`
 	WorkspaceDay    string         `json:"workspace_day"`
 	WorkspaceRoot   string         `json:"workspace_root"`
+	ScheduledTaskID string         `json:"scheduled_task_id"`
 }
 
 type EffectiveArticleCategory struct {

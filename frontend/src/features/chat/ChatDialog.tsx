@@ -57,6 +57,7 @@ import { ConfirmDialog } from '@/features/settings/settings-primitives'
 import { notify } from '@/lib/notifications'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
 import type { Conversation, Group, SendAttachment } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import type { Task as ScheduledTask } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 import { List as listAIConfiguration } from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
 import './chat-workspace.css'
 
@@ -183,6 +184,7 @@ function ChatSession({ target, close, workspace }: {
   const [highlightedSlash, setHighlightedSlash] = useState('')
   const [contextOpen, setContextOpen] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
+  const [scheduledContext, setScheduledContext] = useState<{ task: ScheduledTask; conversation: Conversation } | null>(null)
   const [approvalChoices, setApprovalChoices] = useState<Record<string, string>>({})
   const slashQuery = workspace && composerFocused && !slashDismissed ? slashCommand.exec(draft)?.[1] : undefined
   const [includeContext, setIncludeContext] = useState(false)
@@ -551,10 +553,22 @@ function ChatSession({ target, close, workspace }: {
   }, [inWorkspace, tasksOpen])
   function openTasks() {
     if (chatContent.current) clearSelectionWithin(chatContent.current)
+    setScheduledContext(null)
     setTasksOpen(true)
+  }
+  function openScheduledConversation(conversation: Conversation, task: ScheduledTask) {
+    if (timeline.current) clearSelectionWithin(timeline.current)
+    setTasksOpen(false)
+    setScheduledContext({ task, conversation })
+    follow.current = true
+    setFollowing(true)
+    setChosen(conversation.id)
+    setDraftGroup(conversation.groupId ?? '')
+    setApprovalChoices(current => ({ ...current, [conversation.id]: 'bypass' }))
   }
   function choose(id: string, group = '') {
     if (id !== conversationId && timeline.current) clearSelectionWithin(timeline.current)
+    setScheduledContext(null)
     setTasksOpen(false)
     follow.current = true
     setFollowing(true)
@@ -849,9 +863,9 @@ function ChatSession({ target, close, workspace }: {
         <div className="sidebar-titlebar" />
         <div className="system-nav">
           <SidebarAction label="新对话" meaning="add" shortcut={newConversationShortcut} disabled={send.isPending} onClick={newConversation} />
-          <Button variant={tasksOpen ? 'secondary' : 'ghost'} className={cn('nav-item', tasksOpen && 'is-current')}
-            aria-current={tasksOpen ? 'page' : undefined} onClick={openTasks}>
-            {tasksOpen && <span className="nav-selected-surface" />}
+          <Button variant={tasksOpen || Boolean(scheduledContext) ? 'secondary' : 'ghost'} className={cn('nav-item', (tasksOpen || Boolean(scheduledContext)) && 'is-current')}
+            aria-current={tasksOpen || Boolean(scheduledContext) ? 'page' : undefined} onClick={openTasks}>
+            {(tasksOpen || Boolean(scheduledContext)) && <span className="nav-selected-surface" />}
             <AnimatedGlyph icon={CalendarClock} meaning="calendar-days" />定时任务
           </Button>
         </div>
@@ -912,11 +926,12 @@ function ChatSession({ target, close, workspace }: {
       : <ConversationConfirmation item={conversationDialog.item} action={conversationDialog.action}
         busy={manageConversation.isPending} error={manageConversation.isError ? conversationActionError(manageConversation.error) : undefined}
         onClose={closeConversationAction} onConfirm={() => manageConversation.mutate(conversationDialog)} />)}
-    {workspace && tasksOpen && <ScheduledTasks collapsed={workspace.collapsed} onBack={() => setTasksOpen(false)} />}
+    {workspace && tasksOpen && <ScheduledTasks collapsed={workspace.collapsed} onBack={() => setTasksOpen(false)} onOpenConversation={openScheduledConversation} />}
     <div ref={chatContent} hidden={tasksOpen} className={tasksOpen ? undefined : 'contents'}>
     {workspace ? <header className="workspace-toolbar chat-header" data-sidebar-collapsed={workspace.collapsed}>
-      {workspace.collapsed && <SemanticButton icon={BookOpen} meaning="book" label="阅读" onClick={close} />}
-      <h1>{activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
+      {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label="返回定时任务" onClick={openTasks} />}
+      {!scheduledContext && workspace.collapsed && <SemanticButton icon={BookOpen} meaning="book" label="阅读" onClick={close} />}
+      <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
       {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label="定时任务" onClick={openTasks} />}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
