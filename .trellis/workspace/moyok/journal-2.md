@@ -141,3 +141,30 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 83: 修复主题系统审查问题
+<!-- trellis-session: v=2 fp=6d107109b5be9f63 -->
+
+**Date**: 2026-12-01
+**Task**: 修复主题系统审查问题
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+完成主题切换、覆盖导入回滚、目录边界、离线 CSS、预览隔离及 AI 微调的六项审查修复。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `0f67f3b` | fix(theme): 修复主题切换、存储、预览与 AI 编辑 |
+
+### Testing
+
+- [OK] Go 竞态、全包 vet 与构建、前端类型、lint、构建、主题定向回归和 Chromium 预览通过。
+- [OK] 前端全量复跑 267 项通过，4 项失败均在修改前复现。
+
+### Status
+
+[OK] **Completed**

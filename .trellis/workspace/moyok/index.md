@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-2.md`
-- **Total Sessions**: 82
-- **Last Active**: 2026-11-30
+- **Total Sessions**: 83
+- **Last Active**: 2026-12-01
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-2.md` | ~143 | Active |
+| `journal-2.md` | ~170 | Active |
 | `journal-1.md` | ~1986 | Archived |
 <!-- @@@/auto:active-documents -->
 
@@ -30,6 +30,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 83 | 2026-12-01 | 修复主题系统审查问题 | `0f67f3b` | `codex/interface-clarity` |
 | 82 | 2026-11-30 | 修复运行日志、翻译设置与任务会话回归 | `e818e93`, `9c7f76e`, `63e64e2`, `105f871`, `4a61175` | `codex/interface-clarity` |
 | 81 | 2026-11-27 | 修复聊天工作区文件审查问题 | `bd879a1` | `codex/interface-clarity` |
 | 80 | 2026-11-27 | 修复多引擎文章翻译 | `3439e50` | `codex/interface-clarity` |
