@@ -87,7 +87,7 @@ func ShowMainWindow(app *application.App, window *application.WebviewWindow) {
 func InstallMenu(app *application.App, developerMode bool, openDeveloperTools func()) func(bool, int64) {
 	if runtime.GOOS != "darwin" {
 		return nil
-	} // Windows／Linux 的菜单由前端 Menubar 实现。
+	} // Windows/Linux 的菜单由前端 Menubar 实现。
 	menu := application.NewMenu()
 	add := func(target *application.Menu, label, id, key string) {
 		item := target.Add(label).OnClick(func(*application.Context) { app.Event.Emit(CommandEventName, CommandEvent{ID: id}) })
@@ -127,8 +127,8 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 	view.AddSeparator()
 	add(view, "列表视图", "list", "")
 	add(view, "瀑布流视图", "masonry", "")
-	add(view, "显示／隐藏侧栏", "sidebar", "Cmd+Shift+L")
-	add(view, "显示／隐藏阅读面板", "reader", "")
+	add(view, "显示/隐藏侧栏", "sidebar", "Cmd+Shift+L")
+	add(view, "显示/隐藏阅读面板", "reader", "")
 	add(view, "命令面板…", "palette", "Cmd+K")
 	view.AddSeparator()
 	add(view, "跟随系统外观", "theme-system", "")
@@ -144,7 +144,7 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 	add(reading, "切换阅读模式", "reader-mode", "")
 	add(reading, "在浏览器打开原文", "open-original", "")
 	reading.AddSeparator()
-	add(reading, "收藏／取消收藏", "favorite", "")
+	add(reading, "收藏/取消收藏", "favorite", "")
 	add(reading, "切换已读状态", "read", "")
 	aiMenu := menu.AddSubmenu("AI")
 	add(aiMenu, "打开 AI 助手", "chat", "")

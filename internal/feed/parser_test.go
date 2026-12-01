@@ -40,7 +40,7 @@ func TestThreeFormatsAndSafeContent(t *testing.T) {
 func TestMalformedLimitsAndCancellation(t *testing.T) {
 	for _, body := range []string{`<rss><channel>`, `<!DOCTYPE rss [<!ENTITY x "secret">]><rss/>`, strings.Repeat("<a>", 129) + strings.Repeat("</a>", 129), `{"version":`} {
 		if _, err := Parse(context.Background(), []byte(body), "https://example.org/"); !errors.Is(err, ErrParse) {
-			t.Fatalf("危险／畸形源未拒绝 %v", err)
+			t.Fatalf("危险/畸形源未拒绝 %v", err)
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())

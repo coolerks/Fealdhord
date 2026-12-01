@@ -2453,7 +2453,7 @@ describe('菜单图标与快捷键',()=>{
   const settings=within(menu).getByRole('menuitem',{name:'设置…'})
   expect(settings).toHaveAttribute('aria-keyshortcuts','Control+,')
   expect(settings.lastElementChild).toHaveTextContent('Ctrl+,')
-  const favorite=within(menu).getByRole('menuitem',{name:'收藏／取消收藏'})
+  const favorite=within(menu).getByRole('menuitem',{name:'收藏/取消收藏'})
   expect(favorite).not.toHaveAttribute('aria-keyshortcuts')
   await userEvent.hover(favorite)
   expect(favorite.querySelector('[data-animating=true]')).toBeInTheDocument()

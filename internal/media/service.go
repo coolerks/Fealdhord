@@ -148,7 +148,7 @@ func (s *Service) Ingest(ctx context.Context, feedID string, document *feed.Docu
 	}
 }
 
-// 原始图片直接交给 WebView 前，拒绝 PNG／WebP 动画块，避免解码器只校验首帧。
+// 原始图片直接交给 WebView 前，拒绝 PNG/WebP 动画块，避免解码器只校验首帧。
 func animatedImage(body []byte, kind string) bool {
 	offset := 8
 	if kind == "webp" {

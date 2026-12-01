@@ -65,7 +65,7 @@ func opmlSnapshot(ctx context.Context, q *sqlc.Queries) (OPMLSnapshot, error) {
 	return out, nil
 }
 func importRevision(snapshot OPMLSnapshot) string {
-	// 检查身份、配置和树版本，刷新时更新检查时间／validator不会使预览无故失效。
+	// 检查身份、配置和树版本，刷新时更新检查时间/validator不会使预览无故失效。
 	feeds := make([]string, 0, len(snapshot.Feeds))
 	for _, f := range snapshot.Feeds {
 		feeds = append(feeds, fmt.Sprintf("%s|%s|%d|%v", f.ID, f.NormalizedUrl, f.Revision, f.ArchivedAt))

@@ -1,4 +1,4 @@
-// Package refresh 合并手动／到期刷新，在有界任务中原子提交每个源。
+// Package refresh 合并手动/到期刷新，在有界任务中原子提交每个源。
 package refresh
 
 import (
@@ -107,7 +107,7 @@ func NewService(ctx context.Context, repository Repository, fetcher netpolicy.Fe
 	return &Service{repository: repository, fetcher: fetcher, ctx: ctx, cancel: cancel, history: map[string]*run{}, hosts: map[string]chan struct{}{}, now: time.Now, jitter: mathrand.Float64, emit: emit, changed: changed}
 }
 
-// SetAfterCommit 仅装配时调用，在开始调度／接收请求前设置。
+// SetAfterCommit 仅装配时调用，在开始调度/接收请求前设置。
 func (s *Service) SetAfterCommit(hook func(context.Context, string, *feed.Document, []string)) {
 	s.afterCommit = hook
 }
@@ -132,7 +132,7 @@ func snapshot(r *run) Snapshot {
 func success(value Snapshot) Result { return Result{OK: true, Data: &value, RequestID: rand.Text()} }
 func failure(err error) Result      { return Result{Error: feed.SafeError(err), RequestID: rand.Text()} }
 
-// eventSnapshot 明细有界；Get／Current 始终返回完整活动快照。
+// eventSnapshot 明细有界；Get/Current 始终返回完整活动快照。
 func eventSnapshot(r *run) Snapshot {
 	out := r.snapshot
 	start := 0

@@ -9,7 +9,7 @@ export const readerToolbarOptions = [
   { value: 'summary', label: '生成摘要', keywords: ['文章摘要', '摘要', '总结'], icon: BookText, meaning: 'book-text' },
   { value: 'ai', label: 'AI 助手', keywords: ['文章 AI 助手'], icon: Sparkles, meaning: 'ai' },
   { value: 'categories', label: '归类', keywords: ['文章分类'], icon: Folder, meaning: 'folder' },
-  { value: 'read', label: '标为已读／未读', keywords: ['切换当前文章已读状态', '标为未读'], icon: CheckCheck, meaning: 'read' },
+  { value: 'read', label: '标为已读/未读', keywords: ['切换当前文章已读状态', '标为未读'], icon: CheckCheck, meaning: 'read' },
   { value: 'view', label: '阅读方式', keywords: ['文章显示方式', '订阅预览', '阅读模式'], icon: BookText, meaning: 'book-text' },
   { value: 'original', label: '打开原文', keywords: ['在浏览器打开原文'], icon: ExternalLink, meaning: 'external-link' },
 ] as const satisfies ReadonlyArray<{ value: string; label: string; keywords?: readonly string[]; icon: LucideIcon; meaning: IconMeaning }>

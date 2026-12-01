@@ -39,7 +39,7 @@ func searchSegments(text string) []string {
 	return result
 }
 
-// CJKTerms 是确定性派生索引，前缀避免单字／二字／拉丁分段互相混淆。
+// CJKTerms 是确定性派生索引，前缀避免单字/二字/拉丁分段互相混淆。
 func CJKTerms(text string) string {
 	seen := map[string]bool{}
 	tokens := []string{}
