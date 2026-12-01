@@ -22,6 +22,7 @@ func (s *Service) articleReadTool(conversationID, messageID string, ids []string
 		allowed[id] = true
 	}
 	return agentrun.ReadTool{
+		AllowedInPlan: true,
 		Definition: ai.ToolDefinition{
 			Name:        agentrun.AuthorizedArticleTool,
 			Description: "分批读取本轮用户授权的本地文章正文。只可使用已列出的文章 ID。返回 next_cursor 时可仅传 result_cursor 续读。",

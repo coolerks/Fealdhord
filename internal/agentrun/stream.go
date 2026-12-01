@@ -26,7 +26,8 @@ type ReadTool struct {
 	MaxResultBytes   int
 	PrivateActivity  bool
 	ActivityFilePath func(result string) string
-	RequiresApproval bool
+	// AllowedInPlan marks read-only tools and planning interactions.
+	AllowedInPlan bool
 }
 
 type StreamOptions struct {

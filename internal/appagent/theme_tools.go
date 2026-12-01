@@ -27,7 +27,7 @@ type themeApplyToolInput struct {
 }
 
 func registerThemeTools(r *Registry, svc *theme.Service) {
-	Register(r, "theme.list", "列出折栈全部内置与自定义主题，以及当前浅色和深色模式激活的主题 ID", false, func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "theme.list", "列出折栈全部内置与自定义主题，以及当前浅色和深色模式激活的主题 ID", func(ctx context.Context, _ empty) any {
 		active, _ := svc.ActiveCSS(ctx)
 		return map[string]any{
 			"themes":         svc.List(),
@@ -36,7 +36,7 @@ func registerThemeTools(r *Registry, svc *theme.Service) {
 		}
 	})
 
-	Register(r, "theme.get", "读取指定主题的完整清单、可直接编辑和保存的浅色与深色 CSS 源码及说明文档", false, func(_ context.Context, input id) any {
+	registerPlanningTool(r, "theme.get", "读取指定主题的完整清单、可直接编辑和保存的浅色与深色 CSS 源码及说明文档", func(_ context.Context, input id) any {
 		detail, err := svc.GetEditable(strings.TrimSpace(input.ID))
 		if err != nil {
 			return map[string]string{"error": err.Error()}

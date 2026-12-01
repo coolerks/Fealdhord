@@ -100,9 +100,9 @@ func Builtins(s Services) *Registry {
 		}
 		return result
 	}
-	Register(r, "article.list", "按范围、状态或订阅列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，sort 可为 published_desc/published_asc", false, query)
-	Register(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，返回稳定文章 ID 和摘要", false, query)
-	Register(r, "article.get", "读取指定文章的订阅正文，支持续读", false, func(ctx context.Context, input articleInput) any {
+	registerPlanningTool(r, "article.list", "按范围、状态或订阅列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，sort 可为 published_desc/published_asc", query)
+	registerPlanningTool(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，返回稳定文章 ID 和摘要", query)
+	registerPlanningTool(r, "article.get", "读取指定文章的订阅正文，支持续读", func(ctx context.Context, input articleInput) any {
 		result := s.Library.Get(ctx, library.IDRequest{ArticleID: input.ID})
 		if result.Data == nil {
 			return result
@@ -177,7 +177,7 @@ func Builtins(s Services) *Registry {
 			return s.Navigation.SetMembership(ctx, input)
 		})
 	}
-	Register(r, "feed.list", "列出已保存订阅", false, func(ctx context.Context, input feed.ListRequest) feed.ListResult {
+	registerPlanningTool(r, "feed.list", "列出已保存订阅", func(ctx context.Context, input feed.ListRequest) feed.ListResult {
 		result := s.Feed.List(ctx, input)
 		if result.Data != nil {
 			for i := range result.Data.Items {
@@ -186,7 +186,7 @@ func Builtins(s Services) *Registry {
 		}
 		return result
 	})
-	Register(r, "feed.get", "读取订阅详情", false, func(ctx context.Context, input feed.IDRequest) feed.Result {
+	registerPlanningTool(r, "feed.get", "读取订阅详情", func(ctx context.Context, input feed.IDRequest) feed.Result {
 		result := s.Feed.Get(ctx, input)
 		if result.Data != nil {
 			redactFeed(result.Data)
@@ -207,16 +207,16 @@ func Builtins(s Services) *Registry {
 		return s.Refresh.Start(ctx, refresh.StartRequest{FeedIDs: []string{input.ID}})
 	})
 	Register(r, "feed.refresh_all", "刷新全部订阅", true, func(ctx context.Context, _ empty) any { return s.Refresh.Start(ctx, refresh.StartRequest{}) })
-	Register(r, "feed.refresh_status", "查询刷新任务进度", false, s.Refresh.Get)
+	registerPlanningTool(r, "feed.refresh_status", "查询刷新任务进度", s.Refresh.Get)
 	Register(r, "feed.cancel_refresh", "取消刷新任务", true, s.Refresh.Cancel)
-	Register(r, "category.list", "列出分类及阅读计数", false, func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "category.list", "列出分类及阅读计数", func(ctx context.Context, _ empty) any {
 		result := s.Navigation.List(ctx)
 		if result.OK {
 			return result.Data.Categories
 		}
 		return result.Error
 	})
-	Register(r, "category.get", "查找指定分类详情", false, func(ctx context.Context, input id) any {
+	registerPlanningTool(r, "category.get", "查找指定分类详情", func(ctx context.Context, input id) any {
 		result := s.Navigation.List(ctx)
 		if !result.OK {
 			return result.Error
@@ -237,20 +237,20 @@ func Builtins(s Services) *Registry {
 		}
 		return s.Navigation.Save(ctx, input)
 	})
-	Register(r, "category.preview_remove", "预览移除分类的影响", false, s.Navigation.PreviewDelete)
+	registerPlanningTool(r, "category.preview_remove", "预览移除分类的影响", s.Navigation.PreviewDelete)
 	Register(r, "category.remove", "按预览版本移除分类，保留文章", true, s.Navigation.Remove)
-	Register(r, "category.article_memberships", "查看文章分类关系", false, s.Navigation.Memberships)
-	Register(r, "view.list", "列出应用内置的文章视图", false, func(_ context.Context, _ empty) []string {
+	registerPlanningTool(r, "category.article_memberships", "查看文章分类关系", s.Navigation.Memberships)
+	registerPlanningTool(r, "view.list", "列出应用内置的文章视图", func(_ context.Context, _ empty) []string {
 		return []string{"all", "unread", "favorites", "featured"}
 	})
-	Register(r, "view.get_counts", "获取文章和已读状态计数", false, func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "view.get_counts", "获取文章和已读状态计数", func(ctx context.Context, _ empty) any {
 		result := s.Navigation.List(ctx)
 		if result.OK {
 			return result.Data.Totals
 		}
 		return result.Error
 	})
-	Register(r, "app.get_settings", "查看公开的阅读偏好", false, func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "app.get_settings", "查看公开的阅读偏好", func(ctx context.Context, _ empty) any {
 		result := s.Settings.Get(ctx)
 		if !result.OK {
 			return result.Error
@@ -272,7 +272,7 @@ func Builtins(s Services) *Registry {
 			return result
 		})
 	}
-	Register(r, "article.get_metadata", "按 ID 获取文章标题和摘要", false, func(ctx context.Context, input id) any {
+	registerPlanningTool(r, "article.get_metadata", "按 ID 获取文章标题和摘要", func(ctx context.Context, input id) any {
 		if s.Store == nil {
 			return map[string]string{"error": "StorageError"}
 		}
@@ -342,7 +342,7 @@ func Builtins(s Services) *Registry {
 		}
 		return map[string]any{"revision": saved.Data.Revision}
 	})
-	Register(r, "app.get_refresh_settings", "查看订阅自动刷新间隔", false, func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "app.get_refresh_settings", "查看订阅自动刷新间隔", func(ctx context.Context, _ empty) any {
 		result := s.Settings.Get(ctx)
 		if !result.OK {
 			return result.Error
@@ -366,14 +366,14 @@ func Builtins(s Services) *Registry {
 		}
 		return map[string]any{"revision": saved.Data.Revision, "minutes": input.Minutes}
 	})
-	Register(r, "app.get_version", "读取应用版本", false, func(_ context.Context, _ empty) any {
+	registerPlanningTool(r, "app.get_version", "读取应用版本", func(_ context.Context, _ empty) any {
 		version := "开发版本"
 		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "(devel)" {
 			version = info.Main.Version
 		}
 		return map[string]string{"name": "Fealdhord", "version": version}
 	})
-	Register(r, "app.get_diagnostics", "查看脱敏的刷新状态", false, func(ctx context.Context, _ empty) any { return refresh.NewAPI(s.Refresh).Current(ctx) })
+	registerPlanningTool(r, "app.get_diagnostics", "查看脱敏的刷新状态", func(ctx context.Context, _ empty) any { return refresh.NewAPI(s.Refresh).Current(ctx) })
 	Register(r, "opml.preview_import", "打开桌面文件选择器，预览 OPML；需本机用户完成选择", true, func(ctx context.Context, _ empty) any {
 		chosen := s.Transfer.ChooseImport(ctx)
 		if !chosen.OK || chosen.Data == nil || chosen.Data.Cancelled {

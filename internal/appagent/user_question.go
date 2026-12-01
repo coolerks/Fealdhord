@@ -159,7 +159,7 @@ func (r *Registry) askUser(ctx context.Context, conversationID string, input Ask
 }
 
 func registerAskUserQuestionTool(r *Registry) {
-	Register(r, "AskUserQuestion", "向用户提出 1 到 4 个澄清问题以确认偏好或需求，支持单选（multi_select=false）与多选（multi_select=true），界面会自动提供补充输入框。", false, func(ctx context.Context, input AskUserQuestionInput) any {
+	registerPlanningTool(r, "AskUserQuestion", "向用户提出 1 到 4 个澄清问题以确认偏好或需求，支持单选（multi_select=false）与多选（multi_select=true），界面会自动提供补充输入框。", func(ctx context.Context, input AskUserQuestionInput) any {
 		result, err := r.askUser(ctx, conversationIDFromContext(ctx), input)
 		if err != nil {
 			return map[string]string{"error": err.Error()}

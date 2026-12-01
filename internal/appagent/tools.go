@@ -25,6 +25,7 @@ type Tool struct {
 	Name             string `json:"name"`
 	Description      string `json:"description"`
 	RequiresApproval bool   `json:"requiresApproval"`
+	allowedInPlan    bool
 	permissionID     string
 	externalName     string
 	schema           json.RawMessage
@@ -73,12 +74,22 @@ func NewRegistry() *Registry {
 }
 
 func Register[I any, O any](r *Registry, name, description string, guarded bool, f func(context.Context, I) O) {
+	registerTool(r, Tool{Name: name, Description: description, RequiresApproval: guarded}, f)
+}
+
+// registerPlanningTool admits a built-in read or a planning interaction before plan approval.
+func registerPlanningTool[I any, O any](r *Registry, name, description string, f func(context.Context, I) O) {
+	registerTool(r, Tool{Name: name, Description: description, allowedInPlan: true}, f)
+}
+
+func registerTool[I any, O any](r *Registry, tool Tool, f func(context.Context, I) O) {
 	reflector := jsonschema.Reflector{DoNotReference: true, ExpandedStruct: true, RequiredFromJSONSchemaTags: true}
 	schema, err := json.Marshal(reflector.Reflect(new(I)))
 	if err != nil {
 		panic(err)
 	}
-	r.tools = append(r.tools, Tool{Name: name, Description: description, RequiresApproval: guarded, schema: schema, invoke: func(ctx context.Context, raw json.RawMessage) (any, error) {
+	tool.schema = schema
+	tool.invoke = func(ctx context.Context, raw json.RawMessage) (any, error) {
 		var input I
 		if len(raw) == 0 || len(raw) > 64<<10 {
 			return nil, errors.New("ValidationError")
@@ -89,7 +100,8 @@ func Register[I any, O any](r *Registry, name, description string, guarded bool,
 			return nil, errors.New("ValidationError")
 		}
 		return f(ctx, input), nil
-	}})
+	}
+	r.tools = append(r.tools, tool)
 }
 
 func (r *Registry) Tools() []Tool { return slices.Clone(r.tools) }
@@ -271,8 +283,8 @@ func (r *Registry) chatTool(conversationID, wire string, tool Tool) agentrun.Rea
 		}
 	}
 	read := agentrun.ReadTool{
-		Definition:       ai.ToolDefinition{Name: wire, Description: description, InputSchema: schema},
-		RequiresApproval: tool.RequiresApproval,
+		Definition:    ai.ToolDefinition{Name: wire, Description: description, InputSchema: schema},
+		AllowedInPlan: tool.allowedInPlan,
 		Read: func(ctx context.Context, call ai.ToolCall) (string, error) {
 			result, err := r.executeTool(ctx, "会话 "+conversationID, conversationID, tool, json.RawMessage(call.ArgumentsJSON))
 			if err != nil {

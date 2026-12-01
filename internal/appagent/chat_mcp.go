@@ -85,7 +85,7 @@ func (a *Platform) loadSavedMCP(ctx context.Context, id string) (mcpCatalogEntry
 }
 
 func (a *Platform) mcpLoader(conversationID string, catalog []mcpCatalogEntry, onLoaded func()) agentrun.ReadTool {
-	tool := a.registry.chatTool(conversationID, loadMCPName, Tool{
+	return a.registry.chatTool(conversationID, loadMCPName, Tool{
 		Name: loadMCPName, Description: loadMCPDescription,
 		schema: json.RawMessage(`{"type":"object","properties":{"id":{"type":"string","description":"MCP 连接 ID"}},"required":["id"],"additionalProperties":false}`),
 		invoke: func(ctx context.Context, args json.RawMessage) (any, error) {
@@ -107,8 +107,4 @@ func (a *Platform) mcpLoader(conversationID string, catalog []mcpCatalogEntry, o
 			return map[string]any{"id": entry.ID, "name": entry.Name, "tools": entry.Tools, "loaded": true}, nil
 		},
 	})
-	// Connection startup is held until plan approval. Saved connections can be
-	// opened automatically in an execution run, subject to its tool rules.
-	tool.RequiresApproval = true
-	return tool
 }

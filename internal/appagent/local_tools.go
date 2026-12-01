@@ -18,7 +18,7 @@ import (
 )
 
 var localTools = []Tool{
-	{Name: "read", Description: "读取文本文件和原始行号。支持工作区路径和 skill:// 路径，自动跳过二进制。"},
+	{Name: "read", Description: "读取文本文件和原始行号。支持工作区路径和 skill:// 路径，自动跳过二进制。", allowedInPlan: true},
 	{Name: "write", Description: "创建或覆盖工作区文件，并补齐缺失的父目录。", RequiresApproval: true},
 	{Name: "edit", Description: "精确替换现有文件文本；默认要求唯一匹配，replaceAll 可替换全部。", RequiresApproval: true},
 	{Name: "shell", Description: "运行命令并返回退出码和输出，用于列目录、搜索和运行脚本。", RequiresApproval: true},
@@ -204,10 +204,10 @@ func buildLocalTool[I any](a *Platform, conversationID string, tool Tool, invoke
 	schema, _ := json.Marshal(reflector.Reflect(new(I)))
 	principal := "会话 " + conversationID
 	activity := agentrun.ReadTool{
-		Definition:       ai.ToolDefinition{Name: tool.Name, Description: tool.Description, InputSchema: schema},
-		MaxResultBytes:   localReadBytes,
-		PrivateActivity:  true,
-		RequiresApproval: tool.RequiresApproval,
+		Definition:      ai.ToolDefinition{Name: tool.Name, Description: tool.Description, InputSchema: schema},
+		MaxResultBytes:  localReadBytes,
+		PrivateActivity: true,
+		AllowedInPlan:   tool.allowedInPlan,
 		Read: func(ctx context.Context, call ai.ToolCall) (result string, outErr error) {
 			start := time.Now()
 			var callErr error
