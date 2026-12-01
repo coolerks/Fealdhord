@@ -113,17 +113,17 @@ export function EditedFilesCard({
                 <div className="chat-edited-file-row group/file">
                   <button
                     type="button"
-                    className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left"
                     title={file.path}
                     onClick={() => onOpenFile?.(file.path)}
                   >
-                    <FileTypeIcon name={file.name} className="size-3.5" />
+                    <FileTypeIcon name={file.name} className="size-3.5 shrink-0" />
                     {file.dir && (
-                      <span className="min-w-0 truncate text-xs text-muted-foreground">
+                      <span className="max-w-[40%] min-w-0 shrink truncate text-xs text-muted-foreground">
                         {file.dir}
                       </span>
                     )}
-                    <span className="shrink-0 text-xs font-medium text-foreground">
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
                       {file.name}
                     </span>
                   </button>
