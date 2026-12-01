@@ -308,7 +308,8 @@ func TestTranslationCacheSkipAndResume(t *testing.T) {
 			inText := req.Messages[0].Content[0].Text
 			if strings.Contains(inText, `"summary"`) {
 				return &ai.ModelResponse{
-					Message: ai.Message{Role: "assistant", Content: []ai.ContentBlock{{Type: "text", Text: `{"detected_lang":"en","already_target":false,"title":"理解 Go 并发模式","summary":"本文介绍 goroutine 和 channel 如何在生产系统中协同工作。"}`}}},
+					FinishReason: "stop",
+					Message:      ai.Message{Role: "assistant", Content: []ai.ContentBlock{{Type: "text", Text: `{"detected_lang":"en","already_target":false,"title":"理解 Go 并发模式","summary":"本文介绍 goroutine 和 channel 如何在生产系统中协同工作。"}`}}},
 				}, nil
 			}
 			payload := readPhase1Payload(t, req)

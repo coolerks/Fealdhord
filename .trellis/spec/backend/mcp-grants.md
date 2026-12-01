@@ -29,3 +29,7 @@
 ## 7. 错误与正确做法
 
 错误做法是通过 `SaveGrant(existing, false)` 编辑现有授权。编辑界面调用 `UpdateGrant`，确认更换界面调用 `RotateGrantToken` 并在目标客户端处展示新令牌。
+
+## 8. 外部 MCP 连接
+
+`newMCPHTTPTransport` 在握手前执行凭据传输检查。所有非空自定义请求头与 Bearer 用同一 HTTPS 限制，保留无凭据的 HTTP 与 `localhost`、私有 IP 和回环 IP 的 HTTP 接线。拒绝时通过 `HTTPSRequiredForCredential` 返回，日志只记录安全状态码。

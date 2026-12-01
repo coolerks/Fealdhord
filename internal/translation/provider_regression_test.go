@@ -126,6 +126,70 @@ func TestIncompleteMTSummaryRemainsRetryable(t *testing.T) {
 	}
 }
 
+func TestInvalidAISummaryTranslationDoesNotCompleteOrPoisonCache(t *testing.T) {
+	ctx := t.Context()
+	_, store, _ := phase1Article(t, "<p>Fixture.</p>")
+	now := time.Now()
+	_, err := store.AddSubscription(ctx, database.SubscriptionInput{
+		URL: "https://example.test/ai-summary", Title: "Review", AutoTranslateMode: "on",
+	}, []database.ArticleInput{{
+		GUID: "ai-summary", Title: "An English title", Summary: "An English summary with enough text to be detected as English.",
+		FetchedAt: now.UnixMilli(),
+	}}, database.FeedCheck{At: now.UnixMilli()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _, _, err := store.NextArticleForTranslation(ctx, now.Add(-time.Hour))
+	if err != nil || id == "" {
+		t.Fatalf("candidate %q: %v", id, err)
+	}
+	article, err := store.GetArticleForTranslation(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const full = `{"detected_lang":"en","already_target":false,"title":"标题","summary":"摘要"}`
+	responses := []struct{ finish, text string }{
+		{"stop", `{}`},
+		{"stop", `{"title":"标题"}`},
+		{"length", full},
+		{"stop", `{"already_target":true,"detected_lang":"en"}`},
+		{"stop", full},
+	}
+	model := &fakeModel{fn: func(_ context.Context, _ *ai.ModelRequest, call int32) (*ai.ModelResponse, error) {
+		reply := responses[call-1]
+		return &ai.ModelResponse{FinishReason: reply.finish,
+			Message: ai.Message{Content: []ai.ContentBlock{{Type: "text", Text: reply.text}}}}, nil
+	}}
+	svc := New(store, fakeResolver{model: model}, nil, nil, nil)
+	req := TranslateRequest{ArticleID: id, SourceMode: "summary", TargetLang: "zh-CN"}
+	if err := svc.saveRecord(ctx, Record{ArticleID: id, SourceMode: "summary", TargetLang: "zh-CN",
+		ContentHash: article.ContentHash, TranslatedTitle: "旧译", Status: "completed", ModelID: "tr-model",
+		Blocks: []BlockTranslation{}, UpdatedAt: now.UnixMilli()}, sql.NullInt64{}, sql.NullInt64{}); err != nil {
+		t.Fatal(err)
+	}
+	if pendingID, scope, _, err := store.NextArticleForTranslation(ctx, now.Add(-time.Hour)); err != nil || pendingID != id || scope != "summary" {
+		t.Fatalf("legacy cache not selected for retry: %q %q %v", pendingID, scope, err)
+	}
+	for range len(responses) - 1 {
+		if _, err := svc.Translate(ctx, req); modelErrorCode(err) != "InvalidModelOutput" {
+			t.Fatalf("incomplete translation was accepted: %v", err)
+		}
+		cached, err := svc.Get(ctx, id, req.TargetLang, req.SourceMode)
+		if err != nil || cached.Status != "partial" || cached.TranslatedTitle != "旧译" {
+			t.Fatalf("invalid result replaced legacy cache: %+v, %v", cached, err)
+		}
+	}
+	for range 2 {
+		got, err := svc.Translate(ctx, req)
+		if err != nil || got.Status != "completed" || got.TranslatedTitle != "标题" || got.TranslatedSummary != "摘要" {
+			t.Fatalf("wanted completed translation: %+v, %v", got, err)
+		}
+	}
+	if got := model.calls.Load(); got != int32(len(responses)) {
+		t.Fatalf("unexpected model call count: %d", got)
+	}
+}
+
 func TestMTBodyRestartsAtMissingFragmentWithMarkup(t *testing.T) {
 	ctx := context.Background()
 	original := `<a href="https://example.test/manual"><strong>` +

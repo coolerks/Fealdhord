@@ -11,10 +11,13 @@ import (
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
-func incompleteMTSummary(row sqlc.ArticleTranslation, title, summary string) bool {
-	return row.SourceMode == "summary" && row.Status == "completed" && strings.HasPrefix(row.ModelID, "mt:") &&
-		((strings.TrimSpace(title) != "" && strings.TrimSpace(row.TranslatedTitle) == "") ||
-			(strings.TrimSpace(summary) != "" && strings.TrimSpace(row.TranslatedSummary) == ""))
+func incompleteSummary(row sqlc.ArticleTranslation, title, summary string) bool {
+	return row.SourceMode == "summary" && row.Status == "completed" &&
+		(missingTranslation(title, row.TranslatedTitle) || missingTranslation(summary, row.TranslatedSummary))
+}
+
+func missingTranslation(source, translated string) bool {
+	return strings.TrimSpace(source) != "" && strings.TrimSpace(translated) == ""
 }
 
 func (s *Service) translateSummaryWithAPI(

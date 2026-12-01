@@ -6,6 +6,8 @@ Client 配置：id、name、transport、command／args 或 url、env credential 
 
 逻辑工具名 `mcp.<server_id>.<tool_name>`，server_id 稳定且唯一。厂商工具名称限制通过映射解决，不能仅用展示名拼接导致重名。断线标不可用，重新连接后重新列举；工具变化不会继承原更宽权限。认证、环境变量与日志脱敏。
 
+Streamable HTTP 连接只要配置 Bearer 或任意非空自定义请求头，就要求远端地址使用 HTTPS。直接使用 `localhost`、回环 IP 或私有 IP 时仍可使用 HTTP。检查在协商和发送请求头之前执行。
+
 Server 初始白名单：search_articles{query}、get_article{id}、list_feeds{cursor?,limit?}、list_categories{cursor?,limit?}、favorite_article{id,is_favorite}、mark_article_read{ids,is_read}。前四只读，后两写；默认读取授权、写入逐客户端策略，拒绝无人批准的危险动作。MCP 外部名称与内置名称独立映射同应用服务。
 
 Resources：`fealdhord://article/{id}`、`fealdhord://feed/{id}`、`fealdhord://category/{id}`，只返回清理且有界内容，不暴露文件路径、数据库或 credential。资源 ID 不存在返回协议规范错误；Prompt 是用户选择的内容模板，不是权限。

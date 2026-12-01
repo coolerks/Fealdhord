@@ -22,6 +22,33 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+func TestMCPHTTPRequiresHTTPSForCustomCredentials(t *testing.T) {
+	for _, tc := range []struct {
+		name, endpoint string
+		secrets        clientSecrets
+		wantError      bool
+	}{
+		{"public custom header", "http://mcp.example.test/mcp", clientSecrets{Headers: map[string]string{"X-Service-Token": "mock-token"}}, true},
+		{"public bearer", "http://mcp.example.test/mcp", clientSecrets{Bearer: "mock-token"}, true},
+		{"public anonymous", "http://mcp.example.test/mcp", clientSecrets{}, false},
+		{"HTTPS", "https://mcp.example.test/mcp", clientSecrets{Headers: map[string]string{"X-Service-Token": "mock-token"}}, false},
+		{"loopback", "http://127.0.0.1/mcp", clientSecrets{Headers: map[string]string{"X-Service-Token": "mock-token"}}, false},
+		{"private", "http://192.168.0.1/mcp", clientSecrets{Headers: map[string]string{"X-Service-Token": "mock-token"}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			retries := 0
+			transport, _, err := newMCPHTTPTransport(ClientConfig{Endpoint: tc.endpoint, ConnectionRetries: &retries}, tc.secrets)
+			if tc.wantError {
+				if err == nil || err.Error() != "HTTPSRequiredForCredential" || transport != nil {
+					t.Fatalf("expected HTTPS restriction, got %v", err)
+				}
+			} else if err != nil || transport == nil {
+				t.Fatalf("expected available transport, got %v", err)
+			}
+		})
+	}
+}
+
 func TestMCPUnicodeRenameKeepsLegacyCredentialAndPagedTools(t *testing.T) {
 	var calls atomic.Int32
 	m := mcp.NewServer(&mcp.Implementation{Name: "paged", Version: "1"}, &mcp.ServerOptions{PageSize: 7})

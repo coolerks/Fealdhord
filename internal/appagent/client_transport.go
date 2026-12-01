@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/netip"
 	"os/exec"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -44,8 +45,11 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.Strea
 	if config.SkipTLSVerify && endpoint.Scheme != "https" {
 		return nil, nil, errClientConfig
 	}
-	if endpoint.Scheme == "http" && (secrets.Bearer != "" || secrets.Headers["Authorization"] != "" ||
-		secrets.Headers["Cookie"] != "" || secrets.Headers["X-Api-Key"] != "") && endpoint.Hostname() != "localhost" {
+	hasCredentials := secrets.Bearer != ""
+	for _, value := range secrets.Headers {
+		hasCredentials = hasCredentials || value != ""
+	}
+	if endpoint.Scheme == "http" && hasCredentials && !strings.EqualFold(endpoint.Hostname(), "localhost") {
 		ip, err := netip.ParseAddr(endpoint.Hostname())
 		if err != nil || (!ip.IsPrivate() && !ip.IsLoopback()) {
 			return nil, nil, errors.New("HTTPSRequiredForCredential")

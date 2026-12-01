@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
 	"github.com/coolerks/Fealdhord/internal/database"
+	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
 type mockResolver struct{ model ai.Model }
@@ -30,6 +33,56 @@ func (m mockModel) Stream(context.Context, *ai.ModelRequest) (<-chan ai.ModelEve
 
 func textResponse(text string) *ai.ModelResponse {
 	return &ai.ModelResponse{FinishReason: "stop", Message: ai.Message{Content: []ai.ContentBlock{{Type: "text", Text: text}}}}
+}
+
+func TestEvaluationRequestsFitModelBudgetWithoutDroppingCategories(t *testing.T) {
+	body := strings.Repeat("本地文章包含需要评估的内容。", 120)
+	snapshot := database.ArticleAISnapshot{
+		Task:    "classification",
+		Article: sqlc.ArticleAIInputRow{Title: "本地文章", Summary: "摘要", Body: body},
+		Categories: []sqlc.ArticleAICategoriesRow{
+			{ID: "a", Name: "甲", Description: strings.Repeat("分类规则", 16)},
+			{ID: "b", Name: "乙"}, {ID: "c", Name: "丙"}, {ID: "d", Name: "丁"},
+		},
+	}
+	model := aiconfig.Model{Name: "small", Metadata: ai.Metadata{Context: 1024, InputLimit: 700, OutputLimit: 256}}
+	groups, err := planEvaluationRequests(snapshot, model)
+	if err != nil || len(groups) < 2 {
+		t.Fatalf("expected fitted category groups: %d, %v", len(groups), err)
+	}
+	var ids []string
+	var preview string
+	for _, group := range groups {
+		request := group.request
+		if got := ai.EstimateRequest(request); got > 700 || *request.MaxOutputTokens != 256 {
+			t.Fatalf("request outside model budget: input=%d output=%d", got, *request.MaxOutputTokens)
+		}
+		var payload evaluationPayload
+		if err := json.Unmarshal([]byte(request.Messages[0].Content[0].Text), &payload); err != nil {
+			t.Fatal(err)
+		}
+		if preview == "" {
+			preview = payload.Body
+		}
+		if payload.Title != snapshot.Article.Title || preview == "" || preview == body || payload.Body != preview {
+			t.Fatal("category groups must receive the same bounded article preview")
+		}
+		for _, category := range payload.Categories {
+			ids = append(ids, category.ID)
+		}
+	}
+	if !slices.Equal(ids, []string{"a", "b", "c", "d"}) {
+		t.Fatalf("missing or reordered categories: %v", ids)
+	}
+	snapshot.Task, snapshot.Categories = "featured", nil
+	groups, err = planEvaluationRequests(snapshot, model)
+	if err != nil || len(groups) != 1 || ai.EstimateRequest(groups[0].request) > 700 || *groups[0].request.MaxOutputTokens != 256 {
+		t.Fatalf("featured request did not fit the model: %d, %v", len(groups), err)
+	}
+	model.Metadata.InputLimit = 32
+	if _, err := planEvaluationRequests(snapshot, model); err == nil || err.Error() != "ContextWindowExceeded" {
+		t.Fatalf("expected input that cannot fit to fail, got %v", err)
+	}
 }
 
 func TestArticleAIWorkflow(t *testing.T) {

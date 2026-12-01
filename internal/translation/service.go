@@ -176,7 +176,7 @@ func (s *Service) Get(ctx context.Context, articleID, targetLang, sourceMode str
 	if err == nil && sourceErr == nil {
 		if row.ContentHash == source.ContentHash && (sourceMode == "summary" || row.SourceVersion == rec.SourceVersion && rec.SourceVersion != "") {
 			rec = decodeRecord(row)
-			if incompleteMTSummary(row, source.Title, source.Summary) {
+			if incompleteSummary(row, source.Title, source.Summary) {
 				rec.Status, rec.ErrorCode = "partial", "InvalidModelOutput"
 			}
 		} else if sourceMode != "summary" && s.reader != nil && (row.Status != "skipped_same_lang" && (row.BlocksJson != "[]" || row.TranslatedTitle != "")) {
@@ -412,7 +412,7 @@ func (s *Service) Translate(ctx context.Context, req TranslateRequest) (Record, 
 		return Record{}, &ai.ModelError{Code: "StorageError"}
 	}
 	if req.SourceMode == "summary" && !req.Force && hasExisting && existing.ContentHash == article.ContentHash &&
-		!incompleteMTSummary(existing, article.Title, article.Summary) {
+		!incompleteSummary(existing, article.Title, article.Summary) {
 		cached := decodeRecord(existing)
 		if cached.Status == "completed" || cached.Status == "skipped_same_lang" {
 			return cached, nil
@@ -605,6 +605,9 @@ func (s *Service) translateSummary(
 	if err != nil {
 		return Record{}, err
 	}
+	if resp == nil || resp.FinishReason != "stop" || len(resp.Message.ToolCalls) > 0 {
+		return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
+	}
 
 	var parsed struct {
 		DetectedLang  string `json:"detected_lang"`
@@ -616,9 +619,17 @@ func (s *Service) translateSummary(
 		return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
 	}
 
-	lang := strings.TrimSpace(parsed.DetectedLang)
+	lang := normalizeDetectedLang(parsed.DetectedLang)
 	if lang == "" {
 		lang = detectedLang
+	}
+	skipped := parsed.AlreadyTarget && !req.Force
+	if skipped {
+		if !MatchesTarget(lang, true, req.TargetLang) {
+			return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
+		}
+	} else if missingTranslation(article.Title, parsed.Title) || missingTranslation(article.Summary, parsed.Summary) {
+		return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
 	}
 	var inTok, outTok sql.NullInt64
 	if resp.Usage != nil {
@@ -643,7 +654,7 @@ func (s *Service) translateSummary(
 		ModelID:           modelCfg.ID,
 		UpdatedAt:         time.Now().UTC().UnixMilli(),
 	}
-	if parsed.AlreadyTarget && !req.Force {
+	if skipped {
 		rec.Status = "skipped_same_lang"
 		rec.TranslatedTitle = ""
 		rec.TranslatedSummary = ""

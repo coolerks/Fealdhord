@@ -146,6 +146,8 @@ func (s *Store) NextArticleForTranslation(ctx context.Context, since time.Time) 
 	}
 	nowMs := time.Now().UTC().UnixMilli()
 	sinceMs := since.UTC().UnixMilli()
+	const missingSummaryTranslation = `((trim(a.title, char(9,10,13,32))<>'' AND trim(t.translated_title, char(9,10,13,32))='')
+ OR (trim(a.summary, char(9,10,13,32))<>'' AND trim(t.translated_summary, char(9,10,13,32))=''))`
 
 	// 先处理 summary 阶段（所有需自动翻译的文章都先翻标题与摘要）。
 	querySummary := `SELECT a.id FROM articles a
@@ -157,9 +159,7 @@ WHERE f.archived_at IS NULL
  AND (f.auto_translate_mode='on' OR (f.auto_translate_mode='global' AND ?=1))
  AND d.article_id IS NULL
  AND (t.article_id IS NULL OR t.status IN ('pending','partial','failed')
-      OR (t.status='completed' AND t.model_id LIKE 'mt:%'
-          AND ((trim(a.title, char(9,10,13,32))<>'' AND trim(t.translated_title, char(9,10,13,32))='')
-               OR (trim(a.summary, char(9,10,13,32))<>'' AND trim(t.translated_summary, char(9,10,13,32))=''))))
+      OR (t.status='completed' AND ` + missingSummaryTranslation + `))
 ORDER BY a.sort_at DESC, a.id DESC LIMIT 1`
 	err = s.db.QueryRowContext(ctx, querySummary, targetLang, nowMs, sinceMs, settings.AutoTranslate).Scan(&articleID)
 	if err == nil && articleID != "" {
@@ -175,8 +175,9 @@ ORDER BY a.sort_at DESC, a.id DESC LIMIT 1`
 	}
 	queryFull := `SELECT a.id FROM articles a
 JOIN feeds f ON f.id=a.feed_id
-JOIN article_translations ts ON ts.article_id=a.id AND ts.target_lang=? AND ts.source_mode='summary' AND ts.content_hash=a.content_hash
- AND (ts.status='completed' OR (ts.status='skipped_same_lang' AND trim(a.summary, char(9,10,13,32))=''))
+JOIN article_translations t ON t.article_id=a.id AND t.target_lang=? AND t.source_mode='summary' AND t.content_hash=a.content_hash
+ AND ((t.status='completed' AND NOT ` + missingSummaryTranslation + `)
+      OR (t.status='skipped_same_lang' AND trim(a.summary, char(9,10,13,32))=''))
 LEFT JOIN reader_contents r ON r.article_id=a.id AND r.content_hash=a.content_hash AND r.source_version<>''
 LEFT JOIN article_translations tf ON tf.article_id=a.id AND tf.target_lang=? AND tf.source_mode='reader' AND tf.content_hash=a.content_hash AND tf.source_version=r.source_version
  AND (tf.status='skipped_same_lang' OR (tf.status='completed' AND tf.translated_blocks=tf.total_blocks))
