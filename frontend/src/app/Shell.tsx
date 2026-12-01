@@ -28,6 +28,7 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
 import { findCachedArticle,libraryAnchorKey } from '@/lib/library-query'
 import { Sidebar } from './Sidebar'
+import { ThemeRuntime } from '@/features/themes/ThemeRuntime'
 import { Toolbar } from './Toolbar'
 import { clearSelectionWithin } from './TextSelection'
 import { cn } from '@/lib/utils'
@@ -352,6 +353,7 @@ export function Shell() {
         }} />}
       </Suspense>
       <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? '已切换到瀑布流视图' : '已切换到列表视图'}</div>
+      <ThemeRuntime />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
         <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>连接诊断</DialogTitle></DialogHeader>
           <Suspense fallback={null}><DiagnosticPanel /></Suspense>

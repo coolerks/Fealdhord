@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-01 完成主题系统与 AI 主题生成（一期）：落地 `internal/theme`（10 套内置双模式主题、`<AppDataDir>/themes/` 本地目录、`manifest.json` 含 `url`/`readme`/`previewImages`、禁外链校验、`/themes/` 离线字体与图片托管、`fsnotify` 热重载与删除自愈、`.zip`/`.css` 导入导出），在 `internal/appagent` 新增内置只读 Skill `theme-designer` 与 `theme.*` 工具，前端实现 `<ThemeRuntime />` 热切换与 AI 换肤撤销提示、「设置 → 外观与浏览」双模式主题选择与卡片管理、隔离预览弹窗（页面场景 + shadcn/ui 组件 + README/预览图）及菜单栏/命令面板「恢复默认主题」。Go 主题/设置/内置 Skill 竞态测试、`go vet ./...`、前端类型检查、ESLint、主题单测与生产构建通过；桌面实机原生对话框与真实 AI 换肤待复测。[主题系统规格](../04-specs/themes.md)
+
 2026-11-30 补齐 AI 服务与模型配置、订阅编辑、MCP 按需连接和断开，以及翻译批次诊断。日志文件夹或保留期生效后刷新历史范围，落盘失败另有安全的 stderr 错误记录。Go 全量、vet、相关竞态、前端类型、lint、构建及定向回归通过。前端全量的七项其他失败在修改前基线复现。[实施与验证](../../.trellis/tasks/archive/2026-11/11-30-review-regressions/validation.md)
 
 2026-11-30 定时任务会话列表支持游标分页。SQLite 回归覆盖超过 500 个独立会话和共用会话的旧记录计数。通知投递记录平台接受、结果未知和终态冲突，定时任务日志覆盖领取、恢复和终态。

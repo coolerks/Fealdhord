@@ -1,0 +1,545 @@
+import { useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  FolderOpen,
+  Moon,
+  Sparkles,
+  Sun,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { ToggleGroupItem } from '@/components/ui/toggle-group'
+import { SettingCard, SettingRow, SettingSection } from '@/features/settings/settings-primitives'
+import { THEME_ACTIVE_CSS_QUERY_KEY, THEME_LIST_QUERY_KEY } from '@/features/themes/ThemeRuntime'
+import { ThemePreviewDialog } from '@/features/themes/ThemePreviewDialog'
+import { DEFAULT_THEME_ID, themesAPI, type PreviewPalette, type ThemeSummary } from '@/lib/themes'
+import { useMediaQuery } from '@/lib/environment'
+import { runCommand } from '@/lib/commands'
+import { toast } from '@/components/ui/toast-manager'
+
+function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
+  const bg = palette.background || '#ffffff'
+  const sidebar = palette.sidebar || '#f1f1f2'
+  const fg = palette.foreground || '#202020'
+  const primary = palette.primary || '#292929'
+  return (
+    <div
+      className="w-full h-full grid grid-cols-[30%_70%] overflow-hidden"
+      style={{ background: bg }}
+      aria-hidden="true"
+    >
+      <div className="p-2 flex flex-col gap-1.5 border-r border-black/10" style={{ background: sidebar }}>
+        <span className="h-2 w-8 rounded-sm opacity-75" style={{ background: primary }} />
+        <span className="h-1.5 w-10 rounded-sm opacity-35" style={{ background: fg }} />
+        <span className="h-1.5 w-7 rounded-sm opacity-25" style={{ background: fg }} />
+      </div>
+      <div className="p-2.5 flex flex-col justify-between">
+        <div className="space-y-1.5">
+          <span className="block h-2 w-3/4 rounded-sm opacity-80" style={{ background: fg }} />
+          <span className="block h-1.5 w-full rounded-sm opacity-30" style={{ background: fg }} />
+          <span className="block h-1.5 w-2/3 rounded-sm opacity-30" style={{ background: fg }} />
+        </div>
+        <div className="flex items-center justify-between pt-1">
+          <span className="h-2.5 w-8 rounded-sm" style={{ background: primary }} />
+          <span className="size-2 rounded-full" style={{ background: primary }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function ThemeSettingsSection({
+  lightThemeId,
+  darkThemeId,
+  appearance,
+  onSelectThemes,
+}: {
+  lightThemeId: string
+  darkThemeId: string
+  appearance: string
+  onSelectThemes: (lightId: string, darkId: string) => void
+}) {
+  const client = useQueryClient()
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
+  const effectiveDark = appearance === 'dark' || (appearance === 'system' && systemDark)
+
+  const [previewState, setPreviewState] = useState<{ id: string; tab: 'pages' | 'components' | 'readme' } | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ThemeSummary | null>(null)
+  const [zipConflict, setZipConflict] = useState<{ zipPath: string; conflictId: string; message: string } | null>(null)
+  const [cssImport, setCssImport] = useState<{ path: string; name: string; mode: 'light' | 'dark'; author: string; url: string } | null>(null)
+
+  const listQuery = useQuery({
+    queryKey: THEME_LIST_QUERY_KEY,
+    queryFn: () => themesAPI.list(),
+    staleTime: 30_000,
+  })
+
+  const themes = useMemo(() => listQuery.data ?? [], [listQuery.data])
+
+  const lightOptions = useMemo(
+    () => themes.filter(t => t.hasLight).map(t => ({
+      value: t.manifest.id,
+      label: t.manifest.name,
+      keywords: [t.manifest.id, t.manifest.description ?? '', t.manifest.author ?? ''],
+    })),
+    [themes],
+  )
+
+  const darkOptions = useMemo(
+    () => themes.filter(t => t.hasDark).map(t => ({
+      value: t.manifest.id,
+      label: t.manifest.name,
+      keywords: [t.manifest.id, t.manifest.description ?? '', t.manifest.author ?? ''],
+    })),
+    [themes],
+  )
+
+  const refreshThemes = () => {
+    void client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY })
+    void client.invalidateQueries({ queryKey: THEME_ACTIVE_CSS_QUERY_KEY })
+  }
+
+  const applyTheme = (nextLight: string, nextDark: string) => {
+    const l = nextLight || lightThemeId || DEFAULT_THEME_ID
+    const d = nextDark || darkThemeId || DEFAULT_THEME_ID
+    onSelectThemes(l, d)
+  }
+
+  const handleOpenFolder = () => {
+    void themesAPI.openThemesDir().catch(err => {
+      toast.add({ title: '无法打开主题文件夹', description: String(err?.message ?? err) })
+    })
+  }
+
+  const handleOpenURL = (url: string) => {
+    void themesAPI.openURL(url).catch(() => {
+      toast.add({ title: '无法打开链接', description: url })
+    })
+  }
+
+  const handleExport = (item: ThemeSummary) => {
+    void themesAPI.exportZip(item.manifest.id).then(dest => {
+      if (dest) {
+        toast.add({ title: `已导出主题「${item.manifest.name}」`, description: dest })
+      }
+    }).catch(err => {
+      const msg = String(err?.message ?? err)
+      if (msg.includes('Cancelled')) return
+      toast.add({ title: '导出主题失败', description: msg })
+    })
+  }
+
+  const handleImportZip = async () => {
+    try {
+      const zipPath = await themesAPI.pickZipFile()
+      if (!zipPath) return
+      const res = await themesAPI.importZip(zipPath, 'ask')
+      if (res.conflict) {
+        setZipConflict({ zipPath, conflictId: res.conflictId ?? '', message: res.message ?? '主题已存在。' })
+        return
+      }
+      refreshThemes()
+      toast.add({ title: `已导入主题「${res.summary.manifest.name}」` })
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err)
+      if (msg.includes('Cancelled')) return
+      toast.add({ title: '导入主题包失败', description: msg })
+    }
+  }
+
+  const resolveZipConflict = async (mode: 'overwrite' | 'copy') => {
+    if (!zipConflict) return
+    try {
+      const res = await themesAPI.importZip(zipConflict.zipPath, mode)
+      setZipConflict(null)
+      refreshThemes()
+      toast.add({ title: `已导入主题「${res.summary.manifest.name}」` })
+    } catch (err) {
+      toast.add({ title: '导入主题包失败', description: String((err as Error)?.message ?? err) })
+    }
+  }
+
+  const handlePickCSS = async () => {
+    try {
+      const cssPath = await themesAPI.pickCSSFile()
+      if (!cssPath) return
+      const filename = cssPath.split(/[/\\]/).pop() ?? ''
+      const baseName = filename.replace(/\.css$/i, '') || '自定义主题'
+      setCssImport({
+        path: cssPath,
+        name: baseName,
+        mode: effectiveDark ? 'dark' : 'light',
+        author: '',
+        url: '',
+      })
+    } catch (err) {
+      const msg = String((err as Error)?.message ?? err)
+      if (msg.includes('Cancelled')) return
+      toast.add({ title: '选择 CSS 文件失败', description: msg })
+    }
+  }
+
+  const confirmImportCSS = async () => {
+    if (!cssImport) return
+    try {
+      const summary = await themesAPI.importCSS(
+        cssImport.path,
+        cssImport.name.trim(),
+        cssImport.mode,
+        cssImport.author.trim(),
+        cssImport.url.trim(),
+      )
+      setCssImport(null)
+      refreshThemes()
+      toast.add({ title: `已导入主题「${summary.manifest.name}」` })
+    } catch (err) {
+      toast.add({ title: '导入 CSS 主题失败', description: String((err as Error)?.message ?? err) })
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return
+    const target = deleteTarget
+    try {
+      await themesAPI.delete(target.manifest.id)
+      setDeleteTarget(null)
+      refreshThemes()
+      toast.add({ title: `已删除主题「${target.manifest.name}」` })
+    } catch (err) {
+      toast.add({ title: '删除主题失败', description: String((err as Error)?.message ?? err) })
+    }
+  }
+
+  const handleDesignWithAI = () => {
+    runCommand('chat', client)
+  }
+
+  return (
+    <SettingSection title="主题方案">
+      <SettingCard>
+        <SettingRow>
+          <FieldLabel htmlFor="light-theme-select" className="font-normal">浅色模式主题</FieldLabel>
+          <div className="w-52">
+            <SearchableSelect
+              id="light-theme-select"
+              label="浅色模式主题"
+              value={lightThemeId || DEFAULT_THEME_ID}
+              options={lightOptions}
+              onValueChange={value => applyTheme(value, darkThemeId || DEFAULT_THEME_ID)}
+              placeholder="选择浅色主题"
+            />
+          </div>
+        </SettingRow>
+        <SettingRow>
+          <FieldLabel htmlFor="dark-theme-select" className="font-normal">深色模式主题</FieldLabel>
+          <div className="w-52">
+            <SearchableSelect
+              id="dark-theme-select"
+              label="深色模式主题"
+              value={darkThemeId || DEFAULT_THEME_ID}
+              options={darkOptions}
+              onValueChange={value => applyTheme(lightThemeId || DEFAULT_THEME_ID, value)}
+              placeholder="选择深色主题"
+            />
+          </div>
+        </SettingRow>
+      </SettingCard>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline">
+                <Upload className="size-3.5" />
+                <span>导入主题</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => { void handleImportZip() }}>
+                导入主题包（.zip）
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => { void handlePickCSS() }}>
+                导入单文件样式（.css）
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button size="sm" variant="outline" onClick={handleOpenFolder}>
+            <FolderOpen className="size-3.5" />
+            <span>打开主题文件夹</span>
+          </Button>
+
+          <Button size="sm" variant="outline" onClick={handleDesignWithAI}>
+            <Sparkles className="size-3.5" />
+            <span>让 AI 设计主题</span>
+          </Button>
+        </div>
+
+        {(lightThemeId !== DEFAULT_THEME_ID || darkThemeId !== DEFAULT_THEME_ID) && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => applyTheme(DEFAULT_THEME_ID, DEFAULT_THEME_ID)}
+          >
+            恢复默认主题
+          </Button>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+        {themes.map(item => {
+          const { manifest } = item
+          const isLightActive = (lightThemeId || DEFAULT_THEME_ID) === manifest.id
+          const isDarkActive = (darkThemeId || DEFAULT_THEME_ID) === manifest.id
+          const previewMode: 'light' | 'dark' = effectiveDark
+            ? (item.hasDark ? 'dark' : 'light')
+            : (item.hasLight ? 'light' : 'dark')
+          const coverImage = previewMode === 'dark'
+            ? (item.previewImageUrls?.dark || item.previewImageUrls?.light || '')
+            : (item.previewImageUrls?.light || item.previewImageUrls?.dark || '')
+          const palette = previewMode === 'dark'
+            ? (manifest.preview?.dark ?? manifest.preview?.light ?? {})
+            : (manifest.preview?.light ?? manifest.preview?.dark ?? {})
+
+          return (
+            <div
+              key={manifest.id}
+              className={`group rounded-xl border bg-card overflow-hidden flex flex-col transition-colors ${
+                isLightActive || isDarkActive ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border'
+              }`}
+            >
+              {/* 封面区域：优先预览图，缺省 4 色块示意 */}
+              <button
+                type="button"
+                className="relative h-24 w-full text-left border-b border-border overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  if (item.hasLight && item.hasDark) {
+                    applyTheme(manifest.id, manifest.id)
+                  } else if (item.hasLight) {
+                    applyTheme(manifest.id, darkThemeId || DEFAULT_THEME_ID)
+                  } else if (item.hasDark) {
+                    applyTheme(lightThemeId || DEFAULT_THEME_ID, manifest.id)
+                  }
+                }}
+                aria-label={`应用主题 ${manifest.name}`}
+              >
+                {coverImage ? (
+                  <img src={coverImage} alt={manifest.name} className="w-full h-full object-cover" />
+                ) : (
+                  <MiniThemeSwatch palette={palette} />
+                )}
+                <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
+                  {isLightActive && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-background/90 text-foreground border border-border shadow-xs">
+                      浅色使用中
+                    </span>
+                  )}
+                  {isDarkActive && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-background/90 text-foreground border border-border shadow-xs">
+                      深色使用中
+                    </span>
+                  )}
+                </div>
+              </button>
+
+              <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-medium truncate">{manifest.name}</span>
+                      {item.source === 'ai' && (
+                        <span className="text-[10px] px-1 py-0.2 rounded bg-muted text-muted-foreground flex-none">AI</span>
+                      )}
+                      {manifest.url && (
+                        <button
+                          type="button"
+                          className="text-muted-foreground hover:text-primary p-0.5 rounded"
+                          onClick={() => handleOpenURL(manifest.url!)}
+                          title={manifest.url}
+                          aria-label={`打开 ${manifest.name} 主页`}
+                        >
+                          <ExternalLink className="size-3" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 text-muted-foreground flex-none" title="支持的明暗模式">
+                      {item.hasLight && <Sun className="size-3" />}
+                      {item.hasDark && <Moon className="size-3" />}
+                    </div>
+                  </div>
+                  {manifest.description && (
+                    <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
+                      {manifest.description}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-1 pt-1 border-t border-border/60">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setPreviewState({ id: manifest.id, tab: 'pages' })}
+                    >
+                      <Eye className="size-3" />
+                      <span>预览</span>
+                    </Button>
+                    {item.hasReadme && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => setPreviewState({ id: manifest.id, tab: 'readme' })}
+                      >
+                        <FileText className="size-3" />
+                        <span>介绍</span>
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-7"
+                      onClick={() => handleExport(item)}
+                      aria-label={`导出主题 ${manifest.name}`}
+                      title="导出主题包"
+                    >
+                      <Download className="size-3.5" />
+                    </Button>
+                    {!item.builtin && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="size-7 text-destructive hover:text-destructive"
+                        onClick={() => setDeleteTarget(item)}
+                        aria-label={`删除主题 ${manifest.name}`}
+                        title="删除主题"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* 隔离主题预览弹窗 */}
+      <ThemePreviewDialog
+        themeId={previewState?.id ?? null}
+        initialMode={effectiveDark ? 'dark' : 'light'}
+        initialTab={previewState?.tab ?? 'pages'}
+        activeLightThemeId={lightThemeId || DEFAULT_THEME_ID}
+        activeDarkThemeId={darkThemeId || DEFAULT_THEME_ID}
+        onClose={() => setPreviewState(null)}
+        onApply={(l, d) => applyTheme(l, d)}
+      />
+
+      {/* 删除确认弹窗 */}
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>删除主题「{deleteTarget?.manifest.name}」？</DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            将从本地主题目录移除该主题的全部文件（含样式、字体与图片）。如当前正在使用该主题，将自动恢复为默认主题。
+          </p>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>取消</Button>
+            <Button variant="destructive" size="sm" onClick={() => { void confirmDelete() }}>确认删除</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ZIP 同 ID 冲突处理弹窗 */}
+      <Dialog open={Boolean(zipConflict)} onOpenChange={open => { if (!open) setZipConflict(null) }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>主题标识冲突</DialogTitle>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground leading-relaxed">{zipConflict?.message}</p>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setZipConflict(null)}>取消</Button>
+            <Button variant="outline" size="sm" onClick={() => { void resolveZipConflict('copy') }}>另存为副本</Button>
+            <Button size="sm" onClick={() => { void resolveZipConflict('overwrite') }}>覆盖更新</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 单文件 CSS 导入配置弹窗 */}
+      <Dialog open={Boolean(cssImport)} onOpenChange={open => { if (!open) setCssImport(null) }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>导入单文件 CSS 主题</DialogTitle>
+          </DialogHeader>
+          {cssImport && (
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <FieldLabel htmlFor="css-import-name">主题名称</FieldLabel>
+                <Input
+                  id="css-import-name"
+                  value={cssImport.name}
+                  onChange={e => setCssImport({ ...cssImport, name: e.target.value })}
+                  placeholder="例如：我的护眼主题"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <FieldLabel>适用外观模式</FieldLabel>
+                <SegmentedControl
+                  value={cssImport.mode}
+                  onValueChange={v => { if (v === 'light' || v === 'dark') setCssImport({ ...cssImport, mode: v }) }}
+                >
+                  <ToggleGroupItem value="light">
+                    <Sun className="size-3.5" />
+                    <span>浅色样式（light.css）</span>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="dark">
+                    <Moon className="size-3.5" />
+                    <span>深色样式（dark.css）</span>
+                  </ToggleGroupItem>
+                </SegmentedControl>
+              </div>
+              <div className="space-y-1.5">
+                <FieldLabel htmlFor="css-import-author">作者（可选）</FieldLabel>
+                <Input
+                  id="css-import-author"
+                  value={cssImport.author}
+                  onChange={e => setCssImport({ ...cssImport, author: e.target.value })}
+                  placeholder="可选"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <FieldLabel htmlFor="css-import-url">主页链接（可选）</FieldLabel>
+                <Input
+                  id="css-import-url"
+                  value={cssImport.url}
+                  onChange={e => setCssImport({ ...cssImport, url: e.target.value })}
+                  placeholder="https://github.com/..."
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setCssImport(null)}>取消</Button>
+            <Button size="sm" onClick={() => { void confirmImportCSS() }}>导入</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </SettingSection>
+  )
+}

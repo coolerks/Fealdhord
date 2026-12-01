@@ -664,7 +664,7 @@ const skillErrorMessages: Partial<Record<string, string>> = {
 export function SkillsSettings() {
   const cache = useQueryClient()
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
-  const [skill, setSkill] = useState<Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color'> | null>(null)
+  const [skill, setSkill] = useState<Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
 
   const mutation = useMutation({
@@ -707,6 +707,7 @@ export function SkillsSettings() {
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <SkillIcon icon={item.icon} color={item.color} /><span className="truncate font-medium">{item.name}</span>
+                {item.builtin && <StatusBadge tone="muted">内置</StatusBadge>}
                 {!item.enabled && <StatusBadge tone="muted">已停用</StatusBadge>}
               </div>
               {item.description && <p className="truncate text-xs text-muted-foreground">{item.description}</p>}
@@ -718,8 +719,8 @@ export function SkillsSettings() {
                 disabled={busy}
                 onCheckedChange={enabled => mutation.mutate(() => api.SetSkillEnabled(item.name, enabled))}
               />
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>编辑</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>删除</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>{item.builtin ? '查看' : '编辑'}</Button>
+              {!item.builtin && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>删除</Button>}
             </div>
           </SettingRow>
         ))}
@@ -731,10 +732,14 @@ export function SkillsSettings() {
       {skill && (
         <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>编辑 Skill</DialogTitle>
+            <DialogTitle>{skill.builtin ? '查看内置 Skill（只读）' : '编辑 Skill'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={event => {
             event.preventDefault()
+            if (skill.builtin) {
+              closeEditor()
+              return
+            }
             mutation.mutate(async () => {
               const { markdown, enabled, importId, revision, icon, color } = skill
               await api.SaveSkillPackage({ name: '', description: '', tools: [], markdown, enabled, importId, revision, icon, color })
@@ -742,8 +747,10 @@ export function SkillsSettings() {
             })
           }}>
             <FieldGroup>
-              <IconAppearanceFields icon={skill.icon ?? ''} color={skill.color ?? ''} fallback="blocks" disabled={busy}
-                onIconChange={icon => setSkill({ ...skill, icon })} onColorChange={color => setSkill({ ...skill, color })} />
+              {!skill.builtin && (
+                <IconAppearanceFields icon={skill.icon ?? ''} color={skill.color ?? ''} fallback="blocks" disabled={busy}
+                  onIconChange={icon => setSkill({ ...skill, icon })} onColorChange={color => setSkill({ ...skill, color })} />
+              )}
               <Field>
                 <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
                 <Textarea
@@ -751,8 +758,9 @@ export function SkillsSettings() {
                   className="font-mono text-xs leading-relaxed"
                   rows={12}
                   value={skill.markdown}
+                  readOnly={skill.builtin}
                   required
-                  onChange={event => setSkill({ ...skill, markdown: event.target.value })}
+                  onChange={event => { if (!skill.builtin) setSkill({ ...skill, markdown: event.target.value }) }}
                 />
               </Field>
               {skill.resources?.length ? (
@@ -765,8 +773,8 @@ export function SkillsSettings() {
               ) : null}
               {mutationError && <FieldError>{mutationError}</FieldError>}
               <DialogFooter>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>取消</Button>
-                <Button type="submit" size="sm" disabled={busy}>保存 Skill</Button>
+                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? '关闭' : '取消'}</Button>
+                {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>保存 Skill</Button>}
               </DialogFooter>
             </FieldGroup>
           </form>

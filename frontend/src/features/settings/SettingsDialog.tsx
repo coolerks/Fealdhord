@@ -28,6 +28,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
 import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
+import { ThemeSettingsSection } from '@/features/themes/ThemeSettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
@@ -214,6 +215,12 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
+        <ThemeSettingsSection
+          lightThemeId={preferences.light_theme_id || 'default'}
+          darkThemeId={preferences.dark_theme_id || 'default'}
+          appearance={preferences.theme}
+          onSelectThemes={(lightId, darkId) => patch({ light_theme_id: lightId, dark_theme_id: darkId })}
+        />
         <SettingSection title="窗口与浏览">
           <SettingCard>
             <ChoiceRow name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}

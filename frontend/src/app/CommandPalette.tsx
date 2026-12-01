@@ -12,7 +12,7 @@ import { commandShortcut } from '@/lib/command-presentation'
 import { askGlobalAI, useChatTarget } from '@/features/chat/chat-scope'
 import { native } from '@/lib/native'
 
-const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'help']
+const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'theme-reset', 'help']
 
 export function CommandPalette() {
   const open = useWorkspace(state => state.paletteOpen)

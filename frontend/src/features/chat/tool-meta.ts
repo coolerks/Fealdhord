@@ -49,6 +49,8 @@ const groups = {
   handleOPML: { summary: '处理了 OPML 数据', runningSummary: '处理 OPML 数据中', icon: 'database-backup', priority: 65, category: 'app' },
   viewSettings: { summary: '查看了应用设置', runningSummary: '查看应用设置中', icon: 'sliders-horizontal', priority: 70, category: 'app' },
   updateSettings: { summary: '更新了应用设置', runningSummary: '更新应用设置中', icon: 'sliders-horizontal', priority: 72, category: 'app' },
+  viewThemes: { summary: '查看了主题', runningSummary: '查看主题中', icon: 'palette', priority: 73, category: 'app' },
+  manageThemes: { summary: '更新了主题', runningSummary: '更新主题中', icon: 'palette', priority: 74, category: 'app' },
   viewDiagnostics: { summary: '查看了诊断状态', runningSummary: '查看诊断状态中', icon: 'activity', priority: 75, category: 'app' },
   viewSchedules: { summary: '查看了定时任务', runningSummary: '查看定时任务中', icon: 'clock', priority: 80, category: 'schedules' },
   manageSchedules: { summary: '管理了定时任务', runningSummary: '管理定时任务中', icon: 'clock', priority: 82, category: 'schedules' },
@@ -80,6 +82,12 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   read_article: { label: '读取授权文章', group: groups.readArticles },
   'article.get_metadata': { label: '读取文章摘要', group: groups.readArticles },
   'article.extract': { label: '提取文章正文', group: groups.extractArticles },
+  // 主题管理
+  'theme.list': { label: '列出主题', group: groups.viewThemes },
+  'theme.get': { label: '读取主题详情', group: groups.viewThemes },
+  'theme.save': { label: '保存主题', group: groups.manageThemes },
+  'theme.apply': { label: '切换主题', group: groups.manageThemes },
+  'theme.delete': { label: '删除主题', group: groups.manageThemes },
   // 文章状态与分类
   'article.mark_read': { label: '标为已读', group: groups.updateReadState },
   'article.mark_unread': { label: '标为未读', group: groups.updateReadState },

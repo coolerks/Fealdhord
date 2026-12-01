@@ -36,16 +36,28 @@ function scopeRules(rules: CSSRuleList, scope: string) {
 
 export function useScopedCodeTheme(theme: string, scopePrefix: string, active: boolean) {
   const [loaded, setLoaded] = useState(defaultCodeTheme)
+  const [appRecommended, setAppRecommended] = useState(() => document.documentElement.dataset.themeCodeTheme ?? '')
 
   useEffect(() => {
-    const load = themes.get(theme)
+    if (theme !== defaultCodeTheme) return
+    const sync = () => setAppRecommended(document.documentElement.dataset.themeCodeTheme ?? '')
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme-code-theme'] })
+    return () => observer.disconnect()
+  }, [theme])
+
+  const resolvedTheme = theme === defaultCodeTheme && appRecommended && themes.has(appRecommended) ? appRecommended : theme
+
+  useEffect(() => {
+    const load = themes.get(resolvedTheme)
     if (!active || !load) return
 
     let alive = true
     const style = document.createElement('style')
     // 应用选择器之前先保持禁用，避免目标容器以外的样式短暂变化。
     style.media = 'not all'
-    style.dataset.codeThemeScope = `${scopePrefix}:${theme}`
+    style.dataset.codeThemeScope = `${scopePrefix}:${resolvedTheme}`
     void load().then(css => {
       if (!alive || !css.trim()) return
       style.textContent = css
@@ -54,19 +66,19 @@ export function useScopedCodeTheme(theme: string, scopePrefix: string, active: b
         style.remove()
         return
       }
-      scopeRules(style.sheet.cssRules, `${scopePrefix}[data-code-theme="${theme}"]`)
+      scopeRules(style.sheet.cssRules, `${scopePrefix}[data-code-theme="${resolvedTheme}"]`)
       style.textContent = Array.from(style.sheet.cssRules, rule => rule.cssText).join('\n')
       style.media = 'all'
-      setLoaded(theme)
+      setLoaded(resolvedTheme)
     }).catch(() => style.remove())
 
     return () => {
       alive = false
       style.remove()
     }
-  }, [active, scopePrefix, theme])
+  }, [active, scopePrefix, resolvedTheme])
 
-  return active && loaded === theme ? theme : defaultCodeTheme
+  return active && loaded === resolvedTheme ? resolvedTheme : defaultCodeTheme
 }
 
 export function useReaderCodeTheme(theme: string, hasBlocks: boolean) {

@@ -13,7 +13,7 @@ import { native } from '@/lib/native'
 
 const groups: {title:string;sections:CommandID[][]}[] = [
  {title:'文件',sections:[['feeds','categories','refresh'],['import-opml','export-opml'],['settings','close','quit']]},
- {title:'显示',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark'],['fullscreen']]},
+ {title:'显示',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark','theme-reset'],['fullscreen']]},
  {title:'文章',sections:[['previous','next'],['reader-mode','open-original'],['favorite','read']]},
  {title:'AI',sections:[['chat'],['ai','article-ai','translation'],['tool-permissions','mcp','skills','notifications']]},
  {title:'窗口',sections:[['minimize','maximize']]},

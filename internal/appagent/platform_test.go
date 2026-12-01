@@ -673,8 +673,15 @@ func TestLargePreviouslySavedSkillCanBeListedAndToggled(t *testing.T) {
 	if err := atomicFile(filepath.Join(p.dir, "skills"), old.Name+".json", data); err != nil {
 		t.Fatal(err)
 	}
-	if skills := p.Skills(); len(skills) != 1 || skills[0].Name != old.Name {
-		t.Fatalf("expected previously stored Skill to be readable, got %d entries", len(skills))
+	foundOld := false
+	for _, item := range p.Skills() {
+		if item.Name == old.Name {
+			foundOld = true
+			break
+		}
+	}
+	if !foundOld {
+		t.Fatalf("expected previously stored Skill %s to be readable", old.Name)
 	}
 	saved, err := p.saveSkill(markdown, false)
 	if err != nil || saved.Enabled || !slices.Equal(saved.Resources, old.Resources) {

@@ -9,9 +9,9 @@ import { startRefresh } from './refresh'
 import { readerAPI } from './reader-api'
 import { native } from './native'
 
-export type CommandID = 'import-opml'|'export-opml'|'reader-mode'|'open-original'|'categories'|'refresh'|'settings'|'about'|'diagnostics'|'devtools'|'help'|'feeds'|'ai'|'chat'|'article-ai'|'translation'|'tool-permissions'|'mcp'|'skills'|'notifications'|'logs'|'search'|'palette'|'all'|'unread'|'favorites'|'featured'|'list'|'masonry'|'sidebar'|'reader'|'theme-system'|'theme-light'|'theme-dark'|'next'|'previous'|'favorite'|'read'|'close'|'minimize'|'maximize'|'fullscreen'|'quit'
+export type CommandID = 'import-opml'|'export-opml'|'reader-mode'|'open-original'|'categories'|'refresh'|'settings'|'about'|'diagnostics'|'devtools'|'help'|'feeds'|'ai'|'chat'|'article-ai'|'translation'|'tool-permissions'|'mcp'|'skills'|'notifications'|'logs'|'search'|'palette'|'all'|'unread'|'favorites'|'featured'|'list'|'masonry'|'sidebar'|'reader'|'theme-system'|'theme-light'|'theme-dark'|'theme-reset'|'next'|'previous'|'favorite'|'read'|'close'|'minimize'|'maximize'|'fullscreen'|'quit'
 export const commandLabels: Record<CommandID, string> = {
- 'import-opml':'导入 OPML…','export-opml':'导出 OPML…','reader-mode':'切换阅读模式','open-original':'在浏览器打开原文',categories:'分类管理…',refresh:'刷新订阅',settings:'设置…',about:'关于折栈',diagnostics:'连接诊断…',devtools:'开发者工具',help:'键盘快捷键',feeds:'订阅管理…',ai:'服务与模型…',chat:'打开 AI 助手','article-ai':'文章 AI…',translation:'翻译设置…','tool-permissions':'工具权限…',mcp:'MCP 扩展…',skills:'Skills…',notifications:'通知设置…',logs:'运行日志…',search:'搜索文章',palette:'命令面板…',all:'全部文章',unread:'未读文章',favorites:'收藏文章',featured:'精选文章',list:'列表视图',masonry:'瀑布流视图',sidebar:'显示／隐藏侧栏',reader:'显示／隐藏阅读面板','theme-system':'跟随系统外观','theme-light':'浅色外观','theme-dark':'深色外观',next:'下一篇',previous:'上一篇',favorite:'收藏／取消收藏',read:'切换已读状态',close:'关闭窗口',minimize:'最小化',maximize:'缩放窗口',fullscreen:'切换全屏',quit:'退出折栈',
+ 'import-opml':'导入 OPML…','export-opml':'导出 OPML…','reader-mode':'切换阅读模式','open-original':'在浏览器打开原文',categories:'分类管理…',refresh:'刷新订阅',settings:'设置…',about:'关于折栈',diagnostics:'连接诊断…',devtools:'开发者工具',help:'键盘快捷键',feeds:'订阅管理…',ai:'服务与模型…',chat:'打开 AI 助手','article-ai':'文章 AI…',translation:'翻译设置…','tool-permissions':'工具权限…',mcp:'MCP 扩展…',skills:'Skills…',notifications:'通知设置…',logs:'运行日志…',search:'搜索文章',palette:'命令面板…',all:'全部文章',unread:'未读文章',favorites:'收藏文章',featured:'精选文章',list:'列表视图',masonry:'瀑布流视图',sidebar:'显示／隐藏侧栏',reader:'显示／隐藏阅读面板','theme-system':'跟随系统外观','theme-light':'浅色外观','theme-dark':'深色外观','theme-reset':'恢复默认主题',next:'下一篇',previous:'上一篇',favorite:'收藏／取消收藏',read:'切换已读状态',close:'关闭窗口',minimize:'最小化',maximize:'缩放窗口',fullscreen:'切换全屏',quit:'退出折栈',
 }
 export function isCommand(id: string): id is CommandID { return Object.hasOwn(commandLabels,id) }
 export function runCommand(id: CommandID, client: QueryClient, articleID?: string) {
@@ -48,6 +48,7 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
  case 'theme-system':patch({theme:'system'});break
  case 'theme-light':patch({theme:'light'});break
  case 'theme-dark':patch({theme:'dark'});break
+ case 'theme-reset':patch({light_theme_id:'default',dark_theme_id:'default'});break
  case 'next':case 'previous': {
   const articles=visibleArticles(libraryArticles(client.getQueryData<LibraryData>(state.activeArticleQueryKey ?? articleQueryKey)),{scope:{kind:prefs.selected_scope,id:prefs.selected_scope_id},sort:'published_desc',read:state.readFilter,favorite:state.favoriteFilter==='all'?undefined:state.favoriteFilter==='favorites'})
   const current=articles.findIndex(article=>article.id===prefs.selected_article_id)
