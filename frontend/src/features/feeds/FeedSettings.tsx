@@ -430,7 +430,7 @@ export function FeedSettings() {
                     ) : (
                       <>
                         <Button size="sm" variant="ghost" disabled={busy || refreshPending} aria-label={`刷新 ${feed.title}`}
-                          onClick={() => { void startRefresh(client, [feed.id]) }}>
+                          onClick={() => { void startRefresh([feed.id]) }}>
                           <AnimatedGlyph meaning="refresh" />刷新
                         </Button>
                         <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑 ${feed.title}`} onClick={() => {

@@ -42,6 +42,7 @@ func (s *Service) processRules(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	memberships := make(map[string][]string)
 	for _, row := range rules {
 		if row.Enabled == 0 {
 			continue
@@ -54,7 +55,7 @@ func (s *Service) processRules(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			cursor, due, err := s.processRule(ctx, row, rule, parents)
+			cursor, due, err := s.processRule(ctx, row, rule, parents, memberships)
 			if err != nil {
 				return err
 			}
@@ -67,7 +68,7 @@ func (s *Service) processRules(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, rule Rule, parents map[string]string) (int64, int64, error) {
+func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, rule Rule, parents map[string]string, memberships map[string][]string) (int64, int64, error) {
 	now := s.now()
 	cursor, next := row.EventCursor, row.NextAt
 	cal := schedule.Calendar{Kind: "daily", Timezone: rule.Timezone, LocalTime: rule.SendAt}
@@ -85,6 +86,13 @@ func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, ru
 	var matchedCandidates []int64
 	fresh := len(events)
 	if len(rule.Categories) != 0 {
+		ids := make([]string, 0, fresh)
+		for _, event := range events {
+			ids = append(ids, event.ArticleID)
+		}
+		if err := s.loadRuleMemberships(ctx, ids, memberships); err != nil {
+			return cursor, next, err
+		}
 		var included []string
 		for category := range parents {
 			if matchesCategories([]string{category}, rule.Categories, parents) {
@@ -106,11 +114,7 @@ func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, ru
 	for index, event := range events {
 		if index < fresh {
 			cursor = event.Seq
-			matched, err := s.matchesEvent(ctx, event.ArticleID, rule.Categories, parents)
-			if err != nil {
-				return cursor, next, err
-			}
-			if !matched {
+			if !matchesCategories(memberships[event.ArticleID], rule.Categories, parents) {
 				expires := time.UnixMilli(event.DiscoveredAt).AddDate(0, 0, 2)
 				if expires.After(now) {
 					candidates = append(candidates, sqlc.AddNotificationCandidateParams{
@@ -243,10 +247,24 @@ func digestMessages(title string, items []sqlc.NotificationDigestItem, full bool
 	return messages, nil
 }
 
-func (s *Service) matchesEvent(ctx context.Context, id string, categories []string, parents map[string]string) (bool, error) {
-	if len(categories) == 0 {
-		return true, nil
+func (s *Service) loadRuleMemberships(ctx context.Context, ids []string, memberships map[string][]string) error {
+	var missing []string
+	for _, id := range ids {
+		if _, known := memberships[id]; !known {
+			memberships[id] = nil
+			missing = append(missing, id)
+		}
 	}
-	assigned, err := s.q.ListNotificationArticleCategories(ctx, id)
-	return matchesCategories(assigned, categories, parents), err
+	if len(missing) == 0 {
+		return nil
+	}
+	encoded, _ := json.Marshal(missing)
+	rows, err := s.q.ListNotificationArticleCategories(ctx, string(encoded))
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		memberships[row.ArticleID] = append(memberships[row.ArticleID], row.CategoryID)
+	}
+	return nil
 }

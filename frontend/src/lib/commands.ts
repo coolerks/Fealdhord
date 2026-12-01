@@ -23,7 +23,7 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
  case 'categories':state.showSettings('categories');break
  case 'reader-mode':if(articleID||prefs.selected_article_id){patch({reader_open:true});useWorkspace.setState({readerModeRequestID:articleID??prefs.selected_article_id})}break
  case 'open-original':if(articleID||prefs.selected_article_id)void readerAPI.open(articleID??prefs.selected_article_id).catch(error=>useWorkspace.setState({commandError:error instanceof Error?error.message:'无法打开原文。'}));break
- case 'refresh':void startRefresh(client);break
+ case 'refresh':void startRefresh();break
  case 'settings':state.showSettings();break
  case 'about':state.showSettings('about');break
  case 'diagnostics':useWorkspace.setState({ diagnosticsOpen:true });break

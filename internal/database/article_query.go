@@ -19,6 +19,8 @@ import (
 
 var ErrCursorExpired = errors.New("查询游标已过期")
 
+const searchTextProjection = "a.title || char(10) || a.author || char(10) || a.summary || char(10) || a.content_text"
+
 type ArticleScope struct {
 	Kind string `json:"kind"`
 	ID   string `json:"id,omitempty"`
@@ -215,12 +217,15 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		conditions = append(conditions, "fav.article_id IS NULL")
 	}
 	join, score, content := "", "0.0", "''"
+	terms := cjkSearchTerms(segments)
 	if match != "" {
 		join = " JOIN article_fts ON article_fts.rowid=a.rowid "
 		conditions = append(conditions, "article_fts MATCH ?", "article_fts.rank MATCH 'bm25(5,2,2,1,1)'")
 		args = append(args, match)
 		score = "article_fts.rank"
-		content = "a.title || char(10) || a.author || char(10) || a.summary || char(10) || a.content_text"
+		if len(terms) > 0 {
+			content = searchTextProjection
+		}
 	}
 	if featured {
 		join += ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
@@ -282,13 +287,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 			break
 		}
 		scanned++
-		valid := true
-		for _, segment := range segments {
-			if isCJK([]rune(segment)[0]) && !strings.Contains(strings.ToLower(fullText), segment) {
-				valid = false
-				break
-			}
-		}
+		valid := matchesSearchText(fullText, terms)
 		if valid && len(out.Items) == query.Limit {
 			out.NextCursor = s.encodeCursor(last)
 			break

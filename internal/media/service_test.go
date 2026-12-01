@@ -325,7 +325,7 @@ func TestFullCoverQueueRecoversPersistedCandidates(t *testing.T) {
 			return netpolicy.Response{}, ctx.Err()
 		}
 		return netpolicy.Response{URL: url, Status: 200, Body: picture}, nil
-	}), t.TempDir(), func(context.Context) Policy { return Policy{RemoteImages: "subscriptions", CacheEnabled: true} }, func() { ready.Add(1) })
+	}), t.TempDir(), func(context.Context) Policy { return Policy{RemoteImages: "subscriptions", CacheEnabled: true} }, func(CoverChanged) { ready.Add(1) })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -367,7 +367,7 @@ func TestMediaStartupResumesPendingCover(t *testing.T) {
 		return netpolicy.Response{URL: url, Status: 200, Body: picture}, nil
 	}), t.TempDir(), func(context.Context) Policy {
 		return Policy{RemoteImages: "subscriptions", CacheEnabled: true}
-	}, func() { ready <- struct{}{} })
+	}, func(CoverChanged) { ready <- struct{}{} })
 	if err != nil {
 		t.Fatal(err)
 	}

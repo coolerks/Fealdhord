@@ -180,7 +180,7 @@ func (s *Service) translateBodyWithAPI(
 	if req.SourceVersion != "" && req.SourceVersion != version {
 		return Record{}, &ai.ModelError{Code: "Conflict"}
 	}
-	if !req.Force && bodyMatchesTarget(detail.Data.Text, req.TargetLang) {
+	if !req.Force && !hasBodyProgress(existing, article.ContentHash, version) && bodyMatchesTarget(detail.Data.Text, req.TargetLang) {
 		rec := Record{
 			ArticleID: article.ID, TargetLang: req.TargetLang, SourceMode: req.SourceMode,
 			ContentHash: article.ContentHash, SourceVersion: version, DetectedLang: req.TargetLang,
@@ -306,23 +306,16 @@ func (s *Service) translateBodyWithAPI(
 
 	// 1. 翻译标题（如缺失）
 	if needTitle {
-		titleRes, titleErr := s.callEngineWithLimit(ctx, engine, BatchRequest{
-			Texts:      []string{article.Title},
-			TargetLang: req.TargetLang,
-			IsHTML:     false,
-		}, req.Background)
-		if titleErr == nil {
-			titleErr = titleRes.FailedIndices[0]
-		}
+		title, lang, titleErr := s.translateMTTexts(ctx, engine, []string{article.Title}, req.TargetLang, req.Background)
 		if titleErr != nil {
 			lastFailure = titleErr
 			if !isTransientMTError(titleErr) {
 				return s.finalizeMTBody(ctx, &w, needTitle, needsSummary, lastFailure)
 			}
-		} else if len(titleRes.Translations) > 0 {
-			w.record.TranslatedTitle = strings.TrimSpace(titleRes.Translations[0])
-			if w.record.DetectedLang == "" && titleRes.DetectedLang != "" {
-				w.record.DetectedLang = titleRes.DetectedLang
+		} else {
+			w.record.TranslatedTitle = title[0]
+			if w.record.DetectedLang == "" {
+				w.record.DetectedLang = lang
 			}
 		}
 	}
@@ -352,6 +345,10 @@ func (s *Service) translateBodyWithAPI(
 			w.record.DetectedLang = res.DetectedLang
 		}
 
+		var rateLimit error
+		for _, failure := range res.FailedIndices {
+			rateLimit = keepMTRateLimit(rateLimit, failure)
+		}
 		for i, u := range batch {
 			if i >= len(res.Translations) {
 				lastFailure = &ai.ModelError{Code: "InvalidModelOutput"}
@@ -362,7 +359,7 @@ func (s *Service) translateBodyWithAPI(
 				continue
 			}
 			restored, ok := u.restore(res.Translations[i])
-			if !ok && u.isHTML() {
+			if !ok && u.isHTML() && rateLimit == nil {
 				u.htmlBridge = nil
 				u.textBridge = encodeTextForMT(u.HTML)
 				if mtUnitFits(u.textBridge.encoded, caps) {
@@ -371,10 +368,12 @@ func (s *Service) translateBodyWithAPI(
 					}, req.Background)
 					if err != nil {
 						lastFailure = err
+						rateLimit = keepMTRateLimit(rateLimit, err)
 						continue
 					}
 					if failure := fallback.FailedIndices[0]; failure != nil {
 						lastFailure = failure
+						rateLimit = keepMTRateLimit(rateLimit, failure)
 						continue
 					}
 					if len(fallback.Translations) == 1 {
@@ -395,9 +394,22 @@ func (s *Service) translateBodyWithAPI(
 			}
 			return w.record, err
 		}
+		if rateLimit != nil {
+			lastFailure = rateLimit
+			break
+		}
 	}
 
 	return s.finalizeMTBody(ctx, &w, needTitle, needsSummary, lastFailure)
+}
+
+func keepMTRateLimit(current, candidate error) error {
+	var next, previous *ai.ModelError
+	if errors.As(candidate, &next) && next.Code == "RateLimitError" &&
+		(!errors.As(current, &previous) || next.RetryAfter > previous.RetryAfter) {
+		return candidate
+	}
+	return current
 }
 
 func (s *Service) finalizeMTBody(ctx context.Context, w *bodyWork, needTitle, needsSummary bool, lastFailure error) (Record, error) {

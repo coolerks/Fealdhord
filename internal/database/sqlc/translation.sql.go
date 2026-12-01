@@ -10,6 +10,60 @@ import (
 	"database/sql"
 )
 
+const appendTranslationProgress = `-- name: AppendTranslationProgress :execrows
+INSERT INTO article_translation_progress(article_id, target_lang, source_mode, updated_at, delta_json)
+SELECT t.article_id,t.target_lang,t.source_mode,?1,?2
+FROM article_translations t
+JOIN articles a ON a.id=t.article_id AND a.content_hash=t.content_hash
+JOIN feeds f ON f.id=a.feed_id AND f.archived_at IS NULL
+WHERE t.article_id=?3 AND t.target_lang=?4 AND t.source_mode=?5
+ AND t.status='translating' AND t.content_hash=?6 AND t.source_version=?7
+ AND (t.source_mode='feed' OR EXISTS (
+  SELECT 1 FROM reader_contents r WHERE r.article_id=a.id AND r.content_hash=a.content_hash AND r.source_version=t.source_version
+ ))
+`
+
+type AppendTranslationProgressParams struct {
+	UpdatedAt     int64  `json:"updated_at"`
+	DeltaJson     string `json:"delta_json"`
+	ArticleID     string `json:"article_id"`
+	TargetLang    string `json:"target_lang"`
+	SourceMode    string `json:"source_mode"`
+	ContentHash   string `json:"content_hash"`
+	SourceVersion string `json:"source_version"`
+}
+
+func (q *Queries) AppendTranslationProgress(ctx context.Context, arg AppendTranslationProgressParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, appendTranslationProgress,
+		arg.UpdatedAt,
+		arg.DeltaJson,
+		arg.ArticleID,
+		arg.TargetLang,
+		arg.SourceMode,
+		arg.ContentHash,
+		arg.SourceVersion,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const clearTranslationProgress = `-- name: ClearTranslationProgress :exec
+DELETE FROM article_translation_progress WHERE article_id=? AND target_lang=? AND source_mode=?
+`
+
+type ClearTranslationProgressParams struct {
+	ArticleID  string `json:"article_id"`
+	TargetLang string `json:"target_lang"`
+	SourceMode string `json:"source_mode"`
+}
+
+func (q *Queries) ClearTranslationProgress(ctx context.Context, arg ClearTranslationProgressParams) error {
+	_, err := q.db.ExecContext(ctx, clearTranslationProgress, arg.ArticleID, arg.TargetLang, arg.SourceMode)
+	return err
+}
+
 const deleteAllArticleTranslations = `-- name: DeleteAllArticleTranslations :exec
 DELETE FROM article_translations WHERE article_id=?
 `
@@ -181,6 +235,45 @@ func (q *Queries) GetTranslationProvider(ctx context.Context, id string) (Transl
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const listTranslationProgress = `-- name: ListTranslationProgress :many
+SELECT updated_at, delta_json FROM article_translation_progress
+WHERE article_id=? AND target_lang=? AND source_mode=? ORDER BY updated_at
+`
+
+type ListTranslationProgressParams struct {
+	ArticleID  string `json:"article_id"`
+	TargetLang string `json:"target_lang"`
+	SourceMode string `json:"source_mode"`
+}
+
+type ListTranslationProgressRow struct {
+	UpdatedAt int64  `json:"updated_at"`
+	DeltaJson string `json:"delta_json"`
+}
+
+func (q *Queries) ListTranslationProgress(ctx context.Context, arg ListTranslationProgressParams) ([]ListTranslationProgressRow, error) {
+	rows, err := q.db.QueryContext(ctx, listTranslationProgress, arg.ArticleID, arg.TargetLang, arg.SourceMode)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTranslationProgressRow
+	for rows.Next() {
+		var i ListTranslationProgressRow
+		if err := rows.Scan(&i.UpdatedAt, &i.DeltaJson); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listTranslationProviders = `-- name: ListTranslationProviders :many

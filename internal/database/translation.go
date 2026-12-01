@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -14,6 +15,20 @@ import (
 type ArticleTranslationSummary struct {
 	Title   string
 	Summary string
+}
+
+type TranslationFragments struct {
+	Key    string            `json:"key"`
+	Pieces map[string]string `json:"pieces"`
+}
+
+type TranslationProgressDelta struct {
+	Title   string          `json:"title,omitempty"`
+	BlockID string          `json:"block_id,omitempty"`
+	Block   json.RawMessage `json:"block,omitempty"`
+	PlanKey string          `json:"plan_key,omitempty"`
+	PieceID string          `json:"piece_id,omitempty"`
+	Piece   string          `json:"piece,omitempty"`
 }
 
 type ArticleTranslationInput struct {
@@ -56,15 +71,94 @@ func (s *Store) GetArticleForTranslation(ctx context.Context, id string) (Articl
 }
 
 func (s *Store) GetArticleTranslation(ctx context.Context, articleID, targetLang, sourceMode string) (sqlc.ArticleTranslation, error) {
-	row, err := s.queries.GetArticleTranslation(ctx, sqlc.GetArticleTranslationParams{
+	input := sqlc.GetArticleTranslationParams{
 		ArticleID:  articleID,
 		TargetLang: targetLang,
 		SourceMode: sourceMode,
-	})
+	}
+	q := s.queries
+	var tx *sql.Tx
+	if sourceMode != "summary" {
+		var err error
+		tx, err = s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+		if err != nil {
+			return sqlc.ArticleTranslation{}, err
+		}
+		defer tx.Rollback()
+		q = q.WithTx(tx)
+	}
+	row, err := q.GetArticleTranslation(ctx, input)
 	if errors.Is(err, sql.ErrNoRows) {
 		return sqlc.ArticleTranslation{}, ErrNotFound
 	}
+	if err == nil && row.Status == "translating" && sourceMode != "summary" {
+		deltas, err := q.ListTranslationProgress(ctx, sqlc.ListTranslationProgressParams{
+			ArticleID: articleID, TargetLang: targetLang, SourceMode: sourceMode,
+		})
+		if err != nil {
+			return sqlc.ArticleTranslation{}, err
+		}
+		if len(deltas) != 0 {
+			if err := tx.Commit(); err != nil {
+				return sqlc.ArticleTranslation{}, err
+			}
+			return replayTranslationProgress(row, deltas)
+		}
+	}
 	return row, err
+}
+
+func replayTranslationProgress(row sqlc.ArticleTranslation, deltas []sqlc.ListTranslationProgressRow) (sqlc.ArticleTranslation, error) {
+	blocks := []json.RawMessage{}
+	fragments := make(map[string]TranslationFragments)
+	if err := json.Unmarshal([]byte(row.BlocksJson), &blocks); err != nil {
+		return row, err
+	}
+	if err := json.Unmarshal([]byte(row.CheckpointJson), &fragments); err != nil {
+		return row, err
+	}
+	if fragments == nil {
+		fragments = make(map[string]TranslationFragments)
+	}
+	for _, entry := range deltas {
+		var delta TranslationProgressDelta
+		if err := json.Unmarshal([]byte(entry.DeltaJson), &delta); err != nil {
+			return row, err
+		}
+		switch {
+		case delta.Title != "":
+			row.TranslatedTitle = delta.Title
+		case len(delta.Block) != 0:
+			blocks = append(blocks, delta.Block)
+			delete(fragments, delta.BlockID)
+		case delta.PieceID != "":
+			checkpoint := fragments[delta.BlockID]
+			if checkpoint.Key != delta.PlanKey || checkpoint.Pieces == nil {
+				checkpoint = TranslationFragments{Key: delta.PlanKey, Pieces: make(map[string]string)}
+			}
+			checkpoint.Pieces[delta.PieceID] = delta.Piece
+			fragments[delta.BlockID] = checkpoint
+		}
+		row.UpdatedAt = entry.UpdatedAt
+	}
+	blockJSON, err := json.Marshal(blocks)
+	if err != nil {
+		return row, err
+	}
+	fragmentJSON, err := json.Marshal(fragments)
+	if err != nil {
+		return row, err
+	}
+	row.BlocksJson, row.CheckpointJson, row.TranslatedBlocks = string(blockJSON), string(fragmentJSON), int64(len(blocks))
+	return row, nil
+}
+
+func (s *Store) AppendTranslationProgress(ctx context.Context, input sqlc.AppendTranslationProgressParams) error {
+	rows, err := s.queries.AppendTranslationProgress(ctx, input)
+	if err == nil && rows != 1 {
+		return ErrConflict
+	}
+	return err
 }
 
 func (s *Store) SaveArticleTranslation(ctx context.Context, params sqlc.SaveArticleTranslationParams) error {
@@ -115,7 +209,12 @@ func (s *Store) saveCurrentArticleTranslation(ctx context.Context, params sqlc.S
 				return err
 			}
 		}
-		return q.SaveArticleTranslation(ctx, params)
+		if err := q.SaveArticleTranslation(ctx, params); err != nil || params.SourceMode == "summary" {
+			return err
+		}
+		return q.ClearTranslationProgress(ctx, sqlc.ClearTranslationProgressParams{
+			ArticleID: params.ArticleID, TargetLang: params.TargetLang, SourceMode: params.SourceMode,
+		})
 	})
 }
 
@@ -146,8 +245,10 @@ func (s *Store) NextArticleForTranslation(ctx context.Context, since time.Time) 
 	}
 	nowMs := time.Now().UTC().UnixMilli()
 	sinceMs := since.UTC().UnixMilli()
-	const missingSummaryTranslation = `((trim(a.title, char(9,10,13,32))<>'' AND trim(t.translated_title, char(9,10,13,32))='')
- OR (trim(a.summary, char(9,10,13,32))<>'' AND trim(t.translated_summary, char(9,10,13,32))=''))`
+	// Match strings.TrimSpace, including non-ASCII whitespace in existing feed data.
+	const space = "char(9,10,11,12,13,32,133,160,5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,8232,8233,8239,8287,12288)"
+	const missingSummaryTranslation = `((trim(a.title, ` + space + ` )<>'' AND trim(t.translated_title, ` + space + ` )='')
+ OR (trim(a.summary, ` + space + ` )<>'' AND trim(t.translated_summary, ` + space + ` )=''))`
 
 	// 先处理 summary 阶段（所有需自动翻译的文章都先翻标题与摘要）。
 	querySummary := `SELECT a.id FROM articles a
@@ -177,7 +278,7 @@ ORDER BY a.sort_at DESC, a.id DESC LIMIT 1`
 JOIN feeds f ON f.id=a.feed_id
 JOIN article_translations t ON t.article_id=a.id AND t.target_lang=? AND t.source_mode='summary' AND t.content_hash=a.content_hash
  AND ((t.status='completed' AND NOT ` + missingSummaryTranslation + `)
-      OR (t.status='skipped_same_lang' AND trim(a.summary, char(9,10,13,32))=''))
+      OR (t.status='skipped_same_lang' AND trim(a.summary, ` + space + ` )=''))
 LEFT JOIN reader_contents r ON r.article_id=a.id AND r.content_hash=a.content_hash AND r.source_version<>''
 LEFT JOIN article_translations tf ON tf.article_id=a.id AND tf.target_lang=? AND tf.source_mode='reader' AND tf.content_hash=a.content_hash AND tf.source_version=r.source_version
  AND (tf.status='skipped_same_lang' OR (tf.status='completed' AND tf.translated_blocks=tf.total_blocks))

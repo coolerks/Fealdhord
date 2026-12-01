@@ -8,10 +8,10 @@ export function invalidateRSS(client:QueryClient) {
   void client.invalidateQueries({queryKey:articleQueryKey})
   void client.invalidateQueries({queryKey:feedsQueryKey})
 }
-export async function startRefresh(client:QueryClient, ids:string[] = []) {
+export async function startRefresh(ids:string[] = []) {
   if(useRefresh.getState().pending) return
   useRefresh.setState({pending:true,error:null})
-  try { useRefresh.getState().accept(await rssAPI.start(ids)); invalidateRSS(client) }
+  try { useRefresh.getState().accept(await rssAPI.start(ids)) }
   catch(error) { void notify('刷新失败', error instanceof Error ? error.message : undefined, true) }
   finally { useRefresh.setState({pending:false}) }
 }

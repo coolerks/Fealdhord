@@ -87,6 +87,9 @@ SELECT * FROM conversations WHERE id=?;
 -- name: ListConversationMessages :many
 SELECT * FROM (SELECT * FROM messages WHERE conversation_id=? ORDER BY position DESC LIMIT 100) ORDER BY position;
 
+-- name: GetChatMessage :one
+SELECT * FROM messages WHERE id=?;
+
 -- name: AppendChatMessage :one
 INSERT INTO messages (id,conversation_id,position,role,content,status,model_name,created_at,attachments,selected_skills,quote_text)
 VALUES (sqlc.arg(id),sqlc.arg(conversation_id),

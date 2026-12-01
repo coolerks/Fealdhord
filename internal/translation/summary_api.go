@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database"
@@ -37,62 +38,14 @@ func (s *Service) translateSummaryWithAPI(
 
 	title := truncateRunes(strings.TrimSpace(article.Title), 512)
 	summary := truncateRunes(strings.TrimSpace(article.Summary), 1500)
-	texts := make([]string, 0, 2)
-	titleIdx, summaryIdx := -1, -1
-	if title != "" {
-		titleIdx = len(texts)
-		texts = append(texts, title)
-	}
-	if summary != "" {
-		summaryIdx = len(texts)
-		texts = append(texts, summary)
-	}
-	if len(texts) == 0 {
-		rec := Record{
-			ArticleID: article.ID, TargetLang: req.TargetLang, SourceMode: "summary",
-			ContentHash: article.ContentHash, DetectedLang: detectedLang, Status: "completed",
-			Blocks: []BlockTranslation{}, ModelID: "mt:" + string(engineID), UpdatedAt: time.Now().UTC().UnixMilli(),
-		}
-		if err := s.saveRecord(ctx, rec, sql.NullInt64{}, sql.NullInt64{}); err != nil {
-			return Record{}, &ai.ModelError{Code: "StorageError"}
-		}
-		s.notify(rec)
-		return rec, nil
-	}
-
-	res, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
-		Texts:      texts,
-		TargetLang: req.TargetLang,
-		IsHTML:     false,
-	}, req.Background)
+	translated, lang, err := s.translateMTTexts(ctx, engine, []string{title, summary}, req.TargetLang, req.Background)
 	if err != nil {
 		return Record{}, err
 	}
-	for i := range texts {
-		if failure := res.FailedIndices[i]; failure != nil {
-			return Record{}, failure
-		}
-		if i >= len(res.Translations) || strings.TrimSpace(res.Translations[i]) == "" {
-			return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
-		}
+	if lang == "" {
+		lang = detectedLang
 	}
-	if len(res.Translations) != len(texts) {
-		return Record{}, &ai.ModelError{Code: "InvalidModelOutput"}
-	}
-
-	lang := detectedLang
-	// A batch's detected language can describe its first input, the title.
-	if len(texts) == 1 && strings.TrimSpace(res.DetectedLang) != "" {
-		lang = strings.TrimSpace(res.DetectedLang)
-	}
-
-	var outTitle, outSummary string
-	if titleIdx >= 0 {
-		outTitle = strings.TrimSpace(res.Translations[titleIdx])
-	}
-	if summaryIdx >= 0 {
-		outSummary = strings.TrimSpace(res.Translations[summaryIdx])
-	}
+	outTitle, outSummary := translated[0], translated[1]
 
 	rec := Record{
 		ArticleID:         article.ID,
@@ -120,6 +73,88 @@ func (s *Service) translateSummaryWithAPI(
 		s.onChanged()
 	}
 	return rec, nil
+}
+
+// splitSummaryText keeps graphemes intact and prefers word or clause boundaries.
+func splitSummaryText(text string, fits func(string) bool) ([]string, error) {
+	var parts []string
+	for text != "" {
+		if fits(text) {
+			return append(parts, text), nil
+		}
+		n := fittedTextBoundary(text, len(text), fits)
+		if n == 0 {
+			return nil, errTranslationBudget
+		}
+		parts = append(parts, text[:n])
+		text = text[n:]
+	}
+	return parts, nil
+}
+
+func appendSummaryPart(dst *strings.Builder, source, translated string) {
+	dst.WriteString(source[:len(source)-len(strings.TrimLeftFunc(source, unicode.IsSpace))])
+	dst.WriteString(strings.TrimSpace(translated))
+	dst.WriteString(source[len(strings.TrimRightFunc(source, unicode.IsSpace)):])
+}
+
+func (s *Service) translateMTTexts(ctx context.Context, engine Engine, fields []string, target string, background bool) ([]string, string, error) {
+	caps := engine.Capabilities()
+	var units []mtUnit
+	var owners []int
+	for i, field := range fields {
+		parts, err := splitSummaryText(field, func(text string) bool { return mtUnitFits(text, caps) })
+		if err != nil {
+			return nil, "", err
+		}
+		for _, part := range parts {
+			if strings.TrimSpace(part) == "" {
+				continue
+			}
+			units = append(units, mtUnit{encoded: part})
+			owners = append(owners, i)
+		}
+	}
+	values := make([]strings.Builder, len(fields))
+	lang, offset := "", 0
+	for _, batch := range groupMTBatches(units, caps) {
+		texts := make([]string, len(batch))
+		for i, unit := range batch {
+			texts[i] = unit.encoded
+		}
+		res, err := s.callEngineWithLimit(ctx, engine, BatchRequest{Texts: texts, TargetLang: target}, background)
+		if err != nil {
+			return nil, "", err
+		}
+		var rateLimit error
+		for _, failure := range res.FailedIndices {
+			rateLimit = keepMTRateLimit(rateLimit, failure)
+		}
+		if rateLimit != nil {
+			return nil, "", rateLimit
+		}
+		if len(units) == 1 {
+			lang = strings.TrimSpace(res.DetectedLang)
+		}
+		for i, source := range texts {
+			if failure := res.FailedIndices[i]; failure != nil {
+				return nil, "", failure
+			}
+			if i >= len(res.Translations) || strings.TrimSpace(res.Translations[i]) == "" {
+				return nil, "", &ai.ModelError{Code: "InvalidModelOutput"}
+			}
+			appendSummaryPart(&values[owners[offset+i]], source, res.Translations[i])
+		}
+		if len(res.Translations) != len(texts) {
+			return nil, "", &ai.ModelError{Code: "InvalidModelOutput"}
+		}
+		offset += len(batch)
+	}
+	out := make([]string, len(fields))
+	for i := range values {
+		out[i] = strings.TrimSpace(values[i].String())
+	}
+	return out, lang, nil
 }
 
 func normalizeDetectedLang(code string) string {

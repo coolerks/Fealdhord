@@ -3,12 +3,15 @@ package translation
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/articleai"
@@ -568,5 +571,153 @@ func TestRemovedSelectedProviderDoesNotSendArticleToDifferentService(t *testing.
 	current, err := settingsService.Settings(ctx)
 	if err != nil || current.TranslationEngine != string(EngineBaidu) || !current.AutoTranslate || !current.TranslateOnOpen {
 		t.Fatalf("删除供应商改变了翻译偏好: %+v %v", current, err)
+	}
+}
+
+func articleForTranslationRegression(t *testing.T, title, summary, html string) (*database.Store, string) {
+	t.Helper()
+	_, store, _ := phase1Article(t, "<p>other</p>")
+	ctx := t.Context()
+	input := database.ArticleInput{GUID: "review", Title: title, Summary: summary, HTML: html, Text: "The article body includes multiple languages.", FetchedAt: time.Now().UnixMilli()}
+	feedID, err := store.AddSubscription(ctx, database.SubscriptionInput{URL: "https://example.test/review", Title: "review", AutoTranslateMode: "on"}, []database.ArticleInput{input}, database.FeedCheck{At: input.FetchedAt})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := store.ArticleIDsForInputs(ctx, feedID, []database.ArticleInput{input})
+	if err != nil || len(ids) != 1 || ids[0] == "" {
+		t.Fatalf("article ids=%v err=%v", ids, err)
+	}
+	return store, ids[0]
+}
+
+func TestForceTranslatedBodyResumesWithoutForcingAgain(t *testing.T) {
+	store, id := articleForTranslationRegression(t, "Example article", "这是一段中文摘要，正文仍有两段外语。", "<p>The first full paragraph uses English.</p><p>The rest of the article is also in English.</p>")
+	letSecondBlockFinish := false
+	model := &fakeModel{fn: func(_ context.Context, req *ai.ModelRequest, _ int32) (*ai.ModelResponse, error) {
+		payload := readPhase1Payload(t, req)
+		ok := payload.Items[:0]
+		for _, item := range payload.Items {
+			if item.ID == "b0" || letSecondBlockFinish {
+				if letSecondBlockFinish && item.ID != "b1" {
+					t.Fatalf("resume resubmitted %s", item.ID)
+				}
+				item.Text = "这是正文的一段译文。"
+				ok = append(ok, item)
+			}
+		}
+		payload.Items = ok
+		return phase1ModelReply(t, payload, "stop"), nil
+	}}
+	ctx := t.Context()
+	svc := New(store, fakeResolver{model: model}, reader.NewService(store, nil, nil, nil), nil, nil)
+	req := TranslateRequest{ArticleID: id, TargetLang: "zh-CN", SourceMode: "feed"}
+	before, err := svc.Get(ctx, id, req.TargetLang, req.SourceMode)
+	if err != nil || before.Status != "skipped_same_lang" {
+		t.Fatalf("before=%+v %v", before, err)
+	}
+	req.Force = true
+	first, err := svc.Translate(ctx, req)
+	if modelErrorCode(err) != "InvalidModelOutput" || first.Status != "partial" || first.TranslatedBlocks != 1 {
+		t.Fatalf("first=%+v %v", first, err)
+	}
+
+	letSecondBlockFinish = true
+	req.Force = false
+	record, err := svc.Translate(ctx, req)
+	if err != nil || record.Status != "completed" || record.TranslatedBlocks != 2 {
+		t.Fatalf("resume=%+v err=%v", record, err)
+	}
+	if record.Blocks[0] != first.Blocks[0] {
+		t.Fatal("resume changed the committed block")
+	}
+}
+
+func TestCaiyunSummarySplitsAndPreservesAllSourceText(t *testing.T) {
+	store, id := articleForTranslationRegression(t, "中文文章", strings.Repeat("中文内容", 300), "<p>内容。</p>")
+	selectMTProvider(t, store, EngineCaiyun)
+
+	longest, total := 0, 0
+	e := &caiyunEngine{endpoint: "https://example.test/translate", token: "fixture"}
+	e.client = &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var payload struct{ Source []string }
+		if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
+			t.Fatal(err)
+		}
+		var results []string
+		for _, item := range payload.Source {
+			count := utf8.RuneCountInString(item)
+			longest = max(longest, count)
+			total += count
+			results = append(results, "translation")
+		}
+		data, _ := json.Marshal(map[string]any{"target": results})
+		return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(data)))}, nil
+	})}
+	record, err := testMTService(store, e, nil).Translate(t.Context(), TranslateRequest{ArticleID: id, TargetLang: "en", SourceMode: "summary"})
+	if err != nil || longest > 1000 || total != 1204 || record.Status != "completed" ||
+		record.TranslatedTitle != "translation" || record.TranslatedSummary != "translationtranslation" {
+		t.Fatalf("longest=%d total=%d status=%s title=%q summary=%q err=%v", longest, total, record.Status, record.TranslatedTitle, record.TranslatedSummary, err)
+	}
+}
+
+func TestAISummaryRespectsConfiguredInputAndOutputBudget(t *testing.T) {
+	source := strings.TrimSpace(strings.Repeat("A long article summary with enough words to split. ", 25))
+	store, id := articleForTranslationRegression(t, "Article title", source, "<p>Body.</p>")
+	metadata := ai.Metadata{Context: 1024, InputLimit: 512, OutputLimit: 128}
+	budget := ai.ContextBudget(metadata)
+	adapter := &fakeModel{fn: func(_ context.Context, req *ai.ModelRequest, _ int32) (*ai.ModelResponse, error) {
+		if req.Budget != budget || ai.EstimateRequest(*req) > budget.InputLimit || *req.MaxOutputTokens > budget.OutputReserve {
+			t.Fatalf("summary exceeded budget: %+v", req)
+		}
+		var input struct{ Title, Summary string }
+		if err := json.Unmarshal([]byte(req.Messages[0].Content[0].Text), &input); err != nil {
+			t.Fatal(err)
+		}
+		output, _ := json.Marshal(map[string]string{"detected_lang": "en", "title": strings.ToUpper(input.Title), "summary": strings.ToUpper(input.Summary)})
+		return &ai.ModelResponse{FinishReason: "stop", Message: ai.Message{Content: []ai.ContentBlock{{Type: "text", Text: string(output)}}}}, nil
+	}}
+	rec, err := New(store, fakeResolver{model: adapter, metadata: metadata}, nil, nil, nil).Translate(t.Context(), TranslateRequest{ArticleID: id, TargetLang: "zh-CN", SourceMode: "summary"})
+	if err != nil || adapter.calls.Load() < 2 || rec.TranslatedSummary != strings.ToUpper(source) || rec.TranslatedTitle != "ARTICLE TITLE" {
+		t.Fatalf("summary length=%d calls=%d error=%v", len(rec.TranslatedSummary), adapter.calls.Load(), err)
+	}
+}
+
+func TestMTBodyStopsAtPerItemRateLimit(t *testing.T) {
+	store, id := articleForTranslationRegression(t, "An English title", "", "<p>The first block needs translation.</p><p>The second block needs translation.</p><p>The third block needs translation.</p>")
+	selectMTProvider(t, store, EngineBaidu)
+	calls := 0
+	engine := testMTEngine{caps: EngineCapabilities{MaxBatchItems: 1}, run: func(_ context.Context, req BatchRequest) (BatchResult, error) {
+		calls++
+		if calls == 3 {
+			return BatchResult{Translations: []string{""}, FailedIndices: map[int]error{0: &ai.ModelError{Code: "RateLimitError", RetryAfter: 60 * time.Second}}}, nil
+		}
+		return BatchResult{Translations: []string{"测试译文。"}}, nil
+	}}
+	rec, err := testMTService(store, engine, nil).Translate(t.Context(), TranslateRequest{ArticleID: id, TargetLang: "zh-CN", SourceMode: "feed"})
+
+	var limit *ai.ModelError
+	if calls != 3 || rec.Status != "partial" || rec.TranslatedBlocks != 1 || !errors.As(err, &limit) ||
+		limit.Code != "RateLimitError" || limit.RetryAfter != time.Minute {
+		t.Fatalf("requests=%d status=%s blocks=%d error=%v", calls, rec.Status, rec.TranslatedBlocks, err)
+	}
+}
+
+func TestNonRussianCyrillicRemainsEligibleForRussianTranslation(t *testing.T) {
+	const uk = "Це українська стаття, її матеріали розповідають про Київ і життєві події."
+	const ru = "Это статья, которая объясняет, что можно сделать для поиска технической документации."
+	if language, certain := DetectLocal(uk); MatchesTarget(language, certain, "ru") || bodyMatchesTarget(uk, "ru") {
+		t.Fatal("Ukrainian skipped as Russian")
+	}
+	if language, certain := DetectLocal(ru); !MatchesTarget(language, certain, "ru") {
+		t.Fatal("confident Russian no longer detected")
+	}
+	store, id := articleForTranslationRegression(t, "Новини України", uk, "<p>"+uk+"</p>")
+	adapter := &fakeModel{fn: func(_ context.Context, _ *ai.ModelRequest, _ int32) (*ai.ModelResponse, error) {
+		const output = `{"detected_lang":"uk","title":"Новости Украины","summary":"Статья рассказывает о Киеве."}`
+		return &ai.ModelResponse{FinishReason: "stop", Message: ai.Message{Content: []ai.ContentBlock{{Type: "text", Text: output}}}}, nil
+	}}
+	rec, err := New(store, fakeResolver{model: adapter}, nil, nil, nil).Translate(t.Context(), TranslateRequest{ArticleID: id, TargetLang: "ru", SourceMode: "summary"})
+	if err != nil || rec.Status != "completed" || rec.TranslatedSummary == "" || adapter.calls.Load() != 1 {
+		t.Fatalf("result=%+v err=%v", rec, err)
 	}
 }

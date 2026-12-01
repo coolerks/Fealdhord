@@ -3,6 +3,7 @@ package translation
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database"
+	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/reader"
 )
 
@@ -86,9 +88,10 @@ func TestLongArticleThatFitsUsesOneStream(t *testing.T) {
 		batches = append(batches, ids)
 		return phase1ModelReply(t, payload, "stop"), nil
 	}}
-	first := 0
+	first, transmittedBlocks := 0, 0
 	metadata := ai.Metadata{Context: 131072, OutputLimit: 32768}
 	svc := New(store, fakeResolver{model: adapter, metadata: metadata}, reader.NewService(store, nil, nil, nil), func(event ProgressEvent) {
+		transmittedBlocks += len(event.Record.Blocks)
 		if first == 0 && event.Record.TranslatedBlocks > 0 {
 			first = event.Record.TranslatedBlocks
 		}
@@ -96,6 +99,9 @@ func TestLongArticleThatFitsUsesOneStream(t *testing.T) {
 	out, err := svc.Translate(context.Background(), TranslateRequest{ArticleID: id, SourceMode: "feed", StartBlockID: "b30"})
 	if err != nil || out.Status != "completed" || out.TranslatedBlocks != 429 || first != 1 {
 		t.Fatalf("translation status=%s, blocks=%d, first=%d, err=%v", out.Status, out.TranslatedBlocks, first, err)
+	}
+	if transmittedBlocks != 2*429 {
+		t.Fatalf("progress should send each block once and then the terminal snapshot, transmitted %d blocks", transmittedBlocks)
 	}
 	if len(batches) != 1 || len(batches[0]) != 429 || batches[0][0] != "b0" || batches[0][428] != "b428" {
 		t.Fatalf("unexpected batch plan: %v", batches)
@@ -301,5 +307,55 @@ func TestTranslationContinuesLaterBatchesAfterAnUnrecoverableBlock(t *testing.T)
 	}
 	if out.Blocks[64].ID != "b65" {
 		t.Fatal("last paragraph did not reach the cache")
+	}
+}
+
+func TestTranslationWorkerMovesPastUnicodeBlankSummary(t *testing.T) {
+	_, store, _ := phase1Article(t, "<p>unrelated</p>")
+	ctx := t.Context()
+	now := time.Now()
+	fixture := fmt.Sprintf(`{"version":"https://jsonfeed.org/version/1.1","title":"Queue","items":[{"id":"new","title":"A newer article","summary":"\u00a0","content_text":"Primary text","date_published":%q},{"id":"old","title":"An older article","summary":"A real description","content_text":"Older text","date_published":%q}]}`, now.Format(time.RFC3339), now.Add(-time.Hour).Format(time.RFC3339))
+	doc, err := feed.Parse(ctx, []byte(fixture), "https://example.test/queue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := feed.ArticleInputs(doc)
+	if len(inputs) != 2 || inputs[0].Summary != "\u00a0" {
+		t.Fatalf("fixture lost non-breaking space: %+v", inputs)
+	}
+	feedID, err := store.AddSubscription(ctx, database.SubscriptionInput{URL: "https://example.test/queue", Title: "Queue", AutoTranslateMode: "on"}, inputs, database.FeedCheck{At: now.UnixMilli()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := store.ArticleIDsForInputs(ctx, feedID, inputs)
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("ids=%v %v", ids, err)
+	}
+
+	model := &fakeModel{fn: func(_ context.Context, req *ai.ModelRequest, _ int32) (*ai.ModelResponse, error) {
+		var input struct{ Summary string }
+		if err := json.Unmarshal([]byte(req.Messages[0].Content[0].Text), &input); err != nil {
+			t.Fatal(err)
+		}
+		summary := ""
+		if input.Summary != "" {
+			summary = "已译摘要"
+		}
+		output, _ := json.Marshal(map[string]string{"detected_lang": "en", "title": "标题", "summary": summary})
+		return &ai.ModelResponse{FinishReason: "stop", Message: ai.Message{Content: []ai.ContentBlock{{Type: "text", Text: string(output)}}}}, nil
+	}}
+	svc := New(store, fakeResolver{model: model}, nil, nil, nil)
+	for _, want := range ids {
+		id, scope, _, err := store.NextArticleForTranslation(ctx, now.Add(-2*time.Hour))
+		if err != nil || id != want || scope != "summary" {
+			t.Fatalf("next %q, want %q scope=%q err=%v", id, want, scope, err)
+		}
+		if delay := svc.translateNext(ctx); delay != 0 {
+			t.Fatalf("unexpected delay %v", delay)
+		}
+	}
+	id, _, _, err := store.NextArticleForTranslation(ctx, now.Add(-2*time.Hour))
+	if err != nil || id != "" || model.calls.Load() != 2 {
+		t.Fatalf("finished candidates remain: %q calls=%d err=%v", id, model.calls.Load(), err)
 	}
 }

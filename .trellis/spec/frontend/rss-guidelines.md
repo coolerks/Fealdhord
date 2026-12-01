@@ -10,7 +10,7 @@
 
 ## 3. 契约
 
-先订阅 refresh／library-changed，再请求 Current；同代次旧 sequence、旧 generation 和已关闭代次均丢弃。活动任务每 5 秒 Get 快照恢复丢失事件；清理订阅、计时器并拒绝卸载后的回调。领域事件 80ms 合并失效重取，不复制文章集合。
+先订阅 refresh、library-changed 和封面变更，再请求 Current。同代次旧 sequence、旧 generation 和已关闭代次均丢弃。活动任务每 5 秒 Get 快照恢复丢失事件。清理订阅、计时器并拒绝卸载后的回调。刷新终态只失效一次，通用库变更继续按 80ms 合并失效。封面变更只更新对应缓存文章，并在在途查询结束后重放。
 
 网页先 Discover，多个源明确选择后 Add；编辑保留打开时 revision，归档明确保留文章与状态，恢复使用当前 revision。图片请求仅使用 `/media/{articleID}`；Never 立即隐藏封面，真实隐私检查仍归 Go。刷新通过工具栏、命令面板、系统／自绘菜单共用命令 `refresh`，macOS Cmd+R／Windows Ctrl+R。
 

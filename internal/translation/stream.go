@@ -103,9 +103,8 @@ func (s *Service) runBodyBatch(ctx context.Context, work *bodyWork, adapter ai.M
 		}
 		if titleMissing && item.ID == "title" {
 			if titleText := strings.TrimSpace(item.Text); titleText != "" {
-				work.record.TranslatedTitle = titleText
 				titleMissing = false
-				return s.persistBody(ctx, work, "translating", "")
+				return s.persistStreamDelta(ctx, work, database.TranslationProgressDelta{Title: titleText}, BlockTranslation{})
 			}
 			return nil
 		}
@@ -131,7 +130,15 @@ func (s *Service) runBodyBatch(ctx context.Context, work *bodyWork, adapter ai.M
 		}
 		work.accept(unit, result)
 		delete(expected, item.ID)
-		return s.persistBody(ctx, work, "translating", "")
+		parent := work.parents[unit.ID]
+		delta := database.TranslationProgressDelta{BlockID: parent.source.ID}
+		block := work.results[parent.source.ID]
+		if block.ID != "" {
+			delta.Block, _ = json.Marshal(block)
+		} else {
+			delta.PlanKey, delta.PieceID, delta.Piece = parent.key, unit.ID, result
+		}
+		return s.persistStreamDelta(ctx, work, delta, block)
 	}
 
 	var lines translationLines

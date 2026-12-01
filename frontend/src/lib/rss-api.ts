@@ -47,4 +47,17 @@ export const rssAPI = {
     return Events.On('fealdhord:refresh', event => { if(event.data.schema_version===1) listener(event.data.payload) })
   },
   subscribeLibrary(listener:()=>void) { return Events.On('fealdhord:library-changed', listener) },
+  subscribeCovers(listener: (value: CoverChanged) => void) {
+    return Events.On('fealdhord:cover-changed', (event: { data: unknown }) => {
+      const value = Array.isArray(event.data) ? event.data[0] : event.data
+      if (!value || typeof value !== 'object') return
+      const { articleId, url, alt, width, height } = value as Partial<CoverChanged>
+      if (typeof articleId === 'string' && typeof url === 'string' && url.startsWith('/media/') &&
+        typeof alt === 'string' && typeof width === 'number' && typeof height === 'number') {
+        listener({ articleId, url, alt, width, height })
+      }
+    })
+  },
 }
+
+type CoverChanged = { articleId: string; url: string; alt: string; width: number; height: number }

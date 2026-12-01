@@ -19,10 +19,7 @@ import (
 
 const maxCheckpointBytes = 4 << 20
 
-type fragmentCheckpoint struct {
-	Key    string            `json:"key"`
-	Pieces map[string]string `json:"pieces"`
-}
+type fragmentCheckpoint = database.TranslationFragments
 
 type bodyWork struct {
 	record      Record
@@ -35,6 +32,12 @@ type bodyWork struct {
 	inputKnown  bool
 	outputKnown bool
 	savedPieces bool
+}
+
+func hasBodyProgress(row sqlc.ArticleTranslation, hash, version string) bool {
+	return row.ContentHash == hash && (row.SourceVersion == version || row.SourceVersion == "") &&
+		(row.Status == "partial" || row.Status == "failed" || row.Status == "translating" ||
+			row.TranslatedBlocks > 0)
 }
 
 func matchingTranslations(sources []SourceBlock, cached []BlockTranslation) []BlockTranslation {
@@ -122,18 +125,54 @@ func (s *Service) persistBody(ctx context.Context, w *bodyWork, status, code str
 	}
 	err = s.saveCheckpoint(ctx, rec, string(data), nullableInt(w.input, w.inputKnown), nullableInt(w.output, w.outputKnown))
 	if err != nil {
-		switch {
-		case ctx.Err() != nil:
-			return &ai.ModelError{Code: modelErrorCode(ctx.Err())}
-		case errors.Is(err, database.ErrConflict):
-			return &ai.ModelError{Code: "Conflict"}
-		default:
-			return &ai.ModelError{Code: "StorageError"}
-		}
+		return translationWriteError(ctx, err)
 	}
 	w.record = rec
 	w.savedPieces = hasSavedFragments(w.checkpoints)
 	s.notify(rec)
+	return nil
+}
+
+func translationWriteError(ctx context.Context, err error) error {
+	switch {
+	case ctx.Err() != nil:
+		return &ai.ModelError{Code: modelErrorCode(ctx.Err())}
+	case errors.Is(err, database.ErrConflict):
+		return &ai.ModelError{Code: "Conflict"}
+	default:
+		return &ai.ModelError{Code: "StorageError"}
+	}
+}
+
+// Stream checkpoints append just the newly accepted record. Initial and terminal
+// snapshots consolidate the journal in one transaction.
+func (s *Service) persistStreamDelta(ctx context.Context, w *bodyWork, delta database.TranslationProgressDelta, block BlockTranslation) error {
+	data, err := json.Marshal(delta)
+	if err != nil || len(data) > maxCheckpointBytes {
+		return &ai.ModelError{Code: "StorageError"}
+	}
+	rec := w.record
+	previous := rec.UpdatedAt
+	rec.UpdatedAt = max(time.Now().UTC().UnixMilli(), previous+1)
+	if err := s.store.AppendTranslationProgress(ctx, sqlc.AppendTranslationProgressParams{
+		ArticleID: rec.ArticleID, TargetLang: rec.TargetLang, SourceMode: rec.SourceMode, ContentHash: rec.ContentHash,
+		SourceVersion: rec.SourceVersion, UpdatedAt: rec.UpdatedAt, DeltaJson: string(data),
+	}); err != nil {
+		return translationWriteError(ctx, err)
+	}
+	if delta.Title != "" {
+		rec.TranslatedTitle = delta.Title
+	}
+	changed := []BlockTranslation{}
+	if block.ID != "" {
+		rec.Blocks = append(rec.Blocks, block)
+		rec.TranslatedBlocks++
+		changed = append(changed, block)
+	}
+	w.record = rec
+	w.savedPieces = len(w.checkpoints) > 0
+	rec.Blocks = changed
+	s.emitProgress(ProgressEvent{Record: rec, PreviousUpdatedAt: previous})
 	return nil
 }
 
@@ -172,7 +211,7 @@ func (s *Service) translateBody(ctx context.Context, article database.ArticleTra
 			return cached, nil
 		}
 	}
-	if !req.Force && bodyMatchesTarget(detail.Data.Text, req.TargetLang) {
+	if !req.Force && !hasBodyProgress(existing, article.ContentHash, version) && bodyMatchesTarget(detail.Data.Text, req.TargetLang) {
 		rec := Record{ArticleID: article.ID, TargetLang: req.TargetLang, SourceMode: req.SourceMode,
 			ContentHash: article.ContentHash, SourceVersion: version, DetectedLang: req.TargetLang,
 			Status: "skipped_same_lang", Blocks: []BlockTranslation{},

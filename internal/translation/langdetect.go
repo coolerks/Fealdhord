@@ -72,6 +72,34 @@ var spanishStops = map[string]bool{
 	"que": true, "del": true, "como": true, "pero": true, "más": true, "este": true, "esta": true, "sobre": true,
 }
 
+var russianStops = map[string]bool{
+	"это": true, "что": true, "который": true, "которые": true, "чтобы": true,
+	"для": true, "было": true, "можно": true, "также": true, "очень": true,
+	"если": true, "между": true, "через": true, "ещё": true, "потому": true,
+}
+
+func confidentlyRussian(text string) bool {
+	for _, r := range text {
+		if unicode.In(r, unicode.Cyrillic) && unicode.IsLetter(r) {
+			lower := unicode.ToLower(r)
+			if (lower < 'а' || lower > 'я') && lower != 'ё' {
+				return false
+			}
+		}
+	}
+	first := ""
+	for word := range strings.FieldsFuncSeq(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) }) {
+		if !russianStops[word] {
+			continue
+		}
+		if first != "" && first != word {
+			return true
+		}
+		first = word
+	}
+	return false
+}
+
 // 常见繁体特有高频字样本，用于区分 zh-CN 与 zh-TW。
 const traditionalMarkers = "這為個來時會說們對實學開關點體國發後過還進與從動經產當樣無現業種義問題長書圖電語機網"
 
@@ -150,8 +178,8 @@ func detectLocal(sample string, wholeBody bool) (lang string, confident bool) {
 		}
 		return "zh-CN", true
 	}
-	// 俄文等西里尔文。
-	if cyrillic >= 8 && ratio(cyrillic) >= max(0.55, scriptRatio) {
+	// 西里尔字母与俄语不同义，还需要俄语词汇证据。
+	if cyrillic >= 8 && ratio(cyrillic) >= max(0.55, scriptRatio) && confidentlyRussian(cleaned) {
 		return "ru", true
 	}
 	// 拉丁语系：用高频停用词区分英语/法语/德语/西语。

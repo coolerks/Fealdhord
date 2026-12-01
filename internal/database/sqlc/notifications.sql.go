@@ -572,22 +572,24 @@ func (q *Queries) ListMatchedNotificationCandidates(ctx context.Context, arg Lis
 }
 
 const listNotificationArticleCategories = `-- name: ListNotificationArticleCategories :many
-SELECT category_id FROM effective_article_categories WHERE article_id=?
+WITH requested AS (SELECT CAST(?1 AS TEXT) AS ids)
+SELECT article_id, category_id FROM effective_article_categories
+WHERE article_id IN (SELECT value FROM requested, json_each(requested.ids))
 `
 
-func (q *Queries) ListNotificationArticleCategories(ctx context.Context, articleID string) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listNotificationArticleCategories, articleID)
+func (q *Queries) ListNotificationArticleCategories(ctx context.Context, articleIds string) ([]EffectiveArticleCategory, error) {
+	rows, err := q.db.QueryContext(ctx, listNotificationArticleCategories, articleIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []EffectiveArticleCategory
 	for rows.Next() {
-		var category_id string
-		if err := rows.Scan(&category_id); err != nil {
+		var i EffectiveArticleCategory
+		if err := rows.Scan(&i.ArticleID, &i.CategoryID); err != nil {
 			return nil, err
 		}
-		items = append(items, category_id)
+		items = append(items, i)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

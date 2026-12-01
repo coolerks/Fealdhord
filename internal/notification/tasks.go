@@ -313,13 +313,19 @@ func (s *Service) taskMessages(ctx context.Context, task Task, occurrence, now t
 	if err != nil {
 		return nil, &taskRunFailure{code: "CategoryReadError", message: "读取分类失败"}
 	}
-	messages := make([]Message, 0, len(rows))
-	for _, row := range rows {
-		ok, err := s.matchesEvent(ctx, row.ID, task.Categories, parents)
-		if err != nil {
+	memberships := make(map[string][]string)
+	if len(task.Categories) != 0 {
+		ids := make([]string, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.ID)
+		}
+		if err := s.loadRuleMemberships(ctx, ids, memberships); err != nil {
 			return nil, &taskRunFailure{code: "CategoryReadError", message: "读取文章分类失败"}
 		}
-		if ok {
+	}
+	messages := make([]Message, 0, len(rows))
+	for _, row := range rows {
+		if matchesCategories(memberships[row.ID], task.Categories, parents) {
 			messages = append(messages, Message{Title: row.Title, URL: row.Url, Text: row.Summary})
 		}
 	}

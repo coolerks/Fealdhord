@@ -199,6 +199,14 @@ type ArticleTranslation struct {
 	CheckpointJson    string        `json:"checkpoint_json"`
 }
 
+type ArticleTranslationProgress struct {
+	ArticleID  string `json:"article_id"`
+	TargetLang string `json:"target_lang"`
+	SourceMode string `json:"source_mode"`
+	UpdatedAt  int64  `json:"updated_at"`
+	DeltaJson  string `json:"delta_json"`
+}
+
 type Category struct {
 	ID             string         `json:"id"`
 	ParentID       sql.NullString `json:"parent_id"`

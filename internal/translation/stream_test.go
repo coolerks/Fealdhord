@@ -53,6 +53,9 @@ func TestTranslationUsesFirstPassHeadroomAndCommitsEveryRecordDuringStream(t *te
 		if record.Status != "translating" || record.TranslatedBlocks == 0 {
 			return
 		}
+		if event.PreviousUpdatedAt == 0 || len(record.Blocks) != 1 {
+			t.Fatalf("progress resent the cumulative reply: %+v", event)
+		}
 		progress = append(progress, record.TranslatedBlocks)
 		saved, err := store.GetArticleTranslation(ctx, id, record.TargetLang, record.SourceMode)
 		if err != nil || int(saved.TranslatedBlocks) != record.TranslatedBlocks {

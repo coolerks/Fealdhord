@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -12,6 +13,21 @@ func isCJK(r rune) bool {
 	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul)
 }
 func SearchTerms(text string) []string { return searchSegments(text) }
+
+func cjkSearchTerms(terms []string) []string {
+	return slices.DeleteFunc(terms, func(term string) bool {
+		first, _ := utf8.DecodeRuneInString(term)
+		return !isCJK(first)
+	})
+}
+
+func matchesSearchText(text string, terms []string) bool {
+	if len(terms) == 0 {
+		return true
+	}
+	text = strings.ToLower(text)
+	return !slices.ContainsFunc(terms, func(term string) bool { return !strings.Contains(text, term) })
+}
 
 func searchSegments(text string) []string {
 	var result []string
@@ -106,15 +122,20 @@ func (s *Store) Search(ctx context.Context, query string, limit int) (SearchResu
 	if match == "" {
 		return result, nil
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT a.id,a.title,a.author,a.summary,a.content_text FROM article_fts JOIN articles a ON a.rowid=article_fts.rowid WHERE article_fts MATCH ? ORDER BY bm25(article_fts,5,2,2,1,1),a.sort_at DESC,a.id DESC LIMIT 1001`, match)
+	terms := cjkSearchTerms(segments)
+	content := "''"
+	if len(terms) > 0 {
+		content = searchTextProjection
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT a.id,a.title,`+content+` FROM article_fts JOIN articles a ON a.rowid=article_fts.rowid WHERE article_fts MATCH ? ORDER BY bm25(article_fts,5,2,2,1,1),a.sort_at DESC,a.id DESC LIMIT 1001`, match)
 	if err != nil {
 		return result, fmt.Errorf("全文索引查询: %w", err)
 	}
 	defer rows.Close()
 	candidates := 0
 	for rows.Next() {
-		var id, title, author, summary, text string
-		if err := rows.Scan(&id, &title, &author, &summary, &text); err != nil {
+		var id, title, text string
+		if err := rows.Scan(&id, &title, &text); err != nil {
 			return result, err
 		}
 		candidates++
@@ -122,16 +143,7 @@ func (s *Store) Search(ctx context.Context, query string, limit int) (SearchResu
 			result.Truncated = true
 			break
 		}
-		content := strings.ToLower(strings.Join([]string{title, author, summary, text}, "\n"))
-		valid := true
-		for _, segment := range segments {
-			chars := []rune(segment)
-			if isCJK(chars[0]) && !strings.Contains(content, segment) {
-				valid = false
-				break
-			}
-		}
-		if !valid {
+		if !matchesSearchText(text, terms) {
 			continue
 		}
 		if len(result.Items) < limit {

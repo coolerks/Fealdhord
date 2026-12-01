@@ -20,12 +20,13 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary
   Get: summaryMock.get, Generate: summaryMock.generate,
 }))
 const copyImage = vi.hoisted(() => vi.fn())
-const translationEvents = vi.hoisted(() => new Set<(event: { data: { record: TranslationRecord } }) => void>())
+type TranslationProgress = { data: { record: TranslationRecord; previousUpdatedAt?: number } }
+const translationEvents = vi.hoisted(() => new Set<(event: TranslationProgress) => void>())
 vi.mock('@wailsio/runtime', async importOriginal => {
  const actual = await importOriginal<typeof import('@wailsio/runtime')>()
  return { ...actual, Events: {
   ...actual.Events,
-  On(name: string, callback: (event: { data: { record: TranslationRecord } }) => void) {
+  On(name: string, callback: (event: TranslationProgress) => void) {
    if (name === 'translation:progress') translationEvents.add(callback)
    return () => { translationEvents.delete(callback) }
   },
@@ -460,8 +461,8 @@ it('长文优先发送阅读位置，旧版和乱序进度不会覆盖，已读�
   articleId: 'a-0', targetLang: 'zh-CN', sourceMode: 'feed', sourceVersion: 'current-source', startBlockId: 'b1', force: false,
  })
  expect(screen.getByText('正在生成首批译文…')).toBeVisible()
- const publish = async (record: TranslationRecord) => {
-  await act(async () => translationEvents.forEach(callback => callback({ data: { record } })))
+ const publish = async (record: TranslationRecord, previousUpdatedAt?: number) => {
+  await act(async () => translationEvents.forEach(callback => callback({ data: { record, previousUpdatedAt } })))
  }
  const progress: TranslationRecord = { ...initial, status: 'translating', translatedBlocks: 1, updatedAt: 5,
   blocks: [{ id: 'b0', sourceHash: 'current-block', translatedHtml: '第一段译文' }] }
@@ -476,7 +477,7 @@ it('长文优先发送阅读位置，旧版和乱序进度不会覆盖，已读�
  expect(screen.queryByText('第三段译文')).toBeNull()
  const nextProgress: TranslationRecord = { ...progress, translatedBlocks: 2, updatedAt: 6,
   blocks: [...(progress.blocks ?? []), { id: 'b2', sourceHash: 'third-block', translatedHtml: '第三段译文' }] }
- await publish(nextProgress)
+ await publish({ ...nextProgress, blocks: nextProgress.blocks?.slice(-1) ?? [] }, progress.updatedAt)
  expect(await screen.findByText('已翻译 2/66 段')).toBeVisible()
  expect(screen.getByText('第三段译文')).toBeVisible()
  expect(screen.getByText('第一段译文')).toBe(existingTranslation)

@@ -27,6 +27,17 @@ type Policy struct {
 	RemoteImages string
 	CacheEnabled bool
 }
+
+const CoverEventName = "fealdhord:cover-changed"
+
+type CoverChanged struct {
+	ArticleID string `json:"articleId"`
+	URL       string `json:"url"`
+	Alt       string `json:"alt"`
+	Width     int64  `json:"width"`
+	Height    int64  `json:"height"`
+}
+
 type Repository interface {
 	ArticleIDsForInputs(context.Context, string, []database.ArticleInput) ([]string, error)
 	RegisterArticleMedia(context.Context, string, database.ArticleInput, []database.MediaCandidate) (bool, error)
@@ -50,7 +61,7 @@ type Service struct {
 	fetcher     netpolicy.Fetcher
 	policy      func(context.Context) Policy
 	cache       *cache
-	changed     func()
+	changed     func(CoverChanged)
 	ctx         context.Context
 	cancel      context.CancelFunc
 	mu          sync.Mutex
@@ -64,7 +75,7 @@ type Service struct {
 	now         func() time.Time
 }
 
-func New(ctx context.Context, repository Repository, fetcher netpolicy.Fetcher, directory string, policy func(context.Context) Policy, changed func()) (*Service, error) {
+func New(ctx context.Context, repository Repository, fetcher netpolicy.Fetcher, directory string, policy func(context.Context) Policy, changed func(CoverChanged)) (*Service, error) {
 	storage, err := newCache(directory)
 	if err != nil {
 		return nil, err
@@ -407,6 +418,7 @@ func (s *Service) probe(ctx context.Context, record database.MediaRecord) ([]byt
 				continue
 			}
 		}
+		prior := record
 		record.Status = "ready"
 		record.URL = "/media/" + record.ArticleID + "?v=" + strconv.FormatInt(record.Generation, 10)
 		record.RemoteURL = finalURL
@@ -422,8 +434,9 @@ func (s *Service) probe(ctx context.Context, record database.MediaRecord) ([]byt
 		if err := s.repository.SetMedia(ctx, record); err != nil {
 			return nil, "", err
 		}
-		if s.changed != nil {
-			s.changed()
+		if s.changed != nil && (prior.Status != "ready" || prior.URL != record.URL ||
+			prior.Alt != record.Alt || prior.Width != record.Width || prior.Height != record.Height) {
+			s.changed(CoverChanged{ArticleID: record.ArticleID, URL: record.URL, Alt: record.Alt, Width: record.Width, Height: record.Height})
 		}
 		return body, mime, nil
 	}

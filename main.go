@@ -201,10 +201,13 @@ func main() {
 		cacheDir = filepath.Join(directory, "Fealdhord", "media")
 	}
 	var mediaErr error
-	mediaService, mediaErr = media.New(context.Background(), mediaRepository, client, cacheDir, policy, changed)
+	coverChanged := func(event media.CoverChanged) {
+		desktop.Event.Emit(media.CoverEventName, event)
+	}
+	mediaService, mediaErr = media.New(context.Background(), mediaRepository, client, cacheDir, policy, coverChanged)
 	if mediaErr != nil {
 		slog.Warn("磁盘媒体缓存不可用，使用有界内存回退")
-		mediaService, _ = media.New(context.Background(), mediaRepository, client, "", policy, changed)
+		mediaService, _ = media.New(context.Background(), mediaRepository, client, "", policy, coverChanged)
 	}
 	feedService := feed.NewService(feedRepository, client, changed, func(ctx context.Context, id string, document *feed.Document) {
 		if mediaService != nil {
@@ -213,7 +216,7 @@ func main() {
 	}, func(ctx context.Context) bool { return policy(ctx).RemoteImages != "never" })
 	refreshService := refresh.NewService(context.Background(), refreshRepository, client, func(event refresh.Event) {
 		desktop.Event.Emit(refresh.EventName, event)
-	}, changed)
+	}, nil)
 	refreshService.SetIntervalProvider(func(ctx context.Context) time.Duration {
 		result := settingsService.Get(ctx)
 		if result.OK && result.Data != nil {

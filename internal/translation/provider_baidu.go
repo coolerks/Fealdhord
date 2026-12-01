@@ -157,8 +157,13 @@ func (e *baiduEngine) TranslateBatch(ctx context.Context, req BatchRequest) (Bat
 	}
 
 	failed := make(map[int]error)
+	var rateLimit error
 	for i, ok := range matched {
 		if ok {
+			continue
+		}
+		if rateLimit != nil {
+			failed[i] = rateLimit
 			continue
 		}
 		// 仅对无法确认对应关系的单段单独重试一次
@@ -173,6 +178,7 @@ func (e *baiduEngine) TranslateBatch(ctx context.Context, req BatchRequest) (Bat
 				singleErr = &ai.ModelError{Code: "InvalidModelOutput"}
 			}
 			failed[i] = singleErr
+			rateLimit = keepMTRateLimit(rateLimit, singleErr)
 			continue
 		}
 		var sb strings.Builder

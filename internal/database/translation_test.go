@@ -172,6 +172,7 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		t.Fatalf("open raw sqlite: %v", err)
 	}
 	stmts := append(dropArticleSummarySchema(), []string{
+		`DROP TABLE article_translation_progress`,
 		`DROP TABLE article_translations`,
 		`ALTER TABLE reader_contents DROP COLUMN source_version`,
 		`ALTER TABLE feeds DROP COLUMN auto_translate_mode`,
@@ -200,7 +201,7 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
-		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39,40)",
+		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39,40,41)",
 	}...)
 	for _, stmt := range stmts {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
@@ -263,6 +264,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, statement := range append(dropArticleSummarySchema(), []string{
+		"DROP TABLE article_translation_progress",
 		"ALTER TABLE article_translations DROP COLUMN source_version",
 		"ALTER TABLE article_translations DROP COLUMN checkpoint_json",
 		"ALTER TABLE reader_contents DROP COLUMN source_version",
@@ -286,7 +288,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
-		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40)",
+		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40,41)",
 	}...) {
 		if _, err := store.db.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)

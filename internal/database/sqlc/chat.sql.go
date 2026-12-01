@@ -478,6 +478,31 @@ func (q *Queries) GetChatGroup(ctx context.Context, id string) (ChatGroup, error
 	return i, err
 }
 
+const getChatMessage = `-- name: GetChatMessage :one
+SELECT id, conversation_id, position, role, content, status, error_code, model_name, reply_details, created_at, attachments, selected_skills, quote_text FROM messages WHERE id=?
+`
+
+func (q *Queries) GetChatMessage(ctx context.Context, id string) (Message, error) {
+	row := q.db.QueryRowContext(ctx, getChatMessage, id)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.ConversationID,
+		&i.Position,
+		&i.Role,
+		&i.Content,
+		&i.Status,
+		&i.ErrorCode,
+		&i.ModelName,
+		&i.ReplyDetails,
+		&i.CreatedAt,
+		&i.Attachments,
+		&i.SelectedSkills,
+		&i.QuoteText,
+	)
+	return i, err
+}
+
 const getConversation = `-- name: GetConversation :one
 SELECT id, scope_type, scope_id, title, created_at, updated_at, context_after, context_summary, context_pins, last_input_tokens, last_usage_model, auto_compact, pinned_at, archived_at, group_id, workspace_day, workspace_root, scheduled_task_id FROM conversations WHERE id=?
 `

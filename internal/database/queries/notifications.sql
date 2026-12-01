@@ -36,7 +36,9 @@ WHERE e.seq > sqlc.arg(after_seq)  AND f.archived_at IS NULL
 ORDER BY e.seq LIMIT sqlc.arg(page_size);
 
 -- name: ListNotificationArticleCategories :many
-SELECT category_id FROM effective_article_categories WHERE article_id=?;
+WITH requested AS (SELECT CAST(sqlc.arg(article_ids) AS TEXT) AS ids)
+SELECT article_id, category_id FROM effective_article_categories
+WHERE article_id IN (SELECT value FROM requested, json_each(requested.ids));
 
 -- name: ListNotificationChannels :many
 SELECT * FROM notification_channels WHERE credential_ref<>'' ORDER BY name,id;

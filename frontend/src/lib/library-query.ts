@@ -23,6 +23,36 @@ export function findCachedArticle(client:QueryClient,id:string) {
 export function updateCachedArticle(client:QueryClient,id:string,patch:Partial<Article>) {
   client.setQueriesData<LibraryData>({queryKey:articleQueryKey},data=>data ? {...data,pages:data.pages.map(page=>({...page,items:page.items.map(article=>article.id===id ? {...article,...patch}:article)}))} : data)
 }
+
+export type ArticleCover = NonNullable<Article['cover']>
+
+export function coverGeneration(url: string) {
+  return Number(url.match(/\?v=(\d+)$/)?.[1] ?? 0)
+}
+
+export function updateCachedCovers(client: QueryClient, covers: ReadonlyMap<string, ArticleCover>) {
+  client.setQueriesData<LibraryData>({queryKey:articleQueryKey}, data => {
+    if (!data) return data
+    let changed = false
+    const pages = data.pages.map(page => {
+      let pageChanged = false
+      const items = page.items.map(article => {
+        const cover = covers.get(article.id)
+        if (!cover) return article
+        const old = article.cover
+        if (old) {
+          if (coverGeneration(old.url) > coverGeneration(cover.url) ||
+            (old.url === cover.url && old.alt === cover.alt && old.width === cover.width && old.height === cover.height)) return article
+        }
+        pageChanged = true
+        return { ...article, cover }
+      })
+      changed ||= pageChanged
+      return pageChanged ? { ...page, items } : page
+    })
+    return changed ? { ...data, pages } : data
+  })
+}
 export function visibleArticles(articles:Article[],query:ArticleQuery) {
   return articles.filter(article=>
     !((query.scope.kind==='unread' || query.read==='unread') && article.isRead) &&

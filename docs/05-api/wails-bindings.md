@@ -121,6 +121,8 @@ internal/refresh.API 白名单仅 Start{feed_ids}、Current、Get／Cancel{opera
 
 `rssAPI` 是订阅／刷新／缓存绑定的唯一适配入口；`useRSSSync` 订阅事件后恢复 Current，并仅对活动 operation_id 每 5 秒 Get，卸载清理。`useRefresh` 按 generation 优先、同代次 sequence 递增合并，关闭终态屏蔽迟到事件。`fealdhord:library-changed` 合并失效 feeds 和文章 Query，保持既有状态保存路径。所有设置仍经 SettingsService revision 串行落盘；表单编辑使用打开时 revision，不从新列表借用新 revision。
 
+刷新进度和轮询只同步快照。每个 operation 终态合并失效导航、订阅和文章 Query 一次。`fealdhord:cover-changed` 携带 `{ articleId, url, alt, width, height }`，在媒体状态提交后发布。前端合并同一时间窗的事件并按文章 ID 更新各个缓存分页。文章在途查询结束后再次应用已接收的封面。
+
 ## Phase 4 查询接口（首部分）
 
 LibraryService.Query(ArticleQuery) 已接真实数据库分页；List 保留兼容调用但应用不再使用固定500条路径。Page 增加 next_cursor／snapshot_id／search_limited；Summary 增加 feed_id／url／title_matches（UTF-16 纯文本范围）。RebuildSearch 显式重建索引并推进代次，返回 ok／error／request_id，前端随后重新查询。时间游标绑定出生代次与 rowid 上界，防 rowid 复用；全文游标额外绑定 generation／rank。游标带进程内 HMAC 和30分钟期限，重启或索引变化返回 CursorExpired。导航分类、阅读增强和 OPML 已按 Phase 4 子任务接线，实际限制见对应规格。
@@ -177,7 +179,7 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 
 `articleai.API.Settings` 返回 `summary: { onOpen, hanLimit, englishLimit }`。保存时按同一 revision 核验，两个阈值接受 JavaScript 安全范围内的正整数。旧调用方省略 `summary` 时保留已保存的摘要设置。
 
-文章 AI 设置的 `translationBatchKiB` 表示 AI 模型单批可翻文字字节上限，单位 KiB。零为自动（50 KiB），显式输入为 1–1024。保存沿用 revision 校验，省略此字段时保留已保存值。AI 模型正文翻译的 `translation:progress` 在每个完整译段独立保存后发送当前正文版本的快照。同一个模型增量完成多段时，每段依次发布。超长段在全部片段到齐时计为一段。
+文章 AI 设置的 `translationBatchKiB` 表示 AI 模型单批可翻文字字节上限，单位 KiB。零为自动（50 KiB），显式输入为 1–1024。保存沿用 revision 校验，省略此字段时保留已保存值。AI 正文的 `translation:progress` 在存储后依次发送增量。带 `previousUpdatedAt` 的事件仅包含新增完整段落和累计计数，前端按正文版本和前一个时间戳合并。发现缺口时读取完整记录。起始及终态事件、查询和 RPC 仍提供完整记录。超长段在片段到齐时计为一段。
 
 `translation.API` 的 `GetProviderConfig(id)` 返回脱敏凭据信息。`SaveProviderConfig(input)` 和 `TestProvider(id, draft)` 接收可选的 HTTPS `endpoint`，空值使用厂商默认地址。已有密钥仅在相同 HTTPS 主机和有效端口下复用。改用其他来源时，需重新提供 `secret` 或选择 `clearSecret`。非法地址或旧 HTTP 自定义地址返回 `InvalidEndpoint`，更换来源但未重新提供或清除密钥时返回 `CredentialRequired`。连接测试通过 `errorCode` 返回错误。
 

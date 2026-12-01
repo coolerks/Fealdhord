@@ -15,6 +15,8 @@ function latestTranslation(current: TranslationRecord | undefined, next: Transla
     ? current : next
 }
 
+type ProgressPayload = { record?: TranslationRecord; previousUpdatedAt?: number }
+
 export function useArticleTranslation({
   articleID,
   articleRevision,
@@ -81,12 +83,23 @@ export function useArticleTranslation({
     let disposed = false
     let unsubscribe: (() => void) | undefined
     try {
-      unsubscribe = Events.On(translationProgressEvent, (event: { data?: { record?: TranslationRecord } | [{ record?: TranslationRecord }] }) => {
+      unsubscribe = Events.On(translationProgressEvent, (event: { data?: ProgressPayload | [ProgressPayload] }) => {
         if (disposed) return
         const payload = Array.isArray(event?.data) ? event.data[0] : event?.data
         const next = payload?.record
         if (!next || next.articleId !== articleID || next.targetLang !== targetLang || next.sourceMode !== sourceMode) return
         if (sourceVersion && next.sourceVersion !== sourceVersion) return
+        if (payload?.previousUpdatedAt !== undefined) {
+          const current = client.getQueryData<TranslationRecord | null>(queryKey)
+          if (current && current.updatedAt >= next.updatedAt) return
+          if (!current || current.updatedAt !== payload.previousUpdatedAt) {
+            void client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false })
+            return
+          }
+          const blocks = next.blocks?.length ? [...(current.blocks ?? []), ...next.blocks] : current.blocks
+          client.setQueryData<TranslationRecord | null>(queryKey, () => ({ ...next, blocks }))
+          return
+        }
         client.setQueryData<TranslationRecord | null>(queryKey, current => latestTranslation(current ?? undefined, next))
       })
     } catch {

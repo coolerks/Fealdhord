@@ -1,6 +1,25 @@
 -- name: GetArticleTranslation :one
 SELECT * FROM article_translations WHERE article_id=? AND target_lang=? AND source_mode=?;
 
+-- name: ListTranslationProgress :many
+SELECT updated_at, delta_json FROM article_translation_progress
+WHERE article_id=? AND target_lang=? AND source_mode=? ORDER BY updated_at;
+
+-- name: ClearTranslationProgress :exec
+DELETE FROM article_translation_progress WHERE article_id=? AND target_lang=? AND source_mode=?;
+
+-- name: AppendTranslationProgress :execrows
+INSERT INTO article_translation_progress(article_id, target_lang, source_mode, updated_at, delta_json)
+SELECT t.article_id,t.target_lang,t.source_mode,sqlc.arg(updated_at),sqlc.arg(delta_json)
+FROM article_translations t
+JOIN articles a ON a.id=t.article_id AND a.content_hash=t.content_hash
+JOIN feeds f ON f.id=a.feed_id AND f.archived_at IS NULL
+WHERE t.article_id=sqlc.arg(article_id) AND t.target_lang=sqlc.arg(target_lang) AND t.source_mode=sqlc.arg(source_mode)
+ AND t.status='translating' AND t.content_hash=sqlc.arg(content_hash) AND t.source_version=sqlc.arg(source_version)
+ AND (t.source_mode='feed' OR EXISTS (
+  SELECT 1 FROM reader_contents r WHERE r.article_id=a.id AND r.content_hash=a.content_hash AND r.source_version=t.source_version
+ ));
+
 -- name: GetCurrentTranslationSource :one
 SELECT a.content_hash, a.title, a.summary, COALESCE(r.source_version,'') AS reader_source_version
 FROM articles a JOIN feeds f ON f.id=a.feed_id

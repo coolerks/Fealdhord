@@ -53,6 +53,7 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		ALTER TABLE article_ai_settings DROP COLUMN summary_english_limit;
 		ALTER TABLE article_ai_settings DROP COLUMN summary_han_limit;
 		ALTER TABLE article_ai_settings DROP COLUMN summarize_on_open;
+		DROP TABLE article_translation_progress;
 		DROP TABLE article_translations;
 		ALTER TABLE reader_contents DROP COLUMN source_version;
 		ALTER TABLE feeds DROP COLUMN auto_translate_mode;

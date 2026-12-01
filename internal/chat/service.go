@@ -326,8 +326,6 @@ func (s *Service) createConversationWithTask(ctx context.Context, scope Scope, t
 }
 
 func (s *Service) Messages(ctx context.Context, id string) ([]Message, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	q := s.store.ChatQueries()
 	conversation, err := q.GetConversation(ctx, id)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -340,7 +338,7 @@ func (s *Service) Messages(ctx context.Context, id string) ([]Message, error) {
 	if err != nil {
 		return nil, modelError("StorageError")
 	}
-	audit, err := s.store.ChatQueries().ListChatToolAudit(ctx, id)
+	audit, err := q.ListChatToolAudit(ctx, id)
 	if err != nil {
 		return nil, modelError("StorageError")
 	}
@@ -351,11 +349,34 @@ func (s *Service) Messages(ctx context.Context, id string) ([]Message, error) {
 		})
 	}
 	items := make([]Message, 0, len(rows))
-	current := s.active[id]
+	var currentID, currentText string
+	var currentDetails *ReplyDetails
+	s.mu.Lock()
+	if current := s.active[id]; current != nil {
+		currentID, currentText = current.id, current.text.String()
+		if work := current.work.snapshot(current.started, time.Now(), "running"); work != nil {
+			currentDetails = &ReplyDetails{Work: work}
+		}
+	}
 	unsaved := s.unsavedReplies[id]
+	s.mu.Unlock()
 	for _, row := range rows {
-		if row.ID == unsaved.ID && row.Status == "running" {
-			row.Content, row.Status, row.ErrorCode, row.ReplyDetails = unsaved.Content, unsaved.Status, unsaved.ErrorCode, unsaved.ReplyDetails
+		if row.Status == "running" {
+			switch row.ID {
+			case unsaved.ID:
+				row.Content, row.Status, row.ErrorCode, row.ReplyDetails = unsaved.Content, unsaved.Status, unsaved.ErrorCode, unsaved.ReplyDetails
+			case currentID:
+				row.Content = currentText
+			default:
+				// The run may have finished while the SQL history was loading.
+				row, err = q.GetChatMessage(ctx, row.ID)
+				if errors.Is(err, sql.ErrNoRows) {
+					continue
+				}
+				if err != nil {
+					return nil, modelError("StorageError")
+				}
+			}
 		}
 		message := Message{
 			ID: row.ID, Role: row.Role, Text: row.Content, QuoteText: row.QuoteText, Status: row.Status, ErrorCode: row.ErrorCode,
@@ -370,11 +391,8 @@ func (s *Service) Messages(ctx context.Context, id string) ([]Message, error) {
 				message.Details = &details
 			}
 		}
-		if current != nil && current.id == row.ID {
-			message.Text = current.text.String()
-			if work := current.work.snapshot(current.started, time.Now(), message.Status); work != nil {
-				message.Details = &ReplyDetails{Work: work}
-			}
+		if row.ID == currentID && currentDetails != nil {
+			message.Details = currentDetails
 		}
 		items = append(items, message)
 	}
