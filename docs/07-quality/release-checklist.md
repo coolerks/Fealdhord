@@ -17,6 +17,8 @@
 
 推送 `v0.1.0-alpha.1` 这类版本标签会触发 GitHub Actions，普通分支提交不会触发。全部平台构建通过后，工作流会发布安装包和 `SHA256SUMS.txt`。带预发布后缀的标签在 GitHub Releases 标为预发布。
 
+发布前验证前端时，先执行 `wails3 task bindings`，再执行 `npm --prefix frontend run build`。正式构建按 Taskfile 重新生成绑定，生成的 Go 切片字段可能带有 `null` 类型。
+
 | 下载包 | 适用环境 |
 | --- | --- |
 | Windows x64 ZIP | 解压运行 `Fealdhord.exe`，系统需要 WebView2 |

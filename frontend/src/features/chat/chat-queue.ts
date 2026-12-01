@@ -1,13 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { create } from 'zustand'
 import { Messages } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
-import type { SendInput } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import type { SendAttachment, SendInput } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import { sendChatTurn } from './chat-turn'
 import { chatMessagesKey } from './useChatMessages'
 
 type TurnOptions = Pick<SendInput, 'modelId' | 'reasoningEffort' | 'approvalMode'>
-export type QueuedChatMessage = TurnOptions & Pick<Required<SendInput>, 'text' | 'selection' | 'attachments' | 'planMode'> & {
+export type QueuedChatMessage = TurnOptions & Pick<SendInput, 'text' | 'selection'> & {
   id: string
+  attachments: SendAttachment[]
+  planMode: boolean
   skills?: string[]
 }
 
