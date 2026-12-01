@@ -1104,6 +1104,7 @@ function ChatSession({ target, close, workspace, inline }: {
         }}
       />
     </div>
+    <div className="chat-timeline-viewport">
     <div className="chat-timeline"
       ref={timeline} role="region" aria-label="对话消息" tabIndex={-1} onScroll={event => {
       const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
@@ -1174,6 +1175,7 @@ function ChatSession({ target, close, workspace, inline }: {
         {message.role === 'assistant' && message.status !== 'running' && <ReplyActions message={message} branchDisabled={branch.isPending || send.isPending}
           onBranch={() => branch.mutate({ id: conversationId, messageId: message.id })} />}
       </section>)}
+    </div>
     </div>
     {workspace && !isEmptyWorkspace && <ChatTimelineRail messages={messages.data} viewport={timeline} />}
     {!following && <Button className="chat-latest" variant="outline" size="icon" aria-label="回到最新" onClick={() => {
