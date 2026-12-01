@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -33,7 +33,8 @@ type Service struct {
 	dir   string
 	hooks Hooks
 
-	mu      sync.RWMutex
+	files   sync.RWMutex
+	mu      sync.Mutex
 	watcher *fsnotify.Watcher
 	stopCh  chan struct{}
 	closed  bool
@@ -49,6 +50,7 @@ func NewService(dir string, hooks Hooks) *Service {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			slog.Error("创建主题目录失败", "component", "theme", "dir", dir, "error", err)
 		} else {
+			s.recoverThemeBackups()
 			s.startWatcher()
 		}
 	}
@@ -227,10 +229,14 @@ func (s *Service) List() []Summary {
 	for _, b := range builtinThemes {
 		out = append(out, builtinSummary(b))
 	}
-	if s.dir == "" {
+	s.files.RLock()
+	defer s.files.RUnlock()
+	root, err := s.openBase()
+	if err != nil {
 		return out
 	}
-	entries, err := os.ReadDir(s.dir)
+	defer root.Close()
+	entries, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
 		return out
 	}
@@ -243,7 +249,7 @@ func (s *Service) List() []Summary {
 		if !ValidThemeID(id) || IsBuiltin(id) {
 			continue
 		}
-		detail, err := s.loadCustom(id)
+		detail, err := loadCustom(root, id)
 		if err != nil {
 			slog.Warn("跳过无效自定义主题", "component", "theme", "theme_id", id, "error", err)
 			continue
@@ -279,9 +285,25 @@ func (s *Service) Get(id string) (Detail, error) {
 			LightCSS:       b.LightCSS,
 			DarkCSS:        b.DarkCSS,
 			ReadmeMarkdown: b.Readme,
+			sourceCSS:      ModePair{Light: b.LightCSS, Dark: b.DarkCSS},
 		}, nil
 	}
-	return s.loadCustom(id)
+	s.files.RLock()
+	defer s.files.RUnlock()
+	root, err := s.openBase()
+	if err != nil {
+		return Detail{}, err
+	}
+	defer root.Close()
+	return loadCustom(root, id)
+}
+
+// GetEditable returns the source that can be passed back to Save.
+func (s *Service) GetEditable(id string) (Detail, error) {
+	detail, err := s.Get(id)
+	detail.LightCSS = detail.sourceCSS.Light
+	detail.DarkCSS = detail.sourceCSS.Dark
+	return detail, err
 }
 
 func (s *Service) ActiveCSS(ctx context.Context) (ActiveCSS, error) {
@@ -301,7 +323,6 @@ func (s *Service) ActiveCSS(ctx context.Context) (ActiveCSS, error) {
 	if lightID != DefaultThemeID {
 		detail, err := s.Get(lightID)
 		if err != nil || !detail.Summary.HasLight {
-			s.EnsureActiveValid(ctx, "fallback")
 			res.LightThemeID = DefaultThemeID
 		} else {
 			res.LightCSS = detail.LightCSS
@@ -312,7 +333,6 @@ func (s *Service) ActiveCSS(ctx context.Context) (ActiveCSS, error) {
 	if darkID != DefaultThemeID {
 		detail, err := s.Get(darkID)
 		if err != nil || !detail.Summary.HasDark {
-			s.EnsureActiveValid(ctx, "fallback")
 			res.DarkThemeID = DefaultThemeID
 		} else {
 			res.DarkCSS = detail.DarkCSS
@@ -320,22 +340,23 @@ func (s *Service) ActiveCSS(ctx context.Context) (ActiveCSS, error) {
 			res.DarkRevision = detail.Summary.Revision
 		}
 	}
+	if res.LightThemeID != lightID || res.DarkThemeID != darkID {
+		s.EnsureActiveValid(ctx, "check")
+	}
 	return res, nil
 }
 
-func (s *Service) loadCustom(id string) (Detail, error) {
-	if s.dir == "" {
-		return Detail{}, os.ErrNotExist
-	}
-	themeDir := filepath.Join(s.dir, id)
-	info, err := os.Lstat(themeDir)
+func loadCustom(root *os.Root, id string) (Detail, error) {
+	dir, err := openChildDirectory(root, id, false)
 	if err != nil {
 		return Detail{}, err
 	}
-	if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return Detail{}, errors.New("主题目录无效。")
-	}
-	manifestBytes, err := readLimitedFile(filepath.Join(themeDir, "manifest.json"), MaxReadmeBytes)
+	defer dir.Close()
+	return loadThemeDirectory(dir, id)
+}
+
+func loadThemeDirectory(dir *os.Root, id string) (Detail, error) {
+	manifestBytes, err := readThemeFile(dir, "manifest.json", MaxReadmeBytes)
 	if err != nil {
 		return Detail{}, fmt.Errorf("无法读取 manifest.json：%w", err)
 	}
@@ -343,21 +364,16 @@ func (s *Service) loadCustom(id string) (Detail, error) {
 	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
 		return Detail{}, fmt.Errorf("manifest.json 格式无效：%w", err)
 	}
-	if manifest.ID == "" {
-		manifest.ID = id
-	}
-	if manifest.ID != id {
-		manifest.ID = id
-	}
+	manifest.ID = id
 	if err := ValidateManifest(&manifest); err != nil {
 		return Detail{}, err
 	}
 
-	lightRaw, hasLight, err := readOptionalCSS(filepath.Join(themeDir, "light.css"))
+	lightRaw, light, hasLight, err := readOptionalCSS(dir, "light.css")
 	if err != nil {
 		return Detail{}, fmt.Errorf("浅色样式校验失败：%w", err)
 	}
-	darkRaw, hasDark, err := readOptionalCSS(filepath.Join(themeDir, "dark.css"))
+	darkRaw, dark, hasDark, err := readOptionalCSS(dir, "dark.css")
 	if err != nil {
 		return Detail{}, fmt.Errorf("深色样式校验失败：%w", err)
 	}
@@ -381,33 +397,27 @@ func (s *Service) loadCustom(id string) (Detail, error) {
 		manifest.Preview.Dark = ExtractPreviewPalette(darkRaw)
 	}
 
-	readmePath, readmeText := loadReadme(themeDir, manifest.Readme)
-	fonts, images := listThemeAssets(themeDir)
+	readmePath, readmeText := loadReadme(dir, manifest.Readme)
 
 	hash := sha256.New()
 	hash.Write(manifestBytes)
 	hash.Write([]byte(lightRaw))
 	hash.Write([]byte(darkRaw))
 	hash.Write([]byte(readmeText))
-	for _, f := range fonts {
-		hash.Write([]byte(f))
-	}
-	for _, img := range images {
-		hash.Write([]byte(img))
-	}
+	fonts, images := listThemeAssets(dir, hash)
 	revision := hex.EncodeToString(hash.Sum(nil)[:6])
 
-	lightCSS := RewriteCSSAssetURLs(id, revision, lightRaw)
-	darkCSS := RewriteCSSAssetURLs(id, revision, darkRaw)
+	lightCSS := light.render(id, revision)
+	darkCSS := dark.render(id, revision)
 
 	previewURLs := ModePair{}
 	if manifest.PreviewImages.Light != "" {
-		if cleaned, err := CleanRelativePath(manifest.PreviewImages.Light); err == nil && IsAllowedImage(cleaned) && fileExistsNoSymlink(themeDir, cleaned) {
+		if cleaned, err := CleanRelativePath(manifest.PreviewImages.Light); err == nil && IsAllowedImage(cleaned) && themeFileExists(dir, cleaned) {
 			previewURLs.Light = AssetURL(id, cleaned, revision)
 		}
 	}
 	if manifest.PreviewImages.Dark != "" {
-		if cleaned, err := CleanRelativePath(manifest.PreviewImages.Dark); err == nil && IsAllowedImage(cleaned) && fileExistsNoSymlink(themeDir, cleaned) {
+		if cleaned, err := CleanRelativePath(manifest.PreviewImages.Dark); err == nil && IsAllowedImage(cleaned) && themeFileExists(dir, cleaned) {
 			previewURLs.Dark = AssetURL(id, cleaned, revision)
 		}
 	}
@@ -435,32 +445,24 @@ func (s *Service) loadCustom(id string) (Detail, error) {
 		LightCSS:       lightCSS,
 		DarkCSS:        darkCSS,
 		ReadmeMarkdown: readmeText,
+		sourceCSS:      ModePair{Light: lightRaw, Dark: darkRaw},
 	}, nil
 }
 
-func readOptionalCSS(filePath string) (string, bool, error) {
-	info, err := os.Lstat(filePath)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return "", false, nil
-		}
-		return "", false, err
+func readOptionalCSS(dir *os.Root, name string) (string, themeCSS, bool, error) {
+	raw, err := readThemeFile(dir, name, MaxCSSBytes)
+	if errors.Is(err, os.ErrNotExist) {
+		return "", themeCSS{}, false, nil
 	}
-	if !info.Mode().IsRegular() {
-		return "", false, errors.New("样式文件无效。")
-	}
-	raw, err := readLimitedFile(filePath, MaxCSSBytes)
 	if err != nil {
-		return "", false, err
+		return "", themeCSS{}, false, err
 	}
 	text := strings.TrimPrefix(string(raw), "\uFEFF")
-	if err := ValidateCSS(text); err != nil {
-		return "", false, err
-	}
-	return text, true, nil
+	parsed, err := parseThemeCSS(text)
+	return text, parsed, err == nil, err
 }
 
-func loadReadme(themeDir, configured string) (string, string) {
+func loadReadme(dir *os.Root, configured string) (string, string) {
 	candidates := []string{}
 	if strings.TrimSpace(configured) != "" {
 		if cleaned, err := CleanRelativePath(configured); err == nil {
@@ -470,10 +472,7 @@ func loadReadme(themeDir, configured string) (string, string) {
 		candidates = append(candidates, "README.md", "readme.md")
 	}
 	for _, rel := range candidates {
-		if !fileExistsNoSymlink(themeDir, rel) {
-			continue
-		}
-		data, err := readLimitedFile(filepath.Join(themeDir, filepath.FromSlash(rel)), MaxReadmeBytes)
+		data, err := readThemeFile(dir, rel, MaxReadmeBytes)
 		if err != nil || !utf8.Valid(data) {
 			continue
 		}
@@ -482,62 +481,57 @@ func loadReadme(themeDir, configured string) (string, string) {
 	return "", ""
 }
 
-func listThemeAssets(themeDir string) (fonts []string, images []string) {
-	_ = filepath.WalkDir(themeDir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || d.Type()&os.ModeSymlink != 0 {
+func listThemeAssets(dir *os.Root, revision io.Writer) (fonts []string, images []string) {
+	_ = fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() {
 			return nil
 		}
-		rel, err := filepath.Rel(themeDir, p)
-		if err != nil {
+		if IsAllowedFont(rel) {
+			fonts = append(fonts, rel)
+		} else if IsAllowedImage(rel) {
+			images = append(images, rel)
+		} else {
 			return nil
 		}
-		slash := filepath.ToSlash(rel)
-		if IsAllowedFont(slash) {
-			fonts = append(fonts, slash)
-		} else if IsAllowedImage(slash) {
-			images = append(images, slash)
+		if info, err := entry.Info(); err == nil {
+			fmt.Fprintf(revision, "%s\x00%d\x00%d\x00", rel, info.Size(), info.ModTime().UnixNano())
 		}
 		return nil
 	})
-	sort.Strings(fonts)
-	sort.Strings(images)
 	return fonts, images
 }
 
-func fileExistsNoSymlink(rootDir, relSlash string) bool {
-	parts := strings.Split(relSlash, "/")
-	cur := rootDir
-	for _, part := range parts {
-		cur = filepath.Join(cur, part)
-		info, err := os.Lstat(cur)
-		if err != nil || info.Mode()&os.ModeSymlink != 0 {
-			return false
-		}
-	}
-	info, err := os.Lstat(cur)
-	return err == nil && info.Mode().IsRegular()
-}
-
-func readLimitedFile(filePath string, maxBytes int64) ([]byte, error) {
-	info, err := os.Lstat(filePath)
+func themeFileExists(dir *os.Root, rel string) bool {
+	file, err := openThemeFile(dir, rel)
 	if err != nil {
-		return nil, err
+		return false
 	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.New("不是常规文件。")
-	}
-	if info.Size() > maxBytes {
-		return nil, fmt.Errorf("文件超出大小限制（最大 %d KiB）。", maxBytes>>10)
-	}
-	return os.ReadFile(filePath)
+	file.Close()
+	return true
 }
 
 // Save 创建或更新自定义主题，保留既有 fonts/ 与 images/ 资源目录。
 func (s *Service) Save(input SaveInput) (SaveResult, error) {
+	id := strings.TrimSpace(input.ID)
+	s.files.Lock()
+	result, err := s.save(input, id)
+	s.files.Unlock()
+	if err != nil {
+		slog.Warn("保存主题失败", "component", "theme", "theme_id", id, "error", err)
+		return SaveResult{}, err
+	}
+	manifest := result.Summary.Manifest
+	slog.Info("已保存自定义主题", "component", "theme", "theme_id", id, "source", manifest.Source, "modes", manifest.Modes)
+	if s.hooks.OnChanged != nil {
+		s.hooks.OnChanged(ChangedEvent{Reason: "save", ThemeID: id})
+	}
+	return result, nil
+}
+
+func (s *Service) save(input SaveInput, id string) (SaveResult, error) {
 	if s.dir == "" {
 		return SaveResult{}, errors.New("主题目录未初始化。")
 	}
-	id := strings.TrimSpace(input.ID)
 	if !ValidThemeID(id) {
 		return SaveResult{}, errors.New("主题 ID 必须由小写字母、数字和短横线组成（1–64 字符）。")
 	}
@@ -560,10 +554,44 @@ func (s *Service) Save(input SaveInput) (SaveResult, error) {
 		}
 	}
 
-	themeDir := filepath.Join(s.dir, id)
+	if len(input.Readme) > MaxReadmeBytes || !utf8.ValidString(input.Readme) {
+		return SaveResult{}, errors.New("主题说明必须是有效的 UTF-8 文本，且不超过 512 KiB。")
+	}
+	root, err := s.openBase()
+	if err != nil {
+		return SaveResult{}, err
+	}
+	defer root.Close()
+	staged, err := temporaryThemeDir(root, ".stage-")
+	if err != nil {
+		return SaveResult{}, err
+	}
+	defer root.RemoveAll(staged)
+	dir, err := openChildDirectory(root, staged, false)
+	if err != nil {
+		return SaveResult{}, err
+	}
+	defer dir.Close()
+
 	var existing Manifest
-	if raw, err := os.ReadFile(filepath.Join(themeDir, "manifest.json")); err == nil {
-		_ = json.Unmarshal(raw, &existing)
+	prior, err := openChildDirectory(root, id, false)
+	overwrite := err == nil
+	if overwrite {
+		defer prior.Close()
+		if err := copyThemeFiles(prior, dir); err != nil {
+			return SaveResult{}, err
+		}
+		raw, err := readThemeFile(dir, "manifest.json", MaxReadmeBytes)
+		if err == nil {
+			_ = json.Unmarshal(raw, &existing)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return SaveResult{}, err
+		}
+		if err := prior.Close(); err != nil {
+			return SaveResult{}, err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return SaveResult{}, err
 	}
 
 	manifest := existing
@@ -620,52 +648,43 @@ func (s *Service) Save(input SaveInput) (SaveResult, error) {
 		return SaveResult{}, err
 	}
 
-	if err := os.MkdirAll(themeDir, 0o755); err != nil {
-		return SaveResult{}, fmt.Errorf("创建主题目录失败：%w", err)
-	}
 	manifestBytes, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return SaveResult{}, err
 	}
-	if err := os.WriteFile(filepath.Join(themeDir, "manifest.json"), manifestBytes, 0o644); err != nil {
+	if err := writeThemeFile(dir, "manifest.json", manifestBytes); err != nil {
 		return SaveResult{}, err
 	}
-	if lightCSS != "" {
-		if err := os.WriteFile(filepath.Join(themeDir, "light.css"), []byte(lightCSS+"\n"), 0o644); err != nil {
+	for _, mode := range []struct{ file, css string }{{"light.css", lightCSS}, {"dark.css", darkCSS}} {
+		if mode.css != "" {
+			if err := writeThemeFile(dir, mode.file, []byte(mode.css)); err != nil {
+				return SaveResult{}, err
+			}
+		} else if err := dir.Remove(mode.file); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return SaveResult{}, err
 		}
-	} else {
-		_ = os.Remove(filepath.Join(themeDir, "light.css"))
-	}
-	if darkCSS != "" {
-		if err := os.WriteFile(filepath.Join(themeDir, "dark.css"), []byte(darkCSS+"\n"), 0o644); err != nil {
-			return SaveResult{}, err
-		}
-	} else {
-		_ = os.Remove(filepath.Join(themeDir, "dark.css"))
 	}
 	if strings.TrimSpace(input.Readme) != "" {
-		readmeRel := manifest.Readme
-		if readmeRel == "" {
-			readmeRel = "README.md"
+		rel, err := CleanRelativePath(manifest.Readme)
+		if err != nil {
+			return SaveResult{}, err
 		}
-		if cleaned, err := CleanRelativePath(readmeRel); err == nil {
-			target := filepath.Join(themeDir, filepath.FromSlash(cleaned))
-			_ = os.MkdirAll(filepath.Dir(target), 0o755)
-			_ = os.WriteFile(target, []byte(input.Readme), 0o644)
+		if err := writeThemeFile(dir, rel, []byte(input.Readme)); err != nil {
+			return SaveResult{}, err
 		}
 	}
 
-	detail, err := s.loadCustom(id)
+	detail, err := loadThemeDirectory(dir, id)
+	if closeErr := dir.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
 		return SaveResult{}, err
 	}
-	warnings := CheckContrastWarnings(lightCSS, darkCSS)
-	slog.Info("已保存自定义主题", "component", "theme", "theme_id", id, "source", manifest.Source, "modes", manifest.Modes)
-	if s.hooks.OnChanged != nil {
-		s.hooks.OnChanged(ChangedEvent{Reason: "save", ThemeID: id})
+	if err := publishThemeDir(root, staged, id, overwrite); err != nil {
+		return SaveResult{}, err
 	}
-	return SaveResult{Summary: detail.Summary, Warnings: warnings}, nil
+	return SaveResult{Summary: detail.Summary, Warnings: CheckContrastWarnings(lightCSS, darkCSS)}, nil
 }
 
 // Delete 删除自定义主题；若该主题正处于激活状态，自动回退至默认主题。
@@ -679,20 +698,31 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	if s.dir == "" {
 		return errors.New("主题目录未初始化。")
 	}
-	themeDir := filepath.Join(s.dir, id)
-	if _, err := os.Lstat(themeDir); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return errors.New("主题不存在。")
-		}
-		return err
-	}
-	if err := os.RemoveAll(themeDir); err != nil {
-		slog.Error("删除自定义主题失败", "component", "theme", "theme_id", id, "error", err)
+	s.files.Lock()
+	err := s.delete(id)
+	s.files.Unlock()
+	if err != nil {
+		slog.Warn("删除自定义主题失败", "component", "theme", "theme_id", id, "error", err)
 		return err
 	}
 	slog.Info("已删除自定义主题", "component", "theme", "theme_id", id)
 	s.EnsureActiveValid(ctx, "delete")
 	return nil
+}
+
+func (s *Service) delete(id string) error {
+	root, err := s.openBase()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if _, err := root.Lstat(id); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return errors.New("主题不存在。")
+		}
+		return err
+	}
+	return root.RemoveAll(id)
 }
 
 // Apply 切换激活主题与可选外观模式（light/dark/system），持久化并推送事件。
@@ -772,24 +802,17 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	rawPath := strings.TrimPrefix(r.URL.Path, "/themes/")
-	rawPath = strings.TrimPrefix(rawPath, "/")
+	rawPath, ok := strings.CutPrefix(r.URL.Path, "/themes/")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
 	parts := strings.SplitN(rawPath, "/", 3)
-	if len(parts) != 3 || parts[1] != "assets" {
+	if len(parts) != 3 || parts[1] != "assets" || !ValidThemeID(parts[0]) || IsBuiltin(parts[0]) {
 		http.NotFound(w, r)
 		return
 	}
-	themeID, err := url.PathUnescape(parts[0])
-	if err != nil || !ValidThemeID(themeID) || IsBuiltin(themeID) {
-		http.NotFound(w, r)
-		return
-	}
-	relUnescaped, err := url.PathUnescape(parts[2])
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	cleaned, err := CleanRelativePath(relUnescaped)
+	cleaned, err := CleanRelativePath(parts[2])
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -799,24 +822,13 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if s.dir == "" {
-		http.NotFound(w, r)
-		return
-	}
-	themeDir := filepath.Join(s.dir, themeID)
-	if !fileExistsNoSymlink(themeDir, cleaned) {
-		http.NotFound(w, r)
-		return
-	}
-	fullPath := filepath.Join(themeDir, filepath.FromSlash(cleaned))
-	maxSize := int64(MaxImageBytes)
-	if IsAllowedFont(cleaned) {
-		maxSize = MaxFontBytes
-	}
-	data, err := readLimitedFile(fullPath, maxSize)
+	data, err := s.readAsset(parts[0], cleaned)
 	if err != nil {
 		http.NotFound(w, r)
 		return
+	}
+	if contentType == "image/svg+xml" {
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -826,4 +838,24 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = w.Write(data)
+}
+
+func (s *Service) readAsset(id, rel string) ([]byte, error) {
+	s.files.RLock()
+	defer s.files.RUnlock()
+	root, err := s.openBase()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	theme, err := openChildDirectory(root, id, false)
+	if err != nil {
+		return nil, err
+	}
+	defer theme.Close()
+	maxSize := int64(MaxImageBytes)
+	if IsAllowedFont(rel) {
+		maxSize = MaxFontBytes
+	}
+	return readThemeFile(theme, rel, maxSize)
 }

@@ -24,7 +24,7 @@ type Option = {
 
 type Submenu = { label: string; options: Option[]; value: string; summary?: string }
 
-function SelectOption({ option, checked, announceSelection, onSelect, submenu, expanded, anchor }: {
+function SelectOption({ option, checked, announceSelection, onSelect, submenu, expanded, anchor, portalContainer }: {
   option: Option
   checked: boolean
   announceSelection: boolean
@@ -32,6 +32,7 @@ function SelectOption({ option, checked, announceSelection, onSelect, submenu, e
   submenu?: Submenu
   expanded?: boolean
   anchor?: (element: HTMLDivElement | null) => void
+  portalContainer?: HTMLElement
 }) {
   const text = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
@@ -53,7 +54,7 @@ function SelectOption({ option, checked, announceSelection, onSelect, submenu, e
   if (option.description) {
     return <HoverCard openDelay={250} closeDelay={0}>
       <HoverCardTrigger asChild>{item}</HoverCardTrigger>
-      <HoverCardContent side="right" align="start" sideOffset={8} collisionPadding={8}
+      <HoverCardContent side="right" align="start" sideOffset={8} collisionPadding={8} portalContainer={portalContainer}
         className="pointer-events-none max-w-[min(16rem,var(--radix-hover-card-content-available-width))]">
         <p className="wrap-anywhere font-medium">{option.label}</p>
         <p className="mt-1 whitespace-pre-line wrap-anywhere text-xs text-muted-foreground">{option.description}</p>
@@ -65,7 +66,7 @@ function SelectOption({ option, checked, announceSelection, onSelect, submenu, e
     setOpen(next && Boolean(element && element.scrollWidth > element.clientWidth))
   }}>
     <TooltipTrigger asChild>{item}</TooltipTrigger>
-    <TooltipContent sideOffset={4} collisionPadding={8}
+    <TooltipContent sideOffset={4} collisionPadding={8} portalContainer={portalContainer}
       className="pointer-events-none max-w-[min(24rem,var(--radix-tooltip-content-available-width))] whitespace-normal wrap-anywhere">
       {option.label}
     </TooltipContent>
@@ -106,7 +107,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
 
 export function SearchableSelect({
   id, label, options, value, onValueChange, disabled, className, variant = 'outline',
-  announceSelection = false, placeholder = '请选择', multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch,
+  announceSelection = false, placeholder = '请选择', multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch, portalContainer,
 }: {
   id?: string
   label: string
@@ -122,6 +123,7 @@ export function SearchableSelect({
   submenus?: Record<string, Submenu>
   onSubValueChange?: (value: string, subValue: string) => void
   alwaysShowSearch?: boolean
+  portalContainer?: HTMLElement
 }) {
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState<{ value: string; anchor: HTMLDivElement } | null>(null)
@@ -144,7 +146,7 @@ export function SearchableSelect({
     setOpen(next)
     if (!next) setExpanded(null)
   }
-  return <Popover.Root open={open && !disabled} onOpenChange={changeOpen} modal>
+  return <Popover.Root open={open && !disabled} onOpenChange={changeOpen} modal={!portalContainer || portalContainer.ownerDocument === document}>
     <Popover.Trigger asChild>
       <Button type="button" id={id} aria-label={label} variant={variant} disabled={disabled}
         aria-description={announceSelection && selected ? [selected.accessibleLabel ?? selected.label, summary].filter(Boolean).join(' · ') : undefined}
@@ -172,7 +174,7 @@ export function SearchableSelect({
         <AnimatedGlyph meaning="chevron-right" className="rotate-90 text-muted-foreground" />
       </Button>
     </Popover.Trigger>
-    <Popover.Portal>
+    <Popover.Portal container={portalContainer}>
       <Popover.Content ref={submenus ? setContent : undefined} align={submenus ? 'end' : 'start'} sideOffset={4} aria-label={label}
         className={cn(panel, 'max-w-[min(var(--radix-popover-content-available-width),24rem)]')}
         onOpenAutoFocus={event => {
@@ -184,6 +186,7 @@ export function SearchableSelect({
         <SelectList label={label} options={options} multiple={multiple} input={input} alwaysShowSearch={alwaysShowSearch}
           onExpand={submenus && expand}>
           {options.map(option => <SelectOption key={option.value} option={option} checked={checked(option.value)}
+            portalContainer={portalContainer}
             announceSelection={multiple || announceSelection} submenu={submenus?.[option.value]}
             expanded={expanded?.value === option.value || undefined}
             anchor={submenus?.[option.value] ? element => {
@@ -215,6 +218,7 @@ export function SearchableSelect({
               <SelectList label={submenu.label} options={submenu.options} input={subInput}
                 onBack={() => setExpanded(null)}>
                 {submenu.options.map(option => <SelectOption key={option.value} option={option}
+                  portalContainer={portalContainer}
                   checked={submenu.value === option.value} announceSelection onSelect={() => {
                     onSubValueChange?.(expanded.value, option.value)
                     changeOpen(false)

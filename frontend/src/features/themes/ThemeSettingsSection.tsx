@@ -21,9 +21,9 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SettingCard, SettingRow, SettingSection } from '@/features/settings/settings-primitives'
-import { THEME_ACTIVE_CSS_QUERY_KEY, THEME_LIST_QUERY_KEY } from '@/features/themes/ThemeRuntime'
+import { THEME_LIST_QUERY_KEY } from '@/features/themes/ThemeRuntime'
 import { ThemePreviewDialog } from '@/features/themes/ThemePreviewDialog'
-import { DEFAULT_THEME_ID, themesAPI, type PreviewPalette, type ThemeSummary } from '@/lib/themes'
+import { DEFAULT_THEME_ID, THEME_DETAIL_QUERY_KEY, themesAPI, type PreviewPalette, type ThemeSummary } from '@/lib/themes'
 import { useMediaQuery } from '@/lib/environment'
 import { runCommand } from '@/lib/commands'
 import { toast } from '@/components/ui/toast-manager'
@@ -36,11 +36,11 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
   return (
     <div
       className="w-full h-full grid grid-cols-[30%_70%] overflow-hidden"
-      style={{ background: bg }}
+      style={{ backgroundColor: bg }}
       aria-hidden="true"
     >
-      <div className="p-2 flex flex-col gap-1.5 border-r border-black/10" style={{ background: sidebar }}>
-        <span className="h-2 w-8 rounded-sm opacity-75" style={{ background: primary }} />
+      <div className="p-2 flex flex-col gap-1.5 border-r border-black/10" style={{ backgroundColor: sidebar }}>
+        <span className="h-2 w-8 rounded-sm opacity-75" style={{ backgroundColor: primary }} />
         <span className="h-1.5 w-10 rounded-sm opacity-35" style={{ background: fg }} />
         <span className="h-1.5 w-7 rounded-sm opacity-25" style={{ background: fg }} />
       </div>
@@ -51,8 +51,8 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
           <span className="block h-1.5 w-2/3 rounded-sm opacity-30" style={{ background: fg }} />
         </div>
         <div className="flex items-center justify-between pt-1">
-          <span className="h-2.5 w-8 rounded-sm" style={{ background: primary }} />
-          <span className="size-2 rounded-full" style={{ background: primary }} />
+          <span className="h-2.5 w-8 rounded-sm" style={{ backgroundColor: primary }} />
+          <span className="size-2 rounded-full" style={{ backgroundColor: primary }} />
         </div>
       </div>
     </div>
@@ -107,13 +107,7 @@ export function ThemeSettingsSection({
 
   const refreshThemes = () => {
     void client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY })
-    void client.invalidateQueries({ queryKey: THEME_ACTIVE_CSS_QUERY_KEY })
-  }
-
-  const applyTheme = (nextLight: string, nextDark: string) => {
-    const l = nextLight || lightThemeId || DEFAULT_THEME_ID
-    const d = nextDark || darkThemeId || DEFAULT_THEME_ID
-    onSelectThemes(l, d)
+    void client.invalidateQueries({ queryKey: THEME_DETAIL_QUERY_KEY })
   }
 
   const handleOpenFolder = () => {
@@ -236,7 +230,7 @@ export function ThemeSettingsSection({
               label="浅色模式主题"
               value={lightThemeId || DEFAULT_THEME_ID}
               options={lightOptions}
-              onValueChange={value => applyTheme(value, darkThemeId || DEFAULT_THEME_ID)}
+              onValueChange={value => onSelectThemes(value, '')}
               placeholder="选择浅色主题"
             />
           </div>
@@ -249,7 +243,7 @@ export function ThemeSettingsSection({
               label="深色模式主题"
               value={darkThemeId || DEFAULT_THEME_ID}
               options={darkOptions}
-              onValueChange={value => applyTheme(lightThemeId || DEFAULT_THEME_ID, value)}
+              onValueChange={value => onSelectThemes('', value)}
               placeholder="选择深色主题"
             />
           </div>
@@ -290,7 +284,7 @@ export function ThemeSettingsSection({
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => applyTheme(DEFAULT_THEME_ID, DEFAULT_THEME_ID)}
+            onClick={() => onSelectThemes(DEFAULT_THEME_ID, DEFAULT_THEME_ID)}
           >
             恢复默认主题
           </Button>
@@ -325,11 +319,11 @@ export function ThemeSettingsSection({
                 className="relative h-24 w-full text-left border-b border-border overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
                   if (item.hasLight && item.hasDark) {
-                    applyTheme(manifest.id, manifest.id)
+                    onSelectThemes(manifest.id, manifest.id)
                   } else if (item.hasLight) {
-                    applyTheme(manifest.id, darkThemeId || DEFAULT_THEME_ID)
+                    onSelectThemes(manifest.id, '')
                   } else if (item.hasDark) {
-                    applyTheme(lightThemeId || DEFAULT_THEME_ID, manifest.id)
+                    onSelectThemes('', manifest.id)
                   }
                 }}
                 aria-label={`应用主题 ${manifest.name}`}
@@ -447,7 +441,7 @@ export function ThemeSettingsSection({
         activeLightThemeId={lightThemeId || DEFAULT_THEME_ID}
         activeDarkThemeId={darkThemeId || DEFAULT_THEME_ID}
         onClose={() => setPreviewState(null)}
-        onApply={(l, d) => applyTheme(l, d)}
+        onApply={onSelectThemes}
       />
 
       {/* 删除确认弹窗 */}

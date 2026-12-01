@@ -82,3 +82,9 @@ Permission 表示静态风险声明；动态目标和数量由 Executor 在执�
 | `notification.channel.list`、`notification.rule.list`、`schedule.list`、`schedule.get`、`schedule.create`、`schedule.update`、`schedule.pause`、`schedule.resume` | 列表及任务详情可分页，已保存任务的返回结果可直接续读。 |
 | `article.favorite`、`article.unfavorite`、`article.add_category`、`article.remove_category`、`category.create`、`category.update`、`category.remove`、`view.list`、`view.get_counts`、`app.get_settings`、`app.update_reading_settings`、`app.get_refresh_settings`、`app.update_refresh_settings`、`app.get_version`、`notification.send`、`schedule.delete`、`AskUserQuestion` | 通常返回固定字段、单条状态或少量答案。共用分页保护。 |
 | `find_app_tools`、`run_app_tool` | 搜索目录返回 `next_offset`，代理调用保持目标工具的权限和分页语义。 |
+
+## 主题编辑输入和结果
+
+`theme.get({ id })` 返回 `summary`、可用模式的 `lightCss` / `darkCss` 和可选 `readmeMarkdown`。CSS 源码保留相对资源路径。Wails 的 `theme.API.Get(id)` 用相同结果字段向应用提供已改写的渲染样式。
+
+`theme.save` 接收 `id`、`name`、`light_css` / `dark_css` 及可选的 `light_code_theme`、`dark_code_theme`、`description`、`url`、`author` 和 `readme`。更新现有主题时传入需要保留的模式及原有简介和主页，作者留空可保留原值。CSS 校验或发布失败时返回错误，旧主题继续可用。应用后加载的样式引用现有主题目录中的图片及字体。

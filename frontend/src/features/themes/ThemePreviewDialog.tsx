@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -27,7 +27,8 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { buildScopedPreviewCSS, resolveThemeAssetURL, themesAPI } from '@/lib/themes'
+import { resolveThemeAssetURL, THEME_DETAIL_QUERY_KEY, themesAPI } from '@/lib/themes'
+import { ThemePreviewFrame } from './ThemePreviewFrame'
 import { toast } from '@/components/ui/toast-manager'
 
 type PreviewTab = 'pages' | 'components' | 'readme'
@@ -67,7 +68,7 @@ export function ThemePreviewDialog({
   const [sampleToggle, setSampleToggle] = useState('bilingual')
 
   const detailQuery = useQuery({
-    queryKey: ['themes', 'detail', themeId],
+    queryKey: [...THEME_DETAIL_QUERY_KEY, themeId],
     queryFn: () => themesAPI.get(themeId!),
     enabled: Boolean(themeId),
     staleTime: 30_000,
@@ -88,17 +89,6 @@ export function ThemePreviewDialog({
   const setMode = (value: 'light' | 'dark') => setModeOverride({ id: themeId, value })
   const setTab = (value: PreviewTab) => setTabOverride({ id: themeId, value })
 
-  const scopeSelector = useMemo(
-    () => (themeId ? `.theme-preview-scope[data-preview-theme="${themeId}"][data-preview-mode="${mode}"]` : ''),
-    [themeId, mode],
-  )
-
-  const scopedCSS = useMemo(() => {
-    if (!detail || !scopeSelector) return ''
-    const raw = mode === 'dark' ? (detail.darkCss ?? '') : (detail.lightCss ?? '')
-    return buildScopedPreviewCSS(raw, scopeSelector)
-  }, [detail, mode, scopeSelector])
-
   const previewImageUrl = mode === 'dark'
     ? (summary?.previewImageUrls?.dark || summary?.previewImageUrls?.light || '')
     : (summary?.previewImageUrls?.light || summary?.previewImageUrls?.dark || '')
@@ -114,8 +104,6 @@ export function ThemePreviewDialog({
   return (
     <Dialog open={Boolean(themeId)} onOpenChange={open => { if (!open) onClose() }}>
       <DialogContent className="max-w-[960px] w-[92vw] h-[84vh] p-0 flex flex-col gap-0 overflow-hidden">
-        {scopedCSS && <style>{scopedCSS}</style>}
-
         <DialogHeader className="px-5 py-3.5 border-b border-border flex-none">
           <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
             <div className="min-w-0">
@@ -241,8 +229,9 @@ export function ThemePreviewDialog({
               </EmptyHeader>
             </Empty>
           ) : (
-            <div
-              className={`theme-preview-scope ${mode === 'dark' ? 'dark' : ''} rounded-xl border border-border overflow-hidden shadow-sm`}
+            <ThemePreviewFrame themeID={manifest.id} mode={mode} css={(mode === 'dark' ? detail.darkCss : detail.lightCss) ?? ''} onEscape={onClose}>
+              {container => <div
+              className="theme-preview-scope rounded-xl border border-border overflow-hidden"
               data-preview-theme={manifest.id}
               data-preview-mode={mode}
               style={{
@@ -426,6 +415,8 @@ export function ThemePreviewDialog({
                           options={sampleSelectOptions}
                           onValueChange={setSampleSelect}
                           placeholder="选择主题示例"
+                          alwaysShowSearch
+                          portalContainer={container}
                         />
                       </div>
                       <Textarea
@@ -504,6 +495,7 @@ export function ThemePreviewDialog({
                             if (!src) return null
                             if (/^(https?:|\/\/|data:)/i.test(src)) return null
                             const localSrc = resolveThemeAssetURL(manifest.id, src, summary.revision)
+                            if (!localSrc) return null
                             return (
                               <img
                                 src={localSrc}
@@ -538,7 +530,8 @@ export function ThemePreviewDialog({
                   )}
                 </div>
               )}
-            </div>
+            </div>}
+            </ThemePreviewFrame>
           )}
         </div>
       </DialogContent>

@@ -73,7 +73,11 @@ func TestValidateCSSAndURL(t *testing.T) {
 	if err := ValidateCSS(goodCSS); err != nil {
 		t.Fatalf("合法本地资源 CSS 应通过: %v", err)
 	}
-	rewritten := RewriteCSSAssetURLs("custom-one", "rev123", goodCSS)
+	parsed, err := parseThemeCSS(goodCSS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rewritten := parsed.render("custom-one", "rev123")
 	if !strings.Contains(rewritten, `/themes/custom-one/assets/fonts/MyFont.woff2?v=rev123`) {
 		t.Fatalf("字体相对路径未正确重写: %s", rewritten)
 	}
@@ -155,6 +159,16 @@ func TestCustomThemeAssetsReadmeFallbackAndTransfer(t *testing.T) {
 	if rec.Code != http.StatusOK || rec.Body.String() != "woff2data" || rec.Header().Get("Content-Type") != "font/woff2" {
 		t.Fatalf("字体资产服务异常: code=%d ct=%s", rec.Code, rec.Header().Get("Content-Type"))
 	}
+	if err := os.WriteFile(filepath.Join(customDir, "images", "100%cover.png"), []byte("png percent"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	route := httptest.NewRequest(http.MethodGet, "/my-forest/assets/images/100%25cover.png", nil)
+	route.URL.Path = strings.TrimPrefix(route.URL.Path, "/")
+	recRoute := httptest.NewRecorder()
+	NewAPI(svc, DesktopCallbacks{}).ServeHTTP(recRoute, route)
+	if recRoute.Code != http.StatusOK || recRoute.Body.String() != "png percent" {
+		t.Fatalf("Wails 去除路由前缀后的图片读取失败: %d %s", recRoute.Code, recRoute.Body)
+	}
 	recBad := httptest.NewRecorder()
 	svc.ServeHTTP(recBad, httptest.NewRequest(http.MethodGet, "/themes/my-forest/assets/../manifest.json", nil))
 	if recBad.Code != http.StatusNotFound {
@@ -216,5 +230,150 @@ func TestCustomThemeAssetsReadmeFallbackAndTransfer(t *testing.T) {
 	_ = zf.Close()
 	if _, err := svc.ImportZip(badZip, "overwrite"); err == nil {
 		t.Fatalf("含外部 @import 的 ZIP 应被拒绝")
+	}
+}
+
+func TestThemeCSSRewritesLocalResourcesAndPreservesText(t *testing.T) {
+	const input = `@layer theme {
+		:root { --illustration: image-set("images/first%20image.png" 1x, url(images/second.png) 2x); }
+		.demo { content: "url(images/example.png)"; filter: url("#outline"); }
+	}
+	@font-face { font-family: "Local"; src: url("fonts/Local\20 Regular.woff2") format("woff2"); }`
+	css, err := parseThemeCSS(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := css.render("example", "rev")
+	for _, want := range []string{
+		`url("/themes/example/assets/images/first%20image.png?v=rev")`,
+		`url("/themes/example/assets/images/second.png?v=rev")`,
+		`url("/themes/example/assets/fonts/Local%20Regular.woff2?v=rev")`,
+		`content: "url(images/example.png)"`,
+		`filter: url("#outline")`,
+	} {
+		if !strings.Contains(output, want) {
+			t.Errorf("缺少 %q，实际样式为 %s", want, output)
+		}
+	}
+	if err := ValidateCSS(`.demo { background-image: image-set(var(--illustration) 1x); }`); err == nil {
+		t.Fatal("图片地址须在校验时能够确定")
+	}
+}
+
+func TestOverwriteThemeValidatesPackageBeforeReplacing(t *testing.T) {
+	svc := NewService(t.TempDir(), Hooks{})
+	t.Cleanup(svc.Close)
+	id := "test-paper"
+	const oldCSS = `:root { --background: #fff; }`
+	if _, err := svc.Save(SaveInput{ID: id, Name: "原主题", LightCSS: oldCSS}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(svc.Dir(), id, "cover.png"), []byte("original asset"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	archive := func(files map[string]string) string {
+		t.Helper()
+		filename := filepath.Join(t.TempDir(), "theme.zip")
+		file, err := os.Create(filename)
+		if err != nil {
+			t.Fatal(err)
+		}
+		writer := zip.NewWriter(file)
+		for name, contents := range files {
+			entry, err := writer.Create(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := entry.Write([]byte(contents)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := file.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return filename
+	}
+
+	const manifest = `{"id":"test-paper","name":"新主题"}`
+	if _, err := svc.ImportZip(archive(map[string]string{"manifest.json": manifest}), "overwrite"); err == nil {
+		t.Fatal("缺少样式的主题不应发布")
+	}
+	original, err := svc.Get(id)
+	if err != nil || original.LightCSS != oldCSS || original.Summary.Manifest.Name != "原主题" {
+		t.Fatalf("覆盖失败后原主题不可用: %+v, %v", original, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(svc.Dir(), id, "cover.png")); err != nil || string(got) != "original asset" {
+		t.Fatalf("覆盖失败后原资源不可用: %q, %v", got, err)
+	}
+	const newCSS = `:root { --background: #f5f2ec; }`
+	result, err := svc.ImportZip(archive(map[string]string{"manifest.json": manifest, "light.css": newCSS, "cover.png": "new asset"}), "overwrite")
+	if err != nil || result.Summary.Manifest.ID != id || result.Summary.Manifest.Name != "新主题" {
+		t.Fatalf("覆盖结果错误: %+v, %v", result, err)
+	}
+	detail, err := svc.Get(id)
+	if err != nil || detail.LightCSS != newCSS {
+		t.Fatalf("未读取到新版样式: %+v, %v", detail, err)
+	}
+}
+
+func TestPublishThemeDirectoryRestoresOriginalOnRenameFailure(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if err := root.Mkdir("paper-local", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile("paper-local/manifest.json", []byte("original"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishThemeDir(root, ".missing-stage", "paper-local", true); err == nil {
+		t.Fatal("缺失暂存目录的替换应失败")
+	}
+	data, err := root.ReadFile("paper-local/manifest.json")
+	if err != nil || string(data) != "original" {
+		t.Fatalf("替换失败后未恢复原目录: %q, %v", data, err)
+	}
+}
+
+func TestThemeStorageRejectsLinkedRootsAndResources(t *testing.T) {
+	base := t.TempDir()
+	other := t.TempDir()
+	target := filepath.Join(other, "sample.png")
+	if err := os.WriteFile(target, []byte("test fixture"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(other, filepath.Join(base, "linked-theme")); err != nil {
+		t.Skipf("无法创建测试符号链接: %v", err)
+	}
+	svc := NewService(base, Hooks{})
+	t.Cleanup(svc.Close)
+	if _, err := svc.readAsset("linked-theme", "sample.png"); err == nil {
+		t.Fatal("链接目录不能成为主题根")
+	}
+	input := SaveInput{ID: "local-theme", Name: "本地主题", LightCSS: `:root { --background: #fff; }`}
+	if _, err := svc.Save(input); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(base, input.ID, "sample.png")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.readAsset(input.ID, "sample.png"); err == nil {
+		t.Fatal("链接文件不能成为主题资源")
+	}
+	if _, err := svc.Save(input); err == nil {
+		t.Fatal("保存不应复制链接文件")
+	}
+	if _, err := svc.Get(input.ID); err != nil {
+		t.Fatalf("保存失败后原主题不可用: %v", err)
+	}
+	got, err := os.ReadFile(target)
+	if err != nil || string(got) != "test fixture" {
+		t.Fatalf("主题目录外测试文件被修改: %q, %v", got, err)
 	}
 }

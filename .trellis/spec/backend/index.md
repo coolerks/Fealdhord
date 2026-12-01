@@ -10,6 +10,7 @@
 | [安全正文与登记资源](reader-guidelines.md) | Reader HTML、提取、缓存、取消与本地资源边界 |
 | [分类管理与导航](navigation-guidelines.md) | 分类 CAS、删除预览、全库计数及历史继承范围 |
 | [全库文章查询与游标](article-query-guidelines.md) | 分页、FTS 版本、候选边界及纯文本命中范围 |
+| [主题存储与离线资产](theme-storage.md) | 受限文件句柄、暂存发布、源码与渲染结果 |
 | [受控网络与 Feed 解析](network-guidelines.md) | SSRF、压缩限额与三格式解析契约 |
 | [错误与取消](error-handling.md) | 对应行为与验证门禁 |
 | [文章 AI 评估](article-ai-guidelines.md) | 快照、预算、来源与精选游标 |

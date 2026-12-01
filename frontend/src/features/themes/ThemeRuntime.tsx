@@ -1,50 +1,63 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
 import { useWorkspace } from '@/stores/workspace'
 import { useMediaQuery } from '@/lib/environment'
-import { applyActiveThemeCSS, DEFAULT_THEME_ID, themesAPI, type AppliedEvent, type ChangedEvent } from '@/lib/themes'
-import { preferencesAPI } from '@/lib/preferences'
+import { applyActiveThemeCSS, DEFAULT_THEME_ID, THEME_DETAIL_QUERY_KEY, themesAPI, type AppliedEvent, type ChangedEvent } from '@/lib/themes'
 import { toast } from '@/components/ui/toast-manager'
 
 export const THEME_LIST_QUERY_KEY = ['themes', 'list'] as const
-export const THEME_ACTIVE_CSS_QUERY_KEY = ['themes', 'active-css'] as const
 
 export function ThemeRuntime() {
   const client = useQueryClient()
-  const preferences = useWorkspace(state => state.preferences)
+  const appearance = useWorkspace(state => state.preferences?.theme)
+  const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
+  const darkThemeID = useWorkspace(state => state.preferences?.dark_theme_id)
+  const saveStatus = useWorkspace(state => state.saveStatus)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
 
-  const lightThemeID = preferences?.light_theme_id || DEFAULT_THEME_ID
-  const darkThemeID = preferences?.dark_theme_id || DEFAULT_THEME_ID
-  const effectiveDark = preferences ? (preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark)) : systemDark
+  const effectiveDark = appearance === 'dark' || ((appearance ?? 'system') === 'system' && systemDark)
+  const selectedID = (effectiveDark ? darkThemeID : lightThemeID) || DEFAULT_THEME_ID
 
   const activeQuery = useQuery({
-    queryKey: [...THEME_ACTIVE_CSS_QUERY_KEY, lightThemeID, darkThemeID],
-    queryFn: () => themesAPI.activeCSS(),
-    enabled: Boolean(preferences),
-    staleTime: Infinity,
+    queryKey: [...THEME_DETAIL_QUERY_KEY, selectedID],
+    queryFn: () => themesAPI.get(selectedID),
+    enabled: selectedID !== DEFAULT_THEME_ID,
+    staleTime: 30_000,
     retry: false,
   })
+  const detail = selectedID !== DEFAULT_THEME_ID && !activeQuery.isError &&
+    activeQuery.data?.summary.manifest.id === selectedID ? activeQuery.data : undefined
+  const css = effectiveDark ? detail?.darkCss : detail?.lightCss
+  const codeTheme = detail?.summary.manifest.codeTheme
+  const recommendedCodeTheme = css && (effectiveDark ? codeTheme?.dark : codeTheme?.light)
 
-  useEffect(() => {
-    const data = activeQuery.data
-    const activeId = effectiveDark ? (data?.darkThemeId || darkThemeID) : (data?.lightThemeId || lightThemeID)
-    const activeCSS = effectiveDark ? (data?.darkCss ?? '') : (data?.lightCss ?? '')
-    applyActiveThemeCSS(activeId, activeCSS)
-    const recommendedCodeTheme = effectiveDark ? (data?.darkCodeTheme ?? '') : (data?.lightCodeTheme ?? '')
+  useLayoutEffect(() => {
+    applyActiveThemeCSS(css ? selectedID : DEFAULT_THEME_ID, css ?? '')
     if (recommendedCodeTheme) {
       document.documentElement.dataset.themeCodeTheme = recommendedCodeTheme
     } else {
       delete document.documentElement.dataset.themeCodeTheme
     }
-  }, [activeQuery.data, effectiveDark, lightThemeID, darkThemeID])
+  }, [css, recommendedCodeTheme, selectedID])
+
+  const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
+  useEffect(() => {
+    if (selectedID !== DEFAULT_THEME_ID && unavailable && saveStatus === 'saved') {
+      // Once the selection is saved, let the service repair unavailable bindings.
+      void themesAPI.activeCSS().catch(() => {})
+    }
+  }, [selectedID, unavailable, saveStatus])
+
+  useLayoutEffect(() => () => {
+    applyActiveThemeCSS(DEFAULT_THEME_ID, '')
+    delete document.documentElement.dataset.themeCodeTheme
+  }, [])
 
   useEffect(() => {
     const syncPreferences = async () => {
       try {
-        const snapshot = await preferencesAPI.get()
-        useWorkspace.getState().initialize(snapshot)
+        await useWorkspace.getState().synchronizePreferences()
       } catch {
         // 忽略后台同步失败
       }
@@ -53,7 +66,7 @@ export function ThemeRuntime() {
     const offChanged = Events.On('theme:changed', (event: { data?: ChangedEvent }) => {
       const payload = event?.data
       void client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY })
-      void client.invalidateQueries({ queryKey: THEME_ACTIVE_CSS_QUERY_KEY })
+      void client.invalidateQueries({ queryKey: payload?.themeId ? [...THEME_DETAIL_QUERY_KEY, payload.themeId] : THEME_DETAIL_QUERY_KEY })
       if (payload?.reason === 'fallback') {
         void syncPreferences()
         toast.add({
@@ -67,7 +80,6 @@ export function ThemeRuntime() {
       const payload = event?.data
       void syncPreferences()
       void client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY })
-      void client.invalidateQueries({ queryKey: THEME_ACTIVE_CSS_QUERY_KEY })
       if (payload?.byAi) {
         const label = payload.appliedThemeName ? `「${payload.appliedThemeName}」` : '新主题'
         toast.add({

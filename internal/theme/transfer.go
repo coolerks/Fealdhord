@@ -27,11 +27,11 @@ func (s *Service) ExportZip(id, destPath string) error {
 	if err := os.MkdirAll(filepath.Dir(destPath), 0o755); err != nil {
 		return err
 	}
-	tmpPath := destPath + ".tmp"
-	file, err := os.Create(tmpPath)
+	file, err := os.CreateTemp(filepath.Dir(destPath), ".theme-*.zip")
 	if err != nil {
 		return err
 	}
+	tmpPath := file.Name()
 	zw := zip.NewWriter(file)
 
 	writeEntry := func(rel string, data []byte) error {
@@ -83,44 +83,11 @@ func (s *Service) ExportZip(id, destPath string) error {
 				return err
 			}
 		}
-	} else {
-		if s.dir == "" {
-			_ = zw.Close()
-			_ = file.Close()
-			_ = os.Remove(tmpPath)
-			return errors.New("主题目录未初始化。")
-		}
-		themeDir := filepath.Join(s.dir, id)
-		if _, err := s.loadCustom(id); err != nil {
-			_ = zw.Close()
-			_ = file.Close()
-			_ = os.Remove(tmpPath)
-			return err
-		}
-		walkErr := filepath.WalkDir(themeDir, func(p string, d fs.DirEntry, err error) error {
-			if err != nil || d.IsDir() || d.Type()&os.ModeSymlink != 0 {
-				return nil
-			}
-			rel, err := filepath.Rel(themeDir, p)
-			if err != nil {
-				return err
-			}
-			slash := filepath.ToSlash(rel)
-			if strings.HasPrefix(path.Base(slash), ".") {
-				return nil
-			}
-			data, err := os.ReadFile(p)
-			if err != nil {
-				return err
-			}
-			return writeEntry(slash, data)
-		})
-		if walkErr != nil {
-			_ = zw.Close()
-			_ = file.Close()
-			_ = os.Remove(tmpPath)
-			return walkErr
-		}
+	} else if err := s.exportCustomTheme(id, writeEntry); err != nil {
+		_ = zw.Close()
+		_ = file.Close()
+		_ = os.Remove(tmpPath)
+		return err
 	}
 
 	if err := zw.Close(); err != nil {
@@ -138,6 +105,36 @@ func (s *Service) ExportZip(id, destPath string) error {
 	}
 	slog.Info("已导出主题包", "component", "theme", "theme_id", id)
 	return nil
+}
+
+func (s *Service) exportCustomTheme(id string, writeEntry func(string, []byte) error) error {
+	s.files.RLock()
+	defer s.files.RUnlock()
+	root, err := s.openBase()
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	dir, err := openChildDirectory(root, id, false)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	if _, err := loadThemeDirectory(dir, id); err != nil {
+		return err
+	}
+	left := int64(MaxPackageBytes)
+	return fs.WalkDir(dir.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
+		if err != nil || !entry.Type().IsRegular() || strings.HasPrefix(path.Base(rel), ".") {
+			return err
+		}
+		data, err := readThemeFile(dir, rel, left)
+		if err != nil {
+			return err
+		}
+		left -= int64(len(data))
+		return writeEntry(rel, data)
+	})
 }
 
 // ImportZip 导入 .zip 主题包。conflictMode 支持 "ask" | "overwrite" | "copy"。
@@ -191,6 +188,9 @@ func (s *Service) ImportZip(zipPath, conflictMode string) (ImportZipResult, erro
 		parts := strings.SplitN(cleaned, "/", 2)
 		if len(parts) == 2 {
 			topDirs[parts[0]] = true
+		}
+		if _, exists := rawFiles[cleaned]; exists {
+			return ImportZipResult{}, errors.New("主题包包含重复文件路径。")
 		}
 		rawFiles[cleaned] = f
 	}
@@ -260,36 +260,46 @@ func (s *Service) ImportZip(zipPath, conflictMode string) (ImportZipResult, erro
 		return ImportZipResult{}, err
 	}
 
-	lightRaw, hasLight := files["light.css"]
-	darkRaw, hasDark := files["dark.css"]
-	if !hasLight && !hasDark {
-		return ImportZipResult{}, errors.New("主题包必须至少包含 light.css 或 dark.css。")
+	s.files.Lock()
+	result, err := s.importThemeFiles(manifest, files, conflictMode)
+	s.files.Unlock()
+	if err != nil {
+		slog.Warn("导入主题包失败", "component", "theme", "theme_id", manifest.ID, "error", err)
+		return ImportZipResult{}, err
 	}
-	if hasLight {
-		if err := ValidateCSS(strings.TrimPrefix(string(lightRaw), "\uFEFF")); err != nil {
-			return ImportZipResult{}, fmt.Errorf("浅色样式校验失败：%w", err)
+	if !result.Conflict {
+		slog.Info("已导入 ZIP 主题包", "component", "theme", "theme_id", result.Summary.Manifest.ID)
+		if s.hooks.OnChanged != nil {
+			s.hooks.OnChanged(ChangedEvent{Reason: "import", ThemeID: result.Summary.Manifest.ID})
 		}
 	}
-	if hasDark {
-		if err := ValidateCSS(strings.TrimPrefix(string(darkRaw), "\uFEFF")); err != nil {
-			return ImportZipResult{}, fmt.Errorf("深色样式校验失败：%w", err)
-		}
+	return result, nil
+}
+
+func (s *Service) importThemeFiles(manifest Manifest, files map[string][]byte, conflictMode string) (ImportZipResult, error) {
+	root, err := s.openBase()
+	if err != nil {
+		return ImportZipResult{}, err
 	}
+	defer root.Close()
 
 	targetID := manifest.ID
-	existingDir := filepath.Join(s.dir, targetID)
-	_, existsErr := os.Lstat(existingDir)
+	_, existsErr := root.Lstat(targetID)
+	if existsErr != nil && !errors.Is(existsErr, os.ErrNotExist) {
+		return ImportZipResult{}, existsErr
+	}
 	existsCustom := existsErr == nil
 	isBuiltinConflict := IsBuiltin(targetID)
 
 	if isBuiltinConflict || existsCustom {
 		switch conflictMode {
-		case "overwrite":
-			if isBuiltinConflict {
-				targetID = s.nextAvailableID(targetID)
+		case "overwrite", "copy":
+			if conflictMode == "copy" || isBuiltinConflict {
+				targetID, err = nextAvailableID(root, targetID)
+				if err != nil {
+					return ImportZipResult{}, err
+				}
 			}
-		case "copy":
-			targetID = s.nextAvailableID(targetID)
 		default:
 			msg := fmt.Sprintf("已存在标识为 %s 的自定义主题，请选择覆盖更新或另存为新副本。", targetID)
 			if isBuiltinConflict {
@@ -303,6 +313,7 @@ func (s *Service) ImportZip(zipPath, conflictMode string) (ImportZipResult, erro
 		}
 	}
 
+	overwrite := conflictMode == "overwrite" && targetID == manifest.ID && existsCustom && !isBuiltinConflict
 	manifest.ID = targetID
 	if manifest.Source != "ai" {
 		manifest.Source = "user"
@@ -313,38 +324,30 @@ func (s *Service) ImportZip(zipPath, conflictMode string) (ImportZipResult, erro
 	}
 	files["manifest.json"] = manifestOut
 
-	tmpDir, err := os.MkdirTemp(s.dir, ".import-*")
+	staged, err := temporaryThemeDir(root, ".stage-")
 	if err != nil {
 		return ImportZipResult{}, err
 	}
-	defer func() { _ = os.RemoveAll(tmpDir) }()
-
+	defer root.RemoveAll(staged)
+	dir, err := openChildDirectory(root, staged, false)
+	if err != nil {
+		return ImportZipResult{}, err
+	}
+	defer dir.Close()
 	for rel, data := range files {
-		dest := filepath.Join(tmpDir, filepath.FromSlash(rel))
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-			return ImportZipResult{}, err
-		}
-		if err := os.WriteFile(dest, data, 0o644); err != nil {
+		if err := writeThemeFile(dir, rel, data); err != nil {
 			return ImportZipResult{}, err
 		}
 	}
-
-	finalDir := filepath.Join(s.dir, targetID)
-	if err := os.RemoveAll(finalDir); err != nil {
-		return ImportZipResult{}, err
+	detail, err := loadThemeDirectory(dir, targetID)
+	if closeErr := dir.Close(); err == nil {
+		err = closeErr
 	}
-	if err := os.Rename(tmpDir, finalDir); err != nil {
-		return ImportZipResult{}, err
-	}
-
-	detail, err := s.loadCustom(targetID)
 	if err != nil {
-		_ = os.RemoveAll(finalDir)
 		return ImportZipResult{}, err
 	}
-	slog.Info("已导入 ZIP 主题包", "component", "theme", "theme_id", targetID, "name", detail.Summary.Manifest.Name)
-	if s.hooks.OnChanged != nil {
-		s.hooks.OnChanged(ChangedEvent{Reason: "import", ThemeID: targetID})
+	if err := publishThemeDir(root, staged, targetID, overwrite); err != nil {
+		return ImportZipResult{}, err
 	}
 	return ImportZipResult{Summary: detail.Summary}, nil
 }
@@ -357,7 +360,19 @@ func (s *Service) ImportCSS(cssPath, name, mode, author, rawURL string) (Summary
 	if mode != "light" && mode != "dark" {
 		return Summary{}, errors.New("导入模式必须为 light 或 dark。")
 	}
-	raw, err := readLimitedFile(cssPath, MaxCSSBytes)
+	file, err := os.Open(cssPath)
+	if err != nil {
+		return Summary{}, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return Summary{}, err
+	}
+	if !info.Mode().IsRegular() {
+		return Summary{}, errors.New("CSS 主题必须是普通文件。")
+	}
+	raw, err := readThemeBytes(file, MaxCSSBytes)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -376,9 +391,7 @@ func (s *Service) ImportCSS(cssPath, name, mode, author, rawURL string) (Summary
 	if name == "" {
 		name = "自定义主题"
 	}
-	id := s.nextAvailableID(slugifyID(name))
 	input := SaveInput{
-		ID:     id,
 		Name:   name,
 		Author: strings.TrimSpace(author),
 		URL:    strings.TrimSpace(rawURL),
@@ -389,23 +402,44 @@ func (s *Service) ImportCSS(cssPath, name, mode, author, rawURL string) (Summary
 	} else {
 		input.DarkCSS = cssText
 	}
-	res, err := s.Save(input)
+	s.files.Lock()
+	res, err := s.importCSS(input)
+	s.files.Unlock()
 	if err != nil {
 		return Summary{}, err
 	}
+	id := res.Summary.Manifest.ID
 	slog.Info("已导入单文件 CSS 主题", "component", "theme", "theme_id", id, "mode", mode)
+	if s.hooks.OnChanged != nil {
+		s.hooks.OnChanged(ChangedEvent{Reason: "import", ThemeID: id})
+	}
 	return res.Summary, nil
 }
 
-func (s *Service) nextAvailableID(base string) string {
+func (s *Service) importCSS(input SaveInput) (SaveResult, error) {
+	root, err := s.openBase()
+	if err != nil {
+		return SaveResult{}, err
+	}
+	id, err := nextAvailableID(root, slugifyID(input.Name))
+	root.Close()
+	if err != nil {
+		return SaveResult{}, err
+	}
+	return s.save(input, id)
+}
+
+func nextAvailableID(root *os.Root, base string) (string, error) {
 	if !ValidThemeID(base) {
 		base = "custom-theme"
 	}
 	candidate := base
 	for i := 2; i < 1000; i++ {
 		if !IsBuiltin(candidate) {
-			if _, err := os.Lstat(filepath.Join(s.dir, candidate)); errors.Is(err, os.ErrNotExist) {
-				return candidate
+			if _, err := root.Lstat(candidate); errors.Is(err, os.ErrNotExist) {
+				return candidate, nil
+			} else if err != nil {
+				return "", err
 			}
 		}
 		suffix := fmt.Sprintf("-%d", i)
@@ -415,7 +449,7 @@ func (s *Service) nextAvailableID(base string) string {
 		}
 		candidate = trimmed + suffix
 	}
-	return base + "-copy"
+	return "", errors.New("无法分配可用的主题 ID。")
 }
 
 func slugifyID(name string) string {

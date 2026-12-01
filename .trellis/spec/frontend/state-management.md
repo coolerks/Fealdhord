@@ -67,3 +67,9 @@ library Query 迁移为 InfiniteData<LibraryPage>；libraryKey 包含 scope／se
 ## 文章 AI 设置写入
 
 文章 AI 与翻译页共用按 QueryClient 持有的保存队列。每项提交应用到上一次确认的设置或查询缓存的最新版本。切页只解除视图订阅，允许在途写入完成。遇到版本冲突时重读服务器设置，重放当次字段更新一次。翻译引擎和 AI 模型选择使用 `SetTranslationMethod`，等待事务提交后展示新方式。StrictMode 每次 effect setup 恢复挂载标记，cleanup 才置为已卸载。
+
+## 主题样式与偏好同步
+
+有效外观和本地选中的主题 ID 决定样式查询。查询键与 Wails `theme.API.Get(id)` 使用同一 ID。只应用仍匹配当前选择的响应。默认主题立即移除自定义样式和推荐代码主题。失效选择已持久化时由 `ActiveCSS()` 触发后端自愈。
+
+`PreferenceWriter` 以已确认的设置版本为基准合并字段补丁。单模式主题操作只改对应 ID。AI 应用或自动回退事件收到更高版本时，先合并未确认的本地补丁。保存冲突时重读并重放当次补丁一次。用延迟写入、响应反序、默认复位和外部快照测试覆盖这条路径。

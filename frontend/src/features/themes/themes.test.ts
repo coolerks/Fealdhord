@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyActiveThemeCSS, buildScopedPreviewCSS, DEFAULT_THEME_ID, resolveThemeAssetURL } from '@/lib/themes'
+import { applyActiveThemeCSS, DEFAULT_THEME_ID, resolveThemeAssetURL } from '@/lib/themes'
 
 describe('theme runtime helpers', () => {
   it('applyActiveThemeCSS injects and removes style element cleanly', () => {
@@ -14,19 +14,12 @@ describe('theme runtime helpers', () => {
     expect(document.getElementById('fealdhord-theme')).toBeNull()
   })
 
-  it('buildScopedPreviewCSS scopes :root and rules without leaking globally', () => {
-    const scope = '.theme-preview-scope[data-preview-theme="paper"][data-preview-mode="light"]'
-    const output = buildScopedPreviewCSS(
-      ':root { --background: #f8f4ec; } .reader-html h1 { color: #2c251e; }',
-      scope,
-    )
-    expect(output).toContain(scope)
-    expect(output).toContain(`${scope} .reader-html h1`)
-    expect(output).not.toMatch(/^:root\b/m)
-  })
-
   it('resolveThemeAssetURL normalizes relative asset paths with revision', () => {
     expect(resolveThemeAssetURL('my-theme', './images/preview light.png', 'abc123'))
       .toBe('/themes/my-theme/assets/images/preview%20light.png?v=abc123')
+    expect(resolveThemeAssetURL('my-theme', 'images/100%25%20preview.png'))
+      .toBe('/themes/my-theme/assets/images/100%25%20preview.png')
+    expect(resolveThemeAssetURL('my-theme', '../other.png')).toBeUndefined()
+    expect(resolveThemeAssetURL('my-theme', 'https://example.invalid/preview.png')).toBeUndefined()
   })
 })

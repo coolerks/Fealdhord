@@ -219,7 +219,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
           lightThemeId={preferences.light_theme_id || 'default'}
           darkThemeId={preferences.dark_theme_id || 'default'}
           appearance={preferences.theme}
-          onSelectThemes={(lightId, darkId) => patch({ light_theme_id: lightId, dark_theme_id: darkId })}
+          onSelectThemes={(lightId, darkId) => patch({
+            ...(lightId && { light_theme_id: lightId }),
+            ...(darkId && { dark_theme_id: darkId }),
+          })}
         />
         <SettingSection title="窗口与浏览">
           <SettingCard>

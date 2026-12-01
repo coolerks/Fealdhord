@@ -16,8 +16,6 @@ var (
 	themeIDPattern    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
 	codeThemePattern  = regexp.MustCompile(`^(base16/)?[a-z0-9][a-z0-9-]{0,70}$`)
 	cssCommentPattern = regexp.MustCompile(`(?s)/\*.*?\*/`)
-	cssImportPattern  = regexp.MustCompile(`(?i)@import\b`)
-	cssURLPattern     = regexp.MustCompile(`(?i)url\(\s*['"]?([^'")]+?)['"]?\s*\)`)
 	cssVarDeclPattern = regexp.MustCompile(`(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);`)
 )
 
@@ -107,15 +105,20 @@ func ValidateManifest(m *Manifest) error {
 
 // CleanRelativePath 规范化主题包内相对路径，禁止路径穿越、绝对路径与空字节。
 func CleanRelativePath(raw string) (string, error) {
-	if raw == "" || strings.ContainsRune(raw, 0) || !utf8.ValidString(raw) {
+	if raw == "" || strings.ContainsFunc(raw, func(r rune) bool { return r < 0x20 || r == 0x7f }) || !utf8.ValidString(raw) {
 		return "", errors.New("无效的相对路径。")
 	}
 	normalized := strings.ReplaceAll(strings.TrimSpace(raw), "\\", "/")
 	if strings.HasPrefix(normalized, "/") || strings.Contains(normalized, ":") {
 		return "", errors.New("不支持绝对路径。")
 	}
+	for part := range strings.SplitSeq(normalized, "/") {
+		if part == ".." {
+			return "", errors.New("路径超出主题目录范围。")
+		}
+	}
 	cleaned := path.Clean(normalized)
-	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+	if cleaned == "." {
 		return "", errors.New("路径超出主题目录范围。")
 	}
 	return cleaned, nil
@@ -140,78 +143,6 @@ func IsAllowedFont(relPath string) bool {
 func IsAllowedImage(relPath string) bool {
 	_, ok := allowedImageExts[strings.ToLower(path.Ext(relPath))]
 	return ok
-}
-
-// ValidateCSS 校验 CSS 体积、编码与外链限制（禁止 @import 与外部 URL）。
-func ValidateCSS(css string) error {
-	if !utf8.ValidString(css) {
-		return errors.New("CSS 文件必须是有效的 UTF-8 文本。")
-	}
-	if len(css) > MaxCSSBytes {
-		return fmt.Errorf("CSS 文件大小超过限制（最大 %d KiB）。", MaxCSSBytes>>10)
-	}
-	stripped := cssCommentPattern.ReplaceAllString(css, "")
-	if cssImportPattern.MatchString(stripped) {
-		return errors.New("主题 CSS 不允许使用 @import 加载外部或远程样式。")
-	}
-	for _, match := range cssURLPattern.FindAllStringSubmatch(stripped, -1) {
-		ref := strings.TrimSpace(match[1])
-		if ref == "" || strings.HasPrefix(ref, "#") {
-			continue
-		}
-		lower := strings.ToLower(ref)
-		if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") || strings.HasPrefix(lower, "//") {
-			return errors.New("主题 CSS 不允许加载外部网络资源，请将字体或图片打包至主题包内。")
-		}
-		if strings.HasPrefix(lower, "data:") {
-			return errors.New("主题 CSS 不允许使用 data: 内联资源，请将字体或图片放入主题目录后以相对路径引用。")
-		}
-		if strings.HasPrefix(lower, "javascript:") || strings.HasPrefix(lower, "file:") {
-			return errors.New("主题 CSS 包含不允许的资源协议。")
-		}
-		// 去掉可能带的 query/hash 再检查相对路径
-		baseRef := ref
-		if idx := strings.IndexAny(baseRef, "?#"); idx >= 0 {
-			baseRef = baseRef[:idx]
-		}
-		cleaned, err := CleanRelativePath(baseRef)
-		if err != nil {
-			return fmt.Errorf("主题 CSS 资源路径无效（%s）。", ref)
-		}
-		if _, ok := AssetContentType(cleaned); !ok {
-			return fmt.Errorf("主题 CSS 引用的本地资源类型不受支持（%s），仅支持常见字体与图片格式。", cleaned)
-		}
-	}
-	return nil
-}
-
-// RewriteCSSAssetURLs 将主题 CSS 中的本地相对资源路径重写为受控的 /themes/<id>/assets/<path> URL。
-func RewriteCSSAssetURLs(themeID, revision, css string) string {
-	if css == "" {
-		return ""
-	}
-	return cssURLPattern.ReplaceAllStringFunc(css, func(full string) string {
-		m := cssURLPattern.FindStringSubmatch(full)
-		if len(m) < 2 {
-			return full
-		}
-		ref := strings.TrimSpace(m[1])
-		if ref == "" || strings.HasPrefix(ref, "#") {
-			return full
-		}
-		baseRef := ref
-		if idx := strings.IndexAny(baseRef, "?#"); idx >= 0 {
-			baseRef = baseRef[:idx]
-		}
-		cleaned, err := CleanRelativePath(baseRef)
-		if err != nil {
-			return full
-		}
-		if _, ok := AssetContentType(cleaned); !ok {
-			return full
-		}
-		return fmt.Sprintf(`url("%s")`, AssetURL(themeID, cleaned, revision))
-	})
 }
 
 func AssetURL(themeID, relPath, revision string) string {

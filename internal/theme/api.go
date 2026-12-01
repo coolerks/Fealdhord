@@ -4,13 +4,14 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 type DesktopCallbacks struct {
-	PickImportZip  func(ctx context.Context) (string, error)
-	PickImportCSS  func(ctx context.Context) (string, error)
-	PickExportZip  func(ctx context.Context, defaultFilename string) (string, error)
-	OpenThemesDir  func(dir string) error
+	PickImportZip   func(ctx context.Context) (string, error)
+	PickImportCSS   func(ctx context.Context) (string, error)
+	PickExportZip   func(ctx context.Context, defaultFilename string) (string, error)
+	OpenThemesDir   func(dir string) error
 	OpenExternalURL func(rawURL string) error
 }
 
@@ -25,6 +26,12 @@ func NewAPI(service *Service, desktop DesktopCallbacks) *API {
 }
 
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// Wails strips the registered route before invoking the service handler.
+	if !strings.HasPrefix(r.URL.Path, "/themes/") {
+		r = r.Clone(r.Context())
+		r.URL.Path = "/themes/" + strings.TrimPrefix(r.URL.Path, "/")
+		r.URL.RawPath = ""
+	}
 	a.service.ServeHTTP(w, r)
 }
 

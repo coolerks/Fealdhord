@@ -33,6 +33,7 @@ export type {
 }
 
 export const DEFAULT_THEME_ID = 'default'
+export const THEME_DETAIL_QUERY_KEY = ['themes', 'detail'] as const
 const ACTIVE_STYLE_ID = 'fealdhord-theme'
 
 export const themesAPI = {
@@ -72,57 +73,18 @@ export function applyActiveThemeCSS(themeId: string, css: string) {
   }
 }
 
-function rewriteSelector(selector: string, scope: string): string {
-  const trimmed = selector.trim()
-  if (!trimmed) return scope
-  if (trimmed === ':root' || trimmed === 'html' || trimmed === 'body' || trimmed === ':root.dark' || trimmed === 'html.dark' || trimmed === '.dark') {
-    return scope
-  }
-  if (trimmed.startsWith(':root ') || trimmed.startsWith('html ') || trimmed.startsWith('body ')) {
-    return `${scope} ${trimmed.replace(/^(:root|html|body)\s+/, '')}`
-  }
-  if (trimmed.startsWith('.dark ')) {
-    return `${scope} ${trimmed.slice(6)}`
-  }
-  return `${scope} ${trimmed}`
-}
-
-function scopeRuleList(rules: CSSRuleList, scope: string) {
-  for (const rule of Array.from(rules)) {
-    if (rule instanceof CSSStyleRule) {
-      rule.selectorText = rule.selectorText.split(',').map(sel => rewriteSelector(sel, scope)).join(', ')
-    } else if (typeof CSSMediaRule !== 'undefined' && rule instanceof CSSMediaRule) {
-      scopeRuleList(rule.cssRules, scope)
-    } else if (typeof CSSSupportsRule !== 'undefined' && rule instanceof CSSSupportsRule) {
-      scopeRuleList(rule.cssRules, scope)
-    }
-  }
-}
-
-/**
- * 将主题 CSS 的作用域安全重写至指定预览容器，不污染全局 :root 与主界面。
- */
-export function buildScopedPreviewCSS(rawCSS: string, scopeSelector: string): string {
-  if (!rawCSS.trim()) return ''
-  const style = document.createElement('style')
-  style.media = 'not all'
-  style.textContent = rawCSS
-  document.head.append(style)
+export function resolveThemeAssetURL(themeId: string, relPath: string, revision?: string): string | undefined {
+  const path = relPath.trim()
+  if (!path || path.startsWith('/') || path.includes('\\') || path.includes(':')) return
+  let parts: string[]
   try {
-    if (!style.sheet) return ''
-    scopeRuleList(style.sheet.cssRules, scopeSelector)
-    return Array.from(style.sheet.cssRules, rule => rule.cssText).join('\n')
+    parts = path.split('/').map(decodeURIComponent)
   } catch {
-    // 兜底：若浏览器 CSSOM 解析失败，做基础 :root 替换
-    return rawCSS.replace(/:root\b/g, scopeSelector)
-  } finally {
-    style.remove()
+    return
   }
-}
-
-export function resolveThemeAssetURL(themeId: string, relPath: string, revision?: string): string {
-  const cleaned = relPath.trim().replace(/^\.\//, '').replace(/^\/+/, '')
-  const encoded = cleaned.split('/').map(encodeURIComponent).join('/')
+  if (parts.some(part => part === '..' || part.includes('/') || part.includes('\\') || part.includes(':'))) return
+  const encoded = parts.filter(part => part && part !== '.').map(encodeURIComponent).join('/')
+  if (!encoded) return
   const base = `/themes/${encodeURIComponent(themeId)}/assets/${encoded}`
   return revision ? `${base}?v=${encodeURIComponent(revision)}` : base
 }

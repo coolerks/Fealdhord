@@ -33,6 +33,7 @@ type Workspace = {
   patch: (patch: Partial<Preferences>) => void
   selectScope: (scope: Preferences['selected_scope'], id?: string) => void
   initialize: (snapshot: Snapshot) => void
+  synchronizePreferences: () => Promise<void>
   retrySave: () => void
   showSettings: (tab?: SettingsTab) => void
   closeSettings: () => void
@@ -52,11 +53,24 @@ export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
   search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'appearance', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, commandError: null,
   initialize(snapshot) {
-    writer = new PreferenceWriter(snapshot.revision, preferencesAPI.update,
-      (saved, version) => set(state => ({ revision: saved.revision, savedVersion: version, saveStatus: state.version > version ? 'saving' : 'saved' })),
-      error => set({ saveError: error instanceof Error ? error.message : '设置保存失败，请重试。', saveStatus: 'error' }),
+    const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
+      (saved, version) => {
+        if (writer === current) set(state => ({ preferences: saved.preferences, revision: saved.revision, savedVersion: version, saveStatus: state.version > version ? 'saving' : 'saved' }))
+      },
+      error => {
+        if (writer === current) set({ saveError: error instanceof Error ? error.message : '设置保存失败，请重试。', saveStatus: 'error' })
+      },
     )
+    writer = current
     set({ preferences: snapshot.preferences, revision: snapshot.revision, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved' })
+  },
+  async synchronizePreferences() {
+    const current = writer
+    if (!current) return
+    const snapshot = await preferencesAPI.get()
+    if (writer !== current) return
+    const merged = current.synchronize(snapshot)
+    if (merged) set({ preferences: merged.preferences, revision: merged.revision })
   },
   patch(patch) {
     const state = get()
@@ -64,7 +78,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     const preferences = { ...state.preferences, ...patch }
     const version = state.version + 1
     set({ preferences, version, saveError: null, saveStatus: 'saving' })
-    writer?.enqueue(preferences, version)
+    writer?.enqueue(patch, version)
   },
   selectScope(scope, id = '') {
     const { preferences, patch } = get()
@@ -73,7 +87,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
   },
   retrySave() {
     const { preferences, version } = get()
-    if (preferences) { set({ saveError: null, saveStatus: 'saving' }); writer?.enqueue(preferences, version) }
+    if (preferences) { set({ saveError: null, saveStatus: 'saving' }); writer?.enqueue({}, version) }
   },
   showSettings(tab = 'appearance') {
     if (get().settingsOpen) {

@@ -3,6 +3,9 @@ package appagent
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/coolerks/Fealdhord/internal/theme"
@@ -98,5 +101,70 @@ func TestThemeToolsSaveAndApply(t *testing.T) {
 	}
 	if activeLight != "tea-mist" || activeDark != "tea-mist" || appearance != "dark" {
 		t.Fatalf("theme.apply 未正确生效: light=%s dark=%s appearance=%s", activeLight, activeDark, appearance)
+	}
+}
+
+func TestThemeToolsRoundTripEditableCSSWithPackagedAssets(t *testing.T) {
+	svc := theme.NewService(t.TempDir(), theme.Hooks{})
+	t.Cleanup(svc.Close)
+	const id = "local-illustrations"
+	const light = `:root { background-image: url("images/cover.png"); }`
+	const dark = `:root { --foreground: #eee; }`
+	if _, err := svc.Save(theme.SaveInput{ID: id, Name: "图册", Author: "本地作者", LightCSS: light, DarkCSS: dark}); err != nil {
+		t.Fatal(err)
+	}
+	assets := filepath.Join(svc.Dir(), id, "images")
+	if err := os.MkdirAll(assets, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(assets, "cover.png"), []byte("image fixture"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	reg := Builtins(Services{Themes: svc})
+	call := func(toolName string, args any) string {
+		t.Helper()
+		raw, err := json.Marshal(args)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tool := range reg.Tools() {
+			if tool.Name == toolName {
+				result, err := reg.execute(t.Context(), "test", tool, raw)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return result
+			}
+		}
+		t.Fatalf("未注册 %s", toolName)
+		return ""
+	}
+
+	var editable theme.Detail
+	if err := json.Unmarshal([]byte(call("theme.get", map[string]string{"id": id})), &editable); err != nil {
+		t.Fatal(err)
+	}
+	if editable.LightCSS != light || editable.DarkCSS != dark {
+		t.Fatalf("工具返回的 CSS 无法原样编辑: %+v", editable)
+	}
+	edited := editable.LightCSS + "\n:root { --foreground: #111; }"
+	var saved theme.SaveResult
+	result := call("theme.save", map[string]string{
+		"id": id, "name": editable.Summary.Manifest.Name, "light_css": edited, "dark_css": editable.DarkCSS,
+		"light_code_theme": "atom-one-light", "dark_code_theme": "atom-one-dark",
+	})
+	if err := json.Unmarshal([]byte(result), &saved); err != nil || saved.Summary.Manifest.ID != id {
+		t.Fatalf("工具保存失败: %s, %v", result, err)
+	}
+	if saved.Summary.Manifest.Author != "本地作者" || saved.Summary.Manifest.CodeTheme.Dark != "atom-one-dark" {
+		t.Fatalf("工具没有保留作者或应用代码主题: %+v", saved.Summary.Manifest)
+	}
+	rendered, err := theme.NewAPI(svc, theme.DesktopCallbacks{}).Get(id)
+	if err != nil || !strings.Contains(rendered.LightCSS, "/themes/"+id+"/assets/images/cover.png") || rendered.DarkCSS != dark {
+		t.Fatalf("Wails 未取得可渲染样式: %+v, %v", rendered, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(assets, "cover.png")); err != nil || string(data) != "image fixture" {
+		t.Fatalf("微调未保留离线资源: %q, %v", data, err)
 	}
 }

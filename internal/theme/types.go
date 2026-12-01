@@ -6,18 +6,18 @@ import "encoding/json"
 const (
 	DefaultThemeID = "default"
 
-	MaxCSSBytes       = 512 << 10 // 512 KiB
-	MaxReadmeBytes    = 512 << 10 // 512 KiB
-	MaxFontBytes      = 10 << 20  // 10 MiB
-	MaxImageBytes     = 8 << 20   // 8 MiB
-	MaxPackageBytes   = 64 << 20  // 64 MiB
-	MaxPackageFiles   = 256
-	MaxPackageDepth   = 8
-	MaxNameRunes      = 64
-	MaxDescRunes      = 240
-	MaxAuthorRunes    = 64
-	MaxVersionRunes   = 32
-	MaxURLBytes       = 1024
+	MaxCSSBytes     = 512 << 10 // 512 KiB
+	MaxReadmeBytes  = 512 << 10 // 512 KiB
+	MaxFontBytes    = 10 << 20  // 10 MiB
+	MaxImageBytes   = 8 << 20   // 8 MiB
+	MaxPackageBytes = 64 << 20  // 64 MiB
+	MaxPackageFiles = 256
+	MaxPackageDepth = 8
+	MaxNameRunes    = 64
+	MaxDescRunes    = 240
+	MaxAuthorRunes  = 64
+	MaxVersionRunes = 32
+	MaxURLBytes     = 1024
 )
 
 type ModePair struct {
@@ -88,6 +88,7 @@ type Detail struct {
 	LightCSS       string  `json:"lightCss,omitempty"`
 	DarkCSS        string  `json:"darkCss,omitempty"`
 	ReadmeMarkdown string  `json:"readmeMarkdown,omitempty"`
+	sourceCSS      ModePair
 }
 
 type SaveInput struct {
@@ -135,12 +136,12 @@ type ChangedEvent struct {
 }
 
 type AppliedEvent struct {
-	LightThemeID       string `json:"lightThemeId"`
-	DarkThemeID        string `json:"darkThemeId"`
-	Appearance         string `json:"appearance,omitempty"`
-	PrevLightThemeID   string `json:"prevLightThemeId,omitempty"`
-	PrevDarkThemeID    string `json:"prevDarkThemeId,omitempty"`
-	PrevAppearance     string `json:"prevAppearance,omitempty"`
-	ByAI               bool   `json:"byAi,omitempty"`
-	AppliedThemeName   string `json:"appliedThemeName,omitempty"`
+	LightThemeID     string `json:"lightThemeId"`
+	DarkThemeID      string `json:"darkThemeId"`
+	Appearance       string `json:"appearance,omitempty"`
+	PrevLightThemeID string `json:"prevLightThemeId,omitempty"`
+	PrevDarkThemeID  string `json:"prevDarkThemeId,omitempty"`
+	PrevAppearance   string `json:"prevAppearance,omitempty"`
+	ByAI             bool   `json:"byAi,omitempty"`
+	AppliedThemeName string `json:"appliedThemeName,omitempty"`
 }

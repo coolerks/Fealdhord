@@ -11,7 +11,7 @@ type themeSaveToolInput struct {
 	ID             string `json:"id" jsonschema:"required,description=主题唯一标识（小写字母、数字和短横线，如 warm-tea）"`
 	Name           string `json:"name" jsonschema:"required,description=主题显示名称（如 暖茶）"`
 	Description    string `json:"description,omitempty" jsonschema:"description=主题简短说明"`
-	Author         string `json:"author,omitempty" jsonschema:"description=作者名，默认 AI"`
+	Author         string `json:"author,omitempty" jsonschema:"description=作者名，新主题默认 AI，更新时留空保留原作者"`
 	URL            string `json:"url,omitempty" jsonschema:"description=可选主页或参考链接（http/https）"`
 	LightCSS       string `json:"light_css,omitempty" jsonschema:"description=浅色模式 CSS（light.css 内容），与 dark_css 至少提供其一"`
 	DarkCSS        string `json:"dark_css,omitempty" jsonschema:"description=深色模式 CSS（dark.css 内容），与 light_css 至少提供其一"`
@@ -36,8 +36,8 @@ func registerThemeTools(r *Registry, svc *theme.Service) {
 		}
 	})
 
-	Register(r, "theme.get", "读取指定主题的完整清单、浅色与深色 CSS 及说明文档", false, func(_ context.Context, input id) any {
-		detail, err := svc.Get(strings.TrimSpace(input.ID))
+	Register(r, "theme.get", "读取指定主题的完整清单、可直接编辑和保存的浅色与深色 CSS 源码及说明文档", false, func(_ context.Context, input id) any {
+		detail, err := svc.GetEditable(strings.TrimSpace(input.ID))
 		if err != nil {
 			return map[string]string{"error": err.Error()}
 		}
@@ -45,15 +45,11 @@ func registerThemeTools(r *Registry, svc *theme.Service) {
 	})
 
 	Register(r, "theme.save", "创建或更新自定义主题（写入 light.css 与 dark.css），禁止外链资源并返回对比度提醒", false, func(_ context.Context, input themeSaveToolInput) any {
-		author := strings.TrimSpace(input.Author)
-		if author == "" {
-			author = "AI"
-		}
 		res, err := svc.Save(theme.SaveInput{
 			ID:          strings.TrimSpace(input.ID),
 			Name:        strings.TrimSpace(input.Name),
 			Description: strings.TrimSpace(input.Description),
-			Author:      author,
+			Author:      strings.TrimSpace(input.Author),
 			URL:         strings.TrimSpace(input.URL),
 			Source:      "ai",
 			LightCSS:    input.LightCSS,
