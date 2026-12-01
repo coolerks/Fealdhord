@@ -30,6 +30,18 @@ type ScheduledTurnResult struct {
 	ErrorCode      string
 }
 
+func filterNonInteractiveTools(tools []agentrun.ReadTool) []agentrun.ReadTool {
+	filtered := make([]agentrun.ReadTool, 0, len(tools))
+	for _, tool := range tools {
+		name := tool.Definition.Name
+		if name == "AskUserQuestion" || name == "ConfirmPlan" {
+			continue
+		}
+		filtered = append(filtered, tool)
+	}
+	return filtered
+}
+
 func (s *Service) ListScheduledConversations(ctx context.Context, taskID string) ([]Conversation, error) {
 	if strings.TrimSpace(taskID) == "" {
 		return nil, modelError("ValidationError")
@@ -94,11 +106,12 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 	}
 
 	if err := s.Send(ctx, SendInput{
-		ConversationID:  conversationID,
-		Text:            prompt,
-		ModelID:         strings.TrimSpace(req.ModelID),
-		ReasoningEffort: strings.TrimSpace(req.ReasoningEffort),
-		ApprovalMode:    agentrun.ApprovalBypass,
+		ConversationID:          conversationID,
+		Text:                    prompt,
+		ModelID:                 strings.TrimSpace(req.ModelID),
+		ReasoningEffort:         strings.TrimSpace(req.ReasoningEffort),
+		ApprovalMode:            agentrun.ApprovalBypass,
+		DisableInteractiveTools: true,
 	}); err != nil {
 		return ScheduledTurnResult{ConversationID: conversationID, Status: "failed"}, err
 	}
