@@ -30,6 +30,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/reader"
 	"github.com/coolerks/Fealdhord/internal/refresh"
 	"github.com/coolerks/Fealdhord/internal/settings"
+	"github.com/coolerks/Fealdhord/internal/theme"
 	"github.com/coolerks/Fealdhord/internal/transfer"
 	"github.com/coolerks/Fealdhord/internal/translation"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -261,9 +262,84 @@ func main() {
 	}
 	translationAPI := translation.NewAPI(translationService)
 	var platformDirectory string
+	var themesDirectory string
 	if pathErr == nil {
 		platformDirectory = filepath.Join(dataDir, "Fealdhord", "ai-platform")
+		themesDirectory = filepath.Join(dataDir, "Fealdhord", "themes")
 	}
+	themeService := theme.NewService(themesDirectory, theme.Hooks{
+		GetActive: func(ctx context.Context) (string, string, string, error) {
+			res := settingsService.Get(ctx)
+			if !res.OK || res.Data == nil {
+				return theme.DefaultThemeID, theme.DefaultThemeID, "system", fmt.Errorf("无法读取本地设置")
+			}
+			return res.Data.Preferences.LightThemeID, res.Data.Preferences.DarkThemeID, res.Data.Preferences.Theme, nil
+		},
+		SetActive: func(ctx context.Context, lightID, darkID, appearance string) error {
+			for attempt := 0; attempt < 3; attempt++ {
+				res := settingsService.Get(ctx)
+				if !res.OK || res.Data == nil {
+					return fmt.Errorf("无法读取本地设置")
+				}
+				prefs := res.Data.Preferences
+				if lightID != "" {
+					prefs.LightThemeID = lightID
+				}
+				if darkID != "" {
+					prefs.DarkThemeID = darkID
+				}
+				if appearance != "" {
+					prefs.Theme = appearance
+				}
+				updated := settingsService.Update(ctx, settings.UpdateRequest{Preferences: prefs, Revision: res.Data.Revision})
+				if updated.OK {
+					return nil
+				}
+				if updated.Error != nil && updated.Error.Code == "Conflict" {
+					continue
+				}
+				if updated.Error != nil {
+					return fmt.Errorf("%s", updated.Error.Message)
+				}
+				return fmt.Errorf("保存主题设置失败")
+			}
+			return fmt.Errorf("保存主题设置冲突，请重试")
+		},
+		OnChanged: func(evt theme.ChangedEvent) {
+			desktop.Event.Emit("theme:changed", evt)
+		},
+		OnApplied: func(evt theme.AppliedEvent) {
+			desktop.Event.Emit("theme:applied", evt)
+		},
+	})
+	themeService.EnsureActiveValid(context.Background(), "startup")
+	themeAPI := theme.NewAPI(themeService, theme.DesktopCallbacks{
+		PickImportZip: func(ctx context.Context) (string, error) {
+			if mainWindow == nil || ctx.Err() != nil {
+				return "", context.Canceled
+			}
+			return desktop.Dialog.OpenFile().SetTitle("导入主题包").AddFilter("主题压缩包", "*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
+		},
+		PickImportCSS: func(ctx context.Context) (string, error) {
+			if mainWindow == nil || ctx.Err() != nil {
+				return "", context.Canceled
+			}
+			return desktop.Dialog.OpenFile().SetTitle("导入 CSS 主题文件").AddFilter("CSS 样式文件", "*.css").AttachToWindow(mainWindow).PromptForSingleSelection()
+		},
+		PickExportZip: func(ctx context.Context, defaultFilename string) (string, error) {
+			if mainWindow == nil || ctx.Err() != nil {
+				return "", context.Canceled
+			}
+			return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+				Title:    "导出主题包",
+				Filename: defaultFilename,
+				Filters:  []application.FileFilter{{DisplayName: "主题压缩包", Pattern: "*.zip"}},
+				Window:   mainWindow,
+			}).PromptForSingleSelection()
+		},
+		OpenThemesDir:   desktopintegration.OpenPath,
+		OpenExternalURL: func(rawURL string) error { return desktop.Browser.OpenURL(rawURL) },
+	})
 	toolRegistry := appagent.Builtins(appagent.Services{
 		Store: toolStore, Library: libraryService, Feed: feedService, Navigation: navigationService, Reader: readerService,
 		Refresh: refreshService, Settings: settingsService, ArticleAI: articleAIAPI, Transfer: transferAPI, Notifications: notifications,
@@ -378,11 +454,13 @@ func main() {
 		application.NewServiceWithOptions(media.NewAPI(mediaService, func(png []byte) error {
 			return desktopintegration.CopyImageToClipboard(mainWindow, png)
 		}), application.ServiceOptions{Route: "/media/"}),
+		application.NewServiceWithOptions(themeAPI, application.ServiceOptions{Route: "/themes/"}),
 	} {
 		desktop.RegisterService(boundService)
 	}
 	desktop.OnShutdown(func() {
 		reopenWindow.Store(nil)
+		themeService.Close()
 		platform.Shutdown()
 		transferService.Close()
 		stop()

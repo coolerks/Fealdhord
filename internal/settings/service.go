@@ -103,6 +103,12 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.LogRetentionDays == 0 {
 		req.Preferences.LogRetentionDays = Defaults().LogRetentionDays
 	}
+	if req.Preferences.LightThemeID == "" {
+		req.Preferences.LightThemeID = Defaults().LightThemeID
+	}
+	if req.Preferences.DarkThemeID == "" {
+		req.Preferences.DarkThemeID = Defaults().DarkThemeID
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}

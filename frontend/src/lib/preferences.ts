@@ -8,7 +8,12 @@ function normalizeSnapshot(snapshot: NativeSnapshot): Snapshot {
   const preferences = snapshot.preferences
   return {
     ...snapshot,
-    preferences: { ...preferences, reader_toolbar_pinned: preferences.reader_toolbar_pinned ?? ['refresh', 'favorite', 'translate', 'summary', 'ai'] },
+    preferences: {
+      ...preferences,
+      light_theme_id: preferences.light_theme_id || 'default',
+      dark_theme_id: preferences.dark_theme_id || 'default',
+      reader_toolbar_pinned: preferences.reader_toolbar_pinned ?? ['refresh', 'favorite', 'translate', 'summary', 'ai'],
+    },
   }
 }
 

@@ -142,9 +142,14 @@
   background: rgba(35, 35, 39, .78);
   --muted-foreground: #b8b8be;
 }
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .glass-sidebar {
+  background: var(--sidebar);
+  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-platform=mac] .glass-sidebar { background: #f0f0f2; }
   .dark [data-platform=mac] .glass-sidebar { background: #27272a; }
+  html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .glass-sidebar { background: var(--sidebar); }
 }
 .sidebar-track > .glass-sidebar { width: var(--sidebar-width); height: 100%; }
 .sidebar-titlebar { flex: none; height: var(--workspace-toolbar-height); }

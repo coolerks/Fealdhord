@@ -30,6 +30,8 @@ type Preferences struct {
 	RemoteImages                string                  `json:"remote_images"`
 	MediaCacheEnabled           bool                    `json:"media_cache_enabled"`
 	Theme                       string                  `json:"theme"`
+	LightThemeID                string                  `json:"light_theme_id"`
+	DarkThemeID                 string                  `json:"dark_theme_id"`
 	ArticleViewMode             string                  `json:"article_view_mode"`
 	ListDensity                 string                  `json:"list_density"`
 	ListThumbnail               string                  `json:"list_thumbnail"`
@@ -86,7 +88,7 @@ const (
 
 func Defaults() Preferences {
 	return Preferences{RefreshIntervalMinutes: 30, NotificationMode: "toast", RefreshNotificationsEnabled: false, ArticleShareCount: 10, ArticleShareSummaryLimit: DefaultArticleShareSummaryLimit, ReaderLayout: "fill", ReaderOpenMode: "full", ReaderAutoRead: true, ReaderFontFamily: "sans", RemoteImages: "subscriptions", MediaCacheEnabled: true,
-		Theme: "system", SettingsOpenMode: "full", ArticleViewMode: "masonry", ListDensity: "compact", ListThumbnail: "none",
+		Theme: "system", LightThemeID: "default", DarkThemeID: "default", SettingsOpenMode: "full", ArticleViewMode: "masonry", ListDensity: "compact", ListThumbnail: "none",
 		MasonryImageMode: "original_ratio", Animation: "full", FollowSystemReduceMotion: true,
 		SidebarWidth: 248, SettingsSidebarWidth: 220, ListWidth: 360, ReaderOpen: false, SelectedScope: "all",
 		ReaderToolbarPinned: []string{"refresh", "favorite", "translate", "summary", "ai"},
@@ -110,6 +112,7 @@ func oneOf(value string, choices ...string) bool {
 }
 
 var codeThemeID = regexp.MustCompile(`^(base16/)?[a-z0-9][a-z0-9-]{0,70}$`)
+var colorThemeID = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
 
 const (
 	maxListWidth                    = 760
@@ -228,6 +231,9 @@ func (p Preferences) Validate() error {
 		!oneOf(p.MasonryImageMode, "original_ratio", "cropped") || !oneOf(p.Animation, "full", "subtle", "off") {
 		return errors.New("外观设置选项无效。")
 	}
+	if !colorThemeID.MatchString(p.LightThemeID) || !colorThemeID.MatchString(p.DarkThemeID) {
+		return errors.New("主题标识无效。")
+	}
 	if p.SettingsSidebarWidth < 160 || p.SettingsSidebarWidth > 300 || p.SidebarWidth < 220 || p.SidebarWidth > 360 || p.ListWidth < 300 || p.ListWidth > maxListWidth ||
 		p.ReaderFontSize < 14 || p.ReaderFontSize > 24 || p.ReaderWidth < 680 || p.ReaderWidth > 760 ||
 		math.IsNaN(p.ReaderLineHeight) || p.ReaderLineHeight < 1.4 || p.ReaderLineHeight > 2 {
@@ -336,6 +342,12 @@ func (p *Preferences) normalize() {
 	}
 	if !oneOf(p.Theme, "light", "dark", "system") {
 		p.Theme = d.Theme
+	}
+	if !colorThemeID.MatchString(p.LightThemeID) {
+		p.LightThemeID = d.LightThemeID
+	}
+	if !colorThemeID.MatchString(p.DarkThemeID) {
+		p.DarkThemeID = d.DarkThemeID
 	}
 	if !oneOf(p.ArticleViewMode, "list", "masonry") {
 		p.ArticleViewMode = d.ArticleViewMode

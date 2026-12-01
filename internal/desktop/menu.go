@@ -134,6 +134,7 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 	add(view, "跟随系统外观", "theme-system", "")
 	add(view, "浅色外观", "theme-light", "")
 	add(view, "深色外观", "theme-dark", "")
+	add(view, "恢复默认主题", "theme-reset", "")
 	view.AddSeparator()
 	view.AddRole(application.ToggleFullscreen)
 	reading := menu.AddSubmenu("文章")
