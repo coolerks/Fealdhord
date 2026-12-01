@@ -1,0 +1,28 @@
+{
+  "id": "theme-review-fixes",
+  "name": "theme-review-fixes",
+  "title": "修复主题系统审查问题",
+  "description": "修复主题切换、覆盖导入、离线资源与目录边界、预览隔离和 AI 微调的六项审查问题",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "moyok",
+  "assignee": "moyok",
+  "createdAt": "2026-12-01",
+  "completedAt": "2026-12-01",
+  "branch": "codex/interface-clarity",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "implementation_commit": "0f67f3b"
+  }
+}
