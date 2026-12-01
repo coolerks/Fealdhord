@@ -1,6 +1,9 @@
 package notification
 
 import (
+	"context"
+	"github.com/coolerks/Fealdhord/internal/feed"
+	"github.com/coolerks/Fealdhord/internal/reader"
 	"io"
 	"net/http"
 	"strings"
@@ -30,7 +33,7 @@ func TestArticleSharingQueuesSelectedContentAndKeepsFullText(t *testing.T) {
 	body := strings.Repeat("正文", 800) + "文章末段"
 	_, err := s.store.AddSubscription(ctx,
 		database.SubscriptionInput{Title: "RSS", URL: "https://example.com/feed"},
-		[]database.ArticleInput{{GUID: "share", Title: "文章题目", URL: "https://example.com/story", Summary: "文章摘要", Text: body}},
+		[]database.ArticleInput{{GUID: "share", Title: "文章题目", URL: "https://example.com/story", Summary: "文章摘要", Text: body, FeedContentExplicit: true}},
 		database.FeedCheck{At: now.UnixMilli()},
 	)
 	if err != nil {
@@ -198,4 +201,53 @@ func TestArticleSharePacksAtArticleBoundariesAndHonorsChannelLimits(t *testing.T
 	if restored.String() != body {
 		t.Fatal("splitting lost or reordered text")
 	}
+}
+
+func TestShareFullTextUsesExplicitBodyOrExtractsDescriptionOnlyRSS(t *testing.T) {
+	s, at := newTestNotification(t)
+	ctx := t.Context()
+	description := strings.Repeat("Long RSS excerpt. ", 1200)
+	xml := "<rss version=\"2.0\"><channel><title>RSS</title><link>https://example.test</link><description>feed</description><item><title>Excerpt only</title><guid>one</guid><link>https://example.test/article</link><description>" + description + "</description></item></channel></rss>"
+	doc, err := feed.Parse(ctx, []byte(xml), "https://example.test/feed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	subID, err := s.store.AddSubscription(ctx, database.SubscriptionInput{Title: "RSS", URL: "https://example.test/feed"}, feed.ArticleInputs(doc), database.FeedCheck{At: at.UnixMilli()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := s.store.ArticleIDsForInputs(ctx, subID, feed.ArticleInputs(doc))
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("articles: %v %v", ids, err)
+	}
+	row, err := s.q.GetArticle(ctx, ids[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row.FeedContentExplicit != 0 || len(row.Summary) != 16384 || len(row.ContentText) <= len(row.Summary) {
+		t.Fatal("RSS fixture did not produce a truncated summary")
+	}
+	if text, err := s.articleShareFullText(ctx, row, nil); text != "" || err == nil {
+		t.Fatalf("description-only content was accepted (%d bytes, %v)", len(text), err)
+	}
+	extractor := articleShareExtractorFunc(func(_ context.Context, request reader.Request) reader.Result {
+		if request.ArticleID != row.ID || request.Mode != "reader" {
+			t.Fatalf("wrong extraction request: %+v", request)
+		}
+		return reader.Result{OK: true, Data: &reader.Detail{Text: "网页全文"}}
+	})
+	if text, err := s.articleShareFullText(ctx, row, extractor); text != "网页全文" || err != nil {
+		t.Fatalf("full text=%q, %v", text, err)
+	}
+	row.FeedContentExplicit = 1
+	row.ContentText = row.Summary
+	if text, err := s.articleShareFullText(ctx, row, nil); text != row.Summary || err != nil {
+		t.Fatalf("explicit feed content that matches its summary was rejected: %v", err)
+	}
+}
+
+type articleShareExtractorFunc func(context.Context, reader.Request) reader.Result
+
+func (f articleShareExtractorFunc) Extract(ctx context.Context, request reader.Request) reader.Result {
+	return f(ctx, request)
 }

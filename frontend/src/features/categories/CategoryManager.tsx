@@ -11,6 +11,7 @@ import { IconPicker } from '@/components/ui/icon-picker'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection } from '@/features/settings/settings-primitives'
+import { APIError } from '@/lib/api'
 import { articleQueryKey } from '@/lib/library'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import type { CategoryDeletion, CategoryInfo, CategoryInput, CategoryOrderItem } from '@/lib/navigation-api'
@@ -363,7 +364,15 @@ export function CategoryManager() {
       onConfirm={() => {
         if (!deletion) return
         action.mutate(async () => {
-          await navigationAPI.remove(deletion)
+          try {
+            await navigationAPI.remove(deletion)
+          } catch (error) {
+            if (error instanceof APIError && error.code === 'Conflict') {
+              setDeletion(await navigationAPI.previewDelete(deletion.id))
+              throw new Error('分类或关联已更新，请核对后再次确认。')
+            }
+            throw error
+          }
           const workspace = useWorkspace.getState()
           if (workspace.preferences?.selected_scope === 'category' && workspace.preferences.selected_scope_id === deletion.id) {
             workspace.patch({ selected_scope: 'all', selected_scope_id: '' })

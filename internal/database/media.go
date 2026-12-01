@@ -126,6 +126,12 @@ func (s *Store) SetMedia(ctx context.Context, record MediaRecord) error {
 func (s *Store) BlockMedia(ctx context.Context) error {
 	return s.transaction(ctx, func(q *sqlc.Queries) error { return q.BlockAllMedia(ctx) })
 }
-func (s *Store) PendingMedia(ctx context.Context) ([]string, error) {
-	return s.queries.ListPendingMedia(ctx, sql.NullInt64{Int64: time.Now().UTC().UnixMilli(), Valid: true})
+func (s *Store) PendingMedia(ctx context.Context, afterID string, includeRetries bool) ([]string, error) {
+	var retries int64
+	if includeRetries {
+		retries = 1
+	}
+	return s.queries.ListPendingMedia(ctx, sqlc.ListPendingMediaParams{
+		AfterID: afterID, IncludeRetries: retries, RetryAfter: sql.NullInt64{Int64: time.Now().UTC().UnixMilli(), Valid: true},
+	})
 }

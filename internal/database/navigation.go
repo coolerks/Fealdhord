@@ -231,12 +231,11 @@ func (s *Store) PreviewCategoryDeletion(ctx context.Context, id string) (Categor
 			out.Children++
 		}
 	}
-	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM effective_article_categories WHERE category_id=?", id).Scan(&out.Articles); err != nil {
+	counts, err := q.CategoryDeletionCounts(ctx, id)
+	if err != nil {
 		return out, err
 	}
-	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM feed_categories WHERE category_id=?", id).Scan(&out.Feeds); err != nil {
-		return out, err
-	}
+	out.Articles, out.Feeds = counts.Articles, counts.Feeds
 	return out, tx.Commit()
 }
 func (s *Store) DeleteCategoryChecked(ctx context.Context, input CategoryDeletion) error {
@@ -253,6 +252,13 @@ func (s *Store) DeleteCategoryChecked(ctx context.Context, input CategoryDeletio
 			return err
 		}
 		if category.Revision != input.Revision {
+			return ErrConflict
+		}
+		counts, err := q.CategoryDeletionCounts(ctx, input.ID)
+		if err != nil {
+			return err
+		}
+		if counts.Articles != input.Articles || counts.Feeds != input.Feeds {
 			return ErrConflict
 		}
 		if err = q.MoveChildrenToParent(ctx, sqlc.MoveChildrenToParentParams{ParentID: category.ParentID, ParentID_2: nullString(input.ID), UpdatedAt: time.Now().UTC().UnixMilli()}); err != nil {

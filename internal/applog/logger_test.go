@@ -231,3 +231,34 @@ func TestStorageFailureRemainsVisibleAfterRecovery(t *testing.T) {
 		t.Fatalf("恢复后的缺口状态不正确: %+v %+v", status, events)
 	}
 }
+
+func TestTimeRangeIncludesBothOccurrencesOfRepeatedHour(t *testing.T) {
+	location, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := time.Local
+	time.Local = location
+	t.Cleanup(func() { time.Local = old })
+	earlier := time.Date(2026, 11, 1, 5, 30, 0, 0, time.UTC)
+	later := earlier.Add(time.Hour)
+	svc := New(t.TempDir(), nil)
+	defer svc.Close()
+	svc.now = func() time.Time { return later }
+	svc.Configure("", 7, false, 1)
+	svc.record(Entry{ID: 1, Timestamp: earlier.UnixMilli(), Level: "INFO", Message: "first"})
+	svc.record(Entry{ID: 2, Timestamp: later.UnixMilli(), Level: "INFO", Message: "second"})
+	all, err := svc.QueryRange(t.Context(), RangeQuery{Date: "2026-11-01"})
+	if err != nil || all.Total != 2 {
+		t.Fatalf("full day entries=%d %v", all.Total, err)
+	}
+	filter := RangeQuery{Date: "2026-11-01", StartTime: "01:15", EndTime: "01:45"}
+	ranged, err := svc.QueryRange(t.Context(), filter)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count, err := svc.WriteExportFile(filepath.Join(t.TempDir(), "out.log"), filter)
+	if err != nil || ranged.Total != 2 || count != 2 {
+		t.Fatalf("filtered=%d, exported=%d, err=%v", ranged.Total, count, err)
+	}
+}

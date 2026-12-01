@@ -267,6 +267,30 @@ func main() {
 		platformDirectory = filepath.Join(dataDir, "Fealdhord", "ai-platform")
 		themesDirectory = filepath.Join(dataDir, "Fealdhord", "themes")
 	}
+	updateThemePreferences := func(ctx context.Context, apply func(*settings.Preferences) bool) error {
+		for attempt := 0; attempt < 3; attempt++ {
+			res := settingsService.Get(ctx)
+			if !res.OK || res.Data == nil {
+				return fmt.Errorf("无法读取本地设置")
+			}
+			prefs := res.Data.Preferences
+			if !apply(&prefs) {
+				return nil
+			}
+			updated := settingsService.Update(ctx, settings.UpdateRequest{Preferences: prefs, Revision: res.Data.Revision})
+			if updated.OK {
+				return nil
+			}
+			if updated.Error != nil && updated.Error.Code == "Conflict" {
+				continue
+			}
+			if updated.Error != nil {
+				return fmt.Errorf("%s", updated.Error.Message)
+			}
+			return fmt.Errorf("保存主题设置失败")
+		}
+		return fmt.Errorf("保存主题设置冲突，请重试")
+	}
 	themeService := theme.NewService(themesDirectory, theme.Hooks{
 		GetActive: func(ctx context.Context) (string, string, string, error) {
 			res := settingsService.Get(ctx)
@@ -276,12 +300,7 @@ func main() {
 			return res.Data.Preferences.LightThemeID, res.Data.Preferences.DarkThemeID, res.Data.Preferences.Theme, nil
 		},
 		SetActive: func(ctx context.Context, lightID, darkID, appearance string) error {
-			for attempt := 0; attempt < 3; attempt++ {
-				res := settingsService.Get(ctx)
-				if !res.OK || res.Data == nil {
-					return fmt.Errorf("无法读取本地设置")
-				}
-				prefs := res.Data.Preferences
+			return updateThemePreferences(ctx, func(prefs *settings.Preferences) bool {
 				if lightID != "" {
 					prefs.LightThemeID = lightID
 				}
@@ -291,19 +310,20 @@ func main() {
 				if appearance != "" {
 					prefs.Theme = appearance
 				}
-				updated := settingsService.Update(ctx, settings.UpdateRequest{Preferences: prefs, Revision: res.Data.Revision})
-				if updated.OK {
-					return nil
+				return lightID != "" || darkID != "" || appearance != ""
+			})
+		},
+		UpdateThemes: func(ctx context.Context, update theme.UpdateActiveThemes) error {
+			return updateThemePreferences(ctx, func(prefs *settings.Preferences) bool {
+				lightID, darkID := update(prefs.LightThemeID, prefs.DarkThemeID)
+				if lightID != "" {
+					prefs.LightThemeID = lightID
 				}
-				if updated.Error != nil && updated.Error.Code == "Conflict" {
-					continue
+				if darkID != "" {
+					prefs.DarkThemeID = darkID
 				}
-				if updated.Error != nil {
-					return fmt.Errorf("%s", updated.Error.Message)
-				}
-				return fmt.Errorf("保存主题设置失败")
-			}
-			return fmt.Errorf("保存主题设置冲突，请重试")
+				return lightID != "" || darkID != ""
+			})
 		},
 		OnChanged: func(evt theme.ChangedEvent) {
 			desktop.Event.Emit("theme:changed", evt)

@@ -25,8 +25,9 @@ function clearHighlights() {
 }
 
 function findTextRanges(root: HTMLElement, query: string): Range[] {
-  const needle = query.trim().toLocaleLowerCase()
+  const needle = query.trim()
   if (!needle) return []
+  const pattern = new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu')
   const ranges: Range[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
@@ -42,16 +43,12 @@ function findTextRanges(root: HTMLElement, query: string): Range[] {
   while ((current = walker.nextNode())) {
     const text = current.nodeValue
     if (!text) continue
-    const lower = text.toLocaleLowerCase()
-    let offset = 0
-    while (offset <= lower.length - needle.length) {
-      const idx = lower.indexOf(needle, offset)
-      if (idx === -1) break
+    // Match against the original text so the offsets are valid DOM Range offsets.
+    for (const match of text.matchAll(pattern)) {
       const range = document.createRange()
-      range.setStart(current, idx)
-      range.setEnd(current, idx + needle.length)
+      range.setStart(current, match.index)
+      range.setEnd(current, match.index + match[0].length)
       ranges.push(range)
-      offset = idx + needle.length
       if (ranges.length >= 2000) return ranges
     }
   }

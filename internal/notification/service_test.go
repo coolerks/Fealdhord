@@ -341,3 +341,76 @@ func TestDeliveryLogsDistinguishAcceptanceUnknownAndStateConflict(t *testing.T) 
 		t.Fatalf("结果未知记录被覆盖: %+v", counts)
 	}
 }
+
+func TestRenamePreservesPendingAndQueuedDigest(t *testing.T) {
+	s, at := newTestNotification(t)
+	ctx := t.Context()
+	s.transport.client.Transport = sender(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Hostname() == "hooks.slack.com" {
+			return response(200, "ok"), nil
+		}
+		return response(200, `{"ok":true}`), nil
+	})
+	rule, err := s.SaveRule(ctx, Rule{Name: "before", Mode: "daily", Timezone: "UTC", SendAt: "18:00", WindowStart: "08:00", WindowEnd: "18:00", Channels: setupChannels(t, s), Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := database.SubscriptionInput{Title: "RSS", URL: "https://example.test/feed"}
+	id, err := s.store.AddSubscription(ctx, sub, []database.ArticleInput{{GUID: "old", Title: "old"}}, database.FeedCheck{At: at.UnixMilli()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	*at = at.Add(time.Minute)
+	if _, err = s.store.CommitFeed(ctx, id, sub.URL, []database.ArticleInput{{GUID: "fresh", Title: "fresh"}}, database.FeedCheck{At: at.UnixMilli()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.processRules(ctx); err != nil {
+		t.Fatal(err)
+	}
+	old, err := s.q.GetNotificationRule(ctx, rule.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	due := at.Add(9 * time.Hour)
+	params := sqlc.DueNotificationDigestParams{RuleID: rule.ID, RuleRevision: old.Revision, Occurrence: due.UnixMilli()}
+	before, err := s.q.DueNotificationDigest(ctx, params)
+	if err != nil || len(before) != 1 {
+		t.Fatalf("expected one pending item, got %d, %v", len(before), err)
+	}
+	rule.Name = "after"
+	renamed, err := s.SaveRule(ctx, rule)
+	if err != nil {
+		t.Fatal(err)
+	}
+	*at = due
+	if err := s.processRules(ctx); err != nil {
+		t.Fatal(err)
+	}
+	current, err := s.q.GetNotificationRule(ctx, rule.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.q.ListNotificationDeliveries(ctx)
+	if err != nil || len(rows) != len(rule.Channels) || current.EventCursor != old.EventCursor {
+		t.Fatalf("renamed digest deliveries=%d, cursor=%d err=%v", len(rows), current.EventCursor, err)
+	}
+	// A second rename preserves already queued deliveries as well.
+	renamed.Name = "latest"
+	if _, err := s.SaveRule(ctx, renamed); err != nil {
+		t.Fatal(err)
+	}
+	for range rule.Channels {
+		if delivered, err := s.deliver(ctx); !delivered || err != nil {
+			t.Fatalf("deliver=%v %v", delivered, err)
+		}
+	}
+	rows, err = s.q.ListNotificationDeliveries(ctx)
+	if err != nil || len(rows) != len(rule.Channels) {
+		t.Fatalf("deliveries=%d %v", len(rows), err)
+	}
+	for _, row := range rows {
+		if row.State != "accepted" {
+			t.Fatalf("delivery cancelled after rename: %+v", row)
+		}
+	}
+}

@@ -532,6 +532,12 @@ func ruleView(row sqlc.NotificationRule) (Rule, error) {
 	return result, err
 }
 
+func sameRuleBehavior(left, right Rule) bool {
+	return left.Enabled == right.Enabled && left.Mode == right.Mode && left.Body == right.Body && left.Image == right.Image &&
+		left.Timezone == right.Timezone && left.SendAt == right.SendAt && left.WindowStart == right.WindowStart && left.WindowEnd == right.WindowEnd &&
+		slices.Equal(left.Categories, right.Categories) && slices.Equal(left.Channels, right.Channels)
+}
+
 func (s *Service) ListRules(ctx context.Context) ([]Rule, error) {
 	rows, err := s.q.ListNotificationRules(ctx)
 	if err != nil {
@@ -582,13 +588,29 @@ func (s *Service) SaveRule(ctx context.Context, rule Rule) (Rule, error) {
 			ID: rule.ID, Configuration: string(data), Enabled: flag(rule.Enabled), EventCursor: cursor, NextAt: nextAt,
 		})
 	} else {
-		if previous, err := s.q.GetNotificationRule(ctx, rule.ID); err == nil && previous.Enabled != 0 && rule.Enabled {
-			cursor = previous.EventCursor
+		previous, err := s.q.GetNotificationRule(ctx, rule.ID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return Rule{}, errors.New("配置已改变，请重新载入后编辑")
+		}
+		if err != nil {
+			slog.ErrorContext(ctx, "读取待更新的推送规则失败", "component", "notification", "rule_id", rule.ID, "error", err)
+			return Rule{}, errors.New("保存通知设置失败")
+		}
+		oldRule, err := ruleView(previous)
+		if err != nil {
+			slog.ErrorContext(ctx, "读取推送规则配置失败", "component", "notification", "rule_id", rule.ID, "code", "InvalidStoredConfiguration")
+			return Rule{}, errors.New("保存通知设置失败")
 		}
 		data, _ := json.Marshal(rule)
-		err = checkWrite(s.q.UpdateNotificationRule(ctx, sqlc.UpdateNotificationRuleParams{
+		if err := s.store.UpdateNotificationRule(ctx, sqlc.UpdateNotificationRuleParams{
 			ID: rule.ID, Revision: rule.Revision, Configuration: string(data), Enabled: flag(rule.Enabled), EventCursor: cursor, NextAt: nextAt,
-		}))
+		}, rule.Enabled && sameRuleBehavior(oldRule, rule)); err != nil {
+			if errors.Is(err, database.ErrConflict) {
+				return Rule{}, errors.New("配置已改变，请重新载入后编辑")
+			}
+			slog.ErrorContext(ctx, "保存推送规则失败", "component", "notification", "rule_id", rule.ID, "error", err)
+			return Rule{}, errors.New("保存通知设置失败")
+		}
 	}
 	if err != nil {
 		return Rule{}, err
@@ -598,6 +620,7 @@ func (s *Service) SaveRule(ctx context.Context, rule Rule) (Rule, error) {
 	if err != nil {
 		return Rule{}, err
 	}
+	slog.InfoContext(ctx, "已保存文章推送规则", "component", "notification", "rule_id", row.ID, "revision", row.Revision, "enabled", row.Enabled != 0)
 	return ruleView(row)
 }
 

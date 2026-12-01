@@ -1182,15 +1182,72 @@ func (q *Queries) PruneNotificationCandidates(ctx context.Context, expiresAt int
 }
 
 const queueNotificationDigestItem = `-- name: QueueNotificationDigestItem :execrows
-UPDATE notification_digest_items SET queued=1 WHERE id=? AND queued=0
+UPDATE notification_digest_items SET queued=1
+WHERE notification_digest_items.id=?1 AND rule_revision=?2 AND queued=0
+AND EXISTS (SELECT 1 FROM notification_rules r WHERE r.id=notification_digest_items.rule_id
+  AND r.revision=notification_digest_items.rule_revision AND r.enabled=1)
 `
 
-func (q *Queries) QueueNotificationDigestItem(ctx context.Context, id int64) (int64, error) {
-	result, err := q.db.ExecContext(ctx, queueNotificationDigestItem, id)
+type QueueNotificationDigestItemParams struct {
+	ID           int64 `json:"id"`
+	RuleRevision int64 `json:"rule_revision"`
+}
+
+func (q *Queries) QueueNotificationDigestItem(ctx context.Context, arg QueueNotificationDigestItemParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, queueNotificationDigestItem, arg.ID, arg.RuleRevision)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const rebaseNotificationDigestItems = `-- name: RebaseNotificationDigestItems :exec
+UPDATE notification_digest_items SET rule_revision=?1
+WHERE rule_id=?2 AND rule_revision=?3 AND queued=0
+`
+
+type RebaseNotificationDigestItemsParams struct {
+	NewRevision int64  `json:"new_revision"`
+	RuleID      string `json:"rule_id"`
+	OldRevision int64  `json:"old_revision"`
+}
+
+func (q *Queries) RebaseNotificationDigestItems(ctx context.Context, arg RebaseNotificationDigestItemsParams) error {
+	_, err := q.db.ExecContext(ctx, rebaseNotificationDigestItems, arg.NewRevision, arg.RuleID, arg.OldRevision)
+	return err
+}
+
+const rebaseNotificationRuleCandidates = `-- name: RebaseNotificationRuleCandidates :exec
+UPDATE notification_rule_candidates SET rule_revision=?1
+WHERE rule_id=?2 AND rule_revision=?3
+`
+
+type RebaseNotificationRuleCandidatesParams struct {
+	NewRevision int64  `json:"new_revision"`
+	RuleID      string `json:"rule_id"`
+	OldRevision int64  `json:"old_revision"`
+}
+
+func (q *Queries) RebaseNotificationRuleCandidates(ctx context.Context, arg RebaseNotificationRuleCandidatesParams) error {
+	_, err := q.db.ExecContext(ctx, rebaseNotificationRuleCandidates, arg.NewRevision, arg.RuleID, arg.OldRevision)
+	return err
+}
+
+const rebaseNotificationRuleDeliveries = `-- name: RebaseNotificationRuleDeliveries :exec
+UPDATE notification_deliveries SET source_revision=?1
+WHERE source_id=?2 AND source_revision=?3
+AND state IN ('pending','sending','failed','unknown')
+`
+
+type RebaseNotificationRuleDeliveriesParams struct {
+	NewRevision int64  `json:"new_revision"`
+	SourceID    string `json:"source_id"`
+	OldRevision int64  `json:"old_revision"`
+}
+
+func (q *Queries) RebaseNotificationRuleDeliveries(ctx context.Context, arg RebaseNotificationRuleDeliveriesParams) error {
+	_, err := q.db.ExecContext(ctx, rebaseNotificationRuleDeliveries, arg.NewRevision, arg.SourceID, arg.OldRevision)
+	return err
 }
 
 const recordNotificationArticle = `-- name: RecordNotificationArticle :exec
@@ -1385,8 +1442,10 @@ func (q *Queries) UpdateNotificationChannel(ctx context.Context, arg UpdateNotif
 }
 
 const updateNotificationRule = `-- name: UpdateNotificationRule :execrows
-UPDATE notification_rules SET configuration=?,enabled=?,event_cursor=?,next_at=?,revision=revision+1
-WHERE id=? AND revision=? AND next_at>=0
+UPDATE notification_rules SET configuration=?1,enabled=?2,
+event_cursor=CASE WHEN enabled=1 AND ?2=1 THEN event_cursor ELSE ?3 END,
+next_at=?4,revision=revision+1
+WHERE id=?5 AND revision=?6 AND next_at>=0
 `
 
 type UpdateNotificationRuleParams struct {

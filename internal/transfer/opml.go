@@ -11,7 +11,6 @@ import (
 	"strings"
 
 	"github.com/coolerks/Fealdhord/internal/database"
-	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
 	"golang.org/x/net/html/charset"
 )
@@ -108,7 +107,7 @@ func parseOPML(ctx context.Context, data []byte) ([]database.ImportOutline, erro
 			if title == "" {
 				title = attrs["title"]
 			}
-			item := rawOutline{key: fmt.Sprintf("outline-%d", len(raw)+1), title: strings.TrimSpace(feed.Text(title)), url: strings.TrimSpace(attrs["xmlurl"]), site: strings.TrimSpace(attrs["htmlurl"]), kind: strings.ToLower(attrs["type"]), depth: len(outlines)}
+			item := rawOutline{key: fmt.Sprintf("outline-%d", len(raw)+1), title: strings.TrimSpace(title), url: strings.TrimSpace(attrs["xmlurl"]), site: strings.TrimSpace(attrs["htmlurl"]), kind: strings.ToLower(attrs["type"]), depth: len(outlines)}
 			if len(outlines) > 0 {
 				parent := outlines[len(outlines)-1]
 				raw[parent].children = true

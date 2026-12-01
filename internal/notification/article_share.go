@@ -256,7 +256,7 @@ func (s *Service) articleShareFullText(ctx context.Context, article sqlc.Article
 	if err != nil && !errors.Is(err, database.ErrNotFound) {
 		return "", errors.New("无法读取已保存的正文")
 	}
-	if text := strings.TrimSpace(article.ContentText); text != "" && text != strings.TrimSpace(article.Summary) {
+	if text := strings.TrimSpace(article.ContentText); article.FeedContentExplicit != 0 && text != "" {
 		return text, nil
 	}
 	if extractor != nil && article.Url != "" {

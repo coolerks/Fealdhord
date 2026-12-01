@@ -115,7 +115,14 @@ UPDATE article_media SET status=?,url=?,remote_url=?,source=?,width=?,height=?,a
 -- name: BlockAllMedia :exec
 UPDATE article_media SET status='blocked',generation=generation+1;
 -- name: ListPendingMedia :many
-SELECT article_id FROM article_media WHERE status IN ('pending','blocked','none') OR (status='failed' AND (retry_after IS NULL OR retry_after<=?)) LIMIT 500;
+SELECT article_id FROM article_media WHERE article_id>sqlc.arg(after_id) AND (
+ status='pending' OR (sqlc.arg(include_retries)=1 AND (
+  status IN ('blocked','none') OR (status='failed' AND (retry_after IS NULL OR retry_after<=sqlc.arg(retry_after)))
+ ))) ORDER BY article_id LIMIT 500;
+
+-- name: CategoryDeletionCounts :one
+SELECT CAST((SELECT COUNT(*) FROM effective_article_categories ec WHERE ec.category_id=sqlc.arg(category_id)) AS INTEGER) AS articles,
+ CAST((SELECT COUNT(*) FROM feed_categories fc WHERE fc.category_id=sqlc.arg(category_id)) AS INTEGER) AS feeds;
 -- name: SaveCategory :execrows
 UPDATE categories SET name=?,normalized_name=?,parent_id=?,icon=?,color=?,description=?,sort_position=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?;
 -- name: SaveReaderDocument :exec

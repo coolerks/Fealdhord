@@ -89,7 +89,7 @@ func (s *Service) AvailableDates(_ context.Context) ([]DateOption, error) {
 
 // QueryRange 按某天 + 时间范围 + 级别查询历史日志。
 func (s *Service) QueryRange(_ context.Context, query RangeQuery) (RangeResult, error) {
-	dir, day, startAt, endAt, levelFilter, err := s.validateRangeQuery(query)
+	dir, day, startMinute, endMinute, levelFilter, err := s.validateRangeQuery(query)
 	if err != nil {
 		return RangeResult{}, err
 	}
@@ -103,7 +103,7 @@ func (s *Service) QueryRange(_ context.Context, query RangeQuery) (RangeResult, 
 	if dir == "" {
 		return RangeResult{Entries: []Entry{}}, nil
 	}
-	entries, total, truncated, err := readFilteredEntries(filepath.Join(dir, logFileName(day.Format(dateLayout))), startAt, endAt, levelFilter, limit)
+	entries, total, truncated, err := readFilteredEntries(filepath.Join(dir, logFileName(day.Format(dateLayout))), day, startMinute, endMinute, levelFilter, limit)
 	if err != nil {
 		return RangeResult{}, err
 	}
@@ -112,13 +112,13 @@ func (s *Service) QueryRange(_ context.Context, query RangeQuery) (RangeResult, 
 
 // WriteExportFile 将符合范围条件的全部日志写入指定路径（供 ExportRange 和单元测试复用）。
 func (s *Service) WriteExportFile(path string, query RangeQuery) (int, error) {
-	dir, day, startAt, endAt, levelFilter, err := s.validateRangeQuery(query)
+	dir, day, startMinute, endMinute, levelFilter, err := s.validateRangeQuery(query)
 	if err != nil {
 		return 0, err
 	}
 	var entries []Entry
 	if dir != "" {
-		entries, _, _, err = readFilteredEntries(filepath.Join(dir, logFileName(day.Format(dateLayout))), startAt, endAt, levelFilter, 0)
+		entries, _, _, err = readFilteredEntries(filepath.Join(dir, logFileName(day.Format(dateLayout))), day, startMinute, endMinute, levelFilter, 0)
 		if err != nil {
 			return 0, err
 		}
@@ -134,7 +134,7 @@ func (s *Service) WriteExportFile(path string, query RangeQuery) (int, error) {
 	return len(entries), nil
 }
 
-func (s *Service) validateRangeQuery(query RangeQuery) (dir string, day, startAt, endAt time.Time, levelFilter string, err error) {
+func (s *Service) validateRangeQuery(query RangeQuery) (dir string, day time.Time, startMinute, endMinute int, levelFilter string, err error) {
 	s.mu.Lock()
 	dir = s.activeDirLocked()
 	days := s.retentionDays
@@ -146,30 +146,29 @@ func (s *Service) validateRangeQuery(query RangeQuery) (dir string, day, startAt
 	}
 	day, err = time.ParseInLocation(dateLayout, dateStr, time.Local)
 	if err != nil {
-		return "", time.Time{}, time.Time{}, time.Time{}, "", errors.New("日期格式无效，应为 YYYY-MM-DD")
+		return "", time.Time{}, 0, 0, "", errors.New("日期格式无效，应为 YYYY-MM-DD")
 	}
 	now := s.now().Local()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	oldest := today.AddDate(0, 0, -(days - 1))
 	if day.Before(oldest) || day.After(today) {
-		return "", time.Time{}, time.Time{}, time.Time{}, "", fmt.Errorf("日期超出保留天数范围（最多可查最近 %d 天）", days)
+		return "", time.Time{}, 0, 0, "", fmt.Errorf("日期超出保留天数范围（最多可查最近 %d 天）", days)
 	}
 
 	startHour, startMin, err := parseClock(query.StartTime, 0, 0)
 	if err != nil {
-		return "", time.Time{}, time.Time{}, time.Time{}, "", errors.New("开始时间格式无效，应为 HH:MM")
+		return "", time.Time{}, 0, 0, "", errors.New("开始时间格式无效，应为 HH:MM")
 	}
 	endHour, endMin, err := parseClock(query.EndTime, 23, 59)
 	if err != nil {
-		return "", time.Time{}, time.Time{}, time.Time{}, "", errors.New("结束时间格式无效，应为 HH:MM")
+		return "", time.Time{}, 0, 0, "", errors.New("结束时间格式无效，应为 HH:MM")
 	}
 
-	startAt = time.Date(day.Year(), day.Month(), day.Day(), startHour, startMin, 0, 0, day.Location())
-	endAt = time.Date(day.Year(), day.Month(), day.Day(), endHour, endMin, 59, int(999*time.Millisecond), day.Location())
-	if endAt.Before(startAt) {
-		return "", time.Time{}, time.Time{}, time.Time{}, "", errors.New("结束时间不能早于开始时间")
+	startMinute, endMinute = startHour*60+startMin, endHour*60+endMin
+	if endMinute < startMinute {
+		return "", time.Time{}, 0, 0, "", errors.New("结束时间不能早于开始时间")
 	}
-	return dir, day, startAt, endAt, normalizeLevelFilter(query.Level), nil
+	return dir, day, startMinute, endMinute, normalizeLevelFilter(query.Level), nil
 }
 
 func parseClock(raw string, defaultHour, defaultMin int) (int, int, error) {
@@ -202,7 +201,7 @@ func matchesLevel(entryLevel, filter string) bool {
 	return strings.EqualFold(entryLevel, filter)
 }
 
-func readFilteredEntries(path string, startAt, endAt time.Time, levelFilter string, limit int) ([]Entry, int, bool, error) {
+func readFilteredEntries(path string, day time.Time, startMinute, endMinute int, levelFilter string, limit int) ([]Entry, int, bool, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -212,8 +211,7 @@ func readFilteredEntries(path string, startAt, endAt time.Time, levelFilter stri
 	}
 	defer f.Close()
 
-	startMs := startAt.UnixMilli()
-	endMs := endAt.UnixMilli()
+	year, month, date := day.Date()
 	entries := make([]Entry, 0, 64)
 	total := 0
 	truncated := false
@@ -229,7 +227,10 @@ func readFilteredEntries(path string, startAt, endAt time.Time, levelFilter stri
 		if err := json.Unmarshal([]byte(line), &entry); err != nil {
 			continue
 		}
-		if entry.Timestamp < startMs || entry.Timestamp > endMs {
+		at := time.UnixMilli(entry.Timestamp).In(day.Location())
+		entryYear, entryMonth, entryDate := at.Date()
+		minute := at.Hour()*60 + at.Minute()
+		if entryYear != year || entryMonth != month || entryDate != date || minute < startMinute || minute > endMinute {
 			continue
 		}
 		if !matchesLevel(entry.Level, levelFilter) {

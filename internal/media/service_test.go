@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"fmt"
 	"github.com/coolerks/Fealdhord/internal/database"
+	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
 	"hash/crc32"
 	"image"
@@ -243,7 +245,7 @@ func TestEnablingWebFallbackRetriesNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer service.Close()
-	if _, _, err = service.load(ctx, id); err == nil {
+	if _, _, err = service.load(ctx, id, false); err == nil {
 		t.Fatal("默认不应补图")
 	}
 	record, _ = store.GetMedia(ctx, id)
@@ -298,5 +300,85 @@ func TestCacheSizeReportsDiskAndClears(t *testing.T) {
 	size, err = service.CacheSize(ctx)
 	if err != nil || size != 0 {
 		t.Fatalf("cleared cache size = %d, %v", size, err)
+	}
+}
+
+func TestFullCoverQueueRecoversPersistedCandidates(t *testing.T) {
+	store, fixtureID, picture := fixture(t)
+	ctx := t.Context()
+	unused, err := store.GetMedia(ctx, fixtureID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	unused.Status = "none"
+	if err := store.SetMedia(ctx, unused); err != nil {
+		t.Fatal(err)
+	}
+	gate := make(chan struct{})
+	var calls atomic.Int32
+	var ready atomic.Int32
+	s, err := New(ctx, store, fetchFunc(func(ctx context.Context, url string, _ netpolicy.Request) (netpolicy.Response, error) {
+		calls.Add(1)
+		select {
+		case <-gate:
+		case <-ctx.Done():
+			return netpolicy.Response{}, ctx.Err()
+		}
+		return netpolicy.Response{URL: url, Status: 200, Body: picture}, nil
+	}), t.TempDir(), func(context.Context) Policy { return Policy{RemoteImages: "subscriptions", CacheEnabled: true} }, func() { ready.Add(1) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	doc := &feed.Document{}
+	for i := range 67 {
+		doc.Items = append(doc.Items, feed.Item{GUID: fmt.Sprint(i), Title: fmt.Sprint(i), Text: "article", Images: []feed.ImageCandidate{{URL: fmt.Sprintf("https://example.test/cover-%d.png", i), Source: "content"}}})
+	}
+	inputs := feed.ArticleInputs(doc)
+	id, err := store.AddSubscription(ctx, database.SubscriptionInput{URL: "https://example.test/batch", Title: "Batch"}, inputs, database.FeedCheck{At: 123})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids, err := store.ArticleIDsForInputs(ctx, id, inputs)
+	if err != nil || len(ids) != 67 {
+		t.Fatalf("articles: %d %v", len(ids), err)
+	}
+	s.Ingest(ctx, id, doc, ids)
+	close(gate)
+	deadline := time.Now().Add(5 * time.Second)
+	for ready.Load() < int32(len(ids)) && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	for _, articleID := range ids {
+		record, err := store.GetMedia(ctx, articleID)
+		if err != nil || record.Status != "ready" {
+			t.Fatalf("cover %s status=%s, completed=%d, err=%v", articleID, record.Status, ready.Load(), err)
+		}
+	}
+	if calls.Load() != int32(len(ids)) {
+		t.Fatalf("cover probe count=%d, want %d", calls.Load(), len(ids))
+	}
+}
+
+func TestMediaStartupResumesPendingCover(t *testing.T) {
+	store, id, picture := fixture(t)
+	ready := make(chan struct{}, 1)
+	s, err := New(t.Context(), store, fetchFunc(func(_ context.Context, url string, _ netpolicy.Request) (netpolicy.Response, error) {
+		return netpolicy.Response{URL: url, Status: 200, Body: picture}, nil
+	}), t.TempDir(), func(context.Context) Policy {
+		return Policy{RemoteImages: "subscriptions", CacheEnabled: true}
+	}, func() { ready <- struct{}{} })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	select {
+	case <-ready:
+	case <-time.After(5 * time.Second):
+		t.Fatal("startup did not process the persisted cover")
+	}
+	record, err := store.GetMedia(t.Context(), id)
+	if err != nil || record.Status != "ready" {
+		t.Fatalf("startup left cover at %q, %v", record.Status, err)
 	}
 }

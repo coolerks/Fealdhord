@@ -179,3 +179,40 @@ func TestReorderCategories(t *testing.T) {
 		t.Fatalf("分类排序与层级未生效: roots=%v bParent=%s", roots, bParent)
 	}
 }
+
+func TestDeleteCategoryRequiresFreshImpactCounts(t *testing.T) {
+	ctx := t.Context()
+	s := testStore(t)
+	category, err := s.SaveCategory(ctx, CategoryInput{Name: "Example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed, err := s.AddSubscription(ctx, SubscriptionInput{Title: "RSS", URL: "https://example.test/feed"}, []ArticleInput{{GUID: "one", Title: "one"}}, FeedCheck{At: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := s.PreviewCategoryDeletion(ctx, category)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFeedCategories(ctx, feed, []string{category}, true); err != nil {
+		t.Fatal(err)
+	}
+	after, err := s.PreviewCategoryDeletion(ctx, category)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.Articles != 0 || before.Feeds != 0 || after.Articles != 1 || after.Feeds != 1 || before.TreeRevision != after.TreeRevision {
+		t.Fatalf("unexpected fixture: before=%+v after=%+v", before, after)
+	}
+	if err := s.DeleteCategoryChecked(ctx, before); !errors.Is(err, ErrConflict) {
+		t.Fatalf("stale impact accepted: %v", err)
+	}
+	if err := s.DeleteCategoryChecked(ctx, after); err != nil {
+		t.Fatalf("updated preview rejected: %v", err)
+	}
+	rows, err := s.ListArticles(ctx, 10)
+	if err != nil || len(rows) != 1 || rows[0].FeedID != feed {
+		t.Fatalf("deleting associations affected the article: %+v %v", rows, err)
+	}
+}

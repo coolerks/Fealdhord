@@ -122,6 +122,23 @@ func (q *Queries) BlockAllMedia(ctx context.Context) error {
 	return err
 }
 
+const categoryDeletionCounts = `-- name: CategoryDeletionCounts :one
+SELECT CAST((SELECT COUNT(*) FROM effective_article_categories ec WHERE ec.category_id=?1) AS INTEGER) AS articles,
+ CAST((SELECT COUNT(*) FROM feed_categories fc WHERE fc.category_id=?1) AS INTEGER) AS feeds
+`
+
+type CategoryDeletionCountsRow struct {
+	Articles int64 `json:"articles"`
+	Feeds    int64 `json:"feeds"`
+}
+
+func (q *Queries) CategoryDeletionCounts(ctx context.Context, categoryID string) (CategoryDeletionCountsRow, error) {
+	row := q.db.QueryRowContext(ctx, categoryDeletionCounts, categoryID)
+	var i CategoryDeletionCountsRow
+	err := row.Scan(&i.Articles, &i.Feeds)
+	return i, err
+}
+
 const createArticle = `-- name: CreateArticle :exec
 INSERT INTO articles(id,feed_id,guid,title,url,normalized_url,author,summary,content_html,content_text,cjk_terms,published_at,updated_at,fetched_at,sort_at,content_hash,dedup_key,feed_content_explicit)
 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
@@ -882,11 +899,20 @@ func (q *Queries) ListFeeds(ctx context.Context) ([]Feed, error) {
 }
 
 const listPendingMedia = `-- name: ListPendingMedia :many
-SELECT article_id FROM article_media WHERE status IN ('pending','blocked','none') OR (status='failed' AND (retry_after IS NULL OR retry_after<=?)) LIMIT 500
+SELECT article_id FROM article_media WHERE article_id>?1 AND (
+ status='pending' OR (?2=1 AND (
+  status IN ('blocked','none') OR (status='failed' AND (retry_after IS NULL OR retry_after<=?3))
+ ))) ORDER BY article_id LIMIT 500
 `
 
-func (q *Queries) ListPendingMedia(ctx context.Context, retryAfter sql.NullInt64) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, listPendingMedia, retryAfter)
+type ListPendingMediaParams struct {
+	AfterID        string        `json:"after_id"`
+	IncludeRetries interface{}   `json:"include_retries"`
+	RetryAfter     sql.NullInt64 `json:"retry_after"`
+}
+
+func (q *Queries) ListPendingMedia(ctx context.Context, arg ListPendingMediaParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listPendingMedia, arg.AfterID, arg.IncludeRetries, arg.RetryAfter)
 	if err != nil {
 		return nil, err
 	}

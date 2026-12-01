@@ -17,7 +17,14 @@ VALUES(?,?,?,?,?,?) ON CONFLICT(rule_id,article_id) DO NOTHING;
 SELECT * FROM notification_digest_items
 WHERE rule_id=? AND rule_revision=? AND queued=0 AND occurrence<=? ORDER BY occurrence,recovery,id LIMIT 100;
 -- name: QueueNotificationDigestItem :execrows
-UPDATE notification_digest_items SET queued=1 WHERE id=? AND queued=0;
+UPDATE notification_digest_items SET queued=1
+WHERE notification_digest_items.id=sqlc.arg(id) AND rule_revision=sqlc.arg(rule_revision) AND queued=0
+AND EXISTS (SELECT 1 FROM notification_rules r WHERE r.id=notification_digest_items.rule_id
+  AND r.revision=notification_digest_items.rule_revision AND r.enabled=1);
+
+-- name: RebaseNotificationDigestItems :exec
+UPDATE notification_digest_items SET rule_revision=sqlc.arg(new_revision)
+WHERE rule_id=sqlc.arg(rule_id) AND rule_revision=sqlc.arg(old_revision) AND queued=0;
 
 -- name: NotificationCursor :one
 SELECT CAST(COALESCE(MAX(seq), 0) AS INTEGER) AS seq FROM notification_article_events;
@@ -48,8 +55,15 @@ SELECT * FROM notification_rules WHERE id=?;
 -- name: CreateNotificationRule :exec
 INSERT INTO notification_rules(id,configuration,enabled,event_cursor,next_at) VALUES(?,?,?,?,?);
 -- name: UpdateNotificationRule :execrows
-UPDATE notification_rules SET configuration=?,enabled=?,event_cursor=?,next_at=?,revision=revision+1
-WHERE id=? AND revision=? AND next_at>=0;
+UPDATE notification_rules SET configuration=sqlc.arg(configuration),enabled=sqlc.arg(enabled),
+event_cursor=CASE WHEN enabled=1 AND sqlc.arg(enabled)=1 THEN event_cursor ELSE sqlc.arg(event_cursor) END,
+next_at=sqlc.arg(next_at),revision=revision+1
+WHERE id=sqlc.arg(id) AND revision=sqlc.arg(revision) AND next_at>=0;
+
+-- name: RebaseNotificationRuleDeliveries :exec
+UPDATE notification_deliveries SET source_revision=sqlc.arg(new_revision)
+WHERE source_id=sqlc.arg(source_id) AND source_revision=sqlc.arg(old_revision)
+AND state IN ('pending','sending','failed','unknown');
 -- name: AdvanceNotificationRule :execrows
 UPDATE notification_rules SET event_cursor=?,next_at=? WHERE id=? AND revision=? AND event_cursor=?;
 
@@ -172,6 +186,9 @@ INSERT INTO notification_rule_candidates(rule_id,rule_revision,event_seq,expires
 ON CONFLICT(rule_id,event_seq) DO UPDATE SET rule_revision=excluded.rule_revision,expires_at=excluded.expires_at;
 -- name: RemoveNotificationCandidate :exec
 DELETE FROM notification_rule_candidates WHERE rule_id=? AND event_seq=?;
+-- name: RebaseNotificationRuleCandidates :exec
+UPDATE notification_rule_candidates SET rule_revision=sqlc.arg(new_revision)
+WHERE rule_id=sqlc.arg(rule_id) AND rule_revision=sqlc.arg(old_revision);
 -- name: PruneNotificationCandidates :exec
 DELETE FROM notification_rule_candidates WHERE expires_at<=?;
 

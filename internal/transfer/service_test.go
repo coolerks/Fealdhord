@@ -372,3 +372,22 @@ func TestReuseRestoreAndFutureOnlyImport(t *testing.T) {
 		t.Fatalf("idempotence: %+v", result)
 	}
 }
+
+func TestOPMLRoundTripPreservesLiteralOutlineNames(t *testing.T) {
+	snapshot := database.OPMLSnapshot{
+		Categories: []sqlc.Category{{ID: "folder", Name: "Rust <T>"}},
+		Feeds:      []sqlc.Feed{{ID: "feed", Title: "Docs <API> &copy;", NormalizedUrl: "https://example.test/rss"}},
+		Relations:  map[string][]string{"feed": {"folder"}},
+	}
+	encoded, err := encodeOPML(t.Context(), snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outlines, err := parseOPML(t.Context(), encoded)
+	if err != nil || len(outlines) != 2 {
+		t.Fatalf("%+v, %v", outlines, err)
+	}
+	if outlines[0].Title != snapshot.Categories[0].Name || outlines[1].Title != snapshot.Feeds[0].Title {
+		t.Fatalf("OPML changed literal names: %+v", outlines)
+	}
+}

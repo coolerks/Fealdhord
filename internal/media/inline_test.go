@@ -60,6 +60,15 @@ func TestCopyInlineImageValidatesPolicyAndWritesPNG(t *testing.T) {
 
 func registerInline(t *testing.T, store *database.Store, articleID string) string {
 	t.Helper()
+	// These fixtures count inline fetches. The cover is handled by separate tests.
+	cover, err := store.GetMedia(t.Context(), articleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cover.Status = "none"
+	if err := store.SetMedia(t.Context(), cover); err != nil {
+		t.Fatal(err)
+	}
 	article, err := store.ReaderArticle(context.Background(), articleID)
 	if err != nil {
 		t.Fatal(err)

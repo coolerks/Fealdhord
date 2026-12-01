@@ -22,11 +22,16 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
+// UpdateActiveThemes receives the current theme IDs on every settings write attempt.
+// An empty result leaves that mode's preference unchanged.
+type UpdateActiveThemes func(lightID, darkID string) (nextLightID, nextDarkID string)
+
 type Hooks struct {
-	GetActive func(ctx context.Context) (lightID, darkID, appearance string, err error)
-	SetActive func(ctx context.Context, lightID, darkID, appearance string) error
-	OnChanged func(ChangedEvent)
-	OnApplied func(AppliedEvent)
+	GetActive    func(ctx context.Context) (lightID, darkID, appearance string, err error)
+	SetActive    func(ctx context.Context, lightID, darkID, appearance string) error
+	UpdateThemes func(ctx context.Context, update UpdateActiveThemes) error
+	OnChanged    func(ChangedEvent)
+	OnApplied    func(AppliedEvent)
 }
 
 type Service struct {
@@ -168,33 +173,43 @@ func (s *Service) EnsureActiveValid(ctx context.Context, reason string) (fallbac
 		}
 		return false, false
 	}
-	lightID, darkID, appearance, err := s.hooks.GetActive(ctx)
+	lightID, darkID, _, err := s.hooks.GetActive(ctx)
 	if err != nil {
 		slog.Warn("读取当前激活主题失败", "component", "theme", "error", err)
 		return false, false
 	}
-	nextLight, nextDark := lightID, darkID
-	if lightID != "" && lightID != DefaultThemeID && !s.hasValidMode(lightID, "light") {
-		nextLight = DefaultThemeID
-		fallbackLight = true
+	var missingLight, missingDark string
+	if !s.hasValidMode(lightID, "light") {
+		missingLight = lightID
 	}
-	if darkID != "" && darkID != DefaultThemeID && !s.hasValidMode(darkID, "dark") {
-		nextDark = DefaultThemeID
-		fallbackDark = true
+	if !s.hasValidMode(darkID, "dark") {
+		missingDark = darkID
+	}
+	if (missingLight != "" || missingDark != "") && s.hooks.UpdateThemes != nil {
+		err = s.hooks.UpdateThemes(ctx, func(currentLight, currentDark string) (nextLight, nextDark string) {
+			fallbackLight = missingLight != "" && currentLight == missingLight
+			fallbackDark = missingDark != "" && currentDark == missingDark
+			if fallbackLight {
+				nextLight = DefaultThemeID
+			}
+			if fallbackDark {
+				nextDark = DefaultThemeID
+			}
+			return nextLight, nextDark
+		})
+		if err != nil {
+			fallbackLight, fallbackDark = false, false
+			slog.ErrorContext(ctx, "回退默认主题写入偏好失败", "component", "theme", "error", err)
+		}
 	}
 	if fallbackLight || fallbackDark {
-		slog.Warn("当前激活主题已缺失或损坏，自动回退默认主题",
+		slog.WarnContext(ctx, "当前激活主题已缺失或损坏，自动回退默认主题",
 			"component", "theme",
 			"prev_light", lightID,
 			"prev_dark", darkID,
 			"fallback_light", fallbackLight,
 			"fallback_dark", fallbackDark,
 		)
-		if s.hooks.SetActive != nil {
-			if err := s.hooks.SetActive(ctx, nextLight, nextDark, appearance); err != nil {
-				slog.Error("回退默认主题写入偏好失败", "component", "theme", "error", err)
-			}
-		}
 		if s.hooks.OnChanged != nil {
 			s.hooks.OnChanged(ChangedEvent{
 				Reason:        "fallback",

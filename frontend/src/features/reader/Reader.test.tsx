@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useRef } from 'react'
 import { readdirSync } from 'node:fs'
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query'
 import { act,fireEvent,render,screen,waitFor,within } from '@testing-library/react'
@@ -43,6 +43,7 @@ vi.mock('@/lib/reader-api',()=>({readerAPI:api}))
 vi.mock('@/lib/preferences',()=>({preferencesAPI:{get:vi.fn(),update:vi.fn()}}))
 vi.mock('@/lib/navigation-api',()=>({navigationQueryKey:['navigation'],navigationAPI:{list:vi.fn(async()=>({categories:[],feeds:[],totals:{total:0,unread:0,favorites:0}})),memberships:async()=>[]}}))
 import { Reader } from './Reader'
+import { ReaderFindBar } from './ReaderFindBar'
 import { codeThemeOptions } from './code-themes'
 const link='a'.repeat(64)
 const feed:Detail={article_id:'a-0',mode:'feed',html:`<p>订阅正文 <a href="#" data-reader-link="${link}">正文链接</a></p><pre><code>const value = 1;</code></pre><table><tbody><tr><td>表格</td></tr></tbody></table>`,text:'订阅正文',has_cached:false,has_original:true}
@@ -103,7 +104,7 @@ it('正文显示代码语言，复制保留缩进和换行，所选主题只作�
   expect(within(block as HTMLElement).getByRole('status')).toHaveTextContent('代码已复制')
 
   await waitFor(() => expect(container.querySelector('.reader-html')).toHaveAttribute('data-code-theme', 'github-dark'))
-  const style = document.querySelector<HTMLStyleElement>('style[data-reader-code-theme=github-dark]')!
+  const style = document.querySelector<HTMLStyleElement>('style[data-code-theme-scope=".reader-html:github-dark"]')!
   const rules = Array.from(style.sheet!.cssRules)
   expect(rules.length).toBeGreaterThan(0)
   expect(rules.every(rule => rule.cssText.startsWith('.reader-html[data-code-theme="github-dark"]'))).toBe(true)
@@ -112,6 +113,25 @@ it('正文显示代码语言，复制保留缩进和换行，所选主题只作�
  } finally {
   copy.mockRestore()
  }
+})
+
+it('页内查找使用原文偏移，并按字面匹配标点', async () => {
+ function FindFixture() {
+  const body = useRef<HTMLDivElement>(null)
+  const viewport = useRef<HTMLDivElement>(null)
+  return <TooltipProvider>
+   <div ref={body}><p>İZ</p><p>CAFÉ</p><p>a.b acb</p></div>
+   <ReaderFindBar open request={null} containerRef={body} viewportRef={viewport} contentKey="find-fixture" onClose={() => {}} />
+  </TooltipProvider>
+ }
+ render(<FindFixture />)
+ const input = screen.getByRole('searchbox', { name: '查找文章内容' })
+ for (const query of ['z', 'café', 'a.b']) {
+  fireEvent.change(input, { target: { value: query } })
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 / 1'))
+ }
+ fireEvent.change(input, { target: { value: 'absent' } })
+ await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('无匹配'))
 })
 it('取消提取保留订阅正文，迟到响应不能切换当前内容',async()=>{
  let release:(value:Detail)=>void=()=>{};let signal:AbortSignal|undefined

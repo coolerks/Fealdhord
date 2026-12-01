@@ -44,6 +44,38 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	}
 }
 
+func TestFallbackUsesLatestActiveThemeIDs(t *testing.T) {
+	for _, currentLight := range []string{"missing-theme", "paper"} {
+		t.Run(currentLight, func(t *testing.T) {
+			light, dark := currentLight, "ink"
+			svc := &Service{dir: t.TempDir(), hooks: Hooks{
+				GetActive: func(context.Context) (string, string, string, error) {
+					return "missing-theme", "midnight", "system", nil
+				},
+				UpdateThemes: func(_ context.Context, update UpdateActiveThemes) error {
+					newLight, newDark := update(light, dark)
+					if newLight != "" {
+						light = newLight
+					}
+					if newDark != "" {
+						dark = newDark
+					}
+					return nil
+				},
+			}}
+			lightReset, darkReset := svc.EnsureActiveValid(t.Context(), "test")
+			wantReset := currentLight == "missing-theme"
+			wantLight := currentLight
+			if wantReset {
+				wantLight = DefaultThemeID
+			}
+			if lightReset != wantReset || darkReset || light != wantLight || dark != "ink" {
+				t.Fatalf("themes [%q %q], resets [%t %t]", light, dark, lightReset, darkReset)
+			}
+		})
+	}
+}
+
 func TestValidateCSSAndURL(t *testing.T) {
 	if err := ValidateURL("https://github.com/coolerks/Fealdhord"); err != nil {
 		t.Fatalf("合法 https 链接应通过: %v", err)
@@ -104,6 +136,18 @@ func TestCustomThemeAssetsReadmeFallbackAndTransfer(t *testing.T) {
 			mu.Lock()
 			defer mu.Unlock()
 			activeLight, activeDark, activeAppearance = l, d, a
+			return nil
+		},
+		UpdateThemes: func(_ context.Context, update UpdateActiveThemes) error {
+			mu.Lock()
+			defer mu.Unlock()
+			light, dark := update(activeLight, activeDark)
+			if light != "" {
+				activeLight = light
+			}
+			if dark != "" {
+				activeDark = dark
+			}
 			return nil
 		},
 		OnChanged: func(evt ChangedEvent) {

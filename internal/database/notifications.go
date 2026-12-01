@@ -11,6 +11,36 @@ import (
 
 func (s *Store) NotificationQueries() *sqlc.Queries { return s.queries }
 
+// UpdateNotificationRule preserves queued work for edits that only change its display name.
+func (s *Store) UpdateNotificationRule(ctx context.Context, input sqlc.UpdateNotificationRuleParams, preserveWork bool) error {
+	return s.transaction(ctx, func(q *sqlc.Queries) error {
+		count, err := q.UpdateNotificationRule(ctx, input)
+		if err != nil {
+			return err
+		}
+		if count != 1 {
+			return ErrConflict
+		}
+		if !preserveWork {
+			return nil
+		}
+		next := input.Revision + 1
+		if err := q.RebaseNotificationDigestItems(ctx, sqlc.RebaseNotificationDigestItemsParams{
+			RuleID: input.ID, OldRevision: input.Revision, NewRevision: next,
+		}); err != nil {
+			return err
+		}
+		if err := q.RebaseNotificationRuleCandidates(ctx, sqlc.RebaseNotificationRuleCandidatesParams{
+			RuleID: input.ID, OldRevision: input.Revision, NewRevision: next,
+		}); err != nil {
+			return err
+		}
+		return q.RebaseNotificationRuleDeliveries(ctx, sqlc.RebaseNotificationRuleDeliveriesParams{
+			SourceID: "rule:" + input.ID, OldRevision: input.Revision, NewRevision: next,
+		})
+	})
+}
+
 func (s *Store) SaveNotificationBatch(ctx context.Context, rule sqlc.AdvanceNotificationRuleParams, deliveries []sqlc.CreateNotificationDeliveryParams, digestItems []sqlc.CreateNotificationDigestItemParams,
 	candidates []sqlc.AddNotificationCandidateParams, matched []int64,
 ) error {
@@ -110,7 +140,7 @@ func insertDeliveries(ctx context.Context, q *sqlc.Queries, deliveries []sqlc.Cr
 func (s *Store) QueueNotificationDigest(ctx context.Context, items []sqlc.NotificationDigestItem, deliveries []sqlc.CreateNotificationDeliveryParams) error {
 	return s.transaction(ctx, func(q *sqlc.Queries) error {
 		for _, item := range items {
-			count, err := q.QueueNotificationDigestItem(ctx, item.ID)
+			count, err := q.QueueNotificationDigestItem(ctx, sqlc.QueueNotificationDigestItemParams{ID: item.ID, RuleRevision: item.RuleRevision})
 			if err != nil {
 				return err
 			}

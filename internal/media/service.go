@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
@@ -14,6 +13,7 @@ import (
 	"image"
 	_ "image/jpeg"
 	_ "image/png"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -33,7 +33,7 @@ type Repository interface {
 	GetMedia(context.Context, string) (database.MediaRecord, error)
 	SetMedia(context.Context, database.MediaRecord) error
 	BlockMedia(context.Context) error
-	PendingMedia(context.Context) ([]string, error)
+	PendingMedia(context.Context, string, bool) ([]string, error)
 }
 
 var errUnavailable = errors.New("图片不可用")
@@ -46,20 +46,22 @@ type flight struct {
 	err    error
 }
 type Service struct {
-	repository Repository
-	fetcher    netpolicy.Fetcher
-	policy     func(context.Context) Policy
-	cache      *cache
-	changed    func()
-	ctx        context.Context
-	cancel     context.CancelFunc
-	mu         sync.Mutex
-	closed     bool
-	active     map[string]*flight
-	queue      chan string
-	slots      chan struct{}
-	wg         sync.WaitGroup
-	now        func() time.Time
+	repository  Repository
+	fetcher     netpolicy.Fetcher
+	policy      func(context.Context) Policy
+	cache       *cache
+	changed     func()
+	ctx         context.Context
+	cancel      context.CancelFunc
+	mu          sync.Mutex
+	closed      bool
+	active      map[string]*flight
+	queue       chan string
+	scanWake    chan struct{}
+	scanRetries bool
+	slots       chan struct{}
+	wg          sync.WaitGroup
+	now         func() time.Time
 }
 
 func New(ctx context.Context, repository Repository, fetcher netpolicy.Fetcher, directory string, policy func(context.Context) Policy, changed func()) (*Service, error) {
@@ -68,7 +70,8 @@ func New(ctx context.Context, repository Repository, fetcher netpolicy.Fetcher, 
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
-	s := &Service{repository: repository, fetcher: fetcher, policy: policy, cache: storage, changed: changed, ctx: ctx, cancel: cancel, active: map[string]*flight{}, queue: make(chan string, 64), slots: make(chan struct{}, 2), now: time.Now}
+	s := &Service{repository: repository, fetcher: fetcher, policy: policy, cache: storage, changed: changed, ctx: ctx, cancel: cancel,
+		active: map[string]*flight{}, queue: make(chan string, 64), scanWake: make(chan struct{}, 1), slots: make(chan struct{}, 2), now: time.Now}
 	for range 2 {
 		s.wg.Add(1)
 		go func() {
@@ -79,11 +82,16 @@ func New(ctx context.Context, repository Repository, fetcher netpolicy.Fetcher, 
 					return
 				case id := <-s.queue:
 					if ctx.Err() == nil {
-						s.load(ctx, id)
+						s.load(ctx, id, true)
 					}
 				}
 			}
 		}()
+	}
+	if repository != nil && fetcher != nil && policy != nil {
+		s.wg.Add(1)
+		go s.scanPending()
+		s.wakePending(false)
 	}
 	return s, nil
 }
@@ -107,7 +115,60 @@ func (s *Service) Enqueue(id string) {
 		return
 	case s.queue <- id:
 	default:
+		s.wakePending(false)
 	}
+}
+
+func (s *Service) wakePending(retries bool) {
+	if retries {
+		s.mu.Lock()
+		s.scanRetries = true
+		s.mu.Unlock()
+	}
+	select {
+	case s.scanWake <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Service) scanPending() {
+	defer s.wg.Done()
+	for {
+		select {
+		case <-s.ctx.Done():
+			return
+		case <-s.scanWake:
+		}
+		s.mu.Lock()
+		retries := s.scanRetries
+		s.scanRetries = false
+		s.mu.Unlock()
+		if s.policy(s.ctx).RemoteImages == "never" {
+			continue
+		}
+		if err := s.queuePending(retries); err != nil && s.ctx.Err() == nil {
+			slog.WarnContext(s.ctx, "补取封面候选失败", "component", "media", "error", err)
+		}
+	}
+}
+
+// A separate producer provides backpressure while feed commits can keep registering work.
+func (s *Service) queuePending(retries bool) error {
+	for after := ""; s.ctx.Err() == nil; {
+		ids, err := s.repository.PendingMedia(s.ctx, after, retries)
+		if err != nil || len(ids) == 0 {
+			return err
+		}
+		for _, id := range ids {
+			select {
+			case <-s.ctx.Done():
+				return s.ctx.Err()
+			case s.queue <- id:
+			}
+		}
+		after = ids[len(ids)-1]
+	}
+	return s.ctx.Err()
 }
 
 // Ingest 在源提交后保存候选，HTTP 探测始终由队列或按需加载执行。
@@ -224,13 +285,16 @@ func diskAllowed(policy Policy, raw string, headers http.Header) bool {
 	control := strings.ToLower(headers.Get("Cache-Control"))
 	return !strings.Contains(control, "no-store") && !strings.Contains(control, "private") && headers.Get("Set-Cookie") == ""
 }
-func (s *Service) load(ctx context.Context, id string) ([]byte, string, error) {
+func (s *Service) load(ctx context.Context, id string, background bool) ([]byte, string, error) {
 	if s.repository == nil || s.fetcher == nil {
 		return nil, "", errUnavailable
 	}
 	record, err := s.repository.GetMedia(ctx, id)
 	if err != nil {
 		return nil, "", err
+	}
+	if background && record.Status == "ready" {
+		return nil, "", nil
 	}
 	if !s.allowed(ctx, record) {
 		record.Status = "blocked"
@@ -398,7 +462,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	body, mime, err := s.load(r.Context(), id)
+	body, mime, err := s.load(r.Context(), id, false)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -425,16 +489,13 @@ func (s *Service) PolicyChanged(ctx context.Context, policy Policy) error {
 			return err
 		}
 	}
+	if s.repository == nil {
+		return nil
+	}
 	if policy.RemoteImages == "never" {
 		return s.repository.BlockMedia(ctx)
 	}
-	ids, err := s.repository.PendingMedia(ctx)
-	if err != nil {
-		return err
-	}
-	for _, id := range ids {
-		s.Enqueue(id)
-	}
+	s.wakePending(true)
 	return nil
 }
 func (s *Service) CacheSize(ctx context.Context) (int64, error) { return s.cache.size(ctx) }
