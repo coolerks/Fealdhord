@@ -500,6 +500,7 @@ export class ReplyWork {
     "reasoningSummary"?: string;
     "reasoningText"?: string;
     "reasoningTruncated"?: boolean;
+    "preparingTool"?: boolean;
     "tools"?: ReplyToolStep[];
     "positions"?: ReplyWorkPosition[];
     "steers"?: ReplySteer[];
@@ -523,18 +524,18 @@ export class ReplyWork {
      * Creates a new ReplyWork instance from a string or object.
      */
     static createFrom($$source: any = {}): ReplyWork {
-        const $$createField5_0 = $$createType19;
-        const $$createField6_0 = $$createType21;
-        const $$createField7_0 = $$createType23;
+        const $$createField6_0 = $$createType19;
+        const $$createField7_0 = $$createType21;
+        const $$createField8_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tools" in $$parsedSource) {
-            $$parsedSource["tools"] = $$createField5_0($$parsedSource["tools"]);
+            $$parsedSource["tools"] = $$createField6_0($$parsedSource["tools"]);
         }
         if ("positions" in $$parsedSource) {
-            $$parsedSource["positions"] = $$createField6_0($$parsedSource["positions"]);
+            $$parsedSource["positions"] = $$createField7_0($$parsedSource["positions"]);
         }
         if ("steers" in $$parsedSource) {
-            $$parsedSource["steers"] = $$createField7_0($$parsedSource["steers"]);
+            $$parsedSource["steers"] = $$createField8_0($$parsedSource["steers"]);
         }
         return new ReplyWork($$parsedSource as Partial<ReplyWork>);
     }

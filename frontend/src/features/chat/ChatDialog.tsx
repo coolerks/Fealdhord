@@ -36,7 +36,8 @@ import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
-import { contextKey, registerContextConversations, useChatTarget } from './chat-scope'
+import { contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
+import { errorLabels, errorText } from './chat-errors'
 import { sendChatTurn } from './chat-turn'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
@@ -106,41 +107,6 @@ const statusLabels: Record<string, string> = {
   interrupted: '上次回复已中断',
 }
 
-const errorLabels: Record<string, string> = {
-  ContextUnavailable: '有已选文章无法读取，请重新选择。',
-  ConfigurationError: '请先分配聊天模型。',
-  ChatModelUnavailable: '所选模型已不可用，请重新选择。',
-  ContextWindowExceeded: '本轮内容超过模型上下文限制，请缩短消息或减少附加内容。',
-  ChatReasoningUnavailable: '所选思考档位已不可用，请重新选择。',
-  ChatReasoningToolsUnavailable: '当前思考档位无法与本轮工具同时使用。请将思考档位设为「使用服务默认」。',
-  ProviderHTTPError: '模型服务拒绝了请求，请检查模型设置及思考档位，或稍后重试。',
-  CredentialError: '请检查服务的 API 密钥。',
-  AuthenticationError: '服务拒绝了当前密钥。',
-  RateLimitError: '服务限流，请稍后重试。',
-  Conflict: '当前对话还有一条回复正在进行。',
-  ChatGroupUnavailable: '分组已不可用，可取消分组后发送。',
-  StorageError: '无法保存对话。',
-  Timeout: '模型回复超时。',
-  ArticleReadIncomplete: '正文尚未读完。可在工具记录中查看已读范围，或要求继续读取。',
-  InvalidSkill: '所选技能已不可用，请重新选择。',
-  AgentLimitExceeded: '已达到本轮处理上限，已保留部分回复。',
-  ToolNotAllowed: '模型请求了未授权的工具。',
-  ToolPermissionsUnavailable: '无法读取自定义工具权限，请检查「设置 → 工具权限」。',
-  ToolCallConflict: '模型重复使用了工具调用编号。',
-  ResponseLimit: '回复超过长度限制，已保留部分内容。',
-  IncompleteResponse: '服务提前结束，已保留部分内容。',
-  ProviderProtocolError: '服务返回的流式响应不完整或格式有误。',
-  ModelImageUnsupported: '当前模型不是多模态模型，不支持图片。',
-  AttachmentUnavailable: '有附加文件或文件夹无法读取，请重新选择。',
-  NoActiveRun: '当前回复已结束，请直接发送。',
-  ValidationError: '请检查消息及附加内容的长度。',
-}
-
-function errorText(error: unknown) {
-  const message = error instanceof Error ? error.message : ''
-  return Object.entries(errorLabels).find(([code]) => message.includes(code))?.[1] ?? '操作失败，请重试。'
-}
-
 export function InlineChatSession({ inline }: { inline: InlineChatView }) {
   const target = { kind: inline.kind, id: inline.id, label: inline.label }
   return <ChatSession key={`inline:${inline.kind}:${inline.id}`} target={target} close={inline.onClose} inline={inline} />
@@ -202,7 +168,6 @@ function ChatSession({ target, close, workspace, inline }: {
   const [scheduledContext, setScheduledContext] = useState<{ task: ScheduledTask; conversation: Conversation } | null>(null)
   const [approvalChoices, setApprovalChoices] = useState<Record<string, string>>({})
   const [inlineHistoryOpen, setInlineHistoryOpen] = useState(false)
-  const [dismissedFindRequest, setDismissedFindRequest] = useState<{ id: number; query: string } | null>(null)
   const slashQuery = rich && composerFocused && !slashDismissed ? slashCommand.exec(draft)?.[1] : undefined
   const [selection, setSelection] = useState(target.selection ?? '')
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
@@ -636,8 +601,8 @@ function ChatSession({ target, close, workspace, inline }: {
   }, [workspace, inline, pendingQuote])
 
   const rawChatFindRequest = useChatTarget(state => state.chatFindRequest)
-  const findEligible = Boolean((workspace && workspace.present && !tasksOpen) || (inline && !inlineHistoryOpen))
-  const activeFindRequest = findEligible && rawChatFindRequest && rawChatFindRequest !== dismissedFindRequest ? rawChatFindRequest : null
+  const findTarget = workspace?.present && !tasksOpen ? 'global' : inline && !inlineHistoryOpen ? 'inline' : undefined
+  const activeFindRequest = rawChatFindRequest?.target === findTarget ? rawChatFindRequest : null
   function manageGroup(group: Group, action: GroupAction) {
     if (action === 'open-folder') {
       openGroupFolder(group)
@@ -1100,7 +1065,7 @@ function ChatSession({ target, close, workspace, inline }: {
         viewportRef={timeline}
         contentKey={`${conversationId}:${messages.data?.length ?? 0}:${messages.data?.at(-1)?.text?.length ?? 0}`}
         onClose={() => {
-          setDismissedFindRequest(rawChatFindRequest)
+          if (activeFindRequest) dismissChatFind(activeFindRequest.id)
           composer.current?.focus({ preventScroll: true })
         }}
       />

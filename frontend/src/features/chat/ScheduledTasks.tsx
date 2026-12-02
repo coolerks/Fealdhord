@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
@@ -20,8 +20,14 @@ import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdho
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import type { Task } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 import { groupKey } from './ConversationGroups'
+import { errorLabels } from './chat-errors'
 
 const tasksKey = ['notifications', 'tasks'] as const
+const latestRunOptions = (taskID: string) => queryOptions({
+  queryKey: [...tasksKey, 'latest-run', taskID],
+  queryFn: async () => (await api.ListTaskSessionsPage(taskID, 0, 1)).sessions?.[0] ?? null,
+  retry: false,
+})
 const conversationModes = [
   { value: 'same', label: '同一会话（每次在同一个会话中继续）' },
   { value: 'new', label: '每次新建会话（每次执行独立一条）' },
@@ -102,13 +108,15 @@ export function ScheduledTasks({
 
   async function openTaskDirectly(task: Task) {
     try {
-      const list = await chatApi.ListScheduledConversations(task.id)
-      if (list && list.length > 0) {
+      const [list, latest] = await Promise.all([
+        chatApi.ListScheduledConversations(task.id),
+        client.fetchQuery(latestRunOptions(task.id)).catch(() => null),
+      ])
+      if (list && list.length > 0 && latest?.latest_state !== 'failed') {
         onOpenConversation(list[0], task)
         return
       }
       setOpenedTask(openedTask === task.id ? '' : task.id)
-      void notify('该任务尚未产生会话记录，到达计划时间后将自动执行')
     } catch {
       void notify('暂时无法读取任务会话', undefined, true)
     }
@@ -256,13 +264,24 @@ function TaskConversationList({
     queryFn: () => chatApi.ListScheduledConversations(task.id),
     retry: false,
   })
+  const latest = useQuery(latestRunOptions(task.id))
+  const failure = latest.data?.latest_state === 'failed' ? latest.data : null
+  const code = failure?.preview ?? ''
+  const reason = code === 'ConfigurationError' ? '未能获取执行模型，请检查任务的模型设置。'
+    : Object.hasOwn(errorLabels, code) ? errorLabels[code] : ''
 
   return (
     <div className="space-y-1 rounded-lg border p-2 text-sm">
+      {failure && (
+        <p role="status" className="select-text wrap-anywhere px-2 py-1.5 text-destructive">
+          最近执行失败（{time(failure.latest_occurrence)}）{reason && ` ${reason}`}{code && ` ${code}`}
+        </p>
+      )}
+      {latest.isError && <p role="alert" className="px-2 py-1.5 text-muted-foreground">暂时无法读取最近运行结果</p>}
       {conversations.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">正在读取任务会话…</p>}
       {conversations.isError && <p role="alert" className="px-2 py-1.5 text-destructive">暂时无法读取任务会话</p>}
-      {conversations.data && conversations.data.length === 0 && (
-        <p className="px-2 py-1.5 text-muted-foreground">还没有会话记录，到达计划时间后将自动以绕过审批模式执行。</p>
+      {!failure && conversations.data && conversations.data.length === 0 && (
+        <p className="px-2 py-1.5 text-muted-foreground">还没有会话记录</p>
       )}
       {conversations.data?.map(conv => (
         <button

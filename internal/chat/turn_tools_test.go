@@ -25,6 +25,7 @@ import (
 )
 
 type toolTurnRequest struct {
+	Model    string
 	Tools    []struct{ Function struct{ Name string } }
 	Messages []struct{ Role, Content string }
 }
@@ -144,6 +145,125 @@ func TestScheduledChatFiltersInteractionsOnInitialAndRefreshedRequests(t *testin
 	result, err := service.RunScheduledTurn(ctx, ScheduledTurnRequest{TaskID: "test-schedule", Prompt: "查看版本"})
 	if err != nil || result.Status != "complete" || result.ReplyText != "定时任务已完成" || result.MessageID == "" || calls.Load() != 2 {
 		t.Fatalf("scheduled result=%+v, calls=%d, error=%v", result, calls.Load(), err)
+	}
+}
+
+func TestScheduledChatFollowsMainChatModel(t *testing.T) {
+	service, _, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
+		sendFixtureReply(w, request.Model)
+	})
+	ctx := t.Context()
+	config, err := service.config.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.config.SaveModel(ctx, aiconfig.Model{
+		ProviderID: config.Providers[0].ID, Name: "alternative-chat", Enabled: true,
+		Metadata: ai.Metadata{Context: 262144},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	config, err = service.config.List(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, second := config.Models[0], config.Models[1]
+	for _, tc := range []struct {
+		name, remembered, assigned, explicit, wantModel, wantCode string
+	}{
+		{name: "saved-without-assignment", remembered: second.ID, wantModel: second.Name},
+		{name: "saved-before-assigned", remembered: second.ID, assigned: first.ID, wantModel: second.Name},
+		{name: "assigned-after-stale-preference", remembered: "removed", assigned: second.ID, wantModel: second.Name},
+		{name: "first-enabled", wantModel: first.Name},
+		{name: "explicit-override", remembered: first.ID, explicit: second.ID, wantModel: second.Name},
+		{name: "explicit-missing", remembered: first.ID, explicit: "removed", wantCode: "ChatModelUnavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := service.config.Assign(ctx, "chat", tc.assigned); err != nil {
+				t.Fatal(err)
+			}
+			prefs, err := service.store.LoadPreferences(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			prefJSON := fmt.Sprintf(`{"chat_model_id":%q}`, tc.remembered)
+			if saved, err := service.store.SavePreferences(ctx, prefJSON, prefs.Revision, time.Now().UnixMilli()); err != nil || !saved {
+				t.Fatalf("saved=%v error=%v", saved, err)
+			}
+			result, err := service.RunScheduledTurn(ctx, ScheduledTurnRequest{TaskID: tc.name, Prompt: "执行检查", ModelID: tc.explicit})
+			if tc.wantCode != "" {
+				if err == nil || err.Error() != tc.wantCode {
+					t.Fatalf("error=%v want %s", err, tc.wantCode)
+				}
+			} else if err != nil || result.Status != "complete" || result.ReplyText != tc.wantModel {
+				t.Fatalf("result=%+v error=%v want model %s", result, err, tc.wantModel)
+			}
+		})
+	}
+}
+
+func TestChatReportsPreparationWhileToolArgumentsAreStillStreaming(t *testing.T) {
+	release := make(chan struct{}, 1)
+	defer close(release)
+	var rounds atomic.Int32
+	service, _, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
+		if rounds.Add(1) == 1 {
+			fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"已核对，准备调用工具。\"}}]}\n\n")
+			fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"version\",\"type\":\"function\",\"function\":{\"name\":\"app_get_version\",\"arguments\":\"{\"}}]}}]}\n\n")
+			w.(http.Flusher).Flush()
+			<-release
+			fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"}\"}}]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n")
+			return
+		}
+		if !strings.Contains(request.lastToolResult(), `"version"`) {
+			t.Error("the follow-up request did not receive the completed tool result")
+		}
+		sendFixtureReply(w, "已完成。")
+	})
+	updates := make(chan UpdateEvent, 16)
+	service.publish = func(update UpdateEvent) { updates <- update }
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	conversation, err := service.Create(ctx, Scope{Kind: "global"}, "工具进度")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Send(ctx, SendInput{ConversationID: conversation.ID, Text: "调用工具"}); err != nil {
+		t.Fatal(err)
+	}
+	waitUpdate := func(matches func(UpdateEvent) bool) {
+		t.Helper()
+		for {
+			select {
+			case <-ctx.Done():
+				t.Fatal("timed out waiting for chat update")
+			case update := <-updates:
+				if matches(update) {
+					return
+				}
+			}
+		}
+	}
+	readReply := func() Message {
+		t.Helper()
+		messages, err := service.Messages(ctx, conversation.ID)
+		if err != nil || len(messages) != 2 {
+			t.Fatalf("messages=%+v error=%v", messages, err)
+		}
+		return messages[1]
+	}
+	waitUpdate(func(update UpdateEvent) bool { return update.WorkChanged })
+	reply := readReply()
+	if reply.Text != "已核对，准备调用工具。" || reply.Status != "running" || reply.Details == nil ||
+		reply.Details.Work == nil || !reply.Details.Work.PreparingTool || len(reply.Details.Work.Tools) != 0 {
+		t.Fatalf("reply during tool preparation=%+v", reply)
+	}
+	release <- struct{}{}
+	waitUpdate(func(update UpdateEvent) bool { return update.Done })
+	reply = readReply()
+	if reply.Status != "complete" || reply.Details == nil || reply.Details.Work == nil ||
+		reply.Details.Work.PreparingTool || len(reply.Details.Work.Tools) != 1 || reply.Details.Work.Tools[0].Status != "completed" {
+		t.Fatalf("reply after tool completion=%+v", reply)
 	}
 }
 

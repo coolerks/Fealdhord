@@ -126,6 +126,42 @@ it('默认实时模式并默认选中所有日志级别，支持接收实时推�
   expect(screen.queryByText('请求重试')).toBeNull()
 })
 
+it('实时和历史日志支持选中带分隔符的原文，实时更新不抢走选区', async () => {
+  const user = userEvent.setup()
+  renderLogs()
+  const startup = await screen.findByText('应用启动完成')
+  const retry = screen.getByText('code=Timeout')
+  const log = screen.getByRole('log')
+  expect(log).toHaveClass('select-text')
+  log.scrollTop = 10
+  const selection = window.getSelection()!
+  const range = document.createRange()
+  range.setStart(startup.firstChild!, 0)
+  range.setEnd(retry.firstChild!, retry.textContent!.length)
+  selection.removeAllRanges()
+  selection.addRange(range)
+
+  try {
+    expect(selection.toString()).toMatch(/应用启动完成\n\d\d:\d\d:\d\d\.\d{3} WARN 请求重试 code=Timeout/)
+    expect((await user.copy())?.getData('text/plain')).toBe(selection.toString())
+    act(() => {
+      api.listeners.get('applog:entry')?.({
+        data: { id: 3, timestamp: 1764468120000, level: 'INFO', message: '新日志' },
+      })
+    })
+    expect(await screen.findByText('新日志')).toBeInTheDocument()
+    expect(log.scrollTop).toBe(10)
+    expect(selection.toString()).toContain('code=Timeout')
+  } finally {
+    selection.removeAllRanges()
+  }
+
+  await user.click(screen.getByRole('radio', { name: '历史' }))
+  const history = await screen.findByText('历史错误记录')
+  expect(history.closest('[role="log"]')).toHaveClass('select-text')
+  expect(history.closest('li')?.textContent).toContain(' ERROR 历史错误记录')
+})
+
 it('支持修改日志保留天数与选择日志文件夹', async () => {
   const user = userEvent.setup()
   renderLogs()

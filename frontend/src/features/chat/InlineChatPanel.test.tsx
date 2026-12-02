@@ -17,6 +17,7 @@ import {
   markConversationRunning,
   openChat,
   registerContextConversations,
+  requestChatFind,
   useChatTarget,
 } from './chat-scope'
 
@@ -105,6 +106,31 @@ describe('inline chat status and selection toolbar', () => {
       contextConversationMap: {},
       completedContexts: {},
     })
+  })
+
+  it('关闭查找或收起面板后，重新打开文章 AI 时只响应新的查找请求', async () => {
+    openPanel()
+    await screen.findByRole('textbox', { name: '消息' })
+    act(() => requestChatFind('global'))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    act(() => requestChatFind('inline'))
+    expect(await screen.findByRole('searchbox')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: '关闭查找' }))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+
+    for (const closeWithSearchOpen of [false, true]) {
+      if (closeWithSearchOpen) {
+        act(() => requestChatFind('inline'))
+        expect(await screen.findByRole('searchbox')).toHaveFocus()
+      }
+      fireEvent.click(screen.getByRole('button', { name: '收起 AI 面板' }))
+      act(() => openChat(articleContext))
+      await screen.findByRole('textbox', { name: '消息' })
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    }
+
+    act(() => requestChatFind('inline'))
+    expect(await screen.findByRole('searchbox')).toHaveFocus()
   })
 
   it('收起面板后只发送一次排队消息，并保留正文与引用', async () => {

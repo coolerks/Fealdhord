@@ -189,13 +189,13 @@ export function Shell() {
     if (settings.settingsOpen || settings.paletteOpen || sharing || helpOpen || diagnosticsOpen) return
     if (globalChat) {
       const timeline = document.querySelector('.chat-workspace .chat-timeline')
-      requestChatFind(readReaderSelection(timeline))
+      requestChatFind('global', readReaderSelection(timeline))
       return
     }
     const inlineFocused = document.activeElement?.closest('[data-inline-chat]')
     if (inlineFocused) {
       const timeline = inlineFocused.querySelector('.chat-timeline')
-      requestChatFind(readReaderSelection(timeline))
+      requestChatFind('inline', readReaderSelection(timeline))
       return
     }
     if (!readerVisible || !selected) {

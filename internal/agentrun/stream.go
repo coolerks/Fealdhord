@@ -404,6 +404,11 @@ func collect(ctx context.Context, model ai.Model, request *ai.ModelRequest, call
 					return reply, limitExceeded("tool_calls", callLimit)
 				}
 				reply.calls = append(reply.calls, *event.ToolCall)
+			case "tool_call_start":
+				// Report preparation without forwarding partial parameters or authorizing execution.
+				if !forward(ai.ModelEvent{Type: event.Type}) {
+					return reply, ctx.Err()
+				}
 			case "message_start", "usage", "reasoning_text_delta", "reasoning_summary_delta":
 				if !forward(event) {
 					return reply, ctx.Err()

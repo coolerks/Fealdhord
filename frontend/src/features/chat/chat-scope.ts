@@ -15,7 +15,8 @@ export type ChatTarget = Scope & {
 
 export type PendingPrompt = { id: number; text: string }
 export type PendingQuote = { id: number; text: string; target: 'inline' | 'global' }
-export type ChatFindRequest = { id: number; query: string }
+export type ChatFindTarget = 'inline' | 'global'
+type ChatFindRequest = { id: number; query: string; target: ChatFindTarget }
 
 export function contextKey(kind: 'article' | 'category', id: string) {
   return `${kind}:${id}`
@@ -24,6 +25,10 @@ export function contextKey(kind: 'article' | 'category', id: string) {
 let nextPromptId = 1
 let nextQuoteId = 1
 let nextFindId = 1
+
+function clearInlineFind(request: ChatFindRequest | null) {
+  return request?.target === 'inline' ? null : request
+}
 
 export const useChatTarget = create<{
   target: ChatTarget | null
@@ -68,6 +73,8 @@ export function openChat(target: ChatTarget) {
     return {
       inlineOpen: true,
       inlineContext: { kind: target.kind as 'article' | 'category', id: target.id, label: target.label },
+      chatFindRequest: state.inlineOpen && state.inlineContext?.kind === target.kind && state.inlineContext.id === target.id
+        ? state.chatFindRequest : clearInlineFind(state.chatFindRequest),
       completedContexts: nextCompleted,
       ...(target.selection?.trim()
         ? { pendingQuote: { id: nextQuoteId++, text: target.selection.trim(), target: 'inline' } }
@@ -81,14 +88,14 @@ export function toggleInlineChat(context: InlineChatContext, selection?: string)
   const state = useChatTarget.getState()
   const sameContext = state.inlineContext?.kind === context.kind && state.inlineContext?.id === context.id
   if (state.inlineOpen && sameContext && !trimmed) {
-    useChatTarget.setState({ inlineOpen: false })
+    closeInlineChat()
     return
   }
   openChat({ kind: context.kind, id: context.id, label: context.label, selection: trimmed || undefined })
 }
 
 export function closeInlineChat() {
-  useChatTarget.setState({ inlineOpen: false })
+  useChatTarget.setState(state => ({ inlineOpen: false, chatFindRequest: clearInlineFind(state.chatFindRequest) }))
 }
 
 export function syncInlineContext(context: InlineChatContext | null) {
@@ -97,7 +104,7 @@ export function syncInlineContext(context: InlineChatContext | null) {
     if (!context) {
       // 离开文章回到非分类页时自动收起文章嵌入式面板
       if (state.inlineContext?.kind === 'article') {
-        return { inlineOpen: false }
+        return { inlineOpen: false, chatFindRequest: clearInlineFind(state.chatFindRequest) }
       }
       return state
     }
@@ -107,15 +114,21 @@ export function syncInlineContext(context: InlineChatContext | null) {
     const key = contextKey(context.kind, context.id)
     const nextCompleted = { ...state.completedContexts }
     delete nextCompleted[key]
-    return { inlineContext: context, completedContexts: nextCompleted }
+    return {
+      inlineContext: context,
+      completedContexts: nextCompleted,
+      chatFindRequest: state.inlineContext?.kind === context.kind && state.inlineContext.id === context.id
+        ? state.chatFindRequest : clearInlineFind(state.chatFindRequest),
+    }
   })
 }
 
 export function openGlobalConversation(conversationId?: string) {
-  useChatTarget.setState({
+  useChatTarget.setState(state => ({
     inlineOpen: false,
+    chatFindRequest: clearInlineFind(state.chatFindRequest),
     target: { kind: 'global', id: '', label: 'AI 助手', conversationId },
-  })
+  }))
 }
 
 export function sendQuoteToChat(
@@ -138,11 +151,15 @@ export function sendQuoteToChat(
   })
 }
 
-export function requestChatFind(query = '') {
+export function requestChatFind(target: ChatFindTarget, query = '') {
   const normalized = query.replace(/\r\n?|\n/g, ' ').trim()
-  useChatTarget.setState({
-    chatFindRequest: { id: nextFindId++, query: normalized },
+  useChatTarget.setState(state => target === 'inline' && !state.inlineOpen ? state : {
+    chatFindRequest: { id: nextFindId++, target, query: normalized },
   })
+}
+
+export function dismissChatFind(id: number) {
+  useChatTarget.setState(state => state.chatFindRequest?.id === id ? { chatFindRequest: null } : state)
 }
 
 export function askGlobalAI(text: string) {

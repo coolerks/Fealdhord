@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 	"github.com/coolerks/Fealdhord/internal/schedule"
 )
@@ -227,13 +228,17 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 			return ctx.Err()
 		}
 		if err != nil {
-			runErr = err
-		} else if res.Status == "failed" || res.Status == "cancelled" || res.Status == "interrupted" {
-			errMsg := res.ErrorCode
-			if errMsg == "" {
-				errMsg = "AI 任务执行失败"
+			code := "ExecutionError"
+			if failure, ok := errors.AsType[*ai.ModelError](err); ok && failure.Code != "" {
+				code = failure.Code
 			}
-			runErr = errors.New(errMsg)
+			runErr = &taskRunFailure{code: code, message: code}
+		} else if res.Status == "failed" || res.Status == "cancelled" || res.Status == "interrupted" {
+			code := res.ErrorCode
+			if code == "" {
+				code = "ExecutionError"
+			}
+			runErr = &taskRunFailure{code: code, message: code}
 		} else if strings.TrimSpace(res.ReplyText) != "" {
 			messages = []Message{{Title: task.Name, Text: res.ReplyText}}
 		}
@@ -274,7 +279,7 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 		level := slog.LevelWarn
 		if failure, ok := errors.AsType[*taskRunFailure](runErr); ok {
 			code = failure.code
-			if code == "ArticleReadError" || code == "CategoryReadError" {
+			if code == "ArticleReadError" || code == "CategoryReadError" || code == "StorageError" {
 				level = slog.LevelError
 			}
 		}

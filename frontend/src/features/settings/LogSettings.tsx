@@ -222,7 +222,10 @@ export function LogSettings() {
   useEffect(() => {
     if (mode !== 'live' || paused) return
     const el = viewportRef.current
-    if (el) el.scrollTop = el.scrollHeight
+    if (!el) return
+    const selection = window.getSelection()
+    if (selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(el)) return
+    el.scrollTop = el.scrollHeight
   }, [mode, paused, visibleLiveEntries])
 
   function clearRetentionTimer() {
@@ -466,7 +469,7 @@ export function LogSettings() {
             role="log"
             aria-label="后端运行日志"
             aria-live={mode === 'live' && !paused ? 'polite' : 'off'}
-            className="h-96 overflow-y-auto bg-muted/20 p-3 font-mono text-xs leading-relaxed"
+            className="h-96 select-text overflow-y-auto bg-muted/20 p-3 font-mono text-xs leading-relaxed"
           >
             {mode === 'history' && historyQuery.isFetching ? (
               <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">正在加载日志…</p>
@@ -480,12 +483,13 @@ export function LogSettings() {
                   const attrsText = formatAttrs(entry.attrs)
                   return (
                     <li key={`${entry.id}-${entry.timestamp}`} className="rounded px-1.5 py-0.5 text-foreground [overflow-wrap:anywhere] hover:bg-muted/50">
-                      <span className="mr-2 tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>
-                      <span className={`mr-2 inline-block rounded px-1.5 py-0.25 align-baseline text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
+                      <span className="tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>{' '}
+                      <span className={`inline-block rounded px-1.5 py-0.25 align-baseline text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
                         {entry.level}
-                      </span>
+                      </span>{' '}
                       <span>{entry.message}</span>
-                      {attrsText && <span className="ml-2 text-muted-foreground">{attrsText}</span>}
+                      {attrsText && <> <span className="text-muted-foreground">{attrsText}</span></>}
+                      {'\n'}
                     </li>
                   )
                 })}

@@ -8,6 +8,8 @@
 
 `work.positions` 记录正文 UTF-16 偏移、推理文本与摘要的累计 UTF-16 边界、累计工具数及过程耗时。同偏移的记录按数组顺序呈现。聊天更新事件的 `workChanged` 触发工作记录快照刷新。
 
+运行中的消息快照可包含 `work.preparingTool: true`，表示模型已开始生成一个工具调用。执行开始、重试和终态会清除此标记。快照中的准备状态不附带部分调用参数，也不作为持久化的工具步骤。
+
 `Chat.Send.approvalMode` 接受 `ask`、`bypass`、`deny` 以及全局聊天的 `custom`。省略时使用 `ask`，非法值返回 `ValidationError`。自定义模式在发送时读取规则，存储不可用时返回 `ToolPermissionsUnavailable`。聊天审批返回 `PendingAction.conversationId`，供界面匹配所属输入框。
 
 `API.ToolPermissions()` 返回工具规则目录，字段为 `id`、`name`、`description?`（运行时展示，不落盘）、`connection?`、`available`、`requiresApproval` 和 `mode`。`API.SaveToolPermission(id, mode)` 与原子批量接口 `API.SaveToolPermissions(changes)` 以目录返回的 ID 保存 `ask`、`deny`、`bypass`。传空字符串恢复工具默认行为，也可清除暂时不可用的工具记录。未知工具写入显式规则返回 `UnknownTool` 且批量变更整体不落盘。
@@ -21,6 +23,8 @@
 `articleai.API.SetTranslationMethod(engine, modelID, revision)` 返回保存后的文章 AI 设置。AI 方式要求启用中的模型和供应商，其他方式传空模型 ID。需要凭据的供应商须已保存凭据引用。模型分配和引擎 CAS 在同一事务内提交，失败可返回 `ConfigurationError`、`Conflict` 或 `StorageError`。删除供应商时保留当前引擎 ID，应用用该 ID 显示不可用状态。
 
 `notification.API.ListTaskSessionsPage(taskID, beforeOccurrence, limit)` 返回 `{sessions, has_more, next_before?}`。首次传 0，下一页使用前一页的 `next_before`。游标对应当页最后一个会话的最新运行时间，按毫秒降序严格向前。限制为 1–100，超出范围采用 30。`run_count` 按任务内整个会话计算，旧空 ID 运行和 `task:<taskID>` 同组。会话内轮次继续通过 `ListTaskSessionTurns` 分页。
+
+任务管理页以 `beforeOccurrence=0` 和 `limit=1` 查询最近运行。`latest_state=failed` 时，`preview` 提供该次执行记录中的安全错误码或历史失败说明。
 
 全局聊天可使用内部工具 `load_mcp`。参数 `id` 来自本轮可用连接目录，支持 `builtin:load_mcp` 权限规则。成功后更新本轮工具集合。新外部工具调用沿用原审批。加载结果的连接失败码为 `MCPConnectionFailed`，连接暂停或移除后返回 `MCPClientUnavailable`。
 

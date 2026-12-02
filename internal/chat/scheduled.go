@@ -3,13 +3,16 @@ package chat
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
+	"github.com/coolerks/Fealdhord/internal/settings"
 )
 
 type ScheduledTurnRequest struct {
@@ -66,6 +69,15 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 	if title == "" {
 		title = "定时任务"
 	}
+	modelID := strings.TrimSpace(req.ModelID)
+	if modelID == "" {
+		var err error
+		modelID, err = s.scheduledChatModel(ctx)
+		if err != nil {
+			return ScheduledTurnResult{}, err
+		}
+		slog.DebugContext(ctx, "定时任务已选择聊天模型", "component", "chat", "task_id", taskID, "model_id", modelID)
+	}
 
 	var group sql.NullString
 	if gid := strings.TrimSpace(req.GroupID); gid != "" {
@@ -106,7 +118,7 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 	current, err := s.startTurn(ctx, SendInput{
 		ConversationID:          conversationID,
 		Text:                    prompt,
-		ModelID:                 strings.TrimSpace(req.ModelID),
+		ModelID:                 modelID,
 		ReasoningEffort:         strings.TrimSpace(req.ReasoningEffort),
 		ApprovalMode:            agentrun.ApprovalBypass,
 		DisableInteractiveTools: true,
@@ -128,4 +140,46 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 		current.cancel()
 		return ScheduledTurnResult{ConversationID: conversationID, MessageID: current.id, Status: "cancelled"}, ctx.Err()
 	}
+}
+
+func (s *Service) scheduledChatModel(ctx context.Context) (string, error) {
+	record, err := s.store.LoadPreferences(ctx)
+	if err != nil {
+		return "", modelError("StorageError")
+	}
+	var preferences settings.Preferences
+	if err := json.Unmarshal([]byte(record.JSON), &preferences); err != nil {
+		return "", modelError("StorageError")
+	}
+	config, err := s.config.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	providers := make(map[string]bool, len(config.Providers))
+	for _, provider := range config.Providers {
+		providers[provider.ID] = provider.Enabled
+	}
+	var assigned, fallback string
+	for _, assignment := range config.Assignments {
+		if assignment.Task == "chat" {
+			assigned = assignment.ModelID
+			break
+		}
+	}
+	// Match the main chat selector, including installations without a chat assignment.
+	for _, model := range config.Models {
+		if !model.Enabled || !providers[model.ProviderID] {
+			continue
+		}
+		if model.ID == preferences.ChatModelID {
+			return model.ID, nil
+		}
+		if fallback == "" || model.ID == assigned {
+			fallback = model.ID
+		}
+	}
+	if fallback != "" {
+		return fallback, nil
+	}
+	return "", modelError("ConfigurationError")
 }

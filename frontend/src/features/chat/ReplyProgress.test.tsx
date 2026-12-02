@@ -32,6 +32,48 @@ it('首字前显示带掠光的正在思考，收到首字后隐藏，完成后�
   expect(screen.getByText('你好')).toBeInTheDocument()
 })
 
+it('可见说明之后生成文件参数时保留进行中提示，执行时切换为工具状态', () => {
+  const text = '核对完了，准备写入示例。'
+  const preparing = makeMessage({
+    text,
+    details: {
+      durationMs: 0,
+      rounds: 2,
+      reasoningEffort: '',
+      work: {
+        durationMs: 1000,
+        reasoningObserved: false,
+        preparingTool: true,
+        tools: [{ name: 'article_get', status: 'completed' }],
+        positions: [{ offset: 0, summaryEnd: 0, reasoningEnd: 0, toolEnd: 1, durationMs: 100 }],
+      },
+    },
+  })
+  const { rerender } = render(<ReplyBody message={preparing} markdown />)
+  const note = screen.getByText(text)
+  const thinking = screen.getByRole('status')
+  expect(thinking).toHaveTextContent('正在思考')
+  expect(note.compareDocumentPosition(thinking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  const work = preparing.details!.work!
+  rerender(<ReplyBody message={{
+    ...preparing,
+    details: {
+      ...preparing.details!,
+      work: {
+        ...work,
+        preparingTool: false,
+        tools: [...work.tools!, { name: 'write', status: 'running' }],
+        positions: [...work.positions!, { offset: text.length, summaryEnd: 0, reasoningEnd: 0, toolEnd: 2, durationMs: 1000 }],
+      },
+    },
+  }} markdown />)
+  expect(screen.getByRole('status')).toHaveTextContent('更新本地文件中')
+  expect(screen.queryByText('正在思考')).not.toBeInTheDocument()
+  rerender(<ReplyBody message={{ ...preparing, status: 'cancelled' }} markdown />)
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
 it('轮次调用工具中只展示当前工具进行中摘要且无旋转圆圈，跨轮次推理期间稳定显示正在思考不闪烁', () => {
   vi.useFakeTimers()
   const runningToolMessage = makeMessage({

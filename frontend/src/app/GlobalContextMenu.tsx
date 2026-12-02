@@ -15,9 +15,10 @@ import { FieldSelection } from './FieldSelection'
 import { selectedTextRange, TextSelection } from './TextSelection'
 import { copyReaderImage, readerImageID } from '@/lib/reader-image'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
-import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
+import { requestChatFind, sendQuoteToChat, useChatTarget, type ChatFindTarget } from '@/features/chat/chat-scope'
 
 type ReaderFindTarget = { articleID: string; selection: string }
+type ChatFind = { target: ChatFindTarget; query: string }
 type AskAITarget =
   | { kind: 'reader'; articleID: string; title: string; text: string }
   | { kind: 'chat'; inline: boolean; text: string }
@@ -26,9 +27,9 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
- const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: string; askAI?: AskAITarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
+ const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: ChatFind; askAI?: AskAITarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
  const findAfterClose = useRef<ReaderFindTarget>(null)
- const chatFindAfterClose = useRef<string | null>(null)
+ const chatFindAfterClose = useRef<ChatFind | undefined>(undefined)
  const askAIAfterClose = useRef<AskAITarget | null>(null)
  const imageID = target.imageID
  const field = target.text?.field
@@ -67,7 +68,7 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
   }
   setTarget({articleID:element?.closest<HTMLElement>('[data-article-id]')?.dataset.articleId??'',imageID,
     inChat, text, askAI,
-    chatFind: chatTimeline ? chatSelection : undefined,
+    chatFind: chatTimeline ? { target: inInlineChat ? 'inline' : 'global', query: chatSelection } : undefined,
     find: readerID ? { articleID: readerID, selection: readerSelection } : undefined,
     range: !text.field && text.text ? selectedTextRange()?.cloneRange() : undefined})
  }}>{children}</div></ContextMenuTrigger>{open && target.text && <FieldSelection target={target.text} />}
@@ -78,7 +79,7 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
   const find = findAfterClose.current
   findAfterClose.current = null
   const chatFind = chatFindAfterClose.current
-  chatFindAfterClose.current = null
+  chatFindAfterClose.current = undefined
   if (ask) {
    event.preventDefault()
    if (ask.kind === 'reader') {
@@ -93,9 +94,9 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
   } else if (find) {
    event.preventDefault()
    requestReaderFind(find.articleID, find.selection)
-  } else if (chatFind !== null) {
+  } else if (chatFind) {
    event.preventDefault()
-   requestChatFind(chatFind)
+   requestChatFind(chatFind.target, chatFind.query)
   } else if (field?.isConnected) {
    event.preventDefault()
    field.focus({preventScroll:true})
@@ -110,7 +111,7 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
  </ContextMenuGroup><ContextMenuSeparator/></>}
  {target.chatFind !== undefined && <><ContextMenuGroup aria-label="对话查找">
  <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}
-  onSelect={() => { chatFindAfterClose.current = target.chatFind ?? '' }}><ReaderFindPresentation /></ContextMenuItem>
+  onSelect={() => { chatFindAfterClose.current = target.chatFind }}><ReaderFindPresentation /></ContextMenuItem>
  </ContextMenuGroup><ContextMenuSeparator/></>}
  {target.articleID&&<><ContextMenuGroup aria-label="文章操作">
  {target.find && <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}

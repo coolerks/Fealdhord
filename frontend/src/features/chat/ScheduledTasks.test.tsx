@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -9,6 +9,7 @@ const mockNotifApi = vi.hoisted(() => ({
   SaveTask: vi.fn(),
   DeleteTask: vi.fn(),
   ListChannels: vi.fn(),
+  ListTaskSessionsPage: vi.fn(),
 }))
 
 const mockChatApi = vi.hoisted(() => ({
@@ -39,6 +40,7 @@ describe('ScheduledTasks real AI conversations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockNotifApi.ListChannels.mockResolvedValue([])
+    mockNotifApi.ListTaskSessionsPage.mockResolvedValue({ sessions: [], has_more: false })
     mockChatApi.Groups.mockResolvedValue([{ id: 'grp-1', name: '文章整理' }])
     mockAIConfigApi.List.mockResolvedValue({
       providers: [{ id: 'p1', name: 'OpenRouter', enabled: true }],
@@ -107,10 +109,26 @@ describe('ScheduledTasks real AI conversations', () => {
     expect(screen.getByText('DeepSeek V4.1 Flash')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '查看会话' }))
-    expect(onOpenConversation).toHaveBeenCalledWith(
+    await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'conv-same-1', title: '每日 AI 新闻' }),
       expect.objectContaining({ id: 'task-same' }),
-    )
+    ))
+  })
+
+  it('打开执行失败的同一会话任务时显示后台具体错误', async () => {
+    const user = userEvent.setup()
+    const onOpenConversation = vi.fn()
+    mockNotifApi.ListTaskSessionsPage.mockResolvedValue({
+      has_more: false,
+      sessions: [{ latest_state: 'failed', latest_occurrence: Date.now(), preview: 'ConfigurationError' }],
+    })
+    render(wrap(<ScheduledTasks collapsed={false} onBack={vi.fn()} onOpenConversation={onOpenConversation} />))
+
+    await user.click(await screen.findByRole('button', { name: '查看会话' }))
+    expect(await screen.findByText(/最近执行失败/)).toHaveTextContent(/未能获取执行模型.*ConfigurationError/)
+    expect(onOpenConversation).not.toHaveBeenCalled()
+    await user.click(await screen.findByRole('button', { name: /每日 AI 新闻.*更新于/ }))
+    expect(onOpenConversation).toHaveBeenCalledWith(expect.objectContaining({ id: 'conv-same-1' }), expect.anything())
   })
 
   it('lists separate conversations for new-session task and warns when enabling notify without channels', async () => {

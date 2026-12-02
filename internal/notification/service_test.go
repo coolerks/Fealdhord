@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 	"github.com/coolerks/Fealdhord/internal/schedule"
@@ -138,7 +139,10 @@ func TestScheduledRunRecoveryAndDigestBoundaries(t *testing.T) {
 	ctx := t.Context()
 	var notices []LocalNotice
 	s.SetLocalNotice(func(n LocalNotice) { notices = append(notices, n) })
-	task, err := s.SaveTask(ctx, Task{Name: "提醒", Text: "喝水", Action: "reminder", Enabled: true, Calendar: schedule.Calendar{
+	s.SetChatRunner(func(_ context.Context, req ScheduledChatRequest) (ScheduledChatResult, error) {
+		return ScheduledChatResult{Status: "complete", ReplyText: req.Prompt}, nil
+	})
+	task, err := s.SaveTask(ctx, Task{Name: "提醒", Text: "喝水", NotifyEnabled: true, Enabled: true, Calendar: schedule.Calendar{
 		Kind: "once", Timezone: "UTC", OnceAt: at.Add(time.Minute).Format(time.RFC3339),
 	}})
 	if err != nil {
@@ -189,6 +193,49 @@ func TestScheduledRunRecoveryAndDigestBoundaries(t *testing.T) {
 	}, true)
 	if got := atWindow.UTC().Format(time.RFC3339); got != "2026-11-21T08:00:00Z" {
 		t.Fatalf("补发窗口=%s", got)
+	}
+}
+
+func TestScheduledRunExposesFailureCodeInHistoryAndLog(t *testing.T) {
+	for _, tc := range []struct {
+		name, code string
+		result     ScheduledChatResult
+		err        error
+	}{
+		{name: "start", code: "ConfigurationError", err: &ai.ModelError{Code: "ConfigurationError"}},
+		{name: "reply", code: "AuthenticationError", result: ScheduledChatResult{Status: "failed", ErrorCode: "AuthenticationError"}},
+		{name: "unknown", code: "ExecutionError", err: errors.New("private upstream details")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, at := newTestNotification(t)
+			ctx := t.Context()
+			var logs bytes.Buffer
+			previous := slog.Default()
+			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+			t.Cleanup(func() { slog.SetDefault(previous) })
+			s.SetChatRunner(func(context.Context, ScheduledChatRequest) (ScheduledChatResult, error) {
+				return tc.result, tc.err
+			})
+			task, err := s.SaveTask(ctx, Task{
+				Name: "测试任务", Text: "私有任务内容", Enabled: true,
+				Calendar: schedule.Calendar{Kind: "once", Timezone: "UTC", OnceAt: at.Add(time.Minute).Format(time.RFC3339)},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			*at = at.Add(2 * time.Minute)
+			if err := s.processTasks(ctx); err != nil {
+				t.Fatal(err)
+			}
+			sessions, err := s.ListTaskSessions(ctx, task.ID)
+			if err != nil || len(sessions) != 1 || sessions[0].LatestState != "failed" || sessions[0].Preview != tc.code {
+				t.Fatalf("sessions=%+v error=%v", sessions, err)
+			}
+			log := logs.String()
+			if !strings.Contains(log, `"code":"`+tc.code+`"`) || strings.Contains(log, "private upstream details") || strings.Contains(log, task.Text) {
+				t.Fatalf("log=%s", log)
+			}
+		})
 	}
 }
 

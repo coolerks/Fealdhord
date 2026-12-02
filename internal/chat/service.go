@@ -1008,6 +1008,10 @@ stream:
 				}
 				usage.startRound()
 				s.mu.Lock()
+				if current.work.preparingTool && s.publish != nil {
+					update.WorkChanged = true
+				}
+				current.work.preparingTool = false
 				current.work.observe(event, time.Now())
 				s.mu.Unlock()
 			case "retry_scheduled":
@@ -1057,9 +1061,20 @@ stream:
 					}
 					pending.WriteString(event.Text)
 				}
+			case "tool_call_start":
+				s.mu.Lock()
+				clearedRetry := current.work.clearRetry()
+				if s.publish != nil && (!current.work.preparingTool || clearedRetry) {
+					update.WorkChanged = true
+				}
+				current.work.preparingTool = true
+				s.mu.Unlock()
 			case "reasoning_text_delta", "reasoning_summary_delta", "tool_work_started", "tool_work_finished":
 				s.mu.Lock()
 				clearedRetry := current.work.clearRetry()
+				if event.Type == "tool_work_started" {
+					current.work.preparingTool = false
+				}
 				previousPositions := len(current.work.positions)
 				current.work.observe(event, time.Now())
 				if event.Type == "tool_work_finished" {

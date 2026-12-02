@@ -308,6 +308,7 @@ export function ReplyBody({
   const hasRunningTool = Boolean(running && hasMultiStage && work!.tools?.some(tool => tool.status === 'running'))
   const hasAnyTools = Boolean(hasMultiStage && work!.tools?.length)
   const showNextRoundThinking = useDelayedTrue(running && !retrying && hasMultiStage && !hasRunningTool && !hasFinalText && hasAnyTools)
+  const showPreparingTool = running && work?.preparingTool && hasFinalText && !retrying && !hasRunningTool
   const open = toggle?.running === running ? toggle.open : !hasFinalText
 
   useLayoutEffect(() => {
@@ -344,6 +345,7 @@ export function ReplyBody({
       <SingleStageProgress message={message} />
       {steerBanner}
       {body}
+      {showPreparingTool && <ThinkingIndicator />}
       {editedFilesCard}
     </div>
   }
@@ -381,6 +383,7 @@ export function ReplyBody({
         : showNextRoundThinking && <ThinkingIndicator />}
       {steerBanner}
       {finalBody}
+      {showPreparingTool && <ThinkingIndicator />}
     </div>
   }
 

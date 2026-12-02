@@ -167,7 +167,7 @@ export function SelectionToolbar() {
     if (source.kind === 'reader') {
       requestReaderFind(source.articleId, text)
     } else {
-      requestChatFind(text)
+      requestChatFind(source.target, text)
     }
   }
 

@@ -35,6 +35,7 @@ type ReplyWork struct {
 	ReasoningSummary   string              `json:"reasoningSummary,omitempty"`
 	ReasoningText      string              `json:"reasoningText,omitempty"`
 	ReasoningTruncated bool                `json:"reasoningTruncated,omitempty"`
+	PreparingTool      bool                `json:"preparingTool,omitempty"`
 	Tools              []ReplyToolStep     `json:"tools,omitempty"`
 	Positions          []ReplyWorkPosition `json:"positions,omitempty"`
 	Steers             []ReplySteer        `json:"steers,omitempty"`
@@ -74,6 +75,7 @@ type replyWork struct {
 	roundFirstText    time.Time
 	lastActivity      time.Time
 	reasoningObserved bool
+	preparingTool     bool
 	summary           reasoningRecord
 	thinking          reasoningRecord
 	tools             []ReplyToolStep
@@ -132,6 +134,7 @@ func (w *replyWork) checkpoint() replyWorkCheckpoint {
 }
 
 func (w *replyWork) restore(cp replyWorkCheckpoint) {
+	w.preparingTool = false
 	w.firstText = cp.firstText
 	w.roundFirstText = cp.roundFirstText
 	w.lastActivity = cp.lastActivity
@@ -273,7 +276,9 @@ func (w *replyWork) observe(event ai.ModelEvent, now time.Time) {
 }
 
 func (w *replyWork) snapshot(started, ended time.Time, terminalStatus string) *ReplyWork {
-	if w.lastActivity.IsZero() && len(w.steers) == 0 && w.retryCount == 0 && (terminalStatus != "running" || w.retryAttempt == 0) {
+	running := terminalStatus == "running"
+	preparingTool := running && w.preparingTool
+	if w.lastActivity.IsZero() && len(w.steers) == 0 && w.retryCount == 0 && !preparingTool && (!running || w.retryAttempt == 0) {
 		return nil
 	}
 	until := ended
@@ -315,6 +320,7 @@ func (w *replyWork) snapshot(started, ended time.Time, terminalStatus string) *R
 		DurationMS: until.Sub(started).Milliseconds(), Tools: tools,
 		ReasoningObserved: w.reasoningObserved, ReasoningSummary: w.summary.text.String(), ReasoningText: w.thinking.text.String(),
 		ReasoningTruncated: w.summary.truncated || w.thinking.truncated,
+		PreparingTool:      preparingTool,
 		Positions:          positions,
 		Steers:             slices.Clone(w.steers),
 		RetryAttempt:       retryAttempt,
