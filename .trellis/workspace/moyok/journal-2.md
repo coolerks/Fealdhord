@@ -168,3 +168,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 84: 修复定时任务、运行日志与聊天交互
+<!-- trellis-session: v=2 fp=e4e0381b65fa952f -->
+
+**Date**: 2026-12-02
+**Task**: 修复定时任务、运行日志与聊天交互
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+定时任务沿用主聊天模型选择，任务故障保留错误码。运行日志支持选中复制，补齐工具准备反馈并清理内嵌查找状态。相关 Go 竞态、应用构建和 23 项前端回归通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5c3169a` | fix: 修复定时任务执行、日志复制与聊天反馈 |
+
+### Status
+
+[OK] **Completed**
