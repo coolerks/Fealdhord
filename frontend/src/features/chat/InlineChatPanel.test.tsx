@@ -133,6 +133,27 @@ describe('inline chat status and selection toolbar', () => {
     expect(await screen.findByRole('searchbox')).toHaveFocus()
   })
 
+  it.each([true, false])('内嵌面板显示正文后的思考提示时遵循用户滚动位置（跟随最新 %s）', async following => {
+    const text = '原文已完整读取。现在制作学习页面。'
+    chatAPI.Messages.mockResolvedValue([{ ...runningReply, text }])
+    openPanel()
+    const note = await screen.findByText(text)
+    const timeline = screen.getByRole('region', { name: '对话消息' })
+    let scrollHeight = 900
+    Object.defineProperties(timeline, {
+      scrollHeight: { get: () => scrollHeight },
+      clientHeight: { value: 300 },
+    })
+    timeline.scrollTop = following ? 600 : 150
+    fireEvent.scroll(timeline)
+    scrollHeight = 940
+
+    const thinking = await screen.findByText('正在思考')
+    expect(note.compareDocumentPosition(thinking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('button', { name: '停止回复' })).toBeInTheDocument()
+    expect(timeline.scrollTop).toBe(following ? 940 : 150)
+  })
+
   it('收起面板后只发送一次排队消息，并保留正文与引用', async () => {
     openPanel('这是文章选段')
     await screen.findByRole('button', { name: '移除引用' })

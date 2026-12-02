@@ -74,6 +74,44 @@ it('可见说明之后生成文件参数时保留进行中提示，执行时切�
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
+it.each([false, true])('正文停顿且尚无工具开始事件时，在正文下方显示正在思考（有早前工具记录 %s）', hasEarlierTool => {
+  vi.useFakeTimers()
+  const note = '原文已完整读取。现在制作单文件交互式学习页面。'
+  const message = makeMessage({
+    text: note,
+    details: hasEarlierTool ? {
+      durationMs: 0,
+      rounds: 4,
+      reasoningEffort: '',
+      work: {
+        durationMs: 1000,
+        reasoningObserved: false,
+        tools: [{ name: 'article_get', status: 'completed' }],
+        positions: [{ offset: 0, summaryEnd: 0, reasoningEnd: 0, toolEnd: 1, durationMs: 100 }],
+      },
+    } : undefined,
+  })
+  const { rerender } = render(<ReplyBody message={message} markdown />)
+  act(() => { vi.advanceTimersByTime(400) })
+  expect(screen.queryByText('正在思考')).not.toBeInTheDocument()
+
+  const latest = { ...message, text: note + '支持浅色和深色主题。' }
+  rerender(<ReplyBody message={latest} markdown />)
+  act(() => { vi.advanceTimersByTime(400) })
+  expect(screen.queryByText('正在思考')).not.toBeInTheDocument()
+
+  act(() => { vi.advanceTimersByTime(100) })
+  const thinking = screen.getByRole('status')
+  expect(thinking).toHaveTextContent('正在思考')
+  expect(screen.getByText(latest.text).compareDocumentPosition(thinking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+  rerender(<ReplyBody message={{ ...latest, text: latest.text + '已生成。' }} markdown />)
+  expect(screen.queryByText('正在思考')).not.toBeInTheDocument()
+  rerender(<ReplyBody message={{ ...latest, status: 'complete' }} markdown />)
+  act(() => { vi.advanceTimersByTime(500) })
+  expect(screen.queryByText('正在思考')).not.toBeInTheDocument()
+})
+
 it('轮次调用工具中只展示当前工具进行中摘要且无旋转圆圈，跨轮次推理期间稳定显示正在思考不闪烁', () => {
   vi.useFakeTimers()
   const runningToolMessage = makeMessage({

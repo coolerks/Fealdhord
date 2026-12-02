@@ -58,17 +58,20 @@ function normalizeEntries(sections: Partial<ReplyWork>[]) {
 }
 
 const NEXT_ROUND_THINKING_DELAY_MS = 250
+const TEXT_PAUSE_THINKING_DELAY_MS = 500
 
-// 仅在持续处于等待状态超过阈值时才显示，避免同一轮并行工具交接的毫秒级闪烁；退出等待时立即隐藏。
-function useDelayedTrue(active: boolean, delayMs = NEXT_ROUND_THINKING_DELAY_MS) {
-  const [visible, setVisible] = useState(false)
-  if (!active && visible) setVisible(false)
+// 短暂交接不显示提示。退出等待或收到新正文时，立即清除已有提示。
+function useDelayedTrue(active: boolean, delayMs = NEXT_ROUND_THINKING_DELAY_MS, textLength = 0) {
+  const [visibleAtLength, setVisibleAtLength] = useState<number>()
+  if (visibleAtLength !== undefined && (!active || visibleAtLength !== textLength)) {
+    setVisibleAtLength(undefined)
+  }
   useEffect(() => {
     if (!active) return
-    const timer = setTimeout(() => setVisible(true), delayMs)
+    const timer = setTimeout(() => setVisibleAtLength(textLength), delayMs)
     return () => clearTimeout(timer)
-  }, [active, delayMs])
-  return active && visible
+  }, [active, delayMs, textLength])
+  return active && visibleAtLength === textLength
 }
 
 function ThinkingIndicator() {
@@ -269,6 +272,7 @@ export function ReplyBody({
   message,
   markdown,
   reveal,
+  onProgressShown,
   onOpenFile,
   onOpenFileLink,
   onRevealFile,
@@ -278,6 +282,7 @@ export function ReplyBody({
   message: Message
   markdown: boolean
   reveal?: readonly RevealBatch[]
+  onProgressShown?: () => void
   onOpenFile?: (path: string) => void
   onOpenFileLink?: (href: string) => void
   onRevealFile?: (path: string) => void
@@ -305,11 +310,17 @@ export function ReplyBody({
   const finalOffset = hasMultiStage ? positions![positions!.length - 1].offset : 0
   const hasFinalText = Boolean(message.text.slice(finalOffset).trim())
   const retrying = Boolean(running && work?.retryAttempt && work.retryMax)
-  const hasRunningTool = Boolean(running && hasMultiStage && work!.tools?.some(tool => tool.status === 'running'))
+  const hasRunningTool = Boolean(running && (work?.tools ?? message.tools)?.some(tool => tool.status === 'running'))
   const hasAnyTools = Boolean(hasMultiStage && work!.tools?.length)
   const showNextRoundThinking = useDelayedTrue(running && !retrying && hasMultiStage && !hasRunningTool && !hasFinalText && hasAnyTools)
-  const showPreparingTool = running && work?.preparingTool && hasFinalText && !retrying && !hasRunningTool
+  const waitingAfterText = running && hasFinalText && !retrying && !hasRunningTool
+  const pausedAfterText = useDelayedTrue(waitingAfterText, TEXT_PAUSE_THINKING_DELAY_MS, message.text.length)
+  const showThinkingAfterText = waitingAfterText && (work?.preparingTool || pausedAfterText)
   const open = toggle?.running === running ? toggle.open : !hasFinalText
+
+  useLayoutEffect(() => {
+    if (showThinkingAfterText) onProgressShown?.()
+  }, [showThinkingAfterText, onProgressShown])
 
   useLayoutEffect(() => {
     if (!hasMultiStage || running || !open) return
@@ -345,7 +356,7 @@ export function ReplyBody({
       <SingleStageProgress message={message} />
       {steerBanner}
       {body}
-      {showPreparingTool && <ThinkingIndicator />}
+      {showThinkingAfterText && <ThinkingIndicator />}
       {editedFilesCard}
     </div>
   }
@@ -383,7 +394,7 @@ export function ReplyBody({
         : showNextRoundThinking && <ThinkingIndicator />}
       {steerBanner}
       {finalBody}
-      {showPreparingTool && <ThinkingIndicator />}
+      {showThinkingAfterText && <ThinkingIndicator />}
     </div>
   }
 

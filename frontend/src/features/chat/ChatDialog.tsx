@@ -19,7 +19,7 @@ import { Splitter } from '@/components/splitter'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -521,10 +521,13 @@ function ChatSession({ target, close, workspace, inline }: {
     if (id !== rememberedModelID) patchPreferences({ chat_model_id: id })
     send.reset()
   }
-  useLayoutEffect(() => {
+  const scrollToLatestIfFollowing = useCallback(() => {
     const element = timeline.current
     if (element && follow.current) element.scrollTop = element.scrollHeight
-  }, [messages.data, conversationId, theme, following, tasksOpen, inlineApproval?.id, inlineQuestion?.id, inlinePlan?.id])
+  }, [])
+  useLayoutEffect(() => {
+    scrollToLatestIfFollowing()
+  }, [scrollToLatestIfFollowing, messages.data, conversationId, theme, following, tasksOpen, inlineApproval?.id, inlineQuestion?.id, inlinePlan?.id])
   const inWorkspace = Boolean(workspace?.present)
   useLayoutEffect(() => {
     if ((inWorkspace || Boolean(inline)) && !tasksOpen) composer.current?.focus({ preventScroll: true })
@@ -1101,6 +1104,7 @@ function ChatSession({ target, close, workspace, inline }: {
               message={message}
               markdown={true}
               reveal={(workspace?.motionMode ?? inline?.motionMode) === 'off' ? undefined : message.reveal}
+              onProgressShown={scrollToLatestIfFollowing}
               onOpenFile={workspace ? path => openFilePreview({ path }) : undefined}
               onOpenFileLink={workspace ? openFileLink : undefined}
               onRevealFile={revealWorkspaceFile}
