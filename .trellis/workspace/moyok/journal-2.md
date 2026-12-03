@@ -190,3 +190,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 85: 修复阅读器与文章库审查问题
+<!-- trellis-session: v=2 fp=01778e913d0e47f4 -->
+
+**Date**: 2026-12-03
+**Task**: 修复阅读器与文章库审查问题
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+修复审查列出的 13 项问题并恢复原文章右键菜单。Go 全量测试、前端 300 项用例、类型检查及构建通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e991eed` | fix: 修复阅读器与文章库审查问题 |
+
+### Status
+
+[OK] **Completed**
