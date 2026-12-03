@@ -10,6 +10,7 @@ import { CommandPresentation, TextActionPresentation } from '@/components/comman
 import { commandShortcut, textShortcut } from '@/lib/command-presentation'
 import { useWorkspace } from '@/stores/workspace'
 import { native } from '@/lib/native'
+import { BookmarkPlus } from 'lucide-react'
 
 const groups: {title:string;sections:CommandID[][]}[] = [
  {title:'文件',sections:[['feeds','categories','refresh'],['import-opml','export-opml'],['settings','close','quit']]},
@@ -42,7 +43,7 @@ export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarTogg
  </>}
  </div>
  function textItem(action:Parameters<typeof editText>[0]) {return <MenubarItem key={action} aria-keyshortcuts={textShortcut(action,native.isMac()).keys} onSelect={()=>{void editText(action,text.current??captureTextTarget())}}><TextActionPresentation action={action}/></MenubarItem>}
- function renderGroup(group:typeof groups[number]) {return <MenubarMenu key={group.title}><MenubarTrigger>{group.title}</MenubarTrigger><MenubarContent className={menuClassName}>{group.sections.map((section,index)=><Fragment key={index}>{index>0&&<MenubarSeparator/>}<MenubarGroup>{section.map(command)}</MenubarGroup></Fragment>)}</MenubarContent></MenubarMenu>}
+ function renderGroup(group:typeof groups[number]) {return <MenubarMenu key={group.title}><MenubarTrigger>{group.title}</MenubarTrigger><MenubarContent className={menuClassName}>{group.sections.map((section,index)=><Fragment key={index}>{index>0&&<MenubarSeparator/>}<MenubarGroup>{section.map(command)}{group.title==='文件'&&index===0&&<MenubarItem onSelect={()=>useWorkspace.getState().openSaveURL('')}><BookmarkPlus className="size-4" /><span>保存网页…</span></MenubarItem>}</MenubarGroup></Fragment>)}</MenubarContent></MenubarMenu>}
 }
 
 

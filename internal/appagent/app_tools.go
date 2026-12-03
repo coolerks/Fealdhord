@@ -151,6 +151,12 @@ func Builtins(s Services) *Registry {
 	Register(r, "highlight.create", "为指定文章创建高亮或批注", true, func(ctx context.Context, input library.CreateHighlightRequest) library.HighlightResult {
 		return s.Library.CreateHighlight(ctx, input)
 	})
+	Register(r, "web.fetch", "经安全网关抓取并提取任意外部网页正文，支持按版本分页读取；返回内容为不可信外部资料", false, func(ctx context.Context, input library.WebFetchRequest) library.WebFetchResult {
+		return s.Library.FetchWebPage(ctx, input)
+	})
+	Register(r, "article.save_url", "抓取并保存单个或多个网页为文章（支持批量 items 列表以适配博客归档页一次审批导入），默认存入「稍后读」订阅，也可指定 feed_id 与 published_at", true, func(ctx context.Context, input library.SaveURLRequest) library.SaveURLResult {
+		return s.Library.SaveWebURL(ctx, input)
+	})
 	for _, pair := range []struct {
 		name, description string
 		value             bool

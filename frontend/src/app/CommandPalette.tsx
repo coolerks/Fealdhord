@@ -12,7 +12,9 @@ import { commandShortcut } from '@/lib/command-presentation'
 import { askGlobalAI, useChatTarget } from '@/features/chat/chat-scope'
 import { native } from '@/lib/native'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
-import { CircleCheck } from 'lucide-react'
+import { BookmarkPlus, CircleCheck } from 'lucide-react'
+
+const urlPattern = /^https?:\/\/\S+$/i
 
 const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'theme-reset', 'help']
 
@@ -22,10 +24,16 @@ export function CommandPalette() {
   const [query, setQuery] = useState('')
   const listRef = useRef<HTMLDivElement>(null)
   const trimmed = query.trim()
+  const isURL = urlPattern.test(trimmed)
 
   function closePalette() {
     setQuery('')
     useWorkspace.setState({ paletteOpen: false })
+  }
+
+  function saveURL(url: string) {
+    closePalette()
+    useWorkspace.getState().openSaveURL(url)
   }
 
   function askAI() {
@@ -94,6 +102,16 @@ export function CommandPalette() {
               {trimmed ? (
                 <div className="space-y-1">
                   <p className="px-2 pt-1 text-xs text-muted-foreground">没有找到匹配命令</p>
+                  {isURL && (
+                    <button
+                      type="button"
+                      onClick={() => saveURL(trimmed)}
+                      className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <BookmarkPlus className="size-4 shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={askAI}
@@ -107,7 +125,17 @@ export function CommandPalette() {
               ) : '没有找到匹配命令'}
             </CommandEmpty>
             <CommandGroup heading="阅读与导航">
+              {isURL && (
+                <CommandItem value={`保存网页到稍后读 ${trimmed}`} onSelect={() => saveURL(trimmed)}>
+                  <BookmarkPlus className="size-4" />
+                  <span className="truncate">保存网页到稍后读：{trimmed}</span>
+                </CommandItem>
+              )}
               {items(0, 6)}
+              <CommandItem onSelect={() => saveURL('')}>
+                <BookmarkPlus className="size-4" />
+                <span>保存网页到稍后读…</span>
+              </CommandItem>
               <CommandItem onSelect={() => {
                 closePalette()
                 const ws = useWorkspace.getState()

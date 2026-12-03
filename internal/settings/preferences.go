@@ -91,6 +91,7 @@ type Preferences struct {
 	CustomHighlightColors       []string                `json:"custom_highlight_colors,omitempty"`
 	ArticleCopyFormat           string                  `json:"article_copy_format"`
 	ChatCopyFormat              string                  `json:"chat_copy_format"`
+	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
 }
 
 const (

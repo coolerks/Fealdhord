@@ -258,6 +258,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
                 onCheckedChange={value => set('selection_toolbar_enabled', value)} />
             </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">窗口聚焦时检测剪贴板链接</FieldLabel>
+              <Switch id="clipboard-watch-enabled" checked={Boolean(preferences.clipboard_watch_enabled)}
+                onCheckedChange={value => set('clipboard_watch_enabled', value)} />
+            </SettingRow>
           </SettingCard>
         </SettingSection>
         <AutoReadSettingsSection preferences={preferences} onPatch={set} />

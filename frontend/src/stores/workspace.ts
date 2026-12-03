@@ -28,6 +28,8 @@ type Workspace = {
   searchOpen: boolean
   helpOpen: boolean
   diagnosticsOpen: boolean
+  saveURLOpen: boolean
+  saveURLInitial: string
   commandError: string | null
   aiOpen: boolean
   patch: (patch: Partial<Preferences>) => void
@@ -37,6 +39,8 @@ type Workspace = {
   retrySave: () => void
   showSettings: (tab?: SettingsTab) => void
   closeSettings: () => void
+  openSaveURL: (url?: string) => void
+  closeSaveURL: () => void
 }
 let writer: PreferenceWriter | null = null
 let settingsFocusReturn: HTMLElement | null = null
@@ -51,7 +55,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'appearance', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'appearance', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -104,5 +108,11 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     requestAnimationFrame(() => {
       if (!get().settingsOpen) restoreSettingsFocus()
     })
+  },
+  openSaveURL(url = '') {
+    set({ saveURLOpen: true, saveURLInitial: url.trim() })
+  },
+  closeSaveURL() {
+    set({ saveURLOpen: false, saveURLInitial: '' })
   },
 }))

@@ -82,6 +82,8 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   read_article: { label: '读取授权文章', group: groups.readArticles },
   'article.get_metadata': { label: '读取文章摘要', group: groups.readArticles },
   'article.extract': { label: '提取文章正文', group: groups.extractArticles },
+  'web.fetch': { label: '读取外部网页', group: groups.readArticles },
+  'article.save_url': { label: '保存网页到文章库', group: groups.updateReadState },
   // 主题管理
   'theme.list': { label: '列出主题', group: groups.viewThemes },
   'theme.get': { label: '读取主题详情', group: groups.viewThemes },

@@ -1,4 +1,5 @@
 import { notify } from '@/lib/notifications'
+import { toast } from '@/components/ui/toast-manager'
 import { useScheduledNotices } from './use-scheduled-notices'
 import { ShortcutKeys } from '@/components/shortcut-keys'
 import { requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
@@ -42,6 +43,7 @@ const SettingsDialog = lazy(() => import('@/features/settings/SettingsDialog').t
 const CommandPalette = lazy(() => import('./CommandPalette').then(module => ({ default: module.CommandPalette })))
 const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleShareDialog').then(module => ({ default: module.ArticleShareDialog })))
 const NotesView = lazy(() => import('@/features/notes/NotesView').then(module => ({ default: module.NotesView })))
+const SaveURLDialog = lazy(() => import('@/features/articles/SaveURLDialog').then(module => ({ default: module.SaveURLDialog })))
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { invalidateRSS } from '@/lib/refresh'
@@ -112,7 +114,41 @@ export function Shell() {
   const settingsOpen = useWorkspace(state => state.settingsOpen)
   const settingsWorkspace = useWorkspace(state => state.settingsOpen && state.settingsPresentation === 'full')
   const paletteOpen = useWorkspace(state => state.paletteOpen)
+  const saveURLOpen = useWorkspace(state => state.saveURLOpen)
+  const saveURLInitial = useWorkspace(state => state.saveURLInitial)
+  const openSaveURL = useWorkspace(state => state.openSaveURL)
+  const closeSaveURL = useWorkspace(state => state.closeSaveURL)
   const saveStatus = useWorkspace(state => state.saveStatus)
+  const lastClipboardURL = useRef('')
+  useEffect(() => {
+    if (!preferences.clipboard_watch_enabled) return
+    const checkClipboard = async () => {
+      if (!navigator.clipboard?.readText) return
+      try {
+        const text = (await navigator.clipboard.readText()).trim()
+        if (!/^https?:\/\/\S+$/i.test(text) || text === lastClipboardURL.current) return
+        lastClipboardURL.current = text
+        const toastId = toast.add({
+          title: '检测到剪贴板链接',
+          description: text.length > 80 ? `${text.slice(0, 77)}…` : text,
+          type: 'info',
+          timeout: 8000,
+          actionProps: {
+            children: '保存到稍后读',
+            onClick: () => {
+              toast.close(toastId)
+              openSaveURL(text)
+            },
+          },
+        })
+      } catch {
+        // 剪贴板权限未授予或为空时静默忽略
+      }
+    }
+    const onFocus = () => { void checkClipboard() }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [openSaveURL, preferences.clipboard_watch_enabled])
   useEffect(() => {
     if (saveStatus === 'error') void notify('偏好保存失败', '可在设置中重试保存。', true)
   }, [saveStatus])
@@ -556,6 +592,22 @@ export function Shell() {
             theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
         </AnimatePresence>
         {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}
+        {saveURLOpen && (
+          <SaveURLDialog
+            key={saveURLInitial || 'save-url'}
+            open={saveURLOpen}
+            initialURL={saveURLInitial}
+            onClose={closeSaveURL}
+            onSaved={(articleId, feedId) => {
+              patch({
+                selected_scope: 'feed',
+                selected_scope_id: feedId,
+                selected_article_id: articleId,
+                reader_open: true,
+              })
+            }}
+          />
+        )}
       </Suspense>
       <Suspense fallback={null}>
         {sharing && <ArticleShareDialog articles={sharing.articles} batch={sharing.batch} defaultCount={preferences.article_share_count}
