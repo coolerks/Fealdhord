@@ -350,16 +350,17 @@ export function ReaderHighlights({
         for (const rect of Array.from(rects)) {
           if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
             if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
-            // 仍在同一条高亮内移动时保持 HoverCard 固定不动，避免抖动或跟随鼠标
-            if (hoveredItemIdRef.current === entry.item.id) return
-            const box = entry.range.getBoundingClientRect()
-            const anchorRect = { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
+            const anchorRect = { left: x, top: rect.top, right: x, bottom: rect.bottom }
+            if (hoveredItemIdRef.current === entry.item.id) {
+              setHoverNote({ item: entry.item, anchorRect })
+              return
+            }
             if (hoverShowTimer.current) window.clearTimeout(hoverShowTimer.current)
             hoverShowTimer.current = window.setTimeout(() => {
               hoverShowTimer.current = null
               hoveredItemIdRef.current = entry.item.id
               setHoverNote({ item: entry.item, anchorRect })
-            }, 140)
+            }, 120)
             return
           }
         }
