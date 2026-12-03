@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SearchableSelectChips } from '@/components/ui/combobox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -73,7 +73,8 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
         <DialogTitle>发送到</DialogTitle>
         <DialogDescription className="wrap-anywhere">{batch ? '按当前列表顺序发送' : articles[0].title}</DialogDescription>
       </DialogHeader>
-      <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (canSend && !busy) send.mutate() }}>
+      <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => { event.preventDefault(); if (canSend && !busy) send.mutate() }}>
+        <DialogBody className="space-y-4">
         {batch && <div className="flex items-center justify-between gap-3">
           <FieldLabel htmlFor="article-share-count">发送前几篇</FieldLabel>
           <Input id="article-share-count" type="number" min={1} max={articles.length} step={1}
@@ -116,6 +117,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
                 </label>
               </Field>}
         {send.error && <FieldError>{send.error.message}</FieldError>}
+        </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
           <Button type="submit" disabled={!canSend || busy}>{busy ? '正在准备…' : '发送'}</Button>

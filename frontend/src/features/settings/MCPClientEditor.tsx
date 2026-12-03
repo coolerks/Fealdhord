@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -107,9 +107,9 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         onChange={event => patch({ [id]: event.target.value === '' ? undefined : Number(event.target.value) })} />
     </Field>
   }
-  return <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+  return <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
     <DialogHeader><DialogTitle>{editing ? '编辑 MCP 连接' : '添加 MCP 连接'}</DialogTitle></DialogHeader>
-    <form onSubmit={event => {
+    <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
       event.preventDefault()
       const attemptId = isStdio ? newClientLogAttempt() : ''
       setAttempt(attemptId)
@@ -121,6 +121,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         skipTLSVerify: !isStdio && !isHTTP && config.skipTLSVerify, attemptId,
       })
     }}>
+      <DialogBody>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="mcp-client-name">连接名称</FieldLabel>
@@ -221,11 +222,12 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
             onClick={() => setShowLogs(value => !value)}>查看启动日志</Button>
           {showLogs && <ClientLogPanel target={{ id: attempt, name: config.name, attempt: true }} />}
         </>}
-        <DialogFooter>
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-          <Button type="submit" size="sm" disabled={busy}>{busy ? '连接中…' : '连接'}</Button>
-        </DialogFooter>
       </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="submit" size="sm" disabled={busy}>{busy ? '连接中…' : '连接'}</Button>
+      </DialogFooter>
     </form>
   </DialogContent>
 }

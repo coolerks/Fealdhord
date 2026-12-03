@@ -4,7 +4,7 @@ import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
@@ -225,7 +225,7 @@ export function ScheduledTasks({
       </div>
     </div>
     <Dialog open={Boolean(editor)} onOpenChange={open => { if (!open && !busy) { setEditor(undefined); mutation.reset() } }}>
-      {editor && <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreDialogFocus} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      {editor && <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreDialogFocus} className="sm:max-w-lg">
         <DialogHeader><DialogTitle>{editor.id ? '编辑定时任务' : '添加定时任务'}</DialogTitle></DialogHeader>
         <TaskEditor task={editor} busy={busy} error={error} onChange={setEditor}
           onCancel={() => { setEditor(undefined); mutation.reset() }}
@@ -345,7 +345,8 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
 
   const setCalendar = (fields: Partial<Task['calendar']>) => onChange({ ...task, calendar: { ...task.calendar, ...fields } })
 
-  return <form onSubmit={event => { event.preventDefault(); if (!busy) onSave() }}>
+  return <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => { event.preventDefault(); if (!busy) onSave() }}>
+    <DialogBody>
     <FieldGroup>
       <TextField id="notification-task-name" label="任务名称" value={task.name} onChange={value => onChange({ ...task, name: value })} />
       <Field>
@@ -459,9 +460,10 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
       </div>
 
       <FlagField id="notification-task-enabled" label="启用此任务" value={task.enabled} onChange={enabled => onChange({ ...task, enabled })} />
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </FieldGroup>
-    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-    <DialogFooter className="mt-5">
+    </DialogBody>
+    <DialogFooter>
       <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>取消</Button>
       <Button type="submit" disabled={busy}>{task.id ? '保存修改' : '创建任务'}</Button>
     </DialogFooter>

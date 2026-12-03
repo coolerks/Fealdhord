@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
@@ -434,11 +434,11 @@ export function NotificationSettings() {
 
     <Dialog open={Boolean(channel)} onOpenChange={open => { if (!open && !busy) closeChannelDialog() }}>
       {channel && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{channelStep === 4 ? '验证收件' : channel.id ? '编辑渠道' : '添加渠道'}</DialogTitle>
           </DialogHeader>
-          <ol aria-label="设置进度" className={`grid gap-2 text-xs text-muted-foreground ${webhookMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
+          <ol aria-label="设置进度" className={`grid shrink-0 gap-2 text-xs text-muted-foreground ${webhookMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
             {['填写凭据', '配对收件目标', '确认配置', '验证收件'].map((label, index) =>
               webhookMode && index === 1 ? null : (
                 <li key={label} aria-current={channelStep === index + 1 ? 'step' : undefined}
@@ -448,8 +448,12 @@ export function NotificationSettings() {
               ))}
           </ol>
           {channelStep === 4 ? (
-            <NotificationVerification channel={channel} pairingID={pairingID ?? ''} label={recipientLabel} onClose={closeChannelDialog} />
-          ) : <FieldGroup>
+            <DialogBody>
+              <NotificationVerification channel={channel} pairingID={pairingID ?? ''} label={recipientLabel} onClose={closeChannelDialog} />
+            </DialogBody>
+          ) : <>
+          <DialogBody>
+          <FieldGroup>
             {channelStep !== 2 && <>
               <TextField id="channel-name" label="渠道名称" value={channel.name} disabled={busy} onChange={value => setChannelField('name', value)} />
               <Selection
@@ -703,6 +707,8 @@ export function NotificationSettings() {
             )}
             {channelStep === 3 && <FlagField id="channel-enable" label="启用渠道" value={channel.enabled} onChange={value => setChannelField('enabled', value)} />}
             {mutation.error && <FieldError>{mutation.error.message}</FieldError>}
+          </FieldGroup>
+          </DialogBody>
             <DialogFooter>
               <Button variant="outline" size="sm" disabled={busy} onClick={closeChannelDialog}>取消</Button>
               {channelStep > 1 && (
@@ -744,18 +750,19 @@ export function NotificationSettings() {
                 })}>保存渠道</Button>
               )}
             </DialogFooter>
-          </FieldGroup>}
+          </>}
         </DialogContent>
       )}
     </Dialog>
 
     <Dialog open={Boolean(rule)} onOpenChange={open => { if (!open && !busy) { setRule(undefined); mutation.reset() } }}>
       {rule && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{rule.id ? '编辑推送规则' : '添加推送规则'}</DialogTitle>
           </DialogHeader>
-          <FieldGroup>
+          <DialogBody>
+            <FieldGroup>
             <TextField id="notification-rule-name" label="规则名称" value={rule.name} onChange={value => setRuleField('name', value)} />
             <Selection id="notification-rule-channels" label="接收渠道" options={channelOptions} value={rule.channels ?? []} onChange={value => setRuleField('channels', toggle(rule.channels, value))} />
             <Selection id="notification-rule-categories" label="分类" options={categoryOptions} value={rule.categories ?? []} placeholder="全部分类" onChange={value => setRuleField('categories', toggle(rule.categories, value))} />
@@ -779,11 +786,12 @@ export function NotificationSettings() {
             <FlagField id="notification-rule-image" label="附带首图" value={rule.image} onChange={value => setRuleField('image', value)} />
             <FlagField id="notification-rule-enabled" label="启用规则" value={rule.enabled} onChange={value => setRuleField('enabled', value)} />
             {mutation.error && <FieldError>{mutation.error.message}</FieldError>}
-            <DialogFooter>
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => { setRule(undefined); mutation.reset() }}>取消</Button>
-              <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => { await api.SaveRule(rule); setRule(undefined) })}>保存规则</Button>
-            </DialogFooter>
-          </FieldGroup>
+            </FieldGroup>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => { setRule(undefined); mutation.reset() }}>取消</Button>
+            <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => { await api.SaveRule(rule); setRule(undefined) })}>保存规则</Button>
+          </DialogFooter>
         </DialogContent>
       )}
     </Dialog>

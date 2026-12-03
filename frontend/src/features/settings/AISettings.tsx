@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Input } from '@/components/ui/input'
@@ -259,11 +259,11 @@ export function AISettings() {
 
     <Dialog open={Boolean(provider)} onOpenChange={open => { if (!open && !savingProvider) editProvider(null) }}>
       {provider && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-md" onCloseAutoFocus={restoreEditorFocus}>
+        <DialogContent aria-describedby={undefined} className="sm:max-w-md" onCloseAutoFocus={restoreEditorFocus}>
           <DialogHeader>
             <DialogTitle>{provider.id ? '编辑服务' : '添加服务'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             if (busy) return
             setSavingProvider(true)
@@ -274,45 +274,47 @@ export function AISettings() {
               await cache.invalidateQueries({ queryKey })
             }).catch(error => setProviderError(configError(error))).finally(() => setSavingProvider(false))
           }}>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="ai-provider-name">服务名称</FieldLabel>
-                <Input id="ai-provider-name" required value={provider.name} onChange={event => setProvider({ ...provider, name: event.target.value })} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ai-protocol">API 类型</FieldLabel>
-                <SearchableSelect id="ai-protocol" label="API 类型" className="w-full" value={provider.protocol} disabled={busy}
-                  onValueChange={protocol => setProvider({ ...provider, protocol })}
-                  options={protocols.map(([value, label]) => ({ value, label }))} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ai-base-url">Base URL</FieldLabel>
-                <Input id="ai-base-url" type="url" required placeholder="https://api.example.com/v1" value={provider.baseUrl}
-                  onChange={event => setProvider({ ...provider, baseUrl: event.target.value })} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ai-key">API 密钥</FieldLabel>
-                <Input id="ai-key" type="password" autoComplete="off" disabled={clearKey}
-                  placeholder={provider.hasCredential ? '已保存' : undefined}
-                  value={key} onChange={event => setKey(event.target.value)} />
-              </Field>
-              {provider.hasCredential && (
-                <Field orientation="horizontal">
-                  <Checkbox id="ai-clear-key" checked={clearKey} disabled={busy} onCheckedChange={value => setClearKey(value === true)} />
-                  <FieldLabel htmlFor="ai-clear-key" className="font-normal">清除已保存的密钥</FieldLabel>
+            <DialogBody>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="ai-provider-name">服务名称</FieldLabel>
+                  <Input id="ai-provider-name" required value={provider.name} onChange={event => setProvider({ ...provider, name: event.target.value })} />
                 </Field>
-              )}
-              <Field orientation="horizontal">
-                <FieldLabel htmlFor="ai-provider-enabled" className="font-normal">启用服务</FieldLabel>
-                <Switch id="ai-provider-enabled" checked={provider.enabled} disabled={busy}
-                  onCheckedChange={enabled => setProvider({ ...provider, enabled })} />
-              </Field>
-              {providerError && <FieldError>{providerError}</FieldError>}
-              <DialogFooter>
-                <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => editProvider(null)}>取消</Button>
-                <Button size="sm" type="submit" disabled={busy}>保存服务</Button>
-              </DialogFooter>
-            </FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="ai-protocol">API 类型</FieldLabel>
+                  <SearchableSelect id="ai-protocol" label="API 类型" className="w-full" value={provider.protocol} disabled={busy}
+                    onValueChange={protocol => setProvider({ ...provider, protocol })}
+                    options={protocols.map(([value, label]) => ({ value, label }))} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="ai-base-url">Base URL</FieldLabel>
+                  <Input id="ai-base-url" type="url" required placeholder="https://api.example.com/v1" value={provider.baseUrl}
+                    onChange={event => setProvider({ ...provider, baseUrl: event.target.value })} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="ai-key">API 密钥</FieldLabel>
+                  <Input id="ai-key" type="password" autoComplete="off" disabled={clearKey}
+                    placeholder={provider.hasCredential ? '已保存' : undefined}
+                    value={key} onChange={event => setKey(event.target.value)} />
+                </Field>
+                {provider.hasCredential && (
+                  <Field orientation="horizontal">
+                    <Checkbox id="ai-clear-key" checked={clearKey} disabled={busy} onCheckedChange={value => setClearKey(value === true)} />
+                    <FieldLabel htmlFor="ai-clear-key" className="font-normal">清除已保存的密钥</FieldLabel>
+                  </Field>
+                )}
+                <Field orientation="horizontal">
+                  <FieldLabel htmlFor="ai-provider-enabled" className="font-normal">启用服务</FieldLabel>
+                  <Switch id="ai-provider-enabled" checked={provider.enabled} disabled={busy}
+                    onCheckedChange={enabled => setProvider({ ...provider, enabled })} />
+                </Field>
+                {providerError && <FieldError>{providerError}</FieldError>}
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => editProvider(null)}>取消</Button>
+              <Button size="sm" type="submit" disabled={busy}>保存服务</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       )}
@@ -320,11 +322,11 @@ export function AISettings() {
 
     <Dialog open={Boolean(model)} onOpenChange={open => { if (!open && !busy) { setModel(null); mutation.reset() } }}>
       {model && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg" onCloseAutoFocus={restoreEditorFocus}>
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg" onCloseAutoFocus={restoreEditorFocus}>
           <DialogHeader>
             <DialogTitle>{model.id ? '编辑模型' : '添加模型'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             if (busy) return
             mutation.mutate(async () => {
@@ -332,7 +334,8 @@ export function AISettings() {
               setModel(null)
             })
           }}>
-            <FieldGroup>
+            <DialogBody>
+              <FieldGroup>
               {modelProvider && (
                 <ModelCatalogField
                   provider={modelProvider}
@@ -444,11 +447,12 @@ export function AISettings() {
                 <Switch id="ai-model-enabled" checked={model.enabled} disabled={busy} onCheckedChange={enabled => setModel({ ...model, enabled })} />
               </Field>
               {mutation.isError && <FieldError>{configError(mutation.error)}</FieldError>}
-              <DialogFooter>
-                <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => { setModel(null); mutation.reset() }}>取消</Button>
-                <Button size="sm" type="submit" disabled={busy}>保存模型</Button>
-              </DialogFooter>
-            </FieldGroup>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => { setModel(null); mutation.reset() }}>取消</Button>
+              <Button size="sm" type="submit" disabled={busy}>保存模型</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       )}

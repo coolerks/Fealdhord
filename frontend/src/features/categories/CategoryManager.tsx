@@ -5,7 +5,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { CustomIcon } from '@/components/custom-icon'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { IconPicker } from '@/components/ui/icon-picker'
 import { Input } from '@/components/ui/input'
@@ -280,18 +280,19 @@ export function CategoryManager() {
 
     <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open && !busy) setDraft(null) }}>
       {draft && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{draft.id ? '编辑分类' : '新建分类'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             action.mutate(async () => {
               await navigationAPI.save(draft)
               setDraft(null)
             })
           }}>
-            <FieldGroup>
+            <DialogBody>
+              <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="category-name">名称</FieldLabel>
                 <Input id="category-name" required maxLength={256} disabled={busy} value={draft.name}
@@ -343,11 +344,12 @@ export function CategoryManager() {
                   onChange={event => setDraft({ ...draft, description: event.target.value })} />
               </Field>
               {action.error && <FieldError>{action.error.message}</FieldError>}
-              <DialogFooter>
-                <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setDraft(null)}>取消</Button>
-                <Button size="sm" type="submit" disabled={busy}>保存分类</Button>
-              </DialogFooter>
-            </FieldGroup>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setDraft(null)}>取消</Button>
+              <Button size="sm" type="submit" disabled={busy}>保存分类</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       )}

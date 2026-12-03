@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -365,11 +365,12 @@ export function ArticleAISettings() {
 
     <Dialog open={sampleOpen} onOpenChange={open => { if (!open) { cancel(); setSampleOpen(false) } }}>
       {sampleOpen && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>试跑文章 AI</DialogTitle>
           </DialogHeader>
-          <FieldGroup>
+          <DialogBody>
+            <FieldGroup>
             <Field>
               <FieldLabel htmlFor="article-ai-sample">近期样本</FieldLabel>
               <SearchableSelect
@@ -421,12 +422,13 @@ export function ArticleAISettings() {
                 ) : <p className="text-muted-foreground">无匹配分类。</p>}
               </div>
             )}
-            <DialogFooter>
-              {testing && <Button type="button" size="sm" variant="ghost" onClick={cancel}>取消评估</Button>}
-              <Button type="button" size="sm" variant="outline" disabled={busy || !sample} onClick={() => void evaluate(true)}>发送试跑</Button>
-              <Button type="button" size="sm" disabled={busy || !sample || !enabled} onClick={() => void evaluate(false)}>评估并应用</Button>
-            </DialogFooter>
-          </FieldGroup>
+            </FieldGroup>
+          </DialogBody>
+          <DialogFooter>
+            {testing && <Button type="button" size="sm" variant="ghost" onClick={cancel}>取消评估</Button>}
+            <Button type="button" size="sm" variant="outline" disabled={busy || !sample} onClick={() => void evaluate(true)}>发送试跑</Button>
+            <Button type="button" size="sm" disabled={busy || !sample || !enabled} onClick={() => void evaluate(false)}>评估并应用</Button>
+          </DialogFooter>
         </DialogContent>
       )}
     </Dialog>

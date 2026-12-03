@@ -5,7 +5,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { parseFeedBuiltinIcon } from '@/components/custom-icon'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
@@ -470,11 +470,11 @@ export function FeedSettings() {
 
     <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open && !action.isPending) setEditing(null) }}>
       {editing && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>编辑订阅</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             action.mutate(async () => {
               editController.current = new AbortController()
@@ -494,7 +494,8 @@ export function FeedSettings() {
               }
             })
           }}>
-            <FieldGroup>
+            <DialogBody>
+              <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="edit-feed-title">名称</FieldLabel>
                 <Input id="edit-feed-title" required maxLength={512} value={editing.title} disabled={busy}
@@ -542,14 +543,15 @@ export function FeedSettings() {
                 </Field>
               )}
               {action.error && <FieldError>{action.error.message}</FieldError>}
-              <DialogFooter>
-                {action.isPending && editController.current && (
-                  <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>取消保存</Button>
-                )}
-                <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>取消</Button>
-                <Button disabled={busy} size="sm" type="submit">保存订阅</Button>
-              </DialogFooter>
-            </FieldGroup>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              {action.isPending && editController.current && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>取消保存</Button>
+              )}
+              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>取消</Button>
+              <Button disabled={busy} size="sm" type="submit">保存订阅</Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       )}

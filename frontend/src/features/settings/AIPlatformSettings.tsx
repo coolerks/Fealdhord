@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -503,11 +503,11 @@ export function MCPSettings() {
 
     <Dialog open={Boolean(grantEditor)} onOpenChange={open => { if (!open && !busy) { setGrantEditor(null); mutation.reset() } }}>
       {grantEditor && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{grantEditor.editing ? '编辑客户端授权' : '新建客户端授权'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             mutation.mutate(async () => {
               const grant = {
@@ -520,7 +520,8 @@ export function MCPSettings() {
               setGrantEditor(null)
             })
           }}>
-            <FieldGroup>
+            <DialogBody>
+              <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="mcp-grant-name">客户端名称</FieldLabel>
                 <Input
@@ -564,13 +565,14 @@ export function MCPSettings() {
                 />
               </Field>
               {mutationError && <FieldError>{mutationError}</FieldError>}
-              <DialogFooter>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setGrantEditor(null); mutation.reset() }}>取消</Button>
-                <Button type="submit" size="sm" disabled={busy || selectedGrantTools.length === 0}>
-                  {grantEditor.editing ? '保存授权' : '生成客户端令牌'}
-                </Button>
-              </DialogFooter>
-            </FieldGroup>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setGrantEditor(null); mutation.reset() }}>取消</Button>
+              <Button type="submit" size="sm" disabled={busy || selectedGrantTools.length === 0}>
+                {grantEditor.editing ? '保存授权' : '生成客户端令牌'}
+              </Button>
+            </DialogFooter>
           </form>
         </DialogContent>
       )}
@@ -730,11 +732,11 @@ export function SkillsSettings() {
 
     <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open && !busy) closeEditor() }}>
       {skill && (
-        <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{skill.builtin ? '查看内置 Skill（只读）' : '编辑 Skill'}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={event => {
+          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             if (skill.builtin) {
               closeEditor()
@@ -746,7 +748,8 @@ export function SkillsSettings() {
               setSkill(null)
             })
           }}>
-            <FieldGroup>
+            <DialogBody>
+              <FieldGroup>
               {!skill.builtin && (
                 <IconAppearanceFields icon={skill.icon ?? ''} color={skill.color ?? ''} fallback="blocks" disabled={busy}
                   onIconChange={icon => setSkill({ ...skill, icon })} onColorChange={color => setSkill({ ...skill, color })} />
@@ -772,11 +775,12 @@ export function SkillsSettings() {
                 </div>
               ) : null}
               {mutationError && <FieldError>{mutationError}</FieldError>}
-              <DialogFooter>
-                <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? '关闭' : '取消'}</Button>
-                {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>保存 Skill</Button>}
-              </DialogFooter>
-            </FieldGroup>
+              </FieldGroup>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? '关闭' : '取消'}</Button>
+              {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>保存 Skill</Button>}
+            </DialogFooter>
           </form>
         </DialogContent>
       )}

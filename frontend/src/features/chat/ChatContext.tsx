@@ -2,7 +2,7 @@ import { Switch } from '@/components/ui/switch'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { chatContextKey } from './useChatMessages'
 import { Textarea } from '@/components/ui/textarea'
@@ -72,9 +72,10 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
           </dl> : <p className="text-muted-foreground">{state.isPending ? '正在读取上下文…' : '上下文用量不可用'}</p>}
         </HoverCardContent>
       </HoverCard>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader><DialogTitle>会话上下文</DialogTitle>
           <DialogDescription>可以保留可见聊天记录，并从当前消息之后重新积累模型上下文。</DialogDescription></DialogHeader>
+        <DialogBody className="flex flex-col gap-3">
         {state.isPending && <p role="status" className="text-sm text-muted-foreground">读取上下文…</p>}
         {state.isError && <p role="alert" className="text-sm text-destructive">无法读取上下文。</p>}
         {state.data && <>
@@ -107,14 +108,7 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
             <label htmlFor="chat-context-summary" className="text-sm">保留给模型的摘要（可选）</label>
             <Textarea id="chat-context-summary" rows={4} className="field-sizing-fixed max-h-[28dvh] overflow-y-auto"
               disabled={summarize.isPending || save.isPending} value={summary ?? state.data.summary} onChange={event => setSummary(event.target.value)} />
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" disabled={disabled || save.isPending || summarize.isPending || !state.data.history}
-                title="将会话历史发给当前模型，可能产生费用" onClick={() => summarize.mutate(++summaryRequest.current)}>
-                {summarize.isPending ? '正在整理…' : '用当前模型生成摘要'}
-              </Button>
-              {state.data.contextAfter > 0 && <Button variant="outline" disabled={disabled || save.isPending} onClick={() => save.mutate(true)}>恢复历史上下文</Button>}
-              <Button variant="destructive" disabled={disabled || save.isPending || summarize.isPending} onClick={() => save.mutate(false)}>从这里重置上下文</Button>
-            </div></>}
+          </>}
           {automatic.isError && <p role="alert" className="text-sm text-destructive">无法保存自动整理设置。</p>}
           {pin.isError && <p role="alert" className="text-sm text-destructive">无法更新固定文章。请确认文章仍可用。</p>}
           {summarize.isError && <p role="alert" className="text-sm text-destructive">
@@ -128,6 +122,15 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
             {save.error?.message.includes('ContextSummaryInvalid') ? '请移除角色标签和推理标记后再保存。' : '保存失败。请停止当前回复，并检查摘要长度。'}
           </p>}
         </>}
+        </DialogBody>
+        {state.data && id && <DialogFooter className="flex-wrap">
+          <Button variant="outline" disabled={disabled || save.isPending || summarize.isPending || !state.data.history}
+            title="将会话历史发给当前模型，可能产生费用" onClick={() => summarize.mutate(++summaryRequest.current)}>
+            {summarize.isPending ? '正在整理…' : '用当前模型生成摘要'}
+          </Button>
+          {state.data.contextAfter > 0 && <Button variant="outline" disabled={disabled || save.isPending} onClick={() => save.mutate(true)}>恢复历史上下文</Button>}
+          <Button variant="destructive" disabled={disabled || save.isPending || summarize.isPending} onClick={() => save.mutate(false)}>从这里重置上下文</Button>
+        </DialogFooter>}
       </DialogContent>
     </Dialog>
   )

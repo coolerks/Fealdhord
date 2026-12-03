@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -322,11 +323,12 @@ export function ProviderConfigDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{mode === 'add' ? '添加翻译供应商' : `配置 ${guide?.title ?? engineId}`}</DialogTitle>
         </DialogHeader>
 
+        <DialogBody>
         <FieldGroup>
           {mode === 'add' && (
             <Field>
@@ -460,16 +462,17 @@ export function ProviderConfigDialog({
 
           {testResult && <ProviderTestBanner result={testResult} />}
           {save.isError && <FieldError>{translationErrorMessage(save.error)}</FieldError>}
-
-          <DialogFooter>
-            <Button type="button" size="sm" variant="outline" disabled={busy || !engineId} onClick={() => void handleTest()}>
-              {testing ? '测试中…' : '测试连接'}
-            </Button>
-            <Button type="button" size="sm" disabled={busy || !engineId} onClick={() => save.mutate()}>
-              {save.isPending ? '保存中…' : (mode === 'add' ? '添加供应商' : '保存凭据')}
-            </Button>
-          </DialogFooter>
         </FieldGroup>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button type="button" size="sm" variant="outline" disabled={busy || !engineId} onClick={() => void handleTest()}>
+            {testing ? '测试中…' : '测试连接'}
+          </Button>
+          <Button type="button" size="sm" disabled={busy || !engineId} onClick={() => save.mutate()}>
+            {save.isPending ? '保存中…' : (mode === 'add' ? '添加供应商' : '保存凭据')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
