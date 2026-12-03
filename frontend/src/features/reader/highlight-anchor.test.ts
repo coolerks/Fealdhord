@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { captureSelectionAnchor, locateHighlightRange, splitRangeAroundInlineCode } from './highlight-anchor'
+import { captureSelectionAnchor, locateHighlightRange, mergeLineBounds } from './highlight-anchor'
 
 describe('highlight-anchor', () => {
   it('captures and locates original text via TextPosition and TextQuote fallback', () => {
@@ -85,20 +85,15 @@ describe('highlight-anchor', () => {
     }
   })
 
-  it('splits highlight ranges around fully covered inline code elements', () => {
-    const container = document.createElement('div')
-    container.innerHTML = '<p>调用 <code>gpt-4.1-mini</code> 与 <code>send_webhook</code> 工具。</p>'
-    document.body.appendChild(container)
-    try {
-      const p = container.querySelector('p')!
-      const range = document.createRange()
-      range.selectNodeContents(p)
-
-      const { subRanges, coveredCodes } = splitRangeAroundInlineCode(range, container)
-      expect(coveredCodes.map(el => el.textContent)).toEqual(['gpt-4.1-mini', 'send_webhook'])
-      expect(subRanges.map(r => r.toString())).toEqual(['调用 ', ' 与 ', ' 工具。'])
-    } finally {
-      container.remove()
-    }
+  it('merges same-line inline code and text fragments and bridges small line gaps', () => {
+    const merged = mergeLineBounds([
+      { left: 0, top: 0, right: 80, bottom: 24 },
+      { left: 82, top: 2, right: 160, bottom: 22 },
+      { left: 162, top: 0, right: 240, bottom: 24 },
+      { left: 0, top: 28, right: 120, bottom: 52 },
+    ], 24)
+    expect(merged).toHaveLength(2)
+    expect(merged[0]).toEqual({ left: 0, top: 0, width: 240, height: 26 })
+    expect(merged[1]).toEqual({ left: 0, top: 26, width: 120, height: 26 })
   })
 })

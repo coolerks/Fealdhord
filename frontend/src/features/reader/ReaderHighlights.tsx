@@ -12,15 +12,13 @@ import { useWorkspace } from '@/stores/workspace'
 import { sendQuoteToChat } from '@/features/chat/chat-scope'
 import type { TranslationDisplayMode } from '@/lib/translation-api'
 import {
-  clearCustomHighlights,
+  computeHighlightLineBoxes,
   DEFAULT_HIGHLIGHT_COLOR,
-  highlightTintCSS,
   locateHighlightRange,
   PRESET_HIGHLIGHT_COLORS,
-  splitRangeAroundInlineCode,
-  syncCustomHighlightStyles,
+  safeHighlightColor,
 } from './highlight-anchor'
-import type { HighlightAnchorInput } from './highlight-anchor'
+import type { HighlightAnchorInput, HighlightBox } from './highlight-anchor'
 import { subscribeReaderHighlightAction, type AnchorRect } from './highlight-events'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Highlight as HighlightItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
@@ -83,6 +81,7 @@ export function ReaderHighlights({
   const [addingColor, setAddingColor] = useState(false)
   const [newColor, setNewColor] = useState('#fed7aa')
   const [markers, setMarkers] = useState<CrossSideMarker[]>([])
+  const [overlayBoxes, setOverlayBoxes] = useState<Array<HighlightBox & { key: string; color: string }>>([])
   const rangeMapRef = useRef<Array<{ item: HighlightItem; range: Range }>>([])
   const popoverRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -92,6 +91,7 @@ export function ReaderHighlights({
   const hoverShowTimer = useRef<number | null>(null)
   const hoverHideTimer = useRef<number | null>(null)
   const hoverCardActive = useRef(false)
+  const hoveredItemIdRef = useRef<string | null>(null)
 
   const allColorOptions = useMemo(() => {
     const presetVals = new Set<string>(PRESET_HIGHLIGHT_COLORS.map(c => c.value.toLowerCase()))
@@ -194,17 +194,23 @@ export function ReaderHighlights({
     })
   }, [articleId, colorDraft, createMutation])
 
-  // 应用 Custom Highlight API + 异侧段落前批注图标
+  // 计算高亮半透明叠层几何与异侧段落前批注图标
   useLayoutEffect(() => {
-    const root = containerRef.current?.querySelector<HTMLElement>('.reader-html')
-    if (!root) {
-      clearCustomHighlights()
-      return
+    const container = containerRef.current
+    const root = container?.querySelector<HTMLElement>('.reader-html')
+    if (!container || !root) {
+      let active = true
+      queueMicrotask(() => {
+        if (active) {
+          setOverlayBoxes([])
+          setMarkers([])
+        }
+      })
+      return () => { active = false }
     }
-    const rangesByColor = new Map<string, Range[]>()
+
     const activeRanges: Array<{ item: HighlightItem; range: Range }> = []
     const crossSideByBlock = new Map<string, HighlightItem[]>()
-    const highlightedCodes: HTMLElement[] = []
 
     const showOriginal = translationMode === 'original' || translationMode === 'bilingual'
     const showTranslation = translationMode === 'translated' || translationMode === 'bilingual'
@@ -216,21 +222,6 @@ export function ReaderHighlights({
         const range = locateHighlightRange(root, item)
         if (range) {
           activeRanges.push({ item, range })
-          const color = item.color || DEFAULT_HIGHLIGHT_COLOR
-          const { subRanges, coveredCodes } = splitRangeAroundInlineCode(range, root)
-          if (coveredCodes.length > 0) {
-            const tint = highlightTintCSS(color)
-            for (const codeEl of coveredCodes) {
-              codeEl.dataset.highlighted = 'true'
-              codeEl.style.setProperty('--fh-hl-code-bg', tint)
-              highlightedCodes.push(codeEl)
-            }
-          }
-          if (subRanges.length > 0) {
-            const list = rangesByColor.get(color)
-            if (list) list.push(...subRanges)
-            else rangesByColor.set(color, [...subRanges])
-          }
         }
       } else if (item.block_id) {
         const list = crossSideByBlock.get(item.block_id)
@@ -240,7 +231,20 @@ export function ReaderHighlights({
     }
 
     rangeMapRef.current = activeRanges
-    syncCustomHighlightStyles(rangesByColor)
+
+    let active = true
+    const measureBoxes = () => {
+      if (!active) return
+      const nextBoxes: Array<HighlightBox & { key: string; color: string }> = []
+      for (const { item, range } of activeRanges) {
+        const color = safeHighlightColor(item.color || DEFAULT_HIGHLIGHT_COLOR)
+        const boxes = computeHighlightLineBoxes(range, container)
+        for (let i = 0; i < boxes.length; i++) {
+          nextBoxes.push({ ...boxes[i], key: `${item.id}-${i}`, color })
+        }
+      }
+      setOverlayBoxes(nextBoxes)
+    }
 
     // 清理旧的异侧图标宿主并挂载新的
     const createdHosts: CrossSideMarker[] = []
@@ -253,18 +257,31 @@ export function ReaderHighlights({
       targetBlock.prepend(host)
       createdHosts.push({ blockId, host, items })
     }
-    let active = true
+
+    let rafId = 0
+    const scheduleMeasure = () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(() => {
+        rafId = 0
+        measureBoxes()
+      })
+    }
+
     queueMicrotask(() => {
-      if (active) setMarkers(createdHosts)
+      if (!active) return
+      setMarkers(createdHosts)
+      measureBoxes()
     })
+
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null
+    observer?.observe(container)
+    window.addEventListener('resize', scheduleMeasure)
 
     return () => {
       active = false
-      clearCustomHighlights()
-      for (const codeEl of highlightedCodes) {
-        delete codeEl.dataset.highlighted
-        codeEl.style.removeProperty('--fh-hl-code-bg')
-      }
+      if (rafId) cancelAnimationFrame(rafId)
+      observer?.disconnect()
+      window.removeEventListener('resize', scheduleMeasure)
       for (const marker of createdHosts) marker.host.remove()
     }
   }, [containerRef, highlights, htmlKey, translationMode])
@@ -306,6 +323,7 @@ export function ReaderHighlights({
     if (!container || !highlightHoverEnabled || popover) {
       if (hoverShowTimer.current) { window.clearTimeout(hoverShowTimer.current); hoverShowTimer.current = null }
       if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
+      hoveredItemIdRef.current = null
       return
     }
     const clearTimers = () => {
@@ -317,7 +335,10 @@ export function ReaderHighlights({
       if (hoverHideTimer.current) return
       hoverHideTimer.current = window.setTimeout(() => {
         hoverHideTimer.current = null
-        if (!hoverCardActive.current) setHoverNote(null)
+        if (!hoverCardActive.current) {
+          hoveredItemIdRef.current = null
+          setHoverNote(null)
+        }
       }, 150)
     }
     const handleMouseMove = (event: MouseEvent) => {
@@ -329,10 +350,14 @@ export function ReaderHighlights({
         for (const rect of Array.from(rects)) {
           if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
             if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
-            const anchorRect = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+            // 仍在同一条高亮内移动时保持 HoverCard 固定不动，避免抖动或跟随鼠标
+            if (hoveredItemIdRef.current === entry.item.id) return
+            const box = entry.range.getBoundingClientRect()
+            const anchorRect = { left: box.left, top: box.top, right: box.right, bottom: box.bottom }
             if (hoverShowTimer.current) window.clearTimeout(hoverShowTimer.current)
             hoverShowTimer.current = window.setTimeout(() => {
               hoverShowTimer.current = null
+              hoveredItemIdRef.current = entry.item.id
               setHoverNote({ item: entry.item, anchorRect })
             }, 140)
             return
@@ -342,7 +367,11 @@ export function ReaderHighlights({
       scheduleHide()
     }
     const handleMouseLeave = () => scheduleHide()
-    const handleScroll = () => { clearTimers(); setHoverNote(null) }
+    const handleScroll = () => {
+      clearTimers()
+      hoveredItemIdRef.current = null
+      setHoverNote(null)
+    }
     container.addEventListener('mousemove', handleMouseMove)
     container.addEventListener('mouseleave', handleMouseLeave)
     document.addEventListener('scroll', handleScroll, true)
@@ -430,6 +459,23 @@ export function ReaderHighlights({
 
   return (
     <>
+      {overlayBoxes.length > 0 && (
+        <div className="reader-highlight-layer" aria-hidden="true">
+          {overlayBoxes.map(box => (
+            <span
+              key={box.key}
+              style={{
+                left: `${box.left}px`,
+                top: `${box.top}px`,
+                width: `${box.width}px`,
+                height: `${box.height}px`,
+                ['--hl-color' as string]: box.color,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       {markers.map(marker => createPortal(
         <HoverCard key={marker.blockId} openDelay={150} closeDelay={120}>
           <HoverCardTrigger asChild>
@@ -596,11 +642,15 @@ export function ReaderHighlights({
             hoverCardActive.current = false
             hoverHideTimer.current = window.setTimeout(() => {
               hoverHideTimer.current = null
-              if (!hoverCardActive.current) setHoverNote(null)
+              if (!hoverCardActive.current) {
+                hoveredItemIdRef.current = null
+                setHoverNote(null)
+              }
             }, 120)
           }}
           onClick={() => {
             const target = hoverNote
+            hoveredItemIdRef.current = null
             setHoverNote(null)
             setNoteDraft(target.item.note || '')
             setColorDraft(target.item.color || DEFAULT_HIGHLIGHT_COLOR)

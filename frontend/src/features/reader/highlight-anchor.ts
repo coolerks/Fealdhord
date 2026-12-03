@@ -197,111 +197,66 @@ export function locateHighlightRange(container: HTMLElement, record: HighlightAn
   return null
 }
 
-const HIGHLIGHT_STYLE_ID = 'fh-custom-highlight-styles'
-const HIGHLIGHT_PREFIX = 'fh-hl-'
-
 export function safeHighlightColor(color: string): string {
   return /^#[0-9a-fA-F]{3,8}$/.test(color) || /^rgba?\([^)]+\)$/.test(color) ? color : DEFAULT_HIGHLIGHT_COLOR
 }
 
-export function highlightTintCSS(color: string): string {
-  return `color-mix(in srgb, ${safeHighlightColor(color)} 52%, transparent)`
+export type HighlightBox = {
+  left: number
+  top: number
+  width: number
+  height: number
 }
 
-/**
- * 找出完全被 range 覆盖的行内 <code> 元素，并将 range 拆分为跳过这些 <code> 的子区间。
- * 这样 <code> 元素自身（含 padding/圆角）由背景色均匀覆盖，周围文本由 ::highlight 绘制，
- * 既不会露出灰色边框/内边距，也不会出现双层叠加变暗。
- */
-export function splitRangeAroundInlineCode(range: Range, root: HTMLElement): { subRanges: Range[]; coveredCodes: HTMLElement[] } {
-  const inlineCodes = Array.from(root.querySelectorAll<HTMLElement>('code')).filter(el => !el.closest('pre'))
-  const coveredCodes: HTMLElement[] = []
-  for (const code of inlineCodes) {
-    if (!code.textContent?.trim()) continue
-    try {
-      const codeRange = document.createRange()
-      codeRange.selectNodeContents(code)
-      const startsBeforeOrAt = range.compareBoundaryPoints(Range.START_TO_START, codeRange) <= 0
-      const endsAfterOrAt = range.compareBoundaryPoints(Range.END_TO_END, codeRange) >= 0
-      if (startsBeforeOrAt && endsAfterOrAt) {
-        coveredCodes.push(code)
-      }
-    } catch {
-      // ignore detached or cross-document nodes
+type Bounds = { left: number; top: number; right: number; bottom: number }
+
+export function mergeLineBounds(rects: Bounds[], lineHeight = 0): HighlightBox[] {
+  if (rects.length === 0) return []
+  const sorted = [...rects].sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom))
+  const lines: Bounds[] = []
+  for (const rect of sorted) {
+    const line = lines.at(-1)
+    const overlap = line ? Math.min(line.bottom, rect.bottom) - Math.max(line.top, rect.top) : 0
+    const minH = line ? Math.min(line.bottom - line.top, rect.bottom - rect.top) : 0
+    if (!line || overlap < minH * 0.45) {
+      lines.push({ ...rect })
+      continue
+    }
+    line.top = Math.min(line.top, rect.top)
+    line.bottom = Math.max(line.bottom, rect.bottom)
+    line.left = Math.min(line.left, rect.left)
+    line.right = Math.max(line.right, rect.right)
+  }
+
+  for (let i = 1; i < lines.length; i++) {
+    const prev = lines[i - 1]
+    const next = lines[i]
+    const gap = next.top - prev.bottom
+    const maxGap = Math.max(lineHeight, Math.min(prev.bottom - prev.top, next.bottom - next.top)) * 0.55
+    if (gap > 0 && gap <= maxGap) {
+      const mid = (prev.bottom + next.top) / 2
+      prev.bottom = mid
+      next.top = mid
     }
   }
-  if (coveredCodes.length === 0) {
-    return { subRanges: [range], coveredCodes }
-  }
 
-  const subRanges: Range[] = []
-  let cursorContainer: Node = range.startContainer
-  let cursorOffset: number = range.startOffset
-
-  for (const code of coveredCodes) {
-    const parent = code.parentNode
-    if (!parent) continue
-    const idx = Array.prototype.indexOf.call(parent.childNodes, code)
-    if (idx < 0) continue
-
-    try {
-      const before = document.createRange()
-      before.setStart(cursorContainer, cursorOffset)
-      before.setEnd(parent, idx)
-      if (!before.collapsed && before.toString().length > 0) {
-        subRanges.push(before)
-      }
-    } catch {
-      // ignore invalid boundary
-    }
-    cursorContainer = parent
-    cursorOffset = idx + 1
-  }
-
-  try {
-    const tail = document.createRange()
-    tail.setStart(cursorContainer, cursorOffset)
-    tail.setEnd(range.endContainer, range.endOffset)
-    if (!tail.collapsed && tail.toString().length > 0) {
-      subRanges.push(tail)
-    }
-  } catch {
-    // ignore invalid boundary
-  }
-
-  return { subRanges, coveredCodes }
+  return lines
+    .filter(l => l.right > l.left && l.bottom > l.top)
+    .map(l => ({ left: l.left, top: l.top, width: l.right - l.left, height: l.bottom - l.top }))
 }
 
-export function syncCustomHighlightStyles(rangesByColor: Map<string, Range[]>) {
-  if (typeof CSS === 'undefined' || !('highlights' in CSS) || typeof Highlight === 'undefined') return
-  const registry = CSS.highlights
-  for (const key of Array.from(registry.keys())) {
-    if (key.startsWith(HIGHLIGHT_PREFIX)) registry.delete(key)
-  }
+export function computeHighlightLineBoxes(range: Range, relativeTo: HTMLElement): HighlightBox[] {
+  const origin = relativeTo.getBoundingClientRect()
+  const rawRects = Array.from(range.getClientRects()).filter(r => r.width > 0.5 && r.height > 0.5)
+  if (rawRects.length === 0) return []
 
-  let styleEl = document.getElementById(HIGHLIGHT_STYLE_ID) as HTMLStyleElement | null
-  if (!styleEl) {
-    styleEl = document.createElement('style')
-    styleEl.id = HIGHLIGHT_STYLE_ID
-    document.head.appendChild(styleEl)
-  }
-
-  const rules: string[] = [
-    '.reader-html :not(pre) > code[data-highlighted="true"] { background-color: var(--fh-hl-code-bg) !important; border-color: transparent !important; box-shadow: none !important; }',
-  ]
-  let slot = 0
-  for (const [color, ranges] of rangesByColor.entries()) {
-    if (ranges.length === 0) continue
-    const name = `${HIGHLIGHT_PREFIX}${slot++}`
-    registry.set(name, new Highlight(...ranges))
-    rules.push(`::highlight(${name}) { background-color: ${highlightTintCSS(color)}; }`)
-  }
-  styleEl.textContent = rules.join('\n')
-}
-
-export function clearCustomHighlights() {
-  if (typeof CSS === 'undefined' || !('highlights' in CSS)) return
-  for (const key of Array.from(CSS.highlights.keys())) {
-    if (key.startsWith(HIGHLIGHT_PREFIX)) CSS.highlights.delete(key)
-  }
+  const bounds: Bounds[] = rawRects.map(r => ({
+    left: r.left - origin.left,
+    top: r.top - origin.top,
+    right: r.right - origin.left,
+    bottom: r.bottom - origin.top,
+  }))
+  const computed = getComputedStyle(relativeTo)
+  const lineHeight = parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.5 || 24
+  return mergeLineBounds(bounds, lineHeight)
 }
