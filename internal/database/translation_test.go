@@ -201,7 +201,18 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
-		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39,40,41)",
+		"DROP INDEX idx_article_highlights_article",
+		"DROP TABLE article_highlights",
+		"DROP INDEX idx_deleted_article_identities_feed",
+		"DROP TABLE deleted_article_identities",
+		"DROP INDEX idx_articles_archived_at",
+		"ALTER TABLE articles DROP COLUMN archived_at",
+		"ALTER TABLE feeds DROP COLUMN system_kind",
+		"ALTER TABLE feeds DROP COLUMN auto_read_mode",
+		"ALTER TABLE feeds DROP COLUMN auto_read_days",
+		"ALTER TABLE feeds DROP COLUMN auto_read_basis",
+		"ALTER TABLE feeds DROP COLUMN auto_read_skip_favorites",
+		"DELETE FROM goose_db_version WHERE version_id IN (26,27,29,30,33,34,35,36,37,38,39,40,41,42,43)",
 	}...)
 	for _, stmt := range stmts {
 		if _, err := rawDB.ExecContext(ctx, stmt); err != nil {
@@ -288,7 +299,18 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
-		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40,41)",
+		"DROP INDEX idx_article_highlights_article",
+		"DROP TABLE article_highlights",
+		"DROP INDEX idx_deleted_article_identities_feed",
+		"DROP TABLE deleted_article_identities",
+		"DROP INDEX idx_articles_archived_at",
+		"ALTER TABLE articles DROP COLUMN archived_at",
+		"ALTER TABLE feeds DROP COLUMN system_kind",
+		"ALTER TABLE feeds DROP COLUMN auto_read_mode",
+		"ALTER TABLE feeds DROP COLUMN auto_read_days",
+		"ALTER TABLE feeds DROP COLUMN auto_read_basis",
+		"ALTER TABLE feeds DROP COLUMN auto_read_skip_favorites",
+		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40,41,42,43)",
 	}...) {
 		if _, err := store.db.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)

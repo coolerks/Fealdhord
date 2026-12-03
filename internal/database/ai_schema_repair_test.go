@@ -46,6 +46,17 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 	// Reproduce the schema observed in the dev database, including the recorded old migrations.
 	_, err = old.ExecContext(ctx, `
 		DELETE FROM goose_db_version WHERE version_id>21;
+		DROP INDEX idx_article_highlights_article;
+		DROP TABLE article_highlights;
+		DROP INDEX idx_deleted_article_identities_feed;
+		DROP TABLE deleted_article_identities;
+		DROP INDEX idx_articles_archived_at;
+		ALTER TABLE articles DROP COLUMN archived_at;
+		ALTER TABLE feeds DROP COLUMN system_kind;
+		ALTER TABLE feeds DROP COLUMN auto_read_mode;
+		ALTER TABLE feeds DROP COLUMN auto_read_days;
+		ALTER TABLE feeds DROP COLUMN auto_read_basis;
+		ALTER TABLE feeds DROP COLUMN auto_read_skip_favorites;
 		DROP TABLE conversation_context_links;
 		ALTER TABLE messages DROP COLUMN quote_text;
 		DROP TABLE article_summaries;
