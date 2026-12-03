@@ -7,7 +7,7 @@ import { categoryPath } from '@/features/categories/category-path'
 import { CustomIcon, parseFeedBuiltinIcon } from '@/components/custom-icon'
 import type { CategoryInfo } from '@/lib/navigation-api'
 import { AnimatePresence, motion } from 'motion/react'
-import { Circle, CircleCheck, LibraryBig, Plus, Settings, Sparkles, Star } from 'lucide-react'
+import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Settings, Sparkles, Star } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
@@ -26,6 +26,7 @@ export const scopes = [
   { id: 'featured', title: '精选', short: '精选', icon: Sparkles },
   { id: 'unread', title: '未读', short: '未读', icon: Circle },
   { id: 'favorites', title: '收藏', short: '收藏', icon: Star },
+  { id: 'notes', title: '笔记', short: '笔记', icon: Highlighter },
 ]
 function Section({ title, onAdd,children }: { title: string; onAdd: () => void;children?:ReactNode }) {
   return <section className="nav-section"><div className="nav-section-heading"><h2>{title}</h2><SemanticButton icon={Plus} label={`管理${title}`} meaning="add" onClick={onAdd} /></div>{children}</section>

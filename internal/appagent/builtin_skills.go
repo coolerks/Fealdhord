@@ -164,23 +164,53 @@ const themeDesignerExamplesMD = `# 折栈主题编写范例
 ` + "```" + `
 `
 
+const builtinHighlightReviewName = "weekly-highlight-review"
+
+const highlightReviewSkillMD = `---
+name: weekly-highlight-review
+description: 根据用户本周在折栈中保存的文章高亮与批注，提炼核心主题、关键洞见与延伸思考，生成结构化回顾。
+tools:
+  - highlight.list
+  - article.get
+---
+
+# 每周高亮回顾
+
+当用户希望整理或回顾近期的阅读高亮、批注和笔记时，按以下步骤执行：
+
+1. 调用 ` + "`highlight.list`" + `（可传 ` + "`since_days: 7`" + ` 或按用户指定天数/关键词）获取用户保存的高亮与批注。高亮和批注代表用户主动筛选的高可信度信号。
+2. 按主题或文章来源对高亮进行聚类，优先保留用户的个人批注观点。
+3. 输出结构化回顾，包含：
+   - **本周关注主题**（2–4 个核心脉络）
+   - **精选摘录与思考**（引用原文与用户批注，注明文章标题与链接）
+   - **可继续探索的问题**（1–3 个延伸方向）
+4. 如需补充某条高亮的上下文，再按需调用 ` + "`article.get`" + ` 读取对应文章。
+`
+
 func builtinSkillTemplates() []Skill {
-	parsed, err := parseSkill(themeDesignerSkillMD, true)
-	if err != nil {
-		return nil
+	out := []Skill{}
+	if parsed, err := parseSkill(themeDesignerSkillMD, true); err == nil {
+		parsed.Builtin = true
+		parsed.Icon = "palette"
+		parsed.Color = "#8b5a3c"
+		parsed.Resources = []SkillResource{
+			{Path: "references/tokens.md", Text: themeDesignerTokensMD, Size: int64(len(themeDesignerTokensMD))},
+			{Path: "references/examples.md", Text: themeDesignerExamplesMD, Size: int64(len(themeDesignerExamplesMD))},
+		}
+		out = append(out, parsed)
 	}
-	parsed.Builtin = true
-	parsed.Icon = "palette"
-	parsed.Color = "#8b5a3c"
-	parsed.Resources = []SkillResource{
-		{Path: "references/tokens.md", Text: themeDesignerTokensMD, Size: int64(len(themeDesignerTokensMD))},
-		{Path: "references/examples.md", Text: themeDesignerExamplesMD, Size: int64(len(themeDesignerExamplesMD))},
+	if review, err := parseSkill(highlightReviewSkillMD, true); err == nil {
+		review.Builtin = true
+		review.Icon = "highlighter"
+		review.Color = "#d97706"
+		out = append(out, review)
 	}
-	return []Skill{parsed}
+	return out
 }
 
 func isBuiltinSkillName(name string) bool {
-	return strings.TrimSpace(name) == builtinThemeDesignerName
+	trimmed := strings.TrimSpace(name)
+	return trimmed == builtinThemeDesignerName || trimmed == builtinHighlightReviewName
 }
 
 func (a *Platform) builtinSkillStates() map[string]bool {

@@ -145,6 +145,12 @@ func Builtins(s Services) *Registry {
 	Register(r, "article.mark_query_read", "按查询范围与可选截止天数批量将未读文章标为已读；建议先传 dry_run=true 预览影响数量，再执行写入", true, func(ctx context.Context, input library.MarkQueryReadRequest) library.MarkQueryReadResult {
 		return s.Library.MarkQueryRead(ctx, input)
 	})
+	Register(r, "highlight.list", "列出用户保存的文章高亮与批注（支持按文章 ID、关键词或近 N 天筛选），属于高可信度用户笔记数据", false, func(ctx context.Context, input library.ListHighlightsRequest) library.HighlightListResult {
+		return s.Library.ListHighlights(ctx, input)
+	})
+	Register(r, "highlight.create", "为指定文章创建高亮或批注", true, func(ctx context.Context, input library.CreateHighlightRequest) library.HighlightResult {
+		return s.Library.CreateHighlight(ctx, input)
+	})
 	for _, pair := range []struct {
 		name, description string
 		value             bool

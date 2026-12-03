@@ -91,6 +91,8 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   // 文章状态与分类
   'article.mark_read': { label: '标为已读', group: groups.updateReadState },
   'article.mark_query_read': { label: '按条件批量标为已读', group: groups.updateReadState },
+  'highlight.list': { label: '列出高亮笔记', group: groups.readArticles },
+  'highlight.create': { label: '创建高亮笔记', group: groups.updateReadState },
   'article.mark_unread': { label: '标为未读', group: groups.updateReadState },
   'article.favorite': { label: '收藏文章', group: groups.updateFavorites },
   'article.unfavorite': { label: '取消收藏', group: groups.updateFavorites },

@@ -27,6 +27,7 @@ import { ReaderImageViewer } from './ReaderImageViewer'
 import type { ReaderImage } from './ReaderImageViewer'
 import { ReaderOutline } from './ReaderOutline'
 import { ReaderFindBar } from './ReaderFindBar'
+import { ReaderHighlights } from './ReaderHighlights'
 import { ArticleHTML } from './ArticleHTML'
 import { readingBlock } from './reading-block'
 import './reader-prose.css'
@@ -323,6 +324,15 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
       </div>
      </div>
     ) : body.query.isError&&!hasContent?<div role="alert">正文读取失败。<Button variant="ghost" onClick={()=>{void body.query.refetch()}}>重试</Button></div>:body.html?<ArticleHTML viewport={content} html={body.html} imagesAllowed={imagesAllowed} theme={preferences.reader_code_theme} translationBlocks={translation.blocksMap} translationMode={translation.effectiveDisplayMode} />:body.text.split(/\n\n+/).map((paragraph,index)=><p key={index}>{paragraph}</p>)}
+    {!loading && body.html && <ReaderHighlights
+      articleId={article.id}
+      articleTitle={article.title}
+      contentVersion={summaryVersion || String(article.revision)}
+      targetLang={translation.targetLang}
+      translationMode={translation.effectiveDisplayMode}
+      containerRef={prose}
+      htmlKey={`${body.html.length}:${translation.effectiveDisplayMode}:${translation.targetLang}:${translation.record?.updatedAt ?? 0}`}
+    />}
    </div></article></div>
    </div></Tabs.Content>:<ReaderEmpty />}
   {viewing && <ReaderImageViewer images={viewing.images} initialIndex={viewing.index} origin={viewing.origin} readingViewport={content}

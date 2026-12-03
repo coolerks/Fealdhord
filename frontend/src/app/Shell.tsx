@@ -41,6 +41,7 @@ const GlobalChat = lazy(() => import('@/features/chat/ChatDialog').then(module =
 const SettingsDialog = lazy(() => import('@/features/settings/SettingsDialog').then(module => ({ default: module.SettingsDialog })))
 const CommandPalette = lazy(() => import('./CommandPalette').then(module => ({ default: module.CommandPalette })))
 const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleShareDialog').then(module => ({ default: module.ArticleShareDialog })))
+const NotesView = lazy(() => import('@/features/notes/NotesView').then(module => ({ default: module.NotesView })))
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { invalidateRSS } from '@/lib/refresh'
@@ -488,7 +489,12 @@ export function Shell() {
         }} />}
       <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
         hidden={settingsWorkspace} inert={chatVisible || settingsWorkspace} aria-hidden={chatVisible || settingsWorkspace || undefined}>
-        <div className={cn('reading-workspace-body', !overlay && 'reader-columns')}>
+        <div className={cn('reading-workspace-body', !overlay && preferences.selected_scope !== 'notes' && 'reader-columns')}>
+          {preferences.selected_scope === 'notes' ? (
+            <Suspense fallback={null}>
+              <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
+            </Suspense>
+          ) : <>
           <section className="article-pane" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
             <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
@@ -538,6 +544,7 @@ export function Shell() {
           </>}
           <AnimatePresence initial={false}>{overlay && reader && <ReaderTransition className={cn('reader-overlay', fillReader ? 'reader-fill' : 'reader-drawer')} mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
           <div className="article-view-overlay" aria-hidden="true" ref={articleTransitionHost} />
+          </>}
         </div>
         <Suspense fallback={null}>
           <InlineChatPanel containerRef={workspace} motionMode={mode} hidden={chatVisible || settingsWorkspace} />

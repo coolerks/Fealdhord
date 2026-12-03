@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Search, Sparkles } from 'lucide-react'
+import { Copy, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { requestReaderFind } from '@/lib/reader-find'
+import { captureSelectionAnchor } from '@/features/reader/highlight-anchor'
+import { requestReaderHighlightAction } from '@/features/reader/highlight-events'
 import { useWorkspace } from '@/stores/workspace'
 import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
 
@@ -171,6 +173,21 @@ export function SelectionToolbar() {
     }
   }
 
+  function handleHighlight(mode: 'highlight' | 'annotate') {
+    if (!popup || popup.source.kind !== 'reader') return
+    const sel = window.getSelection()
+    if (!sel || sel.rangeCount === 0) return
+    const range = sel.getRangeAt(0)
+    const startEl = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement
+    const readerHtml = startEl?.closest<HTMLElement>('.reader-html')
+    if (!readerHtml) return
+    const anchor = captureSelectionAnchor(range, readerHtml)
+    if (!anchor) return
+    const articleId = popup.source.articleId
+    setPopup(null)
+    requestReaderHighlightAction({ articleId, mode, anchor })
+  }
+
   return createPortal(
     <div
       ref={toolbarRef}
@@ -186,6 +203,17 @@ export function SelectionToolbar() {
         <Sparkles className="size-3 shrink-0" aria-hidden="true" />
         <span>询问 AI</span>
       </button>
+      {popup.source.kind === 'reader' && (
+        <>
+          <span className="selection-toolbar-sep" aria-hidden="true" />
+          <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="高亮" title="高亮" onClick={() => handleHighlight('highlight')}>
+            <Highlighter className="size-3 shrink-0" aria-hidden="true" />
+          </button>
+          <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="批注" title="批注" onClick={() => handleHighlight('annotate')}>
+            <MessageSquarePlus className="size-3 shrink-0" aria-hidden="true" />
+          </button>
+        </>
+      )}
       <span className="selection-toolbar-sep" aria-hidden="true" />
       <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="复制" title="复制" onClick={handleCopy}>
         <Copy className="size-3 shrink-0" aria-hidden="true" />

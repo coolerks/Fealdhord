@@ -88,6 +88,7 @@ type Preferences struct {
 	AutoReadDays                int                     `json:"auto_read_days"`
 	AutoReadBasis               string                  `json:"auto_read_basis"`
 	AutoReadSkipFavorites       bool                    `json:"auto_read_skip_favorites"`
+	CustomHighlightColors       []string                `json:"custom_highlight_colors,omitempty"`
 }
 
 const (
@@ -262,7 +263,7 @@ func (p Preferences) Validate() error {
 		math.IsNaN(p.ReaderLineHeight) || p.ReaderLineHeight < 1.4 || p.ReaderLineHeight > 2 {
 		return errors.New("布局或阅读尺寸超出允许范围。")
 	}
-	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "feed", "category") || ((p.SelectedScope == "feed" || p.SelectedScope == "category") && p.SelectedScopeID == "") || len(p.SelectedScopeID) > 256 || len(p.SelectedArticleID) > 256 || len(p.ScrollAnchors) > 32 {
+	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "notes", "feed", "category") || ((p.SelectedScope == "feed" || p.SelectedScope == "category") && p.SelectedScopeID == "") || len(p.SelectedScopeID) > 256 || len(p.SelectedArticleID) > 256 || len(p.ScrollAnchors) > 32 {
 		return errors.New("视图恢复设置无效。")
 	}
 	for key, anchor := range p.ScrollAnchors {
@@ -417,7 +418,7 @@ func (p *Preferences) normalize() {
 	if math.IsNaN(p.ReaderLineHeight) || p.ReaderLineHeight < 1.4 || p.ReaderLineHeight > 2 {
 		p.ReaderLineHeight = d.ReaderLineHeight
 	}
-	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "feed", "category") {
+	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "notes", "feed", "category") {
 		p.SelectedScope = d.SelectedScope
 	}
 	if len(p.SelectedArticleID) > 256 {

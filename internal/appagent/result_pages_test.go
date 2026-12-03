@@ -171,7 +171,8 @@ func TestFeedDiscoverHasNoThirtyTwoCandidateCutoff(t *testing.T) {
 func TestEveryBuiltinHasAReviewedResultPath(t *testing.T) {
 	reviewed := strings.Fields(`
 		article.get article.extract article.list article.search article.get_metadata
-		article.mark_read article.mark_unread article.favorite article.unfavorite article.add_category article.remove_category
+		article.mark_read article.mark_query_read article.mark_unread article.favorite article.unfavorite article.add_category article.remove_category
+		highlight.list highlight.create
 		feed.list feed.get feed.discover feed.add feed.update feed.remove feed.restore
 		feed.refresh feed.refresh_all feed.refresh_status feed.cancel_refresh
 		category.list category.get category.create category.update category.preview_remove category.remove

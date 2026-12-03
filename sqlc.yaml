@@ -41,6 +41,7 @@ sql:
       - migrations/00040_chat_context_links.sql
       - migrations/00041_translation_progress.sql
       - migrations/00042_article_lifecycle_and_auto_read.sql
+      - migrations/00043_article_highlights.sql
     queries: internal/database/queries
     gen:
       go:
