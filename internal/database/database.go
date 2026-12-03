@@ -27,6 +27,7 @@ type PreferenceRecord struct {
 }
 
 type Store struct {
+	path         string
 	cursorOnce   sync.Once
 	cursorSecret string
 	db           *sql.DB
@@ -111,7 +112,7 @@ func openWithMigrations(ctx context.Context, filename string, files fs.FS, optio
 	if err := checkDatabase(ctx, db); err != nil {
 		return nil, err
 	}
-	return &Store{db: db, queries: sqlc.New(db), lock: lock}, nil
+	return &Store{path: filename, db: db, queries: sqlc.New(db), lock: lock}, nil
 }
 
 func (s *Store) Close() error { return errors.Join(s.db.Close(), s.lock.Close()) }

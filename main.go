@@ -254,6 +254,9 @@ func main() {
 		return nil
 	})
 	libraryService := library.NewService(libraryRepository, func(ctx context.Context) bool { return policy(ctx).RemoteImages != "never" })
+	if mediaService != nil {
+		libraryService.SetMediaHooks(mediaService.CacheSize, mediaService.ClearCache)
+	}
 	navigationService := navigation.NewService(navigationRepository, changed)
 	transferAPI := transfer.NewAPI(transferService)
 	articleAIAPI := articleai.NewAPI(articleAIService)

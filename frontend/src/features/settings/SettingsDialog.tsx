@@ -35,6 +35,7 @@ import { Button } from '@/components/ui/button'
 import { AISettings } from './AISettings'
 import { ArchivedConversations } from './ArchivedConversations'
 import { ArchivedArticles } from './ArchivedArticles'
+import { StorageManager } from './StorageManager'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import { invalidateRSS } from '@/lib/refresh'
 import { notify } from '@/lib/notifications'
@@ -351,6 +352,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       </>}
       {tab === 'data' && <>
         <MediaPreferences />
+        <StorageManager />
         <TransferPanel />
       </>}
       {tab === 'categories' && <CategoryManager />}
