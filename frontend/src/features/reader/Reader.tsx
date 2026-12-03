@@ -16,6 +16,7 @@ import { SemanticButton } from '@/components/semantic-button'
 import { Empty,EmptyHeader,EmptyMedia,EmptyTitle } from '@/components/ui/empty'
 import { useWorkspace } from '@/stores/workspace'
 import { useReaderContent } from './use-reader-content'
+import { useReaderScrollSelection } from './use-reader-scroll-selection'
 import { useArticleTranslation } from './use-article-translation'
 import { useArticleSummary } from './use-article-summary'
 import { ReaderSummary } from './ReaderSummary'
@@ -59,6 +60,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const imagesAllowed = preferences.remote_images !== 'never'
  const [showToolbarTitle,setShowToolbarTitle]=useState(false)
  const [view,setView]=useState<ArticleView>(effectiveOpenMode==='full'?'reader':'feed')
+ useReaderScrollSelection(content, view)
  const [gallery, setGallery] = useState<{ images: ReaderImage[]; index: number; html: string; origin: DOMRectReadOnly }>()
  const hasContent=Boolean(body.text.trim()||body.html)
  const translation = useArticleTranslation({

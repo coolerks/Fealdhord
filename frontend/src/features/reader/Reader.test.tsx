@@ -80,6 +80,55 @@ it('正文成功呈现后只标已读一次，代码表格保留；原文和正�
  expect(onRead).toHaveBeenCalledTimes(1)
 })
 
+it.each([
+ ['清除了选区', true],
+ ['未更新选区', false],
+] as const)('浏览器%s时，滚轮仍可延伸反向拖选并保留松手后的选区', async (_, collapsed) => {
+ api.get.mockResolvedValue({ ...feed, html: '<p>第一段文字</p><p>第二段文字</p><p>第三段文字</p>' })
+ const { container } = setup()
+ const first = await screen.findByText('第一段文字')
+ const second = screen.getByText('第二段文字')
+ const third = screen.getByText('第三段文字')
+ const viewport = container.querySelector<HTMLElement>('.reader-content')!
+ const selection = window.getSelection()!
+ const caretPosition = vi.fn(() => ({ offsetNode: first.firstChild!, offset: 1 }))
+ const previousCaret = Object.getOwnPropertyDescriptor(document, 'caretPositionFromPoint')
+ Object.defineProperty(document, 'caretPositionFromPoint', { configurable: true, value: caretPosition })
+ try {
+  viewport.scrollTop = 100
+  fireEvent.mouseDown(third, { button: 0, buttons: 1 })
+  selection.setBaseAndExtent(third.firstChild!, 3, second.firstChild!, 2)
+  viewport.scrollTop = 30
+  fireEvent.wheel(second, { deltaY: -70, clientX: 60, clientY: 90 })
+  await act(() => new Promise<void>(resolve => setTimeout(resolve, 0)))
+  if (collapsed) selection.removeAllRanges()
+  fireEvent.scroll(viewport)
+  await waitFor(() => {
+   expect(selection.anchorNode).toBe(third.firstChild)
+   expect(selection.anchorOffset).toBe(3)
+   expect(selection.focusNode).toBe(first.firstChild)
+   expect(selection.focusOffset).toBe(1)
+  })
+  expect(caretPosition).toHaveBeenCalledWith(60, 90)
+
+  fireEvent.mouseUp(first, { button: 0 })
+  caretPosition.mockClear()
+  viewport.scrollTop = 100
+  fireEvent.scroll(viewport)
+  if (collapsed) selection.removeAllRanges()
+  fireEvent.wheel(first, { deltaY: 70 })
+  await waitFor(() => {
+   expect(selection.anchorNode).toBe(third.firstChild)
+   expect(selection.focusNode).toBe(first.firstChild)
+  })
+  expect(caretPosition).not.toHaveBeenCalled()
+ } finally {
+  selection.removeAllRanges()
+  if (previousCaret) Object.defineProperty(document, 'caretPositionFromPoint', previousCaret)
+  else Reflect.deleteProperty(document, 'caretPositionFromPoint')
+ }
+})
+
 it('主题目录包含已安装版本的每个独立 CSS 主题', () => {
  const files = readdirSync('node_modules/highlight.js/styles', { recursive: true, encoding: 'utf8' })
  const themes = files.filter(file => file.endsWith('.css') && !file.endsWith('.min.css'))
