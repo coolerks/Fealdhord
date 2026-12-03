@@ -11,6 +11,8 @@ import { CommandPresentation } from '@/components/command-presentation'
 import { commandShortcut } from '@/lib/command-presentation'
 import { askGlobalAI, useChatTarget } from '@/features/chat/chat-scope'
 import { native } from '@/lib/native'
+import { markQueryReadWithUndo } from '@/lib/batch-read'
+import { CircleCheck } from 'lucide-react'
 
 const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'theme-reset', 'help']
 
@@ -104,7 +106,25 @@ export function CommandPalette() {
                 </div>
               ) : '没有找到匹配命令'}
             </CommandEmpty>
-            <CommandGroup heading="阅读与导航">{items(0, 6)}</CommandGroup>
+            <CommandGroup heading="阅读与导航">
+              {items(0, 6)}
+              <CommandItem onSelect={() => {
+                closePalette()
+                const ws = useWorkspace.getState()
+                const prefs = ws.preferences
+                if (!prefs) return
+                void markQueryReadWithUndo(client, {
+                  scope: { kind: prefs.selected_scope, id: prefs.selected_scope_id },
+                  search: ws.search.trim(),
+                  read: ws.readFilter,
+                  favorite: ws.favoriteFilter === 'favorites' ? true : ws.favoriteFilter === 'unstarred' ? false : undefined,
+                  sort: ws.sort === 'oldest' ? 'published_asc' : ws.sort === 'relevance' ? 'relevance' : 'published_desc',
+                })
+              }}>
+                <CircleCheck className="size-4" />
+                <span>将当前视图全部标为已读</span>
+              </CommandItem>
+            </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="应用">{items(6, entries.length)}</CommandGroup>
           </CommandList>

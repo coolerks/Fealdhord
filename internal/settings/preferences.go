@@ -84,6 +84,10 @@ type Preferences struct {
 	InlineChatDockedWidth       int                     `json:"inline_chat_docked_width,omitempty"`
 	LogRetentionDays            int                     `json:"log_retention_days"`
 	LogDir                      string                  `json:"log_dir"`
+	AutoReadEnabled             bool                    `json:"auto_read_enabled"`
+	AutoReadDays                int                     `json:"auto_read_days"`
+	AutoReadBasis               string                  `json:"auto_read_basis"`
+	AutoReadSkipFavorites       bool                    `json:"auto_read_skip_favorites"`
 }
 
 const (
@@ -106,6 +110,7 @@ func Defaults() Preferences {
 		SelectionToolbarEnabled: true, InlineChatMode: "floating",
 		InlineChatFloatingWidth: 420, InlineChatFloatingHeight: 560, InlineChatDockedWidth: 420,
 		LogRetentionDays: DefaultLogRetentionDays,
+		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
 	}
 }
 
@@ -174,6 +179,9 @@ func (p Preferences) Validate() error {
 	}
 	if !oneOf(p.ChatBusySendMode, "queue", "steer") {
 		return errors.New("聊天执行中发送模式无效。")
+	}
+	if p.AutoReadDays < 1 || p.AutoReadDays > 3650 || !oneOf(p.AutoReadBasis, "fetched_at", "sort_at") {
+		return errors.New("自动已读配置无效。")
 	}
 	if p.ChatMaxRetries < 0 || p.ChatMaxRetries > MaxChatMaxRetries {
 		return errors.New("聊天失败重试次数须为 0 至 10 次。")

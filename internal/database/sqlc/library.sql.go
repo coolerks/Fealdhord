@@ -1204,28 +1204,36 @@ UPDATE feeds SET title=?1,url=?2,normalized_url=?3,
  site_url=?4,description=?5,
  reader_open_mode=?6,
  auto_translate_mode=?7,
- icon_url=COALESCE(?8,icon_url),
- custom_icon_url=CASE WHEN ?8 IS NULL THEN custom_icon_url ELSE ?9 END,updated_at=?10,revision=revision+1,
+ auto_read_mode=?8,
+ auto_read_days=?9,
+ auto_read_basis=?10,
+ auto_read_skip_favorites=?11,
+ icon_url=COALESCE(?12,icon_url),
+ custom_icon_url=CASE WHEN ?12 IS NULL THEN custom_icon_url ELSE ?13 END,updated_at=?14,revision=revision+1,
  etag=CASE WHEN normalized_url<>?3 THEN '' ELSE etag END,
  last_modified=CASE WHEN normalized_url<>?3 THEN '' ELSE last_modified END,
  last_checked_at=CASE WHEN normalized_url<>?3 THEN NULL ELSE last_checked_at END,
  next_check_at=CASE WHEN normalized_url<>?3 THEN NULL ELSE next_check_at END
-WHERE id=?11 AND revision=?12
+WHERE id=?15 AND revision=?16
 `
 
 type SaveFeedDetailsParams struct {
-	Title             string         `json:"title"`
-	Url               string         `json:"url"`
-	NormalizedUrl     string         `json:"normalized_url"`
-	SiteUrl           string         `json:"site_url"`
-	Description       string         `json:"description"`
-	ReaderOpenMode    string         `json:"reader_open_mode"`
-	AutoTranslateMode string         `json:"auto_translate_mode"`
-	IconData          sql.NullString `json:"icon_data"`
-	CustomIconUrl     string         `json:"custom_icon_url"`
-	UpdatedAt         int64          `json:"updated_at"`
-	ID                string         `json:"id"`
-	Revision          int64          `json:"revision"`
+	Title                 string         `json:"title"`
+	Url                   string         `json:"url"`
+	NormalizedUrl         string         `json:"normalized_url"`
+	SiteUrl               string         `json:"site_url"`
+	Description           string         `json:"description"`
+	ReaderOpenMode        string         `json:"reader_open_mode"`
+	AutoTranslateMode     string         `json:"auto_translate_mode"`
+	AutoReadMode          string         `json:"auto_read_mode"`
+	AutoReadDays          sql.NullInt64  `json:"auto_read_days"`
+	AutoReadBasis         string         `json:"auto_read_basis"`
+	AutoReadSkipFavorites int64          `json:"auto_read_skip_favorites"`
+	IconData              sql.NullString `json:"icon_data"`
+	CustomIconUrl         string         `json:"custom_icon_url"`
+	UpdatedAt             int64          `json:"updated_at"`
+	ID                    string         `json:"id"`
+	Revision              int64          `json:"revision"`
 }
 
 func (q *Queries) SaveFeedDetails(ctx context.Context, arg SaveFeedDetailsParams) (int64, error) {
@@ -1237,6 +1245,10 @@ func (q *Queries) SaveFeedDetails(ctx context.Context, arg SaveFeedDetailsParams
 		arg.Description,
 		arg.ReaderOpenMode,
 		arg.AutoTranslateMode,
+		arg.AutoReadMode,
+		arg.AutoReadDays,
+		arg.AutoReadBasis,
+		arg.AutoReadSkipFavorites,
 		arg.IconData,
 		arg.CustomIconUrl,
 		arg.UpdatedAt,

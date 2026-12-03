@@ -10,7 +10,7 @@ vi.mock('@/lib/rss-api',()=>({rssAPI:api,feedsQueryKey:['rss','feeds']}))
 vi.mock('@/lib/preferences',()=>({preferencesAPI:{update:vi.fn()}}))
 vi.mock('@/lib/navigation-api',()=>({navigationQueryKey:['navigation'],navigationAPI:{list:vi.fn(async()=>({feeds:[],categories:[],totals:{total:0,unread:0,favorites:0}}))}}))
 import { FeedSettings } from './FeedSettings'
-const feed:Feed={id:'one',title:'测试源',url:'https://example.test/feed',revision:4,archived:false,site_url:'',description:'',last_error:'',category_ids:[]}
+const feed:Feed={id:'one',title:'测试源',url:'https://example.test/feed',revision:4,archived:false,site_url:'',description:'',last_error:'',category_ids:[],auto_read_skip_favorites:true}
 function setup() { return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><FeedSettings/></QueryClientProvider>) }
 beforeEach(()=>{
   vi.resetAllMocks();useWorkspace.setState({preferences:preferencesFixture()})

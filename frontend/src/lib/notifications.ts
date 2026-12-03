@@ -20,3 +20,24 @@ export async function notify(title: string, description?: string, error = false,
     timeout: kind === 'subscription-refresh' && !preferences?.refresh_toast_auto_dismiss ? 0 : undefined,
   })
 }
+
+export function notifyWithUndo(title: string, onUndo: () => Promise<void> | void, description?: string) {
+  let undone = false
+  const id = toast.add({
+    title,
+    description,
+    type: 'info',
+    timeout: 8000,
+    actionProps: {
+      children: '撤销',
+      onClick: () => {
+        if (undone) return
+        undone = true
+        toast.close(id)
+        void Promise.resolve(onUndo()).catch(() => {
+          void notify('撤销失败，请重试', undefined, true)
+        })
+      },
+    },
+  })
+}

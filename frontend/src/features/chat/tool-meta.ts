@@ -90,6 +90,7 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   'theme.delete': { label: '删除主题', group: groups.manageThemes },
   // 文章状态与分类
   'article.mark_read': { label: '标为已读', group: groups.updateReadState },
+  'article.mark_query_read': { label: '按条件批量标为已读', group: groups.updateReadState },
   'article.mark_unread': { label: '标为未读', group: groups.updateReadState },
   'article.favorite': { label: '收藏文章', group: groups.updateFavorites },
   'article.unfavorite': { label: '取消收藏', group: groups.updateFavorites },

@@ -13,6 +13,10 @@ import (
 type Subscription struct {
 	ID, Title, URL, SiteURL, Description, ETag, LastModified, LastError, LastErrorCode string
 	IconData, CustomIconURL, ReaderOpenMode, AutoTranslateMode                         string
+	SystemKind                                                                         string
+	AutoReadMode, AutoReadBasis                                                        string
+	AutoReadDays                                                                       *int64
+	AutoReadSkipFavorites                                                              bool
 	Revision, ErrorCount                                                               int64
 	Archived                                                                           bool
 	CheckedAt, SuccessAt, NextCheckAt                                                  *int64
@@ -22,6 +26,9 @@ type SubscriptionInput struct {
 	ApplyExisting                                     *bool
 	IconData                                          *string
 	CustomIconURL, ReaderOpenMode, AutoTranslateMode  string
+	AutoReadMode, AutoReadBasis                       string
+	AutoReadDays                                      *int64
+	AutoReadSkipFavorites                             *bool
 	URL, Title, SiteURL, Description                  string
 	CategoryIDs                                       []string
 }
@@ -58,6 +65,26 @@ func normalizeAutoTranslateMode(mode string) (string, error) {
 		return "", ErrInvalidInput
 	}
 }
+func normalizeAutoReadMode(mode string) (string, error) {
+	switch mode {
+	case "", "global":
+		return "global", nil
+	case "off", "custom":
+		return mode, nil
+	default:
+		return "", ErrInvalidInput
+	}
+}
+func normalizeAutoReadBasis(basis string) (string, error) {
+	switch basis {
+	case "", "fetched_at":
+		return "fetched_at", nil
+	case "sort_at":
+		return "sort_at", nil
+	default:
+		return "", ErrInvalidInput
+	}
+}
 func subscription(row sqlc.Feed) Subscription {
 	mode := row.ReaderOpenMode
 	if mode == "" {
@@ -67,7 +94,15 @@ func subscription(row sqlc.Feed) Subscription {
 	if translateMode == "" {
 		translateMode = "global"
 	}
-	return Subscription{ID: row.ID, Title: row.Title, URL: row.NormalizedUrl, SiteURL: row.SiteUrl, IconData: row.IconUrl, CustomIconURL: row.CustomIconUrl, ReaderOpenMode: mode, AutoTranslateMode: translateMode, Description: row.Description, ETag: row.Etag, LastModified: row.LastModified, LastError: row.LastError, LastErrorCode: row.LastErrorCode, Revision: row.Revision, ErrorCount: row.ErrorCount, Archived: row.ArchivedAt.Valid, CheckedAt: intPointer(row.LastCheckedAt), SuccessAt: intPointer(row.LastSuccessAt), NextCheckAt: intPointer(row.NextCheckAt)}
+	autoReadMode := row.AutoReadMode
+	if autoReadMode == "" {
+		autoReadMode = "global"
+	}
+	autoReadBasis := row.AutoReadBasis
+	if autoReadBasis == "" {
+		autoReadBasis = "fetched_at"
+	}
+	return Subscription{ID: row.ID, Title: row.Title, URL: row.NormalizedUrl, SiteURL: row.SiteUrl, IconData: row.IconUrl, CustomIconURL: row.CustomIconUrl, ReaderOpenMode: mode, AutoTranslateMode: translateMode, SystemKind: row.SystemKind, AutoReadMode: autoReadMode, AutoReadDays: intPointer(row.AutoReadDays), AutoReadBasis: autoReadBasis, AutoReadSkipFavorites: row.AutoReadSkipFavorites != 0, Description: row.Description, ETag: row.Etag, LastModified: row.LastModified, LastError: row.LastError, LastErrorCode: row.LastErrorCode, Revision: row.Revision, ErrorCount: row.ErrorCount, Archived: row.ArchivedAt.Valid, CheckedAt: intPointer(row.LastCheckedAt), SuccessAt: intPointer(row.LastSuccessAt), NextCheckAt: intPointer(row.NextCheckAt)}
 }
 func (s *Store) GetSubscription(ctx context.Context, id string) (Subscription, error) {
 	row, err := s.queries.GetFeed(ctx, id)
@@ -132,6 +167,17 @@ func feedInput(input SubscriptionInput) (SubscriptionInput, error) {
 	if err != nil {
 		return input, err
 	}
+	input.AutoReadMode, err = normalizeAutoReadMode(input.AutoReadMode)
+	if err != nil {
+		return input, err
+	}
+	input.AutoReadBasis, err = normalizeAutoReadBasis(input.AutoReadBasis)
+	if err != nil {
+		return input, err
+	}
+	if input.AutoReadDays != nil && (*input.AutoReadDays < 1 || *input.AutoReadDays > 3650) {
+		return input, ErrInvalidInput
+	}
 	if input.Title == "" || len(input.Title) > 4096 || len(input.Description) > 16384 || len(input.SiteURL) > 8192 || len(input.CategoryIDs) > 256 {
 		return input, ErrInvalidInput
 	}
@@ -164,7 +210,11 @@ func saveDetails(ctx context.Context, q *sqlc.Queries, id string, revision int64
 	if input.IconData != nil {
 		icon = sql.NullString{String: *input.IconData, Valid: true}
 	}
-	rows, err := q.SaveFeedDetails(ctx, sqlc.SaveFeedDetailsParams{ID: id, Revision: revision, Title: input.Title, Url: input.URL, NormalizedUrl: input.URL, SiteUrl: input.SiteURL, IconData: icon, CustomIconUrl: input.CustomIconURL, ReaderOpenMode: input.ReaderOpenMode, AutoTranslateMode: input.AutoTranslateMode, Description: input.Description, UpdatedAt: time.Now().UTC().UnixMilli()})
+	skipFav := int64(1)
+	if input.AutoReadSkipFavorites != nil && !*input.AutoReadSkipFavorites {
+		skipFav = 0
+	}
+	rows, err := q.SaveFeedDetails(ctx, sqlc.SaveFeedDetailsParams{ID: id, Revision: revision, Title: input.Title, Url: input.URL, NormalizedUrl: input.URL, SiteUrl: input.SiteURL, IconData: icon, CustomIconUrl: input.CustomIconURL, ReaderOpenMode: input.ReaderOpenMode, AutoTranslateMode: input.AutoTranslateMode, AutoReadMode: input.AutoReadMode, AutoReadDays: nullTime(input.AutoReadDays), AutoReadBasis: input.AutoReadBasis, AutoReadSkipFavorites: skipFav, Description: input.Description, UpdatedAt: time.Now().UTC().UnixMilli()})
 	if err != nil {
 		return err
 	}

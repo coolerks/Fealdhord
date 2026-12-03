@@ -7,7 +7,9 @@ import { categoryPath } from '@/features/categories/category-path'
 import { CustomIcon, parseFeedBuiltinIcon } from '@/components/custom-icon'
 import type { CategoryInfo } from '@/lib/navigation-api'
 import { AnimatePresence, motion } from 'motion/react'
-import { Circle, LibraryBig, Plus, Settings, Sparkles, Star } from 'lucide-react'
+import { Circle, CircleCheck, LibraryBig, Plus, Settings, Sparkles, Star } from 'lucide-react'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
 import { runCommand } from '@/lib/commands'
 import { native } from '@/lib/native'
@@ -49,7 +51,16 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
     <SidebarAction id="open-command" label="命令面板" meaning="search" shortcut={native.isMac() ? 'Meta+K' : 'Control+K'} aria-haspopup="dialog" onClick={openCommands} />
     {scopes.map(({ id, title, short, icon: Icon }) => {
       const count = id==='all'||id==='unread' ? navigation.data?.totals.unread ?? 0 : id==='favorites' ? navigation.data?.totals.favorites ?? 0 : 0
-      return <Button key={id} data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?{type:'spring',stiffness:420,damping:35}:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={id==='all'?'book':id==='featured'?'ai':id==='unread'?'unread':'favorite'} /><span>{short}</span>{count > 0 && <span className="nav-count">{count}</span>}</Button>
+      return <ContextMenu key={id}>
+        <ContextMenuTrigger asChild>
+          <Button data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?{type:'spring',stiffness:420,damping:35}:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={id==='all'?'book':id==='featured'?'ai':id==='unread'?'unread':'favorite'} /><span>{short}</span>{count > 0 && <span className="nav-count">{count}</span>}</Button>
+        </ContextMenuTrigger>
+        <ContextMenuContent aria-label={`${title}操作`} className="action-menu">
+          <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: id, id: '' }, sort: 'published_desc' }, { label: title }) }}>
+            <CircleCheck />全部标为已读
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
     })}</nav>
     <div className="sidebar-organize-wrap" data-scrolled={organizeScrolled}>
       <div className="sidebar-organize" onScroll={event => setOrganizeScrolled(event.currentTarget.scrollTop > 0)}>
@@ -60,13 +71,22 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
           <nav className="feed-nav" aria-label="订阅导航" onKeyDown={moveSidebarFocus}>
             {navigation.data?.feeds?.map(feed => {
               const active = preferences.selected_scope === 'feed' && preferences.selected_scope_id === feed.id
-              return <Button key={feed.id} data-navigation={feed.id} variant={active ? 'secondary' : 'ghost'}
-                className="nav-item" aria-current={active ? 'page' : undefined}
-                aria-label={`浏览订阅 ${feed.title}`} onClick={() => selectScope('feed', feed.id)}>
-                <FeedIcon data={preferences.remote_images === 'never' ? (parseFeedBuiltinIcon(feed.icon_data) ? feed.icon_data : undefined) : feed.icon_data} />
-                <span className="nav-node-label" title={feed.title}>{feed.title}</span>
-                {feed.unread > 0 && <span className="nav-count">{feed.unread}</span>}
-              </Button>
+              return <ContextMenu key={feed.id}>
+                <ContextMenuTrigger asChild>
+                  <Button data-navigation={feed.id} variant={active ? 'secondary' : 'ghost'}
+                    className="nav-item" aria-current={active ? 'page' : undefined}
+                    aria-label={`浏览订阅 ${feed.title}`} onClick={() => selectScope('feed', feed.id)}>
+                    <FeedIcon data={preferences.remote_images === 'never' ? (parseFeedBuiltinIcon(feed.icon_data) ? feed.icon_data : undefined) : feed.icon_data} />
+                    <span className="nav-node-label" title={feed.title}>{feed.title}</span>
+                    {feed.unread > 0 && <span className="nav-count">{feed.unread}</span>}
+                  </Button>
+                </ContextMenuTrigger>
+                <ContextMenuContent aria-label={`${feed.title}操作`} className="action-menu">
+                  <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>
+                    <CircleCheck />全部标为已读
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
             })}
           </nav>
         </Section>
@@ -81,7 +101,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
       const active=preferences.selected_scope==='category'&&preferences.selected_scope_id===category.id
       const hasChildren=Boolean(children.get(category.id)?.length),open=expanded.has(category.id)
       const categoryColor = /^#([a-f0-9]{6}|[a-f0-9]{8})$/i.test(category.color) ? category.color : undefined
-      return <li key={category.id}><div className="nav-tree-row" style={{paddingInlineStart:depth*16}}>{hasChildren && <Button variant="ghost" size="icon" className="nav-tree-disclosure" aria-label={`${open?'收起':'展开'}分类 ${category.name}`} aria-expanded={open} onClick={()=>setExpanded(current=>{const next=new Set(current);if(next.has(category.id))next.delete(category.id);else next.add(category.id);return next})}><span className="inline-flex" style={{rotate:open?'90deg':undefined}}><AnimatedGlyph meaning="chevron-right"/></span></Button>}<Button data-navigation={category.id} variant={active?'secondary':'ghost'} className="nav-item" aria-label={`浏览分类 ${categoryPath(category,navigation.data?.categories ?? [])}`} aria-current={active?'page':undefined} onClick={()=>selectScope('category', category.id)}><span className={cn('inline-flex shrink-0', categoryColor && 'category-glyph')} style={{color:categoryColor}}><CustomIcon value={category.icon} fallback="folder"/></span><span className="nav-node-label">{category.name}</span>{category.unread>0&&<span className="nav-count">{category.unread}</span>}</Button></div>{hasChildren && (motionMode === 'off' ? open && tree(category.id,depth+1) :
+      return <li key={category.id}><div className="nav-tree-row" style={{paddingInlineStart:depth*16}}>{hasChildren && <Button variant="ghost" size="icon" className="nav-tree-disclosure" aria-label={`${open?'收起':'展开'}分类 ${category.name}`} aria-expanded={open} onClick={()=>setExpanded(current=>{const next=new Set(current);if(next.has(category.id))next.delete(category.id);else next.add(category.id);return next})}><span className="inline-flex" style={{rotate:open?'90deg':undefined}}><AnimatedGlyph meaning="chevron-right"/></span></Button>}<ContextMenu><ContextMenuTrigger asChild><Button data-navigation={category.id} variant={active?'secondary':'ghost'} className="nav-item" aria-label={`浏览分类 ${categoryPath(category,navigation.data?.categories ?? [])}`} aria-current={active?'page':undefined} onClick={()=>selectScope('category', category.id)}><span className={cn('inline-flex shrink-0', categoryColor && 'category-glyph')} style={{color:categoryColor}}><CustomIcon value={category.icon} fallback="folder"/></span><span className="nav-node-label">{category.name}</span>{category.unread>0&&<span className="nav-count">{category.unread}</span>}</Button></ContextMenuTrigger><ContextMenuContent aria-label={`${category.name}操作`} className="action-menu"><ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'category', id: category.id }, sort: 'published_desc' }, { label: category.name }) }}><CircleCheck />全部标为已读</ContextMenuItem></ContextMenuContent></ContextMenu></div>{hasChildren && (motionMode === 'off' ? open && tree(category.id,depth+1) :
         <div inert={!open} aria-hidden={!open || undefined}>
           <AnimatePresence initial={false}>
             {open && <motion.div key="children" className="overflow-hidden"

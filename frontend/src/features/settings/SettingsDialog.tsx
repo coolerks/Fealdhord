@@ -35,6 +35,10 @@ import { Button } from '@/components/ui/button'
 import { AISettings } from './AISettings'
 import { ArchivedConversations } from './ArchivedConversations'
 import { ArchivedArticles } from './ArchivedArticles'
+import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
+import { invalidateRSS } from '@/lib/refresh'
+import { notify } from '@/lib/notifications'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArchivedGroups } from './ArchivedGroups'
 import { approvalModes, approvalPresentations } from '@/features/chat/approval-options'
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
@@ -255,6 +259,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
+        <AutoReadSettingsSection preferences={preferences} onPatch={set} />
       </>}
       {tab === 'reader' && <>
         <SettingSection title="阅读方式与排版">
@@ -586,6 +591,125 @@ function NotificationPreferences({ mode, refreshEnabled, autoDismiss, patch }: {
             <Switch id="refresh-toast-auto-dismiss" checked={autoDismiss}
               onCheckedChange={checked => patch({ refresh_toast_auto_dismiss: checked })} />
           </SettingRow>
+        )}
+      </SettingCard>
+    </SettingSection>
+  )
+}
+
+const autoReadPresetDays = [1, 3, 7, 30]
+
+function AutoReadSettingsSection({ preferences, onPatch }: {
+  preferences: Preferences
+  onPatch: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void
+}) {
+  const client = useQueryClient()
+  const [running, setRunning] = useState(false)
+  const [daysDraft, setDaysDraft] = useState<string | null>(null)
+  const enabled = Boolean(preferences.auto_read_enabled)
+  const days = preferences.auto_read_days || 7
+  const basis = preferences.auto_read_basis === 'sort_at' ? 'sort_at' : 'fetched_at'
+  const skipFavorites = preferences.auto_read_skip_favorites !== false
+
+  async function runNow() {
+    if (running) return
+    setRunning(true)
+    try {
+      const res = await libraryAPI.ApplyAutoRead({
+        enabled,
+        days,
+        basis,
+        skip_favorites: skipFavorites,
+      })
+      if (!res.ok) {
+        void notify(res.error?.message || '执行自动已读失败', undefined, true)
+        return
+      }
+      const affected = res.data?.affected ?? 0
+      if (affected > 0) invalidateRSS(client)
+      void notify(affected > 0 ? `已自动将 ${affected} 篇文章标为已读` : '没有符合条件的未读文章')
+    } finally {
+      setRunning(false)
+    }
+  }
+
+  return (
+    <SettingSection
+      title="自动标为已读"
+      actions={
+        <Button type="button" size="sm" variant="outline" disabled={running} onClick={() => { void runNow() }}>
+          {running ? '执行中…' : '立即执行'}
+        </Button>
+      }
+    >
+      <SettingCard>
+        <SettingRow>
+          <FieldLabel htmlFor="auto-read-enabled" className="font-normal">自动将过期未读文章标为已读</FieldLabel>
+          <Switch id="auto-read-enabled" checked={enabled} onCheckedChange={value => onPatch('auto_read_enabled', value)} />
+        </SettingRow>
+        {enabled && (
+          <>
+            <SettingRow>
+              <FieldLabel htmlFor="auto-read-days" className="font-normal">将早于以下天数的文章标为已读</FieldLabel>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {autoReadPresetDays.map(preset => (
+                  <Button
+                    key={preset}
+                    type="button"
+                    size="xs"
+                    variant={days === preset ? 'secondary' : 'outline'}
+                    onClick={() => {
+                      setDaysDraft(null)
+                      onPatch('auto_read_days', preset)
+                    }}
+                  >
+                    {preset} 天
+                  </Button>
+                ))}
+                <Input
+                  id="auto-read-days"
+                  type="number"
+                  min={1}
+                  max={3650}
+                  className="h-7 w-20 text-right tabular-nums"
+                  aria-label="自定义天数"
+                  value={daysDraft ?? String(days)}
+                  onChange={event => {
+                    setDaysDraft(event.target.value)
+                    const parsed = Math.floor(Number(event.target.value))
+                    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 3650) {
+                      onPatch('auto_read_days', parsed)
+                    }
+                  }}
+                  onBlur={() => setDaysDraft(null)}
+                />
+              </div>
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="auto-read-basis" className="font-normal">计时基准</FieldLabel>
+              <SearchableSelect
+                id="auto-read-basis"
+                label="计时基准"
+                className="min-w-44"
+                value={basis}
+                options={[
+                  { value: 'fetched_at', label: '按拉取时间（默认）' },
+                  { value: 'sort_at', label: '按发布时间' },
+                ]}
+                onValueChange={value => {
+                  if (value === 'fetched_at' || value === 'sort_at') onPatch('auto_read_basis', value)
+                }}
+              />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="auto-read-skip-favorites" className="font-normal">跳过已收藏的文章</FieldLabel>
+              <Switch
+                id="auto-read-skip-favorites"
+                checked={skipFavorites}
+                onCheckedChange={value => onPatch('auto_read_skip_favorites', value)}
+              />
+            </SettingRow>
+          </>
         )}
       </SettingCard>
     </SettingSection>

@@ -121,6 +121,12 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.InlineChatDockedWidth == 0 {
 		req.Preferences.InlineChatDockedWidth = Defaults().InlineChatDockedWidth
 	}
+	if req.Preferences.AutoReadDays == 0 {
+		req.Preferences.AutoReadDays = Defaults().AutoReadDays
+	}
+	if req.Preferences.AutoReadBasis == "" {
+		req.Preferences.AutoReadBasis = Defaults().AutoReadBasis
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}

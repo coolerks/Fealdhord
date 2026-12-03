@@ -142,6 +142,9 @@ func Builtins(s Services) *Registry {
 		result.Data.HTML = ""
 		return toolArticleResult(input, "original", result.Data.Text, result)
 	})
+	Register(r, "article.mark_query_read", "按查询范围与可选截止天数批量将未读文章标为已读；建议先传 dry_run=true 预览影响数量，再执行写入", true, func(ctx context.Context, input library.MarkQueryReadRequest) library.MarkQueryReadResult {
+		return s.Library.MarkQueryRead(ctx, input)
+	})
 	for _, pair := range []struct {
 		name, description string
 		value             bool

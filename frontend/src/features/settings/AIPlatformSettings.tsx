@@ -25,7 +25,7 @@ export const skillsKey = [...platformKey, 'skills']
 
 const scopedArticleTools = new Set([
   'article.list', 'article.search', 'article.get', 'article.get_metadata', 'article.extract',
-  'article.mark_read', 'article.mark_unread', 'article.favorite', 'article.unfavorite',
+  'article.mark_read', 'article.mark_query_read', 'article.mark_unread', 'article.favorite', 'article.unfavorite',
 ])
 
 const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {

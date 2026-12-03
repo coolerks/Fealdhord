@@ -78,6 +78,82 @@ function FeedReaderOpenModeField({ value, onChange, disabled }: {
   )
 }
 
+function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disabled }: {
+  mode: 'global' | 'off' | 'custom'
+  days: number
+  basis: 'fetched_at' | 'sort_at'
+  skipFavorites: boolean
+  onChange: (patch: { auto_read_mode?: string; auto_read_days?: number; auto_read_basis?: string; auto_read_skip_favorites?: boolean }) => void
+  disabled: boolean
+}) {
+  const labelID = useId()
+  return (
+    <div className="space-y-2.5">
+      <Field>
+        <FieldLabel id={labelID}>自动标为已读</FieldLabel>
+        <SegmentedControl
+          size="sm"
+          aria-labelledby={labelID}
+          disabled={disabled}
+          value={mode}
+          onValueChange={next => {
+            if (next === 'global' || next === 'off' || next === 'custom') {
+              onChange({ auto_read_mode: next, auto_read_days: next === 'custom' ? (days || 7) : days })
+            }
+          }}
+        >
+          <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
+          <ToggleGroupItem value="off"><AnimatedGlyph meaning="x" />关闭</ToggleGroupItem>
+          <ToggleGroupItem value="custom"><AnimatedGlyph meaning="clock" />自定义</ToggleGroupItem>
+        </SegmentedControl>
+      </Field>
+      {mode === 'custom' && (
+        <div className="space-y-2.5 rounded-lg border border-border/80 bg-muted/25 p-3">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="feed-auto-read-days">早于天数</FieldLabel>
+              <Input
+                id="feed-auto-read-days"
+                type="number"
+                min={1}
+                max={3650}
+                disabled={disabled}
+                value={days}
+                onChange={event => {
+                  const n = Math.floor(Number(event.target.value))
+                  if (Number.isFinite(n) && n >= 1 && n <= 3650) onChange({ auto_read_days: n })
+                }}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="feed-auto-read-basis">计时基准</FieldLabel>
+              <SearchableSelect
+                id="feed-auto-read-basis"
+                label="计时基准"
+                className="w-full"
+                disabled={disabled}
+                value={basis}
+                options={[
+                  { value: 'fetched_at', label: '按拉取时间' },
+                  { value: 'sort_at', label: '按发布时间' },
+                ]}
+                onValueChange={value => {
+                  if (value === 'fetched_at' || value === 'sort_at') onChange({ auto_read_basis: value })
+                }}
+              />
+            </Field>
+          </div>
+          <Field orientation="horizontal">
+            <FieldLabel htmlFor="feed-auto-read-skip-fav" className="font-normal">跳过已收藏的文章</FieldLabel>
+            <Switch id="feed-auto-read-skip-fav" checked={skipFavorites} disabled={disabled}
+              onCheckedChange={checked => onChange({ auto_read_skip_favorites: checked })} />
+          </Field>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Categories({ items, value, onChange, disabled }: {
   items: CategorySummary[]; value: string[]; onChange: (ids: string[]) => void; disabled: boolean
 }) {
@@ -448,6 +524,10 @@ export function FeedSettings() {
                             icon_color: builtinIcon?.color ?? '',
                             reader_open_mode: normalizeFeedReaderOpenMode(feed.reader_open_mode),
                             auto_translate_mode: normalizeFeedAutoTranslateMode(feed.auto_translate_mode),
+                            auto_read_mode: feed.auto_read_mode === 'off' || feed.auto_read_mode === 'custom' ? feed.auto_read_mode : 'global',
+                            auto_read_days: feed.auto_read_days ?? 7,
+                            auto_read_basis: feed.auto_read_basis === 'sort_at' ? 'sort_at' : 'fetched_at',
+                            auto_read_skip_favorites: feed.auto_read_skip_favorites !== false,
                             category_ids: feed.category_ids ?? [],
                           })
                         }}>编辑</Button>
@@ -530,6 +610,14 @@ export function FeedSettings() {
                 value={normalizeFeedAutoTranslateMode(editing.auto_translate_mode)}
                 onChange={next => setEditing({ ...editing, auto_translate_mode: next })}
                 disabled={busy}
+              />
+              <FeedAutoReadField
+                mode={editing.auto_read_mode === 'off' || editing.auto_read_mode === 'custom' ? editing.auto_read_mode : 'global'}
+                days={editing.auto_read_days ?? 7}
+                basis={editing.auto_read_basis === 'sort_at' ? 'sort_at' : 'fetched_at'}
+                skipFavorites={editing.auto_read_skip_favorites !== false}
+                disabled={busy}
+                onChange={patch => setEditing({ ...editing, ...patch })}
               />
               <Categories items={categories} value={editing.category_ids ?? []} disabled={busy}
                 onChange={category_ids => setEditing({ ...editing, category_ids })} />

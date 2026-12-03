@@ -44,6 +44,7 @@ const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleSh
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { invalidateRSS } from '@/lib/refresh'
+import { batchSetReadWithUndo } from '@/lib/batch-read'
 import { ConfirmDialog } from '@/features/settings/settings-primitives'
 import { archivedArticlesKey } from '@/features/settings/ArchivedArticles'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -171,6 +172,109 @@ export function Shell() {
   const open = useCallback((id: string) => patch({ selected_article_id: id, reader_open: true }), [patch])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIDs, setSelectedIDs] = useState<Set<string>>(() => new Set())
+  const lastClickedID = useRef('')
+  const [batchConfirm, setBatchConfirm] = useState<{ action: 'archive' | 'delete'; ids: string[] } | null>(null)
+  const [batchBusy, setBatchBusy] = useState(false)
+
+  const exitSelectionMode = useCallback(() => {
+    setSelectionMode(false)
+    setSelectedIDs(new Set())
+    lastClickedID.current = ''
+  }, [])
+
+  const toggleSelectArticle = useCallback((id: string, shiftKey: boolean) => {
+    setSelectedIDs(current => {
+      const next = new Set(current)
+      if (shiftKey && lastClickedID.current) {
+        const start = articles.findIndex(item => item.id === lastClickedID.current)
+        const end = articles.findIndex(item => item.id === id)
+        if (start >= 0 && end >= 0) {
+          const [from, to] = start <= end ? [start, end] : [end, start]
+          for (let i = from; i <= to; i++) next.add(articles[i].id)
+          lastClickedID.current = id
+          return next
+        }
+      }
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      lastClickedID.current = id
+      return next
+    })
+  }, [articles])
+
+  const autoReadRan = useRef(false)
+  useEffect(() => {
+    if (autoReadRan.current || !preferences) return
+    autoReadRan.current = true
+    void libraryAPI.ApplyAutoRead({
+      enabled: Boolean(preferences.auto_read_enabled),
+      days: preferences.auto_read_days || 7,
+      basis: preferences.auto_read_basis || 'fetched_at',
+      skip_favorites: preferences.auto_read_skip_favorites !== false,
+    }).then(res => {
+      if (res.ok && (res.data?.affected ?? 0) > 0) invalidateRSS(client)
+    })
+  }, [client, preferences])
+
+  const runBatchFavorite = useCallback(async (fav: boolean) => {
+    const ids = Array.from(selectedIDs)
+    if (ids.length === 0 || batchBusy) return
+    setBatchBusy(true)
+    try {
+      const res = await libraryAPI.BatchSetFavorite({ article_ids: ids, value: fav })
+      if (!res.ok) {
+        void notify(res.error?.message || '批量收藏操作失败', undefined, true)
+        return
+      }
+      invalidateRSS(client)
+      void notify(fav ? `已收藏 ${ids.length} 篇文章` : `已取消收藏 ${ids.length} 篇文章`)
+      exitSelectionMode()
+    } finally {
+      setBatchBusy(false)
+    }
+  }, [batchBusy, client, exitSelectionMode, selectedIDs])
+
+  const runBatchRead = useCallback(async (isRead: boolean) => {
+    const ids = Array.from(selectedIDs)
+    if (ids.length === 0 || batchBusy) return
+    setBatchBusy(true)
+    try {
+      await batchSetReadWithUndo(client, ids, isRead)
+      exitSelectionMode()
+    } finally {
+      setBatchBusy(false)
+    }
+  }, [batchBusy, client, exitSelectionMode, selectedIDs])
+
+  const confirmBatchLifecycle = useCallback(async () => {
+    if (!batchConfirm || batchBusy) return
+    setBatchBusy(true)
+    try {
+      const res = batchConfirm.action === 'archive'
+        ? await libraryAPI.ArchiveArticles({ article_ids: batchConfirm.ids })
+        : await libraryAPI.DeleteArticlesPermanently({ article_ids: batchConfirm.ids })
+      if (!res.ok) {
+        void notify(res.error?.message || '批量操作失败', undefined, true)
+        return
+      }
+      const currentSelected = useWorkspace.getState().preferences?.selected_article_id
+      if (currentSelected && batchConfirm.ids.includes(currentSelected)) {
+        patch({ reader_open: false, selected_article_id: '' })
+      }
+      setBatchConfirm(null)
+      exitSelectionMode()
+      invalidateRSS(client)
+      void client.invalidateQueries({ queryKey: archivedArticlesKey })
+      void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
+      void notify(batchConfirm.action === 'archive'
+        ? `已归档 ${res.data?.affected ?? batchConfirm.ids.length} 篇文章`
+        : `已永久删除 ${res.data?.affected ?? batchConfirm.ids.length} 篇文章`)
+    } finally {
+      setBatchBusy(false)
+    }
+  }, [batchBusy, batchConfirm, client, exitSelectionMode, patch])
   const archiveArticle = useCallback(async (article: Article) => {
     const res = await libraryAPI.ArchiveArticles({ article_ids: [article.id] })
     if (!res.ok) {
@@ -388,10 +492,36 @@ export function Shell() {
           <section className="article-pane" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
             <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
+              selectionMode={selectionMode}
+              onToggleSelectionMode={() => {
+                if (selectionMode) exitSelectionMode()
+                else setSelectionMode(true)
+              }}
               onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
+            {selectionMode && (
+              <div role="toolbar" aria-label="批量选择操作" className="flex flex-wrap items-center gap-1.5 border-b border-border/70 bg-muted/40 px-3 py-2 text-xs">
+                <span className="font-medium tabular-nums">已选 {selectedIDs.size} 篇</span>
+                <Button type="button" size="xs" variant="ghost" disabled={batchBusy || articles.length === 0}
+                  onClick={() => {
+                    if (selectedIDs.size >= articles.length) setSelectedIDs(new Set())
+                    else setSelectedIDs(new Set(articles.map(item => item.id)))
+                  }}>
+                  {selectedIDs.size >= articles.length && articles.length > 0 ? '取消全选' : '全选当前'}
+                </Button>
+                <div className="ml-auto flex flex-wrap items-center gap-1">
+                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchRead(true) }}>标为已读</Button>
+                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchRead(false) }}>标为未读</Button>
+                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchFavorite(true) }}>收藏</Button>
+                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchFavorite(false) }}>取消收藏</Button>
+                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}>归档</Button>
+                  <Button type="button" size="xs" variant="destructive" disabled={batchBusy || selectedIDs.size === 0} onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}>永久删除</Button>
+                  <Button type="button" size="xs" variant="ghost" disabled={batchBusy} onClick={exitSelectionMode}>完成</Button>
+                </div>
+              </div>
+            )}
             {!settingsOpen && <RefreshStatus />}
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
-              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
+              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
@@ -428,6 +558,18 @@ export function Shell() {
           ;(sharing.trigger.isConnected ? sharing.trigger : fallback)?.focus({ preventScroll: true })
         }} />}
       </Suspense>
+      <ConfirmDialog
+        open={Boolean(batchConfirm)}
+        title={batchConfirm ? (batchConfirm.action === 'archive' ? `归档所选 ${batchConfirm.ids.length} 篇文章？` : `永久删除所选 ${batchConfirm.ids.length} 篇文章？`) : ''}
+        description={batchConfirm?.action === 'archive'
+          ? '归档后可在设置的「已归档文章」中恢复。关联的 AI 会话将变为只读。'
+          : '永久删除后无法恢复，刷新订阅时也不会再次拉取这些文章。关联的 AI 会话将变为只读。'}
+        confirmLabel={batchConfirm?.action === 'archive' ? '确认归档' : '确认永久删除'}
+        destructive={batchConfirm?.action === 'delete'}
+        busy={batchBusy}
+        onOpenChange={open => { if (!open && !batchBusy) setBatchConfirm(null) }}
+        onConfirm={() => { void confirmBatchLifecycle() }}
+      />
       <ConfirmDialog
         open={Boolean(deletingArticle)}
         title={deletingArticle ? `永久删除“${deletingArticle.title || '无标题'}”？` : ''}

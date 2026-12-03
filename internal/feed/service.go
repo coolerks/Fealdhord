@@ -37,20 +37,25 @@ func NewService(repository Repository, fetcher netpolicy.Fetcher, onChange func(
 }
 
 type Feed struct {
-	CustomIconURL     string   `json:"custom_icon_url,omitempty"`
-	ReaderOpenMode    string   `json:"reader_open_mode,omitempty"`
-	AutoTranslateMode string   `json:"auto_translate_mode,omitempty"`
-	ID                string   `json:"id"`
-	Title             string   `json:"title"`
-	URL               string   `json:"url"`
-	SiteURL           string   `json:"site_url"`
-	IconData          string   `json:"icon_data,omitempty"`
-	Description       string   `json:"description"`
-	Revision          int64    `json:"revision"`
-	Archived          bool     `json:"archived"`
-	LastError         string   `json:"last_error"`
-	NextCheckAt       *string  `json:"next_check_at,omitempty"`
-	CategoryIDs       []string `json:"category_ids"`
+	CustomIconURL         string   `json:"custom_icon_url,omitempty"`
+	ReaderOpenMode        string   `json:"reader_open_mode,omitempty"`
+	AutoTranslateMode     string   `json:"auto_translate_mode,omitempty"`
+	AutoReadMode          string   `json:"auto_read_mode,omitempty"`
+	AutoReadDays          *int64   `json:"auto_read_days,omitempty"`
+	AutoReadBasis         string   `json:"auto_read_basis,omitempty"`
+	AutoReadSkipFavorites bool     `json:"auto_read_skip_favorites"`
+	SystemKind            string   `json:"system_kind,omitempty"`
+	ID                    string   `json:"id"`
+	Title                 string   `json:"title"`
+	URL                   string   `json:"url"`
+	SiteURL               string   `json:"site_url"`
+	IconData              string   `json:"icon_data,omitempty"`
+	Description           string   `json:"description"`
+	Revision              int64    `json:"revision"`
+	Archived              bool     `json:"archived"`
+	LastError             string   `json:"last_error"`
+	NextCheckAt           *string  `json:"next_check_at,omitempty"`
+	CategoryIDs           []string `json:"category_ids"`
 }
 type Page struct {
 	Items      []Feed                     `json:"items"`
@@ -78,29 +83,37 @@ type ReorderResult struct {
 	RequestID string        `json:"request_id"`
 }
 type AddRequest struct {
-	CustomIconURL     string   `json:"custom_icon_url,omitempty"`
-	Icon              string   `json:"icon,omitempty"`
-	IconColor         string   `json:"icon_color,omitempty"`
-	UseDefaultIcon    bool     `json:"use_default_icon,omitempty"`
-	ReaderOpenMode    string   `json:"reader_open_mode,omitempty"`
-	AutoTranslateMode string   `json:"auto_translate_mode,omitempty"`
-	URL               string   `json:"url"`
-	Title             string   `json:"title"`
-	CategoryIDs       []string `json:"category_ids"`
+	CustomIconURL         string   `json:"custom_icon_url,omitempty"`
+	Icon                  string   `json:"icon,omitempty"`
+	IconColor             string   `json:"icon_color,omitempty"`
+	UseDefaultIcon        bool     `json:"use_default_icon,omitempty"`
+	ReaderOpenMode        string   `json:"reader_open_mode,omitempty"`
+	AutoTranslateMode     string   `json:"auto_translate_mode,omitempty"`
+	AutoReadMode          string   `json:"auto_read_mode,omitempty"`
+	AutoReadDays          *int64   `json:"auto_read_days,omitempty"`
+	AutoReadBasis         string   `json:"auto_read_basis,omitempty"`
+	AutoReadSkipFavorites *bool    `json:"auto_read_skip_favorites,omitempty"`
+	URL                   string   `json:"url"`
+	Title                 string   `json:"title"`
+	CategoryIDs           []string `json:"category_ids"`
 }
 type UpdateRequest struct {
-	CustomIconURL     string   `json:"custom_icon_url,omitempty"`
-	Icon              string   `json:"icon,omitempty"`
-	IconColor         string   `json:"icon_color,omitempty"`
-	UseDefaultIcon    *bool    `json:"use_default_icon,omitempty"`
-	ApplyExisting     *bool    `json:"apply_existing,omitempty"`
-	ReaderOpenMode    string   `json:"reader_open_mode,omitempty"`
-	AutoTranslateMode string   `json:"auto_translate_mode,omitempty"`
-	ID                string   `json:"id"`
-	Revision          int64    `json:"revision"`
-	URL               string   `json:"url"`
-	Title             string   `json:"title"`
-	CategoryIDs       []string `json:"category_ids"`
+	CustomIconURL         string   `json:"custom_icon_url,omitempty"`
+	Icon                  string   `json:"icon,omitempty"`
+	IconColor             string   `json:"icon_color,omitempty"`
+	UseDefaultIcon        *bool    `json:"use_default_icon,omitempty"`
+	ApplyExisting         *bool    `json:"apply_existing,omitempty"`
+	ReaderOpenMode        string   `json:"reader_open_mode,omitempty"`
+	AutoTranslateMode     string   `json:"auto_translate_mode,omitempty"`
+	AutoReadMode          string   `json:"auto_read_mode,omitempty"`
+	AutoReadDays          *int64   `json:"auto_read_days,omitempty"`
+	AutoReadBasis         string   `json:"auto_read_basis,omitempty"`
+	AutoReadSkipFavorites *bool    `json:"auto_read_skip_favorites,omitempty"`
+	ID                    string   `json:"id"`
+	Revision              int64    `json:"revision"`
+	URL                   string   `json:"url"`
+	Title                 string   `json:"title"`
+	CategoryIDs           []string `json:"category_ids"`
 }
 type Result struct {
 	OK        bool          `json:"ok"`
@@ -167,7 +180,7 @@ func wire(row database.Subscription) Feed {
 	if translateMode == "" {
 		translateMode = "global"
 	}
-	result := Feed{ID: row.ID, Title: row.Title, URL: row.URL, SiteURL: row.SiteURL, IconData: row.IconData, CustomIconURL: row.CustomIconURL, ReaderOpenMode: mode, AutoTranslateMode: translateMode, Description: row.Description, Revision: row.Revision, Archived: row.Archived, LastError: row.LastError, CategoryIDs: row.CategoryIDs}
+	result := Feed{ID: row.ID, Title: row.Title, URL: row.URL, SiteURL: row.SiteURL, IconData: row.IconData, CustomIconURL: row.CustomIconURL, ReaderOpenMode: mode, AutoTranslateMode: translateMode, AutoReadMode: row.AutoReadMode, AutoReadDays: row.AutoReadDays, AutoReadBasis: row.AutoReadBasis, AutoReadSkipFavorites: row.AutoReadSkipFavorites, SystemKind: row.SystemKind, Description: row.Description, Revision: row.Revision, Archived: row.Archived, LastError: row.LastError, CategoryIDs: row.CategoryIDs}
 	if row.NextCheckAt != nil {
 		value := time.UnixMilli(*row.NextCheckAt).UTC().Format(time.RFC3339Nano)
 		result.NextCheckAt = &value
@@ -315,7 +328,7 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 		icon = s.favicon(ctx, document.SiteURL, response.URL)
 	}
 	now := s.now().UTC().UnixMilli()
-	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
+	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
 		result := Result{RequestID: rand.Text(), Error: DataError(err)}
 		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
@@ -349,7 +362,24 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 	if autoTranslateMode == "" {
 		autoTranslateMode = old.AutoTranslateMode
 	}
-	input := database.SubscriptionInput{URL: old.URL, Title: request.Title, SiteURL: old.SiteURL, Description: old.Description, ReaderOpenMode: readerOpenMode, AutoTranslateMode: autoTranslateMode, CategoryIDs: request.CategoryIDs, ApplyExisting: request.ApplyExisting}
+	autoReadMode := request.AutoReadMode
+	if autoReadMode == "" {
+		autoReadMode = old.AutoReadMode
+	}
+	autoReadDays := request.AutoReadDays
+	if autoReadDays == nil && request.AutoReadMode == "" {
+		autoReadDays = old.AutoReadDays
+	}
+	autoReadBasis := request.AutoReadBasis
+	if autoReadBasis == "" {
+		autoReadBasis = old.AutoReadBasis
+	}
+	autoReadSkipFav := request.AutoReadSkipFavorites
+	if autoReadSkipFav == nil {
+		v := old.AutoReadSkipFavorites
+		autoReadSkipFav = &v
+	}
+	input := database.SubscriptionInput{URL: old.URL, Title: request.Title, SiteURL: old.SiteURL, Description: old.Description, ReaderOpenMode: readerOpenMode, AutoTranslateMode: autoTranslateMode, AutoReadMode: autoReadMode, AutoReadDays: autoReadDays, AutoReadBasis: autoReadBasis, AutoReadSkipFavorites: autoReadSkipFav, CategoryIDs: request.CategoryIDs, ApplyExisting: request.ApplyExisting}
 	if request.URL != "" {
 		input.URL, err = netpolicy.NormalizeURL(request.URL)
 		if err != nil {
