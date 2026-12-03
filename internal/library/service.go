@@ -90,6 +90,7 @@ type Service struct {
 	repository   Repository
 	coverAllowed func(context.Context) bool
 	mediaHooks   mediaHooks
+	exportHooks  exportHooks
 }
 
 func NewService(repository Repository, allowed ...func(context.Context) bool) *Service {

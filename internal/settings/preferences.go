@@ -89,6 +89,8 @@ type Preferences struct {
 	AutoReadBasis               string                  `json:"auto_read_basis"`
 	AutoReadSkipFavorites       bool                    `json:"auto_read_skip_favorites"`
 	CustomHighlightColors       []string                `json:"custom_highlight_colors,omitempty"`
+	ArticleCopyFormat           string                  `json:"article_copy_format"`
+	ChatCopyFormat              string                  `json:"chat_copy_format"`
 }
 
 const (
@@ -112,6 +114,7 @@ func Defaults() Preferences {
 		InlineChatFloatingWidth: 420, InlineChatFloatingHeight: 560, InlineChatDockedWidth: 420,
 		LogRetentionDays: DefaultLogRetentionDays,
 		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
+		ArticleCopyFormat: "default", ChatCopyFormat: "default",
 	}
 }
 
@@ -183,6 +186,9 @@ func (p Preferences) Validate() error {
 	}
 	if p.AutoReadDays < 1 || p.AutoReadDays > 3650 || !oneOf(p.AutoReadBasis, "fetched_at", "sort_at") {
 		return errors.New("自动已读配置无效。")
+	}
+	if !oneOf(p.ArticleCopyFormat, "default", "plain", "rich", "markdown") || !oneOf(p.ChatCopyFormat, "default", "plain", "rich", "markdown") {
+		return errors.New("复制格式选项无效。")
 	}
 	if p.ChatMaxRetries < 0 || p.ChatMaxRetries > MaxChatMaxRetries {
 		return errors.New("聊天失败重试次数须为 0 至 10 次。")

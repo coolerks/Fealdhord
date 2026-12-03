@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
-import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { requestReaderFind } from '@/lib/reader-find'
 import { captureSelectionAnchor } from '@/features/reader/highlight-anchor'
 import { requestReaderHighlightAction } from '@/features/reader/highlight-events'
+import { copyWithFormat, normalizeCopyFormat } from '@/lib/copy-export'
 import { useWorkspace } from '@/stores/workspace'
 import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
 
@@ -158,8 +158,13 @@ export function SelectionToolbar() {
   function handleCopy() {
     if (!popup) return
     const text = popup.text
+    const sourceKind = popup.source.kind
+    const sel = window.getSelection()
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null
+    const prefs = useWorkspace.getState().preferences
+    const format = normalizeCopyFormat(sourceKind === 'reader' ? prefs?.article_copy_format : prefs?.chat_copy_format)
     setPopup(null)
-    void native.copy(text).then(() => notify('已复制选中文本')).catch(() => notify('复制失败', undefined, true))
+    void copyWithFormat(format, range, text).then(() => notify('已复制选中文本')).catch(() => notify('复制失败', undefined, true))
   }
 
   function handleFind() {

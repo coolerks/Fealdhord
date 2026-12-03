@@ -28,6 +28,8 @@ import type { ReaderImage } from './ReaderImageViewer'
 import { ReaderOutline } from './ReaderOutline'
 import { ReaderFindBar } from './ReaderFindBar'
 import { ReaderHighlights } from './ReaderHighlights'
+import { ExportDialog } from '@/components/ExportDialog'
+import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
 import { ArticleHTML } from './ArticleHTML'
 import { readingBlock } from './reading-block'
 import './reader-prose.css'
@@ -60,6 +62,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const readStartBlock = useCallback(() => readingBlock(prose.current, content.current)?.dataset.trBlock, [])
  const imagesAllowed = preferences.remote_images !== 'never'
  const [showToolbarTitle,setShowToolbarTitle]=useState(false)
+ const [exportHTML,setExportHTML]=useState<string|null>(null)
  const [view,setView]=useState<ArticleView>(effectiveOpenMode==='full'?'reader':'feed')
  useReaderScrollSelection(content, view)
  const [gallery, setGallery] = useState<{ images: ReaderImage[]; index: number; html: string; origin: DOMRectReadOnly }>()
@@ -213,6 +216,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      onRefresh={() => { setGallery(undefined); started.current = true; setView('reader'); void body.extract() }}
      onFavorite={() => onFavorite(article.id)} onRead={() => onRead(article.id)} onOriginal={() => openLink()}
      onShare={onShare && (trigger => onShare(article, trigger))}
+     onExport={() => setExportHTML(prose.current?.querySelector('.reader-html')?.innerHTML || body.html || '')}
      onArchive={onArchive && (() => onArchive(article))}
      onDelete={onDelete && (() => onDelete(article))}
      readSelection={() => readReaderSelection(content.current)}
@@ -299,7 +303,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
     onRetry={requestSummary}
     onConfigureModel={() => showSettings('ai')}
    />
-   <div ref={prose} className="reader-prose" aria-busy={loading || undefined} data-images={imagesAllowed?'allowed':'blocked'} onClick={event=>{
+   <div ref={prose} className="reader-prose" aria-busy={loading || undefined} data-images={imagesAllowed?'allowed':'blocked'} onCopy={event => applyCustomCopyEvent(event.nativeEvent, normalizeCopyFormat(preferences.article_copy_format))} onClick={event=>{
     if(!(event.target instanceof Element))return
     if(event.target instanceof HTMLImageElement && viewImage(event.target)){event.preventDefault();return}
     const link=event.target.closest<HTMLAnchorElement>('a[data-reader-link]')
@@ -337,6 +341,18 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
    </div></Tabs.Content>:<ReaderEmpty />}
   {viewing && <ReaderImageViewer images={viewing.images} initialIndex={viewing.index} origin={viewing.origin} readingViewport={content}
    wheelMode={preferences.reader_image_wheel} backdropClose={preferences.reader_image_backdrop_close} onClose={closeGallery} />}
+  {article && <ExportDialog
+   payload={exportHTML !== null ? {
+    kind: 'article',
+    title: article.title,
+    feedTitle: article.feedTitle,
+    url: article.url,
+    publishedAt: article.publishedAt,
+    html: exportHTML,
+    text: body.text || '',
+   } : null}
+   onClose={() => setExportHTML(null)}
+  />}
   </Tabs.Root>
  </aside>
 }

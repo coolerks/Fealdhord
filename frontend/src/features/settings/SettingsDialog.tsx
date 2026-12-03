@@ -277,6 +277,22 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <ChoiceRow name="reader-font" label="阅读字体" value={preferences.reader_font_family}
               choices={[['sans', '系统无衬线', 'book-text'], ['serif', '衬线', 'book'], ['monospace', '等宽', 'layers']]}
               onChange={value => set('reader_font_family', value)} />
+            <SettingRow>
+              <FieldLabel htmlFor="article-copy-format" className="font-normal">默认复制格式</FieldLabel>
+              <SearchableSelect
+                id="article-copy-format"
+                label="文章默认复制格式"
+                className="min-w-44"
+                value={preferences.article_copy_format || 'default'}
+                options={[
+                  { value: 'default', label: '保持默认' },
+                  { value: 'plain', label: '仅复制纯文本' },
+                  { value: 'rich', label: '保留原格式' },
+                  { value: 'markdown', label: '复制为 Markdown' },
+                ]}
+                onValueChange={value => set('article_copy_format', value)}
+              />
+            </SettingRow>
             <RangeRow name="font-size" label="正文字号" value={preferences.reader_font_size} min={14} max={24} unit="px"
               onChange={value => set('reader_font_size', value)} />
             <RangeRow name="line-height" label="行高" value={preferences.reader_line_height} min={1.4} max={2} step={.1}
@@ -409,6 +425,22 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 ]}
                 value={preferences.chat_busy_send_mode || 'queue'}
                 onValueChange={value => set('chat_busy_send_mode', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="chat-copy-format" className="font-normal">默认复制格式</FieldLabel>
+              <SearchableSelect
+                id="chat-copy-format"
+                label="聊天默认复制格式"
+                className="min-w-44"
+                value={preferences.chat_copy_format || 'default'}
+                options={[
+                  { value: 'default', label: '保持默认' },
+                  { value: 'plain', label: '仅复制纯文本' },
+                  { value: 'rich', label: '保留原格式' },
+                  { value: 'markdown', label: '复制为 Markdown' },
+                ]}
+                onValueChange={value => set('chat_copy_format', value)}
+              />
             </SettingRow>
           </SettingCard>
         </SettingSection>

@@ -1,4 +1,4 @@
-import { MoreHorizontal } from 'lucide-react'
+import { Download, MoreHorizontal } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,12 +18,14 @@ export function ChatToolbarActions({
   filesPanelOpen,
   busy,
   onAction,
+  onExport,
 }: {
   pinned: readonly string[]
   hasConversation: boolean
   filesPanelOpen: boolean
   busy: boolean
   onAction: (action: ChatToolbarAction) => void
+  onExport?: () => void
 }) {
   const available = chatToolbarOptions.filter(option => hasConversation || !option.requiresConversation)
   const pinnedOptions = available.filter(option => pinned.includes(option.value))
@@ -71,6 +73,11 @@ export function ChatToolbarActions({
                 {label}
               </DropdownMenuItem>
             ))}
+            {hasConversation && onExport && (
+              <DropdownMenuItem onSelect={onExport}>
+                <Download className="size-4" />导出会话…
+              </DropdownMenuItem>
+            )}
             {regularOverflow.length > 0 && destructiveOverflow.length > 0 && <DropdownMenuSeparator />}
             {destructiveOverflow.map(({ value, label, icon, meaning }) => (
               <DropdownMenuItem

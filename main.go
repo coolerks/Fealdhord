@@ -257,6 +257,16 @@ func main() {
 	if mediaService != nil {
 		libraryService.SetMediaHooks(mediaService.CacheSize, mediaService.ClearCache)
 	}
+	libraryService.SetExportHooks(func(ctx context.Context, title, filename, filterName, filterPattern string) (string, error) {
+		if mainWindow == nil || ctx.Err() != nil {
+			return "", context.Canceled
+		}
+		opts := &application.SaveFileDialogOptions{Title: title, Filename: filename, Window: mainWindow}
+		if filterName != "" && filterPattern != "" {
+			opts.Filters = []application.FileFilter{{DisplayName: filterName, Pattern: filterPattern}}
+		}
+		return desktop.Dialog.SaveFileWithOptions(opts).PromptForSingleSelection()
+	}, client)
 	navigationService := navigation.NewService(navigationRepository, changed)
 	transferAPI := transfer.NewAPI(transferService)
 	articleAIAPI := articleai.NewAPI(articleAIService)

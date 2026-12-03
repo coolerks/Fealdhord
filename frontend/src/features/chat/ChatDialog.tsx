@@ -43,6 +43,8 @@ import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
 import { chatMessagesKey, useChatMessages } from './useChatMessages'
 import { ReplyActions } from './ReplyActions'
+import { ExportDialog } from '@/components/ExportDialog'
+import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
 import { ReplyBody } from './ReplyProgress'
 import { pendingActionsKey, ToolApproval, useInlineApproval } from './AIApprovals'
 import { pendingQuestionsKey, UserQuestionPrompt, useInlineQuestion } from './UserQuestionPrompt'
@@ -164,6 +166,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const [slashPage, setSlashPage] = useState<SlashPage>('actions')
   const [highlightedSlash, setHighlightedSlash] = useState('')
   const [contextOpen, setContextOpen] = useState(false)
+  const [exportChatOpen, setExportChatOpen] = useState(false)
   const [tasksOpen, setTasksOpen] = useState(false)
   const [scheduledContext, setScheduledContext] = useState<{ task: ScheduledTask; conversation: Conversation } | null>(null)
   const [approvalChoices, setApprovalChoices] = useState<Record<string, string>>({})
@@ -1004,6 +1007,7 @@ function ChatSession({ target, close, workspace, inline }: {
         filesPanelOpen={filesPanelOpen}
         busy={send.isPending || active || manageConversation.isPending}
         onAction={handleToolbarAction}
+        onExport={() => setExportChatOpen(true)}
       />
     </header> : inline && <header className="inline-chat-header">
       <div className="flex min-w-0 flex-1 items-center gap-1">
@@ -1078,7 +1082,9 @@ function ChatSession({ target, close, workspace, inline }: {
     </div>
     <div className="chat-timeline-viewport">
     <div className="chat-timeline"
-      ref={timeline} role="region" aria-label="对话消息" tabIndex={-1} onScroll={event => {
+      ref={timeline} role="region" aria-label="对话消息" tabIndex={-1}
+      onCopy={event => applyCustomCopyEvent(event.nativeEvent, normalizeCopyFormat(useWorkspace.getState().preferences?.chat_copy_format))}
+      onScroll={event => {
       const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
       follow.current = scrollHeight - scrollTop - clientHeight < 32
       setFollowing(follow.current)
@@ -1381,6 +1387,14 @@ function ChatSession({ target, close, workspace, inline }: {
         </div>
       </div>
     )}
+      <ExportDialog
+        payload={exportChatOpen && conversationId ? {
+          kind: 'chat',
+          title: scheduledContext?.conversation.title ?? activeConversation?.title ?? 'AI 会话',
+          messages: messages.data ?? [],
+        } : null}
+        onClose={() => setExportChatOpen(false)}
+      />
     </div>
   </div>
 

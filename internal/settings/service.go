@@ -127,6 +127,12 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if req.Preferences.AutoReadBasis == "" {
 		req.Preferences.AutoReadBasis = Defaults().AutoReadBasis
 	}
+	if req.Preferences.ArticleCopyFormat == "" {
+		req.Preferences.ArticleCopyFormat = Defaults().ArticleCopyFormat
+	}
+	if req.Preferences.ChatCopyFormat == "" {
+		req.Preferences.ChatCopyFormat = Defaults().ChatCopyFormat
+	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)
 	}

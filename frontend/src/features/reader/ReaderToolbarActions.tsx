@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Archive, Trash2 } from 'lucide-react'
+import { Archive, Download, Trash2 } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
@@ -51,6 +51,7 @@ type Props = {
   onRead: () => void
   onOriginal: () => void
   onShare?: (trigger: HTMLButtonElement) => void
+  onExport?: () => void
   onArchive?: () => void
   onDelete?: () => void
   readSelection: () => string
@@ -108,7 +109,7 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
 
 export function ReaderToolbarActions({
   articleID, pinned, view, isFavorite, isRead, extracting, hasOriginal, translation, summary, onViewChange,
-  onRefresh, onFavorite, onRead, onOriginal, onShare, onArchive, onDelete, readSelection, aiStatus = 'idle', onAI,
+  onRefresh, onFavorite, onRead, onOriginal, onShare, onExport, onArchive, onDelete, readSelection, aiStatus = 'idle', onAI,
 }: Props) {
   const aiPinned = pinned.includes('ai')
   const [categoriesOpen, setCategoriesOpen] = useState(false)
@@ -277,6 +278,9 @@ export function ReaderToolbarActions({
         {onShare && <DropdownMenuItem onSelect={() => {
           afterMenuClose.current = () => { if (moreTrigger.current) onShare(moreTrigger.current) }
         }}><AnimatedGlyph meaning="send" />发送到…</DropdownMenuItem>}
+        {onExport && <DropdownMenuItem onSelect={() => {
+          afterMenuClose.current = onExport
+        }}><Download />导出文章…</DropdownMenuItem>}
         {(onArchive || onDelete) && <>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
