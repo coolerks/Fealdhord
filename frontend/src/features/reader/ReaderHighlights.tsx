@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Highlighter, MessageSquareText, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { MessageSquareText, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Popover } from 'radix-ui'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
@@ -18,7 +19,7 @@ import {
   syncCustomHighlightStyles,
 } from './highlight-anchor'
 import type { HighlightAnchorInput } from './highlight-anchor'
-import { subscribeReaderHighlightAction } from './highlight-events'
+import { subscribeReaderHighlightAction, type AnchorRect } from './highlight-events'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Highlight as HighlightItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
 
@@ -28,8 +29,23 @@ export const allHighlightsKey = ['library', 'highlights', 'all'] as const
 type PopoverState = {
   highlight?: HighlightItem
   draftAnchor?: HighlightAnchorInput
-  x: number
-  y: number
+  anchorRect: AnchorRect
+}
+
+const POPOVER_MARGIN = 12
+const POPOVER_GAP = 8
+
+function computePopoverPosition(anchor: AnchorRect, width: number, height: number) {
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const spaceBelow = vh - anchor.bottom - POPOVER_GAP - POPOVER_MARGIN
+  const spaceAbove = anchor.top - POPOVER_GAP - POPOVER_MARGIN
+  const placeAbove = spaceBelow < height && spaceAbove > spaceBelow
+  const rawTop = placeAbove ? anchor.top - height - POPOVER_GAP : anchor.bottom + POPOVER_GAP
+  const top = Math.max(POPOVER_MARGIN, Math.min(rawTop, Math.max(POPOVER_MARGIN, vh - height - POPOVER_MARGIN)))
+  const rawLeft = anchor.left
+  const left = Math.max(POPOVER_MARGIN, Math.min(rawLeft, Math.max(POPOVER_MARGIN, vw - width - POPOVER_MARGIN)))
+  return { left, top }
 }
 
 type CrossSideMarker = {
@@ -65,6 +81,9 @@ export function ReaderHighlights({
   const [newColor, setNewColor] = useState('#fed7aa')
   const [markers, setMarkers] = useState<CrossSideMarker[]>([])
   const rangeMapRef = useRef<Array<{ item: HighlightItem; range: Range }>>([])
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null)
 
   const allColorOptions = useMemo(() => {
     const presetVals = new Set<string>(PRESET_HIGHLIGHT_COLORS.map(c => c.value.toLowerCase()))
@@ -156,15 +175,14 @@ export function ReaderHighlights({
         return
       }
       const sel = window.getSelection()
-      const rect = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).getBoundingClientRect() : null
+      const domRect = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).getBoundingClientRect() : null
+      const anchorRect: AnchorRect = action.anchorRect ?? (domRect && (domRect.width > 0 || domRect.height > 0)
+        ? { left: domRect.left, top: domRect.top, right: domRect.right, bottom: domRect.bottom }
+        : { left: window.innerWidth / 2 - 160, top: 140, right: window.innerWidth / 2 + 160, bottom: 160 })
       setNoteDraft('')
       setColorDraft(DEFAULT_HIGHLIGHT_COLOR)
       setAddingColor(false)
-      setPopover({
-        draftAnchor: action.anchor,
-        x: Math.min(window.innerWidth - 320, Math.max(16, (rect?.left ?? window.innerWidth / 2))),
-        y: Math.min(window.innerHeight - 260, Math.max(16, (rect?.bottom ?? 160) + 10)),
-      })
+      setPopover({ draftAnchor: action.anchor, anchorRect })
     })
   }, [articleId, colorDraft, createMutation])
 
@@ -246,8 +264,7 @@ export function ReaderHighlights({
             setAddingColor(false)
             setPopover({
               highlight: entry.item,
-              x: Math.min(window.innerWidth - 320, Math.max(16, x - 40)),
-              y: Math.min(window.innerHeight - 280, Math.max(16, rect.bottom + 8)),
+              anchorRect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
             })
             return
           }
@@ -258,6 +275,50 @@ export function ReaderHighlights({
     return () => container.removeEventListener('click', handleClick)
   }, [containerRef])
 
+  // 根据浮层实测尺寸动态计算防遮挡坐标，并支持 Esc 关闭与外部点击关闭
+  useLayoutEffect(() => {
+    if (!popover) return
+    const updatePosition = () => {
+      const el = popoverRef.current
+      const width = el?.offsetWidth || 320
+      const height = el?.offsetHeight || 200
+      setPopoverPos(computePopoverPosition(popover.anchorRect, width, height))
+    }
+    updatePosition()
+    const raf = requestAnimationFrame(() => {
+      updatePosition()
+      textareaRef.current?.focus({ preventScroll: true })
+    })
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [popover])
+
+  useEffect(() => {
+    if (!popover) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setPopover(null)
+      }
+    }
+    const onMouseDown = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) return
+      if (popoverRef.current?.contains(target)) return
+      if (target.closest('[data-slot="popover-content"]')) return
+      setPopover(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onMouseDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onMouseDown)
+    }
+  }, [popover])
+
   function addCustomColor(color: string) {
     const trimmed = color.trim()
     if (!trimmed) return
@@ -267,7 +328,17 @@ export function ReaderHighlights({
     setAddingColor(false)
   }
 
+  function submitPopover() {
+    if (!popover || busy) return
+    if (popover.highlight) {
+      updateMutation.mutate({ id: popover.highlight.id, color: colorDraft, note: noteDraft })
+    } else if (popover.draftAnchor) {
+      createMutation.mutate({ anchor: popover.draftAnchor, color: colorDraft, note: noteDraft })
+    }
+  }
+
   const busy = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending
+  const resolvedPos = popoverPos ?? (popover ? computePopoverPosition(popover.anchorRect, 320, 200) : { left: 12, top: 12 })
 
   return (
     <>
@@ -282,13 +353,13 @@ export function ReaderHighlights({
                 event.stopPropagation()
                 const first = marker.items[0]
                 if (!first) return
+                const rect = event.currentTarget.getBoundingClientRect()
                 setNoteDraft(first.note || '')
                 setColorDraft(first.color || DEFAULT_HIGHLIGHT_COLOR)
                 setAddingColor(false)
                 setPopover({
                   highlight: first,
-                  x: Math.min(window.innerWidth - 320, Math.max(16, event.clientX)),
-                  y: Math.min(window.innerHeight - 280, Math.max(16, event.clientY + 10)),
+                  anchorRect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
                 })
               }}
             >
@@ -313,109 +384,109 @@ export function ReaderHighlights({
 
       {popover && createPortal(
         <div
+          ref={popoverRef}
           role="dialog"
           aria-label={popover.highlight ? '编辑高亮与批注' : '添加批注'}
-          style={{ left: popover.x, top: popover.y }}
-          className="fixed z-50 w-80 rounded-xl border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg"
+          style={{ left: resolvedPos.left, top: resolvedPos.top }}
+          className="fixed z-50 flex max-h-[min(360px,calc(100dvh-24px))] w-80 flex-col overflow-hidden rounded-xl border border-border bg-popover text-sm text-popover-foreground shadow-lg"
           onMouseDown={event => event.stopPropagation()}
         >
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <Highlighter className="size-3.5" />
-              {popover.highlight ? '编辑高亮与批注' : '添加批注'}
-            </span>
-            <Button type="button" size="icon-xs" variant="ghost" aria-label="关闭" onClick={() => setPopover(null)}>
-              <X className="size-3.5" />
-            </Button>
-          </div>
-          <blockquote className="mb-2.5 line-clamp-3 border-l-2 border-border pl-2 text-xs text-muted-foreground">
-            {popover.highlight?.exact ?? popover.draftAnchor?.exact}
-          </blockquote>
-          <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            {allColorOptions.map(item => (
-              <button
-                key={item.value}
-                type="button"
-                aria-label={`选择颜色 ${item.label}`}
-                title={item.label}
-                style={{ backgroundColor: item.value }}
-                className={`size-5 rounded-full border transition-transform ${colorDraft.toLowerCase() === item.value.toLowerCase() ? 'scale-110 ring-2 ring-ring ring-offset-1' : 'border-foreground/15 hover:scale-105'}`}
-                onClick={() => setColorDraft(item.value)}
-              />
-            ))}
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="outline"
-              className="size-5 rounded-full"
-              aria-label="添加自定义颜色"
-              title="添加自定义颜色"
-              onClick={() => setAddingColor(v => !v)}
-            >
-              <Plus className="size-3" />
-            </Button>
-          </div>
-          {addingColor && (
-            <div className="mb-2.5 space-y-2 rounded-lg border border-border bg-muted/30 p-2">
-              <ColorPicker value={newColor} onChange={setNewColor} />
-              <div className="flex justify-end gap-1.5">
-                <Button type="button" size="xs" variant="ghost" onClick={() => setAddingColor(false)}>取消</Button>
-                <Button type="button" size="xs" onClick={() => addCustomColor(newColor)}>添加颜色</Button>
-              </div>
-            </div>
-          )}
-          <Textarea
-            rows={3}
-            placeholder="写下你的批注或想法…"
-            value={noteDraft}
-            disabled={busy}
-            onChange={event => setNoteDraft(event.target.value)}
-            className="mb-2.5 text-xs"
-          />
-          <div className="flex items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1">
-              {popover.highlight && (
-                <Button
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {allColorOptions.map(item => (
+                <button
+                  key={item.value}
                   type="button"
-                  size="xs"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
-                  disabled={busy}
-                  onClick={() => deleteMutation.mutate(popover.highlight!.id)}
-                >
-                  <Trash2 className="size-3.5" />删除
-                </Button>
-              )}
+                  aria-label={`选择颜色 ${item.label}`}
+                  title={item.label}
+                  style={{ backgroundColor: item.value }}
+                  className={`size-5 rounded-full border transition-transform ${colorDraft.toLowerCase() === item.value.toLowerCase() ? 'scale-110 ring-2 ring-ring ring-offset-1' : 'border-foreground/15 hover:scale-105'}`}
+                  onClick={() => setColorDraft(item.value)}
+                />
+              ))}
+              <Popover.Root open={addingColor} onOpenChange={setAddingColor}>
+                <Popover.Trigger asChild>
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="outline"
+                    className="size-5 rounded-full"
+                    aria-label="添加自定义颜色"
+                    title="添加自定义颜色"
+                  >
+                    <Plus className="size-3" />
+                  </Button>
+                </Popover.Trigger>
+                <Popover.Portal>
+                  <Popover.Content
+                    data-slot="popover-content"
+                    side="top"
+                    align="start"
+                    sideOffset={8}
+                    collisionPadding={12}
+                    className="z-[60] w-64 space-y-2.5 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none"
+                    onMouseDown={event => event.stopPropagation()}
+                  >
+                    <ColorPicker value={newColor} onChange={setNewColor} />
+                    <div className="flex justify-end gap-1.5">
+                      <Button type="button" size="xs" variant="ghost" onClick={() => setAddingColor(false)}>取消</Button>
+                      <Button type="button" size="xs" onClick={() => addCustomColor(newColor)}>添加颜色</Button>
+                    </div>
+                  </Popover.Content>
+                </Popover.Portal>
+              </Popover.Root>
+            </div>
+            <div className="flex shrink-0 items-center gap-0.5">
               <Button
                 type="button"
-                size="xs"
+                size="icon-xs"
                 variant="ghost"
+                aria-label="询问 AI"
+                title="询问 AI"
                 onClick={() => {
                   const text = popover.highlight?.exact ?? popover.draftAnchor?.exact ?? ''
                   setPopover(null)
                   sendQuoteToChat(text, { target: 'inline', context: { kind: 'article', id: articleId, label: articleTitle } })
                 }}
               >
-                <Sparkles className="size-3.5" />问 AI
+                <Sparkles className="size-3.5" />
               </Button>
+              {popover.highlight && (
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive"
+                  aria-label="删除高亮"
+                  title="删除高亮"
+                  disabled={busy}
+                  onClick={() => deleteMutation.mutate(popover.highlight!.id)}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              )}
             </div>
-            <div className="flex items-center gap-1.5">
-              <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>取消</Button>
-              <Button
-                type="button"
-                size="xs"
-                disabled={busy}
-                onClick={() => {
-                  if (popover.highlight) {
-                    updateMutation.mutate({ id: popover.highlight.id, color: colorDraft, note: noteDraft })
-                  } else if (popover.draftAnchor) {
-                    createMutation.mutate({ anchor: popover.draftAnchor, color: colorDraft, note: noteDraft })
-                  }
-                }}
-              >
-                保存
-              </Button>
-            </div>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
+            <Textarea
+              ref={textareaRef}
+              rows={3}
+              placeholder="写下你的批注或想法…"
+              value={noteDraft}
+              disabled={busy}
+              onChange={event => setNoteDraft(event.target.value)}
+              onKeyDown={event => {
+                if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+                  event.preventDefault()
+                  submitPopover()
+                }
+              }}
+              className="resize-none text-xs"
+            />
+          </div>
+          <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-border/60 px-3 py-2">
+            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>取消</Button>
+            <Button type="button" size="xs" disabled={busy} onClick={submitPopover}>保存</Button>
           </div>
         </div>,
         document.body,

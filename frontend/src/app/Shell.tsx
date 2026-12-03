@@ -8,7 +8,8 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Archive, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Star, Trash2, X } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LibraryEmpty } from '@/features/articles/LibraryEmpty'
 import { ApplicationMenu } from './ApplicationMenu'
 import { GlobalContextMenu } from './GlobalContextMenu'
@@ -228,6 +229,18 @@ export function Shell() {
       ? { key: selectionKey, active: false, ids: new Set(), anchor: '' }
       : current)
   }, [selectionKey])
+
+  useEffect(() => {
+    if (!selectionMode) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !batchConfirm) {
+        event.preventDefault()
+        exitSelectionMode()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [batchConfirm, exitSelectionMode, selectionMode])
 
   const toggleSelectArticle = useCallback((id: string, shiftKey: boolean) => {
     setSelection(current => {
@@ -524,7 +537,7 @@ export function Shell() {
               <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
             </Suspense>
           ) : <>
-          <section className="article-pane" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
+          <section className="article-pane relative" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
             <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
               selectionMode={selectionMode}
@@ -533,31 +546,126 @@ export function Shell() {
                 else setSelection(current => ({ ...current, active: true }))
               }}
               onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
-            {selectionMode && (
-              <div role="toolbar" aria-label="批量选择操作" className="flex flex-wrap items-center gap-1.5 border-b border-border/70 bg-muted/40 px-3 py-2 text-xs">
-                <span className="font-medium tabular-nums">已选 {selectedIDs.size} 篇</span>
-                <Button type="button" size="xs" variant="ghost" disabled={batchBusy || articles.length === 0}
-                  onClick={() => {
-                    const ids = allLoadedSelected ? new Set<string>() : new Set(articles.map(item => item.id))
-                    setSelection(current => ({ ...current, ids, anchor: '' }))
-                  }}>
-                  {allLoadedSelected ? '取消全选' : '全选当前'}
-                </Button>
-                <div className="ml-auto flex flex-wrap items-center gap-1">
-                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchRead(true) }}>标为已读</Button>
-                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchRead(false) }}>标为未读</Button>
-                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchFavorite(true) }}>收藏</Button>
-                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchFavorite(false) }}>取消收藏</Button>
-                  <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}>归档</Button>
-                  <Button type="button" size="xs" variant="destructive" disabled={batchBusy || selectedIDs.size === 0} onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}>永久删除</Button>
-                  <Button type="button" size="xs" variant="ghost" disabled={batchBusy} onClick={exitSelectionMode}>完成</Button>
-                </div>
-              </div>
-            )}
             {!settingsOpen && <RefreshStatus />}
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
               {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
+            {selectionMode && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center">
+                <div
+                  role="toolbar"
+                  aria-label="批量选择操作"
+                  className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md"
+                >
+                  <span className="shrink-0 pl-1 font-medium tabular-nums">已选 {selectedIDs.size}</span>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="h-6 rounded-full px-2 text-xs"
+                    disabled={batchBusy || articles.length === 0}
+                    onClick={() => {
+                      const ids = allLoadedSelected ? new Set<string>() : new Set(articles.map(item => item.id))
+                      setSelection(current => ({ ...current, ids, anchor: '' }))
+                    }}
+                  >
+                    {allLoadedSelected ? '取消全选' : '全选'}
+                  </Button>
+                  <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
+                  <Button
+                    type="button"
+                    size={overlay ? 'xs' : 'icon-xs'}
+                    variant="ghost"
+                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                    aria-label="标为已读"
+                    title="标为已读"
+                    disabled={batchBusy || selectedIDs.size === 0}
+                    onClick={() => { void runBatchRead(true) }}
+                  >
+                    <CircleCheck className="size-3.5" />{overlay && <span>已读</span>}
+                  </Button>
+                  <Button
+                    type="button"
+                    size={overlay ? 'xs' : 'icon-xs'}
+                    variant="ghost"
+                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                    aria-label="标为未读"
+                    title="标为未读"
+                    disabled={batchBusy || selectedIDs.size === 0}
+                    onClick={() => { void runBatchRead(false) }}
+                  >
+                    <Circle className="size-3.5" />{overlay && <span>未读</span>}
+                  </Button>
+                  <Button
+                    type="button"
+                    size={overlay ? 'xs' : 'icon-xs'}
+                    variant="ghost"
+                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                    aria-label="收藏"
+                    title="收藏"
+                    disabled={batchBusy || selectedIDs.size === 0}
+                    onClick={() => { void runBatchFavorite(true) }}
+                  >
+                    <Star className="size-3.5" />{overlay && <span>收藏</span>}
+                  </Button>
+                  <Button
+                    type="button"
+                    size={overlay ? 'xs' : 'icon-xs'}
+                    variant="ghost"
+                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                    aria-label="归档"
+                    title="归档"
+                    disabled={batchBusy || selectedIDs.size === 0}
+                    onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}
+                  >
+                    <Archive className="size-3.5" />{overlay && <span>归档</span>}
+                  </Button>
+                  <Button
+                    type="button"
+                    size={overlay ? 'xs' : 'icon-xs'}
+                    variant="ghost"
+                    className={cn('text-destructive hover:bg-destructive/10 hover:text-destructive', overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full')}
+                    aria-label="永久删除"
+                    title="永久删除"
+                    disabled={batchBusy || selectedIDs.size === 0}
+                    onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}
+                  >
+                    <Trash2 className="size-3.5" />{overlay && <span>删除</span>}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        className="size-6 rounded-full"
+                        aria-label="更多批量操作"
+                        title="更多批量操作"
+                        disabled={batchBusy || selectedIDs.size === 0}
+                      >
+                        <MoreHorizontal className="size-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" side="top" sideOffset={8}>
+                      <DropdownMenuItem onSelect={() => { void runBatchFavorite(false) }}>取消收藏所选文章</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    className="size-6 rounded-full"
+                    aria-label="退出选择模式"
+                    title="退出选择模式 (Esc)"
+                    disabled={batchBusy}
+                    onClick={exitSelectionMode}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
             {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}

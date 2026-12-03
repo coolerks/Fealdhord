@@ -1,9 +1,17 @@
 import type { HighlightAnchorInput } from './highlight-anchor'
 
+export type AnchorRect = {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
 export type ReaderHighlightAction = {
   articleId: string
   mode: 'highlight' | 'annotate'
   anchor: HighlightAnchorInput
+  anchorRect?: AnchorRect
 }
 
 type Listener = (action: ReaderHighlightAction) => void

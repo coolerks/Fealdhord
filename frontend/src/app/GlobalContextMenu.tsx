@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, Copy, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, Copy, Highlighter, MessageSquarePlus, Sparkles, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -19,12 +19,19 @@ import { selectedTextRange, TextSelection } from './TextSelection'
 import { copyReaderImage, readerImageID } from '@/lib/reader-image'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
 import { requestChatFind, sendQuoteToChat, useChatTarget, type ChatFindTarget } from '@/features/chat/chat-scope'
+import { captureSelectionAnchor, type HighlightAnchorInput } from '@/features/reader/highlight-anchor'
+import { requestReaderHighlightAction, type AnchorRect } from '@/features/reader/highlight-events'
 
 type ReaderFindTarget = { articleID: string; selection: string }
 type ChatFind = { target: ChatFindTarget; query: string }
 type AskAITarget =
   | { kind: 'reader'; articleID: string; title: string; text: string }
   | { kind: 'chat'; inline: boolean; text: string }
+type HighlightTarget = {
+  articleID: string
+  anchor: HighlightAnchorInput
+  anchorRect: AnchorRect
+}
 
 export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}: {
  children: ReactNode
@@ -34,10 +41,11 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
- const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: ChatFind; askAI?: AskAITarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
+ const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: ChatFind; askAI?: AskAITarget; highlight?: HighlightTarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
  const findAfterClose = useRef<ReaderFindTarget>(null)
  const chatFindAfterClose = useRef<ChatFind | undefined>(undefined)
  const askAIAfterClose = useRef<AskAITarget | null>(null)
+ const highlightAfterClose = useRef<{ mode: 'highlight' | 'annotate'; target: HighlightTarget } | null>(null)
  const imageID = target.imageID
  const field = target.text?.field
  const hasSelection = Boolean(target.text?.text)
@@ -64,6 +72,8 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   const chatTimeline = element?.closest('.chat-timeline')
   const chatSelection = chatTimeline ? readReaderSelection(chatTimeline) : ''
   let askAI: AskAITarget | undefined
+  let highlight: HighlightTarget | undefined
+  const activeRange = !text.field && text.text ? selectedTextRange()?.cloneRange() : undefined
   if (!text.field && readerID && readerSelection.trim()) {
     askAI = {
       kind: 'reader',
@@ -71,24 +81,46 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
       title: reader?.querySelector('h1')?.textContent?.trim() || '当前文章',
       text: readerSelection.trim(),
     }
+    const readerHtml = reader?.querySelector<HTMLElement>('.reader-html')
+    if (readerHtml && activeRange) {
+      const anchor = captureSelectionAnchor(activeRange, readerHtml)
+      if (anchor) {
+        const r = activeRange.getBoundingClientRect()
+        highlight = {
+          articleID: readerID,
+          anchor,
+          anchorRect: { left: r.left, top: r.top, right: r.right, bottom: r.bottom },
+        }
+      }
+    }
   } else if (!text.field && chatSelection.trim()) {
     askAI = { kind: 'chat', inline: inInlineChat, text: chatSelection.trim() }
   }
   setTarget({articleID:element?.closest<HTMLElement>('[data-article-id]')?.dataset.articleId??'',imageID,
-    inChat, text, askAI,
+    inChat, text, askAI, highlight,
     chatFind: chatTimeline ? { target: inInlineChat ? 'inline' : 'global', query: chatSelection } : undefined,
     find: readerID ? { articleID: readerID, selection: readerSelection } : undefined,
-    range: !text.field && text.text ? selectedTextRange()?.cloneRange() : undefined})
+    range: activeRange})
  }}>{children}</div></ContextMenuTrigger>{open && target.text && <FieldSelection target={target.text} />}
  <TextSelection menuRange={open ? target.range : undefined} />
  <ContextMenuContent className="action-menu global-context-menu" aria-label={target.inChat ? 'AI 上下文菜单' : '阅读上下文菜单'} onCloseAutoFocus={event=>{
   const ask = askAIAfterClose.current
   askAIAfterClose.current = null
+  const hl = highlightAfterClose.current
+  highlightAfterClose.current = null
   const find = findAfterClose.current
   findAfterClose.current = null
   const chatFind = chatFindAfterClose.current
   chatFindAfterClose.current = undefined
-  if (ask) {
+  if (hl) {
+   event.preventDefault()
+   requestReaderHighlightAction({
+    articleId: hl.target.articleID,
+    mode: hl.mode,
+    anchor: hl.target.anchor,
+    anchorRect: hl.target.anchorRect,
+   })
+  } else if (ask) {
    event.preventDefault()
    if (ask.kind === 'reader') {
     sendQuoteToChat(ask.text, { target: 'inline', context: { kind: 'article', id: ask.articleID, label: ask.title } })
@@ -111,6 +143,10 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   }
  }}>
  {imageID && <><ContextMenuGroup aria-label="图片"><ContextMenuItem onSelect={() => { void copyReaderImage(imageID) }}><Copy />复制图片</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
+ {target.highlight && <><ContextMenuGroup aria-label="高亮与批注">
+  <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'highlight', target: target.highlight! } }}><Highlighter />高亮</ContextMenuItem>
+  <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'annotate', target: target.highlight! } }}><MessageSquarePlus />添加批注</ContextMenuItem>
+ </ContextMenuGroup><ContextMenuSeparator /></>}
  {target.askAI && <><ContextMenuGroup aria-label="AI"><ContextMenuItem onSelect={() => { askAIAfterClose.current = target.askAI ?? null }}><Sparkles />询问 AI</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
  {(field||hasSelection)&&<><ContextMenuGroup aria-label="文本编辑">
  {field&&textItem('cut',!hasSelection||readOnly)}

@@ -30,7 +30,14 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
   const time = new Date(article.publishedAt)
   const label = Number.isNaN(time.getTime()) ? '时间未知' : articleDateFormat.format(time)
   return <div
-    className={cn('article-item', mode === 'masonry' ? 'article-card' : 'article-row', (selected || checked) && 'is-selected', article.isRead && 'is-read', selectionMode && 'cursor-pointer select-none')}
+    className={cn(
+      'article-item',
+      mode === 'masonry' ? 'article-card' : 'article-row',
+      (selected || checked) && 'is-selected',
+      selectionMode && checked && (mode === 'masonry' ? '!border-primary/70 ring-2 ring-primary/70 !bg-primary/[0.06]' : '!bg-primary/[0.08]'),
+      article.isRead && 'is-read',
+      selectionMode && 'cursor-pointer select-none',
+    )}
     data-article-id={article.id}
     onClick={selectionMode ? event => {
       event.preventDefault()
@@ -38,8 +45,28 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
     } : undefined}
   >
     {mode === 'masonry' && cover}
-    {selectionMode && (
-      <div className="flex shrink-0 items-start pt-0.5 pr-1">
+    {selectionMode && mode === 'masonry' && (
+      <div
+        className={cn(
+          'absolute top-2.5 right-2.5 z-10 flex items-center justify-center rounded-md p-1 shadow-sm backdrop-blur-sm transition-colors',
+          checked
+            ? 'bg-background/95 ring-1 ring-primary/60'
+            : 'bg-background/80 ring-1 ring-border/70',
+        )}
+        onClick={event => event.stopPropagation()}
+      >
+        <Checkbox
+          aria-label={`选择文章：${displayTitle}`}
+          checked={checked}
+          onClick={event => {
+            event.stopPropagation()
+            onToggleSelect?.(article.id, event.shiftKey)
+          }}
+        />
+      </div>
+    )}
+    {selectionMode && mode !== 'masonry' && (
+      <div className="flex shrink-0 items-center" onClick={event => event.stopPropagation()}>
         <Checkbox
           aria-label={`选择文章：${displayTitle}`}
           checked={checked}
@@ -51,7 +78,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       </div>
     )}
     <div className="article-body">
-      <div className="article-meta"><span className="article-source"><FeedIcon data={feedIcon}/><span>{article.feedTitle}</span></span><time dateTime={article.publishedAt || undefined}><CalendarDays aria-hidden="true"/>{label}</time></div>
+      <div className={cn('article-meta', selectionMode && mode === 'masonry' && !showCover && 'pr-8')}><span className="article-source"><FeedIcon data={feedIcon}/><span>{article.feedTitle}</span></span><time dateTime={article.publishedAt || undefined}><CalendarDays aria-hidden="true"/>{label}</time></div>
       <button type="button" className="article-title" data-article-trigger={article.id} title={displayTitle !== article.title ? article.title : undefined} aria-label={`打开文章：${displayTitle}`} aria-description={article.isRead ? '已读' : '未读'} aria-current={selected || undefined} onClick={event => {
         if (selectionMode) {
           event.stopPropagation()
