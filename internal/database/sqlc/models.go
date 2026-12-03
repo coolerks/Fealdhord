@@ -130,6 +130,24 @@ type ArticleCategory struct {
 	UpdatedAt  int64           `json:"updated_at"`
 }
 
+type ArticleHighlight struct {
+	ID             string `json:"id"`
+	ArticleID      string `json:"article_id"`
+	ContentVersion string `json:"content_version"`
+	TargetSide     string `json:"target_side"`
+	TargetLang     string `json:"target_lang"`
+	BlockID        string `json:"block_id"`
+	Exact          string `json:"exact"`
+	Prefix         string `json:"prefix"`
+	Suffix         string `json:"suffix"`
+	StartOffset    int64  `json:"start_offset"`
+	Color          string `json:"color"`
+	Note           string `json:"note"`
+	Orphaned       int64  `json:"orphaned"`
+	CreatedAt      int64  `json:"created_at"`
+	UpdatedAt      int64  `json:"updated_at"`
+}
+
 type ArticleIdentity struct {
 	ArticleID string `json:"article_id"`
 	FeedID    string `json:"feed_id"`

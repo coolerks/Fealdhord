@@ -4,6 +4,40 @@ import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/intern
 export type CopyFormat = 'default' | 'plain' | 'rich' | 'markdown'
 export type ExportFormat = 'markdown' | 'html' | 'pdf'
 export type HTMLImageMode = 'url' | 'base64'
+export type ReaderResourceURLs = Readonly<Partial<Record<string, string>>>
+
+const readerResourceURLs = new WeakMap<Element, ReaderResourceURLs>()
+const inlineImagePath = /^\/media\/inline\/([a-f0-9]{64})$/
+
+export function registerReaderExportResources(reader: Element, urls: ReaderResourceURLs) {
+  readerResourceURLs.set(reader, urls)
+  return () => { readerResourceURLs.delete(reader) }
+}
+
+function restoreReaderResources(root: ParentNode, urls: ReaderResourceURLs, imageMode: HTMLImageMode) {
+  for (const control of root.querySelectorAll('[hidden], .reader-code-toolbar, [data-highlight-marker]')) control.remove()
+  for (const link of root.querySelectorAll('a[data-reader-link], a[href="#reader-link"]')) {
+    const url = urls[link.getAttribute('data-reader-link') ?? '']
+    if (url && /^https?:\/\//i.test(url)) link.setAttribute('href', url)
+    else link.removeAttribute('href')
+    link.removeAttribute('data-reader-link')
+  }
+  for (const image of root.querySelectorAll('img')) {
+    const id = inlineImagePath.exec(image.getAttribute('src') ?? '')?.[1]
+    if (!id) continue
+    const url = urls[id]
+    if (!url || !/^https?:\/\//i.test(url)) image.removeAttribute('src')
+    else if (imageMode === 'url') image.setAttribute('src', url)
+    for (const attribute of ['loading', 'decoding', 'role', 'tabindex', 'aria-label']) image.removeAttribute(attribute)
+  }
+}
+
+export function prepareReaderExportHTML(html: string, urls: ReaderResourceURLs, imageMode: HTMLImageMode): string {
+  const template = document.createElement('template')
+  template.innerHTML = html
+  restoreReaderResources(template.content, urls, imageMode)
+  return template.innerHTML
+}
 
 export function normalizeCopyFormat(value?: string): CopyFormat {
   if (value === 'plain' || value === 'rich' || value === 'markdown') return value
@@ -75,7 +109,7 @@ function nodeToMarkdown(node: Node, listDepth = 0): string {
       return `\n\n\`\`\`${lang}\n${content}\n\`\`\`\n\n`
     }
     case 'a': {
-      const href = node.getAttribute('data-reader-link') || node.getAttribute('href') || ''
+      const href = node.getAttribute('data-reader-link') ? '' : node.getAttribute('href') || ''
       const label = children().trim() || href
       if (!href) return label
       return `[${label}](${href})`
@@ -123,8 +157,9 @@ function nodeToMarkdown(node: Node, listDepth = 0): string {
 export function htmlToMarkdown(htmlOrElement: string | Element | DocumentFragment): string {
   let root: Node
   if (typeof htmlOrElement === 'string') {
-    const doc = new DOMParser().parseFromString(`<div>${htmlOrElement}</div>`, 'text/html')
-    root = doc.body.firstElementChild ?? doc.body
+    const template = document.createElement('template')
+    template.innerHTML = htmlOrElement
+    root = template.content
   } else {
     root = htmlOrElement
   }
@@ -133,9 +168,13 @@ export function htmlToMarkdown(htmlOrElement: string | Element | DocumentFragmen
 }
 
 export function rangeToHTML(range: Range): string {
-  const wrap = document.createElement('div')
-  wrap.appendChild(range.cloneContents())
-  return wrap.innerHTML
+  const template = document.createElement('template')
+  template.content.appendChild(range.cloneContents())
+  const parent = range.commonAncestorContainer instanceof Element
+    ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement
+  const reader = parent?.closest('.reader-prose')
+  if (reader) restoreReaderResources(template.content, readerResourceURLs.get(reader) ?? {}, 'url')
+  return template.innerHTML
 }
 
 export async function copyWithFormat(format: CopyFormat, range: Range | null, plainFallback: string): Promise<void> {
@@ -243,36 +282,34 @@ th, td { border: 1px solid #d0d7de; padding: 6px 10px; text-align: left; }
 `
 
 async function inlineImagesAsBase64(html: string): Promise<string> {
-  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html')
-  const container = doc.body.firstElementChild
-  if (!container) return html
-  const imgs = Array.from(container.querySelectorAll('img'))
+  const template = document.createElement('template')
+  template.innerHTML = html
+  const imgs = template.content.querySelectorAll('img')
   for (const img of imgs) {
     const src = img.getAttribute('src') || ''
     if (!src || src.startsWith('data:')) continue
-    try {
-      if (src.startsWith('/') || src.startsWith(window.location.origin)) {
-        const resp = await fetch(src)
-        if (!resp.ok) continue
+    let dataURI = ''
+    if (inlineImagePath.test(src)) {
+      const resp = await fetch(src)
+      if (resp.ok) {
         const blob = await resp.blob()
-        const dataURI = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result || ''))
-          reader.onerror = () => reject(reader.error)
-          reader.readAsDataURL(blob)
-        })
-        if (dataURI) img.setAttribute('src', dataURI)
-      } else if (/^https?:\/\//i.test(src)) {
-        const res = await libraryAPI.FetchImageDataURI({ url: src })
-        if (res.ok && res.data?.data_uri) {
-          img.setAttribute('src', res.data.data_uri)
+        if (blob.type.startsWith('image/')) {
+          dataURI = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(String(reader.result || ''))
+            reader.onerror = () => reject(reader.error)
+            reader.readAsDataURL(blob)
+          })
         }
       }
-    } catch {
-      // 单图转 Base64 失败时保留原链接
+    } else if (/^https?:\/\//i.test(src)) {
+      const res = await libraryAPI.FetchImageDataURI({ url: src })
+      if (res.ok) dataURI = res.data?.data_uri ?? ''
     }
+    if (!dataURI) throw new Error('有图片无法内联。可重试或改用在线图片链接。')
+    img.setAttribute('src', dataURI)
   }
-  return container.innerHTML
+  return template.innerHTML
 }
 
 export async function buildStandaloneHTML(options: {

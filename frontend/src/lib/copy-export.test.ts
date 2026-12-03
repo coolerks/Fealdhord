@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { buildStandaloneHTML, htmlToMarkdown, sanitizeFilename } from './copy-export'
+import { describe, expect, it, vi } from 'vitest'
+import { buildStandaloneHTML, htmlToMarkdown, prepareReaderExportHTML, sanitizeFilename } from './copy-export'
 
 describe('copy-export', () => {
   it('converts rich HTML into clean Markdown', () => {
@@ -21,5 +21,33 @@ describe('copy-export', () => {
     expect(html).toContain('Test &lt;Article&gt;')
     expect(html).toContain('<p>Body</p>')
     expect(sanitizeFilename('a/b:c*d?', 'md')).toBe('a_b_c_d_.md')
+  })
+
+  it('恢复阅读器登记的图片和链接，移除隐藏正文和应用控件', async () => {
+    const imageID = 'a'.repeat(64)
+    const html = `<p><span hidden>隐藏原文</span><a data-reader-link="link-id" href="#reader-link">链接</a>
+      <img alt="图片" loading="lazy" src="/media/inline/${imageID}"><span data-highlight-marker="b1">批注按钮</span></p>`
+    const urls = { 'link-id': 'https://example.com/post', [imageID]: 'https://example.com/image.png' }
+    const exported = prepareReaderExportHTML(html, urls, 'url')
+    expect(exported).toContain('href="https://example.com/post"')
+    expect(exported).toContain('src="https://example.com/image.png"')
+    expect(exported).not.toMatch(/data-reader-link|media\/inline|隐藏原文|批注按钮/)
+    expect(htmlToMarkdown(exported)).toContain('[链接](https://example.com/post)')
+    expect(htmlToMarkdown(exported)).toContain('![图片](https://example.com/image.png)')
+
+    const fetchImage = vi.fn().mockResolvedValue({
+      ok: true, blob: async () => new Blob(['image'], { type: 'image/png' }),
+    })
+    vi.stubGlobal('fetch', fetchImage)
+    try {
+      const offline = await buildStandaloneHTML({
+        title: '文章', imageMode: 'base64', bodyHTML: prepareReaderExportHTML(html, urls, 'base64'),
+      })
+      expect(offline).toContain('src="data:image/png;base64,')
+      expect(offline).not.toContain('/media/inline/')
+      expect(fetchImage).toHaveBeenCalledWith(`/media/inline/${imageID}`)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

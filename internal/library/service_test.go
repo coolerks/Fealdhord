@@ -3,10 +3,13 @@ package library
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestBoundedMetadataDetailAndPersistentState(t *testing.T) {
@@ -66,6 +69,76 @@ func TestBoundedMetadataDetailAndPersistentState(t *testing.T) {
 		if article.ID == id && (!article.IsRead || !article.IsFavorite) {
 			t.Fatal("重开丢失领域状态")
 		}
+	}
+}
+
+func TestExportAllHighlightsAcrossPageLimit(t *testing.T) {
+	ctx := context.Background()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	feedID, err := store.EnsureFeed(ctx, "https://example.test/rss", "测试订阅")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := store.UpsertArticle(ctx, database.ArticleInput{FeedID: feedID, GUID: "notes", Title: "笔记"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index := range 501 {
+		if _, err := store.CreateHighlight(ctx, database.HighlightInput{ArticleID: id, Exact: fmt.Sprintf("摘录 %d", index)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	export := NewService(store).ExportHighlightsMarkdown(ctx, ExportHighlightsRequest{})
+	if !export.OK || export.Data.Count != 501 || !strings.Contains(export.Data.Markdown, "> 摘录 0\n") ||
+		!strings.Contains(export.Data.Markdown, "> 摘录 500\n") {
+		t.Fatal("导出全部笔记丢失条目", export.Error)
+	}
+}
+
+func TestAutoReadRunsAfterPolicyChangeWhileOpen(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	feedID, err := store.EnsureFeed(ctx, "https://example.test/rss", "测试订阅")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.UpsertArticle(ctx, database.ArticleInput{
+		FeedID: feedID, GUID: "older", Title: "旧文章", FetchedAt: time.Now().Add(-48 * time.Hour).UnixMilli(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var enabled atomic.Bool
+	wake, loaded, changed := make(chan struct{}, 1), make(chan struct{}, 2), make(chan struct{}, 1)
+	stop := StartAutoRead(ctx, NewService(store), wake, func(context.Context) (database.AutoReadPolicy, bool) {
+		policy := database.AutoReadPolicy{Enabled: enabled.Load(), Days: 1, Basis: "fetched_at"}
+		loaded <- struct{}{}
+		return policy, true
+	}, func() { changed <- struct{}{} })
+	defer stop()
+	select {
+	case <-loaded:
+	case <-ctx.Done():
+		t.Fatal("启动时未加载自动已读偏好")
+	}
+	enabled.Store(true)
+	wake <- struct{}{}
+	select {
+	case <-changed:
+	case <-ctx.Done():
+		t.Fatal("偏好变更没有触发已读")
+	}
+	rows, err := store.ListArticles(ctx, 1)
+	if err != nil || len(rows) != 1 || rows[0].IsRead == 0 {
+		t.Fatalf("已读状态未写入: rows=%v err=%v", rows, err)
 	}
 }
 func TestBoundaryErrorsAreSafe(t *testing.T) {

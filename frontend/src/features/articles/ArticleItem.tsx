@@ -1,10 +1,9 @@
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { memo, useState } from 'react'
-import { Archive, Bookmark, CalendarDays, Circle, CircleCheck, Send, Sparkles, Star, Trash2 } from 'lucide-react'
+import { Bookmark, CalendarDays, Circle, CircleCheck, Send, Sparkles, Star } from 'lucide-react'
 import type { Article } from '@/lib/library'
 import { SemanticButton } from '@/components/semantic-button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { coverHeight } from './layout'
 import { cn } from '@/lib/utils'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
@@ -14,12 +13,10 @@ type Props = {
   selectionMode?: boolean; checked?: boolean; onToggleSelect?: (id: string, shiftKey: boolean) => void
   onOpen: (id: string) => void; onFavorite: (id: string) => void; onRead: (id: string) => void
   onShare?: (article: Article, trigger: HTMLButtonElement) => void
-  onArchive?: (article: Article) => void
-  onDelete?: (article: Article) => void
 }
 const articleDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' })
 
-export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare, onArchive, onDelete }: Props) {
+export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare }: Props) {
   const [failedURL, setFailedURL] = useState('')
   const imageHeight = coverHeight(article, width, imageMode)
   const showCover = imagesAllowed && imageHeight > 0 && article.cover?.url !== failedURL
@@ -32,7 +29,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
   )
   const time = new Date(article.publishedAt)
   const label = Number.isNaN(time.getTime()) ? '时间未知' : articleDateFormat.format(time)
-  const card = <div
+  return <div
     className={cn('article-item', mode === 'masonry' ? 'article-card' : 'article-row', (selected || checked) && 'is-selected', article.isRead && 'is-read', selectionMode && 'cursor-pointer select-none')}
     data-article-id={article.id}
     onClick={selectionMode ? event => {
@@ -73,23 +70,4 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       <SemanticButton icon={article.isRead ? Circle : CircleCheck} meaning={article.isRead?"unread":"read"} label={article.isRead ? '标记未读' : '标记已读'} onClick={() => onRead(article.id)} />
     </div>}
   </div>
-  if (!onArchive && !onDelete) return card
-  return <ContextMenu>
-    <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
-    <ContextMenuContent aria-label="文章操作" className="action-menu">
-      <ContextMenuGroup>
-        <ContextMenuItem onSelect={() => onRead(article.id)}>
-          {article.isRead ? <Circle /> : <CircleCheck />}{article.isRead ? '标记未读' : '标记已读'}
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => onFavorite(article.id)}>
-          {article.isFavorite ? <Star /> : <Bookmark />}{article.isFavorite ? '取消收藏' : '收藏文章'}
-        </ContextMenuItem>
-      </ContextMenuGroup>
-      <ContextMenuSeparator />
-      <ContextMenuGroup>
-        {onArchive && <ContextMenuItem onSelect={() => onArchive(article)}><Archive />归档文章</ContextMenuItem>}
-        {onDelete && <ContextMenuItem variant="destructive" onSelect={() => onDelete(article)}><Trash2 />永久删除</ContextMenuItem>}
-      </ContextMenuGroup>
-    </ContextMenuContent>
-  </ContextMenu>
 })

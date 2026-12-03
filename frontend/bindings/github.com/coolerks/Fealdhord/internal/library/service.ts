@@ -3,54 +3,126 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as database$0 from "../database/models.js";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function ApplyAutoRead(request: $models.AutoReadRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(2746818170, request);
+}
+
+export function ArchiveArticles(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(1431451500, request);
+}
+
+export function BatchSetFavorite(request: $models.BatchFavoriteRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(867259103, request);
+}
+
+export function BatchSetRead(request: $models.BatchReadRequest): $CancellablePromise<$models.BatchReadResult> {
+    return $Call.ByID(153830787, request);
+}
+
+export function CleanStorageCaches(request: $models.CleanStorageRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(1934549122, request);
+}
+
+export function CompactDatabase(): $CancellablePromise<$models.CompactDatabaseResult> {
+    return $Call.ByID(3788464445);
+}
+
+export function CreateHighlight(request: $models.CreateHighlightRequest): $CancellablePromise<$models.HighlightResult> {
+    return $Call.ByID(3500215197, request);
+}
+
+export function DeleteArticlesPermanently(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(1588041096, request);
+}
+
+export function DeleteHighlight(request: $models.HighlightIDRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(287074396, request);
+}
+
+export function ExecuteArticleCleanup(request: $models.ArticleCleanupRequest): $CancellablePromise<$models.ArticleCleanupExecuteResult> {
+    return $Call.ByID(3594110732, request);
+}
+
+export function ExportHighlightsMarkdown(request: $models.ExportHighlightsRequest): $CancellablePromise<$models.ExportMarkdownResult> {
+    return $Call.ByID(4189170501, request);
+}
+
+export function FetchImageDataURI(request: $models.FetchImageDataURIRequest): $CancellablePromise<$models.FetchImageDataURIResult> {
+    return $Call.ByID(220793528, request);
+}
+
+/**
+ * FetchWebPage 经 netpolicy 安全抓取并提取任意网页正文，支持按版本分页返回（只读）。
+ */
+export function FetchWebPage(request: $models.WebFetchRequest): $CancellablePromise<$models.WebFetchResult> {
+    return $Call.ByID(947991846, request);
+}
+
 export function Get(request: $models.IDRequest): $CancellablePromise<$models.DetailResult> {
-    return $Call.ByID(726952673, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(726952673, request);
 }
 
 export function List(request: $models.ListRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(3735443839, request).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3735443839, request);
+}
+
+export function ListArchivedArticles(request: $models.ArchivedListRequest): $CancellablePromise<$models.ArchivedListResult> {
+    return $Call.ByID(1232772946, request);
+}
+
+export function ListHighlights(request: $models.ListHighlightsRequest): $CancellablePromise<$models.HighlightListResult> {
+    return $Call.ByID(4165897866, request);
+}
+
+export function MarkQueryRead(request: $models.MarkQueryReadRequest): $CancellablePromise<$models.MarkQueryReadResult> {
+    return $Call.ByID(191553542, request);
+}
+
+export function PreviewArticleCleanup(request: $models.ArticleCleanupRequest): $CancellablePromise<$models.ArticleCleanupPreviewResult> {
+    return $Call.ByID(1632614291, request);
 }
 
 export function Query(request: $models.QueryRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(1818819389, request).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1818819389, request);
 }
 
 export function RebuildSearch(): $CancellablePromise<$models.IndexResult> {
-    return $Call.ByID(2155886422).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(2155886422);
+}
+
+export function RestoreArticles(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
+    return $Call.ByID(3016313620, request);
+}
+
+export function SaveExportFile(request: $models.SaveExportFileRequest): $CancellablePromise<$models.SaveExportFileResult> {
+    return $Call.ByID(842035030, request);
+}
+
+/**
+ * SaveWebURL 保存单个或批量网页为文章（默认存入「稍后读」系统订阅，可指定订阅和发布日期）。
+ */
+export function SaveWebURL(request: $models.SaveURLRequest): $CancellablePromise<$models.SaveURLResult> {
+    return $Call.ByID(1536665357, request);
+}
+
+export function ScanStorage(): $CancellablePromise<$models.StorageOverviewResult> {
+    return $Call.ByID(3773109019);
 }
 
 export function SetFavorite(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(564494613, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(564494613, request);
 }
 
 export function SetRead(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(911832973, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(911832973, request);
 }
 
-// Private type creation functions
-const $$createType0 = $models.DetailResult.createFrom;
-const $$createType1 = $models.ListResult.createFrom;
-const $$createType2 = $models.IndexResult.createFrom;
-const $$createType3 = $models.StateResult.createFrom;
+export function UpdateHighlight(request: $models.UpdateHighlightRequest): $CancellablePromise<$models.HighlightResult> {
+    return $Call.ByID(1588075802, request);
+}

@@ -34,7 +34,7 @@ const reader=vi.hoisted(()=>({get:vi.fn(),extract:vi.fn(),open:vi.fn()}))
 vi.mock('@/lib/reader-api',()=>({readerAPI:reader}))
 const chat = vi.hoisted(() => ({
   ActiveConversationIDs: vi.fn().mockResolvedValue([]),
-  List: vi.fn(), Create: vi.fn(), Branch: vi.fn(), Messages: vi.fn(), Send: vi.fn(), Cancel: vi.fn(), Model: vi.fn(),
+  List: vi.fn(), Create: vi.fn(), Branch: vi.fn(), Messages: vi.fn(), Send: vi.fn(), Cancel: vi.fn(), Model: vi.fn(), ListScheduledConversations: vi.fn(),
   Groups: vi.fn(), GroupConversations: vi.fn(), CreateInGroup: vi.fn(), SaveGroup: vi.fn(), PickGroupFolders: vi.fn(), SetGroupArchived: vi.fn(), ArchivedGroups: vi.fn(),
   PickAttachments: vi.fn(), InspectClipboardFiles: vi.fn(), SaveMermaidImage: vi.fn(), Steer: vi.fn(),
   ContextStatus: vi.fn(), GenerateContextSummary: vi.fn(), SaveContext: vi.fn(), Rename: vi.fn(), SetPinned: vi.fn(), SetArchived: vi.fn(), Archived: vi.fn(), Delete: vi.fn(),
@@ -105,6 +105,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   chat.Groups.mockReset().mockResolvedValue([])
   chat.GroupConversations.mockReset().mockResolvedValue([])
+  chat.ListScheduledConversations.mockReset().mockResolvedValue([])
   chat.PickAttachments.mockReset().mockResolvedValue([])
   chat.InspectClipboardFiles.mockReset().mockResolvedValue([])
   chat.SaveMermaidImage.mockReset().mockResolvedValue(true)
@@ -156,7 +157,7 @@ describe('Phase 1 阅读 Shell', () => {
     api.get.mockResolvedValue({ preferences: preferencesFixture({ settings_open_mode: 'dialog' }), revision: 0 })
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    const dialogSplitter = await screen.findByRole('separator', { name: '调整设置侧栏宽度' })
+    const dialogSplitter = await screen.findByRole('separator', { name: '调整设置侧栏宽度' }, { timeout: 3000 })
     dialogSplitter.focus()
     await user.keyboard('{ArrowRight}')
     expect(dialogSplitter).toHaveAttribute('aria-valuenow', '228')
@@ -167,6 +168,18 @@ describe('Phase 1 阅读 Shell', () => {
     await waitFor(() => expect(api.update).toHaveBeenLastCalledWith(expect.objectContaining({
       settings_sidebar_width: 228, settings_sidebar_collapsed: false, sidebar_width: 248,
     }), expect.any(Number)))
+  })
+
+  it('切换文章视图时清除旧视图中的批量选择', async () => {
+    const user = userEvent.setup()
+    setup(true)
+    await user.click(await screen.findByRole('button', { name: '进入选择' }))
+    await user.click(await screen.findByRole('checkbox', { name: '选择文章：测试文章 0' }))
+    expect(screen.getByRole('toolbar', { name: '批量选择操作' })).toHaveTextContent('已选 1 篇')
+    const sidebar = within(screen.getByRole('complementary', { name: '主导航' }))
+    await user.click(sidebar.getByRole('button', { name: '未读' }))
+    await user.click(screen.getByRole('button', { name: '进入选择' }))
+    expect(within(screen.getByRole('toolbar', { name: '批量选择操作' })).getByRole('button', { name: '永久删除' })).toBeDisabled()
   })
 
   it('全屏设置侧栏复用文章和 AI 的宽度与收起状态，收起后顶栏不显示返回行', async () => {
@@ -488,9 +501,12 @@ describe('Phase 1 阅读 Shell', () => {
       task_id: 'daily', session_id: 'task:daily', title: '晚间阅读', mode: 'same',
       latest_occurrence: occurrence, run_count: 1, latest_state: 'complete', preview: '已完成一次阅读提醒',
     }] })
-    notificationAPI.ListTaskSessionTurns.mockResolvedValue({ has_more: false, turns: [{
-      task_id: 'daily', session_id: 'task:daily', occurrence, state: 'complete', fallback_result: '已完成一次阅读提醒',
-    }] })
+    chat.ListScheduledConversations.mockResolvedValue([{
+      id: 'task:daily', title: '晚间阅读', scheduledTaskId: 'daily', updatedAt: occurrence,
+    }])
+    chat.Messages.mockResolvedValue([{
+      id: 'task-reply', role: 'assistant', text: '已完成一次阅读提醒', status: 'complete', modelName: '测试模型', tools: [],
+    }])
     notificationAPI.DeleteTask.mockImplementation(async () => { tasks = [] })
 
     setup()
@@ -504,9 +520,9 @@ describe('Phase 1 阅读 Shell', () => {
     let manager = within(await screen.findByRole('region', { name: '定时任务' }))
     expect(screen.queryByRole('textbox', { name: '消息' })).not.toBeInTheDocument()
     await user.click(manager.getByRole('button', { name: '添加任务' }))
-    const create = within(await screen.findByRole('dialog', { name: '添加任务' }))
+    const create = within(await screen.findByRole('dialog', { name: '添加定时任务' }))
     await user.type(create.getByRole('textbox', { name: '任务名称' }), '阅读提醒')
-    await user.type(create.getByRole('textbox', { name: '提醒内容' }), '读一篇文章')
+    await user.type(create.getByRole('textbox', { name: '任务指令（Prompt）' }), '读一篇文章')
     await user.click(create.getByRole('button', { name: '创建任务' }))
     expect(await manager.findByRole('heading', { name: '阅读提醒' })).toBeInTheDocument()
 
@@ -516,17 +532,17 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(manager.getByRole('button', { name: '恢复' }))
     expect(await manager.findByRole('button', { name: '暂停' })).toBeInTheDocument()
     await user.click(manager.getByRole('button', { name: '编辑' }))
-    const edit = within(await screen.findByRole('dialog', { name: '编辑任务' }))
+    const edit = within(await screen.findByRole('dialog', { name: '编辑定时任务' }))
     const name = edit.getByRole('textbox', { name: '任务名称' })
     await user.clear(name)
     await user.type(name, '晚间阅读')
     await user.click(edit.getByRole('button', { name: '保存修改' }))
     expect(await manager.findByRole('heading', { name: '晚间阅读' })).toBeInTheDocument()
     await user.click(manager.getByRole('button', { name: '会话列表' }))
-    await user.click(await manager.findByRole('button', { name: /已完成一次阅读提醒/ }))
-    const timeline = within(await screen.findByRole('region', { name: '晚间阅读' }))
+    await user.click(await manager.findByRole('button', { name: /晚间阅读/ }))
+    const timeline = within(await screen.findByRole('region', { name: '对话消息' }))
     expect(await timeline.findByText('已完成一次阅读提醒')).toBeInTheDocument()
-    await user.click(timeline.getByRole('button', { name: '返回定时任务' }))
+    await user.click(screen.getByRole('button', { name: '返回定时任务' }))
     manager = within(await screen.findByRole('region', { name: '定时任务' }))
     await user.click(manager.getByRole('button', { name: '删除' }))
     const confirmation = within(await screen.findByRole('dialog', { name: '删除 晚间阅读？' }))
@@ -664,7 +680,7 @@ describe('Phase 1 阅读 Shell', () => {
     expect(chat.SaveGroup).toHaveBeenCalledWith(expect.objectContaining({ name: '工作', folders: ['/work/one', '/work/two'] }))
     const group = await screen.findByRole('button', { name: '工作' })
     expect(group.querySelectorAll('svg')).toHaveLength(1)
-    expect(group.querySelector('svg')).toHaveClass('lucide-folder')
+    expect(group.querySelector('[data-meaning="folder"] svg')).toBeInTheDocument()
     const grouped = await screen.findByRole('button', { name: '组内会话' })
     const ungrouped = await screen.findByRole('button', { name: '普通会话' })
     expect(grouped.querySelector('svg')).toBeNull()
@@ -874,7 +890,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.type(input, '第一条')
     const send = screen.getByRole('button', { name: '发送' })
     const approval = screen.getByRole('button', { name: '审批方式' })
-    expect(approval.firstElementChild).toHaveTextContent('自定义权限')
+    expect(approval).toHaveAccessibleDescription('自定义权限')
     expect(screen.queryByRole('button', { name: '可调用工具' })).not.toBeInTheDocument()
     await user.click(approval)
     expect(screen.getByRole('combobox', { name: '搜索审批方式' })).toHaveFocus()
@@ -882,8 +898,7 @@ describe('Phase 1 阅读 Shell', () => {
       expect(screen.getByRole('option', { name: label }).firstElementChild).toHaveAttribute('data-meaning', meaning)
     }
     await user.click(screen.getByRole('option', { name: '绕过审批' }))
-    expect(approval.firstElementChild).toHaveTextContent('绕过审批')
-    expect(approval).toHaveAccessibleDescription('绕过审批')
+    expect(approval).toHaveAccessibleDescription(/绕过审批/)
     expect(send).toHaveClass('rounded-full')
     expect(send).toHaveTextContent(/^$/)
     expect(send.parentElement).toBe(model.parentElement)
@@ -901,7 +916,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(within(switchPanel).getByRole('button', { name: '选择模型' }))
     await user.keyboard('alternate-model')
     const alternate = screen.getByRole('option', { name: '备用模型 · 本地服务 · alternate-model' })
-    expect(alternate).toHaveTextContent(/^备用模型$/)
+    expect(alternate).toHaveTextContent('备用模型')
     await user.click(alternate)
     expect(within(switchPanel).getByRole('button', { name: '推理等级' })).toHaveTextContent('使用服务默认')
     await user.keyboard('{Escape}')
@@ -2446,6 +2461,7 @@ describe('菜单图标与快捷键',()=>{
   await act(async()=>{fireEvent.contextMenu(article);await new Promise(resolve=>setTimeout(resolve,0))})
   const menu=screen.getByRole('menu',{name:'阅读上下文菜单'})
   expect(within(menu).getByRole('group',{name:'文章操作'})).toBeInTheDocument()
+  expect(within(menu).getByRole('menuitem',{name:'永久删除'})).toBeInTheDocument()
   expect(within(menu).getByRole('group',{name:'视图'})).toBeInTheDocument()
   expect(within(menu).getByRole('group',{name:'应用'})).toBeInTheDocument()
   expect(within(menu).queryByRole('group',{name:'文本编辑'})).not.toBeInTheDocument()

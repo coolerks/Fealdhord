@@ -55,6 +55,40 @@ func await(t *testing.T, s *Service, id string) Snapshot {
 		}
 	}
 }
+
+func TestManualRefreshSkipsReadLaterSystemFeed(t *testing.T) {
+	ctx := context.Background()
+	store := refreshStore(t)
+	systemID, err := store.EnsureReadLaterFeed(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	normalID := addFeed(t, store, "https://example.test/feed")
+	var calls atomic.Int32
+	service := NewService(ctx, store, fetchFunc(func(_ context.Context, url string, _ netpolicy.Request) (netpolicy.Response, error) {
+		calls.Add(1)
+		if url != "https://example.test/feed" {
+			t.Errorf("刷新访问了系统订阅: %s", url)
+		}
+		return netpolicy.Response{URL: url, Status: http.StatusNotModified}, nil
+	}), nil, nil)
+	defer service.Close()
+	all := service.Start(ctx, StartRequest{})
+	if !all.OK || all.Data.Total != 1 {
+		t.Fatalf("刷新全部应只包含普通订阅: %+v", all)
+	}
+	if result := await(t, service, all.Data.OperationID); len(result.Results) != 1 || result.Results[0].FeedID != normalID {
+		t.Fatalf("刷新结果不正确: %+v", result)
+	}
+	explicit := service.Start(ctx, StartRequest{FeedIDs: []string{systemID}})
+	if !explicit.OK {
+		t.Fatal(explicit)
+	}
+	if result := await(t, service, explicit.Data.OperationID); result.SkippedCount != 1 || calls.Load() != 1 {
+		t.Fatalf("单独刷新系统订阅应跳过: %+v, requests=%d", result, calls.Load())
+	}
+}
+
 func TestMergedRefresh304AndBadValidator(t *testing.T) {
 	store := refreshStore(t)
 	id := addFeed(t, store, "https://example.test/feed")

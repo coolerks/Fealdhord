@@ -108,13 +108,13 @@ UPDATE conversations SET updated_at=? WHERE id=?;
 -- name: ChatCategoryContext :many
 SELECT a.title, a.summary FROM effective_article_categories e
 JOIN articles a ON a.id=e.article_id
-WHERE e.category_id=? ORDER BY a.sort_at DESC,a.id LIMIT 5;
+WHERE e.category_id=? AND a.archived_at IS NULL ORDER BY a.sort_at DESC,a.id LIMIT 5;
 
 -- name: CheckpointChatMessage :exec
 UPDATE messages SET content=? WHERE id=? AND status='running';
 
 -- name: ChatArticleContext :one
-SELECT title, summary FROM articles WHERE id=?;
+SELECT title, summary FROM articles WHERE id=? AND archived_at IS NULL;
 
 -- name: StartChatToolAudit :exec
 INSERT INTO chat_tool_audit(message_id,call_id,tool_name,status,started_at)
@@ -156,7 +156,7 @@ UPDATE conversations SET last_input_tokens=?, last_usage_model=? WHERE id=?;
 -- name: ArticleInToolScope :one
 SELECT COUNT(1)
 FROM articles a JOIN feeds f ON f.id=a.feed_id
-WHERE a.id=sqlc.arg(article_id) AND f.archived_at IS NULL
+WHERE a.id=sqlc.arg(article_id) AND a.archived_at IS NULL AND f.archived_at IS NULL
 AND ((sqlc.arg(scope_kind)='feed' AND a.feed_id=sqlc.arg(scope_id))
  OR (sqlc.arg(scope_kind)='category' AND EXISTS(
  SELECT 1 FROM effective_article_categories c WHERE c.article_id=a.id AND c.category_id=sqlc.arg(scope_id))));

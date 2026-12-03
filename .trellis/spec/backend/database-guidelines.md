@@ -14,6 +14,8 @@
 
 database/sql + modernc v1.61.1，goose 迁移，sqlc 常规查询；时间 UTC 毫秒，API RFC3339。写事务不调用网络；每连接 foreign_keys，WAL 和有界 busy_timeout；核心 DDL 已在 00002／00003 实现，AI 扩展表待对应阶段。
 
+永久清理预览的 `preview_token` 绑定清理筛选条件和候选 ID 集合。执行前校验令牌并保存一致快照，执行事务中重新查询候选并校验同一令牌，随后原子提交墓碑与删除。候选变化返回 `Conflict`，缺少或格式错误的令牌返回 `ValidationError`。回归检查覆盖筛选更改、预览后添加收藏、快照存在和刷新无法复活已清理文章。
+
 ## 4. 校验与错误矩阵
 
 重复身份→复用 ID；manual excluded→保持排除；迁移失败→禁止写库；过期 revision→Conflict。

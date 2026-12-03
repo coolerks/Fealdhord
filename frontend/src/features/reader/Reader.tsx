@@ -29,7 +29,8 @@ import { ReaderOutline } from './ReaderOutline'
 import { ReaderFindBar } from './ReaderFindBar'
 import { ReaderHighlights } from './ReaderHighlights'
 import { ExportDialog } from '@/components/ExportDialog'
-import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
+import type { ExportArticlePayload } from '@/components/ExportDialog'
+import { applyCustomCopyEvent, normalizeCopyFormat, registerReaderExportResources } from '@/lib/copy-export'
 import { ArticleHTML } from './ArticleHTML'
 import { readingBlock } from './reading-block'
 import './reader-prose.css'
@@ -59,10 +60,14 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const publicationDate=article?.publishedAt.slice(0,10)
  const body=useReaderContent(article,preferences)
  const prose = useRef<HTMLDivElement>(null)
+ const resourceURLs = body.query.data?.resource_urls
+ useLayoutEffect(() => {
+  if (prose.current && resourceURLs) return registerReaderExportResources(prose.current, resourceURLs)
+ }, [body.html, resourceURLs])
  const readStartBlock = useCallback(() => readingBlock(prose.current, content.current)?.dataset.trBlock, [])
  const imagesAllowed = preferences.remote_images !== 'never'
  const [showToolbarTitle,setShowToolbarTitle]=useState(false)
- const [exportHTML,setExportHTML]=useState<string|null>(null)
+ const [exportArticle, setExportArticle] = useState<ExportArticlePayload | null>(null)
  const [view,setView]=useState<ArticleView>(effectiveOpenMode==='full'?'reader':'feed')
  useReaderScrollSelection(content, view)
  const [gallery, setGallery] = useState<{ images: ReaderImage[]; index: number; html: string; origin: DOMRectReadOnly }>()
@@ -216,7 +221,16 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      onRefresh={() => { setGallery(undefined); started.current = true; setView('reader'); void body.extract() }}
      onFavorite={() => onFavorite(article.id)} onRead={() => onRead(article.id)} onOriginal={() => openLink()}
      onShare={onShare && (trigger => onShare(article, trigger))}
-     onExport={() => setExportHTML(prose.current?.querySelector('.reader-html')?.innerHTML || body.html || '')}
+     onExport={() => setExportArticle({
+      kind: 'article',
+      title: headingTitle,
+      feedTitle: article.feedTitle,
+      url: article.url,
+      publishedAt: article.publishedAt,
+      html: prose.current?.querySelector('.reader-html')?.innerHTML || body.html,
+      text: body.text,
+      resourceURLs: resourceURLs ?? {},
+     })}
      onArchive={onArchive && (() => onArchive(article))}
      onDelete={onDelete && (() => onDelete(article))}
      readSelection={() => readReaderSelection(content.current)}
@@ -341,18 +355,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
    </div></Tabs.Content>:<ReaderEmpty />}
   {viewing && <ReaderImageViewer images={viewing.images} initialIndex={viewing.index} origin={viewing.origin} readingViewport={content}
    wheelMode={preferences.reader_image_wheel} backdropClose={preferences.reader_image_backdrop_close} onClose={closeGallery} />}
-  {article && <ExportDialog
-   payload={exportHTML !== null ? {
-    kind: 'article',
-    title: article.title,
-    feedTitle: article.feedTitle,
-    url: article.url,
-    publishedAt: article.publishedAt,
-    html: exportHTML,
-    text: body.text || '',
-   } : null}
-   onClose={() => setExportHTML(null)}
-  />}
+  {article && <ExportDialog payload={exportArticle} onClose={() => setExportArticle(null)} />}
   </Tabs.Root>
  </aside>
 }

@@ -56,7 +56,7 @@ export function ReaderHighlights({
   htmlKey: string
 }) {
   const client = useQueryClient()
-  const customColors = useWorkspace(state => state.preferences?.custom_highlight_colors ?? [])
+  const customColors = useWorkspace(state => state.preferences?.custom_highlight_colors)
   const patch = useWorkspace(state => state.patch)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const [noteDraft, setNoteDraft] = useState('')
@@ -68,7 +68,7 @@ export function ReaderHighlights({
 
   const allColorOptions = useMemo(() => {
     const presetVals = new Set<string>(PRESET_HIGHLIGHT_COLORS.map(c => c.value.toLowerCase()))
-    const extras = customColors.filter(c => c && !presetVals.has(c.toLowerCase())).map(value => ({ value, label: value }))
+    const extras = (customColors ?? []).filter(c => c && !presetVals.has(c.toLowerCase())).map(value => ({ value, label: value }))
     return [...PRESET_HIGHLIGHT_COLORS, ...extras]
   }, [customColors])
 
@@ -261,7 +261,7 @@ export function ReaderHighlights({
   function addCustomColor(color: string) {
     const trimmed = color.trim()
     if (!trimmed) return
-    const next = Array.from(new Set([...customColors, trimmed])).slice(-12)
+    const next = Array.from(new Set([...(customColors ?? []), trimmed])).slice(-12)
     patch({ custom_highlight_colors: next })
     setColorDraft(trimmed)
     setAddingColor(false)

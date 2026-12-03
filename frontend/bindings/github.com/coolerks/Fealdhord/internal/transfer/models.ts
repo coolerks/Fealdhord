@@ -3,400 +3,80 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as app$0 from "../app/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as database$0 from "../database/models.js";
 
-export class ActionResult {
+export interface ActionResult {
     "ok": boolean;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new ActionResult instance. */
-    constructor($$source: Partial<ActionResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ActionResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ActionResult {
-        const $$createField1_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField1_0($$parsedSource["error"]);
-        }
-        return new ActionResult($$parsedSource as Partial<ActionResult>);
-    }
 }
 
-export class DiscardRequest {
+export interface DiscardRequest {
     "dialog_token": string;
     "preview_id": string;
-
-    /** Creates a new DiscardRequest instance. */
-    constructor($$source: Partial<DiscardRequest> = {}) {
-        if (!("dialog_token" in $$source)) {
-            this["dialog_token"] = "";
-        }
-        if (!("preview_id" in $$source)) {
-            this["preview_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new DiscardRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): DiscardRequest {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new DiscardRequest($$parsedSource as Partial<DiscardRequest>);
-    }
 }
 
-export class FileData {
+export interface FileData {
     "name": string;
     "bytes": number;
-
-    /** Creates a new FileData instance. */
-    constructor($$source: Partial<FileData> = {}) {
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("bytes" in $$source)) {
-            this["bytes"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new FileData instance from a string or object.
-     */
-    static createFrom($$source: any = {}): FileData {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new FileData($$parsedSource as Partial<FileData>);
-    }
 }
 
-export class FileResult {
+export interface FileResult {
     "ok": boolean;
     "data"?: FileData | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new FileResult instance. */
-    constructor($$source: Partial<FileResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new FileResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): FileResult {
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new FileResult($$parsedSource as Partial<FileResult>);
-    }
 }
 
-export class ImportRequest {
+export interface ImportRequest {
     "preview_id": string;
-    "selected": string[];
+    "selected": string[] | null;
     "apply_existing": boolean;
     "refresh": boolean;
-
-    /** Creates a new ImportRequest instance. */
-    constructor($$source: Partial<ImportRequest> = {}) {
-        if (!("preview_id" in $$source)) {
-            this["preview_id"] = "";
-        }
-        if (!("selected" in $$source)) {
-            this["selected"] = [];
-        }
-        if (!("apply_existing" in $$source)) {
-            this["apply_existing"] = false;
-        }
-        if (!("refresh" in $$source)) {
-            this["refresh"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ImportRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ImportRequest {
-        const $$createField1_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("selected" in $$parsedSource) {
-            $$parsedSource["selected"] = $$createField1_0($$parsedSource["selected"]);
-        }
-        return new ImportRequest($$parsedSource as Partial<ImportRequest>);
-    }
 }
 
-export class ImportResult {
+export interface ImportResult {
     "ok": boolean;
     "data"?: Report | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new ImportResult instance. */
-    constructor($$source: Partial<ImportResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ImportResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ImportResult {
-        const $$createField1_0 = $$createType6;
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new ImportResult($$parsedSource as Partial<ImportResult>);
-    }
 }
 
-export class PreviewData {
+export interface PreviewData {
     "preview_id": string;
     "name": string;
-    "items": database$0.ImportOutline[];
-
-    /** Creates a new PreviewData instance. */
-    constructor($$source: Partial<PreviewData> = {}) {
-        if (!("preview_id" in $$source)) {
-            this["preview_id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("items" in $$source)) {
-            this["items"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new PreviewData instance from a string or object.
-     */
-    static createFrom($$source: any = {}): PreviewData {
-        const $$createField2_0 = $$createType8;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("items" in $$parsedSource) {
-            $$parsedSource["items"] = $$createField2_0($$parsedSource["items"]);
-        }
-        return new PreviewData($$parsedSource as Partial<PreviewData>);
-    }
+    "items": database$0.ImportOutline[] | null;
 }
 
-export class PreviewResult {
+export interface PreviewResult {
     "ok": boolean;
     "data"?: PreviewData | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new PreviewResult instance. */
-    constructor($$source: Partial<PreviewResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new PreviewResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): PreviewResult {
-        const $$createField1_0 = $$createType10;
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new PreviewResult($$parsedSource as Partial<PreviewResult>);
-    }
 }
 
-export class Report {
+export interface Report {
     "report": database$0.ImportReport;
     "refresh_queued": boolean;
     "refresh_error": string;
-
-    /** Creates a new Report instance. */
-    constructor($$source: Partial<Report> = {}) {
-        if (!("report" in $$source)) {
-            this["report"] = (new database$0.ImportReport());
-        }
-        if (!("refresh_queued" in $$source)) {
-            this["refresh_queued"] = false;
-        }
-        if (!("refresh_error" in $$source)) {
-            this["refresh_error"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Report instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Report {
-        const $$createField0_0 = $$createType11;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("report" in $$parsedSource) {
-            $$parsedSource["report"] = $$createField0_0($$parsedSource["report"]);
-        }
-        return new Report($$parsedSource as Partial<Report>);
-    }
 }
 
-export class TokenData {
+export interface TokenData {
     "token": string;
     "name": string;
     "cancelled": boolean;
-
-    /** Creates a new TokenData instance. */
-    constructor($$source: Partial<TokenData> = {}) {
-        if (!("token" in $$source)) {
-            this["token"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("cancelled" in $$source)) {
-            this["cancelled"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TokenData instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TokenData {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TokenData($$parsedSource as Partial<TokenData>);
-    }
 }
 
-export class TokenRequest {
+export interface TokenRequest {
     "dialog_token": string;
-
-    /** Creates a new TokenRequest instance. */
-    constructor($$source: Partial<TokenRequest> = {}) {
-        if (!("dialog_token" in $$source)) {
-            this["dialog_token"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TokenRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TokenRequest {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TokenRequest($$parsedSource as Partial<TokenRequest>);
-    }
 }
 
-export class TokenResult {
+export interface TokenResult {
     "ok": boolean;
     "data"?: TokenData | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new TokenResult instance. */
-    constructor($$source: Partial<TokenResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TokenResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TokenResult {
-        const $$createField1_0 = $$createType13;
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new TokenResult($$parsedSource as Partial<TokenResult>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = app$0.AppError.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = FileData.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);
-const $$createType4 = $Create.Array($Create.Any);
-const $$createType5 = Report.createFrom;
-const $$createType6 = $Create.Nullable($$createType5);
-const $$createType7 = database$0.ImportOutline.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = PreviewData.createFrom;
-const $$createType10 = $Create.Nullable($$createType9);
-const $$createType11 = database$0.ImportReport.createFrom;
-const $$createType12 = TokenData.createFrom;
-const $$createType13 = $Create.Nullable($$createType12);

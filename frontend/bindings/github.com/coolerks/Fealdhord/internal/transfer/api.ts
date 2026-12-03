@@ -8,51 +8,32 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function ChooseExport(): $CancellablePromise<$models.TokenResult> {
-    return $Call.ByID(1959733327).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(1959733327);
 }
 
 export function ChooseImport(): $CancellablePromise<$models.TokenResult> {
-    return $Call.ByID(3620143584).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3620143584);
 }
 
 export function Discard(request: $models.DiscardRequest): $CancellablePromise<$models.ActionResult> {
-    return $Call.ByID(1104536090, request).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1104536090, request);
 }
 
 export function ExportOPML(request: $models.TokenRequest): $CancellablePromise<$models.FileResult> {
-    return $Call.ByID(1071874744, request).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(1071874744, request);
 }
 
 export function ImportOPML(request: $models.ImportRequest): $CancellablePromise<$models.ImportResult> {
-    return $Call.ByID(1752349171, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1752349171, request);
 }
 
 export function PreviewOPML(request: $models.TokenRequest): $CancellablePromise<$models.PreviewResult> {
-    return $Call.ByID(1175871042, request).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1175871042, request);
 }
-
-// Private type creation functions
-const $$createType0 = $models.TokenResult.createFrom;
-const $$createType1 = $models.ActionResult.createFrom;
-const $$createType2 = $models.FileResult.createFrom;
-const $$createType3 = $models.ImportResult.createFrom;
-const $$createType4 = $models.PreviewResult.createFrom;

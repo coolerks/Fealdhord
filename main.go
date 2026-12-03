@@ -163,6 +163,13 @@ func main() {
 	var mediaService *media.Service
 	var setDeveloperMenu func(bool, int64)
 	var windowClose desktopintegration.WindowClosePreference
+	autoReadWake := make(chan struct{}, 1)
+	wakeAutoRead := func() {
+		select {
+		case autoReadWake <- struct{}{}:
+		default:
+		}
+	}
 	settingsService := settings.NewService(settingsRepository, settings.Hooks{MediaChanged: func(ctx context.Context, prefs settings.Preferences) {
 		if mediaService != nil {
 			if err := mediaService.PolicyChanged(ctx, media.Policy{RemoteImages: prefs.RemoteImages, CacheEnabled: prefs.MediaCacheEnabled, WebFallback: prefs.WebImageFallback}); err != nil {
@@ -174,7 +181,7 @@ func main() {
 		if setDeveloperMenu != nil {
 			setDeveloperMenu(enabled, revision)
 		}
-	}, WindowCloseSaved: windowClose.Update, LogPreferencesSaved: func(prefs settings.Preferences, revision int64) {
+	}, WindowCloseSaved: windowClose.Update, AutoReadChanged: wakeAutoRead, LogPreferencesSaved: func(prefs settings.Preferences, revision int64) {
 		if logService.Configure(prefs.LogDir, prefs.LogRetentionDays, prefs.DeveloperMode, revision) {
 			slog.Info("日志配置已更新", "component", "applog", "custom_directory", prefs.LogDir != "", "retention_days", prefs.LogRetentionDays)
 		}
@@ -209,12 +216,19 @@ func main() {
 		slog.Warn("磁盘媒体缓存不可用，使用有界内存回退")
 		mediaService, _ = media.New(context.Background(), mediaRepository, client, "", policy, coverChanged)
 	}
-	feedService := feed.NewService(feedRepository, client, changed, func(ctx context.Context, id string, document *feed.Document) {
+	feedService := feed.NewService(feedRepository, client, func() {
+		changed()
+		wakeAutoRead()
+	}, func(ctx context.Context, id string, document *feed.Document) {
 		if mediaService != nil {
 			mediaService.Ingest(ctx, id, document, nil)
 		}
 	}, func(ctx context.Context) bool { return policy(ctx).RemoteImages != "never" })
 	refreshService := refresh.NewService(context.Background(), refreshRepository, client, func(event refresh.Event) {
+		status := event.Payload.Status
+		if (status == "completed" || status == "partial" || status == "cancelled") && event.Payload.SuccessCount > 0 {
+			wakeAutoRead()
+		}
 		desktop.Event.Emit(refresh.EventName, event)
 	}, nil)
 	refreshService.SetIntervalProvider(func(ctx context.Context) time.Duration {
@@ -495,6 +509,17 @@ func main() {
 	} {
 		desktop.RegisterService(boundService)
 	}
+	stopAutoRead := func() {}
+	if toolStore != nil {
+		stopAutoRead = library.StartAutoRead(context.Background(), libraryService, autoReadWake, func(ctx context.Context) (database.AutoReadPolicy, bool) {
+			result := settingsService.Get(ctx)
+			if !result.OK || result.Data == nil {
+				return database.AutoReadPolicy{}, false
+			}
+			return result.Data.Preferences.AutoReadPolicy(), true
+		}, changed)
+	}
+	defer stopAutoRead()
 	desktop.OnShutdown(func() {
 		reopenWindow.Store(nil)
 		themeService.Close()
@@ -502,6 +527,7 @@ func main() {
 		transferService.Close()
 		stop()
 		refreshService.Close()
+		stopAutoRead()
 		stopNotifications()
 		if mediaService != nil {
 			mediaService.Close()

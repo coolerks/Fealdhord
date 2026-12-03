@@ -104,6 +104,9 @@ func TestPreviewConfirmAndRoundTrip(t *testing.T) {
 	if source.Title != "源" || source.URL != "https://example.test/feed?a=1&b=2" || len(source.CategoryIDs) != 2 {
 		t.Fatal(source)
 	}
+	if _, err := store.EnsureReadLaterFeed(ctx); err != nil {
+		t.Fatal(err)
+	}
 	grant := api.ChooseExport(ctx)
 	if !grant.OK {
 		t.Fatal(grant.Error)
@@ -115,6 +118,9 @@ func TestPreviewConfirmAndRoundTrip(t *testing.T) {
 	bytes, err := os.ReadFile(output)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Contains(string(bytes), "read-later.fealdhord.local") {
+		t.Fatal("稍后读系统订阅进入了 OPML")
 	}
 	rows, err := parseOPML(ctx, bytes)
 	if err != nil {

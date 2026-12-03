@@ -90,25 +90,34 @@ func (s *Store) DeleteArticlesPermanently(ctx context.Context, ids []string) (in
 	const batchSize = 200
 	for start := 0; start < len(clean); start += batchSize {
 		end := min(start+batchSize, len(clean))
+		var batchCount int64
 		err := s.transaction(ctx, func(q *sqlc.Queries) error {
-			for _, id := range clean[start:end] {
-				if err := q.CopyIdentitiesToTombstone(ctx, sqlc.CopyIdentitiesToTombstoneParams{
-					DeletedAt: now,
-					ArticleID: id,
-				}); err != nil {
-					return err
-				}
-				n, err := q.DeleteArticle(ctx, id)
-				if err != nil {
-					return err
-				}
-				total += n
-			}
-			return nil
+			var err error
+			batchCount, err = deleteArticles(ctx, q, clean[start:end], now)
+			return err
 		})
 		if err != nil {
 			return total, err
 		}
+		total += batchCount
+	}
+	return total, nil
+}
+
+func deleteArticles(ctx context.Context, q *sqlc.Queries, ids []string, deletedAt int64) (int64, error) {
+	var total int64
+	for _, id := range ids {
+		if err := q.CopyIdentitiesToTombstone(ctx, sqlc.CopyIdentitiesToTombstoneParams{
+			DeletedAt: deletedAt,
+			ArticleID: id,
+		}); err != nil {
+			return 0, err
+		}
+		count, err := q.DeleteArticle(ctx, id)
+		if err != nil {
+			return 0, err
+		}
+		total += count
 	}
 	return total, nil
 }

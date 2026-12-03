@@ -8,16 +8,14 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function AvailableDates(): $CancellablePromise<$models.DateOption[]> {
-    return $Call.ByID(338867464).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function AvailableDates(): $CancellablePromise<$models.DateOption[] | null> {
+    return $Call.ByID(338867464);
 }
 
 export function DefaultDir(): $CancellablePromise<string> {
@@ -25,9 +23,7 @@ export function DefaultDir(): $CancellablePromise<string> {
 }
 
 export function ExportRange(query: $models.RangeQuery): $CancellablePromise<$models.ExportResult> {
-    return $Call.ByID(3670206247, query).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(3670206247, query);
 }
 
 export function OpenDir(): $CancellablePromise<void> {
@@ -39,28 +35,13 @@ export function PickDir(): $CancellablePromise<string> {
 }
 
 export function QueryRange(query: $models.RangeQuery): $CancellablePromise<$models.RangeResult> {
-    return $Call.ByID(4263475837, query).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(4263475837, query);
 }
 
-export function Recent(level: string): $CancellablePromise<$models.Entry[]> {
-    return $Call.ByID(663355559, level).then(($result: any) => {
-        return $$createType5($result);
-    });
+export function Recent(level: string): $CancellablePromise<$models.Entry[] | null> {
+    return $Call.ByID(663355559, level);
 }
 
 export function StorageStatus(): $CancellablePromise<$models.StorageStatus> {
-    return $Call.ByID(3311263919).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(3311263919);
 }
-
-// Private type creation functions
-const $$createType0 = $models.DateOption.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $models.ExportResult.createFrom;
-const $$createType3 = $models.RangeResult.createFrom;
-const $$createType4 = $models.Entry.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $models.StorageStatus.createFrom;

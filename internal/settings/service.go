@@ -44,6 +44,7 @@ type Hooks struct {
 	DeveloperModeChanged func(enabled bool, revision int64)
 	WindowCloseSaved     func(quit bool, revision int64)
 	LogPreferencesSaved  func(Preferences, int64)
+	AutoReadChanged      func()
 }
 
 func NewService(repository Repository, hooks ...Hooks) *Service {
@@ -173,7 +174,7 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if s.hooks.LogPreferencesSaved != nil {
 		s.hooks.LogPreferencesSaved(req.Preferences, req.Revision+1)
 	}
-	if s.hooks.MediaChanged != nil || s.hooks.DeveloperModeChanged != nil {
+	if s.hooks.MediaChanged != nil || s.hooks.DeveloperModeChanged != nil || s.hooks.AutoReadChanged != nil {
 		previous := Defaults()
 		decodeErr := json.Unmarshal([]byte(record.JSON), &previous)
 		if s.hooks.MediaChanged != nil && (decodeErr != nil || previous.RemoteImages != req.Preferences.RemoteImages || previous.MediaCacheEnabled != req.Preferences.MediaCacheEnabled || previous.WebImageFallback != req.Preferences.WebImageFallback) {
@@ -182,7 +183,17 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 		if s.hooks.DeveloperModeChanged != nil && (decodeErr != nil || previous.DeveloperMode != req.Preferences.DeveloperMode) {
 			s.hooks.DeveloperModeChanged(req.Preferences.DeveloperMode, req.Revision+1)
 		}
+		if s.hooks.AutoReadChanged != nil && (decodeErr != nil || previous.AutoReadPolicy() != req.Preferences.AutoReadPolicy()) {
+			s.hooks.AutoReadChanged()
+		}
 	}
 
 	return Result{OK: true, Data: &Snapshot{Preferences: req.Preferences, Revision: req.Revision + 1}, RequestID: rand.Text()}
+}
+
+func (p Preferences) AutoReadPolicy() database.AutoReadPolicy {
+	return database.AutoReadPolicy{
+		Enabled: p.AutoReadEnabled, Days: p.AutoReadDays,
+		Basis: p.AutoReadBasis, SkipFavorites: p.AutoReadSkipFavorites,
+	}
 }

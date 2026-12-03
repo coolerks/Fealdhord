@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -26,10 +26,8 @@ export function BrandIcon(brand: string): $CancellablePromise<string> {
     return $Call.ByID(3291600195, brand);
 }
 
-export function Brands(): $CancellablePromise<string[]> {
-    return $Call.ByID(3098122271).then(($result: any) => {
-        return $$createType0($result);
-    });
+export function Brands(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(3098122271);
 }
 
 export function DeleteModel(id: string, revision: number): $CancellablePromise<void> {
@@ -40,38 +38,22 @@ export function DeleteProvider(id: string, revision: number): $CancellablePromis
     return $Call.ByID(1030264039, id, revision);
 }
 
-export function FetchModels(providerID: string): $CancellablePromise<ai$0.CatalogModel[]> {
-    return $Call.ByID(2788861225, providerID).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function FetchModels(providerID: string): $CancellablePromise<ai$0.CatalogModel[] | null> {
+    return $Call.ByID(2788861225, providerID);
 }
 
 export function List(): $CancellablePromise<$models.Snapshot> {
-    return $Call.ByID(3296263233).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(3296263233);
 }
 
 export function SaveModel(input: $models.Model): $CancellablePromise<$models.Model> {
-    return $Call.ByID(1061356917, input).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1061356917, input);
 }
 
 export function SaveProvider(input: $models.ProviderInput): $CancellablePromise<$models.Provider> {
-    return $Call.ByID(1114200357, input).then(($result: any) => {
-        return $$createType5($result);
-    });
+    return $Call.ByID(1114200357, input);
 }
 
 export function TestConnection(modelID: string): $CancellablePromise<void> {
     return $Call.ByID(2038296473, modelID);
 }
-
-// Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = ai$0.CatalogModel.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = $models.Snapshot.createFrom;
-const $$createType4 = $models.Model.createFrom;
-const $$createType5 = $models.Provider.createFrom;

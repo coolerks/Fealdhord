@@ -189,27 +189,61 @@ func (s *Service) BatchSetFavorite(ctx context.Context, request BatchFavoriteReq
 
 func (s *Service) ApplyAutoRead(ctx context.Context, request AutoReadRequest) BatchActionResult {
 	result := BatchActionResult{RequestID: rand.Text()}
-	repo, ok := s.repository.(BatchRepository)
-	if !ok || repo == nil {
-		result.Error = safeError(errors.New("unavailable"))
-		return result
-	}
-	start := time.Now()
-	affected, err := repo.ApplyAutoRead(ctx, database.AutoReadPolicy{
+	affected, err := s.applyAutoRead(ctx, database.AutoReadPolicy{
 		Enabled:       request.Enabled,
 		Days:          request.Days,
 		Basis:         request.Basis,
 		SkipFavorites: request.SkipFavorites,
 	})
 	if err != nil {
-		slog.ErrorContext(ctx, "执行自动已读失败", "component", "library", "error", err)
 		result.Error = safeError(err)
 		return result
-	}
-	if affected > 0 {
-		slog.InfoContext(ctx, "自动已读执行完成", "component", "library", "affected", affected, "duration_ms", time.Since(start).Milliseconds())
 	}
 	result.OK = true
 	result.Data = &BatchActionData{Affected: affected}
 	return result
+}
+
+func (s *Service) applyAutoRead(ctx context.Context, policy database.AutoReadPolicy) (int64, error) {
+	repo, ok := s.repository.(BatchRepository)
+	if !ok || repo == nil {
+		return 0, errors.New("unavailable")
+	}
+	start := time.Now()
+	affected, err := repo.ApplyAutoRead(ctx, policy)
+	if err != nil && ctx.Err() == nil {
+		slog.ErrorContext(ctx, "执行自动已读失败", "component", "library", "error", err)
+	}
+	if affected > 0 {
+		slog.InfoContext(ctx, "自动已读执行完成", "component", "library", "affected", affected, "duration_ms", time.Since(start).Milliseconds())
+	}
+	return affected, err
+}
+
+// StartAutoRead 在启动、策略变化、刷新结束和常驻定时检查时串行评估策略。
+func StartAutoRead(ctx context.Context, service *Service, wake <-chan struct{}, loadPolicy func(context.Context) (database.AutoReadPolicy, bool), changed func()) func() {
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for ctx.Err() == nil {
+			if policy, ok := loadPolicy(ctx); ok {
+				if affected, _ := service.applyAutoRead(ctx, policy); affected > 0 {
+					changed()
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-wake:
+			case <-ticker.C:
+			}
+		}
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
 }

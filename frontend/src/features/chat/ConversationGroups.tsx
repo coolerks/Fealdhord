@@ -8,7 +8,7 @@ import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
@@ -119,30 +119,32 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
     <DialogContent aria-describedby={undefined}>
       <DialogHeader><DialogTitle>{group ? '编辑会话分组' : '新建会话分组'}</DialogTitle></DialogHeader>
-      <form className="flex flex-col gap-4" onSubmit={event => {
+      <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
         event.preventDefault()
         if (!busy && name.trim()) save.mutate()
       }}>
-        <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="new-chat-group-name">分组名称</FieldLabel>
-          <Input id="new-chat-group-name" value={name} required maxLength={160} disabled={busy}
-            onChange={event => setName(event.target.value)} />
-        </Field>
-        <IconAppearanceFields icon={icon} color={color} fallback="folder" disabled={busy}
-          onIconChange={setIcon} onColorChange={setColor} />
-        </FieldGroup>
-        <Button type="button" variant="outline" size="sm" disabled={busy || folders.length >= 32}
-          onClick={() => picker.mutate()}><Folder />添加文件夹</Button>
-        {folders.length > 0 && <ul className="flex flex-col gap-1">
-          {folders.map(folder => <li key={folder} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate text-sm" title={folder}>{folder}</span>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={`移除文件夹 ${folder}`} disabled={busy}
-              onClick={() => setFolders(current => current.filter(value => value !== folder))}><X aria-hidden="true" /></Button>
-          </li>)}
-        </ul>}
-        {picker.isError && <FieldError>无法选择文件夹，请重试。</FieldError>}
-        {save.isError && <FieldError>{groupActionError(save.error)}</FieldError>}
+        <DialogBody className="flex flex-col gap-4">
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="new-chat-group-name">分组名称</FieldLabel>
+              <Input id="new-chat-group-name" value={name} required maxLength={160} disabled={busy}
+                onChange={event => setName(event.target.value)} />
+            </Field>
+            <IconAppearanceFields icon={icon} color={color} fallback="folder" disabled={busy}
+              onIconChange={setIcon} onColorChange={setColor} />
+          </FieldGroup>
+          <Button type="button" variant="outline" size="sm" className="self-start" disabled={busy || folders.length >= 32}
+            onClick={() => picker.mutate()}><Folder />添加文件夹</Button>
+          {folders.length > 0 && <ul className="flex flex-col gap-1">
+            {folders.map(folder => <li key={folder} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-sm" title={folder}>{folder}</span>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`移除文件夹 ${folder}`} disabled={busy}
+                onClick={() => setFolders(current => current.filter(value => value !== folder))}><X aria-hidden="true" /></Button>
+            </li>)}
+          </ul>}
+          {picker.isError && <FieldError>无法选择文件夹，请重试。</FieldError>}
+          {save.isError && <FieldError>{groupActionError(save.error)}</FieldError>}
+        </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
           <Button type="submit" disabled={busy || !name.trim()}>{group ? '保存' : '创建分组'}</Button>

@@ -18,6 +18,7 @@ type HighlightRepository interface {
 	MarkHighlightOrphaned(context.Context, string, bool) error
 	ListArticleHighlights(context.Context, string) ([]database.HighlightRow, error)
 	ListAllHighlights(context.Context, string, *int64, int, int) ([]database.HighlightRow, int64, error)
+	ListHighlightsForExport(context.Context) ([]database.HighlightRow, error)
 }
 
 type Highlight struct {
@@ -240,6 +241,7 @@ func (s *Service) ListHighlights(ctx context.Context, request ListHighlightsRequ
 
 func (s *Service) ExportHighlightsMarkdown(ctx context.Context, request ExportHighlightsRequest) ExportMarkdownResult {
 	result := ExportMarkdownResult{RequestID: rand.Text()}
+	start := time.Now()
 	repo, ok := s.repository.(HighlightRepository)
 	if !ok || repo == nil {
 		result.Error = safeError(errors.New("unavailable"))
@@ -250,9 +252,10 @@ func (s *Service) ExportHighlightsMarkdown(ctx context.Context, request ExportHi
 	if request.ArticleID != "" {
 		rows, err = repo.ListArticleHighlights(ctx, request.ArticleID)
 	} else {
-		rows, _, err = repo.ListAllHighlights(ctx, "", nil, 500, 0)
+		rows, err = repo.ListHighlightsForExport(ctx)
 	}
 	if err != nil {
+		slog.ErrorContext(ctx, "导出高亮笔记失败", "component", "library", "article_id", request.ArticleID, "error", err)
 		result.Error = safeError(err)
 		return result
 	}
@@ -261,5 +264,6 @@ func (s *Service) ExportHighlightsMarkdown(ctx context.Context, request ExportHi
 		Markdown: database.FormatHighlightsMarkdown(rows),
 		Count:    len(rows),
 	}
+	slog.InfoContext(ctx, "高亮笔记已生成 Markdown", "component", "library", "article_id", request.ArticleID, "affected", len(rows), "duration_ms", time.Since(start).Milliseconds())
 	return result
 }

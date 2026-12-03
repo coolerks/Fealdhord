@@ -6,6 +6,6 @@ export {
     Notifier
 };
 
-export {
+export type {
     CommandEvent
 } from "./models.js";

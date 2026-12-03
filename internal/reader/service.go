@@ -49,14 +49,15 @@ type LinkRequest struct {
 	ResourceID string `json:"resource_id"`
 }
 type Detail struct {
-	ArticleID       string `json:"article_id"`
-	HTML            string `json:"html"`
-	Text            string `json:"text"`
-	Mode            string `json:"mode"`
-	HasCached       bool   `json:"has_cached"`
-	HasFullFeedBody bool   `json:"has_full_feed_body,omitempty"`
-	HasOriginal     bool   `json:"has_original"`
-	SourceVersion   string `json:"source_version,omitempty"`
+	ArticleID       string            `json:"article_id"`
+	HTML            string            `json:"html"`
+	Text            string            `json:"text"`
+	Mode            string            `json:"mode"`
+	HasCached       bool              `json:"has_cached"`
+	HasFullFeedBody bool              `json:"has_full_feed_body,omitempty"`
+	HasOriginal     bool              `json:"has_original"`
+	SourceVersion   string            `json:"source_version,omitempty"`
+	ResourceURLs    map[string]string `json:"resource_urls,omitempty"`
 }
 type Result struct {
 	OK        bool          `json:"ok"`
@@ -141,8 +142,12 @@ func (s *Service) Get(ctx context.Context, request Request) Result {
 	if err = s.repository.RegisterReaderResources(ctx, article.ID, article.Hash, request.Mode, resources); err != nil {
 		return failed(err)
 	}
+	resourceURLs := make(map[string]string, len(resources))
+	for _, resource := range resources {
+		resourceURLs[resource.ID] = resource.URL
+	}
 	originalURL, _ := netpolicy.NormalizeURL(article.URL)
-	return Result{OK: true, RequestID: rand.Text(), Data: &Detail{ArticleID: article.ID, HTML: display, Text: text, Mode: request.Mode, HasCached: hasCached, HasOriginal: originalURL != "", HasFullFeedBody: article.ExplicitContent && strings.TrimSpace(article.Text) != "", SourceVersion: sourceVersion}}
+	return Result{OK: true, RequestID: rand.Text(), Data: &Detail{ArticleID: article.ID, HTML: display, Text: text, Mode: request.Mode, HasCached: hasCached, HasOriginal: originalURL != "", HasFullFeedBody: article.ExplicitContent && strings.TrimSpace(article.Text) != "", SourceVersion: sourceVersion, ResourceURLs: resourceURLs}}
 }
 func (s *Service) Extract(ctx context.Context, request Request) (out Result) {
 	start := time.Now()

@@ -4,6 +4,22 @@ import { notify, notifyWithUndo } from './notifications'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { QueryRequest } from '../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
 
+const maxBatchReadIDs = 10_000
+
+async function undoRead(client: QueryClient, ids: string[], isRead: boolean) {
+  let restored = 0
+  try {
+    for (let offset = 0; offset < ids.length; offset += maxBatchReadIDs) {
+      const undo = await libraryAPI.BatchSetRead({ article_ids: ids.slice(offset, offset + maxBatchReadIDs), value: isRead })
+      if (!undo.ok || !undo.data) throw new Error(undo.error?.message || '撤销失败')
+      restored += undo.data.affected
+    }
+  } finally {
+    invalidateRSS(client)
+  }
+  void notify(`已恢复 ${restored} 篇文章为${isRead ? '已读' : '未读'}`)
+}
+
 export async function markQueryReadWithUndo(
   client: QueryClient,
   query: QueryRequest,
@@ -26,12 +42,7 @@ export async function markQueryReadWithUndo(
   }
   invalidateRSS(client)
   const prefix = options?.label ? `${options.label}：` : ''
-  notifyWithUndo(`${prefix}已将 ${ids.length} 篇文章标为已读`, async () => {
-    const undo = await libraryAPI.BatchSetRead({ article_ids: ids, value: false })
-    if (!undo.ok) throw new Error(undo.error?.message || '撤销失败')
-    invalidateRSS(client)
-    void notify(`已恢复 ${ids.length} 篇文章为未读`)
-  })
+  notifyWithUndo(`${prefix}已将 ${ids.length} 篇文章标为已读`, () => undoRead(client, ids, false))
   return ids.length
 }
 
@@ -50,12 +61,7 @@ export async function batchSetReadWithUndo(client: QueryClient, articleIDs: stri
   invalidateRSS(client)
   notifyWithUndo(
     isRead ? `已将 ${changed.length} 篇文章标为已读` : `已将 ${changed.length} 篇文章标为未读`,
-    async () => {
-      const undo = await libraryAPI.BatchSetRead({ article_ids: changed, value: !isRead })
-      if (!undo.ok) throw new Error(undo.error?.message || '撤销失败')
-      invalidateRSS(client)
-      void notify(isRead ? `已恢复 ${changed.length} 篇文章为未读` : `已恢复 ${changed.length} 篇文章为已读`)
-    },
+    () => undoRead(client, changed, !isRead),
   )
   return changed.length
 }

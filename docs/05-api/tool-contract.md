@@ -74,7 +74,7 @@ Permission 表示静态风险声明；动态目标和数量由 Executor 在执�
 | 工具 | 大结果行为 |
 | --- | --- |
 | `read_article`、`article.get`、`article.extract` | 正文连续分页，聊天自动分批和压缩。 |
-| `article.list`、`article.search`、`article.get_metadata` | 保留查询游标、候选上限标记及摘要；结果页保留全部条目和字段。 |
+| `article.list`、`article.search`、`article.get_metadata` | 保留查询游标、候选上限标记及摘要。查询和按 ID 检索均排除归档文章。 |
 | `feed.list`、`feed.get`、`feed.discover` | 订阅、分类、发现结果和详情字段按结果页返回；工具发现保留受控网页的全部候选。 |
 | `feed.add`、`feed.update`、`feed.remove`、`feed.restore`、`category.add_feed`、`category.remove_feed` | 订阅写入一次；详情可分页。 |
 | `feed.refresh`、`feed.refresh_all`、`feed.refresh_status`、`feed.cancel_refresh`、`app.get_diagnostics` | 返回运行状态和计数；多条刷新明细分页。 |

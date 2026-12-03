@@ -13,6 +13,7 @@ import { invalidateRSS } from '@/lib/refresh'
 import { notify } from '@/lib/notifications'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { ArticleCleanupPreview } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
+import type { ArticleCleanupRequest } from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
 
 const storageScanKey = ['library', 'storage-scan'] as const
 
@@ -36,6 +37,8 @@ const cleanupTimeOptions = [
   { value: '0', label: '不限时间（配合关键词）' },
   { value: 'custom', label: '自定义天数…' },
 ]
+
+type CleanupPreview = { request: ArticleCleanupRequest; result: ArticleCleanupPreview }
 
 export function StorageManager() {
   const client = useQueryClient()
@@ -63,10 +66,18 @@ export function StorageManager() {
   const [keyword, setKeyword] = useState('')
   const [protectUnread, setProtectUnread] = useState(true)
   const [protectChat, setProtectChat] = useState(true)
-  const [preview, setPreview] = useState<ArticleCleanupPreview | null>(null)
-  const [confirmArticleCleanup, setConfirmArticleCleanup] = useState(false)
+  const [preview, setPreview] = useState<CleanupPreview | null>(null)
+  const [confirmation, setConfirmation] = useState<CleanupPreview | null>(null)
 
-  const resolvedDays = timePreset === 'custom' ? Math.max(0, Math.floor(Number(customDays) || 0)) : Number(timePreset)
+  const resolvedDays = Number(timePreset === 'custom' ? customDays : timePreset)
+  const validTime = Number.isInteger(resolvedDays) && resolvedDays <= 36500 && resolvedDays >= (timePreset === 'custom' ? 1 : 0)
+  const cleanupRequest: ArticleCleanupRequest = {
+    older_than_days: resolvedDays,
+    keyword: keyword.trim(),
+    protect_unread: protectUnread,
+    protect_chat_referenced: protectChat,
+  }
+  const currentPreview = validTime && preview && JSON.stringify(preview.request) === JSON.stringify(cleanupRequest) ? preview : null
   const anyCacheSelected = selectedCaches.media || selectedCaches.reader || selectedCaches.translation || selectedCaches.summary
 
   const cleanCacheMutation = useMutation({
@@ -106,32 +117,32 @@ export function StorageManager() {
   })
 
   const previewCleanupMutation = useMutation({
-    mutationFn: async () => {
-      const res = await libraryAPI.PreviewArticleCleanup({
-        older_than_days: resolvedDays,
-        keyword: keyword.trim(),
-        protect_unread: protectUnread,
-        protect_chat_referenced: protectChat,
-      })
+    mutationFn: async (request: ArticleCleanupRequest) => {
+      const res = await libraryAPI.PreviewArticleCleanup(request)
       if (!res.ok || !res.data) throw new Error(res.error?.message || '预览失败')
-      return res.data
+      return { request, result: res.data }
     },
     onSuccess: data => setPreview(data),
   })
 
   const executeCleanupMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async ({ request, result }: CleanupPreview) => {
       const res = await libraryAPI.ExecuteArticleCleanup({
-        older_than_days: resolvedDays,
-        keyword: keyword.trim(),
-        protect_unread: protectUnread,
-        protect_chat_referenced: protectChat,
+        ...request,
+        preview_token: result.preview_token,
       })
+      if (res.error?.code === 'Conflict') {
+        setConfirmation(null)
+        setPreview(null)
+        void notify(res.error.message, undefined, true)
+        return
+      }
       if (!res.ok || !res.data) throw new Error(res.error?.message || '清理文章失败')
       return res.data
     },
     onSuccess: data => {
-      setConfirmArticleCleanup(false)
+      if (!data) return
+      setConfirmation(null)
       setPreview(null)
       invalidateRSS(client)
       void client.invalidateQueries({ queryKey: storageScanKey })
@@ -310,8 +321,11 @@ export function StorageManager() {
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={previewCleanupMutation.isPending}
-                onClick={() => previewCleanupMutation.mutate()}
+                disabled={!validTime || previewCleanupMutation.isPending}
+                onClick={() => {
+                  setPreview(null)
+                  previewCleanupMutation.mutate(cleanupRequest)
+                }}
               >
                 {previewCleanupMutation.isPending ? '扫描中…' : '预览受影响文章'}
               </Button>
@@ -319,21 +333,24 @@ export function StorageManager() {
                 type="button"
                 size="sm"
                 variant="destructive"
-                disabled={!preview || preview.count === 0 || executeCleanupMutation.isPending}
-                onClick={() => setConfirmArticleCleanup(true)}
+                disabled={!currentPreview?.result.count || previewCleanupMutation.isPending || executeCleanupMutation.isPending}
+                onClick={() => {
+                  executeCleanupMutation.reset()
+                  setConfirmation(currentPreview)
+                }}
               >
                 <Trash2 className="size-3.5" />清理匹配文章
               </Button>
             </div>
             {previewCleanupMutation.isError && <FieldError>预览失败，请检查筛选条件。</FieldError>}
-            {preview && (
+            {currentPreview && (
               <div role="status" className="space-y-1.5 rounded-lg border border-border bg-muted/35 p-3 text-xs">
                 <div className="font-medium">
-                  预计永久删除 <span className="tabular-nums text-destructive">{preview.count}</span> 篇文章（正文约 {formatBytes(preview.estimated_bytes)}）
+                  预计永久删除 <span className="tabular-nums text-destructive">{currentPreview.result.count}</span> 篇文章（正文约 {formatBytes(currentPreview.result.estimated_bytes)}）
                 </div>
-                {(preview.sample_titles ?? []).length > 0 && (
+                {(currentPreview.result.sample_titles ?? []).length > 0 && (
                   <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
-                    {(preview.sample_titles ?? []).map((title, i) => <li key={i} className="truncate">{title}</li>)}
+                    {(currentPreview.result.sample_titles ?? []).map((title, i) => <li key={i} className="truncate">{title}</li>)}
                   </ul>
                 )}
               </div>
@@ -354,15 +371,15 @@ export function StorageManager() {
       />
 
       <ConfirmDialog
-        open={confirmArticleCleanup}
-        title={`确认永久删除 ${preview?.count ?? 0} 篇文章？`}
+        open={Boolean(confirmation)}
+        title={`确认永久删除 ${confirmation?.result.count ?? 0} 篇文章？`}
         description="清理前将自动创建一致数据库快照。删除后的文章无法恢复，订阅刷新时也不会再重新拉取，关联的 AI 会话将变为只读。"
         confirmLabel="确认永久删除"
         destructive
         busy={executeCleanupMutation.isPending}
         error={executeCleanupMutation.isError ? (executeCleanupMutation.error instanceof Error ? executeCleanupMutation.error.message : '清理失败') : undefined}
-        onOpenChange={open => { if (!open && !executeCleanupMutation.isPending) setConfirmArticleCleanup(false) }}
-        onConfirm={() => executeCleanupMutation.mutate()}
+        onOpenChange={open => { if (!open && !executeCleanupMutation.isPending) setConfirmation(null) }}
+        onConfirm={() => { if (confirmation) executeCleanupMutation.mutate(confirmation) }}
       />
     </>
   )

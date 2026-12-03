@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Copy, Sparkles } from 'lucide-react'
+import { Archive, Copy, Sparkles, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -10,6 +10,9 @@ import { CommandPresentation, ReaderFindPresentation, TextActionPresentation } f
 import { commandShortcut, readerFindShortcut, textShortcut } from '@/lib/command-presentation'
 import type { TextAction } from '@/lib/command-presentation'
 import { native } from '@/lib/native'
+import { AnimatedGlyph } from '@/components/animated-glyph'
+import { findCachedArticle } from '@/lib/library-query'
+import type { Article } from '@/lib/library'
 import { useWorkspace } from '@/stores/workspace'
 import { FieldSelection } from './FieldSelection'
 import { selectedTextRange, TextSelection } from './TextSelection'
@@ -23,7 +26,11 @@ type AskAITarget =
   | { kind: 'reader'; articleID: string; title: string; text: string }
   | { kind: 'chat'; inline: boolean; text: string }
 
-export function GlobalContextMenu({children}:{children:ReactNode}) {
+export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}: {
+ children: ReactNode
+ onArchiveArticle: (article: Article) => void
+ onDeleteArticle: (article: Article) => void
+}) {
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
@@ -36,6 +43,7 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
  const hasSelection = Boolean(target.text?.text)
  const readOnly = Boolean(field?.readOnly || field?.disabled)
  const targetMatches=target.articleID===selectedID
+ const targetArticle = open && target.articleID ? findCachedArticle(client, target.articleID) : undefined
  useEffect(()=>{const block=(event:MouseEvent)=>event.preventDefault();document.addEventListener('contextmenu',block);return()=>document.removeEventListener('contextmenu',block)},[])
  const textItem=(action:TextAction,disabled=false)=><ContextMenuItem key={action} disabled={disabled} aria-keyshortcuts={textShortcut(action,native.isMac()).keys} onSelect={()=>{if(target.text)void editText(action,target.text)}}><TextActionPresentation action={action}/></ContextMenuItem>
  const commands=(ids:CommandID[],article=false)=>ids.map(id=><ContextMenuItem key={id} aria-keyshortcuts={commandShortcut(id,native.isMac(),!article||targetMatches)?.keys} onSelect={()=>runCommand(id,client,article?target.articleID:undefined)}><CommandPresentation id={id} articleTargetMatches={!article||targetMatches}/></ContextMenuItem>)
@@ -117,6 +125,10 @@ export function GlobalContextMenu({children}:{children:ReactNode}) {
  {target.find && <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}
   onSelect={() => { findAfterClose.current = target.find ?? null }}><ReaderFindPresentation /></ContextMenuItem>}
  {commands(['favorite','read'],true)}
+ {targetArticle && <>
+  <ContextMenuItem onSelect={() => onArchiveArticle(targetArticle)}><AnimatedGlyph icon={Archive} />归档文章</ContextMenuItem>
+  <ContextMenuItem variant="destructive" onSelect={() => onDeleteArticle(targetArticle)}><AnimatedGlyph icon={Trash2} />永久删除</ContextMenuItem>
+ </>}
  </ContextMenuGroup><ContextMenuSeparator/></>}
  {!target.inChat && <><ContextMenuGroup aria-label="视图">{commands(target.find ? ['list','masonry','sidebar'] : ['search','list','masonry','sidebar'])}</ContextMenuGroup><ContextMenuSeparator/></>}
  <ContextMenuGroup aria-label="应用">{commands([target.inChat ? 'ai' : 'settings'])}</ContextMenuGroup>

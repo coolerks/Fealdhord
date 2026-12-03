@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -13,28 +13,20 @@ import * as aiconfig$0 from "../aiconfig/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
-export function ActiveConversationIDs(): $CancellablePromise<string[]> {
-    return $Call.ByID(1180585292).then(($result: any) => {
-        return $$createType0($result);
-    });
+export function ActiveConversationIDs(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(1180585292);
 }
 
 export function Archived(offset: number): $CancellablePromise<$models.ArchivedPage> {
-    return $Call.ByID(88282241, offset).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(88282241, offset);
 }
 
-export function ArchivedGroups(): $CancellablePromise<$models.Group[]> {
-    return $Call.ByID(1670670481).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function ArchivedGroups(): $CancellablePromise<$models.Group[] | null> {
+    return $Call.ByID(1670670481);
 }
 
 export function Branch(id: string, messageID: string): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(1911365695, id, messageID).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1911365695, id, messageID);
 }
 
 export function Cancel(id: string): $CancellablePromise<void> {
@@ -46,33 +38,23 @@ export function ClearWorkspaceWatches(conversationID: string): $CancellablePromi
 }
 
 export function ContextStatus(id: string, modelID: string): $CancellablePromise<$models.ContextStatus> {
-    return $Call.ByID(2370131800, id, modelID).then(($result: any) => {
-        return $$createType5($result);
-    });
+    return $Call.ByID(2370131800, id, modelID);
 }
 
 export function Create(scope: $models.Scope, title: string): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(2751688823, scope, title).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(2751688823, scope, title);
 }
 
-export function CreateGroup(name: string, folders: string[]): $CancellablePromise<$models.Group> {
-    return $Call.ByID(2737986078, name, folders).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function CreateGroup(name: string, folders: string[] | null): $CancellablePromise<$models.Group> {
+    return $Call.ByID(2737986078, name, folders);
 }
 
 export function CreateInGroup(id: string, title: string): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(1397630863, id, title).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1397630863, id, title);
 }
 
 export function CreateWithContext(title: string, link: $models.ContextLink): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(1004751526, title, link).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1004751526, title, link);
 }
 
 export function DefaultWorkspaceDir(): $CancellablePromise<string> {
@@ -91,64 +73,44 @@ export function GenerateContextSummary(id: string, modelID: string): $Cancellabl
     return $Call.ByID(1158139173, id, modelID);
 }
 
-export function GroupConversations(id: string): $CancellablePromise<$models.Conversation[]> {
-    return $Call.ByID(2260579370, id).then(($result: any) => {
-        return $$createType6($result);
-    });
+export function GroupConversations(id: string): $CancellablePromise<$models.Conversation[] | null> {
+    return $Call.ByID(2260579370, id);
 }
 
 export function GroupDetails(id: string): $CancellablePromise<$models.Group> {
-    return $Call.ByID(3315213868, id).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(3315213868, id);
 }
 
-export function Groups(): $CancellablePromise<$models.Group[]> {
-    return $Call.ByID(709141663).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function Groups(): $CancellablePromise<$models.Group[] | null> {
+    return $Call.ByID(709141663);
 }
 
-export function InspectClipboardFiles(): $CancellablePromise<$models.AttachmentCandidate[]> {
-    return $Call.ByID(3951057968).then(($result: any) => {
-        return $$createType8($result);
-    });
+export function InspectClipboardFiles(): $CancellablePromise<$models.AttachmentCandidate[] | null> {
+    return $Call.ByID(3951057968);
 }
 
-export function List(scope: $models.Scope): $CancellablePromise<$models.Conversation[]> {
-    return $Call.ByID(1215161111, scope).then(($result: any) => {
-        return $$createType6($result);
-    });
+export function List(scope: $models.Scope): $CancellablePromise<$models.Conversation[] | null> {
+    return $Call.ByID(1215161111, scope);
 }
 
-export function ListContextConversations(kind: string, id: string): $CancellablePromise<$models.Conversation[]> {
-    return $Call.ByID(4058781618, kind, id).then(($result: any) => {
-        return $$createType6($result);
-    });
+export function ListContextConversations(kind: string, id: string): $CancellablePromise<$models.Conversation[] | null> {
+    return $Call.ByID(4058781618, kind, id);
 }
 
-export function ListScheduledConversations(taskID: string): $CancellablePromise<$models.Conversation[]> {
-    return $Call.ByID(3696983530, taskID).then(($result: any) => {
-        return $$createType6($result);
-    });
+export function ListScheduledConversations(taskID: string): $CancellablePromise<$models.Conversation[] | null> {
+    return $Call.ByID(3696983530, taskID);
 }
 
 export function ListWorkspaceDir(conversationID: string, rootIndex: number, relPath: string, offset: number, limit: number): $CancellablePromise<$models.WorkspaceDirPage> {
-    return $Call.ByID(1731014851, conversationID, rootIndex, relPath, offset, limit).then(($result: any) => {
-        return $$createType9($result);
-    });
+    return $Call.ByID(1731014851, conversationID, rootIndex, relPath, offset, limit);
 }
 
-export function Messages(id: string): $CancellablePromise<$models.Message[]> {
-    return $Call.ByID(1717403751, id).then(($result: any) => {
-        return $$createType11($result);
-    });
+export function Messages(id: string): $CancellablePromise<$models.Message[] | null> {
+    return $Call.ByID(1717403751, id);
 }
 
 export function Model(): $CancellablePromise<aiconfig$0.Model> {
-    return $Call.ByID(686777260).then(($result: any) => {
-        return $$createType12($result);
-    });
+    return $Call.ByID(686777260);
 }
 
 export function OpenDefaultWorkspaceDir(): $CancellablePromise<void> {
@@ -163,20 +125,16 @@ export function OpenWorkspacePath(conversationID: string, targetPath: string): $
     return $Call.ByID(1731722671, conversationID, targetPath);
 }
 
-export function PickAttachments(kind: string): $CancellablePromise<$models.AttachmentCandidate[]> {
-    return $Call.ByID(2522817796, kind).then(($result: any) => {
-        return $$createType8($result);
-    });
+export function PickAttachments(kind: string): $CancellablePromise<$models.AttachmentCandidate[] | null> {
+    return $Call.ByID(2522817796, kind);
 }
 
 export function PickDefaultWorkspaceDir(): $CancellablePromise<string> {
     return $Call.ByID(2537982059);
 }
 
-export function PickGroupFolders(): $CancellablePromise<string[]> {
-    return $Call.ByID(2204804794).then(($result: any) => {
-        return $$createType0($result);
-    });
+export function PickGroupFolders(): $CancellablePromise<string[] | null> {
+    return $Call.ByID(2204804794);
 }
 
 export function PinContextArticle(conversationID: string, articleID: string, pinned: boolean): $CancellablePromise<void> {
@@ -184,21 +142,15 @@ export function PinContextArticle(conversationID: string, articleID: string, pin
 }
 
 export function ReadWorkspaceFile(conversationID: string, targetPath: string): $CancellablePromise<$models.WorkspaceFilePreview> {
-    return $Call.ByID(2907909422, conversationID, targetPath).then(($result: any) => {
-        return $$createType13($result);
-    });
+    return $Call.ByID(2907909422, conversationID, targetPath);
 }
 
 export function Rename(id: string, title: string): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(2629741349, id, title).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(2629741349, id, title);
 }
 
 export function ResolveWorkspaceLink(conversationID: string, rawHref: string): $CancellablePromise<$models.WorkspaceLinkTarget> {
-    return $Call.ByID(1445926098, conversationID, rawHref).then(($result: any) => {
-        return $$createType14($result);
-    });
+    return $Call.ByID(1445926098, conversationID, rawHref);
 }
 
 export function RevealWorkspacePath(conversationID: string, targetPath: string): $CancellablePromise<void> {
@@ -210,9 +162,7 @@ export function SaveContext(id: string, summary: string, restore: boolean): $Can
 }
 
 export function SaveGroup(input: $models.GroupInput): $CancellablePromise<$models.Group> {
-    return $Call.ByID(2067845005, input).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(2067845005, input);
 }
 
 export function SaveMermaidImage(defaultName: string, format: string, data: string): $CancellablePromise<boolean> {
@@ -240,9 +190,7 @@ export function SetGroupArchived(id: string, archived: boolean): $CancellablePro
 }
 
 export function SetPinned(id: string, pinned: boolean): $CancellablePromise<$models.Conversation> {
-    return $Call.ByID(1819977119, id, pinned).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(1819977119, id, pinned);
 }
 
 export function Steer(input: $models.SteerInput): $CancellablePromise<void> {
@@ -258,25 +206,5 @@ export function WatchWorkspaceDir(conversationID: string, rootIndex: number, rel
 }
 
 export function WorkspaceInfo(conversationID: string): $CancellablePromise<$models.WorkspaceInfo> {
-    return $Call.ByID(1797199464, conversationID).then(($result: any) => {
-        return $$createType15($result);
-    });
+    return $Call.ByID(1797199464, conversationID);
 }
-
-// Private type creation functions
-const $$createType0 = $Create.Array($Create.Any);
-const $$createType1 = $models.ArchivedPage.createFrom;
-const $$createType2 = $models.Group.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.Conversation.createFrom;
-const $$createType5 = $models.ContextStatus.createFrom;
-const $$createType6 = $Create.Array($$createType4);
-const $$createType7 = $models.AttachmentCandidate.createFrom;
-const $$createType8 = $Create.Array($$createType7);
-const $$createType9 = $models.WorkspaceDirPage.createFrom;
-const $$createType10 = $models.Message.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = aiconfig$0.Model.createFrom;
-const $$createType13 = $models.WorkspaceFilePreview.createFrom;
-const $$createType14 = $models.WorkspaceLinkTarget.createFrom;
-const $$createType15 = $models.WorkspaceInfo.createFrom;

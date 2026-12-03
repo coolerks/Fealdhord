@@ -2,11 +2,16 @@ package database
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
 type StorageTimeBucket struct {
@@ -47,6 +52,7 @@ type ArticleCleanupPreview struct {
 	Count         int64    `json:"count"`
 	EstimatedSize int64    `json:"estimated_bytes"`
 	SampleTitles  []string `json:"sample_titles"`
+	PreviewToken  string   `json:"preview_token"`
 }
 
 func fileSizeIfExists(path string) int64 {
@@ -173,7 +179,7 @@ func (s *Store) CompactDatabase(ctx context.Context) (beforeBytes, afterBytes in
 	return beforeBytes, afterBytes, nil
 }
 
-func (s *Store) buildCleanupCandidates(ctx context.Context, filter ArticleCleanupFilter) (ids []string, estBytes int64, samples []string, err error) {
+func buildCleanupCandidates(ctx context.Context, db sqlc.DBTX, filter ArticleCleanupFilter, now time.Time) (ids []string, estBytes int64, samples []string, err error) {
 	if filter.OlderThanDays < 0 || filter.OlderThanDays > 36500 {
 		return nil, 0, nil, ErrInvalidInput
 	}
@@ -191,7 +197,7 @@ func (s *Store) buildCleanupCandidates(ctx context.Context, filter ArticleCleanu
 		conditions = append(conditions, "NOT EXISTS (SELECT 1 FROM conversation_context_links l WHERE l.context_type='article' AND l.context_id = a.id)")
 	}
 	if filter.OlderThanDays > 0 {
-		cutoff := time.Now().UTC().Add(-time.Duration(filter.OlderThanDays) * 24 * time.Hour).UnixMilli()
+		cutoff := now.Add(-time.Duration(filter.OlderThanDays) * 24 * time.Hour).UnixMilli()
 		conditions = append(conditions, "a.sort_at < ?")
 		args = append(args, cutoff)
 	}
@@ -201,7 +207,7 @@ func (s *Store) buildCleanupCandidates(ctx context.Context, filter ArticleCleanu
 		args = append(args, like, like, like)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := db.QueryContext(ctx, `
 		SELECT a.id, a.title, (length(a.content_html) + length(a.content_text) + length(a.summary))
 		FROM articles a
 		LEFT JOIN reading_states r ON r.article_id = a.id
@@ -235,7 +241,7 @@ func (s *Store) buildCleanupCandidates(ctx context.Context, filter ArticleCleanu
 
 // PreviewArticleCleanup 预览符合条件的待删除文章数量、估算体积与样本标题。
 func (s *Store) PreviewArticleCleanup(ctx context.Context, filter ArticleCleanupFilter) (ArticleCleanupPreview, error) {
-	ids, est, samples, err := s.buildCleanupCandidates(ctx, filter)
+	ids, est, samples, err := buildCleanupCandidates(ctx, s.db, filter, time.Now())
 	if err != nil {
 		return ArticleCleanupPreview{}, err
 	}
@@ -243,28 +249,69 @@ func (s *Store) PreviewArticleCleanup(ctx context.Context, filter ArticleCleanup
 		Count:         int64(len(ids)),
 		EstimatedSize: est,
 		SampleTitles:  samples,
+		PreviewToken:  cleanupPreviewToken(filter, ids),
 	}, nil
 }
 
+func cleanupPreviewToken(filter ArticleCleanupFilter, ids []string) string {
+	hash := sha256.New()
+	fmt.Fprintf(hash, "%d %q %t %t\n", filter.OlderThanDays, strings.TrimSpace(filter.Keyword), filter.ProtectUnread, filter.ProtectChatReferenced)
+	for _, id := range ids {
+		fmt.Fprintf(hash, "%q\n", id)
+	}
+	return hex.EncodeToString(hash.Sum(nil))
+}
+
 // ExecuteArticleCleanup 清理前创建一致数据库快照，再永久删除目标文章并写入防复活墓碑。
-func (s *Store) ExecuteArticleCleanup(ctx context.Context, filter ArticleCleanupFilter) (deleted int64, snapshotPath string, err error) {
-	ids, _, _, err := s.buildCleanupCandidates(ctx, filter)
-	if err != nil || len(ids) == 0 {
+func (s *Store) ExecuteArticleCleanup(ctx context.Context, filter ArticleCleanupFilter, previewToken string) (deleted int64, snapshotPath string, err error) {
+	if len(previewToken) != sha256.Size*2 {
+		return 0, "", ErrInvalidInput
+	}
+	if _, err := hex.DecodeString(previewToken); err != nil {
+		return 0, "", ErrInvalidInput
+	}
+	s.write.Lock()
+	defer s.write.Unlock()
+
+	now := time.Now().UTC()
+	ids, _, _, err := buildCleanupCandidates(ctx, s.db, filter, now)
+	if err != nil {
 		return 0, "", err
+	}
+	if previewToken != cleanupPreviewToken(filter, ids) {
+		return 0, "", ErrConflict
+	}
+	if len(ids) == 0 {
+		return 0, "", nil
 	}
 	if s.path != "" {
 		backupDir := filepath.Join(filepath.Dir(s.path), "backups")
 		if mkErr := os.MkdirAll(backupDir, 0o700); mkErr != nil {
 			return 0, "", fmt.Errorf("创建快照目录失败: %w", mkErr)
 		}
-		snapshotPath = filepath.Join(backupDir, fmt.Sprintf("cleanup-before-%s.db", time.Now().UTC().Format("20060102-150405.000")))
-		s.write.Lock()
-		snapErr := snapshot(ctx, s.db, snapshotPath)
-		s.write.Unlock()
-		if snapErr != nil {
+		snapshotPath = filepath.Join(backupDir, fmt.Sprintf("cleanup-before-%s-%s.db", now.Format("20060102-150405"), rand.Text()))
+		if snapErr := snapshot(ctx, s.db, snapshotPath); snapErr != nil {
 			return 0, "", fmt.Errorf("清理前创建一致快照失败: %w", snapErr)
 		}
 	}
-	deleted, err = s.DeleteArticlesPermanently(ctx, ids)
-	return deleted, snapshotPath, err
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, snapshotPath, err
+	}
+	defer tx.Rollback()
+	ids, _, _, err = buildCleanupCandidates(ctx, tx, filter, now)
+	if err != nil {
+		return 0, snapshotPath, err
+	}
+	if previewToken != cleanupPreviewToken(filter, ids) {
+		return 0, snapshotPath, ErrConflict
+	}
+	deleted, err = deleteArticles(ctx, s.queries.WithTx(tx), ids, now.UnixMilli())
+	if err != nil {
+		return 0, snapshotPath, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, snapshotPath, err
+	}
+	return deleted, snapshotPath, nil
 }

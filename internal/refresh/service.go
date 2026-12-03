@@ -5,11 +5,11 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"log/slog"
 	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/feed"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
+	"log/slog"
 	"math"
 	mathrand "math/rand/v2"
 	"net/http"
@@ -174,7 +174,9 @@ func (s *Service) Start(ctx context.Context, request StartRequest) Result {
 		}
 		ids = make([]string, 0, len(rows))
 		for _, row := range rows {
-			ids = append(ids, row.ID)
+			if row.SystemKind == "" {
+				ids = append(ids, row.ID)
+			}
 		}
 	}
 	if len(ids) > maxRefreshFeeds {
@@ -347,7 +349,7 @@ func (s *Service) refresh(ctx context.Context, id string) FeedResult {
 		out.Message = safe.Message
 		return out
 	}
-	if row.Archived {
+	if row.Archived || row.SystemKind != "" {
 		out.Status = "skipped"
 		return out
 	}

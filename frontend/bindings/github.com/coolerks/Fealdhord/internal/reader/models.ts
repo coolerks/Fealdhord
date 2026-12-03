@@ -3,13 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as app$0 from "../app/models.js";
 
-export class Detail {
+export interface Detail {
     "article_id": string;
     "html": string;
     "text": string;
@@ -18,157 +14,28 @@ export class Detail {
     "has_full_feed_body"?: boolean;
     "has_original": boolean;
     "source_version"?: string;
-
-    /** Creates a new Detail instance. */
-    constructor($$source: Partial<Detail> = {}) {
-        if (!("article_id" in $$source)) {
-            this["article_id"] = "";
-        }
-        if (!("html" in $$source)) {
-            this["html"] = "";
-        }
-        if (!("text" in $$source)) {
-            this["text"] = "";
-        }
-        if (!("mode" in $$source)) {
-            this["mode"] = "";
-        }
-        if (!("has_cached" in $$source)) {
-            this["has_cached"] = false;
-        }
-        if (!("has_original" in $$source)) {
-            this["has_original"] = false;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Detail instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Detail {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Detail($$parsedSource as Partial<Detail>);
-    }
+    "resource_urls"?: { [_ in string]?: string } | null;
 }
 
-export class LinkRequest {
+export interface LinkRequest {
     "article_id": string;
     "resource_id": string;
-
-    /** Creates a new LinkRequest instance. */
-    constructor($$source: Partial<LinkRequest> = {}) {
-        if (!("article_id" in $$source)) {
-            this["article_id"] = "";
-        }
-        if (!("resource_id" in $$source)) {
-            this["resource_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new LinkRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): LinkRequest {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new LinkRequest($$parsedSource as Partial<LinkRequest>);
-    }
 }
 
-export class OpenResult {
+export interface OpenResult {
     "ok": boolean;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new OpenResult instance. */
-    constructor($$source: Partial<OpenResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new OpenResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): OpenResult {
-        const $$createField1_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField1_0($$parsedSource["error"]);
-        }
-        return new OpenResult($$parsedSource as Partial<OpenResult>);
-    }
 }
 
-export class Request {
+export interface Request {
     "article_id": string;
     "mode": string;
-
-    /** Creates a new Request instance. */
-    constructor($$source: Partial<Request> = {}) {
-        if (!("article_id" in $$source)) {
-            this["article_id"] = "";
-        }
-        if (!("mode" in $$source)) {
-            this["mode"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Request instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Request {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Request($$parsedSource as Partial<Request>);
-    }
 }
 
-export class Result {
+export interface Result {
     "ok": boolean;
     "data"?: Detail | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new Result instance. */
-    constructor($$source: Partial<Result> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Result instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Result {
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType1;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new Result($$parsedSource as Partial<Result>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = app$0.AppError.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = Detail.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);

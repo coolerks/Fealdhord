@@ -27,6 +27,9 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 	if err != nil {
 		return nil, err
 	}
+	if query.Read == "read" {
+		return []string{}, nil
+	}
 	match, segments, err := compileSearch(query.Search)
 	if err != nil {
 		return nil, err
@@ -153,6 +156,7 @@ func (s *Store) BatchSetRead(ctx context.Context, ids []string, isRead bool) ([]
 	const batchSize = 200
 	for start := 0; start < len(clean); start += batchSize {
 		end := min(start+batchSize, len(clean))
+		batchChanged := make([]string, 0, end-start)
 		err := func() error {
 			s.write.Lock()
 			defer s.write.Unlock()
@@ -182,13 +186,14 @@ func (s *Store) BatchSetRead(ctx context.Context, ids []string, isRead bool) ([]
 				}); err != nil {
 					return err
 				}
-				changed = append(changed, id)
+				batchChanged = append(batchChanged, id)
 			}
 			return tx.Commit()
 		}()
 		if err != nil {
 			return changed, err
 		}
+		changed = append(changed, batchChanged...)
 	}
 	return changed, nil
 }

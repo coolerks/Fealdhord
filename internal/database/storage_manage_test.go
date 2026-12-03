@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -52,8 +53,26 @@ func TestStorageScanCacheCleanCompactAndProtectedArticleCleanup(t *testing.T) {
 	if err != nil || preview.Count != 1 {
 		t.Fatalf("expected 1 cleanup candidate (plainID), got %+v err=%v", preview, err)
 	}
+	if deleted, _, err := store.ExecuteArticleCleanup(ctx, filter, ""); deleted != 0 || !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("missing preview token: deleted=%d err=%v", deleted, err)
+	}
 
-	deleted, snapPath, err := store.ExecuteArticleCleanup(ctx, filter)
+	changedFilter := filter
+	changedFilter.Keyword = "Old"
+	if deleted, _, err := store.ExecuteArticleCleanup(ctx, changedFilter, preview.PreviewToken); deleted != 0 || !errors.Is(err, ErrConflict) {
+		t.Fatalf("changed filter: deleted=%d err=%v", deleted, err)
+	}
+	if err := store.SetFavorite(ctx, plainID, true); err != nil {
+		t.Fatal(err)
+	}
+	if deleted, _, err := store.ExecuteArticleCleanup(ctx, filter, preview.PreviewToken); deleted != 0 || !errors.Is(err, ErrConflict) {
+		t.Fatalf("changed protection: deleted=%d err=%v", deleted, err)
+	}
+	if err := store.SetFavorite(ctx, plainID, false); err != nil {
+		t.Fatal(err)
+	}
+
+	deleted, snapPath, err := store.ExecuteArticleCleanup(ctx, filter, preview.PreviewToken)
 	if err != nil || deleted != 1 || snapPath == "" {
 		t.Fatalf("ExecuteArticleCleanup: deleted=%d snap=%q err=%v", deleted, snapPath, err)
 	}

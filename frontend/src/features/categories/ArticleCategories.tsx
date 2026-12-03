@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -47,7 +47,7 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
           </div>
         )}
         {query.data && query.data.length > 0 && (
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <DialogBody>
             <SettingCard>
               {query.data.map(item => {
                 const category = navigation.data?.categories?.find(entry => entry.id === item.category_id)
@@ -78,7 +78,7 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
                 )
               })}
             </SettingCard>
-          </div>
+          </DialogBody>
         )}
         {query.isSuccess && !query.data.length && <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title="暂无分类" />}
         {mutation.error && <FieldError>{mutation.error.message}</FieldError>}

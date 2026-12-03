@@ -9,10 +9,11 @@ import {
   buildStandaloneHTML,
   escapeHTML,
   htmlToMarkdown,
+  prepareReaderExportHTML,
   printStandaloneHTML,
   sanitizeFilename,
 } from '@/lib/copy-export'
-import type { ExportFormat, HTMLImageMode } from '@/lib/copy-export'
+import type { ExportFormat, HTMLImageMode, ReaderResourceURLs } from '@/lib/copy-export'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Message } from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
@@ -24,6 +25,7 @@ export type ExportArticlePayload = {
   publishedAt?: string
   html: string
   text: string
+  resourceURLs: ReaderResourceURLs
 }
 
 export type ExportChatPayload = {
@@ -52,7 +54,7 @@ function buildArticleMarkdown(payload: ExportArticlePayload): string {
   if (payload.publishedAt) meta.push(`- 时间：${payload.publishedAt}`)
   if (payload.url) meta.push(`- 原文链接：${payload.url}`)
   if (meta.length) lines.push(...meta, '')
-  const body = payload.html ? htmlToMarkdown(payload.html) : payload.text
+  const body = payload.html ? htmlToMarkdown(prepareReaderExportHTML(payload.html, payload.resourceURLs, 'url')) : payload.text
   lines.push(body)
   return lines.join('\n')
 }
@@ -156,15 +158,18 @@ export function ExportDialog({
         ].filter(Boolean).join(' · ')
         : `共 ${payload.messages.length} 条消息`
 
+      const exportImageMode = format === 'pdf' ? 'base64' : imageMode
       const bodyHTML = payload.kind === 'article'
-        ? (payload.html || `<p>${escapeHTML(payload.text).replace(/\n\n+/g, '</p><p>')}</p>`)
+        ? (payload.html
+          ? prepareReaderExportHTML(payload.html, payload.resourceURLs, exportImageMode)
+          : `<p>${escapeHTML(payload.text).replace(/\n\n+/g, '</p><p>')}</p>`)
         : buildChatBodyHTML(payload, chatOpts)
 
       const fullHTML = await buildStandaloneHTML({
         title: payload.title || (payload.kind === 'article' ? '文章导出' : 'AI 会话导出'),
         metaHTML,
         bodyHTML,
-        imageMode: format === 'html' ? imageMode : 'url',
+        imageMode: exportImageMode,
       })
 
       if (format === 'pdf') {
@@ -188,6 +193,8 @@ export function ExportDialog({
         void notify('已导出单文件 HTML')
         onClose()
       }
+    } catch (error) {
+      void notify(error instanceof Error ? error.message : '导出失败', undefined, true)
     } finally {
       setBusy(false)
     }

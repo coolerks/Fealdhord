@@ -18,6 +18,8 @@ reader.Service.Get{article_id,mode:feed|reader}、Extract{article_id,mode} → D
 
 图片复制沿用内联加载、解码槽和隐私策略。JPEG／WebP 转为 PNG。写入前复核当前资源及取消状态，系统写入由桌面主线程处理。
 
+正文 DTO 的 `resource_urls` 只映射本次登记的图片和链接。展示 DOM 继续使用本地资源 ID。对独立文件与格式化复制，在不触发网络请求的文档片段中恢复导出地址。内联导出及打印通过受控媒体路由读取图片。AI 正文结果排除资源映射。
+
 ## 4. 校验与错误矩阵
 
 缺ID／非法mode→ValidationError；无缓存／文章变化→NotFound／Conflict；无法提取→ReaderError且保留订阅正文和旧缓存；危险地址→PermissionError；取消／超时保持明确错误。OpenLink 只打开当前文章登记链接或原文，校验 HTTP(S) 后交给系统浏览器，不接受前端文件路径或任意 URL。

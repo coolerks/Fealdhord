@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -14,49 +14,29 @@ import * as database$0 from "../database/models.js";
 import * as $models from "./models.js";
 
 export function List(): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(3694956254).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3694956254);
 }
 
 export function Memberships(input: $models.IDRequest): $CancellablePromise<$models.MembershipResult> {
-    return $Call.ByID(4272467695, input).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(4272467695, input);
 }
 
 export function PreviewDelete(input: $models.IDRequest): $CancellablePromise<$models.PreviewResult> {
-    return $Call.ByID(3160761545, input).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(3160761545, input);
 }
 
 export function Remove(input: database$0.CategoryDeletion): $CancellablePromise<$models.Result> {
-    return $Call.ByID(1867135174, input).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1867135174, input);
 }
 
 export function Reorder(input: $models.ReorderRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(2441377345, input).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(2441377345, input);
 }
 
 export function Save(input: database$0.CategoryInput): $CancellablePromise<$models.Result> {
-    return $Call.ByID(592077039, input).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(592077039, input);
 }
 
 export function SetMembership(input: $models.MembershipRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(1707495478, input).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1707495478, input);
 }
-
-// Private type creation functions
-const $$createType0 = $models.ListResult.createFrom;
-const $$createType1 = $models.MembershipResult.createFrom;
-const $$createType2 = $models.PreviewResult.createFrom;
-const $$createType3 = $models.Result.createFrom;

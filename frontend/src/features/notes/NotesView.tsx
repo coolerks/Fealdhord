@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Copy, Highlighter, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,21 +12,29 @@ import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/int
 import type { Highlight } from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
 
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+const pageSize = 100
 
 export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string) => void }) {
   const client = useQueryClient()
   const [search, setSearch] = useState('')
   const [exporting, setExporting] = useState(false)
 
-  const query = useQuery({
+  const query = useInfiniteQuery({
     queryKey: [...allHighlightsKey, search.trim()],
-    queryFn: async () => {
-      const res = await libraryAPI.ListHighlights({ search: search.trim(), limit: 500, offset: 0 })
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await libraryAPI.ListHighlights({ search: search.trim(), limit: pageSize, offset: pageParam })
       if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载笔记')
       return res.data
     },
+    getNextPageParam: (page, _pages, offset) => {
+      const count = page.items?.length ?? 0
+      const next = offset + count
+      return count > 0 && next < page.total ? next : undefined
+    },
     retry: false,
   })
+  const total = query.data?.pages.at(-1)?.total ?? 0
 
   const deleteMutation = useMutation({
     mutationFn: async (item: Highlight) => {
@@ -45,9 +53,12 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
   })
 
   const grouped = useMemo(() => {
-    const items = query.data?.items ?? []
+    const items = query.data?.pages.flatMap(page => page.items ?? []) ?? []
+    const seen = new Set<string>()
     const map = new Map<string, { articleId: string; title: string; url: string; feedTitle: string; items: Highlight[] }>()
     for (const item of items) {
+      if (seen.has(item.id)) continue
+      seen.add(item.id)
       const existing = map.get(item.article_id)
       if (existing) existing.items.push(item)
       else map.set(item.article_id, {
@@ -59,7 +70,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
       })
     }
     return Array.from(map.values())
-  }, [query.data?.items])
+  }, [query.data?.pages])
 
   async function copyExportMarkdown(articleId = '') {
     if (exporting) return
@@ -86,7 +97,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
       <header className="workspace-toolbar articles-toolbar">
         <div className="articles-heading">
           <h1>笔记</h1>
-          <span>{query.data?.total ?? 0} 条</span>
+          <span>{total} 条</span>
         </div>
         <div className="toolbar-actions flex items-center gap-2">
           <Input
@@ -100,7 +111,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
             type="button"
             size="sm"
             variant="outline"
-            disabled={exporting || (query.data?.total ?? 0) === 0}
+            disabled={exporting || total === 0}
             onClick={() => { void copyExportMarkdown('') }}
           >
             <Copy className="size-3.5" />导出全部 Markdown
@@ -110,7 +121,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-4 p-4">
           {query.isPending && <p role="status" className="text-sm text-muted-foreground">正在加载笔记…</p>}
-          {query.isError && <p role="alert" className="text-sm text-destructive">无法读取笔记，请重试。</p>}
+          {query.isError && !query.isFetchNextPageError && <p role="alert" className="text-sm text-destructive">无法读取笔记，请重试。</p>}
           {query.isSuccess && grouped.length === 0 && (
             <Empty className="py-16">
               <EmptyHeader>
@@ -185,6 +196,12 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
               </ul>
             </article>
           ))}
+          {query.hasNextPage && (
+            <Button type="button" size="sm" variant="outline" disabled={query.isFetching}
+              onClick={() => { void query.fetchNextPage() }}>
+              {query.isFetchingNextPage ? '正在加载…' : query.isFetchNextPageError ? '重新加载更多笔记' : '加载更多笔记'}
+            </Button>
+          )}
         </div>
       </div>
     </section>

@@ -3,92 +3,25 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as ai$0 from "../ai/models.js";
 
-export class Assignment {
+export interface Assignment {
     "task": string;
     "modelId": string;
-
-    /** Creates a new Assignment instance. */
-    constructor($$source: Partial<Assignment> = {}) {
-        if (!("task" in $$source)) {
-            this["task"] = "";
-        }
-        if (!("modelId" in $$source)) {
-            this["modelId"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Assignment instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Assignment {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Assignment($$parsedSource as Partial<Assignment>);
-    }
 }
 
-export class Model {
+export interface Model {
     "id": string;
     "providerId": string;
     "name": string;
     "displayName": string;
     "enabled": boolean;
     "revision": number;
-    "reasoningLevels": ReasoningLevel[];
+    "reasoningLevels": ReasoningLevel[] | null;
     "metadata"?: ai$0.Metadata;
-
-    /** Creates a new Model instance. */
-    constructor($$source: Partial<Model> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("providerId" in $$source)) {
-            this["providerId"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("displayName" in $$source)) {
-            this["displayName"] = "";
-        }
-        if (!("enabled" in $$source)) {
-            this["enabled"] = false;
-        }
-        if (!("revision" in $$source)) {
-            this["revision"] = 0;
-        }
-        if (!("reasoningLevels" in $$source)) {
-            this["reasoningLevels"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Model instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Model {
-        const $$createField6_0 = $$createType1;
-        const $$createField7_0 = $$createType2;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("reasoningLevels" in $$parsedSource) {
-            $$parsedSource["reasoningLevels"] = $$createField6_0($$parsedSource["reasoningLevels"]);
-        }
-        if ("metadata" in $$parsedSource) {
-            $$parsedSource["metadata"] = $$createField7_0($$parsedSource["metadata"]);
-        }
-        return new Model($$parsedSource as Partial<Model>);
-    }
 }
 
-export class Provider {
+export interface Provider {
     "id": string;
     "name": string;
     "protocol": string;
@@ -96,44 +29,9 @@ export class Provider {
     "enabled": boolean;
     "hasCredential": boolean;
     "revision": number;
-
-    /** Creates a new Provider instance. */
-    constructor($$source: Partial<Provider> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("protocol" in $$source)) {
-            this["protocol"] = "";
-        }
-        if (!("baseUrl" in $$source)) {
-            this["baseUrl"] = "";
-        }
-        if (!("enabled" in $$source)) {
-            this["enabled"] = false;
-        }
-        if (!("hasCredential" in $$source)) {
-            this["hasCredential"] = false;
-        }
-        if (!("revision" in $$source)) {
-            this["revision"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Provider instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Provider {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Provider($$parsedSource as Partial<Provider>);
-    }
 }
 
-export class ProviderInput {
+export interface ProviderInput {
     "id": string;
     "name": string;
     "protocol": string;
@@ -146,119 +44,15 @@ export class ProviderInput {
      * nil 保留，空字符串清除。
      */
     "apiKey": string | null;
-
-    /** Creates a new ProviderInput instance. */
-    constructor($$source: Partial<ProviderInput> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("protocol" in $$source)) {
-            this["protocol"] = "";
-        }
-        if (!("baseUrl" in $$source)) {
-            this["baseUrl"] = "";
-        }
-        if (!("enabled" in $$source)) {
-            this["enabled"] = false;
-        }
-        if (!("hasCredential" in $$source)) {
-            this["hasCredential"] = false;
-        }
-        if (!("revision" in $$source)) {
-            this["revision"] = 0;
-        }
-        if (!("apiKey" in $$source)) {
-            this["apiKey"] = null;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ProviderInput instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ProviderInput {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ProviderInput($$parsedSource as Partial<ProviderInput>);
-    }
 }
 
-export class ReasoningLevel {
+export interface ReasoningLevel {
     "label": string;
     "value": string;
-
-    /** Creates a new ReasoningLevel instance. */
-    constructor($$source: Partial<ReasoningLevel> = {}) {
-        if (!("label" in $$source)) {
-            this["label"] = "";
-        }
-        if (!("value" in $$source)) {
-            this["value"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ReasoningLevel instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ReasoningLevel {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ReasoningLevel($$parsedSource as Partial<ReasoningLevel>);
-    }
 }
 
-export class Snapshot {
-    "providers": Provider[];
-    "models": Model[];
-    "assignments": Assignment[];
-
-    /** Creates a new Snapshot instance. */
-    constructor($$source: Partial<Snapshot> = {}) {
-        if (!("providers" in $$source)) {
-            this["providers"] = [];
-        }
-        if (!("models" in $$source)) {
-            this["models"] = [];
-        }
-        if (!("assignments" in $$source)) {
-            this["assignments"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Snapshot instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Snapshot {
-        const $$createField0_0 = $$createType4;
-        const $$createField1_0 = $$createType6;
-        const $$createField2_0 = $$createType8;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("providers" in $$parsedSource) {
-            $$parsedSource["providers"] = $$createField0_0($$parsedSource["providers"]);
-        }
-        if ("models" in $$parsedSource) {
-            $$parsedSource["models"] = $$createField1_0($$parsedSource["models"]);
-        }
-        if ("assignments" in $$parsedSource) {
-            $$parsedSource["assignments"] = $$createField2_0($$parsedSource["assignments"]);
-        }
-        return new Snapshot($$parsedSource as Partial<Snapshot>);
-    }
+export interface Snapshot {
+    "providers": Provider[] | null;
+    "models": Model[] | null;
+    "assignments": Assignment[] | null;
 }
-
-// Private type creation functions
-const $$createType0 = ReasoningLevel.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = ai$0.Metadata.createFrom;
-const $$createType3 = Provider.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = Model.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = Assignment.createFrom;
-const $$createType8 = $Create.Array($$createType7);

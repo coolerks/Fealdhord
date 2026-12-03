@@ -10,7 +10,6 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Button } from '@/components/ui/button'
 import { preferencesAPI } from '@/lib/preferences'
 import { useWorkspace } from '@/stores/workspace'
-import { GlobalContextMenu } from '@/app/GlobalContextMenu'
 import { IconMotionContext } from '@/components/animated-glyph'
 import { effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { Shell } from '@/app/Shell'
@@ -33,5 +32,5 @@ function PreferencesGate() {
 
 export default function App({ client }: { client?: QueryClient }) {
   const [defaultClient] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false }, mutations: { retry: false } } }))
-  return <QueryClientProvider client={client ?? defaultClient}><TooltipProvider delayDuration={450}><IconMotionProvider><GlobalContextMenu><PreferencesGate /></GlobalContextMenu><AIApprovals /><Toaster timeout={5000} limit={3} /></IconMotionProvider></TooltipProvider></QueryClientProvider>
+  return <QueryClientProvider client={client ?? defaultClient}><TooltipProvider delayDuration={450}><IconMotionProvider><PreferencesGate /><AIApprovals /><Toaster timeout={5000} limit={3} /></IconMotionProvider></TooltipProvider></QueryClientProvider>
 }

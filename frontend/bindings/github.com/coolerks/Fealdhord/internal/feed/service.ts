@@ -3,34 +3,26 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Add(request: $models.AddRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(3787425299, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3787425299, request);
 }
 
 export function Discover(request: $models.URLRequest): $CancellablePromise<$models.DiscoverResult> {
-    return $Call.ByID(1412016447, request).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(1412016447, request);
 }
 
 export function Get(request: $models.IDRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(2108684748, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(2108684748, request);
 }
 
 export function List(request: $models.ListRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(1711953144, request).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(1711953144, request);
 }
 
 /**
@@ -41,31 +33,17 @@ export function PreviewIcon(request: $models.URLRequest): $CancellablePromise<st
 }
 
 export function Remove(request: $models.RevisionRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(3500121592, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3500121592, request);
 }
 
 export function Reorder(request: $models.ReorderRequest): $CancellablePromise<$models.ReorderResult> {
-    return $Call.ByID(1742397579, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1742397579, request);
 }
 
 export function Restore(request: $models.RevisionRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(2694478898, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(2694478898, request);
 }
 
 export function Update(request: $models.UpdateRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(2363847089, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(2363847089, request);
 }
-
-// Private type creation functions
-const $$createType0 = $models.Result.createFrom;
-const $$createType1 = $models.DiscoverResult.createFrom;
-const $$createType2 = $models.ListResult.createFrom;
-const $$createType3 = $models.ReorderResult.createFrom;

@@ -84,6 +84,13 @@ func TestBatchReadMarkQueryReadAndAutoReadOverrides(t *testing.T) {
 	}
 
 	// 3. 测试 PreviewMarkQueryRead 和 MarkQueryRead
+	readOnlyQuery := ArticleQuery{Scope: ArticleScope{Kind: "feed", ID: feedGlobal}, Read: "read"}
+	if count, err := store.PreviewMarkQueryRead(ctx, readOnlyQuery, nil, "fetched_at"); err != nil || count != 0 {
+		t.Fatalf("filter read in preview: count=%d err=%v", count, err)
+	}
+	if changed, err := store.MarkQueryRead(ctx, readOnlyQuery, nil, "fetched_at"); err != nil || len(changed) != 0 {
+		t.Fatalf("filter read in batch: changed=%v err=%v", changed, err)
+	}
 	preview, err := store.PreviewMarkQueryRead(ctx, ArticleQuery{Scope: ArticleScope{Kind: "feed", ID: feedGlobal}}, nil, "fetched_at")
 	if err != nil || preview != 3 {
 		t.Fatalf("expected 3 unread in feedGlobal, got %d err=%v", preview, err)

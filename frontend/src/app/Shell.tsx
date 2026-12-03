@@ -11,11 +11,12 @@ import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/reac
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { LibraryEmpty } from '@/features/articles/LibraryEmpty'
 import { ApplicationMenu } from './ApplicationMenu'
+import { GlobalContextMenu } from './GlobalContextMenu'
 import { native } from '@/lib/native'
 import { captureTextTarget, editText } from '@/lib/text-actions'
 import { isCommand,runCommand } from '@/lib/commands'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
-import { Dialog,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
+import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Splitter } from '@/components/splitter'
@@ -209,51 +210,42 @@ export function Shell() {
   const open = useCallback((id: string) => patch({ selected_article_id: id, reader_open: true }), [patch])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
-  const [selectionMode, setSelectionMode] = useState(false)
-  const [selectedIDs, setSelectedIDs] = useState<Set<string>>(() => new Set())
-  const lastClickedID = useRef('')
+  const selectionKey = JSON.stringify([queryKey, search])
+  const [selection, setSelection] = useState(() => ({
+    key: selectionKey, active: false, ids: new Set<string>(), anchor: '',
+  }))
   const [batchConfirm, setBatchConfirm] = useState<{ action: 'archive' | 'delete'; ids: string[] } | null>(null)
   const [batchBusy, setBatchBusy] = useState(false)
+  if (selection.key !== selectionKey) {
+    setSelection({ key: selectionKey, active: false, ids: new Set(), anchor: '' })
+    setBatchConfirm(null)
+  }
+  const { active: selectionMode, ids: selectedIDs } = selection
+  const allLoadedSelected = articles.length > 0 && articles.every(article => selectedIDs.has(article.id))
 
   const exitSelectionMode = useCallback(() => {
-    setSelectionMode(false)
-    setSelectedIDs(new Set())
-    lastClickedID.current = ''
-  }, [])
+    setSelection(current => current.key === selectionKey
+      ? { key: selectionKey, active: false, ids: new Set(), anchor: '' }
+      : current)
+  }, [selectionKey])
 
   const toggleSelectArticle = useCallback((id: string, shiftKey: boolean) => {
-    setSelectedIDs(current => {
-      const next = new Set(current)
-      if (shiftKey && lastClickedID.current) {
-        const start = articles.findIndex(item => item.id === lastClickedID.current)
+    setSelection(current => {
+      const next = new Set(current.ids)
+      if (shiftKey && current.anchor) {
+        const start = articles.findIndex(item => item.id === current.anchor)
         const end = articles.findIndex(item => item.id === id)
         if (start >= 0 && end >= 0) {
           const [from, to] = start <= end ? [start, end] : [end, start]
           for (let i = from; i <= to; i++) next.add(articles[i].id)
-          lastClickedID.current = id
-          return next
+          return { ...current, ids: next, anchor: id }
         }
       }
       if (next.has(id)) next.delete(id)
       else next.add(id)
-      lastClickedID.current = id
-      return next
+      return { ...current, ids: next, anchor: id }
     })
   }, [articles])
-
-  const autoReadRan = useRef(false)
-  useEffect(() => {
-    if (autoReadRan.current || !preferences) return
-    autoReadRan.current = true
-    void libraryAPI.ApplyAutoRead({
-      enabled: Boolean(preferences.auto_read_enabled),
-      days: preferences.auto_read_days || 7,
-      basis: preferences.auto_read_basis || 'fetched_at',
-      skip_favorites: preferences.auto_read_skip_favorites !== false,
-    }).then(res => {
-      if (res.ok && (res.data?.affected ?? 0) > 0) invalidateRSS(client)
-    })
-  }, [client, preferences])
 
   const runBatchFavorite = useCallback(async (fav: boolean) => {
     const ids = Array.from(selectedIDs)
@@ -505,6 +497,7 @@ export function Shell() {
     aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar"
     onClick={() => runCommand('sidebar', client)} />
   return <MotionConfig reducedMotion={mode === 'full' ? 'never' : 'always'} transition={{ duration: mode === 'off' ? 0 : mode === 'subtle' ? .1 : .22, ease: [.22, 1, .36, 1] }}>
+    <GlobalContextMenu onArchiveArticle={article => { void archiveArticle(article) }} onDeleteArticle={setDeletingArticle}>
     <div className="desktop-shell" data-platform={platform}>
       {platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
       <div ref={shell} className="app-shell" style={{ '--sidebar-width': `${sidebarWidth}px`, '--list-width': `${listWidth}px`, '--list-width-cap': `${listMaxShare * 100}%` } as CSSProperties} data-view={preferences.article_view_mode} data-sidebar-collapsed={sidebarCollapsed} data-sidebar-resizing={sidebarDraft !== null}>
@@ -537,7 +530,7 @@ export function Shell() {
               selectionMode={selectionMode}
               onToggleSelectionMode={() => {
                 if (selectionMode) exitSelectionMode()
-                else setSelectionMode(true)
+                else setSelection(current => ({ ...current, active: true }))
               }}
               onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
             {selectionMode && (
@@ -545,10 +538,10 @@ export function Shell() {
                 <span className="font-medium tabular-nums">已选 {selectedIDs.size} 篇</span>
                 <Button type="button" size="xs" variant="ghost" disabled={batchBusy || articles.length === 0}
                   onClick={() => {
-                    if (selectedIDs.size >= articles.length) setSelectedIDs(new Set())
-                    else setSelectedIDs(new Set(articles.map(item => item.id)))
+                    const ids = allLoadedSelected ? new Set<string>() : new Set(articles.map(item => item.id))
+                    setSelection(current => ({ ...current, ids, anchor: '' }))
                   }}>
-                  {selectedIDs.size >= articles.length && articles.length > 0 ? '取消全选' : '全选当前'}
+                  {allLoadedSelected ? '取消全选' : '全选当前'}
                 </Button>
                 <div className="ml-auto flex flex-wrap items-center gap-1">
                   <Button type="button" size="xs" variant="outline" disabled={batchBusy || selectedIDs.size === 0} onClick={() => { void runBatchRead(true) }}>标为已读</Button>
@@ -563,7 +556,7 @@ export function Shell() {
             )}
             {!settingsOpen && <RefreshStatus />}
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
-              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
+              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
@@ -644,10 +637,11 @@ export function Shell() {
       <SelectionToolbar />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
         <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>连接诊断</DialogTitle></DialogHeader>
-          <Suspense fallback={null}><DiagnosticPanel /></Suspense>
+          <DialogBody><Suspense fallback={null}><DiagnosticPanel /></Suspense></DialogBody>
         </DialogContent>
       </Dialog>
-      <Dialog open={helpOpen} onOpenChange={open=>useWorkspace.setState({helpOpen:open})}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>键盘快捷键</DialogTitle></DialogHeader><dl className="shortcut-list"><dt>下一篇/上一篇</dt><dd><ShortcutKeys keys="J" /> / <ShortcutKeys keys="K" /></dd><dt>收藏/切换已读</dt><dd><ShortcutKeys keys="F" /> / <ShortcutKeys keys="M" /></dd><dt>搜索文章</dt><dd><ShortcutKeys keys="/" /></dd><dt>搜索与命令</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+K" : "Control+K"} /></dd><dt>设置</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+," : "Control+,"} /></dd><dt>刷新订阅</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+R" : "Control+R"} /></dd><dt>返回浏览</dt><dd><ShortcutKeys keys="Escape" /></dd><dt>Windows 菜单栏</dt><dd><ShortcutKeys keys="F10" /></dd></dl></DialogContent></Dialog>
+      <Dialog open={helpOpen} onOpenChange={open=>useWorkspace.setState({helpOpen:open})}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>键盘快捷键</DialogTitle></DialogHeader><DialogBody><dl className="shortcut-list"><dt>下一篇/上一篇</dt><dd><ShortcutKeys keys="J" /> / <ShortcutKeys keys="K" /></dd><dt>收藏/切换已读</dt><dd><ShortcutKeys keys="F" /> / <ShortcutKeys keys="M" /></dd><dt>搜索文章</dt><dd><ShortcutKeys keys="/" /></dd><dt>搜索与命令</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+K" : "Control+K"} /></dd><dt>设置</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+," : "Control+,"} /></dd><dt>刷新订阅</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+R" : "Control+R"} /></dd><dt>返回浏览</dt><dd><ShortcutKeys keys="Escape" /></dd><dt>Windows 菜单栏</dt><dd><ShortcutKeys keys="F10" /></dd></dl></DialogBody></DialogContent></Dialog>
     </div></div>
+    </GlobalContextMenu>
   </MotionConfig>
 }

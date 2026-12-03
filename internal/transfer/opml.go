@@ -230,7 +230,7 @@ func encodeOPML(ctx context.Context, snapshot database.OPMLSnapshot) ([]byte, er
 		categories[category.ParentID.String] = append(categories[category.ParentID.String], index)
 	}
 	for index, f := range snapshot.Feeds {
-		if f.ArchivedAt.Valid {
+		if f.ArchivedAt.Valid || f.SystemKind != "" {
 			continue
 		}
 		active++

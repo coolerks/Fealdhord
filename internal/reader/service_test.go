@@ -62,6 +62,9 @@ func TestSafeHTMLAndVersionedRegisteredResources(t *testing.T) {
 	}
 	imageID := regexp.MustCompile(`/media/inline/([a-f0-9]{64})`).FindStringSubmatch(body)[1]
 	linkID := regexp.MustCompile(`data-reader-link="([a-f0-9]{64})"`).FindStringSubmatch(body)[1]
+	if result.Data.ResourceURLs[linkID] != "https://example.test/relative" || result.Data.ResourceURLs[imageID] != "https://images.test/picture.png" {
+		t.Fatalf("导出资源未与正文登记 ID 对应: %v", result.Data.ResourceURLs)
+	}
 	image, err := store.ReaderResource(ctx, imageID)
 	if err != nil || image.URL != "https://images.test/picture.png" {
 		t.Fatal(image, err)

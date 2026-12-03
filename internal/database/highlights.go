@@ -210,26 +210,34 @@ func (s *Store) MarkHighlightOrphaned(ctx context.Context, id string, orphaned b
 	return err
 }
 
-func (s *Store) ListArticleHighlights(ctx context.Context, articleID string) ([]HighlightRow, error) {
-	articleID = strings.TrimSpace(articleID)
-	if articleID == "" {
-		return nil, ErrInvalidInput
-	}
-	rows, err := s.db.QueryContext(ctx, `
+const highlightProjection = `
 		SELECT h.id, h.article_id, a.title, a.url, f.title, h.content_version, h.target_side,
 			h.target_lang, h.block_id, h.exact, h.prefix, h.suffix, h.start_offset,
 			h.color, h.note, h.orphaned, h.created_at, h.updated_at
 		FROM article_highlights h
 		JOIN articles a ON a.id = h.article_id
-		JOIN feeds f ON f.id = a.feed_id
-		WHERE h.article_id = ? AND a.archived_at IS NULL
-		ORDER BY h.start_offset ASC, h.created_at ASC
-	`, articleID)
+		JOIN feeds f ON f.id = a.feed_id `
+
+func (s *Store) queryHighlights(ctx context.Context, suffix string, args ...any) ([]HighlightRow, error) {
+	rows, err := s.db.QueryContext(ctx, highlightProjection+suffix, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	return scanHighlightRows(rows)
+}
+
+func (s *Store) ListArticleHighlights(ctx context.Context, articleID string) ([]HighlightRow, error) {
+	articleID = strings.TrimSpace(articleID)
+	if articleID == "" {
+		return nil, ErrInvalidInput
+	}
+	return s.queryHighlights(ctx, `WHERE h.article_id = ? AND a.archived_at IS NULL
+		ORDER BY h.start_offset ASC, h.created_at ASC`, articleID)
+}
+
+func (s *Store) ListHighlightsForExport(ctx context.Context) ([]HighlightRow, error) {
+	return s.queryHighlights(ctx, `WHERE a.archived_at IS NULL ORDER BY h.updated_at DESC, h.id DESC`)
 }
 
 func (s *Store) ListAllHighlights(ctx context.Context, search string, sinceMillis *int64, limit, offset int) ([]HighlightRow, int64, error) {
@@ -265,22 +273,10 @@ func (s *Store) ListAllHighlights(ctx context.Context, search string, sinceMilli
 	}
 
 	queryArgs := append(append([]any{}, args...), limit, offset)
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT h.id, h.article_id, a.title, a.url, f.title, h.content_version, h.target_side,
-			h.target_lang, h.block_id, h.exact, h.prefix, h.suffix, h.start_offset,
-			h.color, h.note, h.orphaned, h.created_at, h.updated_at
-		FROM article_highlights h
-		JOIN articles a ON a.id = h.article_id
-		JOIN feeds f ON f.id = a.feed_id
-		WHERE `+where+`
+	items, err := s.queryHighlights(ctx, `WHERE `+where+`
 		ORDER BY h.updated_at DESC, h.id DESC
 		LIMIT ? OFFSET ?
 	`, queryArgs...)
-	if err != nil {
-		return nil, 0, err
-	}
-	defer rows.Close()
-	items, err := scanHighlightRows(rows)
 	return items, total, err
 }
 

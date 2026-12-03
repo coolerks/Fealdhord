@@ -108,7 +108,7 @@ func (q *Queries) ArchiveGlobalConversation(ctx context.Context, arg ArchiveGlob
 const articleInToolScope = `-- name: ArticleInToolScope :one
 SELECT COUNT(1)
 FROM articles a JOIN feeds f ON f.id=a.feed_id
-WHERE a.id=?1 AND f.archived_at IS NULL
+WHERE a.id=?1 AND a.archived_at IS NULL AND f.archived_at IS NULL
 AND ((?2='feed' AND a.feed_id=?3)
  OR (?2='category' AND EXISTS(
  SELECT 1 FROM effective_article_categories c WHERE c.article_id=a.id AND c.category_id=?3)))
@@ -128,7 +128,7 @@ func (q *Queries) ArticleInToolScope(ctx context.Context, arg ArticleInToolScope
 }
 
 const chatArticleContext = `-- name: ChatArticleContext :one
-SELECT title, summary FROM articles WHERE id=?
+SELECT title, summary FROM articles WHERE id=? AND archived_at IS NULL
 `
 
 type ChatArticleContextRow struct {
@@ -146,7 +146,7 @@ func (q *Queries) ChatArticleContext(ctx context.Context, id string) (ChatArticl
 const chatCategoryContext = `-- name: ChatCategoryContext :many
 SELECT a.title, a.summary FROM effective_article_categories e
 JOIN articles a ON a.id=e.article_id
-WHERE e.category_id=? ORDER BY a.sort_at DESC,a.id LIMIT 5
+WHERE e.category_id=? AND a.archived_at IS NULL ORDER BY a.sort_at DESC,a.id LIMIT 5
 `
 
 type ChatCategoryContextRow struct {

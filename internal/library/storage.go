@@ -16,7 +16,7 @@ type StorageRepository interface {
 	CleanCaches(context.Context, database.CleanCacheOptions) (int64, error)
 	CompactDatabase(context.Context) (int64, int64, error)
 	PreviewArticleCleanup(context.Context, database.ArticleCleanupFilter) (database.ArticleCleanupPreview, error)
-	ExecuteArticleCleanup(context.Context, database.ArticleCleanupFilter) (int64, string, error)
+	ExecuteArticleCleanup(context.Context, database.ArticleCleanupFilter, string) (int64, string, error)
 }
 
 type mediaHooks struct {
@@ -75,6 +75,7 @@ type ArticleCleanupRequest struct {
 	Keyword               string `json:"keyword,omitempty"`
 	ProtectUnread         bool   `json:"protect_unread"`
 	ProtectChatReferenced bool   `json:"protect_chat_referenced"`
+	PreviewToken          string `json:"preview_token,omitempty"`
 }
 
 type ArticleCleanupPreviewResult struct {
@@ -218,8 +219,13 @@ func (s *Service) ExecuteArticleCleanup(ctx context.Context, request ArticleClea
 		Keyword:               request.Keyword,
 		ProtectUnread:         request.ProtectUnread,
 		ProtectChatReferenced: request.ProtectChatReferenced,
-	})
+	}, request.PreviewToken)
 	if err != nil {
+		if errors.Is(err, database.ErrConflict) {
+			slog.WarnContext(ctx, "清理候选已变化", "component", "library", "code", "Conflict")
+			result.Error = &app.AppError{Code: "Conflict", Message: "待清理文章已变化，请重新预览。", Retryable: true}
+			return result
+		}
 		slog.ErrorContext(ctx, "批量文章清理失败", "component", "library", "error", err)
 		result.Error = safeError(err)
 		return result

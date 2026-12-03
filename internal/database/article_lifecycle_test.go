@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
@@ -33,6 +35,13 @@ func TestArticleArchiveRestoreDeleteTombstoneAndChatReadOnly(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("UpsertArticle: %v", err)
+	}
+	categoryID, err := store.CreateCategory(ctx, "测试分类", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetMembership(ctx, articleID, categoryID, "manual", "included", nil); err != nil {
+		t.Fatal(err)
 	}
 
 	// 1. 建一条关联文章的会话
@@ -68,6 +77,12 @@ func TestArticleArchiveRestoreDeleteTombstoneAndChatReadOnly(t *testing.T) {
 	if _, err := store.ReaderArticle(ctx, articleID); err != ErrNotFound {
 		t.Fatalf("expected ReaderArticle ErrNotFound for archived article, got %v", err)
 	}
+	if _, err := store.ChatQueries().ChatArticleContext(ctx, articleID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("archived article in AI metadata: %v", err)
+	}
+	if items, err := store.ChatQueries().ChatCategoryContext(ctx, categoryID); err != nil || len(items) != 0 {
+		t.Fatalf("archived article in AI category context: %v %v", items, err)
+	}
 	if reason, err := store.ArticleConversationReadOnly(ctx, convID); err != nil || reason != "article_archived" {
 		t.Fatalf("expected article_archived readonly reason, got reason=%q err=%v", reason, err)
 	}
@@ -83,6 +98,9 @@ func TestArticleArchiveRestoreDeleteTombstoneAndChatReadOnly(t *testing.T) {
 	}
 	if reason, err := store.ArticleConversationReadOnly(ctx, convID); err != nil || reason != "" {
 		t.Fatalf("expected restored article chat writable, got reason=%q err=%v", reason, err)
+	}
+	if items, err := store.ChatQueries().ChatCategoryContext(ctx, categoryID); err != nil || len(items) != 1 || items[0].Summary != "Summary for lifecycle" {
+		t.Fatalf("restored article missing from AI category context: %v %v", items, err)
 	}
 
 	// 4. 永久删除文章 -> 写入墓碑，订阅刷新不复活，关联会话永久只读
