@@ -312,6 +312,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onValueChange={value => set('reader_code_theme', value)} />
             </SettingRow>
             <SettingRow>
+              <FieldLabel htmlFor="highlight-hover-note" className="font-normal">悬停高亮显示批注</FieldLabel>
+              <Switch id="highlight-hover-note" checked={preferences.highlight_hover_note_enabled ?? true}
+                onCheckedChange={value => set('highlight_hover_note_enabled', value)} />
+            </SettingRow>
+            <SettingRow>
               <FieldLabel htmlFor="reader-auto-read" className="font-normal">正文呈现后标为已读</FieldLabel>
               <Switch id="reader-auto-read" checked={preferences.reader_auto_read}
                 onCheckedChange={value => set('reader_auto_read', value)} />

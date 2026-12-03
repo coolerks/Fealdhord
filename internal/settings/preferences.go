@@ -89,6 +89,7 @@ type Preferences struct {
 	AutoReadBasis               string                  `json:"auto_read_basis"`
 	AutoReadSkipFavorites       bool                    `json:"auto_read_skip_favorites"`
 	CustomHighlightColors       []string                `json:"custom_highlight_colors,omitempty"`
+	HighlightHoverNoteEnabled   bool                    `json:"highlight_hover_note_enabled"`
 	ArticleCopyFormat           string                  `json:"article_copy_format"`
 	ChatCopyFormat              string                  `json:"chat_copy_format"`
 	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
@@ -115,6 +116,7 @@ func Defaults() Preferences {
 		InlineChatFloatingWidth: 420, InlineChatFloatingHeight: 560, InlineChatDockedWidth: 420,
 		LogRetentionDays: DefaultLogRetentionDays,
 		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
+		HighlightHoverNoteEnabled: true,
 		ArticleCopyFormat: "default", ChatCopyFormat: "default",
 	}
 }

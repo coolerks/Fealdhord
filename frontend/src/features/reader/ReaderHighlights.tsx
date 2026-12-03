@@ -14,8 +14,10 @@ import type { TranslationDisplayMode } from '@/lib/translation-api'
 import {
   clearCustomHighlights,
   DEFAULT_HIGHLIGHT_COLOR,
+  highlightTintCSS,
   locateHighlightRange,
   PRESET_HIGHLIGHT_COLORS,
+  splitRangeAroundInlineCode,
   syncCustomHighlightStyles,
 } from './highlight-anchor'
 import type { HighlightAnchorInput } from './highlight-anchor'
@@ -73,6 +75,7 @@ export function ReaderHighlights({
 }) {
   const client = useQueryClient()
   const customColors = useWorkspace(state => state.preferences?.custom_highlight_colors)
+  const highlightHoverEnabled = useWorkspace(state => state.preferences?.highlight_hover_note_enabled ?? true)
   const patch = useWorkspace(state => state.patch)
   const [popover, setPopover] = useState<PopoverState | null>(null)
   const [noteDraft, setNoteDraft] = useState('')
@@ -84,6 +87,11 @@ export function ReaderHighlights({
   const popoverRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [popoverPos, setPopoverPos] = useState<{ left: number; top: number } | null>(null)
+  const [hoverNote, setHoverNote] = useState<{ item: HighlightItem; anchorRect: AnchorRect } | null>(null)
+  const hoverCardRef = useRef<HTMLDivElement>(null)
+  const hoverShowTimer = useRef<number | null>(null)
+  const hoverHideTimer = useRef<number | null>(null)
+  const hoverCardActive = useRef(false)
 
   const allColorOptions = useMemo(() => {
     const presetVals = new Set<string>(PRESET_HIGHLIGHT_COLORS.map(c => c.value.toLowerCase()))
@@ -196,6 +204,7 @@ export function ReaderHighlights({
     const rangesByColor = new Map<string, Range[]>()
     const activeRanges: Array<{ item: HighlightItem; range: Range }> = []
     const crossSideByBlock = new Map<string, HighlightItem[]>()
+    const highlightedCodes: HTMLElement[] = []
 
     const showOriginal = translationMode === 'original' || translationMode === 'bilingual'
     const showTranslation = translationMode === 'translated' || translationMode === 'bilingual'
@@ -208,9 +217,20 @@ export function ReaderHighlights({
         if (range) {
           activeRanges.push({ item, range })
           const color = item.color || DEFAULT_HIGHLIGHT_COLOR
-          const list = rangesByColor.get(color)
-          if (list) list.push(range)
-          else rangesByColor.set(color, [range])
+          const { subRanges, coveredCodes } = splitRangeAroundInlineCode(range, root)
+          if (coveredCodes.length > 0) {
+            const tint = highlightTintCSS(color)
+            for (const codeEl of coveredCodes) {
+              codeEl.dataset.highlighted = 'true'
+              codeEl.style.setProperty('--fh-hl-code-bg', tint)
+              highlightedCodes.push(codeEl)
+            }
+          }
+          if (subRanges.length > 0) {
+            const list = rangesByColor.get(color)
+            if (list) list.push(...subRanges)
+            else rangesByColor.set(color, [...subRanges])
+          }
         }
       } else if (item.block_id) {
         const list = crossSideByBlock.get(item.block_id)
@@ -241,6 +261,10 @@ export function ReaderHighlights({
     return () => {
       active = false
       clearCustomHighlights()
+      for (const codeEl of highlightedCodes) {
+        delete codeEl.dataset.highlighted
+        codeEl.style.removeProperty('--fh-hl-code-bg')
+      }
       for (const marker of createdHosts) marker.host.remove()
     }
   }, [containerRef, highlights, htmlKey, translationMode])
@@ -259,6 +283,7 @@ export function ReaderHighlights({
         const rects = entry.range.getClientRects()
         for (const rect of Array.from(rects)) {
           if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+            setHoverNote(null)
             setNoteDraft(entry.item.note || '')
             setColorDraft(entry.item.color || DEFAULT_HIGHLIGHT_COLOR)
             setAddingColor(false)
@@ -275,7 +300,69 @@ export function ReaderHighlights({
     return () => container.removeEventListener('click', handleClick)
   }, [containerRef])
 
-  // 根据浮层实测尺寸动态计算防遮挡坐标，并支持 Esc 关闭与外部点击关闭
+  // 鼠标悬停带批注的高亮区域时显示 HoverCard
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || !highlightHoverEnabled || popover) {
+      if (hoverShowTimer.current) { window.clearTimeout(hoverShowTimer.current); hoverShowTimer.current = null }
+      if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
+      return
+    }
+    const clearTimers = () => {
+      if (hoverShowTimer.current) { window.clearTimeout(hoverShowTimer.current); hoverShowTimer.current = null }
+      if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
+    }
+    const scheduleHide = () => {
+      if (hoverShowTimer.current) { window.clearTimeout(hoverShowTimer.current); hoverShowTimer.current = null }
+      if (hoverHideTimer.current) return
+      hoverHideTimer.current = window.setTimeout(() => {
+        hoverHideTimer.current = null
+        if (!hoverCardActive.current) setHoverNote(null)
+      }, 150)
+    }
+    const handleMouseMove = (event: MouseEvent) => {
+      const x = event.clientX
+      const y = event.clientY
+      for (const entry of rangeMapRef.current) {
+        if (!entry.item.note?.trim()) continue
+        const rects = entry.range.getClientRects()
+        for (const rect of Array.from(rects)) {
+          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+            if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
+            const anchorRect = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+            if (hoverShowTimer.current) window.clearTimeout(hoverShowTimer.current)
+            hoverShowTimer.current = window.setTimeout(() => {
+              hoverShowTimer.current = null
+              setHoverNote({ item: entry.item, anchorRect })
+            }, 140)
+            return
+          }
+        }
+      }
+      scheduleHide()
+    }
+    const handleMouseLeave = () => scheduleHide()
+    const handleScroll = () => { clearTimers(); setHoverNote(null) }
+    container.addEventListener('mousemove', handleMouseMove)
+    container.addEventListener('mouseleave', handleMouseLeave)
+    document.addEventListener('scroll', handleScroll, true)
+    return () => {
+      clearTimers()
+      container.removeEventListener('mousemove', handleMouseMove)
+      container.removeEventListener('mouseleave', handleMouseLeave)
+      document.removeEventListener('scroll', handleScroll, true)
+    }
+  }, [containerRef, highlightHoverEnabled, popover])
+
+  const isDirty = Boolean(
+    popover && (
+      popover.highlight
+        ? (noteDraft !== (popover.highlight.note || '') || colorDraft.toLowerCase() !== (popover.highlight.color || DEFAULT_HIGHLIGHT_COLOR).toLowerCase())
+        : noteDraft.trim().length > 0
+    ),
+  )
+
+  // 根据浮层实测尺寸动态计算防遮挡坐标，并支持 Esc 关闭与外部点击关闭（有未保存草稿时防止误关）
   useLayoutEffect(() => {
     if (!popover) return
     const updatePosition = () => {
@@ -299,16 +386,17 @@ export function ReaderHighlights({
   useEffect(() => {
     if (!popover) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !isDirty) {
         event.preventDefault()
         setPopover(null)
       }
     }
     const onMouseDown = (event: MouseEvent) => {
+      if (isDirty) return
       const target = event.target instanceof Element ? event.target : null
       if (!target) return
       if (popoverRef.current?.contains(target)) return
-      if (target.closest('[data-slot="popover-content"]')) return
+      if (target.closest('[data-slot="popover-content"], [data-inline-chat]')) return
       setPopover(null)
     }
     document.addEventListener('keydown', onKeyDown)
@@ -317,7 +405,7 @@ export function ReaderHighlights({
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('mousedown', onMouseDown)
     }
-  }, [popover])
+  }, [isDirty, popover])
 
   function addCustomColor(color: string) {
     const trimmed = color.trim()
@@ -445,7 +533,6 @@ export function ReaderHighlights({
                 title="询问 AI"
                 onClick={() => {
                   const text = popover.highlight?.exact ?? popover.draftAnchor?.exact ?? ''
-                  setPopover(null)
                   sendQuoteToChat(text, { target: 'inline', context: { kind: 'article', id: articleId, label: articleTitle } })
                 }}
               >
@@ -484,10 +571,49 @@ export function ReaderHighlights({
               className="resize-none text-xs"
             />
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-border/60 px-3 py-2">
-            <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>取消</Button>
-            <Button type="button" size="xs" disabled={busy} onClick={submitPopover}>保存</Button>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border/60 px-3 py-2">
+            <span className="text-[11px] text-muted-foreground">{isDirty ? '有未保存批注' : ''}</span>
+            <div className="flex items-center gap-1.5">
+              <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>取消</Button>
+              <Button type="button" size="xs" disabled={busy} onClick={submitPopover}>保存</Button>
+            </div>
           </div>
+        </div>,
+        document.body,
+      )}
+
+      {!popover && highlightHoverEnabled && hoverNote && createPortal(
+        <div
+          ref={hoverCardRef}
+          role="tooltip"
+          style={computePopoverPosition(hoverNote.anchorRect, 288, 120)}
+          className="fixed z-40 w-72 cursor-pointer rounded-xl border border-border bg-popover p-3 text-xs text-popover-foreground shadow-md"
+          onMouseEnter={() => {
+            hoverCardActive.current = true
+            if (hoverHideTimer.current) { window.clearTimeout(hoverHideTimer.current); hoverHideTimer.current = null }
+          }}
+          onMouseLeave={() => {
+            hoverCardActive.current = false
+            hoverHideTimer.current = window.setTimeout(() => {
+              hoverHideTimer.current = null
+              if (!hoverCardActive.current) setHoverNote(null)
+            }, 120)
+          }}
+          onClick={() => {
+            const target = hoverNote
+            setHoverNote(null)
+            setNoteDraft(target.item.note || '')
+            setColorDraft(target.item.color || DEFAULT_HIGHLIGHT_COLOR)
+            setAddingColor(false)
+            setPopover({ highlight: target.item, anchorRect: target.anchorRect })
+          }}
+        >
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="inline-block size-2.5 shrink-0 rounded-full" style={{ backgroundColor: hoverNote.item.color || DEFAULT_HIGHLIGHT_COLOR }} />
+            <span>批注</span>
+            <span className="ml-auto opacity-70">点击编辑</span>
+          </div>
+          <p className="max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed text-foreground">{hoverNote.item.note}</p>
         </div>,
         document.body,
       )}

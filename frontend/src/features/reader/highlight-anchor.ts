@@ -200,6 +200,78 @@ export function locateHighlightRange(container: HTMLElement, record: HighlightAn
 const HIGHLIGHT_STYLE_ID = 'fh-custom-highlight-styles'
 const HIGHLIGHT_PREFIX = 'fh-hl-'
 
+export function safeHighlightColor(color: string): string {
+  return /^#[0-9a-fA-F]{3,8}$/.test(color) || /^rgba?\([^)]+\)$/.test(color) ? color : DEFAULT_HIGHLIGHT_COLOR
+}
+
+export function highlightTintCSS(color: string): string {
+  return `color-mix(in srgb, ${safeHighlightColor(color)} 52%, transparent)`
+}
+
+/**
+ * 找出完全被 range 覆盖的行内 <code> 元素，并将 range 拆分为跳过这些 <code> 的子区间。
+ * 这样 <code> 元素自身（含 padding/圆角）由背景色均匀覆盖，周围文本由 ::highlight 绘制，
+ * 既不会露出灰色边框/内边距，也不会出现双层叠加变暗。
+ */
+export function splitRangeAroundInlineCode(range: Range, root: HTMLElement): { subRanges: Range[]; coveredCodes: HTMLElement[] } {
+  const inlineCodes = Array.from(root.querySelectorAll<HTMLElement>('code')).filter(el => !el.closest('pre'))
+  const coveredCodes: HTMLElement[] = []
+  for (const code of inlineCodes) {
+    if (!code.textContent?.trim()) continue
+    try {
+      const codeRange = document.createRange()
+      codeRange.selectNodeContents(code)
+      const startsBeforeOrAt = range.compareBoundaryPoints(Range.START_TO_START, codeRange) <= 0
+      const endsAfterOrAt = range.compareBoundaryPoints(Range.END_TO_END, codeRange) >= 0
+      if (startsBeforeOrAt && endsAfterOrAt) {
+        coveredCodes.push(code)
+      }
+    } catch {
+      // ignore detached or cross-document nodes
+    }
+  }
+  if (coveredCodes.length === 0) {
+    return { subRanges: [range], coveredCodes }
+  }
+
+  const subRanges: Range[] = []
+  let cursorContainer: Node = range.startContainer
+  let cursorOffset: number = range.startOffset
+
+  for (const code of coveredCodes) {
+    const parent = code.parentNode
+    if (!parent) continue
+    const idx = Array.prototype.indexOf.call(parent.childNodes, code)
+    if (idx < 0) continue
+
+    try {
+      const before = document.createRange()
+      before.setStart(cursorContainer, cursorOffset)
+      before.setEnd(parent, idx)
+      if (!before.collapsed && before.toString().length > 0) {
+        subRanges.push(before)
+      }
+    } catch {
+      // ignore invalid boundary
+    }
+    cursorContainer = parent
+    cursorOffset = idx + 1
+  }
+
+  try {
+    const tail = document.createRange()
+    tail.setStart(cursorContainer, cursorOffset)
+    tail.setEnd(range.endContainer, range.endOffset)
+    if (!tail.collapsed && tail.toString().length > 0) {
+      subRanges.push(tail)
+    }
+  } catch {
+    // ignore invalid boundary
+  }
+
+  return { subRanges, coveredCodes }
+}
+
 export function syncCustomHighlightStyles(rangesByColor: Map<string, Range[]>) {
   if (typeof CSS === 'undefined' || !('highlights' in CSS) || typeof Highlight === 'undefined') return
   const registry = CSS.highlights
@@ -214,14 +286,15 @@ export function syncCustomHighlightStyles(rangesByColor: Map<string, Range[]>) {
     document.head.appendChild(styleEl)
   }
 
-  const rules: string[] = []
+  const rules: string[] = [
+    '.reader-html :not(pre) > code[data-highlighted="true"] { background-color: var(--fh-hl-code-bg) !important; border-color: transparent !important; box-shadow: none !important; }',
+  ]
   let slot = 0
   for (const [color, ranges] of rangesByColor.entries()) {
     if (ranges.length === 0) continue
     const name = `${HIGHLIGHT_PREFIX}${slot++}`
-    const safeColor = /^#[0-9a-fA-F]{3,8}$/.test(color) || /^rgba?\([^)]+\)$/.test(color) ? color : DEFAULT_HIGHLIGHT_COLOR
     registry.set(name, new Highlight(...ranges))
-    rules.push(`::highlight(${name}) { background-color: color-mix(in srgb, ${safeColor} 52%, transparent); }`)
+    rules.push(`::highlight(${name}) { background-color: ${highlightTintCSS(color)}; }`)
   }
   styleEl.textContent = rules.join('\n')
 }

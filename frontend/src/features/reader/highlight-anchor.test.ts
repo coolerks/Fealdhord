@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { captureSelectionAnchor, locateHighlightRange } from './highlight-anchor'
+import { captureSelectionAnchor, locateHighlightRange, splitRangeAroundInlineCode } from './highlight-anchor'
 
 describe('highlight-anchor', () => {
   it('captures and locates original text via TextPosition and TextQuote fallback', () => {
@@ -80,6 +80,23 @@ describe('highlight-anchor', () => {
         note: '批注',
       })
       expect(located?.toString()).toBe('正文')
+    } finally {
+      container.remove()
+    }
+  })
+
+  it('splits highlight ranges around fully covered inline code elements', () => {
+    const container = document.createElement('div')
+    container.innerHTML = '<p>调用 <code>gpt-4.1-mini</code> 与 <code>send_webhook</code> 工具。</p>'
+    document.body.appendChild(container)
+    try {
+      const p = container.querySelector('p')!
+      const range = document.createRange()
+      range.selectNodeContents(p)
+
+      const { subRanges, coveredCodes } = splitRangeAroundInlineCode(range, container)
+      expect(coveredCodes.map(el => el.textContent)).toEqual(['gpt-4.1-mini', 'send_webhook'])
+      expect(subRanges.map(r => r.toString())).toEqual(['调用 ', ' 与 ', ' 工具。'])
     } finally {
       container.remove()
     }
