@@ -21,6 +21,19 @@ INSERT INTO article_identities(article_id,feed_id,kind,value) VALUES(?,?,?,?) ON
 SELECT * FROM articles WHERE id=?;
 -- name: DeleteArticle :execrows
 DELETE FROM articles WHERE id=?;
+-- name: ArchiveArticle :execrows
+UPDATE articles SET archived_at=?,revision=revision+1 WHERE id=? AND archived_at IS NULL;
+-- name: RestoreArticle :execrows
+UPDATE articles SET archived_at=NULL,revision=revision+1 WHERE id=? AND archived_at IS NOT NULL;
+-- name: CopyIdentitiesToTombstone :exec
+INSERT OR IGNORE INTO deleted_article_identities(feed_id,kind,value,deleted_at)
+SELECT feed_id,kind,value,? FROM article_identities WHERE article_id=?;
+-- name: FindDeletedIdentity :one
+SELECT 1 FROM deleted_article_identities WHERE feed_id=? AND kind=? AND value=? LIMIT 1;
+-- name: DeleteTombstoneIdentity :exec
+DELETE FROM deleted_article_identities WHERE feed_id=? AND kind=? AND value=?;
+-- name: ClearFeedDeletedIdentities :exec
+DELETE FROM deleted_article_identities WHERE feed_id=?;
 -- name: ListArticles :many
 SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500) AS summary,a.sort_at,a.feed_id,f.title AS feed_title,
  COALESCE(r.is_read,0) AS is_read,CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END AS is_favorite,
@@ -28,7 +41,7 @@ SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500) AS summary,a.sort_at,
 FROM articles a JOIN feeds f ON f.id=a.feed_id
 LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
 LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
-WHERE f.archived_at IS NULL
+WHERE f.archived_at IS NULL AND a.archived_at IS NULL
 ORDER BY a.sort_at DESC,a.id DESC LIMIT ?;
 -- name: SetRead :exec
 INSERT INTO reading_states(article_id,is_read,read_at,updated_at) VALUES(?,?,?,?)
@@ -73,7 +86,7 @@ ON CONFLICT(article_id,category_id,source) DO UPDATE SET state='included',update
 -- name: ListAllFeeds :many
 SELECT * FROM feeds ORDER BY sort_position,title,id;
 -- name: ListDueFeeds :many
-SELECT * FROM feeds WHERE archived_at IS NULL AND
+SELECT * FROM feeds WHERE archived_at IS NULL AND system_kind='' AND
  (CASE WHEN error_count>0 THEN next_check_at ELSE last_checked_at + sqlc.arg(interval_ms) END IS NULL OR
   CASE WHEN error_count>0 THEN next_check_at ELSE last_checked_at + sqlc.arg(interval_ms) END <= sqlc.arg(check_at))
  ORDER BY last_checked_at,id LIMIT 500;

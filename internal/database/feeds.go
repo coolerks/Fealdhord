@@ -192,6 +192,9 @@ func commitFeed(ctx context.Context, q *sqlc.Queries, id, expectedURL string, it
 		if err != nil {
 			return nil, err
 		}
+		if articleID == "" {
+			continue
+		}
 		if notify && created && current.LastSuccessAt.Valid {
 			err = q.RecordNotificationArticle(ctx, sqlc.RecordNotificationArticleParams{
 				ArticleID: articleID, DiscoveredAt: check.At, PublishedAt: nullTime(item.PublishedAt), FeedID: id,
@@ -234,6 +237,9 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 			id = row.ID
 			if !row.ArchivedAt.Valid {
 				return nil
+			}
+			if err := q.ClearFeedDeletedIdentities(ctx, id); err != nil {
+				return err
 			}
 			if err := q.RestoreFeed(ctx, sqlc.RestoreFeedParams{ID: id, UpdatedAt: check.At}); err != nil {
 				return err

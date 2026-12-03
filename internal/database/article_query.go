@@ -187,7 +187,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if query.Search != "" && match == "" {
 		return out, nil
 	}
-	conditions := []string{"a.rowid<=?", "birth.generation<=?"}
+	conditions := []string{"a.rowid<=?", "birth.generation<=?", "a.archived_at IS NULL"}
 	args := []any{cursor.Upper, cursor.Generation}
 	if query.Scope.Kind != "favorites" {
 		conditions = append(conditions, "f.archived_at IS NULL")

@@ -66,6 +66,8 @@ type Conversation struct {
 	CreatedAt       int64  `json:"createdAt,omitempty"`
 	UpdatedAt       int64  `json:"updatedAt,omitempty"`
 	ScheduledTaskID string `json:"scheduledTaskId,omitempty"`
+	ReadOnly        bool   `json:"readOnly,omitempty"`
+	ReadOnlyReason  string `json:"readOnlyReason,omitempty"`
 }
 
 type ToolActivity struct {
@@ -217,6 +219,7 @@ func (s *Service) List(ctx context.Context, scope Scope) ([]Conversation, error)
 	for _, row := range rows {
 		items = append(items, conversationDTO(row))
 	}
+	s.decorateConversationsReadOnly(ctx, items)
 	return items, nil
 }
 
@@ -235,7 +238,28 @@ func (s *Service) ListContextConversations(ctx context.Context, kind, id string)
 	for _, row := range rows {
 		items = append(items, conversationDTO(row))
 	}
+	s.decorateConversationsReadOnly(ctx, items)
 	return items, nil
+}
+
+func (s *Service) decorateConversationsReadOnly(ctx context.Context, items []Conversation) {
+	if len(items) == 0 {
+		return
+	}
+	ids := make([]string, len(items))
+	for i, item := range items {
+		ids[i] = item.ID
+	}
+	reasons, err := s.store.ArticleConversationsReadOnlyMap(ctx, ids)
+	if err != nil {
+		return
+	}
+	for i := range items {
+		if reason := reasons[items[i].ID]; reason != "" {
+			items[i].ReadOnly = true
+			items[i].ReadOnlyReason = reason
+		}
+	}
 }
 
 func (s *Service) ActiveConversationIDs() []string {
@@ -432,6 +456,11 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	}
 	if conversation.ArchivedAt.Valid {
 		return nil, modelError("ChatConversationUnavailable")
+	}
+	if reason, err := s.store.ArticleConversationReadOnly(ctx, conversation.ID); err != nil {
+		return nil, modelError("StorageError")
+	} else if reason != "" {
+		return nil, modelError("ChatConversationReadOnly")
 	}
 	if conversation.GroupID.Valid {
 		if err := s.requireActiveGroup(ctx, conversation.GroupID.String); err != nil {

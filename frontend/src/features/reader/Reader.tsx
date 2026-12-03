@@ -31,7 +31,7 @@ import { ArticleHTML } from './ArticleHTML'
 import { readingBlock } from './reading-block'
 import './reader-prose.css'
 
-type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
+type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onArchive?:(article:Article)=>void;onDelete?:(article:Article)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
 function resolveReaderOpenMode(feedReaderOpenMode: string | undefined, globalMode: string): 'feed' | 'full' {
  if (feedReaderOpenMode === 'full' || feedReaderOpenMode === 'feed') return feedReaderOpenMode
  return globalMode === 'full' ? 'full' : 'feed'
@@ -46,7 +46,7 @@ export function ReaderEmpty() {
  return <Empty className="reader-empty"><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={BookOpen} meaning="book"/></EmptyMedia><EmptyTitle>选择文章</EmptyTitle></EmptyHeader></Empty>
 }
 
-function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,onClose,onFavorite,onRead,onShare,onAnchor,markedRef}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>}){
+function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>}){
  const content=useRef<HTMLDivElement>(null),articleEl=useRef<HTMLElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),pending=useRef<number|null>(null),save=useRef(onAnchor),title=useRef<HTMLHeadingElement>(null)
  const showSettings = useWorkspace(state => state.showSettings)
  const findRequest = useWorkspace(state => state.readerFindRequest?.articleID === article?.id ? state.readerFindRequest : null)
@@ -212,6 +212,8 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      onRefresh={() => { setGallery(undefined); started.current = true; setView('reader'); void body.extract() }}
      onFavorite={() => onFavorite(article.id)} onRead={() => onRead(article.id)} onOriginal={() => openLink()}
      onShare={onShare && (trigger => onShare(article, trigger))}
+     onArchive={onArchive && (() => onArchive(article))}
+     onDelete={onDelete && (() => onDelete(article))}
      readSelection={() => readReaderSelection(content.current)}
      aiStatus={aiStatus}
      onAI={selection => toggleInlineChat({ kind: 'article', id: article.id, label: article.title }, Array.from(selection).slice(0, 6000).join(''))} />

@@ -266,6 +266,8 @@ function ChatSession({ target, close, workspace, inline }: {
   const queue = useChatQueue(state => state.queues[conversationId])
   const activeConversation = (draftGroup ? groupedLists[groupItems.findIndex(group => group.id === draftGroup)]?.data : history.data)
     ?.find(item => item.id === conversationId)
+  const isReadOnlyConversation = Boolean(activeConversation?.readOnly)
+  const readOnlyReason = activeConversation?.readOnlyReason ?? ''
   const approvalMode = approvalChoices[conversationId] ?? defaultApprovalMode
   const turnOptions = { modelId: modelID, reasoningEffort, approvalMode }
   const inlineApproval = useInlineApproval(conversationId,
@@ -496,6 +498,7 @@ function ChatSession({ target, close, workspace, inline }: {
       return
     }
     if (!activeConversation) return
+    if (action === 'branch' && isReadOnlyConversation) return
     if (action === 'branch' || action === 'rename' || action === 'archive' || action === 'delete') {
       openConversationAction(action, activeConversation)
     }
@@ -1142,7 +1145,7 @@ function ChatSession({ target, close, workspace, inline }: {
             onClick={() => showSettings('ai')}>在设置中修改上限</Button>}
           {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && ` · 已自动重试 ${message.details?.work?.retryCount} 次`}
         </p>}
-        {message.role === 'assistant' && message.status !== 'running' && <ReplyActions message={message} branchDisabled={branch.isPending || send.isPending}
+        {message.role === 'assistant' && message.status !== 'running' && <ReplyActions message={message} branchDisabled={branch.isPending || send.isPending || isReadOnlyConversation}
           onBranch={() => branch.mutate({ id: conversationId, messageId: message.id })} />}
       </section>)}
     </div>
@@ -1179,7 +1182,20 @@ function ChatSession({ target, close, workspace, inline }: {
         onEdit={(itemId, nextText) => editQueuedChatMessage(conversationId, itemId, nextText)}
         onDelete={itemId => removeQueuedChatMessage(conversationId, itemId)}
       />}
-      {inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+      {isReadOnlyConversation ? (
+        <section aria-label="只读会话提示" className="chat-composer-form flex items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground">
+          <span>
+            {readOnlyReason === 'article_archived'
+              ? '关联文章已归档，此会话仅可查看。恢复文章后可继续对话。'
+              : '关联文章已删除，此会话仅可查看。'}
+          </span>
+          {readOnlyReason === 'article_archived' && (
+            <Button type="button" size="xs" variant="outline" onClick={() => useWorkspace.getState().showSettings('archived-articles')}>
+              查看已归档文章
+            </Button>
+          )}
+        </section>
+      ) : inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         <PlanConfirmPrompt key={inlinePlan.id} pending={inlinePlan}
           onDecision={decision => { if (decision === 'approve' || decision === 'reject') setPlanMode(false) }}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />

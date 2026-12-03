@@ -332,6 +332,11 @@ func (w *replyWork) snapshot(started, ended time.Time, terminalStatus string) *R
 func (s *Service) Branch(ctx context.Context, id, messageID string) (Conversation, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if reason, err := s.store.ArticleConversationReadOnly(ctx, id); err != nil {
+		return Conversation{}, modelError("StorageError")
+	} else if reason != "" {
+		return Conversation{}, modelError("ChatConversationReadOnly")
+	}
 	if messageID == "" {
 		if s.active[id] != nil {
 			return Conversation{}, modelError("Conflict")

@@ -43,6 +43,10 @@ const CommandPalette = lazy(() => import('./CommandPalette').then(module => ({ d
 const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleShareDialog').then(module => ({ default: module.ArticleShareDialog })))
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
+import { invalidateRSS } from '@/lib/refresh'
+import { ConfirmDialog } from '@/features/settings/settings-primitives'
+import { archivedArticlesKey } from '@/features/settings/ArchivedArticles'
+import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Page } from '@/lib/rss-api'
 import { useRSSSync } from './use-rss-sync'
 import { RefreshStatus } from '@/features/feeds/RefreshStatus'
@@ -165,6 +169,43 @@ export function Shell() {
   const favorite = useCallback((id:string)=>runCommand('favorite',client,id),[client])
   const read = useCallback((id:string)=>runCommand('read',client,id),[client])
   const open = useCallback((id: string) => patch({ selected_article_id: id, reader_open: true }), [patch])
+  const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
+  const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
+  const archiveArticle = useCallback(async (article: Article) => {
+    const res = await libraryAPI.ArchiveArticles({ article_ids: [article.id] })
+    if (!res.ok) {
+      void notify(res.error?.message || '归档文章失败', undefined, true)
+      return
+    }
+    if (useWorkspace.getState().preferences?.selected_article_id === article.id) {
+      patch({ reader_open: false, selected_article_id: '' })
+    }
+    invalidateRSS(client)
+    void client.invalidateQueries({ queryKey: archivedArticlesKey })
+    void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
+    void notify('文章已归档，可在设置 → 已归档文章中恢复')
+  }, [client, patch])
+  const confirmDeleteArticle = useCallback(async () => {
+    if (!deletingArticle || deletingArticleBusy) return
+    setDeletingArticleBusy(true)
+    try {
+      const res = await libraryAPI.DeleteArticlesPermanently({ article_ids: [deletingArticle.id] })
+      if (!res.ok) {
+        void notify(res.error?.message || '永久删除文章失败', undefined, true)
+        return
+      }
+      if (useWorkspace.getState().preferences?.selected_article_id === deletingArticle.id) {
+        patch({ reader_open: false, selected_article_id: '' })
+      }
+      setDeletingArticle(null)
+      invalidateRSS(client)
+      void client.invalidateQueries({ queryKey: archivedArticlesKey })
+      void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
+      void notify('文章已永久删除')
+    } finally {
+      setDeletingArticleBusy(false)
+    }
+  }, [client, deletingArticle, deletingArticleBusy, patch])
   const saveAnchor = useCallback((key: string, anchor: { article_id: string; offset: number }) => {
     const prefs = useWorkspace.getState().preferences
     if (!prefs) return
@@ -305,7 +346,7 @@ export function Shell() {
   const platform = native.isMac() ? 'mac' : native.isWindows() ? 'windows' : native.isLinux() ? 'linux' : 'other'
   const customTitleBar = platform === 'windows' || platform === 'linux'
   const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay}
-    onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} />
+    onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} />
   useLayoutEffect(() => {
     if (settingsWorkspace && workspace.current) clearSelectionWithin(workspace.current)
   }, [settingsWorkspace])
@@ -350,7 +391,7 @@ export function Shell() {
               onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
             {!settingsOpen && <RefreshStatus />}
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
-              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
+              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
@@ -387,6 +428,16 @@ export function Shell() {
           ;(sharing.trigger.isConnected ? sharing.trigger : fallback)?.focus({ preventScroll: true })
         }} />}
       </Suspense>
+      <ConfirmDialog
+        open={Boolean(deletingArticle)}
+        title={deletingArticle ? `永久删除“${deletingArticle.title || '无标题'}”？` : ''}
+        description="永久删除后无法恢复，刷新订阅时也不会再次拉取此文章。关联的 AI 会话将变为只读。"
+        confirmLabel="确认永久删除"
+        destructive
+        busy={deletingArticleBusy}
+        onOpenChange={open => { if (!open && !deletingArticleBusy) setDeletingArticle(null) }}
+        onConfirm={() => { void confirmDeleteArticle() }}
+      />
       <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? '已切换到瀑布流视图' : '已切换到列表视图'}</div>
       <ThemeRuntime />
       <SelectionToolbar />

@@ -5,7 +5,7 @@ import { PreferenceWriter } from '@/lib/preference-writer'
 
 type SettingsPresentation = 'full' | 'dialog'
 
-export type SettingsTab = 'appearance' | 'reader' | 'notifications' | 'feeds' | 'categories' | 'data' | 'ai' | 'archived-chat' | 'archived-groups' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'logs' | 'about'
+export type SettingsTab = 'appearance' | 'reader' | 'notifications' | 'feeds' | 'categories' | 'archived-articles' | 'data' | 'ai' | 'archived-chat' | 'archived-groups' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'logs' | 'about'
 type Workspace = {
   preferences: Preferences | null
   revision: number

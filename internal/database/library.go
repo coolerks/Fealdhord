@@ -89,6 +89,9 @@ func (s *Store) EnsureFeed(ctx context.Context, rawURL, title string) (id string
 			if !feed.ArchivedAt.Valid {
 				return nil
 			}
+			if err := q.ClearFeedDeletedIdentities(ctx, id); err != nil {
+				return err
+			}
 			return q.RestoreFeed(ctx, sqlc.RestoreFeedParams{ID: id, UpdatedAt: time.Now().UTC().UnixMilli()})
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -120,6 +123,7 @@ type ArticleInput struct {
 	PublishedAt, UpdatedAt                                *int64
 	FetchedAt                                             int64
 	FeedContentExplicit                                   bool
+	BypassTombstone                                       bool
 }
 
 func articleHash(input ArticleInput) string {
@@ -164,6 +168,23 @@ func upsertArticle(ctx context.Context, q *sqlc.Queries, input ArticleInput) (id
 	}
 	terms := CJKTerms(input.Title + "\n" + input.Author + "\n" + input.Summary + "\n" + input.Text)
 	err = func() error {
+		if input.BypassTombstone {
+			for _, alias := range aliases {
+				if err := q.DeleteTombstoneIdentity(ctx, sqlc.DeleteTombstoneIdentityParams{FeedID: input.FeedID, Kind: alias.kind, Value: alias.value}); err != nil {
+					return err
+				}
+			}
+		} else {
+			for _, alias := range aliases {
+				_, findErr := q.FindDeletedIdentity(ctx, sqlc.FindDeletedIdentityParams{FeedID: input.FeedID, Kind: alias.kind, Value: alias.value})
+				if findErr == nil {
+					return nil
+				}
+				if !errors.Is(findErr, sql.ErrNoRows) {
+					return findErr
+				}
+			}
+		}
 		matchedGUID := false
 		for _, alias := range aliases {
 			found, err := q.FindIdentity(ctx, sqlc.FindIdentityParams{FeedID: input.FeedID, Kind: alias.kind, Value: alias.value})
@@ -325,11 +346,17 @@ func (s *Store) ResetManualMembership(ctx context.Context, articleID, categoryID
 	return s.queries.ResetManualMembership(ctx, sqlc.ResetManualMembershipParams{ArticleID: articleID, CategoryID: categoryID})
 }
 func (s *Store) DeleteArticle(ctx context.Context, id string) error {
-	rows, err := s.queries.DeleteArticle(ctx, id)
-	if err == nil && rows != 1 {
-		return ErrNotFound
-	}
-	return err
+	return s.transaction(ctx, func(q *sqlc.Queries) error {
+		now := time.Now().UTC().UnixMilli()
+		if err := q.CopyIdentitiesToTombstone(ctx, sqlc.CopyIdentitiesToTombstoneParams{DeletedAt: now, ArticleID: id}); err != nil {
+			return err
+		}
+		rows, err := q.DeleteArticle(ctx, id)
+		if err == nil && rows != 1 {
+			return ErrNotFound
+		}
+		return err
+	})
 }
 
 func (s *Store) SetFeedCategories(ctx context.Context, feedID string, categoryIDs []string, applyExisting bool) error {
@@ -366,5 +393,11 @@ func (s *Store) ArticleText(ctx context.Context, id string) (string, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
-	return article.ContentText, err
+	if err != nil {
+		return "", err
+	}
+	if article.ArchivedAt.Valid {
+		return "", ErrNotFound
+	}
+	return article.ContentText, nil
 }

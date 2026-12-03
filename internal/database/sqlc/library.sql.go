@@ -89,6 +89,23 @@ func (q *Queries) ApplyFeedCategories(ctx context.Context, arg ApplyFeedCategori
 	return err
 }
 
+const archiveArticle = `-- name: ArchiveArticle :execrows
+UPDATE articles SET archived_at=?,revision=revision+1 WHERE id=? AND archived_at IS NULL
+`
+
+type ArchiveArticleParams struct {
+	ArchivedAt sql.NullInt64 `json:"archived_at"`
+	ID         string        `json:"id"`
+}
+
+func (q *Queries) ArchiveArticle(ctx context.Context, arg ArchiveArticleParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, archiveArticle, arg.ArchivedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const archiveFeed = `-- name: ArchiveFeed :execrows
 UPDATE feeds SET archived_at=?,updated_at=?,revision=revision+1 WHERE id=? AND revision=?
 `
@@ -137,6 +154,30 @@ func (q *Queries) CategoryDeletionCounts(ctx context.Context, categoryID string)
 	var i CategoryDeletionCountsRow
 	err := row.Scan(&i.Articles, &i.Feeds)
 	return i, err
+}
+
+const clearFeedDeletedIdentities = `-- name: ClearFeedDeletedIdentities :exec
+DELETE FROM deleted_article_identities WHERE feed_id=?
+`
+
+func (q *Queries) ClearFeedDeletedIdentities(ctx context.Context, feedID string) error {
+	_, err := q.db.ExecContext(ctx, clearFeedDeletedIdentities, feedID)
+	return err
+}
+
+const copyIdentitiesToTombstone = `-- name: CopyIdentitiesToTombstone :exec
+INSERT OR IGNORE INTO deleted_article_identities(feed_id,kind,value,deleted_at)
+SELECT feed_id,kind,value,? FROM article_identities WHERE article_id=?
+`
+
+type CopyIdentitiesToTombstoneParams struct {
+	DeletedAt int64  `json:"deleted_at"`
+	ArticleID string `json:"article_id"`
+}
+
+func (q *Queries) CopyIdentitiesToTombstone(ctx context.Context, arg CopyIdentitiesToTombstoneParams) error {
+	_, err := q.db.ExecContext(ctx, copyIdentitiesToTombstone, arg.DeletedAt, arg.ArticleID)
+	return err
 }
 
 const createArticle = `-- name: CreateArticle :exec
@@ -272,6 +313,21 @@ func (q *Queries) DeleteMediaCandidates(ctx context.Context, articleID string) e
 	return err
 }
 
+const deleteTombstoneIdentity = `-- name: DeleteTombstoneIdentity :exec
+DELETE FROM deleted_article_identities WHERE feed_id=? AND kind=? AND value=?
+`
+
+type DeleteTombstoneIdentityParams struct {
+	FeedID string `json:"feed_id"`
+	Kind   string `json:"kind"`
+	Value  string `json:"value"`
+}
+
+func (q *Queries) DeleteTombstoneIdentity(ctx context.Context, arg DeleteTombstoneIdentityParams) error {
+	_, err := q.db.ExecContext(ctx, deleteTombstoneIdentity, arg.FeedID, arg.Kind, arg.Value)
+	return err
+}
+
 const effectiveMembers = `-- name: EffectiveMembers :many
 SELECT article_id FROM effective_article_categories WHERE category_id=? ORDER BY article_id
 `
@@ -299,6 +355,23 @@ func (q *Queries) EffectiveMembers(ctx context.Context, categoryID string) ([]st
 	return items, nil
 }
 
+const findDeletedIdentity = `-- name: FindDeletedIdentity :one
+SELECT 1 FROM deleted_article_identities WHERE feed_id=? AND kind=? AND value=? LIMIT 1
+`
+
+type FindDeletedIdentityParams struct {
+	FeedID string `json:"feed_id"`
+	Kind   string `json:"kind"`
+	Value  string `json:"value"`
+}
+
+func (q *Queries) FindDeletedIdentity(ctx context.Context, arg FindDeletedIdentityParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, findDeletedIdentity, arg.FeedID, arg.Kind, arg.Value)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const findIdentity = `-- name: FindIdentity :one
 SELECT article_id FROM article_identities WHERE feed_id=? AND kind=? AND value=?
 `
@@ -317,7 +390,7 @@ func (q *Queries) FindIdentity(ctx context.Context, arg FindIdentityParams) (str
 }
 
 const getArticle = `-- name: GetArticle :one
-SELECT rowid, id, feed_id, guid, title, url, normalized_url, author, summary, content_html, content_text, cjk_terms, published_at, updated_at, fetched_at, sort_at, content_hash, dedup_key, revision, feed_content_explicit FROM articles WHERE id=?
+SELECT rowid, id, feed_id, guid, title, url, normalized_url, author, summary, content_html, content_text, cjk_terms, published_at, updated_at, fetched_at, sort_at, content_hash, dedup_key, revision, feed_content_explicit, archived_at FROM articles WHERE id=?
 `
 
 func (q *Queries) GetArticle(ctx context.Context, id string) (Article, error) {
@@ -344,6 +417,7 @@ func (q *Queries) GetArticle(ctx context.Context, id string) (Article, error) {
 		&i.DedupKey,
 		&i.Revision,
 		&i.FeedContentExplicit,
+		&i.ArchivedAt,
 	)
 	return i, err
 }
@@ -422,7 +496,7 @@ func (q *Queries) GetCategory(ctx context.Context, id string) (Category, error) 
 }
 
 const getFeed = `-- name: GetFeed :one
-SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode FROM feeds WHERE id=?
+SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode, system_kind, auto_read_mode, auto_read_days, auto_read_basis, auto_read_skip_favorites FROM feeds WHERE id=?
 `
 
 func (q *Queries) GetFeed(ctx context.Context, id string) (Feed, error) {
@@ -452,12 +526,17 @@ func (q *Queries) GetFeed(ctx context.Context, id string) (Feed, error) {
 		&i.CustomIconUrl,
 		&i.ReaderOpenMode,
 		&i.AutoTranslateMode,
+		&i.SystemKind,
+		&i.AutoReadMode,
+		&i.AutoReadDays,
+		&i.AutoReadBasis,
+		&i.AutoReadSkipFavorites,
 	)
 	return i, err
 }
 
 const getFeedByURL = `-- name: GetFeedByURL :one
-SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode FROM feeds WHERE normalized_url=?
+SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode, system_kind, auto_read_mode, auto_read_days, auto_read_basis, auto_read_skip_favorites FROM feeds WHERE normalized_url=?
 `
 
 func (q *Queries) GetFeedByURL(ctx context.Context, normalizedUrl string) (Feed, error) {
@@ -487,6 +566,11 @@ func (q *Queries) GetFeedByURL(ctx context.Context, normalizedUrl string) (Feed,
 		&i.CustomIconUrl,
 		&i.ReaderOpenMode,
 		&i.AutoTranslateMode,
+		&i.SystemKind,
+		&i.AutoReadMode,
+		&i.AutoReadDays,
+		&i.AutoReadBasis,
+		&i.AutoReadSkipFavorites,
 	)
 	return i, err
 }
@@ -601,7 +685,7 @@ func (q *Queries) ListAllFeedCategories(ctx context.Context) ([]ListAllFeedCateg
 }
 
 const listAllFeeds = `-- name: ListAllFeeds :many
-SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode FROM feeds ORDER BY sort_position,title,id
+SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode, system_kind, auto_read_mode, auto_read_days, auto_read_basis, auto_read_skip_favorites FROM feeds ORDER BY sort_position,title,id
 `
 
 func (q *Queries) ListAllFeeds(ctx context.Context) ([]Feed, error) {
@@ -637,6 +721,11 @@ func (q *Queries) ListAllFeeds(ctx context.Context) ([]Feed, error) {
 			&i.CustomIconUrl,
 			&i.ReaderOpenMode,
 			&i.AutoTranslateMode,
+			&i.SystemKind,
+			&i.AutoReadMode,
+			&i.AutoReadDays,
+			&i.AutoReadBasis,
+			&i.AutoReadSkipFavorites,
 		); err != nil {
 			return nil, err
 		}
@@ -658,7 +747,7 @@ SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500) AS summary,a.sort_at,
 FROM articles a JOIN feeds f ON f.id=a.feed_id
 LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
 LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
-WHERE f.archived_at IS NULL
+WHERE f.archived_at IS NULL AND a.archived_at IS NULL
 ORDER BY a.sort_at DESC,a.id DESC LIMIT ?
 `
 
@@ -762,7 +851,7 @@ func (q *Queries) ListCategories(ctx context.Context) ([]Category, error) {
 }
 
 const listDueFeeds = `-- name: ListDueFeeds :many
-SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode FROM feeds WHERE archived_at IS NULL AND
+SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode, system_kind, auto_read_mode, auto_read_days, auto_read_basis, auto_read_skip_favorites FROM feeds WHERE archived_at IS NULL AND system_kind='' AND
  (CASE WHEN error_count>0 THEN next_check_at ELSE last_checked_at + ?1 END IS NULL OR
   CASE WHEN error_count>0 THEN next_check_at ELSE last_checked_at + ?1 END <= ?2)
  ORDER BY last_checked_at,id LIMIT 500
@@ -806,6 +895,11 @@ func (q *Queries) ListDueFeeds(ctx context.Context, arg ListDueFeedsParams) ([]F
 			&i.CustomIconUrl,
 			&i.ReaderOpenMode,
 			&i.AutoTranslateMode,
+			&i.SystemKind,
+			&i.AutoReadMode,
+			&i.AutoReadDays,
+			&i.AutoReadBasis,
+			&i.AutoReadSkipFavorites,
 		); err != nil {
 			return nil, err
 		}
@@ -848,7 +942,7 @@ func (q *Queries) ListFeedCategories(ctx context.Context, feedID string) ([]stri
 }
 
 const listFeeds = `-- name: ListFeeds :many
-SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode FROM feeds WHERE archived_at IS NULL ORDER BY sort_position,title,id
+SELECT id, title, url, normalized_url, site_url, description, icon_url, etag, last_modified, last_checked_at, last_success_at, next_check_at, error_count, last_error, created_at, updated_at, archived_at, sort_position, revision, last_error_code, custom_icon_url, reader_open_mode, auto_translate_mode, system_kind, auto_read_mode, auto_read_days, auto_read_basis, auto_read_skip_favorites FROM feeds WHERE archived_at IS NULL ORDER BY sort_position,title,id
 `
 
 func (q *Queries) ListFeeds(ctx context.Context) ([]Feed, error) {
@@ -884,6 +978,11 @@ func (q *Queries) ListFeeds(ctx context.Context) ([]Feed, error) {
 			&i.CustomIconUrl,
 			&i.ReaderOpenMode,
 			&i.AutoTranslateMode,
+			&i.SystemKind,
+			&i.AutoReadMode,
+			&i.AutoReadDays,
+			&i.AutoReadBasis,
+			&i.AutoReadSkipFavorites,
 		); err != nil {
 			return nil, err
 		}
@@ -1036,6 +1135,18 @@ type ResetManualMembershipParams struct {
 func (q *Queries) ResetManualMembership(ctx context.Context, arg ResetManualMembershipParams) error {
 	_, err := q.db.ExecContext(ctx, resetManualMembership, arg.ArticleID, arg.CategoryID)
 	return err
+}
+
+const restoreArticle = `-- name: RestoreArticle :execrows
+UPDATE articles SET archived_at=NULL,revision=revision+1 WHERE id=? AND archived_at IS NOT NULL
+`
+
+func (q *Queries) RestoreArticle(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, restoreArticle, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const restoreFeed = `-- name: RestoreFeed :exec

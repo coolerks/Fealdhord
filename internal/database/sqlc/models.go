@@ -62,6 +62,7 @@ type Article struct {
 	DedupKey            string         `json:"dedup_key"`
 	Revision            int64          `json:"revision"`
 	FeedContentExplicit int64          `json:"feed_content_explicit"`
+	ArchivedAt          sql.NullInt64  `json:"archived_at"`
 }
 
 type ArticleAiAttempt struct {
@@ -278,6 +279,13 @@ type ConversationContextLink struct {
 	CreatedAt      int64  `json:"created_at"`
 }
 
+type DeletedArticleIdentity struct {
+	FeedID    string `json:"feed_id"`
+	Kind      string `json:"kind"`
+	Value     string `json:"value"`
+	DeletedAt int64  `json:"deleted_at"`
+}
+
 type EffectiveArticleCategory struct {
 	ArticleID  string `json:"article_id"`
 	CategoryID string `json:"category_id"`
@@ -289,29 +297,34 @@ type Favorite struct {
 }
 
 type Feed struct {
-	ID                string        `json:"id"`
-	Title             string        `json:"title"`
-	Url               string        `json:"url"`
-	NormalizedUrl     string        `json:"normalized_url"`
-	SiteUrl           string        `json:"site_url"`
-	Description       string        `json:"description"`
-	IconUrl           string        `json:"icon_url"`
-	Etag              string        `json:"etag"`
-	LastModified      string        `json:"last_modified"`
-	LastCheckedAt     sql.NullInt64 `json:"last_checked_at"`
-	LastSuccessAt     sql.NullInt64 `json:"last_success_at"`
-	NextCheckAt       sql.NullInt64 `json:"next_check_at"`
-	ErrorCount        int64         `json:"error_count"`
-	LastError         string        `json:"last_error"`
-	CreatedAt         int64         `json:"created_at"`
-	UpdatedAt         int64         `json:"updated_at"`
-	ArchivedAt        sql.NullInt64 `json:"archived_at"`
-	SortPosition      int64         `json:"sort_position"`
-	Revision          int64         `json:"revision"`
-	LastErrorCode     string        `json:"last_error_code"`
-	CustomIconUrl     string        `json:"custom_icon_url"`
-	ReaderOpenMode    string        `json:"reader_open_mode"`
-	AutoTranslateMode string        `json:"auto_translate_mode"`
+	ID                    string        `json:"id"`
+	Title                 string        `json:"title"`
+	Url                   string        `json:"url"`
+	NormalizedUrl         string        `json:"normalized_url"`
+	SiteUrl               string        `json:"site_url"`
+	Description           string        `json:"description"`
+	IconUrl               string        `json:"icon_url"`
+	Etag                  string        `json:"etag"`
+	LastModified          string        `json:"last_modified"`
+	LastCheckedAt         sql.NullInt64 `json:"last_checked_at"`
+	LastSuccessAt         sql.NullInt64 `json:"last_success_at"`
+	NextCheckAt           sql.NullInt64 `json:"next_check_at"`
+	ErrorCount            int64         `json:"error_count"`
+	LastError             string        `json:"last_error"`
+	CreatedAt             int64         `json:"created_at"`
+	UpdatedAt             int64         `json:"updated_at"`
+	ArchivedAt            sql.NullInt64 `json:"archived_at"`
+	SortPosition          int64         `json:"sort_position"`
+	Revision              int64         `json:"revision"`
+	LastErrorCode         string        `json:"last_error_code"`
+	CustomIconUrl         string        `json:"custom_icon_url"`
+	ReaderOpenMode        string        `json:"reader_open_mode"`
+	AutoTranslateMode     string        `json:"auto_translate_mode"`
+	SystemKind            string        `json:"system_kind"`
+	AutoReadMode          string        `json:"auto_read_mode"`
+	AutoReadDays          sql.NullInt64 `json:"auto_read_days"`
+	AutoReadBasis         string        `json:"auto_read_basis"`
+	AutoReadSkipFavorites int64         `json:"auto_read_skip_favorites"`
 }
 
 type FeedCategory struct {

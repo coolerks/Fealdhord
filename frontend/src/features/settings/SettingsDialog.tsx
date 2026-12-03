@@ -34,6 +34,7 @@ import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { AISettings } from './AISettings'
 import { ArchivedConversations } from './ArchivedConversations'
+import { ArchivedArticles } from './ArchivedArticles'
 import { ArchivedGroups } from './ArchivedGroups'
 import { approvalModes, approvalPresentations } from '@/features/chat/approval-options'
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
@@ -99,6 +100,7 @@ const sectionGroups: SectionGroup[] = [
     items: [
       { id: 'feeds', title: '订阅', icon: Rss, meaning: 'radio-tower' },
       { id: 'categories', title: '分类', icon: FolderTree, meaning: 'folder-tree' },
+      { id: 'archived-articles', title: '已归档文章', icon: Archive, meaning: 'box' },
       { id: 'data', title: '媒体与数据', icon: Database, meaning: 'database-backup' },
     ],
   },
@@ -447,6 +449,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'translation' && <TranslationSettings />}
       {tab === 'tool-permissions' && <ToolPermissionsSettings />}
       {tab === 'mcp' && <MCPSettings />}
+      {tab === 'archived-articles' && <ArchivedArticles />}
       {tab === 'archived-chat' && <ArchivedConversations />}
       {tab === 'archived-groups' && <ArchivedGroups />}
       {tab === 'skills' && <SkillsSettings />}

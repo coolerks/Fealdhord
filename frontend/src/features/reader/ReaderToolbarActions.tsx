@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Archive, Trash2 } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
@@ -50,6 +51,8 @@ type Props = {
   onRead: () => void
   onOriginal: () => void
   onShare?: (trigger: HTMLButtonElement) => void
+  onArchive?: () => void
+  onDelete?: () => void
   readSelection: () => string
   aiStatus?: 'idle' | 'running' | 'done'
   onAI: (selection: string) => void
@@ -105,7 +108,7 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
 
 export function ReaderToolbarActions({
   articleID, pinned, view, isFavorite, isRead, extracting, hasOriginal, translation, summary, onViewChange,
-  onRefresh, onFavorite, onRead, onOriginal, onShare, readSelection, aiStatus = 'idle', onAI,
+  onRefresh, onFavorite, onRead, onOriginal, onShare, onArchive, onDelete, readSelection, aiStatus = 'idle', onAI,
 }: Props) {
   const aiPinned = pinned.includes('ai')
   const [categoriesOpen, setCategoriesOpen] = useState(false)
@@ -274,6 +277,17 @@ export function ReaderToolbarActions({
         {onShare && <DropdownMenuItem onSelect={() => {
           afterMenuClose.current = () => { if (moreTrigger.current) onShare(moreTrigger.current) }
         }}><AnimatedGlyph meaning="send" />发送到…</DropdownMenuItem>}
+        {(onArchive || onDelete) && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            {onArchive && <DropdownMenuItem onSelect={() => { afterMenuClose.current = onArchive }}>
+              <Archive />归档文章
+            </DropdownMenuItem>}
+            {onDelete && <DropdownMenuItem variant="destructive" onSelect={() => { afterMenuClose.current = onDelete }}>
+              <Trash2 />永久删除
+            </DropdownMenuItem>}
+          </DropdownMenuGroup>
+        </>}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={() => { afterMenuClose.current = () => showSettings('reader') }}>

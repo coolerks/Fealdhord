@@ -27,10 +27,24 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	}
 	defer service.Close()
 
+	feedID, err := db.EnsureFeed(ctx, "https://example.com/arch.xml", "Arch Feed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	artID, err := db.UpsertArticle(ctx, database.ArticleInput{
+		FeedID: feedID,
+		GUID:   "art-100",
+		Title:  "深入理解分布式架构",
+		URL:    "https://example.com/arch/100",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	// 1. 创建文章关联会话，验证既在主 AI 侧栏可见，也在文章上下文列表可见
 	first, err := service.CreateWithContext(ctx, "关于架构设计的讨论", ContextLink{
 		Kind:  "article",
-		ID:    "art-100",
+		ID:    artID,
 		Title: "深入理解分布式架构",
 	})
 	if err != nil {
@@ -40,7 +54,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	if err != nil || len(globalList) != 1 || globalList[0].ID != first.ID {
 		t.Fatalf("expected linked conversation in global list, got %+v %v", globalList, err)
 	}
-	articleList, err := service.ListContextConversations(ctx, "article", "art-100")
+	articleList, err := service.ListContextConversations(ctx, "article", artID)
 	if err != nil || len(articleList) != 1 || articleList[0].ID != first.ID {
 		t.Fatalf("expected linked conversation in article list, got %+v %v", articleList, err)
 	}
@@ -77,7 +91,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	if err != nil || len(branchMsgs) != 2 || branchMsgs[0].QuoteText != msgs[0].QuoteText {
 		t.Fatalf("expected quote text copied to branch, got %+v %v", branchMsgs, err)
 	}
-	articleList, err = service.ListContextConversations(ctx, "article", "art-100")
+	articleList, err = service.ListContextConversations(ctx, "article", artID)
 	if err != nil || len(articleList) != 2 || articleList[0].ID != branch.ID {
 		t.Fatalf("expected branch to inherit article mapping and sort first, got %+v %v", articleList, err)
 	}
@@ -88,7 +102,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 		t.Fatalf("expected 1 context link on branch, got %+v %v", links, err)
 	}
 	data := service.contextLinksData(ctx, links)
-	if !strings.Contains(data, `"title":"深入理解分布式架构"`) || !strings.Contains(data, `"id":"art-100"`) {
+	if !strings.Contains(data, `"title":"深入理解分布式架构"`) || !strings.Contains(data, `"id":"`+artID+`"`) {
 		t.Fatalf("unexpected article context data: %q", data)
 	}
 
@@ -96,7 +110,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	if err := service.SetArchived(ctx, branch.ID, true); err != nil {
 		t.Fatal(err)
 	}
-	articleList, err = service.ListContextConversations(ctx, "article", "art-100")
+	articleList, err = service.ListContextConversations(ctx, "article", artID)
 	if err != nil || len(articleList) != 1 || articleList[0].ID != first.ID {
 		t.Fatalf("archived conversation should be filtered out, got %+v %v", articleList, err)
 	}
@@ -105,7 +119,7 @@ func TestContextLinkedConversationsLifecycleAndBranch(t *testing.T) {
 	if err := service.Delete(ctx, first.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	articleList, err = service.ListContextConversations(ctx, "article", "art-100")
+	articleList, err = service.ListContextConversations(ctx, "article", artID)
 	if err != nil || len(articleList) != 0 {
 		t.Fatalf("deleted conversation should be removed from context list, got %+v %v", articleList, err)
 	}

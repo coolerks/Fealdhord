@@ -17,6 +17,7 @@ export function conversationActionError(error: unknown) {
   if (code.includes('Conflict')) return '请先停止回复或等待回复结束。'
   if (code.includes('ChatBranchUnavailable')) return '此会话暂无可用于分支的回复。'
   if (code.includes('ValidationError')) return '请输入有效的会话名称。'
+  if (code.includes('ChatConversationReadOnly')) return '关联文章已归档或已删除，此会话仅可查看。'
   if (code.includes('ChatConversationUnavailable')) return '会话状态已变化，请刷新后重试。'
   return '会话操作失败，请重试。'
 }
@@ -45,7 +46,7 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
         <ContextMenuItem onSelect={() => onAction('pin', item)}>
           {item.pinned ? <><PinOff />取消置顶</> : <><Pin />置顶</>}
         </ContextMenuItem>
-        <ContextMenuItem disabled={active} onSelect={() => onAction('branch', item)}><GitBranch />分支到新聊天</ContextMenuItem>
+        <ContextMenuItem disabled={active || Boolean(item.readOnly)} onSelect={() => onAction('branch', item)}><GitBranch />分支到新聊天</ContextMenuItem>
       </ContextMenuGroup>
       <ContextMenuSeparator />
       <ContextMenuGroup>

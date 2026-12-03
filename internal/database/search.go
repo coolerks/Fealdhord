@@ -127,7 +127,7 @@ func (s *Store) Search(ctx context.Context, query string, limit int) (SearchResu
 	if len(terms) > 0 {
 		content = searchTextProjection
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT a.id,a.title,`+content+` FROM article_fts JOIN articles a ON a.rowid=article_fts.rowid WHERE article_fts MATCH ? ORDER BY bm25(article_fts,5,2,2,1,1),a.sort_at DESC,a.id DESC LIMIT 1001`, match)
+	rows, err := s.db.QueryContext(ctx, `SELECT a.id,a.title,`+content+` FROM article_fts JOIN articles a ON a.rowid=article_fts.rowid WHERE article_fts MATCH ? AND a.archived_at IS NULL ORDER BY bm25(article_fts,5,2,2,1,1),a.sort_at DESC,a.id DESC LIMIT 1001`, match)
 	if err != nil {
 		return result, fmt.Errorf("全文索引查询: %w", err)
 	}
