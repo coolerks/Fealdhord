@@ -127,6 +127,7 @@
    - **图片目录（`images/`）**：允许 `.png`、`.jpg`、`.jpeg`、`.webp`、`.gif`、`.svg`（`svg` 仅作为静态图像使用，不内联脚本）。可存放多张图片，供 `previewImages`、CSS 背景或 `README.md` 引用。
 3. **Wails 本地静态资产路由**：
    - 参照现有 `/media/` 路由模式，为 `internal/theme` 注册 `ServiceOptions{Route: "/themes/"}`，提供只读静态资源访问：`GET /themes/<theme-id>/assets/<relative-path>`。
+   - 已注册的 `builtin:*` 主题从应用内嵌资源读取纹理。自定义主题使用普通主题 ID，从本地主题目录读取资产。
    - 按路径逐级打开主题根、子目录和常规文件。拒绝 `..`、符号链接和绝对路径。资产读取、保存和导出都受主题目录句柄约束。静态资产设置对应 `Content-Type`，SVG 响应禁用脚本和外部资源。
    - 后端向前端下发 `light.css` / `dark.css` 时，自动将合法的相对 `url(...)` 重写为 `/themes/<theme-id>/assets/<relative-path>?v=<revision>`，避免将字体或图片 base64 内联到 DOM 造成内存膨胀。
 4. **体积与条目上限**：

@@ -60,6 +60,68 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	}
 }
 
+func TestBuiltinTextureURLsServeTheCorrectAssets(t *testing.T) {
+	dir := t.TempDir()
+	const textureName = "xuan-leaves-light.svg"
+	customTexture := filepath.Join(dir, "sujian", "images", textureName)
+	if err := os.MkdirAll(filepath.Dir(customTexture), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const customSVG = `<svg xmlns="http://www.w3.org/2000/svg"><title>自定义纹理</title></svg>`
+	if err := os.WriteFile(customTexture, []byte(customSVG), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	svc := NewService(dir, Hooks{})
+	defer svc.Close()
+	api := NewAPI(svc, DesktopCallbacks{})
+
+	for _, preset := range []struct {
+		id, light, dark string
+	}{
+		{"builtin:sujian", "images/" + textureName, "images/xuan-leaves-dark.svg"},
+		{"builtin:paper-craft", "images/cotton-paper.svg", "images/cotton-paper.svg"},
+	} {
+		t.Run(preset.id, func(t *testing.T) {
+			detail, err := svc.Get(preset.id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, mode := range []struct{ css, rel string }{{detail.LightCSS, preset.light}, {detail.DarkCSS, preset.dark}} {
+				url := AssetURL(preset.id, mode.rel, detail.Summary.Revision)
+				if !strings.Contains(mode.css, `url("`+url+`")`) {
+					t.Fatalf("主题样式未引用离线纹理 %s", url)
+				}
+				for _, method := range []string{http.MethodGet, http.MethodHead} {
+					response := httptest.NewRecorder()
+					api.ServeHTTP(response, httptest.NewRequest(method, url, nil))
+					if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "image/svg+xml" ||
+						!strings.Contains(response.Header().Get("Content-Security-Policy"), "sandbox") {
+						t.Fatalf("%s %s 未返回受限的 SVG 响应：%d，%v", method, url, response.Code, response.Header())
+					}
+					body := response.Body.String()
+					if method == http.MethodGet && (!strings.Contains(body, "<svg") || body == customSVG) ||
+						method == http.MethodHead && body != "" {
+						t.Fatalf("%s %s 返回了错误的资源内容", method, url)
+					}
+				}
+			}
+		})
+	}
+
+	response := httptest.NewRecorder()
+	api.ServeHTTP(response, httptest.NewRequest(http.MethodGet, AssetURL("sujian", "images/"+textureName, ""), nil))
+	if response.Code != http.StatusOK || response.Body.String() != customSVG {
+		t.Fatalf("同名自定义目录未返回自己的纹理：%d", response.Code)
+	}
+	for _, id := range []string{"builtin:missing", "paper-craft"} {
+		response := httptest.NewRecorder()
+		api.ServeHTTP(response, httptest.NewRequest(http.MethodGet, AssetURL(id, "images/cotton-paper.svg", ""), nil))
+		if response.Code != http.StatusNotFound {
+			t.Fatalf("未注册的资源路径未返回 404：%s，%d", id, response.Code)
+		}
+	}
+}
+
 func TestThemePreviewPaletteExposesOnlyResourceFreePaint(t *testing.T) {
 	dir := t.TempDir()
 	themeDir := filepath.Join(dir, "palette")

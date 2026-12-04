@@ -859,7 +859,13 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := strings.SplitN(rawPath, "/", 3)
-	if len(parts) != 3 || parts[1] != "assets" || !ValidThemeID(parts[0]) {
+	if len(parts) != 3 || parts[1] != "assets" {
+		http.NotFound(w, r)
+		return
+	}
+	id := parts[0]
+	builtin, isBuiltin := findBuiltin(id)
+	if !isBuiltin && !ValidThemeID(id) {
 		http.NotFound(w, r)
 		return
 	}
@@ -874,15 +880,15 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var data []byte
-	if b, ok := findBuiltin(parts[0]); ok {
+	if isBuiltin {
 		var exists bool
-		data, exists = b.Assets[cleaned]
+		data, exists = builtin.Assets[cleaned]
 		if !exists {
 			http.NotFound(w, r)
 			return
 		}
 	} else {
-		data, err = s.readAsset(parts[0], cleaned)
+		data, err = s.readAsset(id, cleaned)
 		if err != nil {
 			http.NotFound(w, r)
 			return
