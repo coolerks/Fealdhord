@@ -1,7 +1,7 @@
 {
-  "id": "windows-xp",
-  "name": "Windows XP",
-  "description": "像素级复刻 Windows XP Luna 经典蓝与 Royale Noir 深色：蓝紫任务窗格侧栏、绿宝石开始键、渐变蓝顶栏与经典橙边按钮。",
+  "id": "millennium-blue",
+  "name": "千禧蓝",
+  "description": "千禧年初的明朗蓝调桌面风格：蓝紫渐变侧栏卡片、暖米黄工具条、绿宝石主按键与金橙悬停微光。",
   "author": "折栈",
   "version": "1.2.0",
   "modes": ["light", "dark"],

@@ -1,4 +1,4 @@
-/* Windows XP Luna Blue · 精致打磨版 */
+/* 千禧蓝 Millennium Blue · 浅色模式 */
 :root {
   --font-sans: "Tahoma", "Microsoft YaHei", "SimSun", "Segoe UI", sans-serif;
   --theme-radius-sm: 3px;
@@ -95,7 +95,7 @@
   --scrollbar-thumb: #b9d1f8;
 }
 
-/* 1. 经典 Luna 皇家蓝渐变顶栏与三态窗口键（含猩红关闭键） */
+/* 1. 皇家蓝渐变顶栏与三态窗口键（含猩红关闭键） */
 .application-menu {
   background: var(--xp-titlebar-grad);
   color: #ffffff;

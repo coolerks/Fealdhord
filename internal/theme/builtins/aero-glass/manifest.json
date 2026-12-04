@@ -1,7 +1,7 @@
 {
-  "id": "windows-7-aero",
-  "name": "Windows 7 Aero",
-  "description": "像素级复刻 Windows 7 Aero 毛玻璃美学：斜纹高光玻璃顶栏、双段高光反射控件、天蓝悬停光晕、液态翠绿进度条与蓝宝石玻璃开始键。",
+  "id": "aero-glass",
+  "name": "Aero",
+  "description": "通透的天光毛玻璃美学：斜纹高光玻璃顶栏、双段镜面反射按钮、天蓝外光晕与液态翠绿进度条。",
   "author": "折栈",
   "version": "1.0.0",
   "modes": ["light", "dark"],

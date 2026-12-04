@@ -1,4 +1,4 @@
-/* 经典桌面 Retro OS · 浅色模式（Windows 95 全组件 3D 立体斜角） */
+/* 复古风 Retro OS · 浅色模式（全组件 3D 立体斜角） */
 :root {
   --font-sans: "Tahoma", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
   --theme-radius-sm: 0px;
@@ -159,7 +159,7 @@ kbd {
   color: #ffffff;
 }
 
-/* 侧栏底部「阅读 / AI 助手 / 设置」按钮与折叠按钮：Win95 立体凸起按钮 */
+/* 侧栏底部「阅读 / AI 助手 / 设置」按钮与折叠按钮：立体凸起按钮 */
 .sidebar-footer button,
 .sidebar-bottom button,
 .sidebar-toggle button,
@@ -303,7 +303,7 @@ kbd {
   border: 1px solid #a09c94;
 }
 
-/* AI 聊天工作区：Win95 凸起输入面板 + 内凹白底编辑框 + 立体按钮 */
+/* AI 聊天工作区：凸起输入面板 + 内凹白底编辑框 + 立体按钮 */
 .chat-workspace {
   background: var(--retro-face);
 }
@@ -355,7 +355,7 @@ kbd {
   margin: 4px;
 }
 
-/* 全套 shadcn/ui 控件：纯正 Windows 95 3D 凹凸 */
+/* 全套 shadcn/ui 控件：经典 3D 凹凸 */
 [data-slot=button]:not(.nav-item):not([data-slot=menubar-trigger]) {
   background: var(--retro-face);
   color: #111111;

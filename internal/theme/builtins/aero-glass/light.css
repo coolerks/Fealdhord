@@ -1,4 +1,4 @@
-/* Windows 7 Aero Glass · 像素级通透毛玻璃复刻（浅色天蓝玻璃） */
+/* Aero · 浅色通透天蓝毛玻璃 */
 :root {
   --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --theme-radius-sm: 3px;
@@ -12,7 +12,7 @@
   --segmented-item-radius: 3px;
   --card-shadow: 0 6px 18px rgba(18, 56, 102, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
 
-  /* 标志性 Windows 7 Aero 斜向玻璃反光纹理 + 50% 双段镜面高光 */
+  /* Aero 斜向玻璃反光纹理 + 50% 双段镜面高光 */
   --aero-streaks: linear-gradient(118deg,
     rgba(255, 255, 255, 0) 0%,
     rgba(255, 255, 255, 0.52) 16%,
@@ -105,7 +105,7 @@
   --scrollbar-thumb: #d2e1f0;
 }
 
-/* 1. Aero 斜纹反光玻璃窗体顶栏（Windows 菜单栏 + macOS 无缝玻璃顶栏） */
+/* 1. Aero 斜纹反光玻璃窗体顶栏 */
 .application-menu {
   background: var(--aero-glass-bar);
   color: #0b223d;
@@ -154,7 +154,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 12px rgba(242, 72, 48, 0.95);
 }
 
-/* 2. 工作区玻璃顶栏 + 侧栏玻璃顶栏：与真 Windows 7 窗口一致的斜纹天蓝玻璃 + 白色标题光晕 */
+/* 2. 工作区玻璃顶栏 + 侧栏玻璃顶栏：斜纹天蓝玻璃 + 白色标题光晕 */
 .sidebar-titlebar {
   background: var(--aero-glass-bar);
   border-bottom: 1px solid #6b95be;
@@ -293,7 +293,7 @@ kbd {
   border-radius: 3px;
 }
 
-/* 三页侧栏统一选中态：经典 Windows 7 Aero 双段冰蓝玻璃胶囊 */
+/* 三页侧栏统一选中态：Aero 双段冰蓝玻璃胶囊 */
 .nav-selected-surface,
 .nav-tree-row:has(.nav-item[aria-current=page]),
 .feed-nav .nav-item[aria-current=page],
@@ -377,7 +377,7 @@ kbd {
   box-shadow: 0 0 10px rgba(120, 220, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
-/* 4. Frutiger Aero 天光画布 + 迷你 Windows 7 玻璃窗框卡片 */
+/* 4. Frutiger Aero 天光画布 + 迷你玻璃窗框卡片 */
 .masonry-scroll {
   background:
     radial-gradient(640px 360px at 18% 0%, rgba(152, 212, 255, 0.34), transparent 70%),
@@ -550,7 +550,7 @@ kbd {
   box-shadow: 0 3px 10px rgba(25, 72, 125, 0.08), inset 0 1px 0 #ffffff;
 }
 
-/* 8. 全套 Windows 7 Aero 双段高光控件 */
+/* 8. 全套 Aero 双段高光控件 */
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
   background: var(--aero-btn-bg);
   color: #14202e;

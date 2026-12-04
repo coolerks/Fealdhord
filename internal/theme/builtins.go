@@ -31,8 +31,8 @@ var builtinThemeOrder = []string{
 	"fresh-breeze",
 	"bauhaus",
 	"retro-os",
-	"windows-xp",
-	"windows-7-aero",
+	"millennium-blue",
+	"aero-glass",
 	"terminal",
 }
 
