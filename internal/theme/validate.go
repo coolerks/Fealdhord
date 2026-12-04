@@ -17,6 +17,9 @@ var (
 	codeThemePattern  = regexp.MustCompile(`^(base16/)?[a-z0-9][a-z0-9-]{0,70}$`)
 	cssCommentPattern = regexp.MustCompile(`(?s)/\*.*?\*/`)
 	cssVarDeclPattern = regexp.MustCompile(`(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);`)
+	previewValueChars = regexp.MustCompile(`^[#a-zA-Z0-9.,%+()/ \t\r\n-]+$`)
+	previewFunction   = regexp.MustCompile(`([a-zA-Z-][a-zA-Z0-9-]*)\(`)
+	previewLength     = regexp.MustCompile(`^(0|[0-9]+(\.[0-9]+)?(px|rem|em|%))$`)
 )
 
 var allowedFontExts = map[string]string{
@@ -165,6 +168,48 @@ func ExtractPreviewPalette(css string) PreviewPalette {
 		Foreground: vars["--foreground"],
 		Primary:    vars["--primary"],
 	}
+}
+
+// Preview values go into the settings document, so only literal paint values
+// and known resource-free functions may reach the swatch.
+func sanitizePreviewPalette(palette PreviewPalette) PreviewPalette {
+	for _, color := range []*string{
+		&palette.Background, &palette.Sidebar, &palette.Foreground, &palette.Primary, &palette.Card, &palette.Border,
+	} {
+		*color = safePreviewPaint(*color, false)
+	}
+	palette.Titlebar = safePreviewPaint(palette.Titlebar, true)
+	palette.Shadow = safePreviewPaint(palette.Shadow, false)
+	for _, length := range []*string{&palette.Radius, &palette.BorderWidth} {
+		*length = strings.TrimSpace(*length)
+		if !previewLength.MatchString(*length) {
+			*length = ""
+		}
+	}
+	return palette
+}
+
+func safePreviewPaint(value string, allowGradient bool) string {
+	value = strings.TrimSpace(value)
+	if len(value) > 512 || !previewValueChars.MatchString(value) {
+		return ""
+	}
+	for _, match := range previewFunction.FindAllStringSubmatch(value, -1) {
+		switch strings.ToLower(match[1]) {
+		case "rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix":
+		case "linear-gradient", "radial-gradient", "conic-gradient", "repeating-linear-gradient", "repeating-radial-gradient", "repeating-conic-gradient":
+			if !allowGradient {
+				return ""
+			}
+		default:
+			return ""
+		}
+	}
+	parsed, err := parseThemeCSS(value)
+	if err != nil || len(parsed.resources) != 0 {
+		return ""
+	}
+	return value
 }
 
 func extractCSSVars(css string) map[string]string {

@@ -18,7 +18,8 @@ import (
 
 // ExportZip 将内置或自定义主题完整打包为 .zip（含 manifest.json、CSS、README、fonts/、images/）。
 func (s *Service) ExportZip(id, destPath string) error {
-	if !ValidThemeID(id) {
+	builtin, isBuiltin := findBuiltin(id)
+	if !isBuiltin && !ValidThemeID(id) {
 		return errors.New("主题 ID 无效。")
 	}
 	if strings.TrimSpace(destPath) == "" {
@@ -43,8 +44,9 @@ func (s *Service) ExportZip(id, destPath string) error {
 		return err
 	}
 
-	if b, ok := findBuiltin(id); ok {
-		manifest := b.Manifest
+	if isBuiltin {
+		manifest := builtin.Manifest
+		manifest.ID = strings.TrimPrefix(manifest.ID, builtinIDPrefix)
 		manifest.Source = "user"
 		manifestBytes, err := json.MarshalIndent(manifest, "", "  ")
 		if err != nil {
@@ -59,24 +61,24 @@ func (s *Service) ExportZip(id, destPath string) error {
 			_ = os.Remove(tmpPath)
 			return err
 		}
-		if b.LightCSS != "" {
-			if err := writeEntry("light.css", []byte(b.LightCSS)); err != nil {
+		if builtin.LightCSS != "" {
+			if err := writeEntry("light.css", []byte(builtin.LightCSS)); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)
 				return err
 			}
 		}
-		if b.DarkCSS != "" {
-			if err := writeEntry("dark.css", []byte(b.DarkCSS)); err != nil {
+		if builtin.DarkCSS != "" {
+			if err := writeEntry("dark.css", []byte(builtin.DarkCSS)); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)
 				return err
 			}
 		}
-		if strings.TrimSpace(b.Readme) != "" {
-			if err := writeEntry("README.md", []byte(b.Readme)); err != nil {
+		if strings.TrimSpace(builtin.Readme) != "" {
+			if err := writeEntry("README.md", []byte(builtin.Readme)); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)

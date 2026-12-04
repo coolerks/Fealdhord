@@ -88,7 +88,7 @@ func (a *API) ExportZip(ctx context.Context, id string) (string, error) {
 	if a.desktop.PickExportZip == nil {
 		return "", errors.New("当前环境不支持导出对话框。")
 	}
-	dest, err := a.desktop.PickExportZip(ctx, id+".zip")
+	dest, err := a.desktop.PickExportZip(ctx, strings.TrimPrefix(id, builtinIDPrefix)+".zip")
 	if err != nil {
 		return "", err
 	}

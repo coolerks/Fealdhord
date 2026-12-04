@@ -26,26 +26,27 @@ export const codeThemeOptions = [
 
 function scopeRules(rules: CSSRuleList, scope: string) {
   for (const rule of rules) {
-    if (rule instanceof CSSStyleRule) {
-      rule.selectorText = rule.selectorText.split(',').map(selector => `${scope} ${selector.trim()}`).join(', ')
-    } else if (rule instanceof CSSMediaRule) {
-      scopeRules(rule.cssRules, scope)
+    if (rule.type === CSSRule.STYLE_RULE) {
+      const style = rule as CSSStyleRule
+      style.selectorText = style.selectorText.split(',').map(selector => `${scope} ${selector.trim()}`).join(', ')
+    } else if (rule.type === CSSRule.MEDIA_RULE) {
+      scopeRules((rule as CSSMediaRule).cssRules, scope)
     }
   }
 }
 
-export function useScopedCodeTheme(theme: string, scopePrefix: string, active: boolean) {
+export function useScopedCodeTheme(theme: string, scopePrefix: string, active: boolean, target = document) {
   const [loaded, setLoaded] = useState(defaultCodeTheme)
-  const [appRecommended, setAppRecommended] = useState(() => document.documentElement.dataset.themeCodeTheme ?? '')
+  const [appRecommended, setAppRecommended] = useState(() => target.documentElement.dataset.themeCodeTheme ?? '')
 
   useEffect(() => {
     if (theme !== defaultCodeTheme) return
-    const sync = () => setAppRecommended(document.documentElement.dataset.themeCodeTheme ?? '')
+    const sync = () => setAppRecommended(target.documentElement.dataset.themeCodeTheme ?? '')
     sync()
     const observer = new MutationObserver(sync)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme-code-theme'] })
+    observer.observe(target.documentElement, { attributes: true, attributeFilter: ['data-theme-code-theme'] })
     return () => observer.disconnect()
-  }, [theme])
+  }, [target, theme])
 
   const resolvedTheme = theme === defaultCodeTheme && appRecommended && themes.has(appRecommended) ? appRecommended : theme
 
@@ -54,14 +55,14 @@ export function useScopedCodeTheme(theme: string, scopePrefix: string, active: b
     if (!active || !load) return
 
     let alive = true
-    const style = document.createElement('style')
+    const style = target.createElement('style')
     // 应用选择器之前先保持禁用，避免目标容器以外的样式短暂变化。
     style.media = 'not all'
     style.dataset.codeThemeScope = `${scopePrefix}:${resolvedTheme}`
     void load().then(css => {
       if (!alive || !css.trim()) return
       style.textContent = css
-      document.head.append(style)
+      target.head.append(style)
       if (!style.sheet) {
         style.remove()
         return
@@ -76,7 +77,7 @@ export function useScopedCodeTheme(theme: string, scopePrefix: string, active: b
       alive = false
       style.remove()
     }
-  }, [active, scopePrefix, resolvedTheme])
+  }, [active, scopePrefix, resolvedTheme, target])
 
   return active && loaded === resolvedTheme ? resolvedTheme : defaultCodeTheme
 }

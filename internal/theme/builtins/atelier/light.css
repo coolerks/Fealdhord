@@ -142,13 +142,13 @@
 
 /* 阅读器：温润书页质感 */
 .reader-content article > h1 {
-  font-family: var(--font-display);
+  font-family: var(--reader-font-override, var(--font-display));
   color: #2a2016;
 }
 .reader-prose {
   --article-link: #4a6b52;
   --article-code-bg: #efe6d5;
-  font-family: var(--font-serif);
+  font-family: var(--reader-font-override, var(--font-serif));
 }
 .reader-prose blockquote {
   border-radius: 10px;

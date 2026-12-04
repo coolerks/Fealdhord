@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-04 修复主题重构审查的 7 项发现。覆盖缩略图资源过滤、同名主题升级和 ZIP 导出再导入、标题栏对比度、侧栏文字色、减少透明度、阅读字体优先级，以及三平台预览结构和代码高亮隔离。`internal/theme`、`internal/settings` 竞态测试、AI 主题定向测试、变更包 `go vet`、`go build ./...`、前端 58 项定向测试、ESLint、类型检查及生产构建通过。Wails 绑定在临时目录重新生成并比对。原生桌面 WebView 的材质和实际窗口对比度留待实机复测。[主题规格](../04-specs/themes.md)
+
 2026-12-03 修复阅读器与文章库代码审查的 13 项发现，并恢复文章原有上下文菜单。Go 全量测试、改动包的定向竞态测试、`go vet ./...`、`go build ./...`、前端 300 项测试、类型检查、ESLint 和生产构建通过。ESLint 保留既有 TanStack Virtual 兼容提示，生产构建保留体积提示。原生打印、剪贴板及小窗口布局留待实机验证。[阅读器规格](../04-specs/reader.md) · [接口契约](../05-api/wails-bindings.md)
 
 2026-12-03 完成阅读器与文章库 7 项能力增强（P1-4、P0-0、P0-1、P1-3、P0-2、P0-3、P1-5，迁移 00042–00043）：覆盖对话框固定头尾与 `DialogBody` 独立滚动、文章归档/删除防复活墓碑及关联 AI 会话只读、批量已读撤销/选择模式 `Shift+Click` 区间连选/按源覆盖自动已读、原文与译文双侧高亮批注及笔记视图与 `weekly-highlight-review` Skill、存储分项扫描/可选缓存清理/压缩/受保护文章清理、文章与会话分项复制格式及 Markdown/单文件 HTML/PDF 导出，以及「稍后读」系统订阅、剪贴板链接检测开关与 `web.fetch` / `article.save_url` AI 工具。同步补齐旧库降级夹具对迁移 00042–00043 的清理。`go vet ./...`、`go build ./...`、`internal/library` / `internal/feed` / `internal/settings` 全量竞态测试、`internal/database` 新增生命周期/批量已读/高亮/存储/稍后读与 v25/v26 升级竞态测试、`internal/appagent` 与 `internal/chat` 定向单测、前端类型检查、ESLint（仅存既有虚拟列表警告）、定向单测（10 项）与生产构建通过；`TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database` 的本地回环 HTTP 阶段受沙盒网络限制未运行，桌面实机打印/剪贴板/WebView 视觉及真实模型调用待实机复测。[任务镜像](../01-status/active/reader-library-enhancements.md)

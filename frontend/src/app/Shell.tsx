@@ -27,7 +27,7 @@ import type { Article } from '@/lib/library'
 import { ArticleViewTransition } from '@/features/articles/ArticleViewTransition'
 import { Reader, ReaderEmpty } from '@/features/reader/Reader'
 import { useWorkspace } from '@/stores/workspace'
-import { effectiveMotion, useMediaQuery } from '@/lib/environment'
+import { desktopPlatform, effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
 import { findCachedArticle,libraryAnchorKey } from '@/lib/library-query'
@@ -489,7 +489,7 @@ export function Shell() {
   }, [commandError])
 
   const emptySearch = search.trim() !== ''
-  const platform = native.isMac() ? 'mac' : native.isWindows() ? 'windows' : native.isLinux() ? 'linux' : 'other'
+  const platform = desktopPlatform()
   const customTitleBar = platform === 'windows' || platform === 'linux'
   const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay}
     onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} />

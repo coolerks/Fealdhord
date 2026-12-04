@@ -362,6 +362,7 @@ func main() {
 			desktop.Event.Emit("theme:applied", evt)
 		},
 	})
+	themeService.UpgradeBuiltinBindings(context.Background())
 	themeService.EnsureActiveValid(context.Background(), "startup")
 	themeAPI := theme.NewAPI(themeService, theme.DesktopCallbacks{
 		PickImportZip: func(ctx context.Context) (string, error) {

@@ -137,13 +137,13 @@
 }
 
 .reader-content article > h1 {
-  font-family: var(--font-display);
+  font-family: var(--reader-font-override, var(--font-display));
   color: #f4ece0;
 }
 .reader-prose {
   --article-link: #8db396;
   --article-code-bg: #2a231c;
-  font-family: var(--font-serif);
+  font-family: var(--reader-font-override, var(--font-serif));
 }
 .reader-prose blockquote {
   border-radius: 10px;

@@ -131,7 +131,7 @@ func oneOf(value string, choices ...string) bool {
 }
 
 var codeThemeID = regexp.MustCompile(`^(base16/)?[a-z0-9][a-z0-9-]{0,70}$`)
-var colorThemeID = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
+var colorThemeID = regexp.MustCompile(`^(builtin:)?[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$`)
 
 const (
 	maxListWidth                    = 760

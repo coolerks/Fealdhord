@@ -17,7 +17,7 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	defer svc.Close()
 
 	list := svc.List()
-	expected := []string{"default", "editorial", "brutalist", "retro-os", "terminal", "aurora-glass", "atelier"}
+	expected := []string{"default", "builtin:editorial", "builtin:brutalist", "builtin:retro-os", "builtin:terminal", "builtin:aurora-glass", "builtin:atelier"}
 	if len(list) != len(expected) {
 		t.Fatalf("期望 %d 套内置主题，实际 %d", len(expected), len(list))
 	}
@@ -52,13 +52,41 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	}
 }
 
+func TestThemePreviewPaletteExposesOnlyResourceFreePaint(t *testing.T) {
+	dir := t.TempDir()
+	themeDir := filepath.Join(dir, "palette")
+	if err := os.Mkdir(themeDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"id":"palette","name":"色板","preview":{"light":{"titlebar":"url(images/banner.png)","foreground":"var(--foreground)","radius":"8px"},"dark":{"titlebar":"linear-gradient(90deg, #222, rgb(50 60 70 / 80%))","foreground":"#f8f9fa"}}}`
+	for name, content := range map[string]string{
+		"manifest.json": manifest,
+		"light.css":     ":root { --background: #fff; }",
+		"dark.css":      ":root { --background: #222; }",
+	} {
+		if err := os.WriteFile(filepath.Join(themeDir, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	svc := NewService(dir, Hooks{})
+	defer svc.Close()
+	themes := svc.List()
+	palette := themes[len(themes)-1].Manifest.Preview
+	if palette.Light.Titlebar != "" || palette.Light.Foreground != "" || palette.Light.Radius != "8px" {
+		t.Fatalf("浅色色板未正确过滤: %+v", palette.Light)
+	}
+	if palette.Dark.Titlebar != "linear-gradient(90deg, #222, rgb(50 60 70 / 80%))" || palette.Dark.Foreground != "#f8f9fa" {
+		t.Fatalf("深色色板丢失有效样式: %+v", palette.Dark)
+	}
+}
+
 func TestFallbackUsesLatestActiveThemeIDs(t *testing.T) {
-	for _, currentLight := range []string{"missing-theme", "editorial"} {
+	for _, currentLight := range []string{"missing-theme", "builtin:editorial"} {
 		t.Run(currentLight, func(t *testing.T) {
-			light, dark := currentLight, "terminal"
+			light, dark := currentLight, "builtin:terminal"
 			svc := &Service{dir: t.TempDir(), hooks: Hooks{
 				GetActive: func(context.Context) (string, string, string, error) {
-					return "missing-theme", "brutalist", "system", nil
+					return "missing-theme", "builtin:brutalist", "system", nil
 				},
 				UpdateThemes: func(_ context.Context, update UpdateActiveThemes) error {
 					newLight, newDark := update(light, dark)
@@ -77,10 +105,50 @@ func TestFallbackUsesLatestActiveThemeIDs(t *testing.T) {
 			if wantReset {
 				wantLight = DefaultThemeID
 			}
-			if lightReset != wantReset || darkReset || light != wantLight || dark != "terminal" {
+			if lightReset != wantReset || darkReset || light != wantLight || dark != "builtin:terminal" {
 				t.Fatalf("themes [%q %q], resets [%t %t]", light, dark, lightReset, darkReset)
 			}
 		})
+	}
+}
+
+func TestBuiltinUpgradeKeepsCustomIDsAndMigratesPresetBindings(t *testing.T) {
+	light, dark := "editorial", "terminal"
+	svc := NewService("", Hooks{
+		GetActive: func(context.Context) (string, string, string, error) { return light, dark, "system", nil },
+		UpdateThemes: func(_ context.Context, update UpdateActiveThemes) error {
+			nextLight, nextDark := update(light, dark)
+			if nextLight != "" {
+				light = nextLight
+			}
+			if nextDark != "" {
+				dark = nextDark
+			}
+			return nil
+		},
+	})
+	defer svc.Close()
+	svc.dir = t.TempDir()
+	if _, err := svc.Save(SaveInput{ID: light, Name: "自定义刊物", LightCSS: ":root { --background: #fff; }"}); err != nil {
+		t.Fatal(err)
+	}
+	svc.UpgradeBuiltinBindings(t.Context())
+	svc.UpgradeBuiltinBindings(t.Context())
+	active, err := svc.ActiveCSS(t.Context())
+	if err != nil || active.LightThemeID != "editorial" || active.DarkThemeID != "builtin:terminal" || active.DarkCSS == "" {
+		t.Fatalf("主题升级结果不正确: %+v, %v", active, err)
+	}
+	custom, err := svc.Get(active.LightThemeID)
+	if err != nil || custom.Summary.Builtin || custom.Summary.Manifest.Name != "自定义刊物" {
+		t.Fatalf("自定义主题未保留: %+v, %v", custom.Summary, err)
+	}
+	archive := filepath.Join(t.TempDir(), "editorial.zip")
+	if err := svc.ExportZip("builtin:editorial", archive); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.ImportZip(archive, "copy")
+	if err != nil || result.Summary.Manifest.ID != "editorial-2" || result.Summary.Builtin {
+		t.Fatalf("内置主题导出后未能另存为自定义主题: %+v, %v", result, err)
 	}
 }
 

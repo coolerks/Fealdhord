@@ -37,6 +37,7 @@
 
   --titlebar-bg: linear-gradient(90deg, #1a3b61 0%, #2c5f99 100%);
   --titlebar-foreground: #f2f6fb;
+  --titlebar-window-control-foreground: #e8ecf2;
   --titlebar-border: 1px solid #0e1116;
   --sidebar: #2b313c;
   --sidebar-foreground: #e4e9f0;
@@ -65,7 +66,6 @@
 }
 .window-controls button {
   background: #343b48;
-  color: #e8ecf2 !important;
   box-shadow: var(--bevel-raised);
   margin: 3px 2px;
   width: 26px;

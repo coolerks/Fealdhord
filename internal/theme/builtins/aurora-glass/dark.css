@@ -213,6 +213,16 @@ kbd {
 [data-slot=progress] {
   border-radius: 999px;
 }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-toolbar { background: var(--background); }
+  :is(.article-card, .article-quick-actions, [data-slot=dialog-content], [data-slot=popover-content],
+    [data-slot=dropdown-menu-content], [data-slot=context-menu-content], [data-slot=menubar-content],
+    [data-slot=hover-card-content], [data-slot=toast]) { background: #191f38; }
+  :is(.workspace-toolbar, .article-card, .article-quick-actions, [data-slot=dialog-content], [data-slot=popover-content],
+    [data-slot=dropdown-menu-content], [data-slot=context-menu-content], [data-slot=menubar-content],
+    [data-slot=hover-card-content], [data-slot=toast]) { backdrop-filter: none; }
+}
 [data-slot=progress-indicator] {
   background: linear-gradient(90deg, #8c93ff, #5ce1e6);
 }

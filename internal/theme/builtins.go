@@ -14,6 +14,8 @@ import (
 //go:embed builtins/*
 var builtinFS embed.FS
 
+const builtinIDPrefix = "builtin:"
+
 var builtinThemeOrder = []string{
 	"editorial",
 	"brutalist",
@@ -100,7 +102,10 @@ func mustLoadEmbeddedBuiltin(id string) builtinTheme {
 	if m.ID != id {
 		panic(fmt.Sprintf("theme: builtin manifest id %q != directory %q", m.ID, id))
 	}
+	m.ID = builtinIDPrefix + id
 	m.Source = "builtin"
+	m.Preview.Light = sanitizePreviewPalette(m.Preview.Light)
+	m.Preview.Dark = sanitizePreviewPalette(m.Preview.Dark)
 	if m.Author == "" {
 		m.Author = "折栈"
 	}

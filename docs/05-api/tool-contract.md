@@ -89,4 +89,6 @@ Permission 表示静态风险声明；动态目标和数量由 Executor 在执�
 
 `theme.get({ id })` 返回 `summary`、可用模式的 `lightCss` / `darkCss` 和可选 `readmeMarkdown`。CSS 源码保留相对资源路径。Wails 的 `theme.API.Get(id)` 用相同结果字段向应用提供已改写的渲染样式。
 
+`theme.list` 返回可直接传给 `theme.get` 和 `theme.apply` 的 ID。风格化内置主题使用 `builtin:<id>`，原生默认主题使用 `default`。自定义主题保留其目录 ID，导出的内置主题包也使用普通目录 ID。
+
 `theme.save` 接收 `id`、`name`、`light_css` / `dark_css` 及可选的 `light_code_theme`、`dark_code_theme`、`description`、`url`、`author` 和 `readme`。更新现有主题时传入需要保留的模式及原有简介和主页，作者留空可保留原值。CSS 校验或发布失败时返回错误，旧主题继续可用。应用后加载的样式引用现有主题目录中的图片及字体。

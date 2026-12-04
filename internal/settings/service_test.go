@@ -44,6 +44,7 @@ func TestPreferencesPersistAndReopen(t *testing.T) {
 		t.Fatalf("初始审批偏好错误：%+v", prefs)
 	}
 	prefs.Theme = "dark"
+	prefs.LightThemeID, prefs.DarkThemeID = "editorial", "builtin:editorial"
 	prefs.RefreshToastAutoDismiss = true
 	prefs.ArticleShareCount = 18
 	prefs.ArticleShareSummaryLimit = 75
@@ -71,6 +72,9 @@ func TestPreferencesPersistAndReopen(t *testing.T) {
 	}
 	if snapshot.Data.Preferences.ChatModelID != "SAVEDMODELID" {
 		t.Fatalf("重开丢失聊天模型：%+v", snapshot.Data.Preferences)
+	}
+	if snapshot.Data.Preferences.LightThemeID != "editorial" || snapshot.Data.Preferences.DarkThemeID != "builtin:editorial" {
+		t.Fatalf("重开丢失区分来源的主题绑定：%+v", snapshot.Data.Preferences)
 	}
 	if snapshot.Data.Preferences.ChatApprovalMode != "custom" || snapshot.Data.Preferences.ChatApprovalPresentation != "dialog" {
 		t.Fatalf("重开丢失审批偏好：%+v", snapshot.Data.Preferences)

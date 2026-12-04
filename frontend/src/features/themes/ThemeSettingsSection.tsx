@@ -51,6 +51,7 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
   const borderStyle = isDashed ? 'dashed' : 'solid'
   const navRadius = isGlass ? '999px' : radius
   const badgeRadius = isEditorial || isRetro || isTerminal ? '0px' : '999px'
+  const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`
 
   return (
     <div
@@ -58,11 +59,11 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
       style={{
         backgroundColor: bg,
         backgroundImage: isTerminal
-          ? `radial-gradient(${primary}26 1px, transparent 1px)`
+          ? `radial-gradient(${tint(primary, 15)} 1px, transparent 1px)`
           : style === 'atelier'
-            ? `linear-gradient(${border}35 1px, transparent 1px), linear-gradient(90deg, ${border}35 1px, transparent 1px)`
+            ? `linear-gradient(${tint(border, 21)} 1px, transparent 1px), linear-gradient(90deg, ${tint(border, 21)} 1px, transparent 1px)`
             : isGlass
-              ? `radial-gradient(circle at 18% 12%, ${primary}28, transparent 58%), radial-gradient(circle at 86% 24%, ${primary}1c, transparent 52%)`
+              ? `radial-gradient(circle at 18% 12%, ${tint(primary, 16)}, transparent 58%), radial-gradient(circle at 86% 24%, ${tint(primary, 11)}, transparent 52%)`
               : undefined,
         backgroundSize: isTerminal ? '10px 10px' : style === 'atelier' ? '12px 12px' : undefined,
       }}
@@ -101,7 +102,7 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
             className="h-3.5 px-1.5 flex items-center gap-1"
             style={{
               borderRadius: navRadius,
-              backgroundColor: isRetro || isBrutalist ? primary : `${primary}22`,
+              backgroundColor: isRetro || isBrutalist ? primary : tint(primary, 13),
               border: isBrutalist
                 ? `1.5px solid ${border}`
                 : isTerminal
@@ -162,7 +163,7 @@ function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
                 <span
                   className="h-2 w-6"
                   style={{
-                    backgroundColor: idx === 0 ? primary : `${fg}22`,
+                    backgroundColor: idx === 0 ? primary : tint(fg, 13),
                     borderRadius: isGlass ? '999px' : radius,
                     border: isBrutalist ? `1px solid ${border}` : undefined,
                   }}

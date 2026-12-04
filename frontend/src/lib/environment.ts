@@ -1,5 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Preferences } from './preferences'
+import { native } from './native'
+
+export function desktopPlatform() {
+  return native.isMac() ? 'mac' : native.isWindows() ? 'windows' : native.isLinux() ? 'linux' : 'other'
+}
 
 export function effectiveMotion(preferences: Preferences, systemReduced: boolean): 'full' | 'subtle' | 'off' {
   if (preferences.animation === 'off') return 'off'

@@ -8,6 +8,7 @@ import {
   FileText,
   Layers,
   Moon,
+  PanelLeftClose,
   Palette,
   Sparkles,
   Sun,
@@ -28,8 +29,14 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { resolveThemeAssetURL, THEME_DETAIL_QUERY_KEY, themesAPI } from '@/lib/themes'
+import { desktopPlatform } from '@/lib/environment'
+import { availableCodeTheme, useScopedCodeTheme } from '@/features/reader/code-themes'
+import { highlightText } from '@/features/reader/highlight-code'
+import { readerFontStyle } from '@/features/reader/reader-font'
+import { useWorkspace } from '@/stores/workspace'
 import { ThemePreviewFrame } from './ThemePreviewFrame'
 import { toast } from '@/components/ui/toast-manager'
+import '@/features/reader/reader-prose.css'
 
 type PreviewTab = 'pages' | 'components' | 'readme'
 
@@ -52,6 +59,50 @@ const sampleSelectOptions = [
   { value: 'atelier', label: '手账 · 和纸书房', keywords: ['atelier', 'paper', 'warm'] },
 ]
 
+const previewCode = ':root {\n  --titlebar-bg: var(--sidebar);\n  --card-radius: var(--theme-radius-lg);\n}'
+const highlightedPreviewCode = highlightText(previewCode, 'css').html
+
+function PreviewTitlebar({ platform }: { platform: ReturnType<typeof desktopPlatform> }) {
+  if (platform === 'mac') return null
+
+  const customTitlebar = platform === 'windows' || platform === 'linux'
+  return <div className="application-menu flex items-center px-2 h-9" aria-hidden="true">
+    {customTitlebar && (
+      <Button id="sidebar-toggle" variant="ghost" size="icon" tabIndex={-1} aria-label="折叠侧栏示例">
+        <PanelLeftClose />
+      </Button>
+    )}
+    <div className="flex items-center gap-1" data-slot="menubar">
+      {['文件', '编辑', '显示', '文章', 'AI', '窗口', '帮助'].map(item => (
+        <span key={item} data-slot="menubar-trigger" className="px-2 py-1 text-xs select-none">{item}</span>
+      ))}
+    </div>
+    {customTitlebar && (
+      <div className="window-controls ml-auto">
+        <Button variant="ghost" size="icon" tabIndex={-1} aria-label="最小化示例">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1 6h10" /></svg>
+        </Button>
+        <Button variant="ghost" size="icon" tabIndex={-1} aria-label="最大化示例">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
+        </Button>
+        <Button variant="ghost" size="icon" tabIndex={-1} className="window-close" aria-label="关闭示例">
+          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m1.5 1.5 9 9m0-9-9 9" /></svg>
+        </Button>
+      </div>
+    )}
+  </div>
+}
+
+function PreviewCodeBlock({ codeTheme, target }: { codeTheme?: string; target: Document }) {
+  const theme = useScopedCodeTheme(availableCodeTheme(codeTheme ?? ''), '.reader-html', true, target)
+  return <div className="reader-html" data-code-theme={theme}>
+    <div className="reader-code-block hljs">
+      <div className="reader-code-toolbar"><span className="reader-code-language">css</span></div>
+      <pre>{highlightedPreviewCode ? <code dangerouslySetInnerHTML={{ __html: highlightedPreviewCode }} /> : <code>{previewCode}</code>}</pre>
+    </div>
+  </div>
+}
+
 export function ThemePreviewDialog({
   themeId,
   initialMode,
@@ -68,6 +119,8 @@ export function ThemePreviewDialog({
   const [sampleSelect, setSampleSelect] = useState('editorial')
   const [sampleSlider, setSampleSlider] = useState([65])
   const [sampleToggle, setSampleToggle] = useState('bilingual')
+  const platform = desktopPlatform()
+  const readerFont = useWorkspace(state => state.preferences?.reader_font_family)
 
   const detailQuery = useQuery({
     queryKey: [...THEME_DETAIL_QUERY_KEY, themeId],
@@ -234,7 +287,7 @@ export function ThemePreviewDialog({
             <ThemePreviewFrame themeID={manifest.id} mode={mode} css={(mode === 'dark' ? detail.darkCss : detail.lightCss) ?? ''} onEscape={onClose}>
               {container => <div
               className="theme-preview-scope min-h-full overflow-hidden"
-              data-platform="windows"
+              data-platform={platform}
               data-preview-theme={manifest.id}
               data-preview-mode={mode}
               style={{
@@ -246,31 +299,7 @@ export function ThemePreviewDialog({
             >
               {tab === 'pages' && (
                 <div className="flex flex-col min-h-[680px]">
-                  {/* 真实语义顶部菜单栏与窗口控制区（展示 Windows / Linux 顶栏风格） */}
-                  <div className="application-menu flex items-center justify-between px-2 h-9">
-                    <div className="flex items-center gap-1">
-                      {['文件', '编辑', '显示', '文章', 'AI', '窗口', '帮助'].map(item => (
-                        <span
-                          key={item}
-                          data-slot="menubar-trigger"
-                          className="px-2 py-1 text-xs select-none"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="window-controls flex items-center">
-                      <button type="button" tabIndex={-1} className="grid place-items-center" aria-label="最小化示例">
-                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1 6h10" /></svg>
-                      </button>
-                      <button type="button" tabIndex={-1} className="grid place-items-center" aria-label="最大化示例">
-                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
-                      </button>
-                      <button type="button" tabIndex={-1} className="window-close grid place-items-center" aria-label="关闭示例">
-                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m1.5 1.5 9 9m0-9-9 9" /></svg>
-                      </button>
-                    </div>
-                  </div>
+                  <PreviewTitlebar platform={platform} />
 
                   {/* 主三栏：侧栏 + 瀑布流/列表工作区 + 阅读器与 AI 对话 */}
                   <div className="flex-1 grid grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)_minmax(0,1.15fr)] min-h-0">
@@ -412,7 +441,7 @@ export function ThemePreviewDialog({
                       </div>
 
                       <div className="reader-content p-5 space-y-4 overflow-auto flex-1">
-                        <article className="reader-html reader-prose">
+                        <article className="reader-prose" style={readerFontStyle(readerFont)}>
                           <div className="reader-byline">
                             <span>排版志</span>
                             <span>约 4 分钟阅读</span>
@@ -439,12 +468,7 @@ export function ThemePreviewDialog({
                             「好的主题不只是换一套颜色，而是为整个阅读空间赋予鲜明的材质与性格。」
                           </blockquote>
 
-                          <div className="reader-code-block">
-                            <div className="reader-code-toolbar">
-                              <span className="reader-code-language">css</span>
-                            </div>
-                            <pre><code>{`:root {\n  --titlebar-bg: var(--sidebar);\n  --card-radius: var(--theme-radius-lg);\n}`}</code></pre>
-                          </div>
+                          <PreviewCodeBlock codeTheme={manifest.codeTheme?.[mode]} target={container.ownerDocument} />
                         </article>
 
                         <Separator />

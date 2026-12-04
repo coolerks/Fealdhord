@@ -4,7 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
- --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+ --system-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+ --font-sans: var(--system-sans);
  --font-display: var(--font-sans);
  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, Cambria, "Times New Roman", serif;
  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -153,7 +154,10 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .gl
   background: var(--sidebar);
   backdrop-filter: var(--sidebar-backdrop, none);
   border-inline-end: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
-  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
+html[data-color-theme]:not([data-color-theme="default"]) { --app-muted-foreground: var(--muted-foreground); }
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform] .glass-sidebar {
+  --muted-foreground: var(--sidebar-muted-foreground, var(--app-muted-foreground));
 }
 html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] {
   --sidebar-hover: var(--theme-sidebar-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
@@ -163,7 +167,6 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-platform=mac] .glass-sidebar { background: #f0f0f2; }
   .dark [data-platform=mac] .glass-sidebar { background: #27272a; }
-  html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .glass-sidebar { background: var(--sidebar); }
 }
 .sidebar-track > .glass-sidebar { width: var(--sidebar-width); height: 100%; }
 .sidebar-titlebar { flex: none; height: var(--workspace-toolbar-height); }
@@ -498,33 +501,20 @@ html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=wind
   --sidebar-selection: var(--theme-sidebar-selection, var(--sidebar-accent));
   --sidebar-press: var(--theme-sidebar-press, color-mix(in srgb, var(--sidebar-foreground) 14%, transparent));
 }
-html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] .application-menu {
+html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=windows], [data-platform=linux]) .application-menu {
+  --application-menu-foreground: var(--titlebar-foreground, var(--sidebar-foreground));
   background: var(--titlebar-bg, var(--sidebar));
-  color: var(--titlebar-foreground, var(--sidebar-foreground));
+  color: var(--application-menu-foreground);
   border-bottom: var(--titlebar-border, 0);
   backdrop-filter: var(--titlebar-backdrop, none);
-}
-html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] .glass-sidebar {
-  background: var(--sidebar);
-  backdrop-filter: var(--sidebar-backdrop, none);
-  border-right: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
-  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
-}
-html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] :is([data-slot=menubar-trigger], .window-controls button) {
-  color: var(--titlebar-foreground, var(--sidebar-foreground));
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=linux] { --sidebar: #f0f0f2; }
 html.dark:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=linux] { --sidebar: #27272a; }
 [data-platform=linux] .application-menu { background: var(--titlebar-bg, var(--sidebar)); color: var(--titlebar-foreground, var(--sidebar-foreground)); }
-html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .application-menu {
-  border-bottom: var(--titlebar-border, 0);
-  backdrop-filter: var(--titlebar-backdrop, none);
-}
-html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .glass-sidebar {
+html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=windows], [data-platform=linux]) .glass-sidebar {
   background: var(--sidebar);
   backdrop-filter: var(--sidebar-backdrop, none);
   border-right: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
-  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
 }
 [data-platform=linux] .glass-sidebar { backdrop-filter: none; }
 :is([data-platform=windows], [data-platform=linux]) .application-menu { display:flex; align-items:center; border-bottom:0; padding:0 0 0 4px; }
@@ -546,6 +536,20 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .
 [data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):active {
   background-color: var(--sidebar-press);
 }
+html[data-color-theme]:not([data-color-theme="default"]) .application-menu :is([data-slot=menubar-trigger], [id=sidebar-toggle]) {
+  color: var(--application-menu-foreground);
+}
+@media (hover: hover) {
+  html[data-color-theme]:not([data-color-theme="default"]) .application-menu :is([data-slot=menubar-trigger], [id=sidebar-toggle]):not(:disabled):hover {
+    background: color-mix(in srgb, var(--application-menu-foreground) 12%, transparent);
+  }
+}
+html[data-color-theme]:not([data-color-theme="default"]) .application-menu :is([data-slot=menubar-trigger][data-state=open], [data-slot=menubar-trigger]:active, [id=sidebar-toggle]:active) {
+  background: color-mix(in srgb, var(--application-menu-foreground) 22%, transparent);
+}
+html[data-color-theme]:not([data-color-theme="default"]) .application-menu .window-controls button:not(.window-close:hover, .window-close:active) {
+  color: var(--titlebar-window-control-foreground, var(--application-menu-foreground));
+}
 [data-platform=windows] .glass-sidebar .nav-item.is-current[aria-current=page] {
   background-color: transparent;
   --sidebar-row-fill: var(--sidebar-selection);
@@ -563,9 +567,25 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] { --window-chrome-surface: #f0f0f2; }
   html.dark:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] { --window-chrome-surface: #27272a; }
+  html[data-color-theme]:not([data-color-theme="default"]) [data-platform] .application-menu {
+    --application-menu-foreground: var(--foreground);
+    background: Canvas;
+    background-image: linear-gradient(var(--background), var(--background));
+    backdrop-filter: none;
+  }
+  html[data-color-theme]:not([data-color-theme="default"]) [data-platform] .glass-sidebar {
+    background: Canvas;
+    background-image: linear-gradient(var(--background), var(--background));
+    color: var(--foreground);
+    backdrop-filter: none;
+  }
 }
 @media (forced-colors: active) {
-  [data-platform=windows] :is(.application-menu, .glass-sidebar) { background: Canvas; }
+  [data-platform=windows] :is(.application-menu, .glass-sidebar),
+  html[data-color-theme]:not([data-color-theme="default"]) [data-platform] :is(.application-menu, .glass-sidebar) {
+    background: Canvas;
+    backdrop-filter: none;
+  }
 }
 :is([data-platform=windows], [data-platform=linux]) .sidebar-titlebar { height: 4px; }
 :is([data-platform=windows], [data-platform=linux]) .app-shell { --collapsed-toolbar-inset: 14px; }

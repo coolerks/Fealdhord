@@ -239,6 +239,40 @@ func (s *Service) hasValidMode(id, mode string) bool {
 	return detail.Summary.HasDark
 }
 
+// UpgradeBuiltinBindings rewrites selections saved with unqualified preset IDs.
+// An existing custom directory always owns its unqualified ID.
+func (s *Service) UpgradeBuiltinBindings(ctx context.Context) {
+	if s.hooks.UpdateThemes == nil {
+		return
+	}
+	s.files.RLock()
+	defer s.files.RUnlock()
+	root, err := s.openBase()
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	upgrade := func(id string) string {
+		qualifiedID := builtinIDPrefix + id
+		if !IsBuiltin(qualifiedID) {
+			return ""
+		}
+		if _, err := root.Lstat(id); !errors.Is(err, fs.ErrNotExist) {
+			return ""
+		}
+		return qualifiedID
+	}
+	var light, dark string
+	if err := s.hooks.UpdateThemes(ctx, func(currentLight, currentDark string) (string, string) {
+		light, dark = upgrade(currentLight), upgrade(currentDark)
+		return light, dark
+	}); err != nil {
+		slog.ErrorContext(ctx, "迁移内置主题绑定失败", "component", "theme", "error", err)
+	} else if light != "" || dark != "" {
+		slog.InfoContext(ctx, "已迁移内置主题绑定", "component", "theme", "light_theme", light, "dark_theme", dark)
+	}
+}
+
 func (s *Service) List() []Summary {
 	out := make([]Summary, 0, len(builtinThemes)+8)
 	for _, b := range builtinThemes {
@@ -291,9 +325,6 @@ func builtinSummary(b builtinTheme) Summary {
 }
 
 func (s *Service) Get(id string) (Detail, error) {
-	if !ValidThemeID(id) {
-		return Detail{}, errors.New("主题 ID 无效。")
-	}
 	if b, ok := findBuiltin(id); ok {
 		return Detail{
 			Summary:        builtinSummary(b),
@@ -302,6 +333,9 @@ func (s *Service) Get(id string) (Detail, error) {
 			ReadmeMarkdown: b.Readme,
 			sourceCSS:      ModePair{Light: b.LightCSS, Dark: b.DarkCSS},
 		}, nil
+	}
+	if !ValidThemeID(id) {
+		return Detail{}, errors.New("主题 ID 无效。")
 	}
 	s.files.RLock()
 	defer s.files.RUnlock()
@@ -411,6 +445,8 @@ func loadThemeDirectory(dir *os.Root, id string) (Detail, error) {
 	if manifest.Preview.Dark == (PreviewPalette{}) && hasDark {
 		manifest.Preview.Dark = ExtractPreviewPalette(darkRaw)
 	}
+	manifest.Preview.Light = sanitizePreviewPalette(manifest.Preview.Light)
+	manifest.Preview.Dark = sanitizePreviewPalette(manifest.Preview.Dark)
 
 	readmePath, readmeText := loadReadme(dir, manifest.Readme)
 
@@ -547,11 +583,11 @@ func (s *Service) save(input SaveInput, id string) (SaveResult, error) {
 	if s.dir == "" {
 		return SaveResult{}, errors.New("主题目录未初始化。")
 	}
-	if !ValidThemeID(id) {
-		return SaveResult{}, errors.New("主题 ID 必须由小写字母、数字和短横线组成（1–64 字符）。")
-	}
 	if IsBuiltin(id) {
 		return SaveResult{}, errors.New("内置主题为只读，请使用其他主题 ID。")
+	}
+	if !ValidThemeID(id) {
+		return SaveResult{}, errors.New("主题 ID 必须由小写字母、数字和短横线组成（1–64 字符）。")
 	}
 	lightCSS := strings.TrimSpace(input.LightCSS)
 	darkCSS := strings.TrimSpace(input.DarkCSS)
@@ -704,11 +740,11 @@ func (s *Service) save(input SaveInput, id string) (SaveResult, error) {
 
 // Delete 删除自定义主题；若该主题正处于激活状态，自动回退至默认主题。
 func (s *Service) Delete(ctx context.Context, id string) error {
-	if !ValidThemeID(id) {
-		return errors.New("主题 ID 无效。")
-	}
 	if IsBuiltin(id) {
 		return errors.New("内置主题不可删除。")
+	}
+	if !ValidThemeID(id) {
+		return errors.New("主题 ID 无效。")
 	}
 	if s.dir == "" {
 		return errors.New("主题目录未初始化。")

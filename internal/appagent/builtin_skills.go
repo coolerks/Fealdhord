@@ -69,9 +69,10 @@ const themeDesignerTokensMD = `# 折栈 CSS 变量字典
 
 ## 2. 顶部菜单栏、侧栏与跨平台壳层
 
-非默认主题在 Windows、macOS、Linux 三端均可完全接管顶栏与侧栏外观（可实色、渐变、纹理，也可按需开启毛玻璃）：
+非默认主题可定制三端侧栏，以及 Windows 和 Linux 的应用顶栏。系统减少透明度或提高对比度时，应用为顶栏和侧栏使用实色并关闭模糊。
 
 - ` + "`--titlebar-bg`" + ` / ` + "`--titlebar-foreground`" + ` / ` + "`--titlebar-border`" + ` / ` + "`--titlebar-backdrop`" + `：Windows / Linux 顶部菜单栏背景、文字、底边线与可选毛玻璃滤镜
+- ` + "`--titlebar-window-control-foreground`" + `：窗口按钮图标色。窗口按钮有独立底色时设置该变量，菜单文字仍使用顶栏前景色
 - ` + "`--sidebar`" + `：左侧栏底色或渐变（三端通用）
 - ` + "`--sidebar-foreground`" + ` / ` + "`--sidebar-muted-foreground`" + `：侧栏主文字与图标/计数颜色
 - ` + "`--sidebar-accent`" + ` / ` + "`--sidebar-accent-foreground`" + `：侧栏高亮与选中态底色及文字
@@ -89,6 +90,8 @@ const themeDesignerTokensMD = `# 折栈 CSS 变量字典
 - 常用组件选择器：` + "`.application-menu`" + `、` + "`.glass-sidebar`" + `、` + "`.nav-selected-surface`" + `、` + "`.workspace-toolbar`" + `、` + "`.article-card`" + `、` + "`.article-row`" + `、` + "`.reader-pane`" + `、` + "`.reader-prose`" + `、` + "`[data-slot=button]`" + `、` + "`[data-slot=input]`" + `、` + "`[data-slot=switch]`" + `、` + "`[data-slot=checkbox]`" + `、` + "`[data-slot=segmented-control]`" + `、` + "`[data-slot=dialog-content]`" + `、` + "`[data-slot=popover-content]`" + `
 
 ## 4. 阅读器与信息状态
+
+阅读器把用户选定的字体放在 ` + "`--reader-font-override`" + ` 上。定制文章标题或正文的字体时保留该变量的优先级，例如 ` + "`font-family: var(--reader-font-override, var(--font-display))`" + `。
 
 - ` + "`--reader-background`" + `：文章阅读面板底色（可与 ` + "`--background`" + ` 保持一致或略微柔和）
 - ` + "`--unread-indicator`" + `：未读圆点指示色
