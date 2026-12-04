@@ -52,11 +52,11 @@ export type ThemePreviewDialogProps = {
 
 const sampleSelectOptions = [
   { value: 'editorial', label: '刊物 · 瑞士印刷社论', keywords: ['editorial', 'print', 'serif'] },
-  { value: 'brutalist', label: '版画 · 新粗野主义', keywords: ['brutalist', 'pop', 'bold'] },
+  { value: 'brutalist', label: '新粗野主义 · 波普设计', keywords: ['brutalist', 'pop', 'bold'] },
   { value: 'retro-os', label: '经典桌面 · 复古工作站', keywords: ['retro', 'classic', 'bevel'] },
   { value: 'terminal', label: '终端 · 极客仪表盘', keywords: ['terminal', 'cli', 'mono'] },
-  { value: 'aurora-glass', label: '霓光玻璃 · 液态磨砂', keywords: ['glass', 'aurora', 'blur'] },
-  { value: 'atelier', label: '手账 · 和纸书房', keywords: ['atelier', 'paper', 'warm'] },
+  { value: 'neumorphism', label: '新拟态 · 同色浮雕', keywords: ['neumorphism', 'emboss', 'soft'] },
+  { value: 'sujian', label: '素笺 · 宣纸花笺', keywords: ['sujian', 'paper', 'ink'] },
 ]
 
 const previewCode = ':root {\n  --titlebar-bg: var(--sidebar);\n  --card-radius: var(--theme-radius-lg);\n}'
@@ -389,8 +389,8 @@ export function ThemePreviewDialog({
                               summary: '如何在断网环境下稳定托管字体、纹理与双模式样式，并在异常时毫秒级自愈。',
                               unread: true,
                             },
-                          ].map(item => (
-                            <article key={item.title} className={`article-item article-card ${item.unread ? '' : 'is-read'}`}>
+                          ].map((item, index) => (
+                            <article key={item.title} data-masonry-color={index % 3} className={`article-item article-card ${item.unread ? '' : 'is-read'}`}>
                               <div className="article-body">
                                 <div className="article-meta">
                                   <span className="article-source"><span>{item.feed}</span></span>

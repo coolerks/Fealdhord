@@ -1,6 +1,6 @@
 # 主题系统规格与设计
 
-> 状态：一期已实现（核心主题系统、7 套内置主题、隔离预览、导入导出、内置只读 Skill 与 AI 工具；真实桌面原生文件框、跨平台侧栏材质与 AI 实机换肤待桌面实机复测）。实际交付进度以 [CURRENT.md](../01-status/CURRENT.md) 为准。
+> 状态：已实现核心主题系统、16 套内置主题、隔离预览、导入导出、内置只读 Skill 与 AI 工具。原生文件框、跨平台侧栏材质和 AI 实机换肤的验证进度见 [CURRENT.md](../01-status/CURRENT.md)。
 
 ---
 
@@ -20,22 +20,33 @@
 
 ### 2.1 存储位置
 
-- **内置预设主题**：通过 Go `embed.FS` 随应用二进制打包（`default` 原生默认主题 + 6 套风格迥异的全组件重设计主题包，共 7 套），只读不可删除，支持导出为 `.zip` 作为二次创作模板。
+- **内置预设主题**：通过 Go `embed.FS` 随应用打包，包含 `default` 原生默认主题和 15 套风格化主题。内置主题只读，可导出为 `.zip` 作为二次创作模板。
 - **自定义主题目录**：`<AppDataDir>/themes/<theme-id>/`（设置页提供「打开主题文件夹」入口，便于外部编辑器直接修改或排查故障）。
 
-#### 内置主题清单（共 7 套，均含 `light.css` 与 `dark.css`）
+#### 内置主题清单（共 16 套，均支持浅色和深色）
 
 | # | ID | 名称 | 设计流派 | 关键组件与视觉语言 | 推荐代码高亮（浅 / 深） |
 | :-: | :--- | :--- | :--- | :--- | :--- |
 | 0 | `default` | 默认 | 折栈原生极简 | 保持三端原生毛玻璃/亚克力与克制极简风格不变 | 应用既有默认 |
-| 1 | `editorial` | 刊物 | 瑞士印刷 × 社论报刊 | 0–2px 直角、1px 分栏网格、衬线刊头、朱砂竖条选中态与方形未读印记 | `base16/atelier-plateau-light` / `base16/atelier-plateau` |
-| 2 | `brutalist` | 版画 | 新粗野主义 | 2px 粗实描边、无模糊硬阴影、撞色顶栏与按压位移物理反馈 | `stackoverflow-light` / `ir-black` |
-| 3 | `retro-os` | 经典桌面 | 90 年代工作站拟物 | 3D 凹凸双层斜角、经典渐变标题栏、内凹输入框与反色高亮 | `github` / `nord` |
-| 4 | `terminal` | 终端 | 极客 CLI × 工程仪表 | 全等宽字体、点阵/扫描线底纹、虚线分栏、LED 状态灯与格栅进度条 | `base16/atelier-forest-light` / `ir-black` |
-| 5 | `aurora-glass` | 霓光玻璃 | 液态磨砂 × 极光漫射 | 18–20px 大圆角、全胶囊控件、毛玻璃顶栏侧栏与多层弥散柔影 | `tokyo-night-light` / `tokyo-night-dark` |
-| 6 | `atelier` | 手账 | 日式和纸 × 书房工艺 | 方格手账纸纹、虚线缝线、书签选中态、胶带饰条便签卡与衬线阅读页 | `base16/atelier-dune-light` / `base16/atelier-dune` |
+| 1 | `sujian` | 素笺 | 宣纸花笺 | 落叶水印、朱砂细线、首字下沉 | `base16/atelier-plateau-light` / `base16/atelier-plateau` |
+| 2 | `neumorphism` | 新拟态 | 同色浮雕 | 双侧高光和阴影、内凹按压态 | `stackoverflow-light` / `nord` |
+| 3 | `claymorphism` | 粘土拟态 | 黏土造型 | 糖果配色、大圆角、内外双层阴影 | `rose-pine-dawn` / `rose-pine` |
+| 4 | `brutalist` | 新粗野主义 | 波普设计 | 粗描边和硬阴影、浅色瀑布流三色轮换 | `stackoverflow-light` / `ir-black` |
+| 5 | `sketch` | 手绘风格 | 铅笔草图 | 方格底纹、不规则边框、斜线排线 | `grayscale` / `nord` |
+| 6 | `tactile` | 工业设计 | 电子设备面板 | 磨砂表面、立体键帽、橙色状态灯 | `stackoverflow-light` / `atom-one-dark` |
+| 7 | `swiss` | 瑞士主义 | 国际主义排版 | 直角网格、黑白粗线、无衬线标题 | `grayscale` / `ir-black` |
+| 8 | `eink` | 电子墨水 | 电子纸 | 灰阶图标、实线边框、键盘焦点描边 | `grayscale` / `ir-black` |
+| 9 | `editorial` | 刊物 | 印刷社论 | 细线分栏、衬线刊头、朱砂竖条 | `base16/atelier-plateau-light` / `base16/atelier-plateau` |
+| 10 | `porcelain` | 瓷韵 | 骨瓷微雕 | 细高光描边、双层柔影、青瓷色阶 | `base16/atelier-lakeside-light` / `base16/atelier-lakeside` |
+| 11 | `paper-craft` | 纸境 | 再生纸工艺 | 离线纸纹、装订侧栏、卡纸叠影 | `base16/atelier-forest-light` / `base16/atelier-forest` |
+| 12 | `fresh-breeze` | 晴岚 | 日系浅色排版 | 薄荷白和蓝绿色、轻量圆角 | `base16/atelier-forest-light` / `base16/atelier-lakeside` |
+| 13 | `bauhaus` | 包豪斯 | 现代主义构成 | 红黄蓝原色、几何网格 | `stackoverflow-light` / `tokyo-night-dark` |
+| 14 | `retro-os` | 经典桌面 | 复古工作站 | 凹凸斜角、渐变标题栏、机械按键 | `github` / `nord` |
+| 15 | `terminal` | 终端 | 工程仪表 | 等宽字体、虚线分栏、状态灯 | `base16/atelier-forest-light` / `ir-black` |
 
 除原生 `default` 外，名单中的风格使用 `builtin:<ID>` 作为应用偏好和工具的选择标识。导出包使用表中的短 ID，可再次导入为自定义主题。升级时，同名自定义目录继续使用原 ID，只有目录缺失且匹配未加前缀的内置预设时才迁移现有偏好。
+
+应用升级后，指向已下架内置主题的浅色或深色绑定会回到 `default`。另一侧的有效绑定会保留。
 
 ### 2.2 标准目录结构
 
@@ -117,6 +128,7 @@
 - 推荐以 [style.css](../../frontend/src/style.css) 定义的语义 CSS 变量为核心进行覆盖；实施阶段需先消除 `style.css` 中 macOS 侧栏（`.glass-sidebar`）等硬编码色值，将其收口为可覆写变量（如 `--sidebar-surface`、`--sidebar-muted-foreground`、`--sidebar-hover` 等），确保主题在 macOS、Windows 与 Linux 上表现一致。
 - 同时维护一份面向作者与 AI 的**标准 CSS 变量字典**（涵盖基础界面、侧栏与窗口材质、阅读器排版、AI 聊天区四层变量）。
 - 内置主题的配色回归检查覆盖主界面、标题栏、侧栏、卡片、阅读区和弹层的不透明十六进制色值，文字对比度目标为 4.5:1。自定义主题保存时将低对比度返回为提示。半透明色、渐变和纹理需按实际合成效果判断。
+- 订阅和全屏设置的选中态需要使用配套的前景色与底色。文章的打开和批量勾选样式分别保持标题、来源和摘要可读。主题修改控件阴影时须保留可见的键盘焦点。瀑布流的轮换颜色依据文章在结果集中的序号。
 
 ### 3.2 外部资源禁止与本地资源托管
 

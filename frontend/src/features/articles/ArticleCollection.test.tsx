@@ -36,6 +36,7 @@ describe('真实虚拟双视图', () => {
     expect(items.length).toBeLessThan(100)
     const indexes = items.map(item => Number(item.dataset.index))
     expect(indexes).toEqual([...indexes].sort((a,b) => a-b))
+    expect(items.slice(0, 3).map(item => item.querySelector('.article-card')?.getAttribute('data-masonry-color'))).toEqual(['0', '1', '2'])
     expect(items.some(item => !item.style.transform.startsWith('translate(0px,'))).toBe(true)
     expect(screen.getByRole('button', { name: '打开文章：测试文章 0' })).toHaveAttribute('aria-current', 'true')
   })
@@ -93,6 +94,25 @@ describe('真实虚拟双视图', () => {
     const overlapping = cards().filter(card => previous.has(card.dataset.cardId))
     expect(overlapping.length).toBeGreaterThan(0)
     for (const card of overlapping) expect(previous.get(card.dataset.cardId)).toBe(card)
+    for (const card of cards()) {
+      expect(card.querySelector('.article-card')).toHaveAttribute('data-masonry-color', String(Number(card.dataset.index) % 3))
+    }
+  })
+
+  it('区分当前打开的文章和批量勾选项', () => {
+    const articles = articleFixtures(3)
+    render(<TooltipProvider><ArticleCollection articles={articles}
+      preferences={preferencesFixture({ article_view_mode: 'list' })} queryKey="all"
+      selectedID={articles[0].id} selectionMode selectedIDs={new Set([articles[1].id])}
+      onOpen={vi.fn()} onFavorite={vi.fn()} onRead={vi.fn()} onAnchor={vi.fn()} /></TooltipProvider>)
+
+    const opened = screen.getByRole('button', { name: '打开文章：测试文章 0' })
+    expect(opened).toHaveAttribute('aria-current', 'true')
+    expect(opened.closest('.article-row')).toHaveClass('is-selected')
+    expect(opened.closest('.article-row')).not.toHaveAttribute('data-batch-selected')
+    const checked = screen.getByRole('checkbox', { name: '选择文章：测试文章 1' })
+    expect(checked).toBeChecked()
+    expect(checked.closest('.article-row')).toHaveAttribute('data-batch-selected', 'true')
   })
 
   it('坏图回退为文字卡，标题和操作仍可用', () => {

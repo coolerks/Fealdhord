@@ -97,14 +97,11 @@
   box-shadow: 4px 4px 0 #111111;
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
-.article-card:nth-child(3n + 1) {
+.article-card:where([data-masonry-color="0"]) {
   background: #d8f8a8;
 }
-.article-card:nth-child(3n + 2) {
+.article-card:where([data-masonry-color="1"]) {
   background: #ffcae8;
-}
-.article-card:nth-child(3n) {
-  background: #ffffff;
 }
 .article-card:hover {
   border-color: #111111;

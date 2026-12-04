@@ -59,6 +59,10 @@
 * {
   box-shadow: none !important;
 }
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
 .application-menu {
   background: var(--titlebar-bg);
   color: var(--titlebar-foreground);
@@ -73,8 +77,9 @@
 }
 .nav-selected-surface,
 .nav-tree-row:has(.nav-item[aria-current=page]),
-.chat-sidebar-row:has(> button[aria-current=page]) {
-  background: #f5f5f3;
+.chat-sidebar-row:has(> button[aria-current=page]),
+[data-platform=linux] .glass-sidebar .nav-item[aria-current=page]:not(:has(> .nav-selected-surface), :is(.nav-tree-row, .chat-sidebar-row) > .nav-item) {
+  background: var(--theme-sidebar-selection);
 }
 .nav-item.is-current,
 .nav-item[aria-current=page],
@@ -90,6 +95,13 @@
 .article-card {
   border: 1px solid #5a5a58;
   background: #111111;
+}
+.article-item.is-selected:not([data-batch-selected]) {
+  --muted-foreground: color-mix(in srgb, var(--accent-foreground) 85%, var(--accent));
+  --ring: var(--accent-foreground);
+  --unread-indicator: var(--accent-foreground);
+  color: var(--accent-foreground);
+  & .article-flags { color: inherit; }
 }
 .reader-prose {
   --article-link: #f5f5f3;

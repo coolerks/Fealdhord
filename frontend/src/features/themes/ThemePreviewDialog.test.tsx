@@ -36,6 +36,7 @@ it.each([
     expect(target.querySelector('.theme-preview-scope')).toHaveAttribute('data-platform', platform)
     expect(Boolean(target.querySelector('.application-menu'))).toBe(hasMenu)
     expect(Boolean(target.querySelector('.window-controls'))).toBe(hasMenu)
+    expect(Array.from(target.querySelectorAll('.article-card'), card => card.getAttribute('data-masonry-color'))).toEqual(['0', '1'])
     expect(target.querySelector('pre .hljs-attr')).toHaveTextContent('--titlebar-bg')
     await waitFor(() => expect(target.querySelector('style[data-code-theme-scope]')).toHaveTextContent('.reader-html[data-code-theme="github"]'))
     expect(target.querySelector('.reader-html')).toHaveAttribute('data-code-theme', 'github')

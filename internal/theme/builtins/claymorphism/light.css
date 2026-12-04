@@ -104,7 +104,7 @@
   font-weight: 600;
 }
 [data-slot=button][data-variant=default] {
-  background: linear-gradient(180deg, #f06a59 0%, #d94f3d 100%);
+  background: linear-gradient(180deg, var(--primary), color-mix(in srgb, var(--primary) 86%, black));
   box-shadow: 0 8px 16px -4px rgba(217, 79, 61, 0.4), inset 0 -4px 6px rgba(130, 30, 18, 0.25), inset 0 4px 6px rgba(255, 255, 255, 0.45);
 }
 [data-slot=button][data-variant=secondary] {

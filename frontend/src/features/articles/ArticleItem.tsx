@@ -10,18 +10,20 @@ import { FeedIcon } from '@/features/feeds/FeedIcon'
 
 type Props = {
   imagesAllowed?: boolean; showTranslated?: boolean; feedIcon?: string; article: Article; mode: string; selected: boolean; width: number; imageMode: string
+  index?: number
   selectionMode?: boolean; checked?: boolean; onToggleSelect?: (id: string, shiftKey: boolean) => void
   onOpen: (id: string) => void; onFavorite: (id: string) => void; onRead: (id: string) => void
   onShare?: (article: Article, trigger: HTMLButtonElement) => void
 }
 const articleDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' })
 
-export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare }: Props) {
+export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, index=0, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare }: Props) {
   const [failedURL, setFailedURL] = useState('')
   const imageHeight = coverHeight(article, width, imageMode)
   const showCover = imagesAllowed && imageHeight > 0 && article.cover?.url !== failedURL
   const displayTitle = showTranslated && article.translatedTitle && !article.titleMatches?.length ? article.translatedTitle : article.title
   const displaySummary = showTranslated && article.translatedSummary ? article.translatedSummary : article.summary
+  const batchSelected = selectionMode && checked
   const cover = showCover && article.cover && (
     <div className="article-cover" style={mode === 'masonry' ? { height: imageHeight } : undefined}>
       <img src={article.cover.url} width={article.cover.width} height={article.cover.height} alt={article.cover.alt ?? ''} loading="lazy" decoding="async" onError={() => setFailedURL(article.cover?.url ?? '')} />
@@ -34,11 +36,13 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       'article-item',
       mode === 'masonry' ? 'article-card' : 'article-row',
       (selected || checked) && 'is-selected',
-      selectionMode && checked && (mode === 'masonry' ? '!border-primary/70 ring-2 ring-primary/70 !bg-primary/[0.06]' : '!bg-primary/[0.08]'),
+      batchSelected && (mode === 'masonry' ? '!border-primary/70 ring-2 ring-primary/70 !bg-primary/[0.06]' : '!bg-primary/[0.08]'),
       article.isRead && 'is-read',
       selectionMode && 'cursor-pointer select-none',
     )}
     data-article-id={article.id}
+    data-batch-selected={batchSelected || undefined}
+    data-masonry-color={mode === 'masonry' ? index % 3 : undefined}
     onClick={selectionMode ? event => {
       event.preventDefault()
       onToggleSelect?.(article.id, event.shiftKey)
