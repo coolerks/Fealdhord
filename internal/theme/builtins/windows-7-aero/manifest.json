@@ -1,0 +1,41 @@
+{
+  "id": "windows-7-aero",
+  "name": "Windows 7 Aero",
+  "description": "像素级复刻 Windows 7 Aero 毛玻璃美学：斜纹高光玻璃顶栏、双段高光反射控件、天蓝悬停光晕、液态翠绿进度条与蓝宝石玻璃开始键。",
+  "author": "折栈",
+  "version": "1.0.0",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f7fafd",
+      "sidebar": "#eef5fc",
+      "foreground": "#16202c",
+      "primary": "#1f6fb8",
+      "titlebar": "#98c7ed",
+      "card": "#ffffff",
+      "border": "#8eb2d4",
+      "radius": "5px",
+      "borderWidth": "1px",
+      "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(25, 65, 115, 0.14)",
+      "style": "glass"
+    },
+    "dark": {
+      "background": "#181d26",
+      "sidebar": "#1d2430",
+      "foreground": "#edf2fa",
+      "primary": "#2f78c8",
+      "titlebar": "#24344a",
+      "card": "#212836",
+      "border": "#48607e",
+      "radius": "5px",
+      "borderWidth": "1px",
+      "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.42)",
+      "style": "glass"
+    }
+  },
+  "codeTheme": {
+    "light": "github",
+    "dark": "nord"
+  }
+}

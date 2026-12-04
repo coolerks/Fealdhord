@@ -32,6 +32,7 @@ var builtinThemeOrder = []string{
 	"bauhaus",
 	"retro-os",
 	"windows-xp",
+	"windows-7-aero",
 	"terminal",
 }
 
