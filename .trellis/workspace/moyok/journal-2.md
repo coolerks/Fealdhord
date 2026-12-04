@@ -212,3 +212,30 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 86: 修复新内置主题与默认主题个性化审查问题
+<!-- trellis-session: v=2 fp=7a99d286449c84a6 -->
+
+**Date**: 2026-12-04
+**Task**: 修复新内置主题与默认主题个性化审查问题
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+恢复离线纹理加载，修复默认主题侧栏选中样式与预览同步，补齐分类回退和文字对比度检查。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `55d2847` | fix: 恢复内置主题的纹理资源加载 |
+| `5a9ea12` | fix: 修复默认主题预览、选中样式与配色 |
+
+### Testing
+
+- [OK] Go 主题和设置竞态、AI 主题工具、定向 vet 和构建通过。前端 27 项定向测试、类型检查、ESLint、生产构建及 Chrome 样式核对通过。存储管理测试的同一失败在修复前版本已复现。
+
+### Status
+
+[OK] **Completed**
