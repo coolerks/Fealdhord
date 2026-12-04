@@ -1,107 +1,139 @@
-/* Windows 7 Aero Glass · 浅色像素级复刻 */
+/* Windows 7 Aero Glass · 像素级通透毛玻璃复刻（浅色天蓝玻璃） */
 :root {
   --font-sans: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --theme-radius-sm: 3px;
   --theme-radius-md: 4px;
-  --theme-radius-lg: 6px;
-  --theme-radius-xl: 7px;
+  --theme-radius-lg: 7px;
+  --theme-radius-xl: 8px;
   --radius: 4px;
-  --card-radius: 6px;
+  --card-radius: 7px;
   --nav-radius: 3px;
   --segmented-radius: 4px;
   --segmented-item-radius: 3px;
-  --card-shadow: 0 4px 12px rgba(25, 65, 115, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --card-shadow: 0 6px 18px rgba(18, 56, 102, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
 
-  /* Aero 标志性双段玻璃光泽与天蓝光晕变量 */
-  --aero-glass-sheen: linear-gradient(125deg,
-    rgba(255, 255, 255, 0.44) 0%,
-    rgba(255, 255, 255, 0.1) 26%,
-    rgba(255, 255, 255, 0.36) 28%,
-    rgba(255, 255, 255, 0.05) 50%,
-    rgba(255, 255, 255, 0.22) 72%,
-    rgba(255, 255, 255, 0.04) 100%);
-  --aero-titlebar: var(--aero-glass-sheen),
-    linear-gradient(180deg, #b8daf5 0%, #98c7ed 48%, #7db7e8 50%, #a2cef2 100%);
-  --aero-commandbar: linear-gradient(180deg, #f6fafe 0%, #e5f0fc 48%, #d7e7f9 50%, #eaf3fd 100%);
-  --aero-taskbar: var(--aero-glass-sheen),
-    linear-gradient(180deg, rgba(164, 206, 240, 0.92) 0%, rgba(92, 152, 208, 0.9) 48%, rgba(50, 112, 174, 0.94) 50%, rgba(88, 154, 214, 0.94) 100%);
-  --aero-orb: linear-gradient(180deg, #86e3ff 0%, #2ba4ea 44%, #0d6ab7 50%, #1684d4 84%, #5ad5ff 100%);
-  --aero-orb-hover: linear-gradient(180deg, #a6ecff 0%, #42b7f5 44%, #157cce 50%, #2096e8 84%, #7be0ff 100%);
-  --aero-btn-bg: linear-gradient(180deg, #f4f4f4 0%, #ececec 48%, #dedede 50%, #d2d2d2 100%);
-  --aero-btn-hover: linear-gradient(180deg, #ebf7fd 0%, #d9f0fc 48%, #bee6fd 50%, #a7d9f5 100%);
-  --aero-btn-active: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 48%, #98d1ef 50%, #6cb6de 100%);
-  --aero-sel-bg: linear-gradient(180deg, #dcecfb 0%, #c1def9 48%, #add3f7 50%, #c8e3fc 100%);
-  --aero-hover-row: linear-gradient(180deg, #f5fafe 0%, #e6f2fe 48%, #d8ebfc 50%, #e6f3fe 100%);
+  /* 标志性 Windows 7 Aero 斜向玻璃反光纹理 + 50% 双段镜面高光 */
+  --aero-streaks: linear-gradient(118deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.52) 16%,
+    rgba(255, 255, 255, 0.08) 19%,
+    rgba(255, 255, 255, 0.44) 36%,
+    rgba(255, 255, 255, 0.04) 41%,
+    rgba(255, 255, 255, 0.38) 64%,
+    rgba(255, 255, 255, 0.06) 70%,
+    rgba(255, 255, 255, 0.3) 88%,
+    rgba(255, 255, 255, 0) 100%);
+  --aero-glass-bar: var(--aero-streaks),
+    linear-gradient(180deg,
+      #cbe5fa 0%,
+      #a1cef2 47%,
+      #78b4e6 50%,
+      #95c6ef 86%,
+      #b7dcf8 100%);
+  --aero-glass-card-bar: var(--aero-streaks),
+    linear-gradient(180deg,
+      #d6ecfc 0%,
+      #a9d2f2 47%,
+      #84bce9 50%,
+      #add5f4 100%);
+  --aero-taskbar: var(--aero-streaks),
+    linear-gradient(180deg,
+      rgba(154, 202, 240, 0.94) 0%,
+      rgba(74, 138, 198, 0.92) 47%,
+      rgba(36, 98, 160, 0.96) 50%,
+      rgba(76, 146, 208, 0.96) 100%);
+  --aero-orb: linear-gradient(180deg,
+    #9aeaff 0%,
+    #34aee8 42%,
+    #0b66b5 50%,
+    #1482d4 82%,
+    #66dcff 100%);
+  --aero-orb-hover: linear-gradient(180deg,
+    #baf2ff 0%,
+    #4cc2f8 42%,
+    #1479cc 50%,
+    #2298eb 82%,
+    #88e6ff 100%);
+  --aero-glass-btn: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(235, 246, 255, 0.58) 48%,
+    rgba(196, 224, 248, 0.45) 50%,
+    rgba(234, 246, 255, 0.72) 100%);
+  --aero-btn-bg: linear-gradient(180deg, #f6f6f6 0%, #ebebeb 48%, #dddddd 50%, #cfcfcf 100%);
+  --aero-btn-hover: linear-gradient(180deg, #ecf8fe 0%, #d8f0fc 48%, #bce5fc 50%, #a5d9f6 100%);
+  --aero-btn-active: linear-gradient(180deg, #e5f4fc 0%, #c2e4f6 48%, #96d0ef 50%, #6cb6de 100%);
+  --aero-sel-bg: linear-gradient(180deg, #e2f1fd 0%, #c2e0fa 48%, #a6d0f6 50%, #c6e2fc 100%);
+  --aero-hover-row: linear-gradient(180deg, #f5fafe 0%, #e4f1fd 48%, #d4e8fc 50%, #e6f3fe 100%);
 
   --background: #ffffff;
-  --foreground: #16202c;
+  --foreground: #14202e;
   --card: #ffffff;
-  --card-foreground: #16202c;
+  --card-foreground: #14202e;
   --popover: #ffffff;
-  --popover-foreground: #16202c;
-  --muted: #f0f5fa;
-  --muted-foreground: #4c5d70;
-  --border: #c5d4e4;
-  --input: #a6b7c9;
+  --popover-foreground: #14202e;
+  --muted: #edf4fb;
+  --muted-foreground: #465a70;
+  --border: #9cb9d6;
+  --input: #95adc6;
   --accent: #dcecfb;
-  --accent-foreground: #0b2c59;
-  --primary: #1f6fb8;
+  --accent-foreground: #0a2a54;
+  --primary: #1a6cb5;
   --primary-foreground: #ffffff;
-  --secondary: #edf3fa;
-  --secondary-foreground: #16202c;
-  --unread-indicator: #1f6fb8;
+  --secondary: #e8f1fa;
+  --secondary-foreground: #14202e;
+  --unread-indicator: #1a6cb5;
   --destructive: #cb3320;
   --ring: #3c7fb1;
 
-  --titlebar-bg: var(--aero-titlebar);
-  --titlebar-foreground: #0f253d;
-  --titlebar-window-control-foreground: #16202c;
-  --titlebar-border: 1px solid #6b8fae;
-  --sidebar: linear-gradient(180deg, #f3f8fd 0%, #e9f2fb 100%);
-  --sidebar-foreground: #182738;
-  --sidebar-muted-foreground: #4e6278;
-  --sidebar-accent: #c8e3fc;
-  --sidebar-accent-foreground: #0b2c59;
-  --sidebar-border: #b6c9de;
+  --titlebar-bg: var(--aero-glass-bar);
+  --titlebar-foreground: #0b223d;
+  --titlebar-window-control-foreground: #14202e;
+  --titlebar-border: 1px solid #5985b0;
+  --sidebar: linear-gradient(180deg, #edf5fc 0%, #ddebfa 100%);
+  --sidebar-foreground: #16283c;
+  --sidebar-muted-foreground: #475e78;
+  --sidebar-accent: #c2e0fa;
+  --sidebar-accent-foreground: #0a2a54;
+  --sidebar-border: #7ea3c7;
   --sidebar-border-width: 1px;
   --theme-sidebar-hover: transparent;
-  --theme-sidebar-selection: #c8e3fc;
-  --theme-sidebar-press: #b2d6f8;
+  --theme-sidebar-selection: #c2e0fa;
+  --theme-sidebar-press: #a6d0f6;
 
   --reader-background: #ffffff;
   --glass-highlight: #ffffff;
-  --scrollbar-thumb: #d8e1ec;
+  --scrollbar-thumb: #d2e1f0;
 }
 
-/* 1. Aero 斜纹反光玻璃标题栏与红宝石关闭键 */
+/* 1. Aero 斜纹反光玻璃窗体顶栏（Windows 菜单栏 + macOS 无缝玻璃顶栏） */
 .application-menu {
-  background: var(--aero-titlebar);
-  color: #0f253d;
-  border-bottom: 1px solid #6b8fae;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  background: var(--aero-glass-bar);
+  color: #0b223d;
+  border-bottom: 1px solid #5985b0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 .application-menu [data-slot=menubar-trigger] {
-  color: #0f253d;
+  color: #0b223d;
   font-weight: 500;
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 0 4px rgba(255, 255, 255, 0.9);
   border-radius: 3px;
 }
 .application-menu [data-slot=menubar-trigger]:hover,
 .application-menu [data-slot=menubar-trigger][data-state=open] {
   background: var(--aero-btn-hover);
   border: 1px solid #3c7fb1;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 0 6px rgba(72, 185, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 8px rgba(72, 185, 255, 0.65);
 }
 .window-controls {
   gap: 1px;
   padding-inline-end: 6px;
 }
 .window-controls button {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(220, 236, 250, 0.52) 48%, rgba(164, 198, 228, 0.55) 50%, rgba(206, 228, 246, 0.65) 100%) !important;
-  color: #162436 !important;
-  border: 1px solid rgba(56, 86, 118, 0.55) !important;
+  background: var(--aero-glass-btn) !important;
+  color: #142234 !important;
+  border: 1px solid rgba(46, 82, 118, 0.6) !important;
   border-radius: 0 0 4px 4px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
   width: 28px;
   min-height: 20px;
   height: 20px;
@@ -109,197 +141,65 @@
 }
 .window-controls button:hover {
   background: linear-gradient(180deg, #dcf4ff 0%, #8cd6ff 48%, #3baef2 50%, #7fd4ff 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 9px rgba(72, 185, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 10px rgba(72, 185, 255, 0.9);
 }
 .window-controls button:last-child {
-  width: 40px;
-  background: linear-gradient(180deg, #f3a196 0%, #e46c5c 48%, #cb3320 50%, #dc5542 100%) !important;
+  width: 42px;
+  background: linear-gradient(180deg, #f4a498 0%, #e56d5c 48%, #cc321e 50%, #de5542 100%) !important;
   color: #ffffff !important;
-  border-color: rgba(110, 28, 18, 0.7) !important;
+  border-color: rgba(110, 28, 18, 0.72) !important;
 }
 .window-controls button:last-child:hover {
-  background: linear-gradient(180deg, #ffbeb5 0%, #f57d6d 48%, #df3924 50%, #f06551 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 0 10px rgba(240, 72, 48, 0.9);
+  background: linear-gradient(180deg, #ffc2b8 0%, #f67e6d 48%, #e23822 50%, #f26652 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 12px rgba(242, 72, 48, 0.95);
 }
 
-/* 2. Windows 7 资源管理器通透导航窗格侧栏（高对比清爽 + Aero 冰蓝玻璃选中胶囊） */
-.glass-sidebar {
-  background: linear-gradient(180deg, #f3f8fd 0%, #e9f2fb 100%);
-  border-inline-end: 1px solid #b6c9de;
-  box-shadow: inset -1px 0 0 #ffffff;
+/* 2. 工作区玻璃顶栏 + 侧栏玻璃顶栏：与真 Windows 7 窗口一致的斜纹天蓝玻璃 + 白色标题光晕 */
+.sidebar-titlebar {
+  background: var(--aero-glass-bar);
+  border-bottom: 1px solid #6b95be;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
-.glass-sidebar .nav-item.sidebar-search {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fbfe 100%) !important;
-  color: #46586b !important;
-  border: 1px solid #a0b3c6 !important;
-  border-radius: 3px;
-  box-shadow: inset 0 1px 2px rgba(20, 50, 85, 0.08), 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-.glass-sidebar .nav-item.sidebar-search:hover {
-  border-color: #3c7fb1 !important;
-  box-shadow: inset 0 1px 2px rgba(20, 50, 85, 0.08), 0 0 5px rgba(72, 185, 255, 0.4);
-}
-.sidebar-search kbd,
-kbd {
-  background: var(--aero-btn-bg);
-  color: #263648;
-  border: 1px solid #9aa8b8;
-  border-radius: 3px;
-  box-shadow: inset 0 1px 0 #ffffff;
-}
-
-.glass-sidebar .nav-section-heading,
-.glass-sidebar .settings-nav-heading {
-  color: #1e5292 !important;
-  font-weight: 600;
-}
-
-/* 侧栏行：静止清爽，悬停冰蓝双段玻璃，选中 Aero 冰蓝光泽胶囊 */
-.glass-sidebar .nav-item,
-.settings-workspace-nav button,
-.settings-nav button,
-.chat-sidebar-row > button {
-  background: transparent;
-  border: 1px solid transparent;
-  box-shadow: none;
-  color: #182738;
-  border-radius: 3px;
-}
-.glass-sidebar .nav-item:hover:not(.sidebar-search):not(.is-current):not([aria-current=page]):not(.nav-tree-row .nav-item):not(.chat-sidebar-row .nav-item),
-.nav-tree-row:not(:has(.nav-item[aria-current=page])):hover,
-.chat-sidebar-row:not(:has(> button[aria-current=page])):hover:where(:has(> button:not(:disabled))),
-.settings-workspace-nav button:not([aria-current=page]):hover,
-.settings-nav button:not([aria-pressed=true]):hover {
-  background: var(--aero-hover-row) !important;
-  border: 1px solid #b8d6fb;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
-  border-radius: 3px;
-}
-
-/* 三页侧栏统一选中态：经典 Windows 7 Aero 冰蓝双段玻璃胶囊 + 深海军蓝清晰文字 */
-.nav-selected-surface,
-.nav-tree-row:has(.nav-item[aria-current=page]),
-.feed-nav .nav-item[aria-current=page],
-.settings-workspace-nav button[aria-current=page],
-.settings-nav button[aria-pressed=true],
-.chat-sidebar-row:has(> button[aria-current=page]) {
-  background: var(--aero-sel-bg) !important;
-  border: 1px solid #7da2ce !important;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.82), 0 1px 2px rgba(32, 92, 165, 0.14) !important;
-}
-.nav-item.is-current,
-.nav-item[aria-current=page],
-.settings-workspace-nav button[aria-current=page],
-.settings-nav button[aria-pressed=true],
-.chat-sidebar-row:has(> button[aria-current=page]) > button,
-.nav-tree-row:has(.nav-item[aria-current=page]) > button {
-  color: #0b2c59 !important;
-  font-weight: 500;
-}
-.nav-item.is-current :is(svg, .animated-glyph, .nav-count),
-.nav-item[aria-current=page] :is(svg, .animated-glyph, .nav-count),
-.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph),
-.settings-nav button[aria-pressed=true] :is(svg, .animated-glyph),
-.chat-sidebar-row:has(> button[aria-current=page]) :is(svg, .animated-glyph),
-.nav-tree-row:has(.nav-item[aria-current=page]) :is(svg, .animated-glyph, .nav-count) {
-  color: #164f94 !important;
-}
-.nav-item:active:not(.sidebar-search),
-.nav-tree-row:has(> button:active),
-.chat-sidebar-row:has(> button:active) {
-  background: var(--aero-btn-active) !important;
-  border: 1px solid #567db1 !important;
-  border-radius: 3px;
-}
-
-.sidebar-toggle button,
-.nav-section-heading button {
-  background: transparent !important;
-  color: #294563 !important;
-  border: 1px solid transparent !important;
-  border-radius: 3px !important;
-  box-shadow: none !important;
-}
-.sidebar-toggle button:hover,
-.nav-section-heading button:hover {
-  background: var(--aero-btn-hover) !important;
-  border-color: #3c7fb1 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 0 5px rgba(72, 185, 255, 0.45) !important;
-}
-
-/* 灵魂：底部 Windows 7 Aero 半透明玻璃任务栏 + 发光蓝宝石圆弧开始键 */
-.sidebar-footer {
-  background: var(--aero-taskbar);
-  border-top: 1px solid #3c6996;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  padding: 5px 6px !important;
-}
-.sidebar-footer .sidebar-ai,
-.sidebar-footer #open-global-chat,
-.sidebar-footer .sidebar-bottom > button:first-child {
-  background: var(--aero-orb) !important;
-  color: #ffffff !important;
-  font-weight: 600 !important;
-  text-shadow: 0 1px 2px rgba(0, 32, 72, 0.65);
-  border: 1px solid #164c80 !important;
-  border-radius: 999px !important;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85), 0 0 8px rgba(76, 202, 255, 0.65) !important;
-}
-.sidebar-footer .sidebar-ai:hover,
-.sidebar-footer #open-global-chat:hover,
-.sidebar-footer .sidebar-bottom > button:first-child:hover {
-  background: var(--aero-orb-hover) !important;
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.92), 0 0 12px rgba(96, 216, 255, 0.92) !important;
-}
-.sidebar-footer .sidebar-ai :is(svg, .animated-glyph),
-.sidebar-footer #open-global-chat :is(svg, .animated-glyph),
-.sidebar-footer .sidebar-bottom > button:first-child :is(svg, .animated-glyph) {
-  color: #ffffff !important;
-}
-.sidebar-footer #open-settings,
-.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child) {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.16) 48%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.25) 100%) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
-  border-radius: 3px !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
-}
-.sidebar-footer #open-settings:hover,
-.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child):hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(190, 232, 255, 0.4) 50%, rgba(150, 215, 255, 0.52) 100%) !important;
-  box-shadow: 0 0 8px rgba(120, 220, 255, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-}
-
-/* 3. Windows 7 资源管理器命令栏（经典淡蓝双段渐变）与玻璃悬停工具键 */
 .workspace-toolbar,
 .reader-toolbar,
 .chat-header {
-  background: var(--aero-commandbar);
-  border-bottom: 1px solid #b6c9de;
-  box-shadow: inset 0 1px 0 #ffffff;
+  background: var(--aero-glass-bar);
+  border-bottom: 1px solid #6b95be;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(25, 72, 125, 0.12);
 }
+.workspace-toolbar h1,
+.articles-heading h1,
+.articles-heading > span,
+.chat-header h1,
+.reader-toolbar-title {
+  color: #0b223d;
+  text-shadow: 0 0 10px #ffffff, 0 0 6px #ffffff, 0 0 2px #ffffff;
+}
+
+/* 玻璃顶栏上的胶囊玻璃按钮（双段反光 + 悬停天蓝外光晕） */
 .workspace-toolbar button:not([data-slot=toggle-group-item]),
 .toolbar-actions button:not([data-slot=toggle-group-item]),
 .reader-toolbar button:not([data-slot=toggle-group-item]),
 .chat-header button:not([data-slot=toggle-group-item]),
-.view-toolbar button:not([data-slot=toggle-group-item]) {
-  background: transparent !important;
-  color: #1c3554 !important;
-  border: 1px solid transparent !important;
-  border-radius: 3px !important;
-  box-shadow: none !important;
+.view-toolbar button:not([data-slot=toggle-group-item]),
+.sidebar-toggle button {
+  background: var(--aero-glass-btn) !important;
+  color: #102a49 !important;
+  border: 1px solid rgba(56, 98, 142, 0.52) !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(18, 56, 102, 0.14) !important;
   transition: box-shadow 140ms ease, border-color 140ms ease;
 }
 .workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
 .toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
 .reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
 .chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.sidebar-toggle button:hover:not(:disabled) {
   background: var(--aero-btn-hover) !important;
-  border-color: #7da2ce !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 0 5px rgba(72, 185, 255, 0.45) !important;
-  color: #0b2c59 !important;
+  border-color: #2c74b3 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.95), 0 0 8px rgba(72, 192, 255, 0.78) !important;
+  color: #082346 !important;
 }
 .workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
 .toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
@@ -309,218 +209,359 @@ kbd {
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true] {
   background: var(--aero-btn-active) !important;
-  border-color: #567db1 !important;
-  box-shadow: inset 0 1px 2px rgba(0, 42, 82, 0.22) !important;
-  color: #0b2c59 !important;
+  border-color: #245c90 !important;
+  box-shadow: inset 0 1px 2px rgba(0, 42, 82, 0.28) !important;
 }
 
-/* 瀑布流/列表切换与分段控件：Aero 双段玻璃槽与天蓝激活项 */
+/* 瀑布流/列表切换与分段控件：玻璃底座 + 双段冰蓝激活项 */
 [data-slot=toggle-group],
 [data-slot=segmented-control] {
-  background: linear-gradient(180deg, #e7f0fa 0%, #dce8f6 100%);
-  border: 1px solid #a9bfd8 !important;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(56, 98, 142, 0.5) !important;
   border-radius: 4px;
   padding: 2px;
   gap: 2px;
-  box-shadow: inset 0 1px 1px rgba(25, 65, 115, 0.08);
+  box-shadow: inset 0 1px 2px rgba(18, 56, 102, 0.14), 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 [data-slot=toggle-group-item] {
   background: transparent !important;
-  color: #2b4462 !important;
+  color: #173457 !important;
   border: 1px solid transparent !important;
   border-radius: 3px !important;
 }
 [data-slot=toggle-group-item]:hover:not([data-state=on]) {
-  background: var(--aero-hover-row) !important;
-  border-color: #b8d6fb !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  border-color: rgba(60, 127, 177, 0.55) !important;
 }
 [data-slot=toggle-group-item][data-state=on] {
   background: var(--aero-sel-bg) !important;
-  color: #0b2c59 !important;
-  border-color: #7da2ce !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85) !important;
+  color: #082346 !important;
+  border-color: #3c7fb1 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.92), 0 0 5px rgba(72, 185, 255, 0.45) !important;
   font-weight: 600;
 }
 
-/* 4. 文章瀑布流卡片（通透 Aero 玻璃窗框）与列表行 */
+/* 3. 侧栏：通透淡天蓝磨砂窗格 + Aero 冰蓝双段玻璃选中胶囊 + 底部发光玻璃任务栏 */
+.glass-sidebar {
+  background: linear-gradient(180deg, #eff6fd 0%, #dfecfa 100%);
+  border-inline-end: 1px solid #7ea3c7;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.9);
+}
+.glass-sidebar .nav-item.sidebar-search {
+  background: linear-gradient(180deg, #ffffff 0%, #f5fafe 100%) !important;
+  color: #465a70 !important;
+  border: 1px solid #8aa9c8 !important;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px rgba(20, 56, 98, 0.1), 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.glass-sidebar .nav-item.sidebar-search:hover {
+  border-color: #3c7fb1 !important;
+  box-shadow: inset 0 1px 2px rgba(20, 56, 98, 0.08), 0 0 6px rgba(72, 185, 255, 0.55);
+}
+.sidebar-search kbd,
+kbd {
+  background: var(--aero-btn-bg);
+  color: #1f3247;
+  border: 1px solid #96a8ba;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.glass-sidebar .nav-section-heading,
+.glass-sidebar .settings-nav-heading {
+  color: #1a4f8c !important;
+  font-weight: 600;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.glass-sidebar .nav-item,
+.settings-workspace-nav button,
+.settings-nav button,
+.chat-sidebar-row > button {
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: #16283c;
+  border-radius: 3px;
+}
+.glass-sidebar .nav-item:hover:not(.sidebar-search):not(.is-current):not([aria-current=page]):not(.nav-tree-row .nav-item):not(.chat-sidebar-row .nav-item),
+.nav-tree-row:not(:has(.nav-item[aria-current=page])):hover,
+.chat-sidebar-row:not(:has(> button[aria-current=page])):hover:where(:has(> button:not(:disabled))),
+.settings-workspace-nav button:not([aria-current=page]):hover,
+.settings-nav button:not([aria-pressed=true]):hover {
+  background: var(--aero-hover-row) !important;
+  border: 1px solid #9ec4ea;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+  border-radius: 3px;
+}
+
+/* 三页侧栏统一选中态：经典 Windows 7 Aero 双段冰蓝玻璃胶囊 */
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.feed-nav .nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: var(--aero-sel-bg) !important;
+  border: 1px solid #6b97c7 !important;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 1px 3px rgba(25, 84, 152, 0.18) !important;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]) > button,
+.nav-tree-row:has(.nav-item[aria-current=page]) > button {
+  color: #082346 !important;
+  font-weight: 500;
+}
+.nav-item.is-current :is(svg, .animated-glyph, .nav-count),
+.nav-item[aria-current=page] :is(svg, .animated-glyph, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph),
+.settings-nav button[aria-pressed=true] :is(svg, .animated-glyph),
+.chat-sidebar-row:has(> button[aria-current=page]) :is(svg, .animated-glyph),
+.nav-tree-row:has(.nav-item[aria-current=page]) :is(svg, .animated-glyph, .nav-count) {
+  color: #134a8e !important;
+}
+.nav-section-heading button {
+  background: var(--aero-glass-btn) !important;
+  color: #1b4b85 !important;
+  border: 1px solid rgba(105, 145, 190, 0.55) !important;
+  border-radius: 3px !important;
+}
+.nav-section-heading button:hover {
+  background: var(--aero-btn-hover) !important;
+  border-color: #3c7fb1 !important;
+  box-shadow: 0 0 6px rgba(72, 185, 255, 0.6) !important;
+}
+
+/* 底部 Aero 玻璃任务栏 + 发光蓝宝石圆弧开始键 */
+.sidebar-footer {
+  background: var(--aero-taskbar);
+  border-top: 1px solid #2e5d8c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  padding: 5px 6px !important;
+}
+.sidebar-footer .sidebar-ai,
+.sidebar-footer #open-global-chat,
+.sidebar-footer .sidebar-bottom > button:first-child {
+  background: var(--aero-orb) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  text-shadow: 0 1px 2px rgba(0, 32, 72, 0.7);
+  border: 1px solid #124578 !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 0 10px rgba(76, 206, 255, 0.75) !important;
+}
+.sidebar-footer .sidebar-ai:hover,
+.sidebar-footer #open-global-chat:hover,
+.sidebar-footer .sidebar-bottom > button:first-child:hover {
+  background: var(--aero-orb-hover) !important;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.96), 0 0 14px rgba(102, 222, 255, 0.98) !important;
+}
+.sidebar-footer .sidebar-ai :is(svg, .animated-glyph),
+.sidebar-footer #open-global-chat :is(svg, .animated-glyph),
+.sidebar-footer .sidebar-bottom > button:first-child :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.sidebar-footer #open-settings,
+.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.18) 48%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.28) 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.62) !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+.sidebar-footer #open-settings:hover,
+.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child):hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(190, 232, 255, 0.42) 50%, rgba(150, 215, 255, 0.58) 100%) !important;
+  box-shadow: 0 0 10px rgba(120, 220, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+/* 4. Frutiger Aero 天光画布 + 迷你 Windows 7 玻璃窗框卡片 */
 .masonry-scroll {
-  background: linear-gradient(180deg, #f7fafd 0%, #eff5fc 100%);
+  background:
+    radial-gradient(640px 360px at 18% 0%, rgba(152, 212, 255, 0.34), transparent 70%),
+    radial-gradient(560px 340px at 88% 12%, rgba(182, 234, 255, 0.28), transparent 70%),
+    linear-gradient(180deg, #e8f2fc 0%, #f4f9fe 100%);
 }
 .article-card {
   background: #ffffff;
-  border: 1px solid #9dbbd8;
-  border-radius: 6px;
-  box-shadow: 0 3px 10px rgba(25, 65, 115, 0.1), inset 0 1px 0 #ffffff;
+  border: 1px solid #6b96c2;
+  border-radius: 7px;
+  box-shadow: 0 5px 16px rgba(18, 56, 102, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.88);
   overflow: hidden;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 .article-card::before {
   content: '';
   display: block;
-  height: 6px;
-  background: var(--aero-glass-sheen), linear-gradient(180deg, #cce4fa 0%, #a5ccf2 50%, #bbd9f6 100%);
-  border-bottom: 1px solid #96b8d9;
+  height: 13px;
+  background: var(--aero-glass-card-bar);
+  border-bottom: 1px solid #7ca4cc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 .article-card:hover {
-  border-color: #3c7fb1;
-  box-shadow: 0 6px 16px rgba(45, 130, 215, 0.2), 0 0 6px rgba(72, 185, 255, 0.35);
+  border-color: #2b78be;
+  box-shadow: 0 8px 22px rgba(26, 108, 188, 0.24), 0 0 10px rgba(72, 192, 255, 0.45);
+  transform: translateY(-1px);
 }
 .article-card.is-selected {
   background: #eef6fe !important;
-  border-color: #3c7fb1 !important;
-  box-shadow: 0 0 0 2px rgba(60, 127, 177, 0.28) !important;
+  border-color: #2b78be !important;
+  box-shadow: 0 0 0 2px rgba(56, 152, 232, 0.38), 0 6px 18px rgba(26, 108, 188, 0.2) !important;
 }
 .article-row {
   background: #ffffff;
-  border-bottom: 1px solid #e6eef7;
+  border-bottom: 1px solid #e2edf8;
 }
 .article-row:hover:not(.is-selected) {
-  background: #f2f8fe;
+  background: #eff7fe;
 }
 .article-row.is-selected {
   background: var(--aero-sel-bg) !important;
-  color: #0b2c59 !important;
-  border-bottom-color: #8eb2d4;
+  color: #082346 !important;
+  border-bottom-color: #7da2ce;
 }
 .article-quick-actions {
-  background: var(--aero-commandbar);
-  border: 1px solid #8eb2d4;
-  border-radius: 4px;
-  box-shadow: 0 4px 12px rgba(25, 65, 115, 0.16), inset 0 1px 0 #ffffff;
+  background: var(--aero-glass-bar);
+  border: 1px solid #6b95be;
+  border-radius: 5px;
+  box-shadow: 0 4px 12px rgba(18, 56, 102, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 2px;
 }
 .library-empty [data-slot=empty-icon],
 .library-empty [data-slot=empty-media],
 .reader-empty [data-slot=empty-icon] {
-  background: var(--aero-sel-bg);
-  border: 1px solid #8eb2d4;
-  border-radius: 6px;
-  color: #1f6fb8;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  background: var(--aero-glass-card-bar);
+  border: 1px solid #6b95be;
+  border-radius: 7px;
+  color: #134a8e;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px rgba(25, 84, 152, 0.16);
 }
 
 /* 5. 阅读器：纯白通透文档区 */
 .reader-pane {
   background: #ffffff;
-  border-inline-start: 1px solid #b6c9de;
+  border-inline-start: 1px solid #7ea3c7;
 }
 .reader-prose {
   --article-link: #145ca8;
-  --article-code-bg: #f0f5fa;
+  --article-code-bg: #eef5fc;
 }
 .reader-prose blockquote {
-  background: #f4f9fe;
+  background: #f2f8fe;
   border-inline-start: 3px solid #3c7fb1;
   border-radius: 4px;
 }
 .reader-prose pre,
 .reader-code-block {
-  border: 1px solid #c5d6e8;
+  border: 1px solid #b5cce3;
   border-radius: 4px;
-  background: #f7fafd;
+  background: #f6fafe;
 }
 .reader-prose :not(pre) > code,
 .chat-message :not(pre) > code {
-  background: #eef4fb;
-  border: 1px solid #cddcea;
+  background: #edf5fc;
+  border: 1px solid #c3d8ec;
   border-radius: 3px;
 }
 
-/* 6. AI 对话工作区：纯白清爽视口 + Aero 玻璃命令栏输入底座 + 蓝宝石发送键 */
+/* 6. AI 对话工作区：纯白清爽视口 + 斜纹 Aero 玻璃输入底座 + 蓝宝石发送键 */
 .chat-workspace {
   background: #ffffff;
 }
 .chat-composer-form {
-  background: var(--aero-commandbar) !important;
-  border: 1px solid #9dbbd8 !important;
-  border-radius: 6px !important;
-  box-shadow: inset 0 1px 0 #ffffff, 0 4px 14px rgba(25, 65, 115, 0.12) !important;
+  background: var(--aero-glass-card-bar) !important;
+  border: 1px solid #6b95be !important;
+  border-radius: 7px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(18, 56, 102, 0.16) !important;
   padding: 8px !important;
 }
 .chat-input[data-slot=textarea] {
   background: #ffffff !important;
-  color: #16202c !important;
-  border: 1px solid #a6b7c9 !important;
-  border-radius: 3px !important;
-  box-shadow: inset 0 1px 2px rgba(20, 50, 85, 0.08) !important;
+  color: #14202e !important;
+  border: 1px solid #8aa9c8 !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 1px 2px rgba(20, 56, 98, 0.1) !important;
   padding: 8px 10px !important;
   margin-bottom: 6px;
 }
 .chat-composer-toolbar button,
 .chat-composer-actions button {
-  background: var(--aero-btn-bg) !important;
-  color: #16202c !important;
-  border: 1px solid #8a96a3 !important;
-  border-radius: 3px !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75) !important;
+  background: var(--aero-glass-btn) !important;
+  color: #102a49 !important;
+  border: 1px solid rgba(56, 98, 142, 0.55) !important;
+  border-radius: 4px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 .chat-composer-toolbar button:hover:not(:disabled),
 .chat-composer-actions button:hover:not(:disabled):not([type=submit]):not([data-variant=default]) {
   background: var(--aero-btn-hover) !important;
-  border-color: #3c7fb1 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 0 5px rgba(72, 185, 255, 0.45) !important;
+  border-color: #2c74b3 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.95), 0 0 8px rgba(72, 192, 255, 0.72) !important;
 }
 .chat-composer-actions button[type=submit],
 .chat-composer-actions button[data-variant=default] {
   background: var(--aero-orb) !important;
   color: #ffffff !important;
-  border: 1px solid #164c80 !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 0 6px rgba(76, 202, 255, 0.55) !important;
+  border: 1px solid #124578 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 0 8px rgba(76, 206, 255, 0.65) !important;
 }
 .chat-composer-actions button[type=submit]:hover:not(:disabled),
 .chat-composer-actions button[data-variant=default]:hover:not(:disabled) {
   background: var(--aero-orb-hover) !important;
 }
 .chat-chip {
-  background: var(--aero-hover-row);
-  border: 1px solid #9dbbd8;
-  border-radius: 3px;
+  background: var(--aero-glass-btn);
+  border: 1px solid #7ea3c7;
+  border-radius: 4px;
   color: #0b2c59;
 }
 .chat-user-stack > p {
-  background: #eef6fe;
-  color: #122236;
-  border: 1px solid #a8c9ea;
-  border-radius: 5px;
-  box-shadow: inset 0 1px 0 #ffffff;
+  background: linear-gradient(180deg, #f2f8fe 0%, #e4f1fd 100%);
+  color: #102236;
+  border: 1px solid #96bce3;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 6px rgba(25, 84, 152, 0.1);
 }
 .chat-workspace-panel {
-  background: #f3f8fd;
-  border-inline-start: 1px solid #b6c9de;
+  background: #edf5fc;
+  border-inline-start: 1px solid #7ea3c7;
 }
 .chat-workspace-panel-header {
-  background: var(--aero-commandbar);
-  border-bottom: 1px solid #b6c9de;
+  background: var(--aero-glass-bar);
+  border-bottom: 1px solid #6b95be;
 }
 .chat-workspace-panel-body {
   background: #ffffff;
-  border: 1px solid #b6c9de;
+  border: 1px solid #95b5d4;
   margin: 6px;
 }
 
-/* 7. 设置页：清爽淡蓝灰控制面板 + 玻璃描边分组卡 */
+/* 7. 设置页：Aero 控制面板淡天蓝画布 + 玻璃边框分组卡 */
 .settings-workspace,
 .settings-body {
-  background: #f4f8fc;
+  background: linear-gradient(180deg, #ecf4fc 0%, #f5fafe 100%);
 }
 [data-slot=setting-card] {
   background: #ffffff !important;
-  border: 1px solid #c3d4e6 !important;
-  border-radius: 5px !important;
-  box-shadow: 0 2px 6px rgba(25, 65, 115, 0.06), inset 0 1px 0 #ffffff;
+  border: 1px solid #a4c1de !important;
+  border-radius: 6px !important;
+  box-shadow: 0 3px 10px rgba(25, 72, 125, 0.08), inset 0 1px 0 #ffffff;
 }
 
 /* 8. 全套 Windows 7 Aero 双段高光控件 */
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
   background: var(--aero-btn-bg);
-  color: #16202c;
+  color: #14202e;
   border: 1px solid #707070;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
 }
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
   background: var(--aero-btn-hover);
   border-color: #3c7fb1;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 0 5px rgba(72, 185, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.92), 0 0 6px rgba(72, 192, 255, 0.55);
 }
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):active:not(:disabled) {
   background: var(--aero-btn-active);
@@ -528,15 +569,15 @@ kbd {
   box-shadow: inset 0 1px 2px rgba(0, 42, 82, 0.25);
 }
 [data-slot=button][data-variant=default]:not(.nav-item) {
-  background: linear-gradient(180deg, #5cb4f5 0%, #2a85d4 48%, #1668b8 50%, #257ed0 100%);
+  background: linear-gradient(180deg, #62baf8 0%, #2a87d6 48%, #1569b8 50%, #2682d4 100%);
   color: #ffffff;
-  border: 1px solid #1c5894;
+  border: 1px solid #18558f;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45), 0 0 5px rgba(72, 185, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48), 0 0 6px rgba(72, 192, 255, 0.55);
 }
 [data-slot=button][data-variant=default]:not(.nav-item):hover:not(:disabled) {
-  background: linear-gradient(180deg, #75c4ff 0%, #3896e6 48%, #1e78cc 50%, #3491e3 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 0 8px rgba(72, 185, 255, 0.72);
+  background: linear-gradient(180deg, #7cc9ff 0%, #3a99e8 48%, #1e7ad0 50%, #3594e6 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0 10px rgba(72, 192, 255, 0.85);
 }
 [data-slot=button][data-variant=destructive]:not(.nav-item) {
   background: linear-gradient(180deg, #f3998d 0%, #df5e4d 48%, #c72e1b 50%, #d84b38 100%);
@@ -545,34 +586,32 @@ kbd {
   border-radius: 3px;
 }
 
-/* 输入框与下拉框触发器 */
 [data-slot=input],
 [data-slot=textarea],
 [data-slot=select-trigger] {
   background: #ffffff;
-  color: #16202c;
-  border: 1px solid #abadb3;
+  color: #14202e;
+  border: 1px solid #95adc6;
   border-radius: 3px;
-  box-shadow: inset 0 1px 2px rgba(20, 50, 85, 0.06);
+  box-shadow: inset 0 1px 2px rgba(20, 56, 98, 0.08);
 }
 [data-slot=input]:hover,
 [data-slot=textarea]:hover,
 [data-slot=select-trigger]:hover {
-  border-color: #5794bf;
-  box-shadow: 0 0 4px rgba(72, 185, 255, 0.35);
+  border-color: #3c7fb1;
+  box-shadow: 0 0 5px rgba(72, 192, 255, 0.45);
 }
 
-/* Aero 复选框：玻璃光泽方框 + 经典深蓝清晰对勾 */
 [data-slot=checkbox] {
-  background: linear-gradient(135deg, #e5eaf0 0%, #ffffff 100%);
-  border: 1px solid #7d8b99;
+  background: linear-gradient(135deg, #e2e9f2 0%, #ffffff 100%);
+  border: 1px solid #74889c;
   border-radius: 2px;
-  color: #1858a8 !important;
+  color: #144f99 !important;
 }
 [data-slot=checkbox]:hover:not(:disabled) {
   border-color: #3c7fb1;
   background: var(--aero-btn-hover);
-  box-shadow: 0 0 4px rgba(72, 185, 255, 0.55);
+  box-shadow: 0 0 5px rgba(72, 192, 255, 0.6);
 }
 [data-slot=checkbox][data-state=checked],
 [data-slot=checkbox][data-state=indeterminate] {
@@ -584,52 +623,51 @@ kbd {
   color: #144f99 !important;
 }
 
-/* Aero 开关、滑块与标志性液态翠绿高光进度条 */
 [data-slot=switch] {
-  background: linear-gradient(180deg, #dce3ec 0%, #edf2f7 100%);
-  border: 1px solid #96a8ba;
-  box-shadow: inset 0 1px 2px rgba(20, 50, 85, 0.14);
+  background: linear-gradient(180deg, #d7e2ee 0%, #edf3fa 100%);
+  border: 1px solid #8aa4bf;
+  box-shadow: inset 0 1px 2px rgba(20, 56, 98, 0.16);
 }
 [data-slot=switch][data-state=checked] {
-  background: linear-gradient(180deg, #5cc2ff 0%, #2488d8 48%, #156eb8 50%, #2e92e0 100%);
-  border-color: #1c5894;
+  background: linear-gradient(180deg, #62c4ff 0%, #2488d8 48%, #156eb8 50%, #2e92e0 100%);
+  border-color: #18558f;
 }
 [data-slot=switch-thumb] {
   background: var(--aero-btn-bg);
-  border: 1px solid #707070;
+  border: 1px solid #68788a;
   box-shadow: inset 0 1px 0 #ffffff;
 }
 [data-slot=slider-track] {
-  background: linear-gradient(180deg, #d8e1eb 0%, #eef3f8 100%);
-  border: 1px solid #a6b7c9;
+  background: linear-gradient(180deg, #d5e0ec 0%, #edf3fa 100%);
+  border: 1px solid #96aec7;
 }
 [data-slot=slider-thumb] {
   background: var(--aero-btn-bg);
-  border: 1px solid #707070;
+  border: 1px solid #68788a;
   border-radius: 3px;
 }
 [data-slot=slider-thumb]:hover {
   background: var(--aero-btn-hover);
   border-color: #3c7fb1;
-  box-shadow: 0 0 5px rgba(72, 185, 255, 0.65);
+  box-shadow: 0 0 6px rgba(72, 192, 255, 0.72);
 }
 [data-slot=progress] {
   background: linear-gradient(180deg, #f3f3f3 0%, #e5e5e5 48%, #d8d8d8 50%, #e6e6e6 100%);
   border: 1px solid #b5b5b5;
   border-radius: 3px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 [data-slot=progress-indicator] {
   background: linear-gradient(180deg, #cdffcd 0%, #98f098 46%, #06b025 50%, #30d848 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 6px rgba(20, 210, 60, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 0 8px rgba(20, 215, 65, 0.55);
 }
 
-/* 弹窗、下拉菜单与子菜单：经典 Aero 玻璃窗框 + 冰蓝玻璃高亮项 */
+/* 弹窗、下拉菜单与子菜单：Aero 玻璃厚边框 + 冰蓝双段高亮胶囊 */
 [data-slot=dialog-content] {
-  background: #f5f8fc !important;
-  border: 1px solid #5c84ab !important;
-  border-radius: 7px !important;
-  box-shadow: 0 14px 36px rgba(15, 45, 85, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.85) !important;
+  background: #f4f8fd !important;
+  border: 1px solid #527ea8 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 16px 40px rgba(14, 46, 88, 0.32), 0 0 0 4px rgba(148, 200, 242, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.9) !important;
 }
 [data-slot=popover-content],
 [data-slot=dropdown-menu-content],
@@ -642,9 +680,9 @@ kbd {
 [data-slot=hover-card-content],
 [data-slot=toast] {
   background: #ffffff !important;
-  border: 1px solid #97a8ba !important;
-  border-radius: 4px !important;
-  box-shadow: 0 5px 16px rgba(18, 45, 80, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid #7ea3c7 !important;
+  border-radius: 5px !important;
+  box-shadow: 0 6px 20px rgba(18, 52, 92, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.95) !important;
 }
 [data-slot=dropdown-menu-item]:is(:hover, [data-highlighted]),
 [data-slot=dropdown-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
@@ -656,15 +694,14 @@ kbd {
 [data-slot=menubar-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
 [data-slot=command-item]:is(:hover, [data-selected=true], [aria-selected=true]) {
   background: var(--aero-sel-bg) !important;
-  color: #0b2c59 !important;
-  box-shadow: inset 0 0 0 1px #7da2ce !important;
+  color: #082346 !important;
+  box-shadow: inset 0 0 0 1px #6b97c7 !important;
   border-radius: 3px !important;
 }
 
-/* Windows 7 双段光泽滚动条 */
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, #f3f6fa 0%, #e1e9f2 48%, #d2dfec 50%, #e4ecf5 100%);
-  border: 1px solid #a2b4c7;
+  background: linear-gradient(90deg, #f3f7fb 0%, #dde8f4 48%, #cce0f2 50%, #e2edf8 100%);
+  border: 1px solid #94aec8;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
