@@ -1,27 +1,25 @@
-/* Windows XP · 原生内置软件风格（Luna 暖米黄工具条 + 纯白钢蓝框视口） */
+/* Windows XP Luna Blue · 精致打磨版 */
 :root {
   --font-sans: "Tahoma", "Microsoft YaHei", "SimSun", "Segoe UI", sans-serif;
   --theme-radius-sm: 3px;
   --theme-radius-md: 3px;
-  --theme-radius-lg: 4px;
-  --theme-radius-xl: 5px;
+  --theme-radius-lg: 5px;
+  --theme-radius-xl: 6px;
   --radius: 3px;
-  --card-radius: 4px;
-  --nav-radius: 2px;
+  --card-radius: 5px;
+  --nav-radius: 3px;
   --segmented-radius: 3px;
   --segmented-item-radius: 2px;
-  --card-shadow: 0 1px 2px rgba(24, 54, 108, 0.08);
+  --card-shadow: 0 1px 3px rgba(0, 56, 148, 0.14);
 
-  --xp-chrome: #ece9d8;
-  --xp-rebar: linear-gradient(180deg, #faf9f5 0%, #f0ede2 52%, #e6e2d3 100%);
+  --xp-face: #ece9d8;
+  --xp-rebar: linear-gradient(180deg, #faf9f5 0%, #f0ede2 54%, #e5e1d2 100%);
+  --xp-blue: #0054e3;
   --xp-selection: #316ac5;
-  --xp-hover-bg: #c1d2ee;
-  --xp-hover-border: #316ac5;
-  --xp-press-bg: #98b5e2;
   --xp-input-border: #7f9db9;
   --xp-btn-border: #003c74;
   --xp-btn-bg: linear-gradient(180deg, #ffffff 0%, #f4f3ee 48%, #e9e7df 52%, #e0ddd3 88%, #d6d0c5 100%);
-  --xp-btn-hover: inset 0 0 0 2px #f8b330, inset 0 0 1px #e59700;
+  --xp-btn-hover: inset 0 0 0 2px #f8b330, inset 0 0 2px #e59700;
   --xp-btn-focus: inset 0 0 0 2px #89b3f8;
   --xp-btn-active: linear-gradient(180deg, #e5e4df 0%, #e0dfd8 50%, #e6e5de 100%);
   --xp-titlebar-grad: linear-gradient(180deg,
@@ -31,6 +29,31 @@
     #0066ff 88%,
     #005bff 94%,
     #003dd7 100%);
+  --xp-taskbar-grad: linear-gradient(180deg,
+    #3168d5 0%,
+    #4993e6 10%,
+    #2157d7 24%,
+    #245edb 88%,
+    #1941a5 100%);
+  --xp-start-grad: linear-gradient(180deg,
+    #8ee07b 0%,
+    #4ec23d 12%,
+    #3aa72a 50%,
+    #2c8f1e 52%,
+    #3eb52e 90%,
+    #247818 100%);
+  --xp-start-hover: linear-gradient(180deg,
+    #a8ef96 0%,
+    #5fd64e 12%,
+    #46bb34 50%,
+    #35a325 52%,
+    #4ac73a 90%,
+    #2c8c1f 100%);
+  --xp-start-active: linear-gradient(180deg,
+    #267c1a 0%,
+    #349626 20%,
+    #2e8821 85%,
+    #1f6615 100%);
 
   --background: #ffffff;
   --foreground: #000000;
@@ -39,16 +62,16 @@
   --popover: #ffffff;
   --popover-foreground: #000000;
   --muted: #f4f3ec;
-  --muted-foreground: #55534a;
-  --border: #d0cdc0;
+  --muted-foreground: #525048;
+  --border: #c9c6b8;
   --input: #7f9db9;
-  --accent: #316ac5;
-  --accent-foreground: #ffffff;
-  --primary: #316ac5;
+  --accent: #dce8fc;
+  --accent-foreground: #11326e;
+  --primary: #0054e3;
   --primary-foreground: #ffffff;
   --secondary: #ece9d8;
   --secondary-foreground: #000000;
-  --unread-indicator: #316ac5;
+  --unread-indicator: #0054e3;
   --destructive: #c53118;
   --ring: #316ac5;
 
@@ -56,23 +79,23 @@
   --titlebar-foreground: #ffffff;
   --titlebar-window-control-foreground: #ffffff;
   --titlebar-border: 1px solid #00359a;
-  --sidebar: #f3f5fa;
-  --sidebar-foreground: #141923;
-  --sidebar-muted-foreground: #525d70;
+  --sidebar: linear-gradient(180deg, #7ba2e7 0%, #6375d6 100%);
+  --sidebar-foreground: #143678;
+  --sidebar-muted-foreground: #325496;
   --sidebar-accent: #316ac5;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #aca899;
+  --sidebar-border: #0046c7;
   --sidebar-border-width: 1px;
-  --theme-sidebar-hover: #e5eefc;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.55);
   --theme-sidebar-selection: #316ac5;
-  --theme-sidebar-press: #2455a6;
+  --theme-sidebar-press: #1f4f9e;
 
   --reader-background: #ffffff;
   --glass-highlight: #ffffff;
-  --scrollbar-thumb: #c1d5f8;
+  --scrollbar-thumb: #b9d1f8;
 }
 
-/* 1. Windows / Linux 标题菜单栏：经典 Luna 皇家蓝渐变 + 三态窗口键 */
+/* 1. 经典 Luna 皇家蓝渐变顶栏与三态窗口键（含猩红关闭键） */
 .application-menu {
   background: var(--xp-titlebar-grad);
   color: #ffffff;
@@ -82,13 +105,13 @@
 .application-menu [data-slot=menubar-trigger] {
   color: #ffffff;
   font-weight: 500;
-  text-shadow: 1px 1px 1px rgba(0, 22, 84, 0.65);
-  border-radius: 2px;
+  text-shadow: 1px 1px 1px rgba(0, 22, 84, 0.7);
+  border-radius: 3px;
 }
 .application-menu [data-slot=menubar-trigger]:hover,
 .application-menu [data-slot=menubar-trigger][data-state=open] {
-  background: #316ac5;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, #3c8df9 0%, #1c69e6 55%, #1252c4 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 .window-controls {
   gap: 3px;
@@ -99,7 +122,7 @@
   color: #ffffff !important;
   border: 1px solid #ffffff !important;
   border-radius: 3px !important;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 1px 1px rgba(0, 20, 75, 0.4);
   width: 22px;
   min-height: 21px;
   height: 21px;
@@ -108,67 +131,89 @@
 .window-controls button:hover {
   background: linear-gradient(135deg, #87beff 0%, #387cf2 48%, #2159cc 100%) !important;
 }
+.window-controls button:active {
+  background: linear-gradient(135deg, #1b4bb3 0%, #143a8f 100%) !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+}
 .window-controls button:last-child {
   background: linear-gradient(135deg, #f39b86 0%, #e35737 45%, #c73015 100%) !important;
 }
 .window-controls button:last-child:hover {
   background: linear-gradient(135deg, #ffb4a1 0%, #f26c4c 45%, #d93c20 100%) !important;
 }
+.window-controls button:last-child:active {
+  background: linear-gradient(135deg, #b52a12 0%, #99210c 100%) !important;
+}
 
-/* 2. 侧栏：经典 Outlook Express / 资源管理器树形窗格（清爽淡蓝白底 + 暖米黄顶/底栏） */
+/* 2. 资源管理器蓝紫渐变任务窗格侧栏：所有导航区统一包进白边淡蓝任务卡片，彻底告别蓝底深蓝字 */
 .glass-sidebar {
-  background: linear-gradient(180deg, #f7f9fd 0%, #eef2fa 100%);
-  border-inline-end: 1px solid #aca899;
-  box-shadow: inset -1px 0 0 #ffffff;
+  background: linear-gradient(180deg, #7ba2e7 0%, #6375d6 100%);
+  border-inline-end: 1px solid #0046c7;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.25);
+}
+.glass-sidebar .system-nav,
+.glass-sidebar .nav-section,
+.glass-sidebar .settings-nav-group,
+.glass-sidebar.chat-sidebar .sidebar-organize {
+  background: #d6dff7;
+  border: 1px solid #ffffff;
+  border-radius: 5px;
+  padding: 5px;
+  box-shadow: 0 2px 4px rgba(13, 39, 110, 0.26);
+}
+.glass-sidebar .system-nav {
+  margin: 0 8px 8px;
+}
+.glass-sidebar.chat-sidebar .sidebar-organize {
+  margin: 0 8px 8px;
 }
 .glass-sidebar .nav-item.sidebar-search {
   background: #ffffff !important;
   color: #3f4a5c !important;
-  border: 1px solid var(--xp-input-border) !important;
-  border-radius: 2px;
-  box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.08);
+  border: 1px solid #7f9db9 !important;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.1);
 }
 .sidebar-search kbd,
 kbd {
-  background: linear-gradient(180deg, #ffffff 0%, #ece9d8 100%);
-  color: #222222;
-  border: 1px solid #aca899;
+  background: var(--xp-btn-bg);
+  color: #000000;
+  border: 1px solid #7f9db9;
   border-radius: 2px;
   box-shadow: inset 0 1px 0 #ffffff;
 }
 
-/* 侧栏分组标题：温和的 XP 资源管理器浅蓝条，清晰克制 */
+/* 经典白到淡紫蓝渐变分组卡片头 */
 .glass-sidebar .nav-section-heading,
 .glass-sidebar .settings-nav-heading {
-  background: linear-gradient(180deg, #edf2fc 0%, #dce6f7 100%);
-  color: #1c4b9c !important;
+  background: linear-gradient(90deg, #ffffff 0%, #c6d3f7 100%);
+  color: #215dc6 !important;
   font-weight: 700;
-  border: 1px solid #c3d3ee;
-  border-radius: 3px;
-  padding: 3px 8px;
-  margin-bottom: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  border-radius: 4px 4px 0 0;
+  margin: -5px -5px 5px;
+  padding: 5px 8px;
+  border-bottom: 1px solid #b5c6f0;
 }
 
-/* 侧栏行：静止透明、悬停 XP 淡天蓝、选中经典 #316ac5 反白 */
+/* 侧栏项：在 #d6dff7 卡片内清晰高对比 */
 .glass-sidebar .nav-item,
 .settings-workspace-nav button,
 .settings-nav button,
 .chat-sidebar-row > button {
   background: transparent;
-  border: 1px solid transparent;
+  border: 0;
   box-shadow: none;
-  color: #141923;
-  border-radius: 2px;
+  color: #153c86;
+  border-radius: 3px;
 }
 .glass-sidebar .nav-item:hover:not(.sidebar-search):not(.is-current):not([aria-current=page]):not(.nav-tree-row .nav-item):not(.chat-sidebar-row .nav-item),
 .nav-tree-row:not(:has(.nav-item[aria-current=page])):hover,
 .chat-sidebar-row:not(:has(> button[aria-current=page])):hover:where(:has(> button:not(:disabled))),
 .settings-workspace-nav button:not([aria-current=page]):hover,
 .settings-nav button:not([aria-pressed=true]):hover {
-  background: #e5eefc !important;
-  border-color: #b7cef4;
-  color: #0e387a;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #0046c7;
+  border-radius: 3px;
 }
 
 /* 三页侧栏统一选中态：经典 XP #316ac5 皇家蓝反白 */
@@ -179,8 +224,8 @@ kbd {
 .settings-nav button[aria-pressed=true],
 .chat-sidebar-row:has(> button[aria-current=page]) {
   background: #316ac5 !important;
-  border: 1px solid #2254a8 !important;
-  border-radius: 2px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #1d4e9e;
 }
 .nav-item.is-current,
 .nav-item[aria-current=page],
@@ -215,42 +260,73 @@ kbd {
 .nav-item:active:not(.sidebar-search),
 .nav-tree-row:has(> button:active),
 .chat-sidebar-row:has(> button:active) {
-  background: #2455a6 !important;
+  background: #1f4f9e !important;
 }
 
-/* 侧栏底部栏：经典 XP 状态栏/工具条（暖米黄 + 扁平悬停蓝框按钮） */
-.sidebar-footer {
-  background: var(--xp-rebar);
-  border-top: 1px solid #aca899;
-  box-shadow: inset 0 1px 0 #ffffff;
-}
-.sidebar-footer button,
-.sidebar-bottom button,
+/* 侧栏折叠键与分组新增键：精致 XP 白蓝圆形按钮 */
 .sidebar-toggle button,
 .nav-section-heading button {
-  background: transparent !important;
-  color: #1c2430 !important;
-  border: 1px solid transparent !important;
-  border-radius: 3px !important;
-  box-shadow: none !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dce6fb 100%) !important;
+  color: #215dc6 !important;
+  border: 1px solid #91aee6 !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 1px rgba(17, 45, 118, 0.16);
 }
-.sidebar-footer button:hover:not(:disabled),
-.sidebar-bottom button:hover:not(:disabled),
-.sidebar-toggle button:hover:not(:disabled),
-.nav-section-heading button:hover:not(:disabled) {
-  background: var(--xp-hover-bg) !important;
-  border-color: var(--xp-hover-border) !important;
-  color: #000000 !important;
-}
-.sidebar-footer button:active:not(:disabled),
-.sidebar-bottom button:active:not(:disabled),
-.sidebar-toggle button:active:not(:disabled),
-.nav-section-heading button:active:not(:disabled) {
-  background: var(--xp-press-bg) !important;
-  border-color: var(--xp-hover-border) !important;
+.sidebar-toggle button:hover,
+.nav-section-heading button:hover {
+  border-color: #215dc6 !important;
+  box-shadow: var(--xp-btn-hover) !important;
 }
 
-/* 3. 工作区顶栏（经典 XP Rebar 暖米黄工具条）：扁平图标键 + 悬停天蓝框（Office XP / Explorer 标准） */
+/* 灵魂：底部 XP 经典蓝任务栏 + 绿宝石「开始」按钮 + 系统托盘设置键 */
+.sidebar-footer {
+  background: var(--xp-taskbar-grad);
+  border-top: 1px solid #163e9c;
+  box-shadow: inset 0 1px 0 rgba(125, 180, 255, 0.55);
+  padding: 5px 6px !important;
+}
+.sidebar-footer .sidebar-ai,
+.sidebar-footer #open-global-chat,
+.sidebar-footer .sidebar-bottom > button:first-child {
+  background: var(--xp-start-grad) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-style: italic;
+  text-shadow: 1px 1px 1px rgba(0, 48, 0, 0.72);
+  border: 1px solid #1f6b15 !important;
+  border-radius: 3px 11px 11px 3px !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 20, 60, 0.42) !important;
+}
+.sidebar-footer .sidebar-ai:hover,
+.sidebar-footer #open-global-chat:hover,
+.sidebar-footer .sidebar-bottom > button:first-child:hover {
+  background: var(--xp-start-hover) !important;
+}
+.sidebar-footer .sidebar-ai:active,
+.sidebar-footer #open-global-chat:active,
+.sidebar-footer .sidebar-bottom > button:first-child:active {
+  background: var(--xp-start-active) !important;
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.45) !important;
+}
+.sidebar-footer .sidebar-ai :is(svg, .animated-glyph),
+.sidebar-footer #open-global-chat :is(svg, .animated-glyph),
+.sidebar-footer .sidebar-bottom > button:first-child :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.sidebar-footer #open-settings,
+.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child) {
+  background: linear-gradient(180deg, #1b9bf7 0%, #107ee3 52%, #0c6ad0 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #0952a8 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+.sidebar-footer #open-settings:hover,
+.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child):hover {
+  background: linear-gradient(180deg, #35acff 0%, #1d8ff2 52%, #1378e0 100%) !important;
+}
+
+/* 3. 工作区顶栏（经典 XP 米黄 Rebar 工具条）：清爽扁平工具键 + 悬停天蓝框/橙光反馈 */
 .workspace-toolbar,
 .reader-toolbar,
 .chat-header {
@@ -264,7 +340,7 @@ kbd {
 .chat-header button:not([data-slot=toggle-group-item]),
 .view-toolbar button:not([data-slot=toggle-group-item]) {
   background: transparent !important;
-  color: #1f242c !important;
+  color: #1c2430 !important;
   border: 1px solid transparent !important;
   border-radius: 3px !important;
   box-shadow: none !important;
@@ -274,8 +350,9 @@ kbd {
 .reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
 .chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
 .view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
-  background: var(--xp-hover-bg) !important;
-  border-color: var(--xp-hover-border) !important;
+  background: var(--xp-btn-bg) !important;
+  border-color: var(--xp-btn-border) !important;
+  box-shadow: var(--xp-btn-hover) !important;
   color: #000000 !important;
 }
 .workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
@@ -285,16 +362,16 @@ kbd {
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true] {
-  background: var(--xp-press-bg) !important;
-  border-color: var(--xp-hover-border) !important;
-  color: #000000 !important;
-  box-shadow: inset 1px 1px 1px rgba(0, 32, 96, 0.16) !important;
+  background: #dce7fa !important;
+  border-color: #316ac5 !important;
+  color: #003c74 !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 40, 120, 0.18) !important;
 }
 
-/* 瀑布流/列表切换与设置分段选项卡：经典 XP 顶部橙金标识条 */
+/* 瀑布流/列表切换与分段选项卡：经典 XP 顶部橙金标识条 */
 [data-slot=toggle-group],
 [data-slot=segmented-control] {
-  background: #e6e2d3;
+  background: #e3dfd0;
   border: 1px solid #aca899 !important;
   border-radius: 3px;
   padding: 2px;
@@ -307,64 +384,78 @@ kbd {
   border-radius: 2px !important;
 }
 [data-slot=toggle-group-item]:hover:not([data-state=on]) {
-  background: #f5f3ea !important;
-  border-color: #c2beae !important;
+  background: #f6f4ec !important;
+  border-color: #bdb9a8 !important;
   box-shadow: inset 0 2px 0 #ffc73c !important;
 }
 [data-slot=toggle-group-item][data-state=on] {
   background: #ffffff !important;
   color: #003c74 !important;
-  border-color: #919b9c !important;
+  border-color: #7f9db9 !important;
   box-shadow: inset 0 2px 0 #e68b2c, inset 0 3px 0 #ffc73c !important;
   font-weight: 600;
 }
 
-/* 4. 文章瀑布流卡片与列表行：干净的 XP 资源管理器平铺卡片 */
+/* 4. 文章瀑布流卡片（精致迷你 XP 蓝顶窗口）与列表行 */
 .masonry-scroll {
-  background: #f6f5f0;
+  background: #f4f3ec;
 }
 .article-card {
   background: #ffffff;
-  border: 1px solid #c3d0e4;
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(24, 54, 108, 0.08);
+  border: 1px solid #7f9db9;
+  border-radius: 5px 5px 3px 3px;
+  box-shadow: 0 1px 3px rgba(0, 48, 140, 0.12);
+  overflow: hidden;
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
+.article-card::before {
+  content: '';
+  display: block;
+  height: 7px;
+  background: linear-gradient(180deg, #5ba4ff 0%, #246ee8 50%, #0d52cc 100%);
+  border-bottom: 1px solid #0941a8;
+}
 .article-card:hover {
-  border-color: #316ac5;
-  box-shadow: 0 2px 6px rgba(49, 106, 197, 0.16), inset 0 2px 0 #ffc73c;
+  border-color: #0054e3;
+  box-shadow: 0 3px 8px rgba(0, 62, 179, 0.2), inset 0 0 0 1px #f8b330;
+}
+.article-card.is-selected {
+  background: #eef4fd !important;
+  border-color: #0054e3 !important;
+  box-shadow: 0 0 0 2px rgba(49, 106, 197, 0.28) !important;
 }
 .article-row {
   background: #ffffff;
-  border-bottom: 1px solid #ebe8dd;
+  border-bottom: 1px solid #eae7dc;
 }
 .article-row:hover:not(.is-selected) {
   background: #eef4fd;
 }
 .article-row.is-selected {
-  background: #316ac5;
-  color: #ffffff;
+  background: #316ac5 !important;
+  color: #ffffff !important;
 }
 .article-row.is-selected .article-meta,
 .article-row.is-selected .article-summary {
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.9) !important;
 }
 .article-quick-actions {
   background: var(--xp-rebar);
-  border: 1px solid #aca899;
+  border: 1px solid #7f9db9;
   border-radius: 3px;
-  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.16);
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.18);
 }
 .library-empty [data-slot=empty-icon],
 .library-empty [data-slot=empty-media],
 .reader-empty [data-slot=empty-icon] {
-  background: linear-gradient(180deg, #ffffff 0%, #e8eefb 100%);
-  border: 1px solid #9db6dd;
-  border-radius: 4px;
-  color: #316ac5;
+  background: linear-gradient(180deg, #ffffff 0%, #d6dff7 100%);
+  border: 1px solid #7f9db9;
+  border-radius: 5px;
+  color: #0054e3;
+  box-shadow: inset 0 1px 0 #ffffff;
 }
 
-/* 5. 阅读器：纯白文档视口 + 钢蓝细框 */
+/* 5. 阅读器：纯白干净文档视口 */
 .reader-pane {
   background: #ffffff;
   border-inline-start: 1px solid #aca899;
@@ -374,13 +465,13 @@ kbd {
   --article-code-bg: #f4f3ec;
 }
 .reader-prose blockquote {
-  background: #f7f9fd;
+  background: #f5f8fd;
   border-inline-start: 3px solid #316ac5;
-  border-radius: 2px;
+  border-radius: 3px;
 }
 .reader-prose pre,
 .reader-code-block {
-  border: 1px solid #c5d1e2;
+  border: 1px solid #c3d0e4;
   border-radius: 3px;
   background: #faf9f5;
 }
@@ -391,21 +482,21 @@ kbd {
   border-radius: 2px;
 }
 
-/* 6. AI 对话工作区：纯白清爽对话视口（MSN / Outlook Express 风格）+ 暖米黄底部输入条 */
+/* 6. AI 对话工作区：纯白清爽对话视口 + 暖米黄 XP 输入底座 + 绿宝石发送键 */
 .chat-workspace {
   background: #ffffff;
 }
 .chat-composer-form {
   background: var(--xp-rebar) !important;
-  border: 1px solid #aca899 !important;
-  border-radius: 4px !important;
-  box-shadow: inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid #7f9db9 !important;
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 5px rgba(0, 32, 96, 0.1) !important;
   padding: 8px !important;
 }
 .chat-input[data-slot=textarea] {
   background: #ffffff !important;
   color: #000000 !important;
-  border: 1px solid var(--xp-input-border) !important;
+  border: 1px solid #7f9db9 !important;
   border-radius: 2px !important;
   box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.06) !important;
   padding: 8px 10px !important;
@@ -413,48 +504,46 @@ kbd {
 }
 .chat-composer-toolbar button,
 .chat-composer-actions button {
-  background: transparent !important;
-  color: #1f242c !important;
-  border: 1px solid transparent !important;
+  background: var(--xp-btn-bg) !important;
+  color: #000000 !important;
+  border: 1px solid var(--xp-btn-border) !important;
   border-radius: 3px !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 1px 0 #ffffff !important;
 }
 .chat-composer-toolbar button:hover:not(:disabled),
 .chat-composer-actions button:hover:not(:disabled):not([type=submit]):not([data-variant=default]) {
-  background: var(--xp-hover-bg) !important;
-  border-color: var(--xp-hover-border) !important;
-  color: #000000 !important;
+  box-shadow: var(--xp-btn-hover) !important;
 }
 .chat-composer-toolbar button:active:not(:disabled),
 .chat-composer-actions button:active:not(:disabled) {
-  background: var(--xp-press-bg) !important;
-  border-color: var(--xp-hover-border) !important;
+  background: var(--xp-btn-active) !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.22) !important;
 }
 .chat-composer-actions button[type=submit],
 .chat-composer-actions button[data-variant=default] {
-  background: var(--xp-btn-bg) !important;
-  color: #003c74 !important;
-  border: 1px solid var(--xp-btn-border) !important;
-  box-shadow: var(--xp-btn-focus) !important;
+  background: var(--xp-start-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid #1f6b15 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
 }
 .chat-composer-actions button[type=submit]:hover:not(:disabled),
 .chat-composer-actions button[data-variant=default]:hover:not(:disabled) {
-  box-shadow: var(--xp-btn-hover) !important;
+  background: var(--xp-start-hover) !important;
 }
 .chat-chip {
   background: #eef4fd;
-  border: 1px solid #9db6dd;
+  border: 1px solid #7f9db9;
   border-radius: 3px;
   color: #143678;
 }
 .chat-user-stack > p {
   background: #eef4fd;
   color: #111926;
-  border: 1px solid #b5c9e8;
+  border: 1px solid #9db8e3;
   border-radius: 4px;
 }
 .chat-workspace-panel {
-  background: #f7f9fd;
+  background: #f5f4ee;
   border-inline-start: 1px solid #aca899;
 }
 .chat-workspace-panel-header {
@@ -463,11 +552,11 @@ kbd {
 }
 .chat-workspace-panel-body {
   background: #ffffff;
-  border: 1px solid var(--xp-input-border);
+  border: 1px solid #7f9db9;
   margin: 6px;
 }
 
-/* 7. 设置页：经典 XP 控制面板/属性页暖米黄底 + GroupBox 分组框 */
+/* 7. 设置页：经典 XP 控制面板暖米黄底 + GroupBox 分组框 */
 .settings-workspace,
 .settings-body {
   background: #ece9d8;
@@ -479,7 +568,7 @@ kbd {
   box-shadow: inset 0 1px 0 #ffffff;
 }
 
-/* 8. XP 对话框推按按钮（仅作用于正文/设置/弹窗按钮，带经典金橙色悬停内边） */
+/* 8. XP 推按按钮（乳白渐变 + 橙边悬停 + 蓝环焦点） */
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
   background: var(--xp-btn-bg);
   color: #000000;
@@ -495,14 +584,14 @@ kbd {
   box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.22);
 }
 [data-slot=button][data-variant=default]:not(.nav-item) {
-  background: var(--xp-btn-bg);
-  color: #003c74;
-  border: 1px solid var(--xp-btn-border);
+  background: linear-gradient(180deg, #4b94ff 0%, #246ce0 50%, #1554c7 100%);
+  color: #ffffff;
+  border: 1px solid #003c74;
   border-radius: 3px;
-  box-shadow: var(--xp-btn-focus);
-  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--xp-btn-focus);
 }
 [data-slot=button][data-variant=default]:not(.nav-item):hover:not(:disabled) {
+  background: linear-gradient(180deg, #62a5ff 0%, #347ef2 50%, #1e62d6 100%);
   box-shadow: var(--xp-btn-hover);
 }
 [data-slot=button][data-variant=destructive]:not(.nav-item) {
@@ -512,7 +601,7 @@ kbd {
   border-radius: 3px;
 }
 
-/* 输入框与下拉框触发器：纯白 + 经典 #7f9db9 钢蓝框 */
+/* 输入框与下拉框触发器 */
 [data-slot=input],
 [data-slot=textarea],
 [data-slot=select-trigger] {
@@ -523,12 +612,12 @@ kbd {
   box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.06);
 }
 [data-slot=select-trigger]:hover {
-  border-color: #316ac5;
+  border-color: #0054e3;
 }
 
 /* XP 原生复选框：白底蓝框 + 橙边悬停 + 翠绿对勾 */
 [data-slot=checkbox] {
-  background: linear-gradient(135deg, #e0dfd9 0%, #ffffff 100%);
+  background: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
   border: 1px solid #1c5180;
   border-radius: 0;
   color: #21a121 !important;
@@ -546,52 +635,49 @@ kbd {
   color: #21a121 !important;
 }
 
-/* XP 开关与滑块 */
+/* XP 开关、滑块与绿色分段进度条 */
 [data-slot=switch] {
-  background: #e2dfd2;
-  border: 1px solid var(--xp-input-border);
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.12);
+  background: #dfdcd0;
+  border: 1px solid #7f9db9;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.14);
 }
 [data-slot=switch][data-state=checked] {
-  background: linear-gradient(180deg, #4b87e3 0%, #316ac5 100%);
-  border-color: #1c4b9c;
+  background: linear-gradient(180deg, #43b533 0%, #2a8e1d 100%);
+  border-color: #1f6b15;
 }
 [data-slot=switch-thumb] {
   background: var(--xp-btn-bg);
-  border: 1px solid var(--xp-btn-border);
+  border: 1px solid #003c74;
 }
 [data-slot=slider-track] {
   background: #e3e0d3;
   border: 1px solid #9d998b;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.14);
 }
 [data-slot=slider-thumb] {
   background: var(--xp-btn-bg);
-  border: 1px solid var(--xp-btn-border);
+  border: 1px solid #003c74;
   border-radius: 3px;
 }
 [data-slot=slider-thumb]:hover {
   box-shadow: var(--xp-btn-hover);
 }
-
-/* XP 绿色分段进度条 */
 [data-slot=progress] {
   background: #ffffff;
-  border: 1px solid #7f9db9;
-  border-radius: 2px;
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.15);
+  border: 1px solid #686868;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18);
 }
 [data-slot=progress-indicator] {
   background: repeating-linear-gradient(90deg, #28d028 0 8px, transparent 8px 10px),
     linear-gradient(180deg, #9cf09c 0%, #2ad42a 45%, #1fb21f 100%);
 }
 
-/* 弹窗、下拉菜单与子菜单：经典 XP 白底细框 + 皇家蓝反白高亮 */
+/* 弹窗、下拉菜单与二级菜单：纯白直角菜单 + #316ac5 整体反白高亮 */
 [data-slot=dialog-content] {
-  background: #ece9d8 !important;
+  background: var(--xp-face) !important;
   border: 2px solid #0054e3 !important;
-  border-radius: 5px 5px 2px 2px !important;
-  box-shadow: 0 8px 24px rgba(0, 32, 96, 0.28), inset 0 1px 0 #ffffff !important;
+  border-radius: 6px 6px 3px 3px !important;
+  box-shadow: 0 8px 24px rgba(0, 32, 96, 0.3), inset 0 1px 0 #ffffff !important;
 }
 [data-slot=popover-content],
 [data-slot=dropdown-menu-content],
@@ -606,7 +692,7 @@ kbd {
   background: #ffffff !important;
   border: 1px solid #8a867a !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.22) !important;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.24) !important;
 }
 [data-slot=dropdown-menu-item]:is(:hover, [data-highlighted]),
 [data-slot=dropdown-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
@@ -630,7 +716,7 @@ kbd {
 /* 经典 XP 淡蓝光泽滚动条 */
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(90deg, #d7e5fc 0%, #b5cef7 55%, #c7dcfb 100%);
-  border: 1px solid #8aa6cc;
+  border: 1px solid #7f9db9;
   border-radius: 2px;
   box-shadow: inset 1px 1px 0 #ffffff;
 }
