@@ -2,30 +2,30 @@ package settings
 
 import (
 	"context"
-	"runtime"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestListSystemFonts(t *testing.T) {
-	svc := NewService(nil)
-	fonts := svc.ListSystemFonts(context.Background())
-	if runtime.GOOS == "darwin" && len(fonts) == 0 {
-		t.Fatalf("macOS 上应能枚举到系统已安装字体")
+func TestListSystemFontsCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	fonts, err := NewService(nil).ListSystemFonts(ctx)
+	if fonts != nil || !errors.Is(err, context.Canceled) {
+		t.Fatalf("取消应返回错误而非空目录：%+v，%v", fonts, err)
 	}
-	seen := make(map[string]struct{}, len(fonts))
-	for _, f := range fonts {
-		if f.Family == "" {
-			t.Fatalf("字体家族名不能为空: %+v", f)
-		}
-		if strings.HasPrefix(f.Family, ".") || strings.HasPrefix(f.Family, "@") {
-			t.Fatalf("不应包含私有或竖排字体: %+v", f)
-		}
-		key := strings.ToLower(f.Family)
-		if _, dup := seen[key]; dup {
-			t.Fatalf("存在重复字体家族: %q", f.Family)
-		}
-		seen[key] = struct{}{}
+}
+
+func TestSystemFontPreservesLocalizedAliases(t *testing.T) {
+	local := systemFontFromNames([]localizedFontName{
+		{name: "家族繁體", locale: "zh-TW"}, {name: "Family", locale: "en-US"},
+		{name: "家族简体", locale: "zh-CN"}, {name: "日本語ファミリー", locale: "ja-JP"},
+	})
+	fonts := normalizeSystemFonts([]SystemFont{local, {Family: "family", Aliases: []string{"family", "Autre famille"}}})
+	if len(fonts) != 1 || fonts[0].Family != "Family" || fonts[0].DisplayName != "家族简体" ||
+		!slices.Equal(fonts[0].Aliases, []string{"家族繁體", "日本語ファミリー", "Autre famille"}) {
+		t.Fatalf("规范名、展示名与搜索别名有误：%+v", fonts)
 	}
 }
 

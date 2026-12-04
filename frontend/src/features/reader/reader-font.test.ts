@@ -31,4 +31,10 @@ describe('reader-font', () => {
     })
     expect(html).toContain(`body { font-family: ${fontFamily}; }`)
   })
+
+  it('uses the rendered theme font when following the theme', async () => {
+    const fontFamily = resolveExportFontFamily('default', 'ui-monospace, Menlo, monospace')
+    const html = await buildStandaloneHTML({ title: '终端阅读', bodyHTML: '<p>正文</p>', imageMode: 'url', fontFamily })
+    expect(html).toContain('body { font-family: ui-monospace, Menlo, monospace; }')
+  })
 })

@@ -106,6 +106,7 @@ export interface Snapshot {
 export interface SystemFont {
     "family": string;
     "displayName"?: string;
+    "aliases"?: string[] | null;
 }
 
 export interface UpdateRequest {

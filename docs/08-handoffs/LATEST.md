@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-04 修复阅读字体审查的 6 项发现。Windows 改用 DirectWrite 字体目录，Linux 桌面版读取 Fontconfig 实际配置，两端保留可搜索的本地化别名。设置区区分加载、失败和确认缺失，并可重试。文章导出读取正文的计算字体，macOS 无 CGO 设置包可构建。设置包竞态测试、Go 检查、本机 macOS 字体枚举、Windows 发布配置交叉构建、Linux 无 CGO 测试包交叉编译、前端 61 项定向测试、类型检查、ESLint 和生产构建通过。Windows 原生字体枚举、Linux 原生 Fontconfig 测试与系统打印留待对应系统验证。[阅读器规格](../04-specs/reader.md) · [接口契约](../05-api/wails-bindings.md)
+
 2026-12-04 修复主题重构审查的 7 项发现。覆盖缩略图资源过滤、同名主题升级和 ZIP 导出再导入、标题栏对比度、侧栏文字色、减少透明度、阅读字体优先级，以及三平台预览结构和代码高亮隔离。`internal/theme`、`internal/settings` 竞态测试、AI 主题定向测试、变更包 `go vet`、`go build ./...`、前端 58 项定向测试、ESLint、类型检查及生产构建通过。Wails 绑定在临时目录重新生成并比对。原生桌面 WebView 的材质和实际窗口对比度留待实机复测。[主题规格](../04-specs/themes.md)
 
 2026-12-03 修复阅读器与文章库代码审查的 13 项发现，并恢复文章原有上下文菜单。Go 全量测试、改动包的定向竞态测试、`go vet ./...`、`go build ./...`、前端 300 项测试、类型检查、ESLint 和生产构建通过。ESLint 保留既有 TanStack Virtual 兼容提示，生产构建保留体积提示。原生打印、剪贴板及小窗口布局留待实机验证。[阅读器规格](../04-specs/reader.md) · [接口契约](../05-api/wails-bindings.md)

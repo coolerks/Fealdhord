@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && cgo
 
 package settings
 
@@ -66,14 +66,15 @@ import "C"
 
 import (
 	"context"
+	"errors"
 	"unsafe"
 )
 
 func enumerateSystemFonts(_ context.Context) ([]SystemFont, error) {
 	var count C.int
 	entries := C.fealdhordListSystemFonts(&count)
-	if entries == nil || count <= 0 {
-		return nil, nil
+	if entries == nil {
+		return nil, errors.New("无法读取 macOS 系统字体目录。")
 	}
 	defer C.fealdhordFreeSystemFonts(entries, count)
 

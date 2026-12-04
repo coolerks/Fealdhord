@@ -23,6 +23,15 @@ describe('copy-export', () => {
     expect(sanitizeFilename('a/b:c*d?', 'md')).toBe('a_b_c_d_.md')
   })
 
+  it('keeps angle brackets in theme font names inside the CSS value', async () => {
+    const html = await buildStandaloneHTML({
+      title: '字体', bodyHTML: '<p>正文</p>', imageMode: 'url', fontFamily: '"Book <Local>", serif',
+    })
+    const exported = new DOMParser().parseFromString(html, 'text/html')
+    expect(exported.head.querySelector('style')?.textContent).toContain('Book \\3c Local>')
+    expect(exported.querySelector('main')?.textContent).toContain('正文')
+  })
+
   it('恢复阅读器登记的图片和链接，移除隐藏正文和应用控件', async () => {
     const imageID = 'a'.repeat(64)
     const html = `<p><span hidden>隐藏原文</span><a data-reader-link="link-id" href="#reader-link">链接</a>

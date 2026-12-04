@@ -23,7 +23,7 @@ export const preferencesAPI = {
   async update(preferences: Preferences, revision: number): Promise<Snapshot> {
     return normalizeSnapshot(unwrap(await Service.Update({ preferences, revision })))
   },
-  async listSystemFonts(): Promise<SystemFont[]> {
-    return (await Service.ListSystemFonts()) ?? []
+  async listSystemFonts(signal: AbortSignal): Promise<SystemFont[]> {
+    return (await Service.ListSystemFonts().cancelOn(signal)) ?? []
   },
 }

@@ -2,6 +2,7 @@ package settings
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sort"
 	"strings"
@@ -12,21 +13,73 @@ import (
 
 // SystemFont 表示操作系统中已安装的一个字体家族。
 type SystemFont struct {
-	Family      string `json:"family"`
-	DisplayName string `json:"displayName,omitempty"`
+	Family      string   `json:"family"`
+	DisplayName string   `json:"displayName,omitempty"`
+	Aliases     []string `json:"aliases,omitempty"`
 }
 
 // ListSystemFonts 返回当前操作系统已安装的字体家族列表（已过滤私有/竖排字体并去重排序）。
-func (s *Service) ListSystemFonts(ctx context.Context) []SystemFont {
+func (s *Service) ListSystemFonts(ctx context.Context) ([]SystemFont, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	start := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
 	fonts, err := enumerateSystemFonts(ctx)
+	if err == nil {
+		err = ctx.Err()
+	}
 	if err != nil {
-		slog.WarnContext(ctx, "枚举系统字体失败", "component", "settings", "duration_ms", time.Since(start).Milliseconds(), "error", err)
-		return []SystemFont{}
+		level := slog.LevelWarn
+		if errors.Is(err, context.Canceled) {
+			level = slog.LevelDebug
+		}
+		slog.Log(ctx, level, "枚举系统字体未完成", "component", "settings", "duration_ms", time.Since(start).Milliseconds(), "error", err)
+		return nil, err
 	}
 	cleaned := normalizeSystemFonts(fonts)
 	slog.DebugContext(ctx, "已枚举系统字体", "component", "settings", "count", len(cleaned), "duration_ms", time.Since(start).Milliseconds())
-	return cleaned
+	return cleaned, nil
+}
+
+type localizedFontName struct {
+	name   string
+	locale string
+}
+
+func systemFontFromNames(names []localizedFontName) SystemFont {
+	var font SystemFont
+	bestEnglish, bestChinese := 0, 0
+	for _, entry := range names {
+		name := strings.TrimSpace(entry.name)
+		if !validSystemFontName(name) {
+			continue
+		}
+		font.Aliases = append(font.Aliases, name)
+		if font.Family == "" {
+			font.Family = name
+		}
+		locale := strings.ToLower(entry.locale)
+		english, chinese := 0, 0
+		switch {
+		case locale == "en-us":
+			english = 2
+		case locale == "en" || strings.HasPrefix(locale, "en-"):
+			english = 1
+		case locale == "zh-cn" || locale == "zh-sg" || strings.HasPrefix(locale, "zh-hans"):
+			chinese = 2
+		case locale == "zh" || strings.HasPrefix(locale, "zh-"):
+			chinese = 1
+		}
+		if english > bestEnglish {
+			font.Family, bestEnglish = name, english
+		}
+		if chinese > bestChinese {
+			font.DisplayName, bestChinese = name, chinese
+		}
+	}
+	return font
 }
 
 func normalizeSystemFonts(raw []SystemFont) []SystemFont {
@@ -49,13 +102,30 @@ func normalizeSystemFonts(raw []SystemFont) []SystemFont {
 			if out[idx].DisplayName == "" && display != "" {
 				out[idx].DisplayName = display
 			}
+			out[idx].Aliases = append(out[idx].Aliases, f.Aliases...)
+			out[idx].Aliases = append(out[idx].Aliases, display)
 			continue
 		}
 		seen[key] = len(out)
 		out = append(out, SystemFont{
 			Family:      family,
 			DisplayName: display,
+			Aliases:     append(append([]string(nil), f.Aliases...), display),
 		})
+	}
+	for i := range out {
+		font := &out[i]
+		names := map[string]struct{}{strings.ToLower(font.Family): {}, strings.ToLower(font.DisplayName): {}}
+		aliases := font.Aliases[:0]
+		for _, name := range font.Aliases {
+			name = strings.TrimSpace(name)
+			key := strings.ToLower(name)
+			if _, exists := names[key]; !exists && validSystemFontName(name) {
+				names[key] = struct{}{}
+				aliases = append(aliases, name)
+			}
+		}
+		font.Aliases = aliases
 	}
 	sort.Slice(out, func(i, j int) bool {
 		li := out[i].DisplayName

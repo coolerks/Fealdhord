@@ -13,6 +13,11 @@ import { articleAISettingsKey } from '@/features/article-ai/settings-query'
 import type { Detail } from '@/lib/reader-api'
 import type { TranslationRecord } from '@/lib/translation-api'
 const api=vi.hoisted(()=>({get:vi.fn(),extract:vi.fn(),open:vi.fn()}))
+const saveExport = vi.hoisted(() => vi.fn())
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/library/service', async importOriginal => ({
+ ...await importOriginal<typeof import('../../../bindings/github.com/coolerks/Fealdhord/internal/library/service')>(),
+ SaveExportFile: saveExport,
+}))
 const translationMock = vi.hoisted(() => ({ get: vi.fn(), translate: vi.fn(), cancel: vi.fn(), clear: vi.fn(), languages: vi.fn() }))
 const translationPreferences = vi.hoisted(() => ({ translateOnOpen: false, engine: 'ai' }))
 const summaryMock = vi.hoisted(() => ({ get: vi.fn(), generate: vi.fn(), settings: { onOpen: false, hanLimit: 600, englishLimit: 350 } }))
@@ -78,6 +83,23 @@ it('正文成功呈现后只标已读一次，代码表格保留；原文和正�
  await userEvent.click(screen.getByRole('link',{name:'正文链接'}));expect(api.open).toHaveBeenLastCalledWith('a-0',link)
  await selectMoreItem('打开原文');expect(api.open).toHaveBeenLastCalledWith('a-0','')
  expect(onRead).toHaveBeenCalledTimes(1)
+})
+
+it('跟随主题时，导出 HTML 使用正文实际渲染的字体', async () => {
+ saveExport.mockResolvedValue({ ok: true, data: { cancelled: true } })
+ const { container } = setup({ reader_font_family: 'default' })
+ await screen.findByText('订阅正文')
+ const prose = container.querySelector<HTMLElement>('.reader-prose')!
+ prose.style.fontFamily = 'Menlo, monospace'
+
+ await selectMoreItem('导出文章…')
+ const user = userEvent.setup()
+ await user.click(await screen.findByRole('button', { name: '导出格式' }))
+ await user.click(screen.getByRole('option', { name: /单文件 HTML/ }))
+ await user.click(screen.getByRole('button', { name: '导出' }))
+ expect(saveExport).toHaveBeenCalledWith(expect.objectContaining({
+  content: expect.stringContaining('body { font-family: Menlo, monospace; }'),
+ }))
 })
 
 it.each([

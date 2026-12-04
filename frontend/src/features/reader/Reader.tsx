@@ -16,7 +16,7 @@ import { SemanticButton } from '@/components/semantic-button'
 import { Empty,EmptyHeader,EmptyMedia,EmptyTitle } from '@/components/ui/empty'
 import { useWorkspace } from '@/stores/workspace'
 import { useReaderContent } from './use-reader-content'
-import { readerFontStyle } from './reader-font'
+import { readerFontStyle, resolveExportFontFamily } from './reader-font'
 import { useReaderScrollSelection } from './use-reader-scroll-selection'
 import { useArticleTranslation } from './use-article-translation'
 import { useArticleSummary } from './use-article-summary'
@@ -230,6 +230,8 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
       publishedAt: article.publishedAt,
       html: prose.current?.querySelector('.reader-html')?.innerHTML || body.html,
       text: body.text,
+      fontFamily: resolveExportFontFamily(preferences.reader_font_family,
+       prose.current ? getComputedStyle(prose.current).fontFamily : undefined),
       resourceURLs: resourceURLs ?? {},
      })}
      onArchive={onArchive && (() => onArchive(article))}

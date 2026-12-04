@@ -41,7 +41,8 @@ export function resolveReaderFontCSS(family: string | undefined): string | undef
   return `${quoteCSSFontFamily(value)}, var(--system-sans), sans-serif`
 }
 
-export function resolveExportFontFamily(family: string | undefined): string {
+export function resolveExportFontFamily(family: string | undefined, rendered?: string): string {
+  if (rendered?.trim() && !rendered.includes('var(')) return rendered
   const value = family?.trim()
   if (!value || value === 'default' || value === 'sans') return EXPORT_FALLBACK_SANS
   if (value === 'serif') return EXPORT_FALLBACK_SERIF

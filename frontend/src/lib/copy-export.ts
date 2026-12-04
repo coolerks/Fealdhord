@@ -322,9 +322,13 @@ export async function buildStandaloneHTML(options: {
   const processedBody = options.imageMode === 'base64'
     ? await inlineImagesAsBase64(options.bodyHTML)
     : options.bodyHTML
-  const fontOverrideCSS = options.fontFamily?.trim()
-    ? `\nbody { font-family: ${options.fontFamily.trim()}; }`
-    : ''
+  let fontOverrideCSS = ''
+  if (options.fontFamily) {
+    const style = document.createElement('span').style
+    style.fontFamily = options.fontFamily
+    // A font name may come from a theme. A CSS string does not escape HTML raw text.
+    if (style.fontFamily) fontOverrideCSS = `\nbody { ${style.cssText.replace(/</g, '\\3c ')} }`
+  }
   return `<!doctype html>
 <html lang="zh-CN">
 <head>

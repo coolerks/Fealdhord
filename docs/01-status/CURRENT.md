@@ -1,6 +1,6 @@
 # 当前状态
 
-- 阅读字体改为支持模糊搜索的系统字体下拉框（`SearchableSelect`）：1）后端 `internal/settings` 新增跨平台系统字体枚举接口 `ListSystemFonts()`（macOS `AppKit NSFontManager` 同步获取家族名与本地化中文名、Windows `GDI32 EnumFontFamiliesExW` 无 CGO 枚举、Linux `fc-list` 及 `sfnt` 目录回退），放开 `reader_font_family` 校验以支持任意合法系统字体家族名并拦截 CSS 注入字符；2）前端「设置 → 阅读排版 → 阅读字体」置顶「跟随主题 / 系统默认」「系统无衬线」「系统衬线」「系统等宽」4 项，后接本机全部已安装字体，每个选项以对应字体本身渲染字形预览并支持中英文模糊搜索，同时兼容未安装字体保留展示；3）所选阅读字体同步作用于阅读器正文、主题预览阅读器样例以及单文件 HTML / 系统打印 PDF 导出。
+- 「设置 → 阅读排版 → 阅读字体」支持搜索系统字体及本地化别名，并保留跟随主题、无衬线、衬线、等宽选项。Windows 使用 DirectWrite，Linux 桌面版读取实际 Fontconfig 配置，macOS 使用 AppKit。枚举失败可重试，保存的字体在加载和失败期间继续显示。HTML 和打印 PDF 使用阅读器导出时的正文字体。macOS 无 CGO 构建可编译设置包。[阅读器规格](../04-specs/reader.md) · [验证与交接](../08-handoffs/LATEST.md)
 
 - 已修复主题重构审查的 7 项问题。主窗口缩略图过滤资源型样式。内置预设采用独立 ID，同名自定义主题及已保存绑定可继续使用。修复 Windows 标题栏状态配色、侧栏次要文字变量和减少透明度回退。阅读字体尊重用户偏好，隔离预览按平台显示窗口结构并加载对应的代码高亮。[主题规格](../04-specs/themes.md) · [验证与交接](../08-handoffs/LATEST.md)
 

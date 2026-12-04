@@ -14,8 +14,6 @@ import {
   sanitizeFilename,
 } from '@/lib/copy-export'
 import type { ExportFormat, HTMLImageMode, ReaderResourceURLs } from '@/lib/copy-export'
-import { resolveExportFontFamily } from '@/features/reader/reader-font'
-import { useWorkspace } from '@/stores/workspace'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Message } from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
@@ -27,6 +25,7 @@ export type ExportArticlePayload = {
   publishedAt?: string
   html: string
   text: string
+  fontFamily?: string
   resourceURLs: ReaderResourceURLs
 }
 
@@ -124,7 +123,6 @@ export function ExportDialog({
   const [includeTools, setIncludeTools] = useState(false)
   const [includeQuotes, setIncludeQuotes] = useState(true)
   const [busy, setBusy] = useState(false)
-  const readerFontFamily = useWorkspace(state => state.preferences?.reader_font_family)
 
   async function runExport() {
     if (!payload || busy) return
@@ -173,7 +171,7 @@ export function ExportDialog({
         metaHTML,
         bodyHTML,
         imageMode: exportImageMode,
-        fontFamily: payload.kind === 'article' ? resolveExportFontFamily(readerFontFamily) : undefined,
+        fontFamily: payload.kind === 'article' ? payload.fontFamily : undefined,
       })
 
       if (format === 'pdf') {

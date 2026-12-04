@@ -47,7 +47,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
       - name: 安装 Linux 图标打包工具
         if: matrix.target == 'linux-amd64'
         run: sudo apt-get install -y imagemagick
@@ -86,7 +86,7 @@ jobs:
           Version: ${VERSION#v}
           Architecture: amd64
           Maintainer: Fealdhord
-          Depends: libc6 (>= 2.39), libgtk-4-1, libwebkitgtk-6.0-4, libx11-6, hicolor-icon-theme
+          Depends: libc6 (>= 2.39), libfontconfig1, libgtk-4-1, libwebkitgtk-6.0-4, libx11-6, hicolor-icon-theme
           Description: Fealdhord RSS 阅读器
           CONTROL
           dpkg-deb --root-owner-group --build "$root" "bin/release/Fealdhord-${VERSION}-linux-amd64.deb"
