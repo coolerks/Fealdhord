@@ -31,6 +31,10 @@
 
 .chat-sidebar-row:has(> button[aria-current=page]) {
   background: var(--sidebar-selection, var(--secondary));
+  color: var(--sidebar-accent-foreground);
+}
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: var(--sidebar-accent-foreground);
 }
 
 .chat-sidebar-row:has(> button:not(:disabled):active) {
@@ -196,6 +200,7 @@
 
 .chat-tree-row:hover {
   background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 .chat-tree-row:focus-visible {

@@ -13,6 +13,7 @@ export function ThemeRuntime() {
   const appearance = useWorkspace(state => state.preferences?.theme)
   const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
   const darkThemeID = useWorkspace(state => state.preferences?.dark_theme_id)
+  const windowTranslucent = useWorkspace(state => state.preferences?.window_translucent_material ?? true)
   const saveStatus = useWorkspace(state => state.saveStatus)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
 
@@ -33,13 +34,19 @@ export function ThemeRuntime() {
   const recommendedCodeTheme = css && (effectiveDark ? codeTheme?.dark : codeTheme?.light)
 
   useLayoutEffect(() => {
-    applyActiveThemeCSS(css ? selectedID : DEFAULT_THEME_ID, css ?? '')
+    const activeID = css ? selectedID : DEFAULT_THEME_ID
+    applyActiveThemeCSS(activeID, css ?? '')
     if (recommendedCodeTheme) {
       document.documentElement.dataset.themeCodeTheme = recommendedCodeTheme
     } else {
       delete document.documentElement.dataset.themeCodeTheme
     }
-  }, [css, recommendedCodeTheme, selectedID])
+    if (activeID === DEFAULT_THEME_ID && !windowTranslucent) {
+      document.documentElement.dataset.windowMaterial = 'opaque'
+    } else {
+      delete document.documentElement.dataset.windowMaterial
+    }
+  }, [css, recommendedCodeTheme, selectedID, windowTranslucent])
 
   const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
   useEffect(() => {
@@ -52,6 +59,7 @@ export function ThemeRuntime() {
   useLayoutEffect(() => () => {
     applyActiveThemeCSS(DEFAULT_THEME_ID, '')
     delete document.documentElement.dataset.themeCodeTheme
+    delete document.documentElement.dataset.windowMaterial
   }, [])
 
   useEffect(() => {

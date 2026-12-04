@@ -342,29 +342,27 @@ export function ThemeSettingsSection({
       <SettingCard>
         <SettingRow>
           <FieldLabel htmlFor="light-theme-select" className="font-normal">浅色模式主题</FieldLabel>
-          <div className="w-52">
-            <SearchableSelect
-              id="light-theme-select"
-              label="浅色模式主题"
-              value={lightThemeId || DEFAULT_THEME_ID}
-              options={lightOptions}
-              onValueChange={value => onSelectThemes(value, '')}
-              placeholder="选择浅色主题"
-            />
-          </div>
+          <SearchableSelect
+            id="light-theme-select"
+            label="浅色模式主题"
+            className="min-w-44"
+            value={lightThemeId || DEFAULT_THEME_ID}
+            options={lightOptions}
+            onValueChange={value => onSelectThemes(value, '')}
+            placeholder="选择浅色主题"
+          />
         </SettingRow>
         <SettingRow>
           <FieldLabel htmlFor="dark-theme-select" className="font-normal">深色模式主题</FieldLabel>
-          <div className="w-52">
-            <SearchableSelect
-              id="dark-theme-select"
-              label="深色模式主题"
-              value={darkThemeId || DEFAULT_THEME_ID}
-              options={darkOptions}
-              onValueChange={value => onSelectThemes('', value)}
-              placeholder="选择深色主题"
-            />
-          </div>
+          <SearchableSelect
+            id="dark-theme-select"
+            label="深色模式主题"
+            className="min-w-44"
+            value={darkThemeId || DEFAULT_THEME_ID}
+            options={darkOptions}
+            onValueChange={value => onSelectThemes('', value)}
+            placeholder="选择深色主题"
+          />
         </SettingRow>
       </SettingCard>
 

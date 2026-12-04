@@ -12,6 +12,7 @@ import { Splitter } from '@/components/splitter'
 import type { CSSProperties } from 'react'
 import { SidebarAction } from '@/components/sidebar-action'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
+import { desktopPlatform, useMediaQuery } from '@/lib/environment'
 import type { effectiveMotion } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import {
@@ -169,6 +170,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
     target?.focus({ preventScroll: true })
     return animateEntry()
   }, [fullscreen, sidebar])
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   if (!preferences) return null
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => patch({ [key]: value })
   const title = allSections.find(section => section.id === tab)?.title
@@ -204,6 +206,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
       ))}
     </nav>
   )
+  const platform = desktopPlatform()
+  const effectiveDark = preferences.theme === 'dark' || ((preferences.theme || 'system') === 'system' && systemDark)
+  const activeThemeID = (effectiveDark ? preferences.dark_theme_id : preferences.light_theme_id) || 'default'
+  const showWindowMaterialToggle = activeThemeID === 'default' && (platform === 'windows' || platform === 'mac')
+
   const body = <section ref={attachContent} className="settings-body" aria-label={title} />
   const content = createPortal(
     <div className="space-y-6">
@@ -221,6 +228,18 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="system-motion" checked={preferences.follow_system_reduce_motion}
                 onCheckedChange={value => set('follow_system_reduce_motion', value)} />
             </SettingRow>
+            {showWindowMaterialToggle && (
+              <SettingRow>
+                <FieldLabel htmlFor="window-translucent-material" className="font-normal">
+                  {platform === 'windows' ? '窗口亚克力效果' : '侧栏毛玻璃效果'}
+                </FieldLabel>
+                <Switch
+                  id="window-translucent-material"
+                  checked={preferences.window_translucent_material ?? true}
+                  onCheckedChange={value => set('window_translucent_material', value)}
+                />
+              </SettingRow>
+            )}
           </SettingCard>
         </SettingSection>
         <ThemeSettingsSection

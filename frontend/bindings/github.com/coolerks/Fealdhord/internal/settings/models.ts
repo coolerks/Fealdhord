@@ -81,6 +81,7 @@ export interface Preferences {
     "article_copy_format": string;
     "chat_copy_format": string;
     "clipboard_watch_enabled": boolean;
+    "window_translucent_material": boolean;
 }
 
 export interface Result {

@@ -164,6 +164,12 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] {
   --sidebar-selection: var(--theme-sidebar-selection, var(--sidebar-accent));
   --sidebar-press: var(--theme-sidebar-press, color-mix(in srgb, var(--sidebar-foreground) 14%, transparent));
 }
+html[data-window-material="opaque"]:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=mac] .glass-sidebar {
+  background: #f0f0f2;
+}
+html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=mac] .glass-sidebar {
+  background: #27272a;
+}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-platform=mac] .glass-sidebar { background: #f0f0f2; }
   .dark [data-platform=mac] .glass-sidebar { background: #27272a; }
@@ -530,8 +536,15 @@ html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=wind
     background-color: var(--sidebar-hover);
   }
 }
-[data-platform=windows] :is(.glass-sidebar .nav-item[aria-current=page], [data-slot=menubar-trigger][data-state=open]) {
+[data-platform=windows] :is(.glass-sidebar .nav-item[aria-current=page], .glass-sidebar button[aria-current=page], .glass-sidebar button[aria-pressed=true], [data-slot=menubar-trigger][data-state=open]) {
   background-color: var(--sidebar-selection);
+  color: var(--sidebar-accent-foreground);
+}
+[data-platform=windows] .glass-sidebar :is(.nav-item[aria-current=page], button[aria-current=page], button[aria-pressed=true]) :is(svg, .animated-glyph, .nav-count) {
+  color: var(--sidebar-accent-foreground);
+}
+[data-platform=windows] :is(.nav-tree-row:has(.nav-item[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page])) > button {
+  color: var(--sidebar-accent-foreground);
 }
 [data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):active {
   background-color: var(--sidebar-press);
@@ -563,6 +576,12 @@ html[data-color-theme]:not([data-color-theme="default"]) .application-menu .wind
 }
 .titlebar-menu-popover [data-slot=menubar-item]:active {
   background-color: var(--sidebar-press);
+}
+html[data-window-material="opaque"]:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] {
+  --window-chrome-surface: #f0f0f2;
+}
+html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] {
+  --window-chrome-surface: #27272a;
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] { --window-chrome-surface: #f0f0f2; }

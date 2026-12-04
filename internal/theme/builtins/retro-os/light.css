@@ -106,18 +106,36 @@ kbd {
   background: #0a246a;
 }
 .nav-item.is-current,
-.nav-item[aria-current=page] {
-  color: #ffffff;
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: #ffffff !important;
 }
 .nav-item.is-current svg,
 .nav-item[aria-current=page] svg,
 .nav-item.is-current .nav-count,
-.nav-item[aria-current=page] .nav-count {
+.nav-item[aria-current=page] .nav-count,
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph),
+.settings-nav button[aria-pressed=true] :is(svg, .animated-glyph),
+.chat-sidebar-row:has(> button[aria-current=page]) :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.settings-nav button[aria-pressed=true] {
+  background: #0a246a;
+}
+.chat-tree-row:hover {
+  background: #0a246a;
   color: #ffffff;
 }
 .nav-tree-row:has(.nav-item[aria-current=page]) {
   background: #0a246a;
   color: #ffffff;
+}
+.nav-tree-row:has(.nav-item[aria-current=page]) > button,
+.nav-tree-row:has(.nav-item[aria-current=page]) :is(svg, .nav-count) {
+  color: #ffffff !important;
 }
 
 /* 工作区顶栏与迷你窗口卡片 */

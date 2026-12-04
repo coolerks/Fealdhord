@@ -93,6 +93,7 @@ type Preferences struct {
 	ArticleCopyFormat           string                  `json:"article_copy_format"`
 	ChatCopyFormat              string                  `json:"chat_copy_format"`
 	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
+	WindowTranslucentMaterial   bool                    `json:"window_translucent_material"`
 }
 
 const (
@@ -117,6 +118,7 @@ func Defaults() Preferences {
 		LogRetentionDays: DefaultLogRetentionDays,
 		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
 		HighlightHoverNoteEnabled: true,
+		WindowTranslucentMaterial: true,
 		ArticleCopyFormat: "default", ChatCopyFormat: "default",
 	}
 }
