@@ -205,14 +205,21 @@ export function ThemeSettingsSection({
   })
 
   const themes = useMemo(() => listQuery.data ?? [], [listQuery.data])
-  const hasStealthThemes = useMemo(() => themes.some(t => t.manifest.category === 'stealth'), [themes])
-  const hasCustomThemes = useMemo(() => themes.some(t => !t.builtin), [themes])
+  const hasStealthThemes = themes.some(t => t.manifest.category === 'stealth')
+  const hasCustomThemes = themes.some(t => !t.builtin)
+  const categoryUnavailable = (categoryFilter === 'custom' && !hasCustomThemes) ||
+    (categoryFilter === 'stealth' && !hasStealthThemes) ||
+    (categoryFilter === 'style' && !hasStealthThemes && !hasCustomThemes)
+  const activeFilter = categoryUnavailable ? 'all' : categoryFilter
+  if (listQuery.data && activeFilter !== categoryFilter) {
+    setCategoryFilter(activeFilter)
+  }
   const visibleThemes = useMemo(() => {
-    if (categoryFilter === 'all') return themes
-    if (categoryFilter === 'custom') return themes.filter(t => !t.builtin)
-    if (categoryFilter === 'stealth') return themes.filter(t => t.manifest.category === 'stealth')
+    if (activeFilter === 'all') return themes
+    if (activeFilter === 'custom') return themes.filter(t => !t.builtin)
+    if (activeFilter === 'stealth') return themes.filter(t => t.manifest.category === 'stealth')
     return themes.filter(t => t.builtin && t.manifest.category !== 'stealth')
-  }, [categoryFilter, themes])
+  }, [activeFilter, themes])
 
   const lightOptions = useMemo(
     () => themes.filter(t => t.hasLight).map(t => ({
@@ -419,7 +426,7 @@ export function ThemeSettingsSection({
       {(hasStealthThemes || hasCustomThemes) && (
         <div className="pt-1">
           <SegmentedControl
-            value={categoryFilter}
+            value={activeFilter}
             onValueChange={v => { if (v === 'all' || v === 'style' || v === 'stealth' || v === 'custom') setCategoryFilter(v) }}
           >
             <ToggleGroupItem value="all">全部</ToggleGroupItem>

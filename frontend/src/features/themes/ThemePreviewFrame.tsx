@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { DEFAULT_THEME_ID } from '@/lib/themes'
+import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaultThemeAttributes'
 
 const previewDocument = `<!doctype html>
 <html lang="zh-CN" data-theme-preview>
@@ -28,6 +30,7 @@ export function ThemePreviewFrame({ themeID, mode, css, onEscape, children }: {
   children: (container: HTMLElement) => ReactNode
 }) {
   const [frame, setFrame] = useState<{ document: Document; mount: HTMLElement } | 'unavailable' | null>(null)
+  const defaultAttributes = useDefaultThemeAttributes()
 
   useLayoutEffect(() => {
     if (!frame || frame === 'unavailable') return
@@ -36,7 +39,8 @@ export function ThemePreviewFrame({ themeID, mode, css, onEscape, children }: {
     root.setAttribute('data-theme', mode)
     root.setAttribute('data-color-theme', themeID)
     root.style.setProperty('color-scheme', mode)
-  }, [frame, mode, themeID])
+    applyDefaultThemeAttributes(root, themeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
+  }, [frame, mode, themeID, defaultAttributes])
 
   useLayoutEffect(() => {
     if (!frame || frame === 'unavailable' || !css) return

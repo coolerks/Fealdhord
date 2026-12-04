@@ -221,7 +221,7 @@ func extractCSSVars(css string) map[string]string {
 	return out
 }
 
-// CheckContrastWarnings 检查核心背景与前景色对比度，仅返回提示性警告（不阻塞保存）。
+// CheckContrastWarnings 检查核心不透明十六进制配色，仅返回提示性警告（不阻塞保存）。
 func CheckContrastWarnings(lightCSS, darkCSS string) []string {
 	var warnings []string
 	check := func(modeLabel, css string) {
@@ -232,6 +232,15 @@ func CheckContrastWarnings(lightCSS, darkCSS string) []string {
 		pairs := [][3]string{
 			{"--background", "--foreground", "主背景与主文字"},
 			{"--primary", "--primary-foreground", "主按钮底色与文字"},
+			{"--titlebar-bg", "--titlebar-foreground", "标题栏底色与文字"},
+			{"--sidebar", "--sidebar-foreground", "侧栏底色与文字"},
+			{"--sidebar", "--sidebar-muted-foreground", "侧栏底色与次要文字"},
+			{"--sidebar-accent", "--sidebar-accent-foreground", "侧栏选中底色与文字"},
+			{"--card", "--card-foreground", "卡片底色与文字"},
+			{"--card", "--muted-foreground", "卡片底色与次要文字"},
+			{"--background", "--muted-foreground", "主背景与次要文字"},
+			{"--reader-background", "--muted-foreground", "阅读区底色与次要文字"},
+			{"--popover", "--popover-foreground", "浮层底色与文字"},
 		}
 		for _, pair := range pairs {
 			c1, ok1 := parseHexColor(vars[pair[0]])
@@ -253,11 +262,19 @@ func CheckContrastWarnings(lightCSS, darkCSS string) []string {
 type rgb struct{ r, g, b float64 }
 
 func parseHexColor(raw string) (rgb, bool) {
-	s := strings.TrimSpace(strings.TrimPrefix(raw, "#"))
+	s, ok := strings.CutPrefix(strings.TrimSpace(raw), "#")
+	if !ok {
+		return rgb{}, false
+	}
+	if len(s) == 4 || len(s) == 8 {
+		rgbEnd := len(s) * 3 / 4
+		if !strings.EqualFold(s[rgbEnd:], strings.Repeat("f", len(s)-rgbEnd)) {
+			return rgb{}, false
+		}
+		s = s[:rgbEnd]
+	}
 	if len(s) == 3 {
 		s = string([]byte{s[0], s[0], s[1], s[1], s[2], s[2]})
-	} else if len(s) == 8 {
-		s = s[:6]
 	}
 	if len(s) != 6 {
 		return rgb{}, false

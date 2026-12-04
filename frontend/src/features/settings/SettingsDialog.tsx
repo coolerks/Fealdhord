@@ -288,7 +288,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
                     { value: 'cinnabar', label: '朱砂红', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b83b2d' }} /> },
                     { value: 'cobalt', label: '钴蓝', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#2563eb' }} /> },
                     { value: 'jade', label: '松石绿', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#1f7a5c' }} /> },
-                    { value: 'amber', label: '琥珀金', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b46917' }} /> },
+                    { value: 'amber', label: '琥珀金', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#a96014' }} /> },
                     { value: 'violet', label: '暮紫', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#6d4aff' }} /> },
                     { value: 'rose', label: '玫瑰绯', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#be3e68' }} /> },
                   ]}

@@ -5,6 +5,7 @@ import { useWorkspace } from '@/stores/workspace'
 import { useMediaQuery } from '@/lib/environment'
 import { applyActiveThemeCSS, DEFAULT_THEME_ID, THEME_DETAIL_QUERY_KEY, themesAPI, type AppliedEvent, type ChangedEvent } from '@/lib/themes'
 import { toast } from '@/components/ui/toast-manager'
+import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaultThemeAttributes'
 
 export const THEME_LIST_QUERY_KEY = ['themes', 'list'] as const
 
@@ -13,12 +14,7 @@ export function ThemeRuntime() {
   const appearance = useWorkspace(state => state.preferences?.theme)
   const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
   const darkThemeID = useWorkspace(state => state.preferences?.dark_theme_id)
-  const windowTranslucent = useWorkspace(state => state.preferences?.window_translucent_material ?? true)
-  const defaultRadius = useWorkspace(state => state.preferences?.default_theme_radius || 'default')
-  const defaultAccent = useWorkspace(state => state.preferences?.default_theme_accent || 'default')
-  const defaultSurface = useWorkspace(state => state.preferences?.default_theme_surface || 'default')
-  const defaultNavStyle = useWorkspace(state => state.preferences?.default_theme_nav_style || 'default')
-  const defaultDensity = useWorkspace(state => state.preferences?.default_theme_density || 'default')
+  const defaultAttributes = useDefaultThemeAttributes()
   const saveStatus = useWorkspace(state => state.saveStatus)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
 
@@ -41,25 +37,15 @@ export function ThemeRuntime() {
   useLayoutEffect(() => {
     const activeID = css ? selectedID : DEFAULT_THEME_ID
     applyActiveThemeCSS(activeID, css ?? '')
-    const ds = document.documentElement.dataset
+    const root = document.documentElement
+    const ds = root.dataset
     if (recommendedCodeTheme) {
       ds.themeCodeTheme = recommendedCodeTheme
     } else {
       delete ds.themeCodeTheme
     }
-    const isDefault = activeID === DEFAULT_THEME_ID
-    const syncDefaultAttr = (key: string, val: string) => {
-      if (isDefault && val && val !== 'default') ds[key] = val
-      else delete ds[key]
-    }
-    if (isDefault && !windowTranslucent) ds.windowMaterial = 'opaque'
-    else delete ds.windowMaterial
-    syncDefaultAttr('defaultRadius', defaultRadius)
-    syncDefaultAttr('defaultAccent', defaultAccent)
-    syncDefaultAttr('defaultSurface', defaultSurface)
-    syncDefaultAttr('defaultNavStyle', defaultNavStyle)
-    syncDefaultAttr('defaultDensity', defaultDensity)
-  }, [css, recommendedCodeTheme, selectedID, windowTranslucent, defaultRadius, defaultAccent, defaultSurface, defaultNavStyle, defaultDensity])
+    applyDefaultThemeAttributes(root, activeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
+  }, [css, recommendedCodeTheme, selectedID, defaultAttributes])
 
   const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
   useEffect(() => {
@@ -71,14 +57,9 @@ export function ThemeRuntime() {
 
   useLayoutEffect(() => () => {
     applyActiveThemeCSS(DEFAULT_THEME_ID, '')
-    const ds = document.documentElement.dataset
-    delete ds.themeCodeTheme
-    delete ds.windowMaterial
-    delete ds.defaultRadius
-    delete ds.defaultAccent
-    delete ds.defaultSurface
-    delete ds.defaultNavStyle
-    delete ds.defaultDensity
+    const root = document.documentElement
+    delete root.dataset.themeCodeTheme
+    applyDefaultThemeAttributes(root)
   }, [])
 
   useEffect(() => {

@@ -20,7 +20,7 @@
   --popover: #fcfaf6;
   --popover-foreground: #2b2824;
   --muted: #eee9df;
-  --muted-foreground: #7a7267;
+  --muted-foreground: #71695f;
   --border: #e5ded2;
   --input: #d7cec0;
   --accent: #f0ebe2;
@@ -38,7 +38,7 @@
   --titlebar-border: 1px solid rgba(180, 168, 150, 0.35);
   --sidebar: #f4f0e8;
   --sidebar-foreground: #38332d;
-  --sidebar-muted-foreground: #847b6f;
+  --sidebar-muted-foreground: #70675b;
   --sidebar-accent: rgba(169, 68, 52, 0.08);
   --sidebar-accent-foreground: #26221e;
   --sidebar-border: rgba(180, 168, 150, 0.35);

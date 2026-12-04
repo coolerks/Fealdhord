@@ -19,7 +19,7 @@
   --popover: #2b2d30;
   --popover-foreground: #dfe1e5;
   --muted: #2b2d30;
-  --muted-foreground: #868a91;
+  --muted-foreground: #91959e;
   --border: #393b40;
   --input: #4e5157;
   --accent: #2e436e;
@@ -37,7 +37,7 @@
   --titlebar-border: 1px solid #393b40;
   --sidebar: #2b2d30;
   --sidebar-foreground: #dfe1e5;
-  --sidebar-muted-foreground: #868a91;
+  --sidebar-muted-foreground: #9297a0;
   --sidebar-accent: #2e436e;
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #393b40;

@@ -925,7 +925,7 @@ html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-defaul
   --primary: #5cc9a3; --primary-foreground: #0d1f19; --ring: #5cc9a3; --unread-indicator: #5cc9a3;
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-accent="amber"] {
-  --primary: #b46917; --primary-foreground: #ffffff; --ring: #cf8028; --unread-indicator: #c7761d;
+  --primary: #a96014; --primary-foreground: #ffffff; --ring: #cf8028; --unread-indicator: #c7761d;
 }
 html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-accent="amber"] {
   --primary: #f0b156; --primary-foreground: #1f160a; --ring: #f0b156; --unread-indicator: #f0b156;
@@ -941,6 +941,14 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-acc
 }
 html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-accent="rose"] {
   --primary: #f288ab; --primary-foreground: #241017; --ring: #f288ab; --unread-indicator: #f288ab;
+}
+@media (hover: hover) {
+  html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-accent] [data-slot=button][data-variant=default]:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--primary) 90%, black);
+  }
+  html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-accent] [data-slot=button][data-variant=default]:not(:disabled):hover {
+    background-color: color-mix(in srgb, var(--primary) 90%, white);
+  }
 }
 
 /* 3. 表面与边框层次 */
@@ -973,33 +981,36 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-sur
 }
 
 /* 4. 侧栏选中样式 */
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="bar"] .nav-selected-surface {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  box-shadow: inset 3px 0 0 var(--primary);
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="bar"] {
+  --default-nav-selection-fill: color-mix(in srgb, var(--primary) 10%, transparent);
+  --default-nav-selection-shadow: inset 3px 0 0 var(--primary);
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="bar"] :is(.nav-tree-row:has(.nav-item[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page])) {
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
-  box-shadow: inset 3px 0 0 var(--primary);
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] {
+  --default-nav-selection-fill: var(--primary);
+  --default-nav-selection-shadow: none;
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] .nav-selected-surface {
-  background: var(--primary);
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="outline"] {
+  --default-nav-selection-fill: transparent;
+  --default-nav-selection-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, var(--border));
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] :is(.nav-item.is-current, .nav-item[aria-current=page], .nav-tree-row:has(.nav-item[aria-current=page]), .nav-tree-row:has(.nav-item[aria-current=page]) > button, .chat-sidebar-row:has(> button[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page]) > button) {
-  color: var(--primary-foreground);
+/* 系统入口由动画层绘制，分组由整行绘制，独立条目由按钮绘制。 */
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style] :is(
+  .nav-selected-surface,
+  .nav-tree-row:has(> .nav-item[aria-current=page]),
+  .chat-sidebar-row:has(> button[aria-current=page]),
+  .nav-item[aria-current=page]:not(:has(> .nav-selected-surface), :is(.nav-tree-row, .chat-sidebar-row) > .nav-item)
+) {
+  background: var(--default-nav-selection-fill);
+  box-shadow: var(--default-nav-selection-shadow);
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] :is(.nav-tree-row:has(.nav-item[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page])) {
-  background: var(--primary);
-}
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] :is(.nav-item.is-current, .nav-item[aria-current=page], .chat-sidebar-row:has(> button[aria-current=page])) :is(svg, .animated-glyph, .nav-count) {
-  color: var(--primary-foreground);
-}
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="outline"] .nav-selected-surface {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, var(--border));
-}
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="outline"] :is(.nav-tree-row:has(.nav-item[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page])) {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 55%, var(--border));
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] :is(
+  .nav-item[aria-current=page],
+  .nav-tree-row:has(> .nav-item[aria-current=page]) > button,
+  .chat-sidebar-row:has(> button[aria-current=page]) > button
+) {
+  &, & :is(svg, .animated-glyph, .nav-count) {
+    color: var(--primary-foreground);
+  }
 }
 
 /* 5. 界面密度 */

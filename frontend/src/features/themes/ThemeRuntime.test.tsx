@@ -20,7 +20,7 @@ function detail(id: string): ThemeDetail {
 }
 
 it('按所选 ID 取样式，忽略迟到结果，并即时恢复默认', async () => {
-  const initial = { preferences: preferencesFixture({ theme: 'light', dark_theme_id: 'nord' }), revision: 1 }
+  const initial = { preferences: preferencesFixture({ theme: 'light', dark_theme_id: 'nord', default_theme_accent: 'cobalt' }), revision: 1 }
   const update = vi.spyOn(preferencesAPI, 'update').mockReturnValue(new Promise<Snapshot>(() => {}))
   let resolveOld!: (detail: ThemeDetail) => void
   const old = new Promise<ThemeDetail>(resolve => { resolveOld = resolve })
@@ -29,6 +29,7 @@ it('按所选 ID 取样式，忽略迟到结果，并即时恢复默认', async 
   useWorkspace.getState().initialize(initial)
   const view = render(<QueryClientProvider client={client}><ThemeRuntime /></QueryClientProvider>)
   try {
+    expect(document.documentElement.dataset.defaultAccent).toBe('cobalt')
     act(() => useWorkspace.getState().patch({ light_theme_id: 'paper' }))
     await waitFor(() => expect(get).toHaveBeenCalledWith('paper'))
     act(() => useWorkspace.getState().patch({ light_theme_id: 'sage' }))
@@ -36,6 +37,7 @@ it('按所选 ID 取样式，忽略迟到结果，并即时恢复默认', async 
     await act(async () => { resolveOld(detail('paper')); await old })
     expect(document.documentElement.dataset.colorTheme).toBe('sage')
     expect(document.documentElement.dataset.themeCodeTheme).toBe('light-code')
+    expect(document.documentElement.dataset.defaultAccent).toBeUndefined()
 
     act(() => useWorkspace.getState().patch({ theme: 'dark' }))
     await waitFor(() => expect(document.getElementById('fealdhord-theme')).toHaveTextContent('nord-dark'))
@@ -44,6 +46,7 @@ it('按所选 ID 取样式，忽略迟到结果，并即时恢复默认', async 
     act(() => runCommand('theme-reset', client))
     expect(document.documentElement.dataset.colorTheme).toBe('default')
     expect(document.documentElement.dataset.themeCodeTheme).toBeUndefined()
+    expect(document.documentElement.dataset.defaultAccent).toBe('cobalt')
     expect(document.getElementById('fealdhord-theme')).toBeNull()
     expect(get).not.toHaveBeenCalledWith('default')
     expect(update).toHaveBeenCalledTimes(1)
