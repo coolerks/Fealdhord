@@ -12,23 +12,25 @@
 
   --neu-surface: #e4e9f0;
   --neu-raised: 6px 6px 14px #c5cedb, -6px -6px 14px #ffffff;
-  --neu-raised-sm: 3px 3px 7px #c5cedb, -3px -3px 7px #ffffff;
+  --neu-raised-sm: 3px 3px 6px #c5cedb, -3px -3px 6px #ffffff;
+  --neu-raised-hover: 4px 4px 9px #bcc6d5, -4px -4px 9px #ffffff;
   --neu-pressed: inset 4px 4px 8px #c5cedb, inset -4px -4px 8px #ffffff;
   --neu-pressed-sm: inset 2px 2px 5px #c5cedb, inset -2px -2px 5px #ffffff;
+  --neu-floating: 10px 10px 24px #bcc6d5, -8px -8px 20px #ffffff, inset 1px 1px 2px rgba(255, 255, 255, 0.85), inset -1px -1px 2px rgba(190, 200, 214, 0.45);
   --card-shadow: var(--neu-raised);
 
   --background: #e4e9f0;
   --foreground: #2e3a4d;
   --card: #e4e9f0;
   --card-foreground: #2e3a4d;
-  --popover: #e6ebf2;
+  --popover: #e4e9f0;
   --popover-foreground: #2e3a4d;
   --muted: #dce2eb;
   --muted-foreground: #4c5a70;
   --border: rgba(180, 192, 210, 0.42);
   --input: transparent;
-  --accent: #dce3ee;
-  --accent-foreground: #233044;
+  --accent: #e4e9f0;
+  --accent-foreground: #2254cc;
   --primary: #2254cc;
   --primary-foreground: #ffffff;
   --secondary: #e4e9f0;
@@ -47,7 +49,7 @@
   --sidebar-accent-foreground: #2254cc;
   --sidebar-border: transparent;
   --sidebar-border-width: 0px;
-  --theme-sidebar-hover: rgba(255, 255, 255, 0.36);
+  --theme-sidebar-hover: transparent;
   --theme-sidebar-selection: #e4e9f0;
   --theme-sidebar-press: #e4e9f0;
 
@@ -62,6 +64,12 @@
   color: var(--titlebar-foreground);
   box-shadow: 0 4px 10px -6px #c5cedb;
 }
+.application-menu [data-slot=menubar-trigger]:hover,
+.application-menu [data-slot=menubar-trigger][data-state=open] {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-pressed-sm);
+  color: var(--primary);
+}
 .window-controls button:hover {
   background: var(--neu-surface);
   box-shadow: var(--neu-raised-sm);
@@ -70,7 +78,7 @@
   box-shadow: var(--neu-pressed-sm);
 }
 
-/* 侧栏：三页（文章 / AI / 设置）完全统一的柔和内凹选中态 */
+/* 侧栏：三页（文章 / AI / 设置）统一的软浮雕交互——静止平贴、悬停微凸、选中与按压内凹 */
 .glass-sidebar {
   background: var(--sidebar);
   box-shadow: 4px 0 12px -4px #c5cedb;
@@ -88,7 +96,7 @@ kbd {
   box-shadow: var(--neu-raised-sm);
 }
 
-/* 清除侧栏按钮继承的 secondary 凸起，避免设置页与订阅项出现凹凸打架 */
+/* 清除侧栏按钮继承的 secondary 凸起与默认扁平 hover 底色 */
 .glass-sidebar .nav-item,
 .settings-workspace-nav button,
 .settings-nav button,
@@ -96,9 +104,26 @@ kbd {
   background: transparent;
   border: 0;
   box-shadow: none;
+  transition: box-shadow 160ms ease, color 160ms ease;
 }
 
-/* 统一选中态：文章作用域、分类、具体订阅源、设置分区、AI 会话全部使用一致的柔和内凹 */
+/* 悬停态：同色微凸起，彻底告别扁平色块 */
+.glass-sidebar .nav-item:not(.sidebar-search):not(.is-current):not([aria-current=page]):not(.nav-tree-row .nav-item):not(.chat-sidebar-row .nav-item):hover,
+.nav-tree-row:not(:has(.nav-item[aria-current=page])):hover,
+.chat-sidebar-row:not(:has(> button[aria-current=page])):hover:where(:has(> button:not(:disabled))),
+.settings-workspace-nav button:not([aria-current=page]):hover,
+.settings-nav button:not([aria-pressed=true]):hover {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-raised-sm) !important;
+  border-radius: var(--nav-radius);
+}
+.nav-tree-row:hover > button,
+.chat-sidebar-row:hover > button {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 统一选中态：文章作用域、分类、具体订阅源、设置分区、AI 会话全部柔和内凹 */
 .nav-selected-surface,
 .nav-tree-row:has(.nav-item[aria-current=page]),
 .feed-nav .nav-item[aria-current=page],
@@ -146,6 +171,14 @@ kbd {
   box-shadow: var(--neu-raised-sm) !important;
   transition: box-shadow 150ms ease, color 150ms ease;
 }
+.sidebar-footer button:hover:not(:disabled),
+.sidebar-bottom button:hover:not(:disabled),
+.sidebar-toggle button:hover:not(:disabled),
+.nav-section-heading button:hover:not(:disabled) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-raised-hover) !important;
+  color: var(--primary) !important;
+}
 .sidebar-footer button:active:not(:disabled),
 .sidebar-bottom button:active:not(:disabled),
 .sidebar-toggle button:active:not(:disabled),
@@ -153,11 +186,21 @@ kbd {
   box-shadow: var(--neu-pressed-sm) !important;
 }
 
-/* 工作区顶栏、工具按钮与瀑布流/列表切换槽 */
+/* 工作区顶栏、工具按钮与视图切换槽：预留阴影缓冲区避免 overflow 裁切矩形边 */
 .workspace-toolbar,
 .reader-toolbar,
 .chat-header {
   background: var(--neu-surface);
+  overflow: visible;
+}
+.workspace-toolbar .toolbar-actions,
+.reader-toolbar .reader-pinned-actions {
+  gap: 8px;
+  padding: 8px;
+  margin: -8px;
+}
+.reader-toolbar .reader-toolbar-actions {
+  gap: 8px;
 }
 .workspace-toolbar button:not([data-slot=toggle-group-item]),
 .toolbar-actions button:not([data-slot=toggle-group-item]),
@@ -168,6 +211,15 @@ kbd {
   border: 0 !important;
   box-shadow: var(--neu-raised-sm) !important;
   transition: box-shadow 150ms ease, color 150ms ease;
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-raised-hover) !important;
+  color: var(--primary) !important;
 }
 .workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
 .toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
@@ -193,6 +245,10 @@ kbd {
   box-shadow: none !important;
   border-radius: var(--segmented-item-radius);
 }
+[data-slot=toggle-group-item]:hover:not([data-state=on]) {
+  background: transparent !important;
+  color: var(--primary) !important;
+}
 [data-slot=toggle-group-item][data-state=on] {
   background: var(--neu-surface) !important;
   color: var(--primary) !important;
@@ -217,6 +273,11 @@ kbd {
   border-bottom: 0;
   background: var(--neu-surface);
   box-shadow: var(--neu-raised-sm);
+  transition: box-shadow 160ms ease;
+}
+.article-row:hover:not(.is-selected) {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-raised);
 }
 .article-row.is-selected {
   background: var(--neu-surface);
@@ -287,6 +348,13 @@ kbd {
   background: var(--neu-surface) !important;
   border: 0 !important;
   box-shadow: var(--neu-raised-sm) !important;
+  transition: box-shadow 150ms ease, color 150ms ease;
+}
+.chat-composer-toolbar button:hover:not(:disabled),
+.chat-composer-actions button:hover:not(:disabled):not([type=submit]):not([data-variant=default]) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-raised-hover) !important;
+  color: var(--primary) !important;
 }
 .chat-composer-toolbar button:active:not(:disabled),
 .chat-composer-actions button:active:not(:disabled) {
@@ -305,8 +373,8 @@ kbd {
 }
 .chat-slash-menu {
   background: var(--neu-surface);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: var(--neu-raised);
+  border: 0;
+  box-shadow: var(--neu-floating);
 }
 .chat-user-stack > p {
   background: var(--neu-surface);
@@ -343,6 +411,12 @@ kbd {
   background: var(--neu-surface);
   border: 0;
   box-shadow: var(--neu-raised-sm);
+  transition: box-shadow 150ms ease, color 150ms ease;
+}
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]):hover:not(:disabled) {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-raised-hover);
+  color: var(--primary);
 }
 [data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]):active:not(:disabled) {
   box-shadow: var(--neu-pressed-sm);
@@ -406,14 +480,75 @@ kbd {
   color: var(--primary) !important;
   box-shadow: var(--neu-raised-sm) !important;
 }
+
+/* 弹窗、下拉菜单、二级菜单与搜索选择框：立体浮雕面板 + 内凹悬停项 */
 [data-slot=dialog-content],
 [data-slot=popover-content],
 [data-slot=dropdown-menu-content],
+[data-slot=dropdown-menu-sub-content],
 [data-slot=context-menu-content],
+[data-slot=context-menu-sub-content],
 [data-slot=menubar-content],
+[data-slot=menubar-sub-content],
+[data-slot=select-content],
 [data-slot=hover-card-content],
 [data-slot=toast] {
-  background: var(--neu-surface);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 12px 12px 28px #bec8d6, -10px -10px 24px #ffffff;
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-floating) !important;
+}
+[data-slot=dropdown-menu-content],
+[data-slot=dropdown-menu-sub-content],
+[data-slot=context-menu-content],
+[data-slot=context-menu-sub-content],
+[data-slot=menubar-content],
+[data-slot=menubar-sub-content] {
+  padding: 6px !important;
+}
+[data-slot=popover-content] [data-slot=command] {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+[data-slot=command-input-wrapper] {
+  border-bottom: 0 !important;
+  margin-bottom: 4px;
+}
+[data-slot=command-input-wrapper] > div {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-pressed-sm) !important;
+  border-radius: var(--theme-radius-sm);
+}
+[data-slot=dropdown-menu-item],
+[data-slot=dropdown-menu-sub-trigger],
+[data-slot=dropdown-menu-checkbox-item],
+[data-slot=dropdown-menu-radio-item],
+[data-slot=context-menu-item],
+[data-slot=context-menu-sub-trigger],
+[data-slot=context-menu-checkbox-item],
+[data-slot=context-menu-radio-item],
+[data-slot=menubar-item],
+[data-slot=menubar-sub-trigger],
+[data-slot=menubar-checkbox-item],
+[data-slot=menubar-radio-item],
+[data-slot=command-item] {
+  border-radius: var(--theme-radius-sm);
+  transition: box-shadow 140ms ease, color 140ms ease;
+}
+[data-slot=dropdown-menu-item]:is(:hover, [data-highlighted]),
+[data-slot=dropdown-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=dropdown-menu-checkbox-item]:is(:hover, [data-highlighted]),
+[data-slot=dropdown-menu-radio-item]:is(:hover, [data-highlighted]),
+[data-slot=context-menu-item]:is(:hover, [data-highlighted]),
+[data-slot=context-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=context-menu-checkbox-item]:is(:hover, [data-highlighted]),
+[data-slot=context-menu-radio-item]:is(:hover, [data-highlighted]),
+[data-slot=menubar-item]:is(:hover, [data-highlighted]),
+[data-slot=menubar-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=menubar-checkbox-item]:is(:hover, [data-highlighted]),
+[data-slot=menubar-radio-item]:is(:hover, [data-highlighted]),
+[data-slot=command-item]:is(:hover, [data-selected=true], [aria-selected=true]) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-pressed-sm) !important;
+  color: var(--primary) !important;
 }
