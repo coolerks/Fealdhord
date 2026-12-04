@@ -32,6 +32,12 @@ var builtinThemeOrder = []string{
 	"terminal",
 	"aurora-glass",
 	"atelier",
+	"stealth-office",
+	"stealth-dingtalk",
+	"stealth-wecom",
+	"stealth-feishu",
+	"stealth-vscode",
+	"stealth-idea",
 }
 
 type builtinTheme struct {

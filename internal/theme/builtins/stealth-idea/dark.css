@@ -1,0 +1,79 @@
+/* IntelliJ IDEA · 深色模式（New UI Dark 办公伪装） */
+:root {
+  --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 6px;
+  --theme-radius-xl: 8px;
+  --radius: 6px;
+  --card-radius: 6px;
+  --nav-radius: 5px;
+  --segmented-radius: 6px;
+  --segmented-item-radius: 4px;
+  --card-shadow: none;
+
+  --background: #1e1f22;
+  --foreground: #dfe1e5;
+  --card: #26282e;
+  --card-foreground: #dfe1e5;
+  --popover: #2b2d30;
+  --popover-foreground: #dfe1e5;
+  --muted: #2b2d30;
+  --muted-foreground: #868a91;
+  --border: #393b40;
+  --input: #4e5157;
+  --accent: #2e436e;
+  --accent-foreground: #ffffff;
+  --primary: #548af7;
+  --primary-foreground: #0e1729;
+  --secondary: #35373b;
+  --secondary-foreground: #dfe1e5;
+  --unread-indicator: #548af7;
+  --destructive: #f75464;
+  --ring: #3574f0;
+
+  --titlebar-bg: #2b2d30;
+  --titlebar-foreground: #dfe1e5;
+  --titlebar-border: 1px solid #393b40;
+  --sidebar: #2b2d30;
+  --sidebar-foreground: #dfe1e5;
+  --sidebar-muted-foreground: #868a91;
+  --sidebar-accent: #2e436e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #393b40;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: #35373c;
+  --theme-sidebar-selection: #2e436e;
+  --theme-sidebar-press: #35518a;
+
+  --reader-background: #1e1f22;
+  --glass-highlight: #4e5157;
+  --scrollbar-thumb: rgba(134, 138, 145, 0.36);
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+  font-size: 12px;
+}
+.workspace-toolbar {
+  background: #2b2d30;
+  border-bottom: 1px solid #393b40;
+  min-height: 38px;
+}
+.nav-item {
+  height: 28px;
+  font-size: 13px;
+}
+.article-card {
+  border: 1px solid #393b40;
+  background: #26282e;
+}
+.article-card:hover {
+  border-color: #548af7;
+}
+.reader-prose {
+  --article-link: #6b9bfa;
+  --article-code-bg: #26282e;
+}

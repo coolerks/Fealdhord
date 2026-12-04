@@ -1,0 +1,83 @@
+/* 企业微信 · 浅色模式 */
+:root {
+  --theme-radius-sm: 3px;
+  --theme-radius-md: 4px;
+  --theme-radius-lg: 6px;
+  --theme-radius-xl: 8px;
+  --radius: 5px;
+  --card-radius: 5px;
+  --nav-radius: 4px;
+  --segmented-radius: 5px;
+  --segmented-item-radius: 3px;
+  --card-shadow: none;
+
+  --background: #f5f5f5;
+  --foreground: #1e1e1e;
+  --card: #ffffff;
+  --card-foreground: #1e1e1e;
+  --popover: #ffffff;
+  --popover-foreground: #1e1e1e;
+  --muted: #eceff4;
+  --muted-foreground: #6b7280;
+  --border: #dfe3eb;
+  --input: #cbd2df;
+  --accent: #e5effd;
+  --accent-foreground: #1f4ba8;
+  --primary: #2e65d6;
+  --primary-foreground: #ffffff;
+  --secondary: #e8ecf4;
+  --secondary-foreground: #1e1e1e;
+  --unread-indicator: #e64340;
+  --destructive: #e64340;
+  --ring: #2e65d6;
+
+  --titlebar-bg: #2e65d6;
+  --titlebar-foreground: #ffffff;
+  --titlebar-border: 1px solid #2453b5;
+  --sidebar: #eff2f7;
+  --sidebar-foreground: #22262e;
+  --sidebar-muted-foreground: #6e7787;
+  --sidebar-accent: #dce9fc;
+  --sidebar-accent-foreground: #1f4ba8;
+  --sidebar-border: #dce1ea;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(46, 101, 214, 0.07);
+  --theme-sidebar-selection: #dce9fc;
+  --theme-sidebar-press: #c7ddfa;
+
+  --reader-background: #ffffff;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #c0c6d1;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+}
+.application-menu [data-slot=menubar-trigger] {
+  color: #ffffff;
+}
+.application-menu [data-slot=menubar-trigger]:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.workspace-toolbar {
+  background: #fafafa;
+  border-bottom: 1px solid #dfe3eb;
+}
+.nav-item {
+  height: 30px;
+  font-size: 13px;
+}
+.article-card {
+  background: #ffffff;
+  border: 1px solid #e0e4ec;
+}
+.article-row {
+  background: #ffffff;
+  border-bottom: 1px solid #eaedf2;
+}
+.reader-prose {
+  --article-link: #2e65d6;
+  --article-code-bg: #f3f5f8;
+}

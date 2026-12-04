@@ -1,0 +1,42 @@
+{
+  "id": "stealth-vscode",
+  "name": "VS Code",
+  "description": "办公伪装 · 高度还原 Visual Studio Code（Light+ / Dark+）：高密度资源管理器侧栏、经典蓝强调与方条滚动条。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "stealth",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#ffffff",
+      "sidebar": "#f3f3f3",
+      "foreground": "#333333",
+      "primary": "#0066b8",
+      "titlebar": "#dddddd",
+      "card": "#f8f8f8",
+      "border": "#e5e5e5",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "shadow": "none",
+      "style": "terminal"
+    },
+    "dark": {
+      "background": "#1e1e1e",
+      "sidebar": "#252526",
+      "foreground": "#cccccc",
+      "primary": "#3794ff",
+      "titlebar": "#323233",
+      "card": "#252526",
+      "border": "#3c3c3c",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "shadow": "none",
+      "style": "terminal"
+    }
+  },
+  "codeTheme": {
+    "light": "vs",
+    "dark": "vs2015"
+  }
+}
