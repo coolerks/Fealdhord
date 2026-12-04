@@ -242,7 +242,7 @@ func (p Preferences) Validate() error {
 	if !oneOf(p.ReaderOpenMode, "feed", "full") {
 		return errors.New("文章打开方式无效。")
 	}
-	if !oneOf(p.ReaderFontFamily, "sans", "serif", "monospace") {
+	if !validReaderFontFamily(p.ReaderFontFamily) {
 		return errors.New("阅读字体选项无效。")
 	}
 	if !oneOf(p.ReaderImageWheel, "zoom", "navigate") || !oneOf(p.ReaderOutline, "ticks", "auto", "fixed", "hidden") {
@@ -358,7 +358,8 @@ func (p *Preferences) normalize() {
 	if !oneOf(p.ReaderOpenMode, "feed", "full") {
 		p.ReaderOpenMode = d.ReaderOpenMode
 	}
-	if !oneOf(p.ReaderFontFamily, "sans", "serif", "monospace") {
+	p.ReaderFontFamily = strings.TrimSpace(p.ReaderFontFamily)
+	if !validReaderFontFamily(p.ReaderFontFamily) {
 		p.ReaderFontFamily = d.ReaderFontFamily
 	}
 	if !oneOf(p.ReaderImageWheel, "zoom", "navigate") {

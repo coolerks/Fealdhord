@@ -317,17 +317,21 @@ export async function buildStandaloneHTML(options: {
   metaHTML?: string
   bodyHTML: string
   imageMode: HTMLImageMode
+  fontFamily?: string
 }): Promise<string> {
   const processedBody = options.imageMode === 'base64'
     ? await inlineImagesAsBase64(options.bodyHTML)
     : options.bodyHTML
+  const fontOverrideCSS = options.fontFamily?.trim()
+    ? `\nbody { font-family: ${options.fontFamily.trim()}; }`
+    : ''
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${escapeHTML(options.title)}</title>
-<style>${STANDALONE_HTML_CSS}</style>
+<style>${STANDALONE_HTML_CSS}${fontOverrideCSS}</style>
 </head>
 <body>
 <main>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import type { ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { Popover } from 'radix-ui'
 import type { LucideIcon } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -20,6 +20,7 @@ type Option = {
   graphic?: ReactNode
   meaning?: IconMeaning
   disabled?: boolean
+  labelStyle?: CSSProperties
 }
 
 type Submenu = { label: string; options: Option[]; value: string; summary?: string }
@@ -45,7 +46,7 @@ function SelectOption({ option, checked, announceSelection, onSelect, submenu, e
       aria-label={option.accessibleLabel} aria-description={option.description ?? submenu?.summary} onSelect={onSelect}>
       {option.graphic ?? (option.icon && <AnimatedGlyph icon={option.icon} meaning={option.meaning} />)}
       <span className="flex min-w-0 flex-1 items-center gap-2">
-        <span ref={text} className="truncate">{option.label}</span>
+        <span ref={text} className="truncate" style={option.labelStyle}>{option.label}</span>
         {submenu?.summary && <span className="max-w-24 shrink-0 truncate text-muted-foreground">{submenu.summary}</span>}
       </span>
       {submenu && !checked && <span data-slot="command-shortcut"><AnimatedGlyph meaning="chevron-right" /></span>}
@@ -167,7 +168,10 @@ export function SearchableSelect({
           )}
         </span>
       ) : (
-        <span className={cn('searchable-select-label truncate', !selected && (!multiple || (multipleDisplay === 'tags' && selectedOptions.length === 0)) && 'text-muted-foreground')}>
+        <span
+          className={cn('searchable-select-label truncate', !selected && (!multiple || (multipleDisplay === 'tags' && selectedOptions.length === 0)) && 'text-muted-foreground')}
+          style={selected?.labelStyle}
+        >
           {selected?.label ?? placeholder}
         </span>
       )}

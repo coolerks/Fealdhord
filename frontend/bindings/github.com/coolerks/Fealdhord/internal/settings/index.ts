@@ -11,5 +11,6 @@ export type {
     Result,
     ScrollAnchor,
     Snapshot,
+    SystemFont,
     UpdateRequest
 } from "./models.js";

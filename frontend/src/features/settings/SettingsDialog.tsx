@@ -5,7 +5,7 @@ import { Authorize } from '../../../bindings/github.com/coolerks/Fealdhord/inter
 import { toast } from '@/components/ui/toast-manager'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import type { IconMeaning } from '@/components/animated-glyph'
-import { lazy, Suspense, useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SemanticButton } from '@/components/semantic-button'
 import { Splitter } from '@/components/splitter'
@@ -28,6 +28,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
 import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
+import { BUILTIN_READER_FONTS, resolveReaderFontCSS } from '@/features/reader/reader-font'
 import { ThemeSettingsSection } from '@/features/themes/ThemeSettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -39,7 +40,7 @@ import { StorageManager } from './StorageManager'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import { invalidateRSS } from '@/lib/refresh'
 import { notify } from '@/lib/notifications'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArchivedGroups } from './ArchivedGroups'
 import { approvalModes, approvalPresentations } from '@/features/chat/approval-options'
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
@@ -85,6 +86,70 @@ function RangeRow({ name, label, value, min, max, step = 1, unit = '', onChange 
         thumbProps={{ 'aria-labelledby': name, 'aria-valuetext': unit ? `${value} ${unit}` : undefined }}
         onValueChange={([next]) => { if (Number.isFinite(next)) onChange(next) }} />
     </div>
+  )
+}
+
+function ReaderFontSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const systemFontsQuery = useQuery({
+    queryKey: ['settings', 'system-fonts'],
+    queryFn: () => preferencesAPI.listSystemFonts(),
+    staleTime: 5 * 60_000,
+  })
+
+  const options = useMemo(() => {
+    const builtin = BUILTIN_READER_FONTS.map(item => {
+      const fontCSS = resolveReaderFontCSS(item.value)
+      return {
+        value: item.value as string,
+        label: item.label as string,
+        keywords: item.keywords as readonly string[],
+        labelStyle: fontCSS ? { fontFamily: fontCSS } : undefined,
+      }
+    })
+    const seen = new Set<string>(builtin.map(o => o.value.toLowerCase()))
+    const installed = (systemFontsQuery.data ?? [])
+      .filter(font => font.family && !seen.has(font.family.toLowerCase()))
+      .map(font => {
+        seen.add(font.family.toLowerCase())
+        const hasDisplay = Boolean(font.displayName && font.displayName !== font.family)
+        const label = hasDisplay ? `${font.displayName}（${font.family}）` : font.family
+        const fontCSS = resolveReaderFontCSS(font.family)
+        return {
+          value: font.family,
+          label,
+          keywords: hasDisplay ? [font.displayName!, font.family] : [font.family],
+          labelStyle: fontCSS ? { fontFamily: fontCSS } : undefined,
+        }
+      })
+
+    const current = value.trim()
+    if (current && !seen.has(current.toLowerCase())) {
+      const fontCSS = resolveReaderFontCSS(current)
+      return [
+        ...builtin,
+        {
+          value: current,
+          label: `${current}（当前系统未安装）`,
+          keywords: [current],
+          labelStyle: fontCSS ? { fontFamily: fontCSS } : undefined,
+        },
+        ...installed,
+      ]
+    }
+    return [...builtin, ...installed]
+  }, [systemFontsQuery.data, value])
+
+  return (
+    <SearchableSelect
+      id="reader-font"
+      label="阅读字体"
+      className="w-60"
+      alwaysShowSearch
+      value={value || 'default'}
+      options={options}
+      onValueChange={onChange}
+      placeholder="选择阅读字体"
+    />
   )
 }
 
@@ -279,9 +344,13 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <ChoiceRow name="reader-layout" label="瀑布流阅读布局" value={preferences.reader_layout === 'fill' ? 'fill' : 'drawer'}
               choices={[['fill', '铺满', 'maximize'], ['drawer', '抽屉', 'panel-right-open']]}
               onChange={value => set('reader_layout', value)} />
-            <ChoiceRow name="reader-font" label="阅读字体" value={preferences.reader_font_family}
-              choices={[['sans', '系统无衬线', 'book-text'], ['serif', '衬线', 'book'], ['monospace', '等宽', 'layers']]}
-              onChange={value => set('reader_font_family', value)} />
+            <SettingRow>
+              <FieldLabel htmlFor="reader-font" className="font-normal">阅读字体</FieldLabel>
+              <ReaderFontSelect
+                value={preferences.reader_font_family || 'default'}
+                onChange={value => set('reader_font_family', value)}
+              />
+            </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="article-copy-format" className="font-normal">默认复制格式</FieldLabel>
               <SearchableSelect

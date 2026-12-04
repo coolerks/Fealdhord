@@ -18,6 +18,13 @@ export function Get(): $CancellablePromise<$models.Result> {
     return $Call.ByID(2558557673);
 }
 
+/**
+ * ListSystemFonts 返回当前操作系统已安装的字体家族列表（已过滤私有/竖排字体并去重排序）。
+ */
+export function ListSystemFonts(): $CancellablePromise<$models.SystemFont[] | null> {
+    return $Call.ByID(3057982860);
+}
+
 export function Update(req: $models.UpdateRequest): $CancellablePromise<$models.Result> {
     return $Call.ByID(1990894110, req);
 }

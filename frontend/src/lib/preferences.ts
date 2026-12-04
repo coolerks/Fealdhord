@@ -1,8 +1,9 @@
 import * as Service from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/service'
-import type { Preferences as NativePreferences, Snapshot as NativeSnapshot } from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/models'
+import type { Preferences as NativePreferences, Snapshot as NativeSnapshot, SystemFont } from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/models'
 import { unwrap } from './api'
 export type Preferences = Omit<NativePreferences, 'reader_toolbar_pinned'> & { reader_toolbar_pinned: string[] }
 export type Snapshot = Omit<NativeSnapshot, 'preferences'> & { preferences: Preferences }
+export type { SystemFont }
 
 function normalizeSnapshot(snapshot: NativeSnapshot): Snapshot {
   const preferences = snapshot.preferences
@@ -21,5 +22,8 @@ export const preferencesAPI = {
   async get(): Promise<Snapshot> { return normalizeSnapshot(unwrap(await Service.Get())) },
   async update(preferences: Preferences, revision: number): Promise<Snapshot> {
     return normalizeSnapshot(unwrap(await Service.Update({ preferences, revision })))
+  },
+  async listSystemFonts(): Promise<SystemFont[]> {
+    return (await Service.ListSystemFonts()) ?? []
   },
 }

@@ -1,5 +1,7 @@
 # 当前状态
 
+- 阅读字体改为支持模糊搜索的系统字体下拉框（`SearchableSelect`）：1）后端 `internal/settings` 新增跨平台系统字体枚举接口 `ListSystemFonts()`（macOS `AppKit NSFontManager` 同步获取家族名与本地化中文名、Windows `GDI32 EnumFontFamiliesExW` 无 CGO 枚举、Linux `fc-list` 及 `sfnt` 目录回退），放开 `reader_font_family` 校验以支持任意合法系统字体家族名并拦截 CSS 注入字符；2）前端「设置 → 阅读排版 → 阅读字体」置顶「跟随主题 / 系统默认」「系统无衬线」「系统衬线」「系统等宽」4 项，后接本机全部已安装字体，每个选项以对应字体本身渲染字形预览并支持中英文模糊搜索，同时兼容未安装字体保留展示；3）所选阅读字体同步作用于阅读器正文、主题预览阅读器样例以及单文件 HTML / 系统打印 PDF 导出。
+
 - 已修复主题重构审查的 7 项问题。主窗口缩略图过滤资源型样式。内置预设采用独立 ID，同名自定义主题及已保存绑定可继续使用。修复 Windows 标题栏状态配色、侧栏次要文字变量和减少透明度回退。阅读字体尊重用户偏好，隔离预览按平台显示窗口结构并加载对应的代码高亮。[主题规格](../04-specs/themes.md) · [验证与交接](../08-handoffs/LATEST.md)
 
 - 重构主题系统底座与内置主题体系（[主题系统规格](../04-specs/themes.md)）：1）修复 Windows 与 Linux 非默认主题下顶部菜单栏（`.application-menu`）和侧栏（`.glass-sidebar`）被硬编码平台色锁死的问题，新增 `--titlebar-bg/foreground/border/backdrop`、`--sidebar-backdrop`、`--theme-sidebar-hover/selection/press` 以及全组件形状/字体/阴影设计令牌，同时保持 `default` 默认主题三端原生外观零变化；2）移除原有 9 套纯换色内置预设，改以 Go `embed.FS` 目录化主题包形式内置 6 套全组件重设计风格主题（`editorial` 刊物、`brutalist` 版画、`retro-os` 经典桌面、`terminal` 终端、`aurora-glass` 霓光玻璃、`atelier` 手账，均含浅/深双模式完整组件样式与对比度校验）；3）升级主题设置页迷你预览卡片（展示顶栏、侧栏、圆角、描边、阴影与底纹特征）及大尺寸隔离预览弹窗（`96vw × 90vh`，使用真实语义类名完整呈现顶栏、侧栏、瀑布流卡片、列表行、阅读器、代码块、AI 对话与全套 shadcn/ui 控件），并同步更新内置只读 Skill `theme-designer` 的全维度 CSS 令牌字典。

@@ -77,6 +77,7 @@ export interface Preferences {
     "auto_read_basis": string;
     "auto_read_skip_favorites": boolean;
     "custom_highlight_colors"?: string[] | null;
+    "highlight_hover_note_enabled": boolean;
     "article_copy_format": string;
     "chat_copy_format": string;
     "clipboard_watch_enabled": boolean;
@@ -97,6 +98,14 @@ export interface ScrollAnchor {
 export interface Snapshot {
     "preferences": Preferences;
     "revision": number;
+}
+
+/**
+ * SystemFont 表示操作系统中已安装的一个字体家族。
+ */
+export interface SystemFont {
+    "family": string;
+    "displayName"?: string;
 }
 
 export interface UpdateRequest {
