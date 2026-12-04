@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Archive, Copy, Highlighter, MessageSquarePlus, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, Copy, Eraser, Highlighter, MessageSquarePlus, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -20,7 +20,13 @@ import { copyReaderImage, readerImageID } from '@/lib/reader-image'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
 import { requestChatFind, sendQuoteToChat, useChatTarget, type ChatFindTarget } from '@/features/chat/chat-scope'
 import { captureSelectionAnchor, type HighlightAnchorInput } from '@/features/reader/highlight-anchor'
-import { requestReaderHighlightAction, type AnchorRect } from '@/features/reader/highlight-events'
+import {
+  findOverlappingReaderHighlights,
+  hitTestReaderHighlights,
+  requestReaderHighlightAction,
+  type AnchorRect,
+  type HighlightHitSummary,
+} from '@/features/reader/highlight-events'
 
 type ReaderFindTarget = { articleID: string; selection: string }
 type ChatFind = { target: ChatFindTarget; query: string }
@@ -32,6 +38,10 @@ type HighlightTarget = {
   anchor: HighlightAnchorInput
   anchorRect: AnchorRect
 }
+type ExistingHighlightsTarget = {
+  articleID: string
+  hits: HighlightHitSummary[]
+}
 
 export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}: {
  children: ReactNode
@@ -41,11 +51,11 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
- const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: ChatFind; askAI?: AskAITarget; highlight?: HighlightTarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
+ const [target,setTarget]=useState<{articleID: string; imageID?: string; inChat?: boolean; chatFind?: ChatFind; askAI?: AskAITarget; highlight?: HighlightTarget; existingHighlights?: ExistingHighlightsTarget; range?: Range; find?: ReaderFindTarget; text: ReturnType<typeof captureTextTarget> | null}>({articleID:'',text:null})
  const findAfterClose = useRef<ReaderFindTarget>(null)
  const chatFindAfterClose = useRef<ChatFind | undefined>(undefined)
  const askAIAfterClose = useRef<AskAITarget | null>(null)
- const highlightAfterClose = useRef<{ mode: 'highlight' | 'annotate'; target: HighlightTarget } | null>(null)
+ const highlightAfterClose = useRef<{ mode: 'highlight' | 'annotate'; target: HighlightTarget } | { mode: 'edit' | 'remove'; target: ExistingHighlightsTarget } | null>(null)
  const imageID = target.imageID
  const field = target.text?.field
  const hasSelection = Boolean(target.text?.text)
@@ -73,7 +83,22 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   const chatSelection = chatTimeline ? readReaderSelection(chatTimeline) : ''
   let askAI: AskAITarget | undefined
   let highlight: HighlightTarget | undefined
+  let existingHighlights: ExistingHighlightsTarget | undefined
   const activeRange = !text.field && text.text ? selectedTextRange()?.cloneRange() : undefined
+  if (!text.field && readerID) {
+    const pointHits = hitTestReaderHighlights(readerID, event.clientX, event.clientY)
+    const rangeHits = activeRange ? findOverlappingReaderHighlights(readerID, activeRange) : []
+    const mergedHits: HighlightHitSummary[] = []
+    const seenHit = new Set<string>()
+    for (const hit of [...pointHits, ...rangeHits]) {
+      if (seenHit.has(hit.id)) continue
+      seenHit.add(hit.id)
+      mergedHits.push(hit)
+    }
+    if (mergedHits.length > 0) {
+      existingHighlights = { articleID: readerID, hits: mergedHits }
+    }
+  }
   if (!text.field && readerID && readerSelection.trim()) {
     askAI = {
       kind: 'reader',
@@ -97,7 +122,7 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
     askAI = { kind: 'chat', inline: inInlineChat, text: chatSelection.trim() }
   }
   setTarget({articleID:element?.closest<HTMLElement>('[data-article-id]')?.dataset.articleId??'',imageID,
-    inChat, text, askAI, highlight,
+    inChat, text, askAI, highlight, existingHighlights,
     chatFind: chatTimeline ? { target: inInlineChat ? 'inline' : 'global', query: chatSelection } : undefined,
     find: readerID ? { articleID: readerID, selection: readerSelection } : undefined,
     range: activeRange})
@@ -114,12 +139,30 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   chatFindAfterClose.current = undefined
   if (hl) {
    event.preventDefault()
-   requestReaderHighlightAction({
-    articleId: hl.target.articleID,
-    mode: hl.mode,
-    anchor: hl.target.anchor,
-    anchorRect: hl.target.anchorRect,
-   })
+   if ('hits' in hl.target) {
+    const highlightIds = hl.target.hits.map(item => item.id)
+    if (hl.mode === 'edit') {
+     requestReaderHighlightAction({
+      articleId: hl.target.articleID,
+      mode: 'edit',
+      highlightIds,
+      anchorRect: hl.target.hits[0].anchorRect,
+     })
+    } else {
+     requestReaderHighlightAction({
+      articleId: hl.target.articleID,
+      mode: 'remove',
+      highlightIds,
+     })
+    }
+   } else if (hl.mode === 'highlight' || hl.mode === 'annotate') {
+    requestReaderHighlightAction({
+     articleId: hl.target.articleID,
+     mode: hl.mode,
+     anchor: hl.target.anchor,
+     anchorRect: hl.target.anchorRect,
+    })
+   }
   } else if (ask) {
    event.preventDefault()
    if (ask.kind === 'reader') {
@@ -143,9 +186,15 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   }
  }}>
  {imageID && <><ContextMenuGroup aria-label="图片"><ContextMenuItem onSelect={() => { void copyReaderImage(imageID) }}><Copy />复制图片</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
- {target.highlight && <><ContextMenuGroup aria-label="高亮与批注">
-  <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'highlight', target: target.highlight! } }}><Highlighter />高亮</ContextMenuItem>
-  <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'annotate', target: target.highlight! } }}><MessageSquarePlus />添加批注</ContextMenuItem>
+ {(target.highlight || target.existingHighlights) && <><ContextMenuGroup aria-label="高亮与批注">
+  {target.highlight && <>
+   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'highlight', target: target.highlight! } }}><Highlighter />高亮</ContextMenuItem>
+   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'annotate', target: target.highlight! } }}><MessageSquarePlus />添加批注</ContextMenuItem>
+  </>}
+  {target.existingHighlights && <>
+   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'edit', target: target.existingHighlights! } }}><Pencil />{target.existingHighlights.hits.length > 1 ? `编辑此处 ${target.existingHighlights.hits.length} 条批注` : '编辑高亮与批注'}</ContextMenuItem>
+   <ContextMenuItem variant="destructive" onSelect={() => { highlightAfterClose.current = { mode: 'remove', target: target.existingHighlights! } }}><Eraser />{target.existingHighlights.hits.length > 1 ? `取消此处 ${target.existingHighlights.hits.length} 条高亮` : '取消高亮'}</ContextMenuItem>
+  </>}
  </ContextMenuGroup><ContextMenuSeparator /></>}
  {target.askAI && <><ContextMenuGroup aria-label="AI"><ContextMenuItem onSelect={() => { askAIAfterClose.current = target.askAI ?? null }}><Sparkles />询问 AI</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
  {(field||hasSelection)&&<><ContextMenuGroup aria-label="文本编辑">

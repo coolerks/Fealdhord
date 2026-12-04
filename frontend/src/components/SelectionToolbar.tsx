@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Copy, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
+import { Copy, Eraser, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
 import { notify } from '@/lib/notifications'
 import { requestReaderFind } from '@/lib/reader-find'
 import { captureSelectionAnchor } from '@/features/reader/highlight-anchor'
-import { requestReaderHighlightAction } from '@/features/reader/highlight-events'
+import { findOverlappingReaderHighlights, requestReaderHighlightAction } from '@/features/reader/highlight-events'
 import { copyWithFormat, normalizeCopyFormat } from '@/lib/copy-export'
 import { useWorkspace } from '@/stores/workspace'
 import { requestChatFind, sendQuoteToChat, useChatTarget } from '@/features/chat/chat-scope'
@@ -14,6 +14,7 @@ type SelectionPopupState = {
   left: number
   top: number
   placement: 'above' | 'below'
+  overlappingHighlightIds: string[]
   source:
     | { kind: 'reader'; articleId: string; articleTitle: string }
     | { kind: 'chat'; target: 'global' | 'inline' }
@@ -83,7 +84,10 @@ export function SelectionToolbar() {
     const preferBelow = anchorRect.bottom + 42 < window.innerHeight
     const placement: 'above' | 'below' = preferBelow ? 'below' : 'above'
     const top = placement === 'below' ? anchorRect.bottom + 8 : Math.max(8, anchorRect.top - 8)
-    setPopup({ text, left, top, placement, source: anchorSource })
+    const overlappingHighlightIds = anchorSource.kind === 'reader'
+      ? findOverlappingReaderHighlights(anchorSource.articleId, range).map(item => item.id)
+      : []
+    setPopup({ text, left, top, placement, overlappingHighlightIds, source: anchorSource })
   }, [enabled])
 
   useEffect(() => {
@@ -193,6 +197,14 @@ export function SelectionToolbar() {
     requestReaderHighlightAction({ articleId, mode, anchor })
   }
 
+  function handleRemoveHighlight() {
+    if (!popup || popup.source.kind !== 'reader' || popup.overlappingHighlightIds.length === 0) return
+    const articleId = popup.source.articleId
+    const highlightIds = popup.overlappingHighlightIds
+    setPopup(null)
+    requestReaderHighlightAction({ articleId, mode: 'remove', highlightIds })
+  }
+
   return createPortal(
     <div
       ref={toolbarRef}
@@ -217,6 +229,11 @@ export function SelectionToolbar() {
           <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="批注" title="批注" onClick={() => handleHighlight('annotate')}>
             <MessageSquarePlus className="size-3 shrink-0" aria-hidden="true" />
           </button>
+          {popup.overlappingHighlightIds.length > 0 && (
+            <button type="button" className="selection-toolbar-btn selection-toolbar-icon text-destructive" aria-label="取消高亮" title="取消高亮" onClick={handleRemoveHighlight}>
+              <Eraser className="size-3 shrink-0" aria-hidden="true" />
+            </button>
+          )}
         </>
       )}
       <span className="selection-toolbar-sep" aria-hidden="true" />
