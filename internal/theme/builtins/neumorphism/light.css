@@ -1,4 +1,4 @@
-/* 新拟态 Neumorphism · 浅色模式 */
+/* 新拟态 Neumorphism · 浅色模式（全界面统一软浮雕凹凸语言） */
 :root {
   --theme-radius-sm: 10px;
   --theme-radius-md: 12px;
@@ -6,23 +6,26 @@
   --theme-radius-xl: 20px;
   --radius: 16px;
   --card-radius: 18px;
-  --nav-radius: 14px;
+  --nav-radius: 12px;
   --segmented-radius: 14px;
-  --segmented-item-radius: 11px;
-  --neu-raised: 6px 6px 12px #c7d0dc, -6px -6px 12px #ffffff;
-  --neu-raised-sm: 4px 4px 8px #c7d0dc, -4px -4px 8px #ffffff;
-  --neu-pressed: inset 4px 4px 8px #c7d0dc, inset -4px -4px 8px #ffffff;
+  --segmented-item-radius: 10px;
+
+  --neu-surface: #e4e9f0;
+  --neu-raised: 6px 6px 14px #c5cedb, -6px -6px 14px #ffffff;
+  --neu-raised-sm: 3px 3px 7px #c5cedb, -3px -3px 7px #ffffff;
+  --neu-pressed: inset 4px 4px 8px #c5cedb, inset -4px -4px 8px #ffffff;
+  --neu-pressed-sm: inset 2px 2px 5px #c5cedb, inset -2px -2px 5px #ffffff;
   --card-shadow: var(--neu-raised);
 
   --background: #e4e9f0;
   --foreground: #2e3a4d;
   --card: #e4e9f0;
   --card-foreground: #2e3a4d;
-  --popover: #e8edf4;
+  --popover: #e6ebf2;
   --popover-foreground: #2e3a4d;
   --muted: #dce2eb;
   --muted-foreground: #4c5a70;
-  --border: rgba(180, 192, 210, 0.45);
+  --border: rgba(180, 192, 210, 0.42);
   --input: transparent;
   --accent: #dce3ee;
   --accent-foreground: #233044;
@@ -41,113 +44,337 @@
   --sidebar-foreground: #2e3a4d;
   --sidebar-muted-foreground: #4c5a70;
   --sidebar-accent: #e4e9f0;
-  --sidebar-accent-foreground: #1e4ec2;
+  --sidebar-accent-foreground: #2254cc;
   --sidebar-border: transparent;
   --sidebar-border-width: 0px;
-  --theme-sidebar-hover: rgba(255, 255, 255, 0.35);
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.36);
   --theme-sidebar-selection: #e4e9f0;
-  --theme-sidebar-press: #dae0ea;
+  --theme-sidebar-press: #e4e9f0;
 
   --reader-background: #e4e9f0;
   --glass-highlight: #ffffff;
   --scrollbar-thumb: #b7c2d2;
 }
 
+/* 顶栏与窗口控制 */
 .application-menu {
   background: var(--titlebar-bg);
   color: var(--titlebar-foreground);
-  box-shadow: 0 4px 10px -6px #c7d0dc;
+  box-shadow: 0 4px 10px -6px #c5cedb;
 }
-.glass-sidebar {
-  background: var(--sidebar);
-  box-shadow: 4px 0 12px -4px #c7d0dc;
+.window-controls button:hover {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-raised-sm);
 }
-.glass-sidebar .nav-item.sidebar-search {
-  background: #e4e9f0;
-  border: 0;
-  box-shadow: var(--neu-pressed);
-}
-.nav-selected-surface,
-.nav-tree-row:has(.nav-item[aria-current=page]),
-.chat-sidebar-row:has(> button[aria-current=page]) {
-  background: #e4e9f0;
-  box-shadow: var(--neu-pressed);
-}
-.nav-item.is-current,
-.nav-item[aria-current=page] {
-  color: var(--primary);
+.window-controls button:active {
+  box-shadow: var(--neu-pressed-sm);
 }
 
-.workspace-toolbar {
-  background: #e4e9f0;
+/* 侧栏：三页（文章 / AI / 设置）完全统一的柔和内凹选中态 */
+.glass-sidebar {
+  background: var(--sidebar);
+  box-shadow: 4px 0 12px -4px #c5cedb;
 }
+.glass-sidebar .nav-item.sidebar-search {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-pressed-sm) !important;
+}
+.sidebar-search kbd,
+kbd {
+  background: var(--neu-surface);
+  color: #4c5a70;
+  border: 0;
+  box-shadow: var(--neu-raised-sm);
+}
+
+/* 清除侧栏按钮继承的 secondary 凸起，避免设置页与订阅项出现凹凸打架 */
+.glass-sidebar .nav-item,
+.settings-workspace-nav button,
+.settings-nav button,
+.chat-sidebar-row > button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* 统一选中态：文章作用域、分类、具体订阅源、设置分区、AI 会话全部使用一致的柔和内凹 */
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.feed-nav .nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-pressed) !important;
+  border-radius: var(--nav-radius);
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]) > button,
+.nav-tree-row:has(.nav-item[aria-current=page]) > button {
+  color: var(--primary) !important;
+  font-weight: 500;
+}
+.nav-item.is-current :is(svg, .animated-glyph, .nav-count),
+.nav-item[aria-current=page] :is(svg, .animated-glyph, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph),
+.settings-nav button[aria-pressed=true] :is(svg, .animated-glyph),
+.chat-sidebar-row:has(> button[aria-current=page]) :is(svg, .animated-glyph),
+.nav-tree-row:has(.nav-item[aria-current=page]) :is(svg, .animated-glyph, .nav-count) {
+  color: var(--primary) !important;
+}
+.nav-item:active:not(.sidebar-search),
+.settings-workspace-nav button:active,
+.settings-nav button:active,
+.nav-tree-row:has(> button:active),
+.chat-sidebar-row:has(> button:active) {
+  background: var(--neu-surface) !important;
+  box-shadow: var(--neu-pressed-sm) !important;
+  border-radius: var(--nav-radius);
+}
+
+/* 侧栏底部按钮（AI 助手 / 设置）、折叠按钮与分组新增按钮：自然凸起 */
+.sidebar-footer button,
+.sidebar-bottom button,
+.sidebar-toggle button,
+.nav-section-heading button {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-raised-sm) !important;
+  transition: box-shadow 150ms ease, color 150ms ease;
+}
+.sidebar-footer button:active:not(:disabled),
+.sidebar-bottom button:active:not(:disabled),
+.sidebar-toggle button:active:not(:disabled),
+.nav-section-heading button:active:not(:disabled) {
+  box-shadow: var(--neu-pressed-sm) !important;
+}
+
+/* 工作区顶栏、工具按钮与瀑布流/列表切换槽 */
+.workspace-toolbar,
+.reader-toolbar,
+.chat-header {
+  background: var(--neu-surface);
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]),
+.toolbar-actions button:not([data-slot=toggle-group-item]),
+.reader-toolbar button:not([data-slot=toggle-group-item]),
+.chat-header button:not([data-slot=toggle-group-item]),
+.view-toolbar button:not([data-slot=toggle-group-item]) {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-raised-sm) !important;
+  transition: box-shadow 150ms ease, color 150ms ease;
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.reader-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.chat-header button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.workspace-toolbar button[data-active=true],
+.workspace-toolbar button[aria-pressed=true],
+.workspace-toolbar button[aria-expanded=true] {
+  box-shadow: var(--neu-pressed-sm) !important;
+  color: var(--primary) !important;
+}
+[data-slot=toggle-group] {
+  background: var(--neu-surface);
+  border: 0 !important;
+  box-shadow: var(--neu-pressed-sm);
+  border-radius: var(--segmented-radius);
+  padding: 3px;
+  gap: 3px;
+}
+[data-slot=toggle-group-item] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--segmented-item-radius);
+}
+[data-slot=toggle-group-item][data-state=on] {
+  background: var(--neu-surface) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--neu-raised-sm) !important;
+}
+
+/* 文章瀑布流卡片、列表行、快捷条与空态 */
 .article-card {
-  background: #e4e9f0;
+  background: var(--neu-surface);
   border: 1px solid rgba(255, 255, 255, 0.45);
   box-shadow: var(--neu-raised);
   transition: transform 180ms ease, box-shadow 180ms ease;
 }
 .article-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.7);
-  box-shadow: 9px 9px 18px #c3ccd9, -9px -9px 18px #ffffff;
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 9px 9px 18px #c1cbd8, -9px -9px 18px #ffffff;
 }
 .article-row {
   margin: 6px 12px;
   border-radius: 14px;
   border-bottom: 0;
-  background: #e4e9f0;
+  background: var(--neu-surface);
   box-shadow: var(--neu-raised-sm);
 }
 .article-row.is-selected {
-  background: #e4e9f0;
+  background: var(--neu-surface);
   box-shadow: var(--neu-pressed);
 }
 .article-row.is-selected::before {
   display: none;
 }
+.article-quick-actions {
+  background: var(--neu-surface);
+  border: 0;
+  box-shadow: var(--neu-raised-sm);
+}
+.library-empty [data-slot=empty-icon],
+.library-empty [data-slot=empty-media],
+.reader-empty [data-slot=empty-icon] {
+  background: var(--neu-surface);
+  border: 0;
+  box-shadow: var(--neu-raised);
+}
 
+/* 阅读器：内凹引用块与代码块 */
 .reader-prose {
-  --article-link: #2f66e6;
+  --article-link: #2254cc;
   --article-code-bg: #dce2ec;
 }
 .reader-prose blockquote {
-  border-inline-start: 3px solid #3b74f6;
+  border-inline-start: 3px solid #2f66e6;
   border-radius: 14px;
-  background: #e4e9f0;
+  background: var(--neu-surface);
   box-shadow: var(--neu-pressed);
 }
 .reader-prose pre,
 .reader-code-block {
   border: 0;
   border-radius: 14px;
-  background: #e4e9f0;
+  background: var(--neu-surface);
   box-shadow: var(--neu-pressed);
 }
+.reader-prose :not(pre) > code,
+.chat-message :not(pre) > code {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-pressed-sm);
+  border: 0;
+}
 
-/* 全套新拟态凸起与内凹控件 */
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]) {
-  background: #e4e9f0;
+/* AI 聊天工作区：柔和凸起底座 + 内凹输入槽 + 凸起工具按钮与气泡 */
+.chat-workspace {
+  background: var(--neu-surface);
+}
+.chat-composer-form {
+  background: var(--neu-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--neu-raised) !important;
+  padding: 10px !important;
+}
+.chat-input[data-slot=textarea] {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: var(--neu-pressed) !important;
+  padding: 10px 12px !important;
+  margin-bottom: 8px;
+}
+.chat-composer-toolbar button,
+.chat-composer-actions button {
+  background: var(--neu-surface) !important;
+  border: 0 !important;
+  box-shadow: var(--neu-raised-sm) !important;
+}
+.chat-composer-toolbar button:active:not(:disabled),
+.chat-composer-actions button:active:not(:disabled) {
+  box-shadow: var(--neu-pressed-sm) !important;
+}
+.chat-composer-actions button[type=submit],
+.chat-composer-actions button[data-variant=default] {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  box-shadow: 4px 4px 10px rgba(34, 84, 204, 0.35), -3px -3px 8px #ffffff !important;
+}
+.chat-chip {
+  background: var(--neu-surface);
   border: 0;
   box-shadow: var(--neu-raised-sm);
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):active:not(:disabled) {
-  box-shadow: var(--neu-pressed);
+.chat-slash-menu {
+  background: var(--neu-surface);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: var(--neu-raised);
 }
-[data-slot=button][data-variant=default] {
-  box-shadow: 4px 4px 10px rgba(47, 102, 230, 0.35), -3px -3px 8px #ffffff;
+.chat-user-stack > p {
+  background: var(--neu-surface);
+  color: var(--foreground);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: var(--neu-raised-sm);
+}
+.chat-workspace-panel {
+  background: var(--neu-surface);
+  border-inline-start: 0;
+  box-shadow: -4px 0 12px -4px #c5cedb;
+}
+.chat-workspace-panel-header {
+  border-bottom: 0;
+}
+.chat-workspace-panel-body {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-pressed);
+  border-radius: 14px;
+  margin: 0 10px 10px;
+  padding: 6px;
+}
+
+/* 设置页卡片面板：自然凸起 */
+[data-slot=setting-card] {
+  background: var(--neu-surface) !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
+  box-shadow: var(--neu-raised) !important;
+  border-radius: 16px;
+}
+
+/* 全套 shadcn/ui 控件 */
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]) {
+  background: var(--neu-surface);
+  border: 0;
+  box-shadow: var(--neu-raised-sm);
+}
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]):active:not(:disabled) {
+  box-shadow: var(--neu-pressed-sm);
+}
+[data-slot=button][data-variant=default]:not(.nav-item) {
+  box-shadow: 4px 4px 10px rgba(34, 84, 204, 0.34), -3px -3px 8px #ffffff;
+}
+[data-slot=button][data-variant=destructive]:not(.nav-item) {
+  box-shadow: 4px 4px 10px rgba(196, 54, 66, 0.32), -3px -3px 8px #ffffff;
 }
 [data-slot=input],
 [data-slot=textarea],
 [data-slot=select-trigger] {
-  background: #e4e9f0;
+  background: var(--neu-surface);
   border: 0;
   box-shadow: var(--neu-pressed);
 }
-[data-slot=switch] {
-  background: #e4e9f0;
+[data-slot=checkbox] {
+  background: var(--neu-surface);
   border: 0;
-  box-shadow: var(--neu-pressed);
+  box-shadow: var(--neu-pressed-sm);
+}
+[data-slot=checkbox][data-state=checked],
+[data-slot=checkbox][data-state=indeterminate] {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  box-shadow: 2px 2px 5px rgba(34, 84, 204, 0.35), -2px -2px 5px #ffffff;
+}
+[data-slot=switch] {
+  background: var(--neu-surface);
+  border: 0;
+  box-shadow: var(--neu-pressed-sm);
 }
 [data-slot=switch][data-state=checked] {
   background: #3b74f6;
@@ -157,30 +384,36 @@
   box-shadow: 2px 2px 5px rgba(154, 168, 190, 0.7), -2px -2px 5px #ffffff;
 }
 [data-slot=slider-track] {
-  background: #e4e9f0;
-  box-shadow: inset 2px 2px 4px #c5cedb, inset -2px -2px 4px #ffffff;
+  background: var(--neu-surface);
+  box-shadow: var(--neu-pressed-sm);
 }
 [data-slot=slider-thumb] {
   background: #eef2f8;
   border: 0;
-  box-shadow: 3px 3px 6px #c5cedb, -3px -3px 6px #ffffff;
+  box-shadow: var(--neu-raised-sm);
+}
+[data-slot=progress] {
+  background: var(--neu-surface);
+  box-shadow: var(--neu-pressed-sm);
 }
 [data-slot=segmented-control] {
-  background: #e4e9f0;
-  box-shadow: var(--neu-pressed);
+  background: var(--neu-surface);
+  box-shadow: var(--neu-pressed-sm);
   padding: 4px;
 }
 [data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
-  background: #e4e9f0;
-  color: var(--primary);
-  box-shadow: var(--neu-raised-sm);
+  background: var(--neu-surface) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--neu-raised-sm) !important;
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
-[data-slot=menubar-content] {
-  background: #e4e9f0;
+[data-slot=menubar-content],
+[data-slot=hover-card-content],
+[data-slot=toast] {
+  background: var(--neu-surface);
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: 12px 12px 28px #bec8d6, -10px -10px 24px #ffffff;
 }

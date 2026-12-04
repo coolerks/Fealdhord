@@ -43,6 +43,7 @@ export function SettingCard({
 }) {
   return (
     <div
+      data-slot="setting-card"
       className={cn(
         'rounded-xl border border-border bg-card/50',
         divided && 'divide-y divide-border',
