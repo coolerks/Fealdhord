@@ -1,0 +1,683 @@
+/* Windows XP Luna Blue · 像素级浅色复刻 */
+:root {
+  --font-sans: "Tahoma", "Microsoft YaHei", "SimSun", "Segoe UI", sans-serif;
+  --theme-radius-sm: 3px;
+  --theme-radius-md: 3px;
+  --theme-radius-lg: 5px;
+  --theme-radius-xl: 6px;
+  --radius: 3px;
+  --card-radius: 6px;
+  --nav-radius: 3px;
+  --segmented-radius: 3px;
+  --segmented-item-radius: 3px;
+  --card-shadow: 0 1px 3px rgba(0, 56, 148, 0.16);
+
+  --xp-face: #ece9d8;
+  --xp-blue: #0054e3;
+  --xp-selection: #316ac5;
+  --xp-input-border: #7f9db9;
+  --xp-btn-border: #003c74;
+  --xp-btn-bg: linear-gradient(180deg, #ffffff 0%, #f4f3ee 48%, #e9e7df 52%, #e0ddd3 88%, #d6d0c5 100%);
+  --xp-btn-hover: inset 0 0 0 2px #f8b330, inset 0 0 2px #e59700;
+  --xp-btn-focus: inset 0 0 0 2px #89b3f8;
+  --xp-btn-active: linear-gradient(180deg, #e5e4df 0%, #e0dfd8 50%, #e6e5de 100%);
+  --xp-titlebar-grad: linear-gradient(180deg,
+    #0997ff 0%,
+    #0053ee 8%,
+    #0050ee 40%,
+    #06f 88%,
+    #06f 93%,
+    #005bff 95%,
+    #003dd7 96%,
+    #003dd7 100%);
+  --xp-taskbar-grad: linear-gradient(180deg,
+    #3168d5 0%,
+    #4993e6 10%,
+    #2157d7 24%,
+    #245edb 88%,
+    #1941a5 100%);
+  --xp-start-grad: linear-gradient(180deg,
+    #8ee07b 0%,
+    #4ec23d 12%,
+    #3aa72a 50%,
+    #2c8f1e 52%,
+    #3eb52e 90%,
+    #247818 100%);
+  --xp-start-hover: linear-gradient(180deg,
+    #a8ef96 0%,
+    #5fd64e 12%,
+    #46bb34 50%,
+    #35a325 52%,
+    #4ac73a 90%,
+    #2c8c1f 100%);
+  --xp-start-active: linear-gradient(180deg,
+    #267c1a 0%,
+    #349626 20%,
+    #2e8821 85%,
+    #1f6615 100%);
+
+  --background: #ece9d8;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --muted: #ece9d8;
+  --muted-foreground: #4e4c44;
+  --border: #aca899;
+  --input: #7f9db9;
+  --accent: #316ac5;
+  --accent-foreground: #ffffff;
+  --primary: #0054e3;
+  --primary-foreground: #ffffff;
+  --secondary: #ece9d8;
+  --secondary-foreground: #000000;
+  --unread-indicator: #0054e3;
+  --destructive: #c53118;
+  --ring: #0054e3;
+
+  --titlebar-bg: var(--xp-titlebar-grad);
+  --titlebar-foreground: #ffffff;
+  --titlebar-window-control-foreground: #ffffff;
+  --titlebar-border: 1px solid #00359a;
+  --sidebar: linear-gradient(180deg, #7ba2e7 0%, #6375d6 100%);
+  --sidebar-foreground: #143678;
+  --sidebar-muted-foreground: #2e4e8d;
+  --sidebar-accent: #316ac5;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #0046c7;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.32);
+  --theme-sidebar-selection: #316ac5;
+  --theme-sidebar-press: #1f4f9e;
+
+  --reader-background: #ffffff;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #b9d1f8;
+}
+
+/* 1. 经典 Luna 皇家蓝渐变顶栏与三态窗口控制键（含猩红关闭键） */
+.application-menu {
+  background: var(--xp-titlebar-grad);
+  color: #ffffff;
+  border-bottom: 1px solid #00359a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.application-menu [data-slot=menubar-trigger] {
+  color: #ffffff;
+  font-weight: 500;
+  text-shadow: 1px 1px 1px rgba(0, 22, 84, 0.7);
+  border-radius: 3px;
+}
+.application-menu [data-slot=menubar-trigger]:hover,
+.application-menu [data-slot=menubar-trigger][data-state=open] {
+  background: linear-gradient(180deg, #3c8df9 0%, #1c69e6 55%, #1252c4 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+.window-controls {
+  gap: 3px;
+  padding-inline-end: 4px;
+}
+.window-controls button {
+  background: linear-gradient(135deg, #62a5ff 0%, #2463e0 48%, #1849b8 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #ffffff !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 1px 1px rgba(0, 20, 75, 0.45);
+  width: 23px;
+  min-height: 22px;
+  height: 22px;
+  margin: 4px 0;
+}
+.window-controls button:hover {
+  background: linear-gradient(135deg, #87beff 0%, #387cf2 48%, #2159cc 100%) !important;
+}
+.window-controls button:active {
+  background: linear-gradient(135deg, #1b4bb3 0%, #143a8f 100%) !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.45);
+}
+.window-controls button:last-child {
+  background: linear-gradient(135deg, #f39b86 0%, #e35737 45%, #c73015 100%) !important;
+}
+.window-controls button:last-child:hover {
+  background: linear-gradient(135deg, #ffb4a1 0%, #f26c4c 45%, #d93c20 100%) !important;
+}
+.window-controls button:last-child:active {
+  background: linear-gradient(135deg, #b52a12 0%, #99210c 100%) !important;
+}
+
+/* 2. 资源管理器蓝紫渐变任务窗格侧栏 + 经典白蓝折叠卡片头 + 底部 XP 任务栏与绿宝石开始键 */
+.glass-sidebar {
+  background: linear-gradient(180deg, #7ba2e7 0%, #6375d6 100%);
+  border-inline-end: 1px solid #0046c7;
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.25);
+}
+.glass-sidebar .nav-item.sidebar-search {
+  background: #ffffff !important;
+  color: #3f4a5c !important;
+  border: 1px solid #1c5180 !important;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.14);
+}
+.sidebar-search kbd,
+kbd {
+  background: var(--xp-btn-bg);
+  color: #000000;
+  border: 1px solid #7f9db9;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* 侧栏分组卡片质感 */
+.glass-sidebar .sidebar-primary,
+.glass-sidebar .nav-section,
+.glass-sidebar .settings-nav-group {
+  background: #d6dff7;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  padding: 4px;
+  box-shadow: 0 1px 2px rgba(17, 45, 118, 0.28);
+}
+.glass-sidebar .nav-section-heading,
+.glass-sidebar .settings-nav-heading {
+  background: linear-gradient(90deg, #ffffff 0%, #c6d3f7 100%);
+  color: #215dc6 !important;
+  font-weight: 700;
+  border-radius: 3px 3px 0 0;
+  margin: -4px -4px 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #b5c6f0;
+}
+.glass-sidebar .nav-item,
+.settings-workspace-nav button,
+.chat-sidebar-row > button {
+  color: #163d8a;
+  border-radius: 3px;
+}
+.glass-sidebar .nav-item:hover:not(.sidebar-search):not(.is-current):not([aria-current=page]),
+.settings-workspace-nav button:hover:not([aria-current=page]),
+.settings-nav button:hover:not([aria-pressed=true]) {
+  background: rgba(255, 255, 255, 0.65);
+  color: #215dc6;
+}
+.nav-tree-row:hover,
+.chat-sidebar-row:hover:where(:has(> button:not(:disabled))) {
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 3px;
+}
+
+/* 侧栏全页面统一选中态：经典 XP #316ac5 皇家蓝反白 */
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.feed-nav .nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.settings-nav button[aria-pressed=true],
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #316ac5 !important;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #1d4e9e;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.nav-item:active:not(.sidebar-search),
+.settings-workspace-nav button[aria-current=page],
+.settings-workspace-nav button:active,
+.settings-nav button[aria-pressed=true],
+.settings-nav button:active,
+.chat-sidebar-row:has(> button[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) > button,
+.chat-sidebar-row:has(> button:active),
+.chat-sidebar-row:has(> button:active) > button,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.nav-tree-row:has(.nav-item[aria-current=page]) > button,
+.nav-tree-row:has(> button:active),
+.nav-tree-row:has(> button:active) > button {
+  color: #ffffff !important;
+}
+.nav-item.is-current :is(svg, .animated-glyph, .nav-count),
+.nav-item[aria-current=page] :is(svg, .animated-glyph, .nav-count),
+.nav-item:active:not(.sidebar-search) :is(svg, .animated-glyph, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph),
+.settings-workspace-nav button:active :is(svg, .animated-glyph),
+.settings-nav button[aria-pressed=true] :is(svg, .animated-glyph),
+.settings-nav button:active :is(svg, .animated-glyph),
+.chat-sidebar-row:has(> button[aria-current=page]) :is(svg, .animated-glyph),
+.chat-sidebar-row:has(> button:active) :is(svg, .animated-glyph),
+.nav-tree-row:has(.nav-item[aria-current=page]) :is(svg, .animated-glyph, .nav-count),
+.nav-tree-row:has(> button:active) :is(svg, .animated-glyph, .nav-count) {
+  color: #ffffff !important;
+}
+.nav-item:active:not(.sidebar-search),
+.nav-tree-row:has(> button:active),
+.chat-sidebar-row:has(> button:active) {
+  background: #1f4f9e !important;
+}
+
+/* 侧栏折叠键与分组新增键：XP 小圆钮 */
+.sidebar-toggle button,
+.nav-section-heading button {
+  background: linear-gradient(180deg, #ffffff 0%, #dce6fb 100%) !important;
+  color: #215dc6 !important;
+  border: 1px solid #91aee6 !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.sidebar-toggle button:hover,
+.nav-section-heading button:hover {
+  border-color: #215dc6 !important;
+  box-shadow: var(--xp-btn-hover) !important;
+}
+
+/* 底部 XP 任务栏 + 标志性绿宝石「开始」按钮 */
+.sidebar-footer {
+  background: var(--xp-taskbar-grad);
+  border-top: 1px solid #163e9c;
+  padding: 4px 6px !important;
+}
+.sidebar-footer .sidebar-ai,
+.sidebar-footer #open-global-chat {
+  background: var(--xp-start-grad) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-style: italic;
+  text-shadow: 1px 1px 1px rgba(0, 48, 0, 0.72);
+  border: 1px solid #1f6b15 !important;
+  border-radius: 3px 10px 10px 3px !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 20, 60, 0.45) !important;
+}
+.sidebar-footer .sidebar-ai:hover,
+.sidebar-footer #open-global-chat:hover {
+  background: var(--xp-start-hover) !important;
+}
+.sidebar-footer .sidebar-ai:active,
+.sidebar-footer #open-global-chat:active {
+  background: var(--xp-start-active) !important;
+  box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.45) !important;
+}
+.sidebar-footer .sidebar-ai :is(svg, .animated-glyph),
+.sidebar-footer #open-global-chat :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.sidebar-footer #open-settings,
+.sidebar-footer button:not(.sidebar-ai):not(#open-global-chat) {
+  background: linear-gradient(180deg, #1b9bf7 0%, #107ee3 52%, #0c6ad0 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #0952a8 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+.sidebar-footer #open-settings:hover,
+.sidebar-footer button:not(.sidebar-ai):not(#open-global-chat):hover {
+  background: linear-gradient(180deg, #35acff 0%, #1d8ff2 52%, #1378e0 100%) !important;
+}
+
+/* 3. 工作区顶栏（经典 XP 米黄工具条）与按钮橙边悬停 */
+.workspace-toolbar,
+.reader-toolbar,
+.chat-header {
+  background: linear-gradient(180deg, #f8f7f1 0%, #ece9d8 65%, #e2decb 100%);
+  border-bottom: 1px solid #aca899;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]),
+.toolbar-actions button:not([data-slot=toggle-group-item]),
+.reader-toolbar button:not([data-slot=toggle-group-item]),
+.chat-header button:not([data-slot=toggle-group-item]),
+.view-toolbar button:not([data-slot=toggle-group-item]) {
+  background: var(--xp-btn-bg) !important;
+  color: #000000 !important;
+  border: 1px solid var(--xp-btn-border) !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 #ffffff !important;
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
+.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+  box-shadow: var(--xp-btn-hover) !important;
+}
+.workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.reader-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.chat-header button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.workspace-toolbar button[data-active=true],
+.workspace-toolbar button[aria-pressed=true],
+.workspace-toolbar button[aria-expanded=true] {
+  background: var(--xp-btn-active) !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25) !important;
+  color: #003c74 !important;
+}
+
+/* 瀑布流/列表切换与分段选项卡：经典 XP 顶部橙金标识条 */
+[data-slot=toggle-group],
+[data-slot=segmented-control] {
+  background: #e2decb;
+  border: 1px solid #919b9c !important;
+  border-radius: 3px;
+  padding: 2px;
+  gap: 2px;
+}
+[data-slot=toggle-group-item] {
+  background: linear-gradient(180deg, #faf9f5 0%, #ebe8d8 100%) !important;
+  color: #000000 !important;
+  border: 1px solid #919b9c !important;
+  border-radius: 3px !important;
+}
+[data-slot=toggle-group-item]:hover:not([data-state=on]) {
+  box-shadow: inset 0 2px 0 #ffc73c !important;
+}
+[data-slot=toggle-group-item][data-state=on] {
+  background: #ffffff !important;
+  color: #003c74 !important;
+  border-color: #7f9db9 !important;
+  box-shadow: inset 0 2px 0 #e68b2c, inset 0 3px 0 #ffc73c !important;
+  font-weight: 600;
+}
+
+/* 4. 文章卡片（迷你 XP 窗口）与列表行 */
+.article-card {
+  background: #ffffff;
+  border: 1px solid #0054e3;
+  border-radius: 6px 6px 3px 3px;
+  box-shadow: 0 2px 4px rgba(0, 48, 140, 0.14);
+  overflow: hidden;
+}
+.article-card::before {
+  content: '';
+  display: block;
+  height: 9px;
+  background: linear-gradient(180deg, #5ba4ff 0%, #246ee8 45%, #0b51ce 100%);
+  border-bottom: 1px solid #003cb0;
+}
+.article-card:hover {
+  border-color: #003cb0;
+  box-shadow: 0 3px 8px rgba(0, 62, 179, 0.24), inset 0 0 0 1px #f8b330;
+}
+.article-card:hover::before {
+  background: linear-gradient(180deg, #74b4ff 0%, #3480f8 45%, #1261e2 100%);
+}
+.article-row {
+  background: #ffffff;
+  border-bottom: 1px solid #e4e1d4;
+}
+.article-row:hover:not(.is-selected) {
+  background: #eef4fd;
+}
+.article-row.is-selected {
+  background: #316ac5;
+  color: #ffffff;
+}
+.article-row.is-selected .article-meta,
+.article-row.is-selected .article-summary {
+  color: rgba(255, 255, 255, 0.9);
+}
+.article-quick-actions {
+  background: var(--xp-face);
+  border: 1px solid #7f9db9;
+  border-radius: 3px;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+.library-empty [data-slot=empty-icon],
+.library-empty [data-slot=empty-media],
+.reader-empty [data-slot=empty-icon] {
+  background: linear-gradient(180deg, #ffffff 0%, #d6dff7 100%);
+  border: 1px solid #7f9db9;
+  border-radius: 5px;
+  color: #0054e3;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+
+/* 5. 阅读器：纯白文档视口 */
+.reader-pane {
+  background: #ffffff;
+  border-inline-start: 1px solid #7f9db9;
+}
+.reader-prose {
+  --article-link: #0033cc;
+  --article-code-bg: #f3f1e6;
+}
+.reader-prose blockquote {
+  background: #f5f7fc;
+  border-inline-start: 3px solid #316ac5;
+  border-radius: 3px;
+}
+.reader-prose pre,
+.reader-code-block {
+  border: 1px solid #7f9db9;
+  border-radius: 3px;
+  background: #faf9f5;
+}
+.reader-prose :not(pre) > code,
+.chat-message :not(pre) > code {
+  background: #f3f1e6;
+  border: 1px solid #d0ccb8;
+  border-radius: 2px;
+}
+
+/* 6. AI 对话工作区：XP 对话框底座 + 白底蓝框输入区 + 绿宝石发送键 */
+.chat-workspace {
+  background: var(--xp-face);
+}
+.chat-composer-form {
+  background: linear-gradient(180deg, #f5f4ee 0%, #ece9d8 100%) !important;
+  border: 1px solid #7f9db9 !important;
+  border-radius: 5px !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+  padding: 8px !important;
+}
+.chat-input[data-slot=textarea] {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #7f9db9 !important;
+  border-radius: 2px !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.08) !important;
+  padding: 8px !important;
+  margin-bottom: 6px;
+}
+.chat-composer-toolbar button,
+.chat-composer-actions button {
+  background: var(--xp-btn-bg) !important;
+  color: #000000 !important;
+  border: 1px solid var(--xp-btn-border) !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 #ffffff !important;
+}
+.chat-composer-toolbar button:hover:not(:disabled),
+.chat-composer-actions button:hover:not(:disabled):not([type=submit]):not([data-variant=default]) {
+  box-shadow: var(--xp-btn-hover) !important;
+}
+.chat-composer-toolbar button:active:not(:disabled),
+.chat-composer-actions button:active:not(:disabled) {
+  background: var(--xp-btn-active) !important;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+.chat-composer-actions button[type=submit],
+.chat-composer-actions button[data-variant=default] {
+  background: var(--xp-start-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid #1f6b15 !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5) !important;
+}
+.chat-composer-actions button[type=submit]:hover:not(:disabled),
+.chat-composer-actions button[data-variant=default]:hover:not(:disabled) {
+  background: var(--xp-start-hover) !important;
+}
+.chat-chip {
+  background: #eef4fd;
+  border: 1px solid #7f9db9;
+  border-radius: 3px;
+  color: #003c74;
+}
+.chat-user-stack > p {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid #7f9db9;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 48, 128, 0.1);
+}
+.chat-workspace-panel {
+  background: var(--xp-face);
+  border-inline-start: 1px solid #aca899;
+}
+.chat-workspace-panel-body {
+  background: #ffffff;
+  border: 1px solid #7f9db9;
+  margin: 6px;
+}
+
+/* 7. 设置分组框（经典 XP GroupBox） */
+[data-slot=setting-card] {
+  background: #f5f4ee !important;
+  border: 1px solid #d0d0bf !important;
+  border-radius: 4px !important;
+  box-shadow: inset 1px 1px 0 #ffffff;
+}
+
+/* 8. 全套 XP 原生控件 */
+[data-slot=button]:not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
+  background: var(--xp-btn-bg);
+  color: #000000;
+  border: 1px solid var(--xp-btn-border);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+[data-slot=button]:not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
+  box-shadow: var(--xp-btn-hover);
+}
+[data-slot=button]:not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):active:not(:disabled) {
+  background: var(--xp-btn-active);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.25);
+}
+[data-slot=button][data-variant=default]:not(.nav-item) {
+  background: linear-gradient(180deg, #4b94ff 0%, #246ce0 50%, #1554c7 100%);
+  color: #ffffff;
+  border-color: #003c74;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), var(--xp-btn-focus);
+}
+[data-slot=button][data-variant=default]:not(.nav-item):hover:not(:disabled) {
+  background: linear-gradient(180deg, #62a5ff 0%, #347ef2 50%, #1e62d6 100%);
+  box-shadow: var(--xp-btn-hover);
+}
+[data-slot=button][data-variant=destructive]:not(.nav-item) {
+  background: linear-gradient(180deg, #f07b64 0%, #d94126 52%, #b82911 100%);
+  color: #ffffff;
+  border-color: #7c1908;
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid var(--xp-input-border);
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.08);
+}
+[data-slot=select-trigger]:hover {
+  border-color: #0054e3;
+}
+
+/* XP 经典复选框：白底蓝框 + 橙边悬停 + 翠绿对勾 */
+[data-slot=checkbox] {
+  background: linear-gradient(135deg, #dcdcd7 0%, #ffffff 100%);
+  border: 1px solid #1c5180;
+  border-radius: 0;
+  color: #21a121 !important;
+}
+[data-slot=checkbox]:hover:not(:disabled) {
+  box-shadow: var(--xp-btn-hover);
+}
+[data-slot=checkbox][data-state=checked],
+[data-slot=checkbox][data-state=indeterminate] {
+  background: linear-gradient(135deg, #e5e5e0 0%, #ffffff 100%) !important;
+  border-color: #1c5180 !important;
+  color: #21a121 !important;
+}
+[data-slot=checkbox-indicator] {
+  color: #21a121 !important;
+}
+
+/* XP 开关与滑块 */
+[data-slot=switch] {
+  background: #dfdcd0;
+  border: 1px solid #7f9db9;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.15);
+}
+[data-slot=switch][data-state=checked] {
+  background: linear-gradient(180deg, #43b533 0%, #2a8e1d 100%);
+  border-color: #1f6b15;
+}
+[data-slot=switch-thumb] {
+  background: var(--xp-btn-bg);
+  border: 1px solid #003c74;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+[data-slot=slider-track] {
+  background: #e3e0d3;
+  border: 1px solid #9d998b;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.16);
+}
+[data-slot=slider-thumb] {
+  background: var(--xp-btn-bg);
+  border: 1px solid #003c74;
+  border-radius: 3px;
+}
+[data-slot=slider-thumb]:hover {
+  box-shadow: var(--xp-btn-hover);
+}
+
+/* XP 标志性绿色分段进度条 */
+[data-slot=progress] {
+  background: #ffffff;
+  border: 1px solid #686868;
+  border-radius: 3px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.2);
+}
+[data-slot=progress-indicator] {
+  background: repeating-linear-gradient(90deg, #28d028 0 8px, transparent 8px 10px),
+    linear-gradient(180deg, #9cf09c 0%, #2ad42a 45%, #1fb21f 100%);
+}
+
+/* 弹窗、菜单与下拉列表 */
+[data-slot=dialog-content] {
+  background: var(--xp-face) !important;
+  border: 2px solid #0054e3 !important;
+  border-radius: 6px 6px 3px 3px !important;
+  box-shadow: 0 8px 24px rgba(0, 32, 96, 0.32), inset 0 1px 0 #ffffff !important;
+}
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=dropdown-menu-sub-content],
+[data-slot=context-menu-content],
+[data-slot=context-menu-sub-content],
+[data-slot=menubar-content],
+[data-slot=menubar-sub-content],
+[data-slot=select-content],
+[data-slot=hover-card-content],
+[data-slot=toast] {
+  background: #ffffff !important;
+  border: 1px solid #aca899 !important;
+  border-radius: 2px !important;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.26) !important;
+}
+[data-slot=dropdown-menu-item]:is(:hover, [data-highlighted]),
+[data-slot=dropdown-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=dropdown-menu-checkbox-item]:is(:hover, [data-highlighted]),
+[data-slot=dropdown-menu-radio-item]:is(:hover, [data-highlighted]),
+[data-slot=context-menu-item]:is(:hover, [data-highlighted]),
+[data-slot=context-menu-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=menubar-item]:is(:hover, [data-highlighted]),
+[data-slot=menubar-sub-trigger]:is(:hover, [data-highlighted], [data-state=open]),
+[data-slot=command-item]:is(:hover, [data-selected=true], [aria-selected=true]) {
+  background: #316ac5 !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+}
+
+/* 经典 XP 浅蓝光泽滚动条 */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #d7e5fc 0%, #b5cef7 55%, #c7dcfb 100%);
+  border: 1px solid #7f9db9;
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 0 #ffffff;
+}
