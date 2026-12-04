@@ -67,16 +67,28 @@ const themeDesignerTokensMD = `# 折栈 CSS 变量字典
 - ` + "`--radius`" + `：全局基础圆角（默认 ` + "`0.6rem`" + `）
 - ` + "`--scrollbar-thumb`" + `：滚动条滑块颜色
 
-## 2. 侧栏与跨平台表面
+## 2. 顶部菜单栏、侧栏与跨平台壳层
 
-- ` + "`--sidebar`" + `：左侧栏底色（实色或半透明 ` + "`rgba(...)`" + ` 均可；非默认主题在 macOS 也会自动使用此变量）
-- ` + "`--sidebar-foreground`" + `：侧栏主文字颜色
-- ` + "`--sidebar-muted-foreground`" + `：侧栏图标、分类计数、搜索占位符颜色
-- ` + "`--sidebar-accent`" + ` / ` + "`--sidebar-accent-foreground`" + `：侧栏悬停与选中项底色及文字
-- ` + "`--sidebar-border`" + `：侧栏右边框颜色
-- ` + "`--glass-highlight`" + `：侧栏顶部微高光色
+非默认主题在 Windows、macOS、Linux 三端均可完全接管顶栏与侧栏外观（可实色、渐变、纹理，也可按需开启毛玻璃）：
 
-## 3. 阅读器与信息状态
+- ` + "`--titlebar-bg`" + ` / ` + "`--titlebar-foreground`" + ` / ` + "`--titlebar-border`" + ` / ` + "`--titlebar-backdrop`" + `：Windows / Linux 顶部菜单栏背景、文字、底边线与可选毛玻璃滤镜
+- ` + "`--sidebar`" + `：左侧栏底色或渐变（三端通用）
+- ` + "`--sidebar-foreground`" + ` / ` + "`--sidebar-muted-foreground`" + `：侧栏主文字与图标/计数颜色
+- ` + "`--sidebar-accent`" + ` / ` + "`--sidebar-accent-foreground`" + `：侧栏高亮与选中态底色及文字
+- ` + "`--sidebar-border`" + ` / ` + "`--sidebar-border-width`" + ` / ` + "`--sidebar-border-style`" + ` / ` + "`--sidebar-backdrop`" + `：侧栏边线与可选毛玻璃
+- ` + "`--theme-sidebar-hover`" + ` / ` + "`--theme-sidebar-selection`" + ` / ` + "`--theme-sidebar-press`" + `：侧栏悬停、选中与按压态
+- ` + "`--glass-highlight`" + `：顶部高光色
+
+## 3. 形状、字体与阴影设计令牌
+
+不要只改颜色！通过以下变量与组件选择器重塑整套 UI 风格：
+
+- 圆角：` + "`--theme-radius-sm`" + `、` + "`--theme-radius-md`" + `、` + "`--theme-radius-lg`" + `、` + "`--theme-radius-xl`" + `、` + "`--card-radius`" + `、` + "`--nav-radius`" + `、` + "`--segmented-radius`" + `、` + "`--segmented-item-radius`" + `
+- 字体：` + "`--font-sans`" + `、` + "`--font-display`" + `（标题/刊头）、` + "`--font-serif`" + `、` + "`--font-mono`" + `
+- 卡片阴影：` + "`--card-shadow`" + `
+- 常用组件选择器：` + "`.application-menu`" + `、` + "`.glass-sidebar`" + `、` + "`.nav-selected-surface`" + `、` + "`.workspace-toolbar`" + `、` + "`.article-card`" + `、` + "`.article-row`" + `、` + "`.reader-pane`" + `、` + "`.reader-prose`" + `、` + "`[data-slot=button]`" + `、` + "`[data-slot=input]`" + `、` + "`[data-slot=switch]`" + `、` + "`[data-slot=checkbox]`" + `、` + "`[data-slot=segmented-control]`" + `、` + "`[data-slot=dialog-content]`" + `、` + "`[data-slot=popover-content]`" + `
+
+## 4. 阅读器与信息状态
 
 - ` + "`--reader-background`" + `：文章阅读面板底色（可与 ` + "`--background`" + ` 保持一致或略微柔和）
 - ` + "`--unread-indicator`" + `：未读圆点指示色

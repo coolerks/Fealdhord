@@ -44,10 +44,12 @@ export type ThemePreviewDialogProps = {
 }
 
 const sampleSelectOptions = [
-  { value: 'paper', label: '纸墨 · 暖纸阅读', keywords: ['paper', 'warm'] },
-  { value: 'sage', label: '青岚 · 护眼灰绿', keywords: ['sage', 'green'] },
-  { value: 'nord', label: '霜蓝 · 极地冷灰', keywords: ['nord', 'blue'] },
-  { value: 'midnight', label: '星夜 · 深邃靛蓝', keywords: ['midnight', 'dark'] },
+  { value: 'editorial', label: '刊物 · 瑞士印刷社论', keywords: ['editorial', 'print', 'serif'] },
+  { value: 'brutalist', label: '版画 · 新粗野主义', keywords: ['brutalist', 'pop', 'bold'] },
+  { value: 'retro-os', label: '经典桌面 · 复古工作站', keywords: ['retro', 'classic', 'bevel'] },
+  { value: 'terminal', label: '终端 · 极客仪表盘', keywords: ['terminal', 'cli', 'mono'] },
+  { value: 'aurora-glass', label: '霓光玻璃 · 液态磨砂', keywords: ['glass', 'aurora', 'blur'] },
+  { value: 'atelier', label: '手账 · 和纸书房', keywords: ['atelier', 'paper', 'warm'] },
 ]
 
 export function ThemePreviewDialog({
@@ -63,7 +65,7 @@ export function ThemePreviewDialog({
   const [tabOverride, setTabOverride] = useState<{ id: string | null; value: PreviewTab } | null>(null)
   const [sampleSwitch, setSampleSwitch] = useState(true)
   const [sampleCheck, setSampleCheck] = useState(true)
-  const [sampleSelect, setSampleSelect] = useState('paper')
+  const [sampleSelect, setSampleSelect] = useState('editorial')
   const [sampleSlider, setSampleSlider] = useState([65])
   const [sampleToggle, setSampleToggle] = useState('bilingual')
 
@@ -103,7 +105,7 @@ export function ThemePreviewDialog({
 
   return (
     <Dialog open={Boolean(themeId)} onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="max-w-[960px] w-[92vw] h-[84vh] p-0 flex flex-col gap-0 overflow-hidden">
+      <DialogContent className="max-w-[min(1280px,96vw)] sm:max-w-[min(1280px,96vw)] w-[96vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-3.5 border-b border-border flex-none">
           <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
             <div className="min-w-0">
@@ -231,145 +233,247 @@ export function ThemePreviewDialog({
           ) : (
             <ThemePreviewFrame themeID={manifest.id} mode={mode} css={(mode === 'dark' ? detail.darkCss : detail.lightCss) ?? ''} onEscape={onClose}>
               {container => <div
-              className="theme-preview-scope rounded-xl border border-border overflow-hidden"
+              className="theme-preview-scope min-h-full overflow-hidden"
+              data-platform="windows"
               data-preview-theme={manifest.id}
               data-preview-mode={mode}
               style={{
                 background: 'var(--background)',
                 color: 'var(--foreground)',
                 colorScheme: mode,
+                fontFamily: 'var(--font-sans)',
               }}
             >
               {tab === 'pages' && (
-                <div className="grid grid-cols-1 md:grid-cols-[185px_230px_minmax(0,1fr)] min-h-[500px]">
-                  {/* 迷你侧栏 */}
-                  <aside
-                    className="p-3 border-r flex flex-col gap-3"
-                    style={{
-                      background: 'var(--sidebar)',
-                      color: 'var(--sidebar-foreground)',
-                      borderColor: 'var(--sidebar-border)',
-                    }}
-                  >
-                    <div className="flex items-center gap-2 px-1.5 py-1">
-                      <span
-                        className="size-6 rounded-md grid place-items-center text-xs font-semibold"
-                        style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                      >
-                        折
-                      </span>
-                      <span className="font-semibold text-sm">折栈</span>
+                <div className="flex flex-col min-h-[680px]">
+                  {/* 真实语义顶部菜单栏与窗口控制区（展示 Windows / Linux 顶栏风格） */}
+                  <div className="application-menu flex items-center justify-between px-2 h-9">
+                    <div className="flex items-center gap-1">
+                      {['文件', '编辑', '显示', '文章', 'AI', '窗口', '帮助'].map(item => (
+                        <span
+                          key={item}
+                          data-slot="menubar-trigger"
+                          className="px-2 py-1 text-xs select-none"
+                        >
+                          {item}
+                        </span>
+                      ))}
                     </div>
-                    <div className="space-y-1 text-xs">
-                      <div
-                        className="px-2.5 py-1.5 rounded-md font-medium flex items-center justify-between"
-                        style={{ background: 'var(--sidebar-accent)', color: 'var(--sidebar-accent-foreground)' }}
-                      >
-                        <span>全部文章</span>
-                        <span className="opacity-70">42</span>
-                      </div>
-                      <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between opacity-80">
-                        <span>未读文章</span>
-                        <span className="opacity-70">12</span>
-                      </div>
-                      <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between opacity-80">
-                        <span>收藏文章</span>
-                        <span className="opacity-70">8</span>
-                      </div>
+                    <div className="window-controls flex items-center">
+                      <button type="button" tabIndex={-1} className="grid place-items-center" aria-label="最小化示例">
+                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1 6h10" /></svg>
+                      </button>
+                      <button type="button" tabIndex={-1} className="grid place-items-center" aria-label="最大化示例">
+                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
+                      </button>
+                      <button type="button" tabIndex={-1} className="window-close grid place-items-center" aria-label="关闭示例">
+                        <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m1.5 1.5 9 9m0-9-9 9" /></svg>
+                      </button>
                     </div>
-                    <Separator />
-                    <div className="space-y-1 text-xs">
-                      <div className="px-2 text-[11px] opacity-60">订阅分类</div>
-                      <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between opacity-85">
-                        <span>设计与排版</span>
-                        <span className="opacity-60">6</span>
-                      </div>
-                      <div className="px-2.5 py-1.5 rounded-md flex items-center justify-between opacity-85">
-                        <span>工程实践</span>
-                        <span className="opacity-60">19</span>
-                      </div>
-                    </div>
-                  </aside>
+                  </div>
 
-                  {/* 迷你文章列表 */}
-                  <div className="border-r border-border p-3 space-y-2.5 bg-background">
-                    <div className="text-xs font-medium text-muted-foreground px-1">全部文章</div>
-                    {[
-                      { title: '为什么好的阅读界面需要克制的色彩层次', feed: '排版志', time: '10 分钟前', unread: true, active: true },
-                      { title: '本地优先桌面应用的离线资源设计', feed: '工程手记', time: '2 小时前', unread: true, active: false },
-                      { title: '从纸质书到数字阅读器的视觉过渡', feed: '设计周刊', time: '昨天', unread: false, active: false },
-                    ].map(item => (
-                      <div
-                        key={item.title}
-                        className="p-2.5 rounded-lg border transition-colors"
-                        style={{
-                          background: item.active ? 'var(--accent)' : 'var(--card)',
-                          borderColor: 'var(--border)',
-                        }}
-                      >
-                        <div className="flex items-start gap-2">
-                          <span
-                            className="size-2 rounded-full mt-1.5 flex-none"
-                            style={{ background: item.unread ? 'var(--unread-indicator)' : 'transparent' }}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-medium leading-snug line-clamp-2">{item.title}</div>
-                            <div className="text-[11px] text-muted-foreground mt-1">
-                              {item.feed} · {item.time}
+                  {/* 主三栏：侧栏 + 瀑布流/列表工作区 + 阅读器与 AI 对话 */}
+                  <div className="flex-1 grid grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)_minmax(0,1.15fr)] min-h-0">
+                    {/* 真实语义侧栏 */}
+                    <aside className="glass-sidebar p-3 flex flex-col gap-3">
+                      <div className="flex items-center gap-2 px-1">
+                        <span className="fold-mark text-xs font-semibold">折</span>
+                        <span className="font-semibold text-sm">折栈</span>
+                      </div>
+
+                      <div className="nav-item sidebar-search flex items-center justify-between px-2.5">
+                        <span className="text-xs">命令面板</span>
+                        <span className="flex items-center gap-1">
+                          <kbd>Ctrl</kbd>
+                          <kbd>K</kbd>
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="nav-item is-current flex items-center px-2.5" aria-current="page">
+                          <span className="nav-selected-surface" />
+                          <span>全部文章</span>
+                          <span className="nav-count">138</span>
+                        </div>
+                        <div className="nav-item flex items-center px-2.5 opacity-85">
+                          <span>未读文章</span>
+                          <span className="nav-count">24</span>
+                        </div>
+                        <div className="nav-item flex items-center px-2.5 opacity-85">
+                          <span>收藏与笔记</span>
+                          <span className="nav-count">12</span>
+                        </div>
+                      </div>
+
+                      <div className="nav-section space-y-1 mt-1">
+                        <div className="nav-section-heading">
+                          <h2>订阅分组</h2>
+                        </div>
+                        <div className="nav-item flex items-center px-2.5 opacity-85">
+                          <span>设计与排版</span>
+                          <span className="nav-count">6</span>
+                        </div>
+                        <div className="nav-item flex items-center px-2.5 opacity-85">
+                          <span>工程实践</span>
+                          <span className="nav-count">19</span>
+                        </div>
+                        <div className="nav-item flex items-center px-2.5 opacity-85">
+                          <span>独立博客</span>
+                          <span className="nav-count">41</span>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto pt-2 border-t border-border/60 flex items-center justify-between text-xs opacity-80 px-1">
+                        <span>AI 助手</span>
+                        <span>设置</span>
+                      </div>
+                    </aside>
+
+                    {/* 中栏：工作区顶栏 + 瀑布流卡片 + 列表行 */}
+                    <div className="article-pane border-r border-border flex flex-col min-w-0">
+                      <div className="workspace-toolbar">
+                        <div className="articles-heading">
+                          <h1>全部文章</h1>
+                          <span>138 篇</span>
+                        </div>
+                        <div className="toolbar-actions">
+                          <Button size="xs" variant="outline">筛选</Button>
+                          <Button size="xs">刷新</Button>
+                        </div>
+                      </div>
+
+                      <div className="p-3.5 space-y-3 overflow-auto flex-1">
+                        {/* 瀑布流卡片展示 */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {[
+                            {
+                              title: '为什么好的阅读界面需要克制的色彩层次与清晰秩序',
+                              feed: '排版志',
+                              time: '10 分钟前',
+                              summary: '对比度、网格线、圆角与留白共同塑造出截然不同的阅读节奏，而不只是更换色板。',
+                              unread: true,
+                            },
+                            {
+                              title: '本地优先桌面应用的离线资源与主题包架构设计',
+                              feed: '工程手记',
+                              time: '2 小时前',
+                              summary: '如何在断网环境下稳定托管字体、纹理与双模式样式，并在异常时毫秒级自愈。',
+                              unread: true,
+                            },
+                          ].map(item => (
+                            <article key={item.title} className={`article-item article-card ${item.unread ? '' : 'is-read'}`}>
+                              <div className="article-body">
+                                <div className="article-meta">
+                                  <span className="article-source"><span>{item.feed}</span></span>
+                                  <time>{item.time}</time>
+                                </div>
+                                <div className="article-title">{item.title}</div>
+                                <p className="article-summary">{item.summary}</p>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+
+                        {/* 列表行展示（选中态 + 已读态） */}
+                        <div className="border-t border-border pt-2">
+                          <div className="text-[11px] text-muted-foreground px-2 pb-1.5">列表视图样式</div>
+                          <div className="article-item article-row is-selected">
+                            <div className="article-body">
+                              <div className="article-meta">
+                                <span className="article-source"><span>设计周刊</span></span>
+                                <time>今天 11:20</time>
+                              </div>
+                              <div className="article-title">从纸质书刊到数字工作站的界面语言演进</div>
+                              <p className="article-summary">选中条目状态与左侧高亮指示条预览。</p>
+                            </div>
+                          </div>
+                          <div className="article-item article-row is-read">
+                            <div className="article-body">
+                              <div className="article-meta">
+                                <span className="article-source"><span>前端札记</span></span>
+                                <time>昨天</time>
+                              </div>
+                              <div className="article-title">已读文章标题与弱化摘要层次</div>
+                              <p className="article-summary">已读状态自然退后，让未读资讯保持焦点。</p>
                             </div>
                           </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                    </div>
 
-                  {/* 迷你阅读器与 AI 对话 */}
-                  <div className="p-5 space-y-4" style={{ background: 'var(--reader-background, var(--background))' }}>
-                    <article className="reader-html space-y-3">
-                      <h2 className="text-lg font-semibold leading-snug">
-                        为什么好的阅读界面需要克制的色彩层次
-                      </h2>
-                      <div className="text-xs text-muted-foreground">排版志 · 约 4 分钟阅读</div>
-
-                      <div className="p-3 rounded-lg border border-border bg-card space-y-1.5">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                          <Sparkles className="size-3.5" />
-                          <span>AI 导读摘要</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          合理的明度梯度与低饱和底色能显著降低长时间阅读的眼部疲劳，同时让链接、强调色与代码块自然突出。
-                        </p>
-                      </div>
-
-                      <p className="text-sm leading-relaxed">
-                        在桌面阅读器中，背景与正文文字的对比度决定了可读性，而边框、卡片与侧栏则通过细微的色差建立空间秩序。点击{' '}
-                        <span className="text-primary underline underline-offset-2">参考链接</span> 或查看行内代码{' '}
-                        <code className="px-1.5 py-0.5 rounded bg-muted text-xs">--reader-background</code> 均可保持自然协调。
-                      </p>
-
-                      <blockquote className="pl-3 border-l-2 border-primary/50 text-xs text-muted-foreground italic">
-                        「好的主题退居文字之后，只在需要引导注意力时悄然发声。」
-                      </blockquote>
-                    </article>
-
-                    <Separator />
-
-                    {/* 迷你 AI 对话缩影 */}
-                    <div className="space-y-2.5">
-                      <div className="text-xs font-medium text-muted-foreground">AI 对话预览</div>
-                      <div className="flex justify-end">
-                        <div
-                          className="px-3 py-1.5 rounded-xl text-xs max-w-[80%]"
-                          style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
-                        >
-                          帮我总结一下这篇文章的核心观点。
+                    {/* 右栏：阅读器正文 + 代码块 + AI 聊天 */}
+                    <div className="reader-pane flex flex-col min-w-0">
+                      <div className="workspace-toolbar reader-toolbar">
+                        <div className="text-xs font-medium truncate">阅读模式 · 排版志</div>
+                        <div className="toolbar-actions">
+                          <Button size="xs" variant="ghost">摘要</Button>
+                          <Button size="xs" variant="outline">翻译</Button>
                         </div>
                       </div>
-                      <div className="p-3 rounded-xl border border-border bg-card text-xs space-y-1.5">
-                        <div className="text-[11px] text-muted-foreground">用时 1.4 秒 · 已读取文章正文</div>
-                        <p className="leading-relaxed">
-                          核心观点有三：减少高饱和噪点、保持正文 7:1 以上舒适对比度、以及让组件边框随明暗环境自然收敛。
-                        </p>
+
+                      <div className="reader-content p-5 space-y-4 overflow-auto flex-1">
+                        <article className="reader-html reader-prose">
+                          <div className="reader-byline">
+                            <span>排版志</span>
+                            <span>约 4 分钟阅读</span>
+                          </div>
+                          <h1>为什么好的阅读界面需要克制的色彩层次</h1>
+
+                          <div className="p-3 mb-4 border border-border bg-card space-y-1.5" style={{ borderRadius: 'var(--card-radius)' }}>
+                            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
+                              <Sparkles className="size-3.5" />
+                              <span>AI 导读摘要</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground !mb-0 leading-relaxed">
+                              真正有辨识度的主题由版式、圆角、边框、阴影、字体与色彩共同定义，让工具栏、卡片与正文形成统一的视觉语言。
+                            </p>
+                          </div>
+
+                          <p>
+                            在桌面阅读器中，背景与文字的对比度决定了可读性，而顶栏、侧栏、卡片与表单则通过一致的形体建立秩序。点击{' '}
+                            <a href="#preview-link" onClick={e => e.preventDefault()}>参考链接</a> 或查看行内代码{' '}
+                            <code>--titlebar-bg</code> 均可自然融入当前流派。
+                          </p>
+
+                          <blockquote>
+                            「好的主题不只是换一套颜色，而是为整个阅读空间赋予鲜明的材质与性格。」
+                          </blockquote>
+
+                          <div className="reader-code-block">
+                            <div className="reader-code-toolbar">
+                              <span className="reader-code-language">css</span>
+                            </div>
+                            <pre><code>{`:root {\n  --titlebar-bg: var(--sidebar);\n  --card-radius: var(--theme-radius-lg);\n}`}</code></pre>
+                          </div>
+                        </article>
+
+                        <Separator />
+
+                        {/* AI 聊天区缩影 */}
+                        <div className="space-y-2.5">
+                          <div className="text-xs font-medium text-muted-foreground">AI 对话工作区预览</div>
+                          <div className="flex justify-end">
+                            <div
+                              className="px-3 py-1.5 text-xs max-w-[82%]"
+                              style={{
+                                background: 'var(--primary)',
+                                color: 'var(--primary-foreground)',
+                                borderRadius: 'var(--theme-radius-lg)',
+                              }}
+                            >
+                              对比一下这套主题的浅色与深色风格特点。
+                            </div>
+                          </div>
+                          <div
+                            className="p-3 border border-border bg-card text-xs space-y-1.5"
+                            style={{ borderRadius: 'var(--card-radius)', boxShadow: 'var(--card-shadow)' }}
+                          >
+                            <div className="text-[11px] text-muted-foreground">用时 1.2 秒 · 已分析当前界面样式</div>
+                            <p className="leading-relaxed">
+                              顶栏、侧栏、卡片、按钮与阅读器正文保持同一套边框与圆角语言，并确保深浅模式均满足高可读对比度。
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -1,0 +1,41 @@
+{
+  "id": "retro-os",
+  "name": "经典桌面",
+  "description": "90 年代经典工作站与拟物斜角美学：立体凹凸边框、复古标题栏与机械按键手感。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#e4e0d8",
+      "sidebar": "#d4d0c8",
+      "foreground": "#111111",
+      "primary": "#0a246a",
+      "titlebar": "#0a246a",
+      "card": "#f4f2ec",
+      "border": "#808080",
+      "radius": "0px",
+      "borderWidth": "1px",
+      "shadow": "inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080",
+      "style": "retro"
+    },
+    "dark": {
+      "background": "#232830",
+      "sidebar": "#2b313c",
+      "foreground": "#e8ecf2",
+      "primary": "#2f6db0",
+      "titlebar": "#1d426c",
+      "card": "#2d333f",
+      "border": "#12151a",
+      "radius": "0px",
+      "borderWidth": "1px",
+      "shadow": "inset 1px 1px 0 #464f60, inset -1px -1px 0 #14181f",
+      "style": "retro"
+    }
+  },
+  "codeTheme": {
+    "light": "github",
+    "dark": "nord"
+  }
+}

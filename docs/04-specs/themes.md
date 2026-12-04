@@ -20,23 +20,20 @@
 
 ### 2.1 存储位置
 
-- **内置预设主题**：通过 Go `embed.FS` 随应用二进制打包（含 `default` 默认主题及 9 套精选东方克制两字名预设，共 10 套），只读不可删除，支持导出为 `.zip` 作为二次创作模板。
+- **内置预设主题**：通过 Go `embed.FS` 随应用二进制打包（`default` 原生默认主题 + 6 套风格迥异的全组件重设计主题包，共 7 套），只读不可删除，支持导出为 `.zip` 作为二次创作模板。
 - **自定义主题目录**：`<AppDataDir>/themes/<theme-id>/`（设置页提供「打开主题文件夹」入口，便于外部编辑器直接修改或排查故障）。
 
-#### 内置主题清单（共 10 套，均含 `light.css` 与 `dark.css`）
+#### 内置主题清单（共 7 套，均含 `light.css` 与 `dark.css`）
 
-| # | ID | 名称 | 浅色模式气质 | 深色模式气质 | 推荐代码高亮（浅 / 深） |
+| # | ID | 名称 | 设计流派 | 关键组件与视觉语言 | 推荐代码高亮（浅 / 深） |
 | :-: | :--- | :--- | :--- | :--- | :--- |
-| 0 | `default` | 默认 | 折栈原生极简白与通透毛玻璃侧栏 | 折栈原生中性深灰与深色毛玻璃侧栏 | 应用既有默认 |
-| 1 | `paper` | 纸墨 | 象牙暖米纸张 + 深棕墨字 + 赭石点缀 | 低蓝光暖褐炭黑 + 柔和米白字 | `base16/atelier-plateau-light` / `base16/atelier-plateau` |
-| 2 | `sage` | 青岚 | 极低饱和淡茶灰绿纸面 + 墨绿强调 | 深苔藓灰绿 + 柔嫩芽绿点缀 | `base16/atelier-forest-light` / `base16/atelier-forest` |
-| 3 | `nord` | 霜蓝 | 雪雾冷灰蓝，冷静清爽 | 极地冰夜深灰蓝，理性耐看 | `stackoverflow-light` / `nord` |
-| 4 | `rose` | 暮霞 | 低饱和暖粉晨雾 + 柔莓红点缀 | 暮色深紫炭灰 + 柔粉金高亮 | `rose-pine-dawn` / `rose-pine` |
-| 5 | `midnight` | 星夜 | 清爽微冷白底 + 靛蓝强调 | 深邃星夜靛蓝 + 柔蓝紫高亮 | `tokyo-night-light` / `tokyo-night-dark` |
-| 6 | `ink` | 玄墨 | 锐利高对比印刷报刊白 + 极细边线 | 极简 OLED 纯黑（`#000000`）+ 细边框 | `grayscale` / `ir-black` |
-| 7 | `amber` | 琥珀 | 温润旧书/咖啡馆暖米黄 + 琥珀橙棕 | 深烘焙咖啡炭棕 + 暖金琥珀高亮 | `base16/atelier-dune-light` / `base16/atelier-dune` |
-| 8 | `celadon` | 霁青 | 雨过天青淡瓷白 + 青碧强调 | 深海青黛底色 + 柔青玉高亮 | `base16/atelier-lakeside-light` / `base16/atelier-lakeside` |
-| 9 | `cinnabar` | 绛砂 | 宣纸素白 + 沉稳朱砂印章红点缀 | 深乌木黑灰 + 柔珊瑚绛红强调 | `base16/atelier-heath-light` / `base16/atelier-heath` |
+| 0 | `default` | 默认 | 折栈原生极简 | 保持三端原生毛玻璃/亚克力与克制极简风格不变 | 应用既有默认 |
+| 1 | `editorial` | 刊物 | 瑞士印刷 × 社论报刊 | 0–2px 直角、1px 分栏网格、衬线刊头、朱砂竖条选中态与方形未读印记 | `base16/atelier-plateau-light` / `base16/atelier-plateau` |
+| 2 | `brutalist` | 版画 | 新粗野主义 | 2px 粗实描边、无模糊硬阴影、撞色顶栏与按压位移物理反馈 | `stackoverflow-light` / `ir-black` |
+| 3 | `retro-os` | 经典桌面 | 90 年代工作站拟物 | 3D 凹凸双层斜角、经典渐变标题栏、内凹输入框与反色高亮 | `github` / `nord` |
+| 4 | `terminal` | 终端 | 极客 CLI × 工程仪表 | 全等宽字体、点阵/扫描线底纹、虚线分栏、LED 状态灯与格栅进度条 | `base16/atelier-forest-light` / `ir-black` |
+| 5 | `aurora-glass` | 霓光玻璃 | 液态磨砂 × 极光漫射 | 18–20px 大圆角、全胶囊控件、毛玻璃顶栏侧栏与多层弥散柔影 | `tokyo-night-light` / `tokyo-night-dark` |
+| 6 | `atelier` | 手账 | 日式和纸 × 书房工艺 | 方格手账纸纹、虚线缝线、书签选中态、胶带饰条便签卡与衬线阅读页 | `base16/atelier-dune-light` / `base16/atelier-dune` |
 
 ### 2.2 标准目录结构
 

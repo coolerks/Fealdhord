@@ -1,0 +1,260 @@
+/* 经典桌面 Retro OS · 浅色模式 */
+:root {
+  --font-sans: "Tahoma", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 0px;
+  --theme-radius-lg: 0px;
+  --theme-radius-xl: 0px;
+  --radius: 0px;
+  --card-radius: 0px;
+  --nav-radius: 0px;
+  --segmented-radius: 0px;
+  --segmented-item-radius: 0px;
+  --card-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080, 1px 1px 0 #404040;
+
+  --bevel-raised: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080, inset 2px 2px 0 #ece9e2, inset -2px -2px 0 #a09c94;
+  --bevel-sunken: inset 1px 1px 0 #808080, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #404040, inset -2px -2px 0 #dfdfdf;
+
+  --background: #e4e0d8;
+  --foreground: #111111;
+  --card: #f6f5f0;
+  --card-foreground: #111111;
+  --popover: #d4d0c8;
+  --popover-foreground: #111111;
+  --muted: #d4d0c8;
+  --muted-foreground: #4c4a46;
+  --border: #808080;
+  --input: #808080;
+  --accent: #0a246a;
+  --accent-foreground: #ffffff;
+  --primary: #0a246a;
+  --primary-foreground: #ffffff;
+  --secondary: #d4d0c8;
+  --secondary-foreground: #111111;
+  --unread-indicator: #0a246a;
+  --destructive: #a61c1c;
+  --ring: #0a246a;
+
+  --titlebar-bg: linear-gradient(90deg, #0a246a 0%, #2a62b5 100%);
+  --titlebar-foreground: #ffffff;
+  --titlebar-border: 1px solid #404040;
+  --sidebar: #d4d0c8;
+  --sidebar-foreground: #111111;
+  --sidebar-muted-foreground: #4c4a46;
+  --sidebar-accent: #0a246a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #808080;
+  --sidebar-border-width: 2px;
+  --theme-sidebar-hover: rgba(10, 36, 106, 0.12);
+  --theme-sidebar-selection: #0a246a;
+  --theme-sidebar-press: #061848;
+
+  --reader-background: #ffffff;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #b4b0a8;
+}
+
+/* 经典海军蓝渐变顶栏与立体控制按钮 */
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 2px solid #404040;
+}
+.application-menu [data-slot=menubar-trigger] {
+  border-radius: 0;
+  color: #ffffff;
+  font-weight: 500;
+}
+.application-menu [data-slot=menubar-trigger]:hover,
+.application-menu [data-slot=menubar-trigger][data-state=open] {
+  background: rgba(255, 255, 255, 0.18);
+}
+.window-controls button {
+  background: #d4d0c8;
+  color: #111111 !important;
+  box-shadow: var(--bevel-raised);
+  margin: 3px 2px;
+  width: 26px;
+  min-height: 24px;
+  height: auto;
+}
+.window-controls button:active {
+  box-shadow: var(--bevel-sunken);
+}
+
+/* 侧栏：经典灰面板 + 内凹搜索框 + 反色选中条 */
+.glass-sidebar {
+  background: var(--sidebar);
+  box-shadow: inset -1px 0 0 #808080, inset -2px 0 0 #ffffff;
+}
+.glass-sidebar .nav-item.sidebar-search {
+  border-radius: 0;
+  background: #ffffff;
+  border: 0;
+  box-shadow: var(--bevel-sunken);
+}
+.sidebar-search kbd,
+kbd {
+  border-radius: 0;
+  background: #d4d0c8;
+  color: #111111;
+  border: 0;
+  box-shadow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080;
+}
+.nav-selected-surface {
+  border-radius: 0;
+  background: #0a246a;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page] {
+  color: #ffffff;
+}
+.nav-item.is-current svg,
+.nav-item[aria-current=page] svg,
+.nav-item.is-current .nav-count,
+.nav-item[aria-current=page] .nav-count {
+  color: #ffffff;
+}
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: #0a246a;
+  color: #ffffff;
+}
+
+/* 工作区顶栏与迷你窗口卡片 */
+.workspace-toolbar {
+  background: #d4d0c8;
+  border-bottom: 1px solid #808080;
+  box-shadow: inset 0 1px 0 #ffffff;
+}
+.article-card {
+  border-radius: 0;
+  border: 1px solid #404040;
+  background: #ffffff;
+  box-shadow: var(--card-shadow);
+  position: relative;
+}
+.article-card::before {
+  content: '';
+  display: block;
+  height: 5px;
+  background: linear-gradient(90deg, #808080 0%, #b5b1a8 100%);
+  border-bottom: 1px solid #808080;
+}
+.article-card:hover::before {
+  background: linear-gradient(90deg, #0a246a 0%, #2a62b5 100%);
+}
+.article-card:hover {
+  border-color: #0a246a;
+}
+.article-row {
+  background: #ffffff;
+  border-bottom: 1px dotted #808080;
+}
+.article-row.is-selected {
+  background: #0a246a;
+  color: #ffffff;
+}
+.article-row.is-selected .article-meta,
+.article-row.is-selected .article-summary {
+  color: rgba(255, 255, 255, 0.85);
+}
+.article-item:not(.is-read) .article-source::before {
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+}
+
+/* 阅读器：内凹白纸文档视口 */
+.reader-pane {
+  background: #ffffff;
+  box-shadow: inset 2px 2px 0 #808080;
+}
+.reader-prose {
+  --article-link: #0000ee;
+  --article-code-bg: #eceae4;
+}
+.reader-prose blockquote {
+  background: #f0eee8;
+  border-inline-start: 3px solid #0a246a;
+  box-shadow: var(--bevel-sunken);
+}
+.reader-prose pre,
+.reader-code-block {
+  border-radius: 0;
+  border: 0;
+  box-shadow: var(--bevel-sunken);
+}
+
+/* 全套 shadcn/ui 控件：3D 凹凸斜角 */
+[data-slot=button] {
+  border-radius: 0;
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline]) {
+  box-shadow: var(--bevel-raised);
+  border: 1px solid #404040;
+}
+[data-slot=button][data-variant=outline],
+[data-slot=button][data-variant=secondary] {
+  background: #d4d0c8;
+  color: #111111;
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline]):active:not(:disabled) {
+  box-shadow: var(--bevel-sunken);
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  border-radius: 0;
+  background: #ffffff;
+  border: 0;
+  box-shadow: var(--bevel-sunken);
+}
+[data-slot=switch] {
+  border-radius: 0;
+  box-shadow: var(--bevel-sunken);
+}
+[data-slot=switch-thumb] {
+  border-radius: 0;
+  background: #d4d0c8;
+  box-shadow: var(--bevel-raised);
+}
+[data-slot=checkbox] {
+  border-radius: 0;
+  background: #ffffff;
+  border: 0;
+  box-shadow: var(--bevel-sunken);
+}
+[data-slot=segmented-control] {
+  border-radius: 0;
+  background: #c8c4bc;
+  box-shadow: var(--bevel-sunken);
+  padding: 2px;
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  border-radius: 0;
+  background: #e4e0d8;
+  box-shadow: var(--bevel-raised);
+  font-weight: 600;
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content],
+[data-slot=hover-card-content],
+[data-slot=toast] {
+  border-radius: 0;
+  background: #d4d0c8;
+  border: 1px solid #404040;
+  box-shadow: var(--bevel-raised), 4px 4px 0 rgba(0, 0, 0, 0.25);
+}
+[data-slot=progress] {
+  border-radius: 0;
+  box-shadow: var(--bevel-sunken);
+  background: #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  background: #d4d0c8;
+  box-shadow: var(--bevel-raised);
+}

@@ -4,7 +4,14 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
- font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; font-synthesis:none;
+ --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+ --font-display: var(--font-sans);
+ --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, Cambria, "Times New Roman", serif;
+ --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+ font-family: var(--font-sans); font-synthesis:none;
+ --theme-radius-sm: 4px; --theme-radius-md: 6px; --theme-radius-lg: 8px; --theme-radius-xl: 10px;
+ --card-radius: 12px; --nav-radius: 8px; --segmented-radius: 10px; --segmented-item-radius: 8px;
+ --card-shadow: none;
  --background:#ffffff; --foreground:#202020; --card:#ffffff; --card-foreground:#202020;
  --popover:#f9f9f9; --popover-foreground:#202020; --muted:#f1f1f2; --muted-foreground:#76767b;
  --border:#e5e5e7; --input:#d9d9dd; --accent:#e8e8ea; --accent-foreground:#222222;
@@ -28,8 +35,8 @@
 }
 @media (prefers-color-scheme: dark) { html:not([data-theme]) { color-scheme: dark; background: #202022; } }
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-display);
   --color-background: var(--background); --color-foreground: var(--foreground);
   --color-card: var(--card); --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
@@ -40,7 +47,7 @@
   --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring); --color-destructive: var(--destructive);
   --color-sidebar: var(--sidebar); --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent); --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 10px;
+  --radius-sm: var(--theme-radius-sm); --radius-md: var(--theme-radius-md); --radius-lg: var(--theme-radius-lg); --radius-xl: var(--theme-radius-xl);
 }
 @layer base {
   * { box-sizing: border-box; border-color: var(--border); }
@@ -144,7 +151,14 @@
 }
 html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .glass-sidebar {
   background: var(--sidebar);
+  backdrop-filter: var(--sidebar-backdrop, none);
+  border-inline-end: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
   --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] {
+  --sidebar-hover: var(--theme-sidebar-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+  --sidebar-selection: var(--theme-sidebar-selection, var(--sidebar-accent));
+  --sidebar-press: var(--theme-sidebar-press, color-mix(in srgb, var(--sidebar-foreground) 14%, transparent));
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-platform=mac] .glass-sidebar { background: #f0f0f2; }
@@ -478,9 +492,40 @@ html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion
 [data-platform=windows] :is(.application-menu, .glass-sidebar) {
   background: var(--window-chrome-surface);
 }
-[data-platform=linux] { --sidebar: #f0f0f2; }
-.dark [data-platform=linux] { --sidebar: #27272a; }
-[data-platform=linux] .application-menu { background: var(--sidebar); }
+html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=windows], .titlebar-menu-popover) {
+  --window-chrome-surface: var(--sidebar);
+  --sidebar-hover: var(--theme-sidebar-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+  --sidebar-selection: var(--theme-sidebar-selection, var(--sidebar-accent));
+  --sidebar-press: var(--theme-sidebar-press, color-mix(in srgb, var(--sidebar-foreground) 14%, transparent));
+}
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] .application-menu {
+  background: var(--titlebar-bg, var(--sidebar));
+  color: var(--titlebar-foreground, var(--sidebar-foreground));
+  border-bottom: var(--titlebar-border, 0);
+  backdrop-filter: var(--titlebar-backdrop, none);
+}
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] .glass-sidebar {
+  background: var(--sidebar);
+  backdrop-filter: var(--sidebar-backdrop, none);
+  border-right: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
+  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=windows] :is([data-slot=menubar-trigger], .window-controls button) {
+  color: var(--titlebar-foreground, var(--sidebar-foreground));
+}
+html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=linux] { --sidebar: #f0f0f2; }
+html.dark:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=linux] { --sidebar: #27272a; }
+[data-platform=linux] .application-menu { background: var(--titlebar-bg, var(--sidebar)); color: var(--titlebar-foreground, var(--sidebar-foreground)); }
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .application-menu {
+  border-bottom: var(--titlebar-border, 0);
+  backdrop-filter: var(--titlebar-backdrop, none);
+}
+html[data-color-theme]:not([data-color-theme="default"]) [data-platform=linux] .glass-sidebar {
+  background: var(--sidebar);
+  backdrop-filter: var(--sidebar-backdrop, none);
+  border-right: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
+  --muted-foreground: var(--sidebar-muted-foreground, var(--muted-foreground));
+}
 [data-platform=linux] .glass-sidebar { backdrop-filter: none; }
 :is([data-platform=windows], [data-platform=linux]) .application-menu { display:flex; align-items:center; border-bottom:0; padding:0 0 0 4px; }
 [data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]) {
@@ -516,8 +561,8 @@ html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion
   background-color: var(--sidebar-press);
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  [data-platform=windows] { --window-chrome-surface: #f0f0f2; }
-  .dark [data-platform=windows] { --window-chrome-surface: #27272a; }
+  html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] { --window-chrome-surface: #f0f0f2; }
+  html.dark:is(:not([data-color-theme]), [data-color-theme="default"]) [data-platform=windows] { --window-chrome-surface: #27272a; }
 }
 @media (forced-colors: active) {
   [data-platform=windows] :is(.application-menu, .glass-sidebar) { background: Canvas; }
@@ -536,7 +581,7 @@ html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion
 .reader-prose [role=alert], .reader-prose button { -webkit-user-select:none; user-select:none; }
 .system-nav { gap:3px;padding-bottom:4px; }
 [data-platform=mac] .nav-section:has(+ .nav-section) { margin-bottom: 10px; }
-.nav-item { height: 32px; font-size: 14px; border-radius: 8px; }
+.nav-item { height: 32px; font-size: 14px; border-radius: var(--nav-radius, 8px); }
 .glass-sidebar .nav-item { padding-inline: 10px; }
 .glass-sidebar .nav-item :is(.animated-glyph, svg, .feed-icon) { width: 16px; height: 16px; }
 .nav-item.is-current { background:transparent;color:var(--sidebar-accent-foreground); }
@@ -548,7 +593,7 @@ html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion
 .library-empty [data-slot=empty-description] { font-size:13px;line-height:1.85; }
 .library-empty [data-slot=empty-media] { background:transparent;width:64px;height:64px;color:var(--muted-foreground); }
 .masonry-scroll { padding:12px 36px 24px; }
-.article-card { border-radius:12px;border-color:color-mix(in srgb,var(--border) 70%,transparent); }
+.article-card { border-radius: var(--card-radius, 12px); border-color: color-mix(in srgb,var(--border) 70%,transparent); box-shadow: var(--card-shadow, none); }
 
 .animated-glyph { display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:20px;height:20px;line-height:0; }
 .animated-glyph>div,.animated-glyph>.icon-still { display:contents; }
@@ -561,7 +606,7 @@ html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion
 .shortcut-list dd { color:var(--muted-foreground);margin:0; }
 html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [data-slot=context-menu-content] { animation:none!important; }
 
-.nav-selected-surface { position:absolute;inset:0;background:var(--sidebar-row-fill,var(--sidebar-accent));border-radius:8px;pointer-events:none;z-index:-1; }
+.nav-selected-surface { position:absolute;inset:0;background:var(--sidebar-row-fill,var(--sidebar-accent));border-radius:var(--nav-radius, 8px);pointer-events:none;z-index:-1; }
 .nav-item { isolation:isolate; }
 /* Keep sidebar interactions on the same material in all three navigation groups. */
 [data-platform=mac] .glass-sidebar button {
@@ -641,7 +686,7 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
   grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--nav-radius, 8px);
 }
 @media (hover: hover) {
   .nav-tree-row:hover { background: var(--sidebar-hover, var(--muted)); }
@@ -744,9 +789,9 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 }
 .global-context-menu { z-index: 60; }
 
-[data-slot=segmented-control] { border-radius: 10px; }
+[data-slot=segmented-control] { border-radius: var(--segmented-radius, 10px); }
 [data-slot=segmented-control] > [data-slot=toggle-group-item] {
-  border-radius: 8px;
+  border-radius: var(--segmented-item-radius, 8px);
   padding-inline: 10px;
   gap: 6px;
   color: var(--muted-foreground);

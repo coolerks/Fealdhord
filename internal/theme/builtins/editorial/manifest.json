@@ -1,0 +1,39 @@
+{
+  "id": "editorial",
+  "name": "刊物",
+  "description": "瑞士印刷网格与杂志社论排版：利落直角、细线分栏、衬线刊头与朱砂印记。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#faf8f4",
+      "sidebar": "#f1ede4",
+      "foreground": "#171513",
+      "primary": "#a83226",
+      "titlebar": "#ebe6db",
+      "card": "#fdfcf9",
+      "border": "#cfc6b6",
+      "radius": "0px",
+      "borderWidth": "1px",
+      "style": "editorial"
+    },
+    "dark": {
+      "background": "#161412",
+      "sidebar": "#1d1a17",
+      "foreground": "#ede7dd",
+      "primary": "#e06b5c",
+      "titlebar": "#141210",
+      "card": "#1f1c19",
+      "border": "#3a342c",
+      "radius": "0px",
+      "borderWidth": "1px",
+      "style": "editorial"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-plateau-light",
+    "dark": "base16/atelier-plateau"
+  }
+}

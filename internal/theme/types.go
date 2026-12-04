@@ -43,10 +43,17 @@ func (m *ModePair) UnmarshalJSON(data []byte) error {
 }
 
 type PreviewPalette struct {
-	Background string `json:"background,omitempty"`
-	Sidebar    string `json:"sidebar,omitempty"`
-	Foreground string `json:"foreground,omitempty"`
-	Primary    string `json:"primary,omitempty"`
+	Background  string `json:"background,omitempty"`
+	Sidebar     string `json:"sidebar,omitempty"`
+	Foreground  string `json:"foreground,omitempty"`
+	Primary     string `json:"primary,omitempty"`
+	Titlebar    string `json:"titlebar,omitempty"`
+	Card        string `json:"card,omitempty"`
+	Border      string `json:"border,omitempty"`
+	Radius      string `json:"radius,omitempty"`
+	BorderWidth string `json:"borderWidth,omitempty"`
+	Shadow      string `json:"shadow,omitempty"`
+	Style       string `json:"style,omitempty"`
 }
 
 type PreviewPalettes struct {

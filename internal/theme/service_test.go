@@ -17,10 +17,10 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	defer svc.Close()
 
 	list := svc.List()
-	if len(list) != 10 {
-		t.Fatalf("期望 10 套内置主题，实际 %d", len(list))
+	expected := []string{"default", "editorial", "brutalist", "retro-os", "terminal", "aurora-glass", "atelier"}
+	if len(list) != len(expected) {
+		t.Fatalf("期望 %d 套内置主题，实际 %d", len(expected), len(list))
 	}
-	expected := []string{"default", "paper", "sage", "nord", "rose", "midnight", "ink", "amber", "celadon", "cinnabar"}
 	for i, id := range expected {
 		if list[i].Manifest.ID != id {
 			t.Fatalf("第 %d 套主题期望 %s，实际 %s", i, id, list[i].Manifest.ID)
@@ -38,6 +38,14 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 		if err := ValidateCSS(detail.DarkCSS); err != nil {
 			t.Fatalf("内置主题 %s 深色 CSS 无效: %v", id, err)
 		}
+		if id != DefaultThemeID {
+			if !strings.Contains(detail.LightCSS, "--titlebar-bg") || !strings.Contains(detail.DarkCSS, "--titlebar-bg") {
+				t.Fatalf("内置主题 %s 缺少跨平台顶栏样式变量 --titlebar-bg", id)
+			}
+			if !strings.Contains(detail.LightCSS, ".article-card") || !strings.Contains(detail.DarkCSS, ".article-card") {
+				t.Fatalf("内置主题 %s 缺少组件级样式定制", id)
+			}
+		}
 		if warnings := CheckContrastWarnings(detail.LightCSS, detail.DarkCSS); len(warnings) > 0 {
 			t.Fatalf("内置主题 %s 存在对比度告警: %v", id, warnings)
 		}
@@ -45,12 +53,12 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 }
 
 func TestFallbackUsesLatestActiveThemeIDs(t *testing.T) {
-	for _, currentLight := range []string{"missing-theme", "paper"} {
+	for _, currentLight := range []string{"missing-theme", "editorial"} {
 		t.Run(currentLight, func(t *testing.T) {
-			light, dark := currentLight, "ink"
+			light, dark := currentLight, "terminal"
 			svc := &Service{dir: t.TempDir(), hooks: Hooks{
 				GetActive: func(context.Context) (string, string, string, error) {
-					return "missing-theme", "midnight", "system", nil
+					return "missing-theme", "brutalist", "system", nil
 				},
 				UpdateThemes: func(_ context.Context, update UpdateActiveThemes) error {
 					newLight, newDark := update(light, dark)
@@ -69,7 +77,7 @@ func TestFallbackUsesLatestActiveThemeIDs(t *testing.T) {
 			if wantReset {
 				wantLight = DefaultThemeID
 			}
-			if lightReset != wantReset || darkReset || light != wantLight || dark != "ink" {
+			if lightReset != wantReset || darkReset || light != wantLight || dark != "terminal" {
 				t.Fatalf("themes [%q %q], resets [%t %t]", light, dark, lightReset, darkReset)
 			}
 		})

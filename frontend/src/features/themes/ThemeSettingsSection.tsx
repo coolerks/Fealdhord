@@ -31,28 +31,145 @@ import { toast } from '@/components/ui/toast-manager'
 function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
   const bg = palette.background || '#ffffff'
   const sidebar = palette.sidebar || '#f1f1f2'
+  const titlebar = palette.titlebar || sidebar
+  const card = palette.card || bg
   const fg = palette.foreground || '#202020'
   const primary = palette.primary || '#292929'
+  const border = palette.border || 'rgba(128,128,128,0.28)'
+  const radius = palette.radius || '6px'
+  const borderWidth = palette.borderWidth || '1px'
+  const shadow = palette.shadow || 'none'
+  const style = palette.style || 'default'
+
+  const isDashed = style === 'terminal' || style === 'atelier'
+  const isBrutalist = style === 'brutalist'
+  const isEditorial = style === 'editorial'
+  const isRetro = style === 'retro'
+  const isGlass = style === 'glass'
+  const isTerminal = style === 'terminal'
+
+  const borderStyle = isDashed ? 'dashed' : 'solid'
+  const navRadius = isGlass ? '999px' : radius
+  const badgeRadius = isEditorial || isRetro || isTerminal ? '0px' : '999px'
+
   return (
     <div
-      className="w-full h-full grid grid-cols-[30%_70%] overflow-hidden"
-      style={{ backgroundColor: bg }}
+      className="w-full h-full flex flex-col overflow-hidden"
+      style={{
+        backgroundColor: bg,
+        backgroundImage: isTerminal
+          ? `radial-gradient(${primary}26 1px, transparent 1px)`
+          : style === 'atelier'
+            ? `linear-gradient(${border}35 1px, transparent 1px), linear-gradient(90deg, ${border}35 1px, transparent 1px)`
+            : isGlass
+              ? `radial-gradient(circle at 18% 12%, ${primary}28, transparent 58%), radial-gradient(circle at 86% 24%, ${primary}1c, transparent 52%)`
+              : undefined,
+        backgroundSize: isTerminal ? '10px 10px' : style === 'atelier' ? '12px 12px' : undefined,
+      }}
       aria-hidden="true"
     >
-      <div className="p-2 flex flex-col gap-1.5 border-r border-black/10" style={{ backgroundColor: sidebar }}>
-        <span className="h-2 w-8 rounded-sm opacity-75" style={{ backgroundColor: primary }} />
-        <span className="h-1.5 w-10 rounded-sm opacity-35" style={{ background: fg }} />
-        <span className="h-1.5 w-7 rounded-sm opacity-25" style={{ background: fg }} />
-      </div>
-      <div className="p-2.5 flex flex-col justify-between">
-        <div className="space-y-1.5">
-          <span className="block h-2 w-3/4 rounded-sm opacity-80" style={{ background: fg }} />
-          <span className="block h-1.5 w-full rounded-sm opacity-30" style={{ background: fg }} />
-          <span className="block h-1.5 w-2/3 rounded-sm opacity-30" style={{ background: fg }} />
+      {/* 模拟顶部菜单栏 */}
+      <div
+        className="h-4.5 px-2 flex items-center justify-between flex-none"
+        style={{
+          background: titlebar,
+          borderBottom: `${borderWidth} ${borderStyle} ${border}`,
+        }}
+      >
+        <div className="flex items-center gap-1.5">
+          <span className="h-1 w-3.5 opacity-75" style={{ backgroundColor: isRetro ? '#ffffff' : fg, borderRadius: badgeRadius }} />
+          <span className="h-1 w-3 opacity-45" style={{ backgroundColor: isRetro ? '#ffffff' : fg, borderRadius: badgeRadius }} />
+          <span className="h-1 w-3 opacity-45" style={{ backgroundColor: isRetro ? '#ffffff' : fg, borderRadius: badgeRadius }} />
         </div>
-        <div className="flex items-center justify-between pt-1">
-          <span className="h-2.5 w-8 rounded-sm" style={{ backgroundColor: primary }} />
-          <span className="size-2 rounded-full" style={{ backgroundColor: primary }} />
+        <div className="flex items-center gap-1">
+          <span className="size-1.5 opacity-60" style={{ backgroundColor: isRetro ? '#ffffff' : fg, borderRadius: isGlass ? '999px' : '1px' }} />
+          <span className="size-1.5 opacity-60" style={{ backgroundColor: isRetro ? '#ffffff' : fg, borderRadius: isGlass ? '999px' : '1px' }} />
+        </div>
+      </div>
+
+      {/* 主体：侧栏 + 卡片内容区 */}
+      <div className="flex-1 min-h-0 grid grid-cols-[31%_69%]">
+        <div
+          className="p-2 flex flex-col gap-1.5"
+          style={{
+            backgroundColor: sidebar,
+            borderRight: `${borderWidth} ${borderStyle} ${border}`,
+          }}
+        >
+          {/* 选中导航项 */}
+          <div
+            className="h-3.5 px-1.5 flex items-center gap-1"
+            style={{
+              borderRadius: navRadius,
+              backgroundColor: isRetro || isBrutalist ? primary : `${primary}22`,
+              border: isBrutalist
+                ? `1.5px solid ${border}`
+                : isTerminal
+                  ? `1px solid ${primary}`
+                  : isEditorial
+                    ? 'none'
+                    : undefined,
+              borderLeft: isEditorial || style === 'atelier' ? `2.5px solid ${primary}` : undefined,
+              boxShadow: isBrutalist ? `1.5px 1.5px 0 ${border}` : undefined,
+            }}
+          >
+            <span
+              className="h-1 w-7"
+              style={{
+                backgroundColor: isRetro || isBrutalist ? bg : fg,
+                borderRadius: badgeRadius,
+                opacity: 0.9,
+              }}
+            />
+          </div>
+          <span className="h-1.5 w-9 mx-1 opacity-35" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+          <span className="h-1.5 w-7 mx-1 opacity-25" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+          <span className="h-1.5 w-8 mx-1 opacity-20 mt-auto" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+        </div>
+
+        {/* 右侧：双卡片预览 */}
+        <div className="p-2 grid grid-cols-2 gap-1.5 items-stretch">
+          {[0, 1].map(idx => (
+            <div
+              key={idx}
+              className="p-1.5 flex flex-col justify-between overflow-hidden"
+              style={{
+                backgroundColor: card,
+                borderRadius: radius,
+                border: `${borderWidth} solid ${border}`,
+                borderTop: isEditorial ? `2px solid ${idx === 0 ? primary : fg}` : undefined,
+                boxShadow: shadow,
+              }}
+            >
+              <div className="space-y-1">
+                {isRetro && (
+                  <div className="h-1 -mx-1.5 -mt-1.5 mb-1" style={{ backgroundColor: idx === 0 ? primary : border }} />
+                )}
+                <div className="flex items-center gap-1">
+                  <span
+                    className="size-1.5 flex-none"
+                    style={{
+                      backgroundColor: primary,
+                      borderRadius: badgeRadius,
+                    }}
+                  />
+                  <span className="h-1 w-8 opacity-40" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+                </div>
+                <span className="block h-1.5 w-full opacity-80" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+                <span className="block h-1 w-3/4 opacity-35" style={{ backgroundColor: fg, borderRadius: badgeRadius }} />
+              </div>
+              <div className="flex items-center justify-between pt-1">
+                <span
+                  className="h-2 w-6"
+                  style={{
+                    backgroundColor: idx === 0 ? primary : `${fg}22`,
+                    borderRadius: isGlass ? '999px' : radius,
+                    border: isBrutalist ? `1px solid ${border}` : undefined,
+                  }}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -313,10 +430,10 @@ export function ThemeSettingsSection({
                 isLightActive || isDarkActive ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border'
               }`}
             >
-              {/* 封面区域：优先预览图，缺省 4 色块示意 */}
+              {/* 封面区域：优先预览图，缺省渲染带顶栏/侧栏/圆角/描边/阴影的风格化缩略图 */}
               <button
                 type="button"
-                className="relative h-24 w-full text-left border-b border-border overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="relative h-32 w-full text-left border-b border-border overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
                   if (item.hasLight && item.hasDark) {
                     onSelectThemes(manifest.id, manifest.id)

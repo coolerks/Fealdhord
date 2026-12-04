@@ -66,6 +66,13 @@ export interface PreviewPalette {
     "sidebar"?: string;
     "foreground"?: string;
     "primary"?: string;
+    "titlebar"?: string;
+    "card"?: string;
+    "border"?: string;
+    "radius"?: string;
+    "borderWidth"?: string;
+    "shadow"?: string;
+    "style"?: string;
 }
 
 export interface PreviewPalettes {

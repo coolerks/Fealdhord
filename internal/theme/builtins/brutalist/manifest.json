@@ -1,0 +1,41 @@
+{
+  "id": "brutalist",
+  "name": "版画",
+  "description": "新粗野主义波普风格：2px 粗实描边、无模糊硬阴影、高饱和撞色与实体按压手感。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f7f3e8",
+      "sidebar": "#efe8d5",
+      "foreground": "#141414",
+      "primary": "#2647ff",
+      "titlebar": "#ffe156",
+      "card": "#ffffff",
+      "border": "#141414",
+      "radius": "3px",
+      "borderWidth": "2px",
+      "shadow": "2px 2px 0 #141414",
+      "style": "brutalist"
+    },
+    "dark": {
+      "background": "#141418",
+      "sidebar": "#1b1b21",
+      "foreground": "#f4f1e8",
+      "primary": "#d9ff3f",
+      "titlebar": "#22222b",
+      "card": "#1f1f26",
+      "border": "#e8e3d5",
+      "radius": "3px",
+      "borderWidth": "2px",
+      "shadow": "2px 2px 0 #d9ff3f",
+      "style": "brutalist"
+    }
+  },
+  "codeTheme": {
+    "light": "stackoverflow-light",
+    "dark": "ir-black"
+  }
+}

@@ -1,0 +1,248 @@
+/* 版画 Brutalist · 浅色模式 */
+:root {
+  --theme-radius-sm: 2px;
+  --theme-radius-md: 3px;
+  --theme-radius-lg: 4px;
+  --theme-radius-xl: 4px;
+  --radius: 4px;
+  --card-radius: 4px;
+  --nav-radius: 3px;
+  --segmented-radius: 4px;
+  --segmented-item-radius: 2px;
+  --card-shadow: 4px 4px 0 #141414;
+
+  --background: #f7f3e8;
+  --foreground: #141414;
+  --card: #ffffff;
+  --card-foreground: #141414;
+  --popover: #fffdf7;
+  --popover-foreground: #141414;
+  --muted: #ece4d0;
+  --muted-foreground: #4c483f;
+  --border: #141414;
+  --input: #141414;
+  --accent: #ffe156;
+  --accent-foreground: #141414;
+  --primary: #2647ff;
+  --primary-foreground: #ffffff;
+  --secondary: #ffe156;
+  --secondary-foreground: #141414;
+  --unread-indicator: #ff3b30;
+  --destructive: #e02424;
+  --ring: #2647ff;
+
+  --titlebar-bg: #ffe156;
+  --titlebar-foreground: #141414;
+  --titlebar-border: 2px solid #141414;
+  --sidebar: #efe8d5;
+  --sidebar-foreground: #141414;
+  --sidebar-muted-foreground: #4c483f;
+  --sidebar-accent: #ffe156;
+  --sidebar-accent-foreground: #141414;
+  --sidebar-border: #141414;
+  --sidebar-border-width: 2px;
+  --theme-sidebar-hover: rgba(20, 20, 20, 0.08);
+  --theme-sidebar-selection: #ffe156;
+  --theme-sidebar-press: #ffd000;
+
+  --reader-background: #fffdf8;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #141414;
+}
+
+/* 顶栏与侧栏：粗实黑边 + 波普明黄 */
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 2px solid #141414;
+  font-weight: 700;
+}
+.application-menu [data-slot=menubar-trigger] {
+  border-radius: 2px;
+  font-weight: 700;
+}
+.glass-sidebar {
+  border-right: 2px solid #141414;
+}
+.glass-sidebar .nav-item.sidebar-search {
+  border: 2px solid #141414;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 #141414;
+  font-weight: 600;
+}
+.sidebar-search kbd,
+kbd {
+  border: 1.5px solid #141414;
+  background: #ffe156;
+  color: #141414;
+  font-weight: 700;
+  border-radius: 2px;
+}
+.nav-selected-surface {
+  background: #ffe156;
+  border: 2px solid #141414;
+  box-shadow: 2px 2px 0 #141414;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page] {
+  font-weight: 800;
+}
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: #ffe156;
+  border: 2px solid #141414;
+  box-shadow: 2px 2px 0 #141414;
+}
+.nav-count {
+  font-weight: 700;
+  padding: 1px 5px;
+  border: 1.5px solid #141414;
+  background: #ffffff;
+  color: #141414;
+  border-radius: 2px;
+}
+
+/* 工作区顶栏与瀑布流卡片 */
+.workspace-toolbar {
+  border-bottom: 2px solid #141414;
+  background: var(--background);
+}
+.articles-heading h1,
+.chat-header h1 {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.article-card {
+  border: 2px solid #141414;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 4px 4px 0 #141414;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.article-card:hover {
+  border-color: #141414;
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #141414;
+}
+.article-card .article-title,
+.article-row .article-title {
+  font-weight: 800;
+}
+.article-item:not(.is-read) .article-source::before {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #141414;
+  background: #ff3b30;
+}
+.article-row {
+  border-bottom: 2px solid #141414;
+}
+.article-row.is-selected {
+  background: #ffe156;
+}
+.article-row.is-selected::before {
+  width: 5px;
+  background: #2647ff;
+}
+.article-quick-actions {
+  border: 2px solid #141414;
+  box-shadow: 3px 3px 0 #141414;
+  border-radius: 3px;
+}
+
+/* 阅读器：高对比版画阅读面 */
+.reader-content article > h1 {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+.reader-prose {
+  --article-link: #2647ff;
+  --article-code-bg: #efe8d5;
+}
+.reader-prose blockquote {
+  border: 2px solid #141414;
+  border-inline-start: 6px solid #2647ff;
+  background: #fff9db;
+  color: #141414;
+  box-shadow: 3px 3px 0 #141414;
+}
+.reader-prose pre,
+.reader-code-block {
+  border: 2px solid #141414;
+  box-shadow: 3px 3px 0 #141414;
+  border-radius: 3px;
+}
+.reader-prose img {
+  border: 2px solid #141414;
+  border-radius: 3px;
+}
+.reader-drawer {
+  border-left: 2px solid #141414;
+  box-shadow: -6px 0 0 #141414;
+}
+
+/* 全套 shadcn/ui 控件：硬边 + 实体阴影 + 按压位移 */
+[data-slot=button] {
+  font-weight: 700;
+  border-radius: 3px;
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline], [data-variant=destructive]) {
+  border: 2px solid #141414;
+  box-shadow: 2px 2px 0 #141414;
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline], [data-variant=destructive]):active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 #141414;
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  border: 2px solid #141414;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 2px 2px 0 #141414;
+}
+[data-slot=switch] {
+  border: 2px solid #141414;
+  box-shadow: 2px 2px 0 #141414;
+}
+[data-slot=switch][data-state=checked] {
+  background: #2647ff;
+}
+[data-slot=checkbox] {
+  border: 2px solid #141414;
+  border-radius: 2px;
+  box-shadow: 1.5px 1.5px 0 #141414;
+}
+[data-slot=segmented-control] {
+  border: 2px solid #141414;
+  background: #efe8d5;
+  box-shadow: 2px 2px 0 #141414;
+  padding: 2px;
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: #ffe156;
+  color: #141414;
+  border: 1.5px solid #141414;
+  font-weight: 700;
+  box-shadow: none;
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content],
+[data-slot=hover-card-content],
+[data-slot=toast] {
+  border: 2px solid #141414;
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 #141414;
+}
+[data-slot=progress] {
+  border: 2px solid #141414;
+  border-radius: 2px;
+  background: #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+  border: 1px solid #f7f3e8;
+}

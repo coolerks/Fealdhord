@@ -1,0 +1,40 @@
+{
+  "id": "terminal",
+  "name": "终端",
+  "description": "极客 CLI 与工程仪表盘：全等宽排版、虚线分栏、LED 状态灯与磷光焦点边框。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f1f5f2",
+      "sidebar": "#e6ede8",
+      "foreground": "#11241c",
+      "primary": "#0e7a4b",
+      "titlebar": "#dce7df",
+      "card": "#f8fbf9",
+      "border": "#88a898",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "style": "terminal"
+    },
+    "dark": {
+      "background": "#0a0f0d",
+      "sidebar": "#0f1714",
+      "foreground": "#d4f5e4",
+      "primary": "#34f59a",
+      "titlebar": "#080d0b",
+      "card": "#111b17",
+      "border": "#244738",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "shadow": "0 0 10px rgba(52, 245, 154, 0.14)",
+      "style": "terminal"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-forest-light",
+    "dark": "ir-black"
+  }
+}
