@@ -395,8 +395,20 @@ kbd {
 }
 [data-slot=checkbox] {
   background: #ffffff;
+  color: #111111 !important;
   border: 0;
   box-shadow: var(--bevel-sunken);
+}
+[data-slot=checkbox][data-state=checked],
+[data-slot=checkbox][data-state=indeterminate] {
+  background: #ffffff !important;
+  color: #111111 !important;
+}
+[data-slot=checkbox]:active:not(:disabled) {
+  background: var(--retro-face) !important;
+}
+[data-slot=checkbox-indicator] {
+  color: #111111 !important;
 }
 [data-slot=slider-track] {
   background: #ffffff;
