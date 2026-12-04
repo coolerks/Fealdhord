@@ -82,6 +82,11 @@ export interface Preferences {
     "chat_copy_format": string;
     "clipboard_watch_enabled": boolean;
     "window_translucent_material": boolean;
+    "default_theme_radius": string;
+    "default_theme_accent": string;
+    "default_theme_surface": string;
+    "default_theme_nav_style": string;
+    "default_theme_density": string;
 }
 
 export interface Result {

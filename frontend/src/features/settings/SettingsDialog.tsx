@@ -209,7 +209,15 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const platform = desktopPlatform()
   const effectiveDark = preferences.theme === 'dark' || ((preferences.theme || 'system') === 'system' && systemDark)
   const activeThemeID = (effectiveDark ? preferences.dark_theme_id : preferences.light_theme_id) || 'default'
-  const showWindowMaterialToggle = activeThemeID === 'default' && (platform === 'windows' || platform === 'mac')
+  const isDefaultThemeActive = activeThemeID === 'default'
+  const showWindowMaterialToggle = isDefaultThemeActive && (platform === 'windows' || platform === 'mac')
+  const defaultThemeCustomized =
+    (preferences.default_theme_radius && preferences.default_theme_radius !== 'default') ||
+    (preferences.default_theme_accent && preferences.default_theme_accent !== 'default') ||
+    (preferences.default_theme_surface && preferences.default_theme_surface !== 'default') ||
+    (preferences.default_theme_nav_style && preferences.default_theme_nav_style !== 'default') ||
+    (preferences.default_theme_density && preferences.default_theme_density !== 'default') ||
+    (showWindowMaterialToggle && preferences.window_translucent_material === false)
 
   const body = <section ref={attachContent} className="settings-body" aria-label={title} />
   const content = createPortal(
@@ -228,20 +236,127 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="system-motion" checked={preferences.follow_system_reduce_motion}
                 onCheckedChange={value => set('follow_system_reduce_motion', value)} />
             </SettingRow>
-            {showWindowMaterialToggle && (
-              <SettingRow>
-                <FieldLabel htmlFor="window-translucent-material" className="font-normal">
-                  {platform === 'windows' ? '窗口亚克力效果' : '侧栏毛玻璃效果'}
-                </FieldLabel>
-                <Switch
-                  id="window-translucent-material"
-                  checked={preferences.window_translucent_material ?? true}
-                  onCheckedChange={value => set('window_translucent_material', value)}
-                />
-              </SettingRow>
-            )}
           </SettingCard>
         </SettingSection>
+        {isDefaultThemeActive && (
+          <SettingSection
+            title="默认主题样式"
+            actions={
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={!defaultThemeCustomized}
+                onClick={() => patch({
+                  default_theme_radius: 'default',
+                  default_theme_accent: 'default',
+                  default_theme_surface: 'default',
+                  default_theme_nav_style: 'default',
+                  default_theme_density: 'default',
+                  window_translucent_material: true,
+                })}
+              >
+                恢复默认
+              </Button>
+            }
+          >
+            <SettingCard>
+              <SettingRow>
+                <FieldLabel htmlFor="default-theme-radius" className="font-normal">圆角风格</FieldLabel>
+                <SearchableSelect
+                  id="default-theme-radius"
+                  label="圆角风格"
+                  className="min-w-44"
+                  value={preferences.default_theme_radius || 'default'}
+                  options={[
+                    { value: 'default', label: '默认' },
+                    { value: 'sharp', label: '锐利直角' },
+                    { value: 'rounded', label: '柔和圆润' },
+                    { value: 'pill', label: '胶囊风格' },
+                  ]}
+                  onValueChange={value => set('default_theme_radius', value)}
+                />
+              </SettingRow>
+              <SettingRow>
+                <FieldLabel htmlFor="default-theme-accent" className="font-normal">强调色</FieldLabel>
+                <SearchableSelect
+                  id="default-theme-accent"
+                  label="强调色"
+                  className="min-w-44"
+                  value={preferences.default_theme_accent || 'default'}
+                  options={[
+                    { value: 'default', label: '默认', graphic: <span className="size-2.5 rounded-full bg-foreground/70 shrink-0" /> },
+                    { value: 'cinnabar', label: '朱砂红', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b83b2d' }} /> },
+                    { value: 'cobalt', label: '钴蓝', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#2563eb' }} /> },
+                    { value: 'jade', label: '松石绿', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#1f7a5c' }} /> },
+                    { value: 'amber', label: '琥珀金', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b46917' }} /> },
+                    { value: 'violet', label: '暮紫', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#6d4aff' }} /> },
+                    { value: 'rose', label: '玫瑰绯', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#be3e68' }} /> },
+                  ]}
+                  onValueChange={value => set('default_theme_accent', value)}
+                />
+              </SettingRow>
+              <SettingRow>
+                <FieldLabel htmlFor="default-theme-surface" className="font-normal">表面与边框</FieldLabel>
+                <SearchableSelect
+                  id="default-theme-surface"
+                  label="表面与边框"
+                  className="min-w-44"
+                  value={preferences.default_theme_surface || 'default'}
+                  options={[
+                    { value: 'default', label: '默认' },
+                    { value: 'outlined', label: '清晰描边' },
+                    { value: 'elevated', label: '轻柔浮影' },
+                    { value: 'borderless', label: '无框极简' },
+                  ]}
+                  onValueChange={value => set('default_theme_surface', value)}
+                />
+              </SettingRow>
+              <SettingRow>
+                <FieldLabel htmlFor="default-theme-nav-style" className="font-normal">侧栏选中样式</FieldLabel>
+                <SearchableSelect
+                  id="default-theme-nav-style"
+                  label="侧栏选中样式"
+                  className="min-w-44"
+                  value={preferences.default_theme_nav_style || 'default'}
+                  options={[
+                    { value: 'default', label: '默认' },
+                    { value: 'bar', label: '左侧色条' },
+                    { value: 'solid', label: '实心反色' },
+                    { value: 'outline', label: '描边高亮' },
+                  ]}
+                  onValueChange={value => set('default_theme_nav_style', value)}
+                />
+              </SettingRow>
+              <SettingRow>
+                <FieldLabel htmlFor="default-theme-density" className="font-normal">界面密度</FieldLabel>
+                <SearchableSelect
+                  id="default-theme-density"
+                  label="界面密度"
+                  className="min-w-44"
+                  value={preferences.default_theme_density || 'default'}
+                  options={[
+                    { value: 'default', label: '默认' },
+                    { value: 'compact', label: '紧凑' },
+                    { value: 'spacious', label: '宽松' },
+                  ]}
+                  onValueChange={value => set('default_theme_density', value)}
+                />
+              </SettingRow>
+              {showWindowMaterialToggle && (
+                <SettingRow>
+                  <FieldLabel htmlFor="window-translucent-material" className="font-normal">
+                    {platform === 'windows' ? '窗口亚克力效果' : '侧栏毛玻璃效果'}
+                  </FieldLabel>
+                  <Switch
+                    id="window-translucent-material"
+                    checked={preferences.window_translucent_material ?? true}
+                    onCheckedChange={value => set('window_translucent_material', value)}
+                  />
+                </SettingRow>
+              )}
+            </SettingCard>
+          </SettingSection>
+        )}
         <ThemeSettingsSection
           lightThemeId={preferences.light_theme_id || 'default'}
           darkThemeId={preferences.dark_theme_id || 'default'}

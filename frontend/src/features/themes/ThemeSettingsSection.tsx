@@ -192,6 +192,7 @@ export function ThemeSettingsSection({
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const effectiveDark = appearance === 'dark' || (appearance === 'system' && systemDark)
 
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'style' | 'stealth' | 'custom'>('all')
   const [previewState, setPreviewState] = useState<{ id: string; tab: 'pages' | 'components' | 'readme' } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ThemeSummary | null>(null)
   const [zipConflict, setZipConflict] = useState<{ zipPath: string; conflictId: string; message: string } | null>(null)
@@ -204,6 +205,14 @@ export function ThemeSettingsSection({
   })
 
   const themes = useMemo(() => listQuery.data ?? [], [listQuery.data])
+  const hasStealthThemes = useMemo(() => themes.some(t => t.manifest.category === 'stealth'), [themes])
+  const hasCustomThemes = useMemo(() => themes.some(t => !t.builtin), [themes])
+  const visibleThemes = useMemo(() => {
+    if (categoryFilter === 'all') return themes
+    if (categoryFilter === 'custom') return themes.filter(t => !t.builtin)
+    if (categoryFilter === 'stealth') return themes.filter(t => t.manifest.category === 'stealth')
+    return themes.filter(t => t.builtin && t.manifest.category !== 'stealth')
+  }, [categoryFilter, themes])
 
   const lightOptions = useMemo(
     () => themes.filter(t => t.hasLight).map(t => ({
@@ -407,8 +416,22 @@ export function ThemeSettingsSection({
         )}
       </div>
 
+      {(hasStealthThemes || hasCustomThemes) && (
+        <div className="pt-1">
+          <SegmentedControl
+            value={categoryFilter}
+            onValueChange={v => { if (v === 'all' || v === 'style' || v === 'stealth' || v === 'custom') setCategoryFilter(v) }}
+          >
+            <ToggleGroupItem value="all">全部</ToggleGroupItem>
+            <ToggleGroupItem value="style">风格流派</ToggleGroupItem>
+            {hasStealthThemes && <ToggleGroupItem value="stealth">办公伪装</ToggleGroupItem>}
+            {hasCustomThemes && <ToggleGroupItem value="custom">自定义</ToggleGroupItem>}
+          </SegmentedControl>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
-        {themes.map(item => {
+        {visibleThemes.map(item => {
           const { manifest } = item
           const isLightActive = (lightThemeId || DEFAULT_THEME_ID) === manifest.id
           const isDarkActive = (darkThemeId || DEFAULT_THEME_ID) === manifest.id

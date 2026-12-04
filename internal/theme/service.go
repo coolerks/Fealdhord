@@ -331,7 +331,7 @@ func (s *Service) Get(id string) (Detail, error) {
 			LightCSS:       b.LightCSS,
 			DarkCSS:        b.DarkCSS,
 			ReadmeMarkdown: b.Readme,
-			sourceCSS:      ModePair{Light: b.LightCSS, Dark: b.DarkCSS},
+			sourceCSS:      ModePair{Light: b.SourceLightCSS, Dark: b.SourceDarkCSS},
 		}, nil
 	}
 	if !ValidThemeID(id) {
@@ -859,7 +859,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := strings.SplitN(rawPath, "/", 3)
-	if len(parts) != 3 || parts[1] != "assets" || !ValidThemeID(parts[0]) || IsBuiltin(parts[0]) {
+	if len(parts) != 3 || parts[1] != "assets" || !ValidThemeID(parts[0]) {
 		http.NotFound(w, r)
 		return
 	}
@@ -873,10 +873,20 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := s.readAsset(parts[0], cleaned)
-	if err != nil {
-		http.NotFound(w, r)
-		return
+	var data []byte
+	if b, ok := findBuiltin(parts[0]); ok {
+		var exists bool
+		data, exists = b.Assets[cleaned]
+		if !exists {
+			http.NotFound(w, r)
+			return
+		}
+	} else {
+		data, err = s.readAsset(parts[0], cleaned)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
 	}
 	if contentType == "image/svg+xml" {
 		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'")

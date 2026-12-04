@@ -69,7 +69,8 @@ type Manifest struct {
 	URL           string          `json:"url,omitempty"`
 	Version       string          `json:"version,omitempty"`
 	Modes         []string        `json:"modes,omitempty"`
-	Source        string          `json:"source,omitempty"` // "builtin" | "user" | "ai"
+	Source        string          `json:"source,omitempty"`   // "builtin" | "user" | "ai"
+	Category      string          `json:"category,omitempty"` // "style" | "stealth"
 	Readme        string          `json:"readme,omitempty"`
 	Preview       PreviewPalettes `json:"preview,omitempty"`
 	PreviewImages ModePair        `json:"previewImages,omitempty"`

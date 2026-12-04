@@ -94,6 +94,11 @@ type Preferences struct {
 	ChatCopyFormat              string                  `json:"chat_copy_format"`
 	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
 	WindowTranslucentMaterial   bool                    `json:"window_translucent_material"`
+	DefaultThemeRadius          string                  `json:"default_theme_radius"`
+	DefaultThemeAccent          string                  `json:"default_theme_accent"`
+	DefaultThemeSurface         string                  `json:"default_theme_surface"`
+	DefaultThemeNavStyle        string                  `json:"default_theme_nav_style"`
+	DefaultThemeDensity         string                  `json:"default_theme_density"`
 }
 
 const (
@@ -119,6 +124,11 @@ func Defaults() Preferences {
 		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
 		HighlightHoverNoteEnabled: true,
 		WindowTranslucentMaterial: true,
+		DefaultThemeRadius:        "default",
+		DefaultThemeAccent:        "default",
+		DefaultThemeSurface:       "default",
+		DefaultThemeNavStyle:      "default",
+		DefaultThemeDensity:       "default",
 		ArticleCopyFormat: "default", ChatCopyFormat: "default",
 	}
 }
@@ -261,6 +271,13 @@ func (p Preferences) Validate() error {
 		p.InlineChatDockedWidth < 320 || p.InlineChatDockedWidth > 760 {
 		return errors.New("文章内 AI 面板尺寸超出允许范围。")
 	}
+	if !oneOf(p.DefaultThemeRadius, "", "default", "sharp", "rounded", "pill") ||
+		!oneOf(p.DefaultThemeAccent, "", "default", "cinnabar", "cobalt", "jade", "amber", "violet", "rose") ||
+		!oneOf(p.DefaultThemeSurface, "", "default", "outlined", "elevated", "borderless") ||
+		!oneOf(p.DefaultThemeNavStyle, "", "default", "bar", "solid", "outline") ||
+		!oneOf(p.DefaultThemeDensity, "", "default", "compact", "spacious") {
+		return errors.New("默认主题定制选项无效。")
+	}
 	if !oneOf(p.RemoteImages, "always", "subscriptions", "never") || !oneOf(p.Theme, "light", "dark", "system") || !oneOf(p.ArticleViewMode, "list", "masonry") ||
 		!oneOf(p.ListDensity, "compact", "comfortable") || !oneOf(p.ListThumbnail, "none", "small") ||
 		!oneOf(p.MasonryImageMode, "original_ratio", "cropped") || !oneOf(p.Animation, "full", "subtle", "off") {
@@ -384,6 +401,21 @@ func (p *Preferences) normalize() {
 	}
 	if p.InlineChatDockedWidth < 320 || p.InlineChatDockedWidth > 760 {
 		p.InlineChatDockedWidth = d.InlineChatDockedWidth
+	}
+	if !oneOf(p.DefaultThemeRadius, "default", "sharp", "rounded", "pill") {
+		p.DefaultThemeRadius = d.DefaultThemeRadius
+	}
+	if !oneOf(p.DefaultThemeAccent, "default", "cinnabar", "cobalt", "jade", "amber", "violet", "rose") {
+		p.DefaultThemeAccent = d.DefaultThemeAccent
+	}
+	if !oneOf(p.DefaultThemeSurface, "default", "outlined", "elevated", "borderless") {
+		p.DefaultThemeSurface = d.DefaultThemeSurface
+	}
+	if !oneOf(p.DefaultThemeNavStyle, "default", "bar", "solid", "outline") {
+		p.DefaultThemeNavStyle = d.DefaultThemeNavStyle
+	}
+	if !oneOf(p.DefaultThemeDensity, "default", "compact", "spacious") {
+		p.DefaultThemeDensity = d.DefaultThemeDensity
 	}
 	if !oneOf(p.RemoteImages, "always", "subscriptions", "never") {
 		p.RemoteImages = d.RemoteImages

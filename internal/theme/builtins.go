@@ -26,11 +26,14 @@ var builtinThemeOrder = []string{
 }
 
 type builtinTheme struct {
-	Manifest Manifest
-	LightCSS string
-	DarkCSS  string
-	Readme   string
-	Revision string
+	Manifest       Manifest
+	LightCSS       string
+	DarkCSS        string
+	SourceLightCSS string
+	SourceDarkCSS  string
+	Readme         string
+	Assets         map[string][]byte
+	Revision       string
 }
 
 var builtinThemes = loadBuiltinThemes()
@@ -116,6 +119,14 @@ func mustLoadEmbeddedBuiltin(id string) builtinTheme {
 		m.Modes = []string{"light", "dark"}
 	}
 
+	if m.Category == "" {
+		if strings.HasPrefix(id, "stealth-") {
+			m.Category = "stealth"
+		} else {
+			m.Category = "style"
+		}
+	}
+
 	lightRaw, err := fs.ReadFile(builtinFS, path.Join(dir, "light.css"))
 	if err != nil {
 		panic(fmt.Sprintf("theme: missing builtin light.css for %q: %v", id, err))
@@ -126,24 +137,56 @@ func mustLoadEmbeddedBuiltin(id string) builtinTheme {
 	}
 	readmeRaw, _ := fs.ReadFile(builtinFS, path.Join(dir, "README.md"))
 
-	lightCSS := strings.TrimSpace(string(lightRaw))
-	darkCSS := strings.TrimSpace(string(darkRaw))
+	sourceLight := strings.TrimSpace(string(lightRaw))
+	sourceDark := strings.TrimSpace(string(darkRaw))
 	readme := strings.TrimSpace(string(readmeRaw))
 
-	if err := ValidateCSS(lightCSS); err != nil {
+	parsedLight, err := parseThemeCSS(sourceLight)
+	if err != nil {
 		panic(fmt.Sprintf("theme: invalid builtin light.css for %q: %v", id, err))
 	}
-	if err := ValidateCSS(darkCSS); err != nil {
+	parsedDark, err := parseThemeCSS(sourceDark)
+	if err != nil {
 		panic(fmt.Sprintf("theme: invalid builtin dark.css for %q: %v", id, err))
 	}
 
-	sum := sha256.Sum256([]byte(m.ID + "\n" + string(manifestRaw) + "\n" + lightCSS + "\n" + darkCSS + "\n" + readme))
+	assets := make(map[string][]byte)
+	h := sha256.New()
+	_, _ = h.Write([]byte(m.ID + "\n" + string(manifestRaw) + "\n" + sourceLight + "\n" + sourceDark + "\n" + readme))
+	for _, sub := range []string{"images", "fonts"} {
+		subDir := path.Join(dir, sub)
+		entries, err := fs.ReadDir(builtinFS, subDir)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			rel := path.Join(sub, entry.Name())
+			data, err := fs.ReadFile(builtinFS, path.Join(dir, rel))
+			if err != nil {
+				panic(fmt.Sprintf("theme: failed reading builtin asset %q/%q: %v", id, rel, err))
+			}
+			assets[rel] = data
+			_, _ = h.Write([]byte("\n" + rel + "\n"))
+			_, _ = h.Write(data)
+		}
+	}
+	revision := hex.EncodeToString(h.Sum(nil)[:6])
+
+	lightCSS := parsedLight.render(m.ID, revision)
+	darkCSS := parsedDark.render(m.ID, revision)
+
 	return builtinTheme{
-		Manifest: m,
-		LightCSS: lightCSS,
-		DarkCSS:  darkCSS,
-		Readme:   readme,
-		Revision: hex.EncodeToString(sum[:6]),
+		Manifest:       m,
+		LightCSS:       lightCSS,
+		DarkCSS:        darkCSS,
+		SourceLightCSS: sourceLight,
+		SourceDarkCSS:  sourceDark,
+		Readme:         readme,
+		Assets:         assets,
+		Revision:       revision,
 	}
 }
 

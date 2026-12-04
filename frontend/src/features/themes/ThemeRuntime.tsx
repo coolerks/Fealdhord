@@ -14,6 +14,11 @@ export function ThemeRuntime() {
   const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
   const darkThemeID = useWorkspace(state => state.preferences?.dark_theme_id)
   const windowTranslucent = useWorkspace(state => state.preferences?.window_translucent_material ?? true)
+  const defaultRadius = useWorkspace(state => state.preferences?.default_theme_radius || 'default')
+  const defaultAccent = useWorkspace(state => state.preferences?.default_theme_accent || 'default')
+  const defaultSurface = useWorkspace(state => state.preferences?.default_theme_surface || 'default')
+  const defaultNavStyle = useWorkspace(state => state.preferences?.default_theme_nav_style || 'default')
+  const defaultDensity = useWorkspace(state => state.preferences?.default_theme_density || 'default')
   const saveStatus = useWorkspace(state => state.saveStatus)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
 
@@ -36,17 +41,25 @@ export function ThemeRuntime() {
   useLayoutEffect(() => {
     const activeID = css ? selectedID : DEFAULT_THEME_ID
     applyActiveThemeCSS(activeID, css ?? '')
+    const ds = document.documentElement.dataset
     if (recommendedCodeTheme) {
-      document.documentElement.dataset.themeCodeTheme = recommendedCodeTheme
+      ds.themeCodeTheme = recommendedCodeTheme
     } else {
-      delete document.documentElement.dataset.themeCodeTheme
+      delete ds.themeCodeTheme
     }
-    if (activeID === DEFAULT_THEME_ID && !windowTranslucent) {
-      document.documentElement.dataset.windowMaterial = 'opaque'
-    } else {
-      delete document.documentElement.dataset.windowMaterial
+    const isDefault = activeID === DEFAULT_THEME_ID
+    const syncDefaultAttr = (key: string, val: string) => {
+      if (isDefault && val && val !== 'default') ds[key] = val
+      else delete ds[key]
     }
-  }, [css, recommendedCodeTheme, selectedID, windowTranslucent])
+    if (isDefault && !windowTranslucent) ds.windowMaterial = 'opaque'
+    else delete ds.windowMaterial
+    syncDefaultAttr('defaultRadius', defaultRadius)
+    syncDefaultAttr('defaultAccent', defaultAccent)
+    syncDefaultAttr('defaultSurface', defaultSurface)
+    syncDefaultAttr('defaultNavStyle', defaultNavStyle)
+    syncDefaultAttr('defaultDensity', defaultDensity)
+  }, [css, recommendedCodeTheme, selectedID, windowTranslucent, defaultRadius, defaultAccent, defaultSurface, defaultNavStyle, defaultDensity])
 
   const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
   useEffect(() => {
@@ -58,8 +71,14 @@ export function ThemeRuntime() {
 
   useLayoutEffect(() => () => {
     applyActiveThemeCSS(DEFAULT_THEME_ID, '')
-    delete document.documentElement.dataset.themeCodeTheme
-    delete document.documentElement.dataset.windowMaterial
+    const ds = document.documentElement.dataset
+    delete ds.themeCodeTheme
+    delete ds.windowMaterial
+    delete ds.defaultRadius
+    delete ds.defaultAccent
+    delete ds.defaultSurface
+    delete ds.defaultNavStyle
+    delete ds.defaultDensity
   }, [])
 
   useEffect(() => {

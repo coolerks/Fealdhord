@@ -61,16 +61,24 @@ func (s *Service) ExportZip(id, destPath string) error {
 			_ = os.Remove(tmpPath)
 			return err
 		}
-		if builtin.LightCSS != "" {
-			if err := writeEntry("light.css", []byte(builtin.LightCSS)); err != nil {
+		lightOut := builtin.SourceLightCSS
+		if lightOut == "" {
+			lightOut = builtin.LightCSS
+		}
+		if lightOut != "" {
+			if err := writeEntry("light.css", []byte(lightOut)); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)
 				return err
 			}
 		}
-		if builtin.DarkCSS != "" {
-			if err := writeEntry("dark.css", []byte(builtin.DarkCSS)); err != nil {
+		darkOut := builtin.SourceDarkCSS
+		if darkOut == "" {
+			darkOut = builtin.DarkCSS
+		}
+		if darkOut != "" {
+			if err := writeEntry("dark.css", []byte(darkOut)); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)
@@ -79,6 +87,14 @@ func (s *Service) ExportZip(id, destPath string) error {
 		}
 		if strings.TrimSpace(builtin.Readme) != "" {
 			if err := writeEntry("README.md", []byte(builtin.Readme)); err != nil {
+				_ = zw.Close()
+				_ = file.Close()
+				_ = os.Remove(tmpPath)
+				return err
+			}
+		}
+		for rel, data := range builtin.Assets {
+			if err := writeEntry(rel, data); err != nil {
 				_ = zw.Close()
 				_ = file.Close()
 				_ = os.Remove(tmpPath)

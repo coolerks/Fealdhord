@@ -50,6 +50,11 @@ export interface Manifest {
      * "builtin" | "user" | "ai"
      */
     "source"?: string;
+
+    /**
+     * "style" | "stealth"
+     */
+    "category"?: string;
     "readme"?: string;
     "preview"?: PreviewPalettes;
     "previewImages"?: ModePair;
