@@ -30,7 +30,7 @@ import { useWorkspace } from '@/stores/workspace'
 import { desktopPlatform, effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
-import { findCachedArticle,libraryAnchorKey } from '@/lib/library-query'
+import { articleDetailCacheKey, cacheArticle, findCachedArticle, findListCachedArticle, libraryAnchorKey, removeCachedArticle } from '@/lib/library-query'
 import { Sidebar } from './Sidebar'
 import { SelectionToolbar } from '@/components/SelectionToolbar'
 import { ThemeRuntime } from '@/features/themes/ThemeRuntime'
@@ -159,7 +159,17 @@ export function Shell() {
   const {articles,data,isLoading,isError,refetch,fetchNextPage}=library
   const loadMore = useCallback(() => { void fetchNextPage({ cancelRefetch: false }) }, [fetchNextPage])
   const pageFailed = library.isFetchNextPageError || (library.isRefetchError && library.hasNextPage)
-  const selected = data.find(article=>article.id===preferences.selected_article_id) ?? findCachedArticle(client,preferences.selected_article_id)
+  const selectedID = preferences.selected_article_id
+  const listSelected = selectedID ? (data.find(article => article.id === selectedID) ?? findListCachedArticle(client, selectedID)) : undefined
+  const { data: pinnedSelected } = useQuery<Article | undefined>({
+    queryKey: articleDetailCacheKey(selectedID),
+    queryFn: () => undefined,
+    enabled: false,
+  })
+  const selected = listSelected ?? (selectedID ? pinnedSelected : undefined)
+  useEffect(() => {
+    if (listSelected) cacheArticle(client, listSelected)
+  }, [client, listSelected])
   const { data: feedMeta } = useQuery({
     queryKey: feedsQueryKey, queryFn: rssAPI.list,
     retry: false, select: readFeedMeta,
@@ -208,7 +218,11 @@ export function Shell() {
 
   const favorite = useCallback((id:string)=>runCommand('favorite',client,id),[client])
   const read = useCallback((id:string)=>runCommand('read',client,id),[client])
-  const open = useCallback((id: string) => patch({ selected_article_id: id, reader_open: true }), [patch])
+  const open = useCallback((id: string) => {
+    const found = data.find(article => article.id === id) ?? findCachedArticle(client, id)
+    if (found) cacheArticle(client, found)
+    patch({ selected_article_id: id, reader_open: true })
+  }, [client, data, patch])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
   const selectionKey = JSON.stringify([queryKey, search])
@@ -301,6 +315,7 @@ export function Shell() {
         void notify(res.error?.message || '批量操作失败', undefined, true)
         return
       }
+      for (const id of batchConfirm.ids) removeCachedArticle(client, id)
       const currentSelected = useWorkspace.getState().preferences?.selected_article_id
       if (currentSelected && batchConfirm.ids.includes(currentSelected)) {
         patch({ reader_open: false, selected_article_id: '' })
@@ -323,6 +338,7 @@ export function Shell() {
       void notify(res.error?.message || '归档文章失败', undefined, true)
       return
     }
+    removeCachedArticle(client, article.id)
     if (useWorkspace.getState().preferences?.selected_article_id === article.id) {
       patch({ reader_open: false, selected_article_id: '' })
     }
@@ -340,6 +356,7 @@ export function Shell() {
         void notify(res.error?.message || '永久删除文章失败', undefined, true)
         return
       }
+      removeCachedArticle(client, deletingArticle.id)
       if (useWorkspace.getState().preferences?.selected_article_id === deletingArticle.id) {
         patch({ reader_open: false, selected_article_id: '' })
       }

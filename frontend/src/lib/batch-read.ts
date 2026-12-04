@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { invalidateRSS } from './refresh'
+import { updateCachedArticles } from './library-query'
 import { notify, notifyWithUndo } from './notifications'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { QueryRequest } from '../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
@@ -14,6 +15,7 @@ async function undoRead(client: QueryClient, ids: string[], isRead: boolean) {
       if (!undo.ok || !undo.data) throw new Error(undo.error?.message || '撤销失败')
       restored += undo.data.affected
     }
+    updateCachedArticles(client, ids, { isRead })
   } finally {
     invalidateRSS(client)
   }
@@ -40,6 +42,7 @@ export async function markQueryReadWithUndo(
     void notify('没有需要标为已读的未读文章')
     return 0
   }
+  updateCachedArticles(client, ids, { isRead: true })
   invalidateRSS(client)
   const prefix = options?.label ? `${options.label}：` : ''
   notifyWithUndo(`${prefix}已将 ${ids.length} 篇文章标为已读`, () => undoRead(client, ids, false))
@@ -58,6 +61,7 @@ export async function batchSetReadWithUndo(client: QueryClient, articleIDs: stri
     void notify(isRead ? '所选文章均已读' : '所选文章均未读')
     return 0
   }
+  updateCachedArticles(client, changed, { isRead })
   invalidateRSS(client)
   notifyWithUndo(
     isRead ? `已将 ${changed.length} 篇文章标为已读` : `已将 ${changed.length} 篇文章标为未读`,

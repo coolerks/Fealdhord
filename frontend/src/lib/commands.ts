@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { articleQueryKey } from './library'
-import { libraryArticles,visibleArticles } from './library-query'
+import { cacheArticle, libraryArticles, visibleArticles } from './library-query'
 import type { LibraryData } from './library-query'
 import { toggleArticleState } from './article-state'
 import { useWorkspace } from '@/stores/workspace'
@@ -53,7 +53,7 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
   const articles=visibleArticles(libraryArticles(client.getQueryData<LibraryData>(state.activeArticleQueryKey ?? articleQueryKey)),{scope:{kind:prefs.selected_scope,id:prefs.selected_scope_id},sort:'published_desc',read:state.readFilter,favorite:state.favoriteFilter==='all'?undefined:state.favoriteFilter==='favorites'})
   const current=articles.findIndex(article=>article.id===prefs.selected_article_id)
   const article=articles[Math.max(0,Math.min(articles.length-1,current<0?0:current+(id==='next'?1:-1)))]
-  if(article)patch({selected_article_id:article.id,reader_open:true})
+  if(article){cacheArticle(client,article);patch({selected_article_id:article.id,reader_open:true})}
   break
  }
  case 'favorite':case 'read': {

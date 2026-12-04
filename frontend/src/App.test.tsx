@@ -25,7 +25,7 @@ const authorize = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier', () => ({ Authorize: authorize, Send: vi.fn() }))
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
 vi.mock('@/lib/preferences', () => ({ preferencesAPI: api }))
-const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),text:vi.fn(async()=>''),setRead:vi.fn(async()=>{}),setFavorite:vi.fn(async()=>{})}))
+const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),text:vi.fn(async()=>''),setRead:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{}),setFavorite:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{})}))
 vi.mock('@/lib/library-api',()=>({libraryAPI:library}))
 vi.mock('@/lib/api', () => ({ desktopAPI: { info: vi.fn(async () => ({ name: '折栈 Fealdhord', version: '0.1.0-alpha.15', platform: 'windows', architecture: 'amd64', wails_version: '3.0.0' })), subscribe: vi.fn(() => () => {}), start: vi.fn(), cancel: vi.fn(), snapshot: vi.fn() } }))
 vi.mock('@/lib/rss-api',()=>({feedsQueryKey:['rss','feeds'],rssAPI:{list:vi.fn(async()=>({items:[],categories:[]})),current:vi.fn(async()=>({generation:0,operation_id:'',status:'completed',completed:0,total:0,sequence:0,results:[]})),subscribeRefresh:vi.fn(()=>()=>{}),subscribeLibrary:vi.fn(()=>()=>{}),subscribeCovers:vi.fn(()=>()=>{})}}))
@@ -2522,4 +2522,46 @@ it('从不加载图片时立即隐藏已有封面，不等待后端 Query 重取
   setup(true)
   await screen.findByRole('button',{name:'打开文章：测试文章 0'})
   expect(document.querySelector('.article-cover img')).toBeNull()
+})
+
+it('首次直接进入未读页面打开文章并自动标为已读后，阅读面板保持打开且可继续操作', async()=>{
+  const unreadItems = articleFixtures(2).map(article => ({ ...article, isRead: false, isFavorite: false }))
+  const readIDs = new Set<string>()
+  library.list.mockImplementation(async () => ({
+    items: unreadItems.filter(article => !readIDs.has(article.id)),
+    hasMore: false,
+  }))
+  library.setRead.mockImplementation(async (id: string, value: boolean) => {
+    if (value) readIDs.add(id)
+    else readIDs.delete(id)
+  })
+  api.get.mockResolvedValue({
+    preferences: preferencesFixture({
+      selected_scope: 'unread',
+      article_view_mode: 'masonry',
+      reader_open: false,
+      reader_auto_read: true,
+      animation: 'off',
+    }),
+    revision: 0,
+  })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<App client={client} />)
+
+  const firstCard = await screen.findByRole('button', { name: '打开文章：测试文章 0' })
+  await userEvent.click(firstCard)
+
+  await waitFor(() => expect(library.setRead).toHaveBeenCalledWith('a-0', true))
+  // 未读列表重取完成，第一篇文章已不在未读列表中
+  await waitFor(() => expect(screen.queryByRole('button', { name: '打开文章：测试文章 0' })).not.toBeInTheDocument())
+
+  // 阅读面板必须仍然保持打开，显示文章标题与正文
+  const readerPane = screen.getByRole('complementary', { name: '阅读面板' })
+  expect(within(readerPane).getByRole('heading', { name: '测试文章 0' })).toBeInTheDocument()
+
+  // 仍可在阅读面板内继续收藏文章，状态即时更新
+  const favoriteBtn = within(readerPane).getByRole('button', { name: '收藏' })
+  await userEvent.click(favoriteBtn)
+  await waitFor(() => expect(library.setFavorite).toHaveBeenCalledWith('a-0', true))
+  expect(favoriteBtn).toHaveAttribute('aria-pressed', 'true')
 })

@@ -2,7 +2,8 @@ import { beforeEach,describe,expect,it,vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { articleFixtures } from '@/test/fixtures'
 import { articleQueryKey } from './library'
-import { initialLibraryData,libraryArticles } from './library-query'
+import { articleDetailCacheKey, cacheArticle, initialLibraryData, libraryArticles } from './library-query'
+import type { Article } from './library'
 import type { LibraryData } from './library-query'
 import { useWorkspace } from '@/stores/workspace'
 const api=vi.hoisted(()=>({setFavorite:vi.fn<(id:string,value:boolean)=>Promise<void>>(),setRead:vi.fn<(id:string,value:boolean)=>Promise<void>>()}))
@@ -60,4 +61,19 @@ it('同篇状态写入覆盖所有分页查询，失败将各视图回滚到已�
  await flush()
  expect(favorite(client)).toBe(false)
  expect(libraryArticles(client.getQueryData<LibraryData>(other))[0].isFavorite).toBe(false)
+})
+
+it('文章已从列表查询移除但仍在单篇缓存时，状态切换与失败回滚继续生效',async()=>{
+ const client=new QueryClient()
+ const article={...articleFixtures(1)[0],isFavorite:false,isRead:true}
+ cacheArticle(client,article)
+ toggleArticleState(client,'a-0','favorite')
+ expect(client.getQueryData<Article>(articleDetailCacheKey('a-0'))?.isFavorite).toBe(true)
+ await flush()
+ expect(api.setFavorite).toHaveBeenCalledWith('a-0',true)
+ api.setRead.mockRejectedValueOnce(new Error('写入失败'))
+ toggleArticleState(client,'a-0','read')
+ expect(client.getQueryData<Article>(articleDetailCacheKey('a-0'))?.isRead).toBe(false)
+ await flush()
+ expect(client.getQueryData<Article>(articleDetailCacheKey('a-0'))?.isRead).toBe(true)
 })

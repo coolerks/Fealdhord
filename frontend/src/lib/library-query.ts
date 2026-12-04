@@ -14,14 +14,42 @@ export function libraryKey(query:ArticleQuery) {
 export function libraryArticles(data:LibraryData|undefined):Article[] {
   return data?.pages.flatMap(page=>page.items) ?? []
 }
-export function findCachedArticle(client:QueryClient,id:string) {
-  for(const [,data] of client.getQueriesData<LibraryData>({queryKey:articleQueryKey})) {
-    const found=libraryArticles(data).find(article=>article.id===id)
-    if(found) return found
+export const articleDetailCachePrefix = ['library', 'article'] as const
+export function articleDetailCacheKey(id: string) {
+  return [...articleDetailCachePrefix, id] as const
+}
+export function cacheArticle(client: QueryClient, article: Article) {
+  const key = articleDetailCacheKey(article.id)
+  if (client.getQueryData<Article>(key) === article) return
+  client.setQueryData<Article>(key, article)
+}
+export function removeCachedArticle(client: QueryClient, id: string) {
+  if (!id) return
+  client.removeQueries({ queryKey: articleDetailCacheKey(id), exact: true })
+}
+export function findListCachedArticle(client: QueryClient, id: string) {
+  if (!id) return undefined
+  for (const [, data] of client.getQueriesData<LibraryData>({ queryKey: articleQueryKey })) {
+    const found = libraryArticles(data).find(article => article.id === id)
+    if (found) return found
   }
 }
-export function updateCachedArticle(client:QueryClient,id:string,patch:Partial<Article>) {
-  client.setQueriesData<LibraryData>({queryKey:articleQueryKey},data=>data ? {...data,pages:data.pages.map(page=>({...page,items:page.items.map(article=>article.id===id ? {...article,...patch}:article)}))} : data)
+export function findCachedArticle(client: QueryClient, id: string) {
+  if (!id) return undefined
+  return findListCachedArticle(client, id) ?? client.getQueryData<Article>(articleDetailCacheKey(id))
+}
+export function updateCachedArticle(client: QueryClient, id: string, patch: Partial<Article>) {
+  client.setQueriesData<LibraryData>({ queryKey: articleQueryKey }, data => data ? { ...data, pages: data.pages.map(page => ({ ...page, items: page.items.map(article => article.id === id ? { ...article, ...patch } : article) })) } : data)
+  client.setQueryData<Article>(articleDetailCacheKey(id), article => article ? { ...article, ...patch } : article)
+}
+export function updateCachedArticles(client: QueryClient, ids: readonly string[], patch: Partial<Article>) {
+  if (ids.length === 0) return
+  const targetIDs = new Set(ids)
+  for (const [key, article] of client.getQueriesData<Article>({ queryKey: articleDetailCachePrefix })) {
+    if (article && targetIDs.has(article.id)) {
+      client.setQueryData<Article>(key, { ...article, ...patch })
+    }
+  }
 }
 
 export type ArticleCover = NonNullable<Article['cover']>
