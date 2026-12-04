@@ -239,3 +239,29 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 87: 修复主题精简后的界面回归
+<!-- trellis-session: v=2 fp=e82cf743570bc8bb -->
+
+**Date**: 2026-12-04
+**Task**: 修复主题精简后的界面回归
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+修复电子墨水与瑞士主义的选中对比度和电子墨水键盘焦点，校正浅色主按钮渐变与瀑布流轮换配色，更新 16 套主题规格。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `fc8906e` | fix: 修复内置主题可读性、焦点与瀑布流配色 |
+
+### Testing
+
+- [OK] Go 竞态、定向 vet 与 Go 构建，前端 22 项定向测试、类型检查、ESLint 和生产构建通过。Chrome 85 项样式断言通过。
+
+### Status
+
+[OK] **Completed**
