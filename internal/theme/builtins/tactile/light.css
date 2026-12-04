@@ -1,0 +1,102 @@
+/* 锻铝 Tactile · 浅色模式（阳极氧化铝 × 博朗工业设计） */
+:root {
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 7px;
+  --theme-radius-xl: 9px;
+  --radius: 6px;
+  --card-radius: 7px;
+  --nav-radius: 5px;
+  --segmented-radius: 7px;
+  --segmented-item-radius: 5px;
+  --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+
+  --background: #e6e7e9;
+  --foreground: #1e2024;
+  --card: #f0f1f3;
+  --card-foreground: #1e2024;
+  --popover: #eceef0;
+  --popover-foreground: #1e2024;
+  --muted: #dadce0;
+  --muted-foreground: #585c65;
+  --border: #c2c5ca;
+  --input: #b2b6bc;
+  --accent: #d8dade;
+  --accent-foreground: #17191c;
+  --primary: #c74814;
+  --primary-foreground: #ffffff;
+  --secondary: #dcdfe3;
+  --secondary-foreground: #1e2024;
+  --unread-indicator: #e85d24;
+  --destructive: #c4302b;
+  --ring: #e85d24;
+
+  --titlebar-bg: linear-gradient(180deg, #dedfe3 0%, #d2d4d9 100%);
+  --titlebar-foreground: #202226;
+  --titlebar-border: 1px solid #b8bcc2;
+  --sidebar: linear-gradient(180deg, #dfe1e4 0%, #d7d9dd 100%);
+  --sidebar-foreground: #202226;
+  --sidebar-muted-foreground: #5b6069;
+  --sidebar-accent: #eef0f2;
+  --sidebar-accent-foreground: #17191c;
+  --sidebar-border: #b8bcc2;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.45);
+  --theme-sidebar-selection: #f1f2f4;
+  --theme-sidebar-press: rgba(0, 0, 0, 0.08);
+
+  --reader-background: #f2f3f5;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #9fa4ad;
+}
+
+/* 细微拉丝铝纹理 */
+.glass-sidebar,
+.application-menu {
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px);
+}
+.application-menu {
+  background-color: #d7d9dd;
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: linear-gradient(180deg, #f5f6f8 0%, #e7e9ec 100%);
+  border: 1px solid #bcbfc5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 1px 0 #ffffff;
+}
+.article-card {
+  background: linear-gradient(180deg, #f4f5f7 0%, #eceef0 100%);
+  border: 1px solid #c4c7cc;
+  box-shadow: var(--card-shadow);
+}
+.article-card:hover {
+  border-color: #9ea3ac;
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline]) {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+[data-slot=button][data-variant=outline] {
+  background: linear-gradient(180deg, #f5f6f8 0%, #e3e5e9 100%);
+  border-color: #b4b8bf;
+}
+[data-slot=button]:active:not(:disabled) {
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.16);
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  background: #f7f8fa;
+  border-color: #b8bcc3;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.07);
+}
+[data-slot=segmented-control] {
+  background: #d2d4d9;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: linear-gradient(180deg, #f8f9fa 0%, #e8eaed 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), inset 0 1px 0 #ffffff;
+}

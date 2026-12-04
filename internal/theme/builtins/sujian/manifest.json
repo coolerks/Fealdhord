@@ -1,0 +1,42 @@
+{
+  "id": "sujian",
+  "name": "素笺",
+  "description": "东方宣纸花笺手记：淡雅宣纸落叶水印、居中白纸浮页、朱砂微线与首字下沉。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f6f3ed",
+      "sidebar": "#f3efe7",
+      "foreground": "#2b2824",
+      "primary": "#a94434",
+      "titlebar": "#f1ece3",
+      "card": "#ffffff",
+      "border": "#e5ded2",
+      "radius": "6px",
+      "borderWidth": "1px",
+      "shadow": "0 2px 12px rgba(43, 40, 36, 0.06)",
+      "style": "editorial"
+    },
+    "dark": {
+      "background": "#181614",
+      "sidebar": "#1d1a17",
+      "foreground": "#eae3d8",
+      "primary": "#df7a68",
+      "titlebar": "#151311",
+      "card": "#221f1c",
+      "border": "#36302a",
+      "radius": "6px",
+      "borderWidth": "1px",
+      "shadow": "0 4px 16px rgba(0, 0, 0, 0.35)",
+      "style": "editorial"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-plateau-light",
+    "dark": "base16/atelier-plateau"
+  }
+}

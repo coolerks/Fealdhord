@@ -1,0 +1,42 @@
+{
+  "id": "fresh-breeze",
+  "name": "晴岚",
+  "description": "日系空气感小清新：海盐薄荷白与晴空蓝绿，圆润轻盈的低焦虑阅读界面。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f3faf8",
+      "sidebar": "#e6f4f0",
+      "foreground": "#1b332e",
+      "primary": "#1e856d",
+      "titlebar": "#dff0eb",
+      "card": "#ffffff",
+      "border": "#cde5de",
+      "radius": "14px",
+      "borderWidth": "1px",
+      "shadow": "0 4px 14px rgba(30, 133, 109, 0.08)",
+      "style": "glass"
+    },
+    "dark": {
+      "background": "#122120",
+      "sidebar": "#162a28",
+      "foreground": "#e4f5f0",
+      "primary": "#66d1b6",
+      "titlebar": "#0f1c1b",
+      "card": "#192f2d",
+      "border": "#284744",
+      "radius": "14px",
+      "borderWidth": "1px",
+      "shadow": "0 6px 18px rgba(4, 16, 15, 0.42)",
+      "style": "glass"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-forest-light",
+    "dark": "base16/atelier-lakeside"
+  }
+}

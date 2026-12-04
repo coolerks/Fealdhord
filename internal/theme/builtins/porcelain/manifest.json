@@ -1,0 +1,42 @@
+{
+  "id": "porcelain",
+  "name": "瓷韵",
+  "description": "精工骨瓷微雕质感：1px 顶部高光描边、双层微距柔影与温润青瓷色阶。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f5f7f9",
+      "sidebar": "#eef1f5",
+      "foreground": "#1d242e",
+      "primary": "#2f6b7d",
+      "titlebar": "#e9edf2",
+      "card": "#ffffff",
+      "border": "#dbe2ea",
+      "radius": "10px",
+      "borderWidth": "1px",
+      "shadow": "0 2px 8px rgba(29, 36, 46, 0.06), inset 0 1px 0 #ffffff",
+      "style": "default"
+    },
+    "dark": {
+      "background": "#161a20",
+      "sidebar": "#1b2028",
+      "foreground": "#e8eef5",
+      "primary": "#7ac2d6",
+      "titlebar": "#13171d",
+      "card": "#202630",
+      "border": "#303947",
+      "radius": "10px",
+      "borderWidth": "1px",
+      "shadow": "0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.06)",
+      "style": "default"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-lakeside-light",
+    "dark": "base16/atelier-lakeside"
+  }
+}

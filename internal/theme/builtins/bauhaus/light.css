@@ -1,0 +1,113 @@
+/* 包豪斯 Bauhaus · 浅色模式 */
+:root {
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 0px;
+  --theme-radius-lg: 0px;
+  --theme-radius-xl: 0px;
+  --radius: 0px;
+  --card-radius: 0px;
+  --nav-radius: 0px;
+  --segmented-radius: 0px;
+  --segmented-item-radius: 0px;
+  --card-shadow: none;
+
+  --bauhaus-red: #d93829;
+  --bauhaus-yellow: #eab308;
+  --bauhaus-blue: #1d4ed8;
+
+  --background: #f7f5f0;
+  --foreground: #151515;
+  --card: #ffffff;
+  --card-foreground: #151515;
+  --popover: #ffffff;
+  --popover-foreground: #151515;
+  --muted: #ece8df;
+  --muted-foreground: #54524d;
+  --border: #2b2b2b;
+  --input: #2b2b2b;
+  --accent: #f2e8b8;
+  --accent-foreground: #151515;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #ece8df;
+  --secondary-foreground: #151515;
+  --unread-indicator: #d93829;
+  --destructive: #d93829;
+  --ring: #1d4ed8;
+
+  --titlebar-bg: #efece4;
+  --titlebar-foreground: #151515;
+  --titlebar-border: 2px solid #151515;
+  --sidebar: #efece4;
+  --sidebar-foreground: #151515;
+  --sidebar-muted-foreground: #54524d;
+  --sidebar-accent: #eab308;
+  --sidebar-accent-foreground: #151515;
+  --sidebar-border: #151515;
+  --sidebar-border-width: 1.5px;
+  --theme-sidebar-hover: rgba(21, 21, 21, 0.07);
+  --theme-sidebar-selection: #facc15;
+  --theme-sidebar-press: #eab308;
+
+  --reader-background: #fbf9f5;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #1d4ed8;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 2px solid #151515;
+  background-image: linear-gradient(90deg, #d93829 0 10px, #eab308 10px 20px, #1d4ed8 20px 30px, transparent 30px);
+}
+.glass-sidebar {
+  border-right: 1.5px solid #151515;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: #facc15;
+  border-inline-start: 4px solid #d93829;
+}
+.workspace-toolbar {
+  border-bottom: 1.5px solid #151515;
+}
+.article-card {
+  border: 1.5px solid #1f1f1f;
+  background: #ffffff;
+  position: relative;
+}
+.article-card::before {
+  content: '';
+  display: block;
+  height: 4px;
+  background: linear-gradient(90deg, #1d4ed8 0 65%, #eab308 65% 85%, #d93829 85% 100%);
+}
+.article-card:hover {
+  border-color: #1d4ed8;
+}
+.article-item:not(.is-read) .article-source::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d93829;
+}
+.reader-prose {
+  --article-link: #1d4ed8;
+  --article-code-bg: #ece8df;
+}
+.reader-prose blockquote {
+  border-inline-start: 5px solid #eab308;
+  background: #f5f2ea;
+}
+[data-slot=button] {
+  border-radius: 0;
+  font-weight: 600;
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger],
+[data-slot=dialog-content],
+[data-slot=popover-content] {
+  border-radius: 0;
+  border: 1.5px solid #1f1f1f;
+}

@@ -1,0 +1,77 @@
+/* 晴岚 Fresh Breeze · 深色模式（夏夜湖蓝） */
+:root {
+  --theme-radius-sm: 8px;
+  --theme-radius-md: 10px;
+  --theme-radius-lg: 14px;
+  --theme-radius-xl: 18px;
+  --radius: 14px;
+  --card-radius: 16px;
+  --nav-radius: 999px;
+  --segmented-radius: 999px;
+  --segmented-item-radius: 999px;
+  --card-shadow: 0 6px 20px -6px rgba(4, 16, 15, 0.45);
+
+  --background: #122120;
+  --foreground: #e4f5f0;
+  --card: #192f2d;
+  --card-foreground: #e4f5f0;
+  --popover: #1d3633;
+  --popover-foreground: #e4f5f0;
+  --muted: #1b3330;
+  --muted-foreground: #8fb8ae;
+  --border: #284744;
+  --input: #345c58;
+  --accent: #213e3b;
+  --accent-foreground: #f2fffb;
+  --primary: #66d1b6;
+  --primary-foreground: #0c211c;
+  --secondary: #1f3b38;
+  --secondary-foreground: #e4f5f0;
+  --unread-indicator: #66d1b6;
+  --destructive: #f48692;
+  --ring: #66d1b6;
+
+  --titlebar-bg: linear-gradient(90deg, #0f1d1c 0%, #112228 100%);
+  --titlebar-foreground: #ddf2ec;
+  --titlebar-border: 1px solid #24403d;
+  --sidebar: linear-gradient(180deg, #162a28 0%, #14272d 100%);
+  --sidebar-foreground: #ddf2ec;
+  --sidebar-muted-foreground: #89b3a9;
+  --sidebar-accent: rgba(102, 209, 182, 0.18);
+  --sidebar-accent-foreground: #b8ffed;
+  --sidebar-border: #254340;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(102, 209, 182, 0.09);
+  --theme-sidebar-selection: rgba(102, 209, 182, 0.18);
+  --theme-sidebar-press: rgba(102, 209, 182, 0.26);
+
+  --reader-background: #142524;
+  --glass-highlight: #529c8b;
+  --scrollbar-thumb: rgba(102, 209, 182, 0.34);
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+}
+.article-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+.article-card:hover {
+  border-color: rgba(102, 209, 182, 0.5);
+}
+.reader-prose {
+  --article-link: #66d1b6;
+  --article-code-bg: #1e3835;
+}
+.reader-prose blockquote {
+  border-radius: 12px;
+  border-inline-start: 4px solid #66d1b6;
+  background: rgba(102, 209, 182, 0.08);
+}
+[data-slot=button] {
+  border-radius: 999px;
+}

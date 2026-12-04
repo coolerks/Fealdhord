@@ -1,0 +1,105 @@
+/* 瓷韵 Porcelain · 浅色模式 */
+:root {
+  --theme-radius-sm: 6px;
+  --theme-radius-md: 8px;
+  --theme-radius-lg: 10px;
+  --theme-radius-xl: 14px;
+  --radius: 10px;
+  --card-radius: 12px;
+  --nav-radius: 9px;
+  --segmented-radius: 10px;
+  --segmented-item-radius: 8px;
+  --card-shadow: 0 1px 2px rgba(20, 30, 46, 0.04), 0 6px 16px -6px rgba(20, 30, 46, 0.08), inset 0 1px 0 #ffffff;
+
+  --background: #f5f7f9;
+  --foreground: #1d242e;
+  --card: #ffffff;
+  --card-foreground: #1d242e;
+  --popover: #fcfdfe;
+  --popover-foreground: #1d242e;
+  --muted: #e9eef3;
+  --muted-foreground: #5e6c7e;
+  --border: #d8e0e8;
+  --input: #c6d1dc;
+  --accent: #e5ecf2;
+  --accent-foreground: #161d26;
+  --primary: #2f6b7d;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eef4;
+  --secondary-foreground: #1d242e;
+  --unread-indicator: #377c91;
+  --destructive: #c43c44;
+  --ring: #4e8fa3;
+
+  --titlebar-bg: linear-gradient(180deg, #eff3f7 0%, #e7ecf2 100%);
+  --titlebar-foreground: #202833;
+  --titlebar-border: 1px solid #d4dde6;
+  --sidebar: #eef1f5;
+  --sidebar-foreground: #232b36;
+  --sidebar-muted-foreground: #627082;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #1d242e;
+  --sidebar-border: #d8e0e8;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.58);
+  --theme-sidebar-selection: #ffffff;
+  --theme-sidebar-press: rgba(47, 107, 125, 0.12);
+
+  --reader-background: #fafcfd;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: rgba(94, 108, 126, 0.35);
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.glass-sidebar {
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.7);
+}
+.glass-sidebar .nav-item.sidebar-search {
+  background: linear-gradient(180deg, #ffffff 0%, #f7f9fb 100%);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(20, 30, 46, 0.04), inset 0 1px 0 #ffffff;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fafc 100%);
+  border: 1px solid rgba(216, 224, 232, 0.9);
+  box-shadow: 0 2px 6px -2px rgba(20, 30, 46, 0.09), inset 0 1px 0 #ffffff;
+}
+.article-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.article-card:hover {
+  transform: translateY(-1px);
+  border-color: #b7c8d6;
+  box-shadow: 0 8px 22px -6px rgba(29, 36, 46, 0.12), inset 0 1px 0 #ffffff;
+}
+[data-slot=button][data-variant=default] {
+  background: linear-gradient(180deg, #387a8e 0%, #2b6273 100%);
+  box-shadow: 0 2px 6px rgba(47, 107, 125, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+[data-slot=button][data-variant=outline] {
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fa 100%);
+  box-shadow: 0 1px 2px rgba(20, 30, 46, 0.05), inset 0 1px 0 #ffffff;
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  background: #ffffff;
+  box-shadow: inset 0 1px 2px rgba(20, 30, 46, 0.04);
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content] {
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 40px -10px rgba(20, 30, 46, 0.16), inset 0 1px 0 #ffffff;
+}

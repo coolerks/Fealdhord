@@ -1,0 +1,170 @@
+/* 素笺 Sujian · 浅色模式（宣纸花笺手记） */
+:root {
+  --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 8px;
+  --theme-radius-xl: 10px;
+  --radius: 6px;
+  --card-radius: 6px;
+  --nav-radius: 4px;
+  --segmented-radius: 6px;
+  --segmented-item-radius: 4px;
+  --card-shadow: 0 2px 14px -4px rgba(45, 38, 30, 0.07);
+
+  --background: #f6f3ed;
+  --foreground: #2b2824;
+  --card: #ffffff;
+  --card-foreground: #2b2824;
+  --popover: #fcfaf6;
+  --popover-foreground: #2b2824;
+  --muted: #eee9df;
+  --muted-foreground: #7a7267;
+  --border: #e5ded2;
+  --input: #d7cec0;
+  --accent: #f0ebe2;
+  --accent-foreground: #26221e;
+  --primary: #a94434;
+  --primary-foreground: #fffdf9;
+  --secondary: #efeae0;
+  --secondary-foreground: #2b2824;
+  --unread-indicator: #b84a39;
+  --destructive: #b53a2d;
+  --ring: #c26556;
+
+  --titlebar-bg: #f1ece3;
+  --titlebar-foreground: #3a352f;
+  --titlebar-border: 1px solid rgba(180, 168, 150, 0.35);
+  --sidebar: #f4f0e8;
+  --sidebar-foreground: #38332d;
+  --sidebar-muted-foreground: #847b6f;
+  --sidebar-accent: rgba(169, 68, 52, 0.08);
+  --sidebar-accent-foreground: #26221e;
+  --sidebar-border: rgba(180, 168, 150, 0.35);
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(43, 40, 36, 0.045);
+  --theme-sidebar-selection: rgba(169, 68, 52, 0.08);
+  --theme-sidebar-press: rgba(43, 40, 36, 0.09);
+
+  --reader-background: #f6f3ed;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: rgba(122, 114, 103, 0.32);
+}
+
+/* 宣纸花叶水印底面 */
+.reading-workspace,
+.article-pane,
+.reader-pane,
+.glass-sidebar {
+  background-image: url("./images/xuan-leaves-light.svg");
+  background-repeat: repeat;
+  background-size: 360px 360px;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+}
+.glass-sidebar .nav-item.sidebar-search {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border);
+}
+.nav-selected-surface {
+  background: rgba(169, 68, 52, 0.07);
+  border-inline-start: 2px solid var(--primary);
+}
+.nav-item.is-current,
+.nav-item[aria-current=page] {
+  color: var(--primary);
+  font-weight: 600;
+}
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: rgba(169, 68, 52, 0.07);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.workspace-toolbar {
+  background: rgba(246, 243, 237, 0.84);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(180, 168, 150, 0.3);
+}
+.articles-heading h1,
+.chat-header h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.article-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(215, 206, 192, 0.7);
+  box-shadow: var(--card-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.article-card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(169, 68, 52, 0.45);
+  box-shadow: 0 8px 22px -6px rgba(45, 38, 30, 0.11);
+}
+.article-row {
+  border-bottom: 1px solid rgba(215, 206, 192, 0.5);
+}
+.article-row.is-selected {
+  background: rgba(255, 255, 255, 0.85);
+}
+.article-row.is-selected::before {
+  width: 2px;
+  background: var(--primary);
+}
+
+/* 居中浮起的纯净白宣纸信页 + 首字下沉 */
+.reader-content article {
+  background: #ffffff;
+  padding: clamp(24px, 4vw, 44px) clamp(22px, 4.5vw, 52px);
+  border: 1px solid rgba(229, 222, 210, 0.85);
+  box-shadow: 0 4px 28px -8px rgba(43, 40, 36, 0.08);
+  border-radius: 4px;
+}
+.reader-content article > h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.reader-prose {
+  --article-link: #a94434;
+  --article-code-bg: #f4f0e8;
+}
+.reader-prose > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--font-serif);
+  font-size: 2.55em;
+  line-height: 0.92;
+  padding: 4px 10px 0 0;
+  color: var(--foreground);
+}
+.reader-prose blockquote {
+  border-inline-start: 2px solid var(--primary);
+  background: #faf7f2;
+  color: #5a5248;
+  font-family: var(--font-serif);
+}
+.reader-prose a {
+  text-decoration-color: rgba(169, 68, 52, 0.45);
+  text-underline-offset: 4px;
+}
+
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: #ffffff;
+  color: var(--primary);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content] {
+  background: #fcfaf6;
+  border-color: var(--border);
+  box-shadow: 0 12px 32px -8px rgba(43, 40, 36, 0.14);
+}

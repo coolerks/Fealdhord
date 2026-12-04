@@ -1,0 +1,89 @@
+/* 锻铝 Tactile · 深色模式（枪灰钛金属） */
+:root {
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 7px;
+  --theme-radius-xl: 9px;
+  --radius: 6px;
+  --card-radius: 7px;
+  --nav-radius: 5px;
+  --segmented-radius: 7px;
+  --segmented-item-radius: 5px;
+  --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+
+  --background: #202226;
+  --foreground: #eaedf0;
+  --card: #282b30;
+  --card-foreground: #eaedf0;
+  --popover: #2c3036;
+  --popover-foreground: #eaedf0;
+  --muted: #26292e;
+  --muted-foreground: #9ba1ab;
+  --border: #3a3e46;
+  --input: #484d57;
+  --accent: #32363d;
+  --accent-foreground: #ffffff;
+  --primary: #ff7338;
+  --primary-foreground: #1b110c;
+  --secondary: #30343b;
+  --secondary-foreground: #eaedf0;
+  --unread-indicator: #ff7338;
+  --destructive: #f07570;
+  --ring: #ff7338;
+
+  --titlebar-bg: linear-gradient(180deg, #1d1f23 0%, #17191c 100%);
+  --titlebar-foreground: #e3e6eb;
+  --titlebar-border: 1px solid #121417;
+  --sidebar: linear-gradient(180deg, #1c1e22 0%, #181a1d 100%);
+  --sidebar-foreground: #e3e6eb;
+  --sidebar-muted-foreground: #9298a2;
+  --sidebar-accent: #2c3036;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #121417;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --theme-sidebar-selection: #2e3239;
+  --theme-sidebar-press: rgba(0, 0, 0, 0.25);
+
+  --reader-background: #23262b;
+  --glass-highlight: #5a606b;
+  --scrollbar-thumb: #555b66;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: linear-gradient(180deg, #343840 0%, #2a2d34 100%);
+  border: 1px solid #454a54;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.article-card {
+  background: linear-gradient(180deg, #2d3036 0%, #26292e 100%);
+  border: 1px solid #3c4149;
+  box-shadow: var(--card-shadow);
+}
+[data-slot=button]:is([data-variant=default], [data-variant=secondary], [data-variant=outline]) {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+[data-slot=button][data-variant=outline] {
+  background: linear-gradient(180deg, #32363e 0%, #272a30 100%);
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  background: #1a1c20;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+[data-slot=segmented-control] {
+  background: #17191c;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: linear-gradient(180deg, #353941 0%, #2b2e35 100%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}

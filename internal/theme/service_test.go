@@ -17,7 +17,11 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 	defer svc.Close()
 
 	list := svc.List()
-	expected := []string{"default", "builtin:editorial", "builtin:brutalist", "builtin:retro-os", "builtin:terminal", "builtin:aurora-glass", "builtin:atelier"}
+	expected := make([]string, 0, len(builtinThemeOrder)+1)
+	expected = append(expected, DefaultThemeID)
+	for _, slug := range builtinThemeOrder {
+		expected = append(expected, builtinIDPrefix+slug)
+	}
 	if len(list) != len(expected) {
 		t.Fatalf("期望 %d 套内置主题，实际 %d", len(expected), len(list))
 	}
@@ -32,10 +36,14 @@ func TestBuiltinThemesCompleteAndReadable(t *testing.T) {
 		if err != nil {
 			t.Fatalf("读取内置主题 %s 失败: %v", id, err)
 		}
-		if err := ValidateCSS(detail.LightCSS); err != nil {
+		editable, err := svc.GetEditable(id)
+		if err != nil {
+			t.Fatalf("读取内置主题源码 %s 失败: %v", id, err)
+		}
+		if err := ValidateCSS(editable.LightCSS); err != nil {
 			t.Fatalf("内置主题 %s 浅色 CSS 无效: %v", id, err)
 		}
-		if err := ValidateCSS(detail.DarkCSS); err != nil {
+		if err := ValidateCSS(editable.DarkCSS); err != nil {
 			t.Fatalf("内置主题 %s 深色 CSS 无效: %v", id, err)
 		}
 		if id != DefaultThemeID {

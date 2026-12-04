@@ -1,0 +1,92 @@
+/* 包豪斯 Bauhaus · 深色模式 */
+:root {
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 0px;
+  --theme-radius-lg: 0px;
+  --theme-radius-xl: 0px;
+  --radius: 0px;
+  --card-radius: 0px;
+  --nav-radius: 0px;
+  --segmented-radius: 0px;
+  --segmented-item-radius: 0px;
+  --card-shadow: none;
+
+  --background: #151619;
+  --foreground: #f3f1ec;
+  --card: #1d1f24;
+  --card-foreground: #f3f1ec;
+  --popover: #22252b;
+  --popover-foreground: #f3f1ec;
+  --muted: #24272e;
+  --muted-foreground: #a2a5ae;
+  --border: #3d414b;
+  --input: #525763;
+  --accent: #2a2e38;
+  --accent-foreground: #ffffff;
+  --primary: #60a5fa;
+  --primary-foreground: #0c1726;
+  --secondary: #262a33;
+  --secondary-foreground: #f3f1ec;
+  --unread-indicator: #ef4444;
+  --destructive: #f87171;
+  --ring: #60a5fa;
+
+  --titlebar-bg: #101114;
+  --titlebar-foreground: #f0eee9;
+  --titlebar-border: 2px solid #3d414b;
+  --sidebar: #1a1c20;
+  --sidebar-foreground: #f0eee9;
+  --sidebar-muted-foreground: #9ca0a9;
+  --sidebar-accent: rgba(96, 165, 250, 0.2);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #3d414b;
+  --sidebar-border-width: 1.5px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --theme-sidebar-selection: rgba(96, 165, 250, 0.2);
+  --theme-sidebar-press: rgba(96, 165, 250, 0.3);
+
+  --reader-background: #17191d;
+  --glass-highlight: #525763;
+  --scrollbar-thumb: #60a5fa;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 2px solid #3d414b;
+  background-image: linear-gradient(90deg, #ef4444 0 10px, #facc15 10px 20px, #3b82f6 20px 30px, transparent 30px);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: rgba(96, 165, 250, 0.18);
+  border-inline-start: 4px solid #facc15;
+}
+.article-card {
+  border: 1.5px solid var(--border);
+  background: var(--card);
+}
+.article-card::before {
+  content: '';
+  display: block;
+  height: 4px;
+  background: linear-gradient(90deg, #3b82f6 0 65%, #facc15 65% 85%, #ef4444 85% 100%);
+}
+.article-card:hover {
+  border-color: #60a5fa;
+}
+.reader-prose {
+  --article-link: #60a5fa;
+  --article-code-bg: #23262d;
+}
+.reader-prose blockquote {
+  border-inline-start: 5px solid #facc15;
+  background: #202329;
+}
+[data-slot=button],
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger],
+[data-slot=dialog-content],
+[data-slot=popover-content] {
+  border-radius: 0;
+}

@@ -1,0 +1,98 @@
+/* 晴岚 Fresh Breeze · 浅色模式（小清新） */
+:root {
+  --theme-radius-sm: 8px;
+  --theme-radius-md: 10px;
+  --theme-radius-lg: 14px;
+  --theme-radius-xl: 18px;
+  --radius: 14px;
+  --card-radius: 16px;
+  --nav-radius: 999px;
+  --segmented-radius: 999px;
+  --segmented-item-radius: 999px;
+  --card-shadow: 0 4px 16px -6px rgba(30, 133, 109, 0.12);
+
+  --background: #f3faf8;
+  --foreground: #1b332e;
+  --card: #ffffff;
+  --card-foreground: #1b332e;
+  --popover: #f9fdfc;
+  --popover-foreground: #1b332e;
+  --muted: #e3f2ee;
+  --muted-foreground: #4c7068;
+  --border: #cde5de;
+  --input: #b5d8ce;
+  --accent: #d8efe8;
+  --accent-foreground: #142a25;
+  --primary: #1e856d;
+  --primary-foreground: #ffffff;
+  --secondary: #ddf1eb;
+  --secondary-foreground: #1b332e;
+  --unread-indicator: #1ea686;
+  --destructive: #d44d5c;
+  --ring: #38a88d;
+
+  --titlebar-bg: linear-gradient(90deg, #e0f2ed 0%, #e4f2f9 100%);
+  --titlebar-foreground: #1b332e;
+  --titlebar-border: 1px solid #cce3dc;
+  --sidebar: linear-gradient(180deg, #e7f5f1 0%, #ebf4fa 100%);
+  --sidebar-foreground: #1e3832;
+  --sidebar-muted-foreground: #50756c;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #176b57;
+  --sidebar-border: #cde5de;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.65);
+  --theme-sidebar-selection: #ffffff;
+  --theme-sidebar-press: rgba(30, 133, 109, 0.12);
+
+  --reader-background: #f9fdfc;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: rgba(30, 133, 109, 0.28);
+}
+
+.reading-workspace,
+.article-pane {
+  background:
+    radial-gradient(500px 300px at 12% 0%, rgba(56, 189, 160, 0.09), transparent 70%),
+    radial-gradient(460px 300px at 90% 8%, rgba(96, 185, 240, 0.09), transparent 70%),
+    var(--background);
+}
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: #ffffff;
+  box-shadow: 0 3px 10px -2px rgba(30, 133, 109, 0.14);
+}
+.article-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d4eae4;
+  box-shadow: var(--card-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+.article-card:hover {
+  transform: translateY(-2px);
+  border-color: #7cc9b6;
+  box-shadow: 0 10px 24px -8px rgba(30, 133, 109, 0.2);
+}
+.reader-prose {
+  --article-link: #1e856d;
+  --article-code-bg: #e8f5f1;
+}
+.reader-prose blockquote {
+  border-radius: 12px;
+  border-inline-start: 4px solid #38a88d;
+  background: #edf8f5;
+}
+[data-slot=button] {
+  border-radius: 999px;
+}
+[data-slot=button][data-variant=default] {
+  background: linear-gradient(135deg, #1e856d 0%, #2a9d8f 100%);
+}
+[data-slot=progress-indicator] {
+  background: linear-gradient(90deg, #1e856d, #4fc3b5);
+}

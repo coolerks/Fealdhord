@@ -1,0 +1,42 @@
+{
+  "id": "tactile",
+  "name": "锻铝",
+  "description": "工业硬件实体质感：阳极氧化铝面板、CNC 分缝、物理按键浮雕与博朗经典橙点缀。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#e6e7e9",
+      "sidebar": "#dcdee1",
+      "foreground": "#1e2024",
+      "primary": "#c74814",
+      "titlebar": "#d5d7db",
+      "card": "#f0f1f3",
+      "border": "#c2c5ca",
+      "radius": "6px",
+      "borderWidth": "1px",
+      "shadow": "0 2px 4px rgba(0,0,0,0.08), inset 0 1px 0 #ffffff",
+      "style": "retro"
+    },
+    "dark": {
+      "background": "#212327",
+      "sidebar": "#1b1d20",
+      "foreground": "#eaedf0",
+      "primary": "#ff7338",
+      "titlebar": "#181a1d",
+      "card": "#292c31",
+      "border": "#3b3f46",
+      "radius": "6px",
+      "borderWidth": "1px",
+      "shadow": "0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07)",
+      "style": "retro"
+    }
+  },
+  "codeTheme": {
+    "light": "stackoverflow-light",
+    "dark": "atom-one-dark"
+  }
+}

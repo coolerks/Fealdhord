@@ -1,0 +1,42 @@
+{
+  "id": "bauhaus",
+  "name": "包豪斯",
+  "description": "包豪斯现代主义构成：克制暖白底面与红黄蓝原色点线面，干脆几何网格秩序。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f7f5f0",
+      "sidebar": "#efece4",
+      "foreground": "#151515",
+      "primary": "#1d4ed8",
+      "titlebar": "#e9e5dc",
+      "card": "#ffffff",
+      "border": "#1f1f1f",
+      "radius": "0px",
+      "borderWidth": "1.5px",
+      "shadow": "none",
+      "style": "editorial"
+    },
+    "dark": {
+      "background": "#16171a",
+      "sidebar": "#1c1e22",
+      "foreground": "#f3f1ec",
+      "primary": "#60a5fa",
+      "titlebar": "#111215",
+      "card": "#202227",
+      "border": "#3c404a",
+      "radius": "0px",
+      "borderWidth": "1.5px",
+      "shadow": "none",
+      "style": "editorial"
+    }
+  },
+  "codeTheme": {
+    "light": "stackoverflow-light",
+    "dark": "tokyo-night-dark"
+  }
+}

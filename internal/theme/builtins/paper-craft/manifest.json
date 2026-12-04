@@ -1,0 +1,42 @@
+{
+  "id": "paper-craft",
+  "name": "纸境",
+  "description": "棉质再生纸与物理叠层工艺：离线纸张肌理、书脊装订侧栏与裁切卡纸叠影。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f2ece1",
+      "sidebar": "#e6decf",
+      "foreground": "#2c261f",
+      "primary": "#38634a",
+      "titlebar": "#dfd6c4",
+      "card": "#faf6ee",
+      "border": "#cfc3ae",
+      "radius": "4px",
+      "borderWidth": "1px",
+      "shadow": "0 3px 0 #d9ceb8, 0 4px 10px rgba(44, 38, 31, 0.08)",
+      "style": "atelier"
+    },
+    "dark": {
+      "background": "#1b1917",
+      "sidebar": "#23201d",
+      "foreground": "#e8e1d6",
+      "primary": "#8cb89d",
+      "titlebar": "#161412",
+      "card": "#282420",
+      "border": "#3f3830",
+      "radius": "4px",
+      "borderWidth": "1px",
+      "shadow": "0 3px 0 #12100e, 0 6px 14px rgba(0, 0, 0, 0.42)",
+      "style": "atelier"
+    }
+  },
+  "codeTheme": {
+    "light": "base16/atelier-forest-light",
+    "dark": "base16/atelier-forest"
+  }
+}

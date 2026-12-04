@@ -17,7 +17,16 @@ var builtinFS embed.FS
 const builtinIDPrefix = "builtin:"
 
 var builtinThemeOrder = []string{
+	"sujian",
 	"editorial",
+	"magazine",
+	"porcelain",
+	"paper-craft",
+	"fresh-breeze",
+	"atelier-luxe",
+	"tactile",
+	"bauhaus",
+	"monolith",
 	"brutalist",
 	"retro-os",
 	"terminal",

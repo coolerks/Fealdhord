@@ -1,0 +1,97 @@
+/* 纸境 Paper Craft · 深色模式（暗房黑卡纸） */
+:root {
+  --font-serif: "Songti SC", "Noto Serif SC", Georgia, serif;
+  --theme-radius-sm: 3px;
+  --theme-radius-md: 4px;
+  --theme-radius-lg: 5px;
+  --theme-radius-xl: 6px;
+  --radius: 5px;
+  --card-radius: 4px;
+  --nav-radius: 4px;
+  --segmented-radius: 5px;
+  --segmented-item-radius: 3px;
+  --card-shadow: 0 2px 0 #100e0d, 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+
+  --background: #1b1917;
+  --foreground: #e8e1d6;
+  --card: #27231f;
+  --card-foreground: #e8e1d6;
+  --popover: #2d2823;
+  --popover-foreground: #e8e1d6;
+  --muted: #292521;
+  --muted-foreground: #a59a8c;
+  --border: #3f3830;
+  --input: #52493f;
+  --accent: #332d27;
+  --accent-foreground: #f4eee4;
+  --primary: #8cb89d;
+  --primary-foreground: #141f18;
+  --secondary: #312c26;
+  --secondary-foreground: #e8e1d6;
+  --unread-indicator: #8cb89d;
+  --destructive: #eb857b;
+  --ring: #8cb89d;
+
+  --titlebar-bg: #151311;
+  --titlebar-foreground: #e3dcd0;
+  --titlebar-border: 1px solid #363029;
+  --sidebar: #221f1c;
+  --sidebar-foreground: #e3dcd0;
+  --sidebar-muted-foreground: #9d9284;
+  --sidebar-accent: #312b25;
+  --sidebar-accent-foreground: #b2dfc3;
+  --sidebar-border: #363029;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: rgba(232, 225, 214, 0.06);
+  --theme-sidebar-selection: #312b25;
+  --theme-sidebar-press: rgba(232, 225, 214, 0.12);
+
+  --reader-background: #1d1a18;
+  --glass-highlight: #574e44;
+  --scrollbar-thumb: rgba(165, 154, 140, 0.36);
+}
+
+.reading-workspace,
+.article-pane,
+.reader-pane,
+.glass-sidebar {
+  background-image: url("./images/cotton-paper.svg");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: var(--titlebar-border);
+}
+.glass-sidebar {
+  box-shadow: inset -8px 0 14px -10px rgba(0, 0, 0, 0.55);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]) {
+  background: #312b25;
+  border: 1px solid #4d443a;
+  box-shadow: 0 2px 0 #12100e;
+}
+.article-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+}
+.reader-content article {
+  background: #24201c;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 0 #110f0d, 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+}
+.reader-prose {
+  --article-link: #8cb89d;
+  --article-code-bg: #2c2722;
+  font-family: var(--font-serif);
+}
+.reader-prose blockquote {
+  background: #2b2621;
+  border: 1px solid #463e35;
+  border-inline-start: 4px solid #8cb89d;
+}
