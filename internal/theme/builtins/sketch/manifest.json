@@ -1,0 +1,42 @@
+{
+  "id": "sketch",
+  "name": "手绘风格",
+  "description": "笔记本草图与铅笔手绘：方格纸底纹、不规则手绘边框、铅笔排线阴影与手写书卷气。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f9f9f6",
+      "sidebar": "#f3f4ef",
+      "foreground": "#243040",
+      "primary": "#243040",
+      "titlebar": "#eef0ea",
+      "card": "#ffffff",
+      "border": "#364458",
+      "radius": "6px",
+      "borderWidth": "1.5px",
+      "shadow": "2px 2px 0 rgba(36, 48, 64, 0.18)",
+      "style": "atelier"
+    },
+    "dark": {
+      "background": "#1a2029",
+      "sidebar": "#1f2631",
+      "foreground": "#e6ecf5",
+      "primary": "#9bc2f0",
+      "titlebar": "#151a22",
+      "card": "#222a36",
+      "border": "#6d829e",
+      "radius": "6px",
+      "borderWidth": "1.5px",
+      "shadow": "2px 2px 0 rgba(0, 0, 0, 0.45)",
+      "style": "atelier"
+    }
+  },
+  "codeTheme": {
+    "light": "grayscale",
+    "dark": "nord"
+  }
+}

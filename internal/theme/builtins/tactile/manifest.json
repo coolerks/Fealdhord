@@ -1,7 +1,7 @@
 {
   "id": "tactile",
-  "name": "锻铝",
-  "description": "工业硬件实体质感：阳极氧化铝面板、CNC 分缝、物理按键浮雕与博朗经典橙点缀。",
+  "name": "工业设计",
+  "description": "精密电子设备与 Teenage Engineering 硬件美学：磨砂水泥铝面板、立体键帽按键、机械滑轨与橙色状态灯。",
   "author": "折栈",
   "version": "2.0.0",
   "category": "style",
@@ -9,16 +9,16 @@
   "readme": "README.md",
   "preview": {
     "light": {
-      "background": "#e6e7e9",
-      "sidebar": "#dcdee1",
-      "foreground": "#1e2024",
-      "primary": "#c74814",
-      "titlebar": "#d5d7db",
-      "card": "#f0f1f3",
-      "border": "#c2c5ca",
-      "radius": "6px",
+      "background": "#c6c4be",
+      "sidebar": "#bab8b2",
+      "foreground": "#1a1a18",
+      "primary": "#d93d12",
+      "titlebar": "#b0aea8",
+      "card": "#e6e4df",
+      "border": "#262624",
+      "radius": "5px",
       "borderWidth": "1px",
-      "shadow": "0 2px 4px rgba(0,0,0,0.08), inset 0 1px 0 #ffffff",
+      "shadow": "0 3px 0 #8f8d87, inset 0 1px 0 #f7f6f2",
       "style": "retro"
     },
     "dark": {
@@ -29,9 +29,9 @@
       "titlebar": "#181a1d",
       "card": "#292c31",
       "border": "#3b3f46",
-      "radius": "6px",
+      "radius": "5px",
       "borderWidth": "1px",
-      "shadow": "0 3px 8px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.07)",
+      "shadow": "0 3px 0 #101215, inset 0 1px 0 rgba(255,255,255,0.07)",
       "style": "retro"
     }
   },

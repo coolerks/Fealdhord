@@ -1,0 +1,42 @@
+{
+  "id": "claymorphism",
+  "name": "粘土拟态",
+  "description": "蓬松 3D 粘土小玩具质感：大圆角糖果色块、饱满内外双层阴影与可按压立体手感。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f5f2ff",
+      "sidebar": "#efeaff",
+      "foreground": "#2b2442",
+      "primary": "#d94f3d",
+      "titlebar": "#e9e2ff",
+      "card": "#ffffff",
+      "border": "#dcd3f5",
+      "radius": "18px",
+      "borderWidth": "0px",
+      "shadow": "0 8px 16px rgba(136, 112, 204, 0.18), inset 0 -4px 8px rgba(164, 144, 224, 0.25), inset 0 4px 6px rgba(255, 255, 255, 0.85)",
+      "style": "glass"
+    },
+    "dark": {
+      "background": "#1f1b2e",
+      "sidebar": "#252038",
+      "foreground": "#f4f0ff",
+      "primary": "#ff8b78",
+      "titlebar": "#1a1628",
+      "card": "#2c2642",
+      "border": "#423a63",
+      "radius": "18px",
+      "borderWidth": "0px",
+      "shadow": "0 10px 20px rgba(8, 6, 18, 0.5), inset 0 -4px 8px rgba(10, 8, 22, 0.5), inset 0 4px 6px rgba(255, 255, 255, 0.12)",
+      "style": "glass"
+    }
+  },
+  "codeTheme": {
+    "light": "rose-pine-dawn",
+    "dark": "rose-pine"
+  }
+}

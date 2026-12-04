@@ -1,0 +1,92 @@
+/* 手绘风格 Sketch · 深色模式（蓝图黑板草图） */
+:root {
+  --font-sans: "Comic Sans MS", "Bradley Hand", "Kaiti SC", "STKaiti", "KaiTi", "PingFang SC", cursive, sans-serif;
+  --font-display: "Bradley Hand", "Kaiti SC", "STKaiti", "KaiTi", cursive, serif;
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 8px;
+  --theme-radius-xl: 10px;
+  --radius: 8px;
+  --card-radius: 12px 6px 10px 8px / 8px 10px 6px 12px;
+  --nav-radius: 18px 6px 14px 8px / 6px 14px 8px 18px;
+  --segmented-radius: 14px 6px 12px 8px / 6px 12px 8px 14px;
+  --segmented-item-radius: 10px 4px 10px 5px / 5px 10px 4px 10px;
+  --sketch-border-radius: 255px 14px 225px 16px / 15px 225px 16px 255px;
+  --card-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+
+  --background: #1a2029;
+  --foreground: #e6ecf5;
+  --card: #222a36;
+  --card-foreground: #e6ecf5;
+  --popover: #262f3d;
+  --popover-foreground: #e6ecf5;
+  --muted: #26303e;
+  --muted-foreground: #9eb0c7;
+  --border: #6d829e;
+  --input: #7c92b0;
+  --accent: #2c394d;
+  --accent-foreground: #ffffff;
+  --primary: #9bc2f0;
+  --primary-foreground: #141c26;
+  --secondary: #2a3545;
+  --secondary-foreground: #e6ecf5;
+  --unread-indicator: #9bc2f0;
+  --destructive: #f08484;
+  --ring: #9bc2f0;
+
+  --titlebar-bg: #151a22;
+  --titlebar-foreground: #dce4f0;
+  --titlebar-border: 1.5px dashed #51647d;
+  --sidebar: #1f2631;
+  --sidebar-foreground: #dce4f0;
+  --sidebar-muted-foreground: #93a6bf;
+  --sidebar-accent: #2c394d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #51647d;
+  --sidebar-border-width: 1.5px;
+  --sidebar-border-style: dashed;
+  --theme-sidebar-hover: rgba(155, 194, 240, 0.08);
+  --theme-sidebar-selection: #2c394d;
+  --theme-sidebar-press: #232f40;
+
+  --reader-background: #1d242e;
+  --glass-highlight: #6d829e;
+  --scrollbar-thumb: rgba(155, 194, 240, 0.36);
+}
+
+.reading-workspace,
+.article-pane,
+.reader-pane,
+.glass-sidebar {
+  background-image:
+    linear-gradient(rgba(155, 194, 240, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(155, 194, 240, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.article-card {
+  border-radius: 16px 8px 14px 10px / 10px 14px 8px 16px;
+  border: 1.5px solid #6d829e;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  border-radius: var(--sketch-border-radius);
+  border: 1.5px solid #9bc2f0;
+  background: repeating-linear-gradient(-45deg, rgba(155, 194, 240, 0.14) 0 4px, rgba(34, 42, 54, 0.8) 4px 8px);
+}
+[data-slot=button],
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  border-radius: var(--sketch-border-radius);
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content] {
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
+  border: 1.5px solid #7c92b0;
+}

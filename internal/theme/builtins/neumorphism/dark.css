@@ -1,0 +1,154 @@
+/* 新拟态 Neumorphism · 深色模式 */
+:root {
+  --theme-radius-sm: 10px;
+  --theme-radius-md: 12px;
+  --theme-radius-lg: 16px;
+  --theme-radius-xl: 20px;
+  --radius: 16px;
+  --card-radius: 18px;
+  --nav-radius: 14px;
+  --segmented-radius: 14px;
+  --segmented-item-radius: 11px;
+  --neu-raised: 6px 6px 14px #1a1d24, -6px -6px 14px #323743;
+  --neu-raised-sm: 4px 4px 8px #1a1d24, -4px -4px 8px #323743;
+  --neu-pressed: inset 4px 4px 8px #1a1d24, inset -4px -4px 8px #323743;
+  --card-shadow: var(--neu-raised);
+
+  --background: #262a33;
+  --foreground: #e3e8f2;
+  --card: #262a33;
+  --card-foreground: #e3e8f2;
+  --popover: #292d37;
+  --popover-foreground: #e3e8f2;
+  --muted: #21252d;
+  --muted-foreground: #96a1b5;
+  --border: rgba(255, 255, 255, 0.06);
+  --input: transparent;
+  --accent: #2c313d;
+  --accent-foreground: #ffffff;
+  --primary: #6ea0ff;
+  --primary-foreground: #111b2e;
+  --secondary: #262a33;
+  --secondary-foreground: #e3e8f2;
+  --unread-indicator: #6ea0ff;
+  --destructive: #f27c84;
+  --ring: #6ea0ff;
+
+  --titlebar-bg: #262a33;
+  --titlebar-foreground: #dde3ee;
+  --titlebar-border: 0;
+  --sidebar: #262a33;
+  --sidebar-foreground: #dde3ee;
+  --sidebar-muted-foreground: #909cb0;
+  --sidebar-accent: #262a33;
+  --sidebar-accent-foreground: #6ea0ff;
+  --sidebar-border: transparent;
+  --sidebar-border-width: 0px;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.04);
+  --theme-sidebar-selection: #262a33;
+  --theme-sidebar-press: #20242c;
+
+  --reader-background: #262a33;
+  --glass-highlight: #3a404f;
+  --scrollbar-thumb: #454d5e;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  box-shadow: 0 4px 12px -4px #181b21;
+}
+.glass-sidebar {
+  background: var(--sidebar);
+  box-shadow: 4px 0 14px -4px #181b21;
+}
+.glass-sidebar .nav-item.sidebar-search {
+  background: #262a33;
+  border: 0;
+  box-shadow: var(--neu-pressed);
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #262a33;
+  box-shadow: var(--neu-pressed);
+}
+.nav-item.is-current,
+.nav-item[aria-current=page] {
+  color: var(--primary);
+}
+.article-card {
+  background: #262a33;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: var(--neu-raised);
+}
+.article-card:hover {
+  border-color: rgba(110, 160, 255, 0.35);
+}
+.article-row {
+  margin: 6px 12px;
+  border-radius: 14px;
+  border-bottom: 0;
+  background: #262a33;
+  box-shadow: var(--neu-raised-sm);
+}
+.article-row.is-selected {
+  box-shadow: var(--neu-pressed);
+}
+.article-row.is-selected::before {
+  display: none;
+}
+.reader-prose {
+  --article-link: #7cb0ff;
+  --article-code-bg: #20242c;
+}
+.reader-prose blockquote,
+.reader-prose pre,
+.reader-code-block {
+  border: 0;
+  border-radius: 14px;
+  background: #262a33;
+  box-shadow: var(--neu-pressed);
+}
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]) {
+  background: #262a33;
+  border: 0;
+  box-shadow: var(--neu-raised-sm);
+}
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):active:not(:disabled) {
+  box-shadow: var(--neu-pressed);
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  background: #262a33;
+  border: 0;
+  box-shadow: var(--neu-pressed);
+}
+[data-slot=switch] {
+  background: #262a33;
+  border: 0;
+  box-shadow: var(--neu-pressed);
+}
+[data-slot=switch][data-state=checked] {
+  background: #6ea0ff;
+}
+[data-slot=segmented-control] {
+  background: #262a33;
+  box-shadow: var(--neu-pressed);
+  padding: 4px;
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: #262a33;
+  color: var(--primary);
+  box-shadow: var(--neu-raised-sm);
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content] {
+  background: #262a33;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 12px 12px 28px #161920, -10px -10px 24px #343a47;
+}

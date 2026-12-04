@@ -1,0 +1,125 @@
+/* 电子墨水 E-Ink · 浅色模式 */
+:root {
+  --theme-radius-sm: 2px;
+  --theme-radius-md: 2px;
+  --theme-radius-lg: 3px;
+  --theme-radius-xl: 4px;
+  --radius: 2px;
+  --card-radius: 2px;
+  --nav-radius: 2px;
+  --segmented-radius: 2px;
+  --segmented-item-radius: 2px;
+  --card-shadow: none;
+
+  --background: #f8f8f6;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --muted: #ededeb;
+  --muted-foreground: #3a3a38;
+  --border: #262626;
+  --input: #262626;
+  --accent: #111111;
+  --accent-foreground: #ffffff;
+  --primary: #111111;
+  --primary-foreground: #ffffff;
+  --secondary: #ededeb;
+  --secondary-foreground: #000000;
+  --unread-indicator: #000000;
+  --destructive: #111111;
+  --ring: #000000;
+
+  --titlebar-bg: #f8f8f6;
+  --titlebar-foreground: #000000;
+  --titlebar-border: 1px solid #262626;
+  --sidebar: #f8f8f6;
+  --sidebar-foreground: #000000;
+  --sidebar-muted-foreground: #3a3a38;
+  --sidebar-accent: #111111;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #262626;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: #e8e8e6;
+  --theme-sidebar-selection: #111111;
+  --theme-sidebar-press: #2c2c2c;
+
+  --reader-background: #f8f8f6;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #333333;
+}
+
+/* 电子纸全局灰阶图标与零阴影 */
+.glass-sidebar img,
+.article-meta img,
+.article-cover img,
+.reader-byline img {
+  filter: grayscale(1) contrast(1.08);
+}
+* {
+  box-shadow: none !important;
+}
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 1px solid #262626;
+}
+.glass-sidebar {
+  border-right: 1px solid #262626;
+}
+.workspace-toolbar {
+  background: #f8f8f6;
+  border-bottom: 1px solid #262626;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #111111;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: #ffffff !important;
+}
+.nav-item.is-current :is(svg, .nav-count),
+.nav-item[aria-current=page] :is(svg, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.article-card {
+  border: 1px solid #262626;
+  background: #ffffff;
+}
+.article-row {
+  border-bottom: 1px solid #8c8c8a;
+}
+.article-row.is-selected {
+  background: #111111;
+  color: #ffffff;
+}
+.article-row.is-selected :is(.article-meta, .article-summary) {
+  color: #e0e0de;
+}
+.reader-prose {
+  --article-link: #000000;
+  --article-code-bg: #ededeb;
+}
+.reader-prose blockquote {
+  border-inline-start: 2px solid #000000;
+  background: transparent;
+  color: #1a1a1a;
+}
+[data-slot=button][data-variant=outline] {
+  border: 1px solid #262626;
+  background: #ffffff;
+}
+[data-slot=segmented-control] {
+  border: 1px solid #262626;
+  background: #f8f8f6;
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: #111111;
+  color: #ffffff;
+}

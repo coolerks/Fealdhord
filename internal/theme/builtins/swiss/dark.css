@@ -1,0 +1,120 @@
+/* 瑞士主义 Swiss · 深色模式 */
+:root {
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 0px;
+  --theme-radius-lg: 0px;
+  --theme-radius-xl: 0px;
+  --radius: 0px;
+  --card-radius: 0px;
+  --nav-radius: 0px;
+  --segmented-radius: 0px;
+  --segmented-item-radius: 0px;
+  --card-shadow: none;
+
+  --background: #0e0e0e;
+  --foreground: #f2f2f0;
+  --card: #151515;
+  --card-foreground: #f2f2f0;
+  --popover: #181818;
+  --popover-foreground: #f2f2f0;
+  --muted: #1e1e1e;
+  --muted-foreground: #a6a6a3;
+  --border: #dcdcd9;
+  --input: #dcdcd9;
+  --accent: #f2f2f0;
+  --accent-foreground: #0e0e0e;
+  --primary: #f2f2f0;
+  --primary-foreground: #0e0e0e;
+  --secondary: #222222;
+  --secondary-foreground: #f2f2f0;
+  --unread-indicator: #f2f2f0;
+  --destructive: #ff6b6b;
+  --ring: #f2f2f0;
+
+  --titlebar-bg: #0e0e0e;
+  --titlebar-foreground: #f2f2f0;
+  --titlebar-border: 1.5px solid #3a3a38;
+  --sidebar: #131313;
+  --sidebar-foreground: #f2f2f0;
+  --sidebar-muted-foreground: #9e9e9b;
+  --sidebar-accent: #f2f2f0;
+  --sidebar-accent-foreground: #0e0e0e;
+  --sidebar-border: #3a3a38;
+  --sidebar-border-width: 1.5px;
+  --theme-sidebar-hover: rgba(242, 242, 240, 0.1);
+  --theme-sidebar-selection: #f2f2f0;
+  --theme-sidebar-press: #d4d4d0;
+
+  --reader-background: #0e0e0e;
+  --glass-highlight: #525250;
+  --scrollbar-thumb: #dcdcd9;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 1.5px solid #3a3a38;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #f2f2f0;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: #0e0e0e !important;
+}
+.nav-item.is-current :is(svg, .nav-count),
+.nav-item[aria-current=page] :is(svg, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph) {
+  color: #0e0e0e !important;
+}
+.articles-heading h1,
+.chat-header h1 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.article-card {
+  border: 1.5px solid #484845;
+  background: #151515;
+}
+.article-card::after {
+  content: '';
+  display: block;
+  height: 5px;
+  background: repeating-linear-gradient(-45deg, #f2f2f0 0 2px, transparent 2px 6px);
+  border-top: 1px solid #484845;
+}
+.reader-content article > h1 {
+  font-size: 2.4em;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  border-bottom: 2px solid #f2f2f0;
+  padding-bottom: 16px;
+}
+.reader-prose {
+  --article-link: #ffffff;
+  --article-code-bg: #1e1e1e;
+}
+[data-slot=button],
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger],
+[data-slot=dialog-content],
+[data-slot=popover-content] {
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}

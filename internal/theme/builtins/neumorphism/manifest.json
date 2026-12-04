@@ -1,0 +1,42 @@
+{
+  "id": "neumorphism",
+  "name": "新拟态",
+  "description": "柔和同色浮雕美学：控件从表面自然凸起，配备细腻双侧高光阴影与内凹按压反馈。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#e4e9f0",
+      "sidebar": "#e4e9f0",
+      "foreground": "#344054",
+      "primary": "#2f66e6",
+      "titlebar": "#e4e9f0",
+      "card": "#e4e9f0",
+      "border": "#d5dde8",
+      "radius": "14px",
+      "borderWidth": "0px",
+      "shadow": "4px 4px 8px #c7d0dc, -4px -4px 8px #ffffff",
+      "style": "glass"
+    },
+    "dark": {
+      "background": "#262a33",
+      "sidebar": "#262a33",
+      "foreground": "#e3e8f2",
+      "primary": "#6ea0ff",
+      "titlebar": "#262a33",
+      "card": "#262a33",
+      "border": "#323845",
+      "radius": "14px",
+      "borderWidth": "0px",
+      "shadow": "4px 4px 9px #1a1d24, -4px -4px 9px #323743",
+      "style": "glass"
+    }
+  },
+  "codeTheme": {
+    "light": "stackoverflow-light",
+    "dark": "nord"
+  }
+}

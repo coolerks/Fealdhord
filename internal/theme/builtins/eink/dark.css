@@ -1,0 +1,105 @@
+/* 电子墨水 E-Ink · 深色模式（反转墨水夜读） */
+:root {
+  --theme-radius-sm: 2px;
+  --theme-radius-md: 2px;
+  --theme-radius-lg: 3px;
+  --theme-radius-xl: 4px;
+  --radius: 2px;
+  --card-radius: 2px;
+  --nav-radius: 2px;
+  --segmented-radius: 2px;
+  --segmented-item-radius: 2px;
+  --card-shadow: none;
+
+  --background: #0a0a0a;
+  --foreground: #f5f5f3;
+  --card: #111111;
+  --card-foreground: #f5f5f3;
+  --popover: #111111;
+  --popover-foreground: #f5f5f3;
+  --muted: #1b1b1b;
+  --muted-foreground: #b8b8b4;
+  --border: #c8c8c4;
+  --input: #c8c8c4;
+  --accent: #f5f5f3;
+  --accent-foreground: #0a0a0a;
+  --primary: #f5f5f3;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #f5f5f3;
+  --unread-indicator: #f5f5f3;
+  --destructive: #f5f5f3;
+  --ring: #f5f5f3;
+
+  --titlebar-bg: #0a0a0a;
+  --titlebar-foreground: #f5f5f3;
+  --titlebar-border: 1px solid #5a5a58;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #f5f5f3;
+  --sidebar-muted-foreground: #b0b0ac;
+  --sidebar-accent: #f5f5f3;
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: #5a5a58;
+  --sidebar-border-width: 1px;
+  --theme-sidebar-hover: #222222;
+  --theme-sidebar-selection: #f5f5f3;
+  --theme-sidebar-press: #d4d4d0;
+
+  --reader-background: #0a0a0a;
+  --glass-highlight: #555555;
+  --scrollbar-thumb: #b8b8b4;
+}
+
+.glass-sidebar img,
+.article-meta img,
+.article-cover img,
+.reader-byline img {
+  filter: grayscale(1) contrast(1.08);
+}
+* {
+  box-shadow: none !important;
+}
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 1px solid #5a5a58;
+}
+.glass-sidebar {
+  border-right: 1px solid #5a5a58;
+}
+.workspace-toolbar {
+  background: #0a0a0a;
+  border-bottom: 1px solid #5a5a58;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #f5f5f3;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: #0a0a0a !important;
+}
+.nav-item.is-current :is(svg, .nav-count),
+.nav-item[aria-current=page] :is(svg, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph) {
+  color: #0a0a0a !important;
+}
+.article-card {
+  border: 1px solid #5a5a58;
+  background: #111111;
+}
+.reader-prose {
+  --article-link: #f5f5f3;
+  --article-code-bg: #1b1b1b;
+}
+[data-slot=segmented-control] {
+  border: 1px solid #5a5a58;
+  background: #0a0a0a;
+}
+[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+  background: #f5f5f3;
+  color: #0a0a0a;
+}

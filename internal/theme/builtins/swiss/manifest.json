@@ -1,0 +1,42 @@
+{
+  "id": "swiss",
+  "name": "瑞士主义",
+  "description": "严格国际主义网格与极致黑白排版：零圆角、锐利黑线、斜线装饰与强烈无衬线字号反差。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f4f4f2",
+      "sidebar": "#ecece9",
+      "foreground": "#0d0d0d",
+      "primary": "#0d0d0d",
+      "titlebar": "#f4f4f2",
+      "card": "#ffffff",
+      "border": "#0d0d0d",
+      "radius": "0px",
+      "borderWidth": "1.5px",
+      "shadow": "none",
+      "style": "editorial"
+    },
+    "dark": {
+      "background": "#0e0e0e",
+      "sidebar": "#141414",
+      "foreground": "#f2f2f0",
+      "primary": "#f2f2f0",
+      "titlebar": "#0e0e0e",
+      "card": "#161616",
+      "border": "#e8e8e6",
+      "radius": "0px",
+      "borderWidth": "1.5px",
+      "shadow": "none",
+      "style": "editorial"
+    }
+  },
+  "codeTheme": {
+    "light": "grayscale",
+    "dark": "ir-black"
+  }
+}

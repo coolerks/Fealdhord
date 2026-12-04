@@ -1,0 +1,42 @@
+{
+  "id": "eink",
+  "name": "电子墨水",
+  "description": "纯粹 E-Ink 电子纸体验：纸白底、纯黑字、全局灰阶图标、零阴影零渐变，极度专注护眼。",
+  "author": "折栈",
+  "version": "2.0.0",
+  "category": "style",
+  "modes": ["light", "dark"],
+  "readme": "README.md",
+  "preview": {
+    "light": {
+      "background": "#f8f8f6",
+      "sidebar": "#f8f8f6",
+      "foreground": "#000000",
+      "primary": "#111111",
+      "titlebar": "#f8f8f6",
+      "card": "#ffffff",
+      "border": "#222222",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "shadow": "none",
+      "style": "editorial"
+    },
+    "dark": {
+      "background": "#0a0a0a",
+      "sidebar": "#0a0a0a",
+      "foreground": "#f5f5f3",
+      "primary": "#f5f5f3",
+      "titlebar": "#0a0a0a",
+      "card": "#111111",
+      "border": "#d4d4d0",
+      "radius": "2px",
+      "borderWidth": "1px",
+      "shadow": "none",
+      "style": "editorial"
+    }
+  },
+  "codeTheme": {
+    "light": "grayscale",
+    "dark": "ir-black"
+  }
+}

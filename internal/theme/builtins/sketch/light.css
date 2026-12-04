@@ -1,0 +1,128 @@
+/* 手绘风格 Sketch · 浅色模式（方格笔记本 × 铅笔手绘） */
+:root {
+  --font-sans: "Comic Sans MS", "Bradley Hand", "Kaiti SC", "STKaiti", "KaiTi", "PingFang SC", cursive, sans-serif;
+  --font-display: "Bradley Hand", "Kaiti SC", "STKaiti", "KaiTi", cursive, serif;
+  --theme-radius-sm: 4px;
+  --theme-radius-md: 6px;
+  --theme-radius-lg: 8px;
+  --theme-radius-xl: 10px;
+  --radius: 8px;
+  --card-radius: 12px 6px 10px 8px / 8px 10px 6px 12px;
+  --nav-radius: 18px 6px 14px 8px / 6px 14px 8px 18px;
+  --segmented-radius: 14px 6px 12px 8px / 6px 12px 8px 14px;
+  --segmented-item-radius: 10px 4px 10px 5px / 5px 10px 4px 10px;
+  --sketch-border-radius: 255px 14px 225px 16px / 15px 225px 16px 255px;
+  --card-shadow: 3px 3px 0 rgba(36, 48, 64, 0.16);
+
+  --background: #f9f9f6;
+  --foreground: #243040;
+  --card: #ffffff;
+  --card-foreground: #243040;
+  --popover: #fcfcf9;
+  --popover-foreground: #243040;
+  --muted: #eceee8;
+  --muted-foreground: #556478;
+  --border: #38475c;
+  --input: #38475c;
+  --accent: #e4ebf5;
+  --accent-foreground: #1b2736;
+  --primary: #243040;
+  --primary-foreground: #ffffff;
+  --secondary: #edf0f5;
+  --secondary-foreground: #243040;
+  --unread-indicator: #315a8a;
+  --destructive: #b83b3b;
+  --ring: #315a8a;
+
+  --titlebar-bg: #f1f3ee;
+  --titlebar-foreground: #243040;
+  --titlebar-border: 1.5px dashed #516278;
+  --sidebar: #f4f5f0;
+  --sidebar-foreground: #243040;
+  --sidebar-muted-foreground: #5c6b7f;
+  --sidebar-accent: #e4ebf5;
+  --sidebar-accent-foreground: #1b2736;
+  --sidebar-border: #516278;
+  --sidebar-border-width: 1.5px;
+  --sidebar-border-style: dashed;
+  --theme-sidebar-hover: rgba(36, 48, 64, 0.06);
+  --theme-sidebar-selection: #e4ebf5;
+  --theme-sidebar-press: #d4e0f0;
+
+  --reader-background: #fafaf7;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: rgba(56, 71, 92, 0.42);
+}
+
+/* 淡蓝方格草稿本底纹 */
+.reading-workspace,
+.article-pane,
+.reader-pane,
+.glass-sidebar {
+  background-image:
+    linear-gradient(rgba(96, 132, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 132, 184, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.application-menu {
+  background-color: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 1.5px dashed #516278;
+}
+.glass-sidebar .nav-item.sidebar-search {
+  border-radius: var(--sketch-border-radius);
+  border: 1.5px solid #38475c;
+  background: #ffffff;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  border-radius: var(--sketch-border-radius);
+  border: 1.5px solid #38475c;
+  background: repeating-linear-gradient(-45deg, rgba(49, 90, 138, 0.08) 0 4px, rgba(255, 255, 255, 0.75) 4px 8px);
+}
+.article-card {
+  border-radius: 16px 8px 14px 10px / 10px 14px 8px 16px;
+  border: 1.5px solid #38475c;
+  background: #ffffff;
+  box-shadow: 3px 3px 0 rgba(36, 48, 64, 0.18);
+  transition: transform 140ms ease;
+}
+.article-card:hover {
+  transform: rotate(-0.4deg) translateY(-2px);
+  border-color: #1f2b3a;
+  box-shadow: 4px 4px 0 rgba(36, 48, 64, 0.24);
+}
+.reader-prose {
+  --article-link: #2b5485;
+  --article-code-bg: #eef1f5;
+}
+.reader-prose blockquote {
+  border-radius: var(--sketch-border-radius);
+  border: 1.5px dashed #4a5b73;
+  background: repeating-linear-gradient(-45deg, rgba(56, 71, 92, 0.05) 0 5px, transparent 5px 10px);
+}
+[data-slot=button] {
+  border-radius: var(--sketch-border-radius);
+}
+[data-slot=button]:is([data-variant=default], [data-variant=outline], [data-variant=secondary]) {
+  border: 1.5px solid #38475c;
+  box-shadow: 2px 2px 0 rgba(36, 48, 64, 0.2);
+}
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger] {
+  border-radius: var(--sketch-border-radius);
+  border: 1.5px solid #38475c;
+  background: #ffffff;
+}
+[data-slot=dialog-content],
+[data-slot=popover-content],
+[data-slot=dropdown-menu-content],
+[data-slot=context-menu-content],
+[data-slot=menubar-content] {
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
+  border: 1.5px solid #38475c;
+  box-shadow: 5px 5px 0 rgba(36, 48, 64, 0.2);
+}

@@ -1,0 +1,147 @@
+/* 瑞士主义 Swiss · 浅色模式 */
+:root {
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 0px;
+  --theme-radius-lg: 0px;
+  --theme-radius-xl: 0px;
+  --radius: 0px;
+  --card-radius: 0px;
+  --nav-radius: 0px;
+  --segmented-radius: 0px;
+  --segmented-item-radius: 0px;
+  --card-shadow: none;
+
+  --background: #f4f4f2;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d0d;
+  --muted: #e8e8e5;
+  --muted-foreground: #525250;
+  --border: #0d0d0d;
+  --input: #0d0d0d;
+  --accent: #0d0d0d;
+  --accent-foreground: #ffffff;
+  --primary: #0d0d0d;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8e5;
+  --secondary-foreground: #0d0d0d;
+  --unread-indicator: #0d0d0d;
+  --destructive: #c41e1e;
+  --ring: #0d0d0d;
+
+  --titlebar-bg: #f4f4f2;
+  --titlebar-foreground: #0d0d0d;
+  --titlebar-border: 1.5px solid #0d0d0d;
+  --sidebar: #ecece9;
+  --sidebar-foreground: #0d0d0d;
+  --sidebar-muted-foreground: #525250;
+  --sidebar-accent: #0d0d0d;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #0d0d0d;
+  --sidebar-border-width: 1.5px;
+  --theme-sidebar-hover: rgba(13, 13, 13, 0.08);
+  --theme-sidebar-selection: #0d0d0d;
+  --theme-sidebar-press: #2a2a2a;
+
+  --reader-background: #f8f8f6;
+  --glass-highlight: #ffffff;
+  --scrollbar-thumb: #0d0d0d;
+}
+
+.application-menu {
+  background: var(--titlebar-bg);
+  color: var(--titlebar-foreground);
+  border-bottom: 1.5px solid #0d0d0d;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+}
+.glass-sidebar {
+  border-right: 1.5px solid #0d0d0d;
+}
+.nav-section-heading h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  border-bottom: 1px solid #0d0d0d;
+  padding-bottom: 4px;
+}
+.nav-selected-surface,
+.nav-tree-row:has(.nav-item[aria-current=page]),
+.chat-sidebar-row:has(> button[aria-current=page]) {
+  background: #0d0d0d;
+}
+.nav-item.is-current,
+.nav-item[aria-current=page],
+.settings-workspace-nav button[aria-current=page],
+.chat-sidebar-row:has(> button[aria-current=page]) > button {
+  color: #ffffff !important;
+}
+.nav-item.is-current :is(svg, .nav-count),
+.nav-item[aria-current=page] :is(svg, .nav-count),
+.settings-workspace-nav button[aria-current=page] :is(svg, .animated-glyph) {
+  color: #ffffff !important;
+}
+.workspace-toolbar {
+  border-bottom: 1.5px solid #0d0d0d;
+}
+.articles-heading h1,
+.chat-header h1 {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.article-card {
+  border: 1.5px solid #0d0d0d;
+  background: #ffffff;
+}
+.article-card::after {
+  content: '';
+  display: block;
+  height: 5px;
+  background: repeating-linear-gradient(-45deg, #0d0d0d 0 2px, transparent 2px 6px);
+  border-top: 1px solid #0d0d0d;
+}
+.article-row {
+  border-bottom: 1px solid #0d0d0d;
+}
+.article-row.is-selected {
+  background: #0d0d0d;
+  color: #ffffff;
+}
+.article-row.is-selected :is(.article-meta, .article-summary) {
+  color: rgba(255, 255, 255, 0.78);
+}
+.reader-content article > h1 {
+  font-size: 2.4em;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  border-bottom: 2px solid #0d0d0d;
+  padding-bottom: 16px;
+}
+.reader-prose {
+  --article-link: #0d0d0d;
+  --article-code-bg: #e8e8e5;
+}
+.reader-prose blockquote {
+  border-inline-start: 4px solid #0d0d0d;
+  background: #ecece9;
+  color: #0d0d0d;
+}
+[data-slot=button],
+[data-slot=input],
+[data-slot=textarea],
+[data-slot=select-trigger],
+[data-slot=dialog-content],
+[data-slot=popover-content] {
+  border-radius: 0;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}

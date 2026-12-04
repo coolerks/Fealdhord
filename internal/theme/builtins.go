@@ -18,26 +18,20 @@ const builtinIDPrefix = "builtin:"
 
 var builtinThemeOrder = []string{
 	"sujian",
+	"neumorphism",
+	"claymorphism",
+	"brutalist",
+	"sketch",
+	"tactile",
+	"swiss",
+	"eink",
 	"editorial",
-	"magazine",
 	"porcelain",
 	"paper-craft",
 	"fresh-breeze",
-	"atelier-luxe",
-	"tactile",
 	"bauhaus",
-	"monolith",
-	"brutalist",
 	"retro-os",
 	"terminal",
-	"aurora-glass",
-	"atelier",
-	"stealth-office",
-	"stealth-dingtalk",
-	"stealth-wecom",
-	"stealth-feishu",
-	"stealth-vscode",
-	"stealth-idea",
 }
 
 type builtinTheme struct {
