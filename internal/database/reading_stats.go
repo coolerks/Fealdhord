@@ -708,8 +708,8 @@ const aiUsageSQL = `
 		SELECT 'summary', model_id, 0, 0, updated_at FROM article_summaries
 		WHERE status = 'generated' AND updated_at >= ?1 AND (?2 = 0 OR updated_at < ?2)
 		UNION ALL
-		SELECT 'evaluation', model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), evaluated_at FROM article_ai_results
-		WHERE evaluated_at >= ?1 AND (?2 = 0 OR evaluated_at < ?2)
+		SELECT 'evaluation', model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), started_at FROM article_ai_usage
+		WHERE started_at >= ?1 AND (?2 = 0 OR started_at < ?2)
 	)
 `
 

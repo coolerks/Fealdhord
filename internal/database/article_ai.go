@@ -14,10 +14,11 @@ import (
 )
 
 var (
-	ErrArticleAIDisabled   = errors.New("未启用文章 AI")
-	ErrArticleAIModel      = errors.New("未配置文章 AI 模型")
-	ErrArticleAIBudget     = errors.New("已达到文章 AI 预算")
-	ErrArticleAICategories = errors.New("分类数量超过文章 AI 上限")
+	ErrArticleAIDisabled      = errors.New("未启用文章 AI")
+	ErrArticleAIModel         = errors.New("未配置文章 AI 模型")
+	ErrArticleAIBudget        = errors.New("已达到文章 AI 预算")
+	ErrArticleAIRequestBudget = errors.New("单次文章 AI 请求超过小时预算")
+	ErrArticleAICategories    = errors.New("分类数量超过文章 AI 上限")
 )
 
 type ArticleAISnapshot struct {
@@ -26,6 +27,7 @@ type ArticleAISnapshot struct {
 	Categories       []sqlc.ArticleAICategoriesRow
 	ModelID          string
 	ModelRevision    int64
+	ProviderID       string
 	ProviderRevision int64
 	Task             string
 	Key              string
@@ -57,6 +59,10 @@ func (s *Store) SaveArticleAISettings(ctx context.Context, input sqlc.SaveArticl
 		input.TranslationTargetLang = "zh-CN"
 	}
 	err = s.transaction(ctx, func(q *sqlc.Queries) error {
+		before, err := q.GetArticleAISettings(ctx)
+		if err != nil {
+			return err
+		}
 		row, err = q.SaveArticleAISettings(ctx, input)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrConflict
@@ -64,7 +70,10 @@ func (s *Store) SaveArticleAISettings(ctx context.Context, input sqlc.SaveArticl
 		if err != nil {
 			return err
 		}
-		return q.IncrementSearchGeneration(ctx)
+		if row.Featured != before.Featured || row.MinimumImportance != before.MinimumImportance || row.MinimumRelevance != before.MinimumRelevance {
+			return q.IncrementSearchGeneration(ctx)
+		}
+		return nil
 	})
 	return row, err
 }
@@ -123,7 +132,8 @@ func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string
 	if err != nil {
 		return out, err
 	}
-	out.ModelID, out.ModelRevision, out.ProviderRevision = assignment.AiModel.ID, assignment.AiModel.Revision, assignment.AiProvider.Revision
+	out.ModelID, out.ModelRevision = assignment.AiModel.ID, assignment.AiModel.Revision
+	out.ProviderID, out.ProviderRevision = assignment.AiProvider.ID, assignment.AiProvider.Revision
 	if task == "classification" {
 		out.Categories, err = q.ArticleAICategories(ctx)
 		if err != nil {
@@ -133,12 +143,7 @@ func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string
 			return out, ErrArticleAICategories
 		}
 	}
-	data, err := articleAIProfileJSON(out)
-	if err != nil {
-		return out, err
-	}
-	sum := sha256.Sum256(append([]byte("article-ai-v1:"), data...))
-	out.ProfileKey = hex.EncodeToString(sum[:])
+	out.ProfileKey = articleAIProfileKey(out)
 	if id == "" {
 		return out, nil
 	}
@@ -155,32 +160,26 @@ func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string
 	return out, nil
 }
 
-// 保留 00011 的序列化顺序和字段，旧评分可以直接用于新阈值。
-func articleAIProfileJSON(snapshot ArticleAISnapshot) ([]byte, error) {
-	type profileSettings struct {
-		ID             int64  `json:"id"`
-		Classification int64  `json:"classification"`
-		Featured       int64  `json:"featured"`
-		Prompt         string `json:"prompt"`
-		Revision       int64  `json:"revision"`
-	}
-	settings := snapshot.Settings
-	return json.Marshal(struct {
-		Article          sqlc.ArticleAIInputRow
-		Settings         profileSettings
-		Categories       []sqlc.ArticleAICategoriesRow
+// 只把实际影响该用途输出的配置写入键，启停、预算和显示阈值可复用已有结果。
+func articleAIProfileKey(snapshot ArticleAISnapshot) string {
+	profile := struct {
+		Task             string
 		ModelID          string
 		ModelRevision    int64
+		ProviderID       string
 		ProviderRevision int64
-		Task             string
-		Key              string
-		ProfileKey       string
+		Prompt           string
+		Categories       []sqlc.ArticleAICategoriesRow
 	}{
-		Settings: profileSettings{ID: settings.ID, Classification: settings.Classification, Featured: settings.Featured,
-			Prompt: settings.Prompt, Revision: settings.ProfileRevision},
-		Categories: snapshot.Categories, ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision,
-		ProviderRevision: snapshot.ProviderRevision, Task: snapshot.Task,
-	})
+		Task: snapshot.Task, ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision,
+		ProviderID: snapshot.ProviderID, ProviderRevision: snapshot.ProviderRevision,
+	}
+	if snapshot.Task == "classification" {
+		profile.Prompt, profile.Categories = snapshot.Settings.Prompt, snapshot.Categories
+	}
+	data, _ := json.Marshal(profile)
+	sum := sha256.Sum256(append([]byte("article-ai-v2:"), data...))
+	return hex.EncodeToString(sum[:])
 }
 
 func (s *Store) ArticleAISnapshot(ctx context.Context, id, task string, preview bool) (ArticleAISnapshot, error) {
@@ -197,39 +196,57 @@ func (s *Store) ArticleAICached(ctx context.Context, snapshot ArticleAISnapshot)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
-	return row.InputKey == snapshot.Key, err
+	return row.ProfileKey == snapshot.ProfileKey && row.ContentHash == snapshot.Article.ContentHash, err
 }
 
-func (s *Store) ReserveArticleAI(ctx context.Context, snapshot ArticleAISnapshot, preview bool, estimate int64, now time.Time) error {
-	return s.transaction(ctx, func(q *sqlc.Queries) error {
-		if err := verifyArticleAISnapshot(ctx, q, snapshot, preview); err != nil {
+// StartArticleAIRequest 在同一事务内复核输入、预留滚动预算并记录一次即将发出的请求。
+func (s *Store) StartArticleAIRequest(ctx context.Context, snapshot ArticleAISnapshot, preview bool, estimate int64, now time.Time) (string, error) {
+	id := rand.Text()
+	err := s.transaction(ctx, func(q *sqlc.Queries) error {
+		current, err := verifyArticleAISnapshot(ctx, q, snapshot, preview)
+		if err != nil {
 			return err
+		}
+		if estimate > current.Settings.TokensPerHour {
+			return ErrArticleAIRequestBudget
 		}
 		if err := q.PruneArticleAIAttempts(ctx, now.Add(-time.Hour).UnixMilli()); err != nil {
 			return err
 		}
-		n, err := q.ReserveArticleAIAttempt(ctx, sqlc.ReserveArticleAIAttemptParams{ID: rand.Text(), StartedAt: now.UnixMilli(), Estimate: estimate})
-		if err == nil && n == 0 {
+		n, err := q.ReserveArticleAIAttempt(ctx, sqlc.ReserveArticleAIAttemptParams{ID: id, StartedAt: now.UnixMilli(), Estimate: estimate})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
 			return ErrArticleAIBudget
 		}
-		return err
+		return q.StartArticleAIUsage(ctx, sqlc.StartArticleAIUsageParams{
+			ID: id, Task: snapshot.Task, ModelID: snapshot.ModelID, StartedAt: now.UnixMilli(),
+		})
+	})
+	return id, err
+}
+
+func (s *Store) FinishArticleAIRequest(ctx context.Context, id string, input, output sql.NullInt64, now time.Time) error {
+	return s.queries.FinishArticleAIUsage(ctx, sqlc.FinishArticleAIUsageParams{
+		ID: id, InputTokens: input, OutputTokens: output, FinishedAt: sql.NullInt64{Int64: now.UnixMilli(), Valid: true},
 	})
 }
 
-func verifyArticleAISnapshot(ctx context.Context, q *sqlc.Queries, snapshot ArticleAISnapshot, preview bool) error {
+func verifyArticleAISnapshot(ctx context.Context, q *sqlc.Queries, snapshot ArticleAISnapshot, preview bool) (ArticleAISnapshot, error) {
 	current, err := loadArticleAISnapshot(ctx, q, snapshot.Article.ID, snapshot.Task, preview)
 	if err != nil {
-		return err
+		return current, err
 	}
 	if current.Key != snapshot.Key {
-		return ErrConflict
+		return current, ErrConflict
 	}
-	return nil
+	return current, nil
 }
 
 func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot, scores ArticleAIScores, matches []ArticleAIMatch, input, output sql.NullInt64, now time.Time) error {
 	return s.transaction(ctx, func(q *sqlc.Queries) error {
-		if err := verifyArticleAISnapshot(ctx, q, snapshot, false); err != nil {
+		if _, err := verifyArticleAISnapshot(ctx, q, snapshot, false); err != nil {
 			return err
 		}
 		if snapshot.Task == "classification" {
@@ -261,30 +278,42 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 	})
 }
 
-func (s *Store) NextArticleAI(ctx context.Context, task string, cutoff time.Time) (string, error) {
+const ArticleAIWindow = 7 * 24 * time.Hour
+
+type ArticleAIWork struct {
+	ArticleID  string
+	ProviderID string
+	ReadyAt    time.Time
+}
+
+func (s *Store) NextArticleAI(ctx context.Context, task string, cutoff, now time.Time) (ArticleAIWork, error) {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return "", err
+		return ArticleAIWork{}, err
 	}
 	defer tx.Rollback()
-	q := s.queries.WithTx(tx)
-	profile, err := loadArticleAISnapshot(ctx, q, "", task, false)
+	profile, err := loadArticleAISnapshot(ctx, s.queries.WithTx(tx), "", task, false)
 	if err != nil {
-		return "", err
+		return ArticleAIWork{}, err
 	}
+	work := ArticleAIWork{ProviderID: profile.ProviderID}
 	if task == "classification" && len(profile.Categories) == 0 {
-		return "", nil
+		return work, nil
 	}
-	var id string
-	err = tx.QueryRowContext(ctx, `SELECT a.id FROM articles a JOIN feeds f ON f.id=a.feed_id
-WHERE f.archived_at IS NULL AND a.sort_at>=?
-AND NOT EXISTS(SELECT 1 FROM article_ai_deferrals d WHERE d.article_id=a.id AND d.task=? AND d.until_at>?)
+	var deferred sql.NullInt64
+	err = tx.QueryRowContext(ctx, `SELECT a.id, d.until_at FROM articles a JOIN feeds f ON f.id=a.feed_id
+LEFT JOIN article_ai_deferrals d ON d.article_id=a.id AND d.task=? AND d.until_at>?
+WHERE f.archived_at IS NULL AND a.archived_at IS NULL AND a.sort_at>=?
 AND NOT EXISTS(SELECT 1 FROM article_ai_results r WHERE r.article_id=a.id AND r.task=? AND r.content_hash=a.content_hash AND r.profile_key=?)
-ORDER BY a.sort_at DESC,a.id DESC LIMIT 1`, cutoff.UnixMilli(), task, time.Now().UnixMilli(), task, profile.ProfileKey).Scan(&id)
+ORDER BY d.until_at IS NOT NULL,d.until_at,a.sort_at DESC,a.id DESC LIMIT 1`,
+		task, now.UnixMilli(), cutoff.UnixMilli(), task, profile.ProfileKey).Scan(&work.ArticleID, &deferred)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
+		return work, nil
 	}
-	return id, err
+	if deferred.Valid {
+		work.ReadyAt = time.UnixMilli(deferred.Int64)
+	}
+	return work, err
 }
 
 func (s *Store) DeferArticleAI(ctx context.Context, id, task string, until time.Time) error {

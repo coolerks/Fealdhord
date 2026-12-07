@@ -8,13 +8,14 @@ export const articleAISettingsKey = ['article-ai', 'settings'] as const
 
 const messages: Record<string, string> = {
   Busy: '文章 AI 正在运行，请稍后重试。',
+  RequestBudgetExceeded: '这篇文章的单次请求超过每小时 Token 上限。',
   BudgetExceeded: '已达到一小时的请求预算。',
   ConfigurationError: '请先在用途分配中选择启用的模型。',
   Conflict: '配置或文章已变化，请重新载入后再试。',
   Disabled: '请先启用并保存对应功能。',
   InvalidModelOutput: '模型返回的内容格式无效。',
   NoCategories: '请先创建至少一个分类。',
-  NotFound: '文章已删除或所属订阅已归档。',
+  NotFound: '文章已删除、已归档或所属订阅已归档。',
   RateLimitError: '模型服务已限流，请稍后再试。',
   Timeout: '模型服务响应超时。',
   TooManyCategories: '自动分类目前最多支持 128 个分类。',
@@ -120,7 +121,10 @@ class SettingsQueue {
       }
     } finally {
       this.running = false
-      if (changed) void invalidateRSS(this.cache)
+      if (changed) {
+        void this.cache.invalidateQueries({ queryKey: ['article-ai', 'featured-status'] })
+        invalidateRSS(this.cache)
+      }
     }
   }
 }

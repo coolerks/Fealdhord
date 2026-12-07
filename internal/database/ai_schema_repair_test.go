@@ -48,6 +48,7 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		DELETE FROM goose_db_version WHERE version_id>21;
 		DROP TRIGGER record_finished_chat_usage;
 		DROP TABLE chat_usage_records;
+		DROP TABLE article_ai_usage;
 		DROP TABLE article_reading_activity;
 		DROP TABLE reading_stats_state;
 		DROP INDEX idx_reading_sessions_article;
@@ -247,14 +248,14 @@ data: [DONE]
 		t.Fatal(err)
 	}
 	cutoff := time.Now().Add(-time.Hour)
-	if candidate, err := store.NextArticleAI(ctx, "featured", cutoff); err != nil || candidate != article {
-		t.Fatalf("featured candidate: %q, %v", candidate, err)
+	if candidate, err := store.NextArticleAI(ctx, "featured", cutoff, time.Now()); err != nil || candidate.ArticleID != article || !candidate.ReadyAt.IsZero() {
+		t.Fatalf("featured candidate: %+v, %v", candidate, err)
 	}
 	if err := store.DeferArticleAI(ctx, article, "featured", time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if candidate, err := store.NextArticleAI(ctx, "featured", cutoff); err != nil || candidate != "" {
-		t.Fatalf("deferred candidate: %q, %v", candidate, err)
+	if candidate, err := store.NextArticleAI(ctx, "featured", cutoff, time.Now()); err != nil || candidate.ArticleID != article || !candidate.ReadyAt.After(time.Now()) {
+		t.Fatalf("deferred candidate: %+v, %v", candidate, err)
 	}
 	readOnly, err := sql.Open("sqlite", "file:"+filename+"?mode=ro")
 	if err != nil {

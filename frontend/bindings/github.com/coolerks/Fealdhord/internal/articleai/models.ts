@@ -5,6 +5,12 @@
 // @ts-ignore: Unused imports
 import * as database$0 from "../database/models.js";
 
+export interface FeaturedStatus {
+    "state": string;
+    "code"?: string;
+    "retryAt"?: number;
+}
+
 export interface Request {
     "articleId": string;
     "task": string;

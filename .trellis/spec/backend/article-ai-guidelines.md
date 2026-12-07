@@ -4,7 +4,7 @@
 适用于分类、精选、试跑及其后台调度。
 
 ## 签名
-`ArticleAISnapshot(ctx,id,task,preview)` 提取有界输入。 `ReserveArticleAI(ctx,snapshot,preview,estimate,now)` 在调用前核对快照并预留预算。 `CommitArticleAI(ctx,snapshot,scores,matches,input,output,now)` 复核后一次提交。
+`ArticleAISnapshot(ctx,id,task,preview)` 提取有界输入。`StartArticleAIRequest` 在调用前核对快照、预留预算并写入请求记录，`FinishArticleAIRequest` 补写实际 Token。`CommitArticleAI` 复核后一次提交正式评分或分类结果。
 
 ## 契约
 网络请求在事务之外。快照含有序分类、配置版本、模型和 Provider 版本与文章内容哈希。成功仅替换 AI 来源，人工和订阅优先级继续复用有效成员视图。精选游标绑定当前配置和代次。
@@ -23,7 +23,7 @@
 ## 实现位置
 数据层在 `internal/database/article_ai.go`，服务在 `internal/articleai`。不得从前端直接构造 AI 成员写入，也不得用精选结果创建普通分类。
 
-预算及展示阈值更新只递增设置 CAS revision，保留 profile_revision。迁移 00012 将既有 revision 复制为 profile_revision，模型配置摘要保留旧字段序列化。精选阈值变更使旧游标过期，预算预留实时读取数据库限额。
+用途缓存键独立计算。分类键包含分类目录和提示，精选键包含模型与供应商版本。启停和展示阈值沿用有效评分，精选阈值变化使旧游标过期。预算预留实时读取数据库限额，限流和凭据错误按供应商退避。归档状态在候选、载入、请求与结果提交时复核。
 
 ## 文章摘要
 

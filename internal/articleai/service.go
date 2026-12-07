@@ -25,6 +25,7 @@ type Service struct {
 	resolver Resolver
 	gate     chan struct{}
 	changed  func()
+	pauses   backgroundPauses
 }
 
 func New(store *database.Store, resolver Resolver, changed func()) *Service {
@@ -196,6 +197,10 @@ func (s *Service) SetTranslationMethod(ctx context.Context, engine, modelID stri
 }
 
 func (s *Service) Evaluate(ctx context.Context, request Request) (Result, error) {
+	return s.runEvaluation(ctx, request, "")
+}
+
+func (s *Service) runEvaluation(ctx context.Context, request Request, expectedProvider string) (Result, error) {
 	if request.ArticleID == "" || len(request.ArticleID) > 128 {
 		return Result{}, code("ValidationError")
 	}
@@ -205,15 +210,18 @@ func (s *Service) Evaluate(ctx context.Context, request Request) (Result, error)
 	default:
 		return Result{}, code("Busy")
 	}
-	return s.evaluate(ctx, request)
+	return s.evaluate(ctx, request, expectedProvider)
 }
 
-func (s *Service) evaluate(ctx context.Context, request Request) (Result, error) {
+func (s *Service) evaluate(ctx context.Context, request Request, expectedProvider string) (Result, error) {
 	startedAt := time.Now()
 	out := Result{Matches: []database.ArticleAIMatch{}}
 	snapshot, err := s.store.ArticleAISnapshot(ctx, request.ArticleID, request.Task, request.Preview)
 	if err != nil {
 		return out, publicError(err)
+	}
+	if expectedProvider != "" && snapshot.ProviderID != expectedProvider {
+		return out, code("Conflict")
 	}
 	if !request.Preview {
 		out.Cached, err = s.store.ArticleAICached(ctx, snapshot)
@@ -271,20 +279,41 @@ func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot data
 	var scores database.ArticleAIScores
 	req := &group.request
 	countCtx, stopCount := context.WithTimeout(ctx, 10*time.Second)
-	err := ai.FitForModel(countCtx, adapter, req)
+	estimate, err := ai.FitAndCountInput(countCtx, adapter, req)
 	stopCount()
 	if err != nil {
 		return nil, scores, nil, err
 	}
-	estimate := int64(len(req.System) + len(req.Messages[0].Content[0].Text) + 256)
 	for attempt := 0; attempt < 2; attempt++ {
-		if err := s.store.ReserveArticleAI(ctx, snapshot, preview, estimate, time.Now()); err != nil {
+		id, err := s.store.StartArticleAIRequest(ctx, snapshot, preview, int64(estimate), time.Now())
+		if err != nil {
 			return nil, scores, nil, publicError(err)
 		}
 		callCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 		response, err := adapter.Generate(callCtx, req)
+		if callCtx.Err() != nil {
+			err = callCtx.Err()
+		}
 		cancel()
+		var input, output sql.NullInt64
+		if response != nil && response.Usage != nil {
+			if response.Usage.InputTokens != nil {
+				input = sql.NullInt64{Int64: int64(*response.Usage.InputTokens), Valid: true}
+			}
+			if response.Usage.OutputTokens != nil {
+				output = sql.NullInt64{Int64: int64(*response.Usage.OutputTokens), Valid: true}
+			}
+		}
+		recordCtx, finishRecord := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		recordErr := s.store.FinishArticleAIRequest(recordCtx, id, input, output, time.Now())
+		finishRecord()
+		if recordErr != nil {
+			slog.ErrorContext(ctx, "写入文章 AI 请求用量失败", "component", "articleai", "attempt_id", id, "task", snapshot.Task, "error", recordErr)
+		}
 		if err != nil {
+			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+				err = publicError(err)
+			}
 			return nil, scores, nil, err
 		}
 		matches, parsed, err := parseResult(snapshot.Task, group.categories, response)
@@ -309,6 +338,8 @@ func publicError(err error) error {
 		return code("Disabled")
 	case errors.Is(err, database.ErrArticleAIModel):
 		return code("ConfigurationError")
+	case errors.Is(err, database.ErrArticleAIRequestBudget):
+		return code("RequestBudgetExceeded")
 	case errors.Is(err, database.ErrArticleAIBudget):
 		return code("BudgetExceeded")
 	case errors.Is(err, database.ErrArticleAICategories):

@@ -214,8 +214,8 @@ func TestArticleAIWorkflow(t *testing.T) {
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != second {
 		t.Fatalf("next ranked page: %+v %v", page, err)
 	}
-	if candidate, err := store.NextArticleAI(ctx, "featured", now.Add(-time.Hour)); err != nil || candidate != "" {
-		t.Fatalf("completed candidate: %q %v", candidate, err)
+	if candidate, err := store.NextArticleAI(ctx, "featured", now.Add(-time.Hour), now); err != nil || candidate.ArticleID != "" {
+		t.Fatalf("completed candidate: %+v %v", candidate, err)
 	}
 	settings, err = service.Settings(ctx)
 	if err != nil {
@@ -244,13 +244,13 @@ func TestArticleAIWorkflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	later := now.Add(2 * time.Hour)
-	if err := store.ReserveArticleAI(ctx, snapshot, false, 100000, later); err != nil {
+	if _, err := store.StartArticleAIRequest(ctx, snapshot, false, 100000, later); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.ReserveArticleAI(ctx, snapshot, false, 1, later); err != database.ErrArticleAIBudget {
+	if _, err := store.StartArticleAIRequest(ctx, snapshot, false, 1, later); err != database.ErrArticleAIBudget {
 		t.Fatalf("over budget: %v", err)
 	}
-	if err := store.ReserveArticleAI(ctx, snapshot, false, 1, later.Add(time.Hour)); err != nil {
+	if _, err := store.StartArticleAIRequest(ctx, snapshot, false, 1, later.Add(time.Hour)); err != nil {
 		t.Fatalf("expired budget: %v", err)
 	}
 
@@ -301,5 +301,186 @@ func TestTranslationMethodCommitsAssignmentAndEngineTogether(t *testing.T) {
 	}
 	if assigned, err := config.AssignedModel(ctx, "translation"); err != nil || assigned.ID != model.ID {
 		t.Fatalf("有效模型未能分配: %+v %v", assigned, err)
+	}
+}
+
+type modelsByTask map[string]ai.Model
+
+func (m modelsByTask) ResolveArticleModel(_ context.Context, task, id string, revision, _ int64) (aiconfig.Model, ai.Model, error) {
+	return aiconfig.Model{ID: id, Name: "mock", Revision: revision}, m[task], nil
+}
+
+func setupArticleAIReview(t *testing.T, models modelsByTask, articleText string) (*database.Store, *Service, string) {
+	t.Helper()
+	ctx := t.Context()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "article-ai.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	config := aiconfig.New(store.AIProviderQueries(), nil)
+	for _, task := range []string{"classification", "featured"} {
+		provider, err := config.SaveProvider(ctx, aiconfig.ProviderInput{Provider: aiconfig.Provider{
+			Name: task, Protocol: "responses", BaseURL: "https://" + task + ".example.test", Enabled: true,
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		model, err := config.SaveModel(ctx, aiconfig.Model{ProviderID: provider.ID, Name: task, Enabled: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := config.Assign(ctx, task, model.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	feed, err := store.EnsureFeed(ctx, "https://example.test/articles", "测试订阅")
+	if err != nil {
+		t.Fatal(err)
+	}
+	article, err := store.UpsertArticle(ctx, database.ArticleInput{FeedID: feed, GUID: "article", Title: "测试文章", Text: articleText})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.SaveCategory(ctx, database.CategoryInput{Name: "开发"}); err != nil {
+		t.Fatal(err)
+	}
+	service := New(store, models, nil)
+	settings, err := service.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.Classification, settings.Featured = true, true
+	if _, err := service.Save(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	return store, service, article
+}
+
+func TestArticleAIRejectsArchivedInputsBeforeAndAfterModel(t *testing.T) {
+	for _, archiveDuringRequest := range []bool{false, true} {
+		t.Run(map[bool]string{false: "已归档", true: "评估中归档"}[archiveDuringRequest], func(t *testing.T) {
+			ctx := t.Context()
+			var store *database.Store
+			var article string
+			calls := 0
+			model := mockModel(func(ctx context.Context, _ *ai.ModelRequest) (*ai.ModelResponse, error) {
+				calls++
+				if archiveDuringRequest {
+					if _, err := store.ArchiveArticles(ctx, []string{article}); err != nil {
+						return nil, err
+					}
+				}
+				return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"解释"}`), nil
+			})
+			store, service, id := setupArticleAIReview(t, modelsByTask{"featured": model}, "测试正文")
+			article = id
+			if !archiveDuringRequest {
+				if _, err := store.ArchiveArticles(ctx, []string{id}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := service.Evaluate(ctx, Request{Task: "featured", ArticleID: id}); err == nil || err.Error() != "NotFound" {
+				t.Fatalf("已归档评估返回 %v", err)
+			}
+			if (calls > 0) != archiveDuringRequest {
+				t.Fatalf("模型调用次数 %d", calls)
+			}
+			now := time.Now()
+			work, err := store.NextArticleAI(ctx, "featured", now.Add(-database.ArticleAIWindow), now)
+			if err != nil || work.ArticleID != "" {
+				t.Fatalf("已归档文章仍是候选：%+v %v", work, err)
+			}
+			if _, err := store.RestoreArticles(ctx, []string{id}); err != nil {
+				t.Fatal(err)
+			}
+			work, err = store.NextArticleAI(ctx, "featured", now.Add(-database.ArticleAIWindow), now)
+			if err != nil || work.ArticleID != id {
+				t.Fatalf("恢复后未发现待评文章或归档时写入缓存：%+v %v", work, err)
+			}
+		})
+	}
+}
+
+func TestArticleAIBudgetUsageAndFeatureProfile(t *testing.T) {
+	ctx := t.Context()
+	calls := 0
+	model := mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
+		calls++
+		response := textResponse(`{"importance":0.9,"relevance":0.9,"reason":"解释"}`)
+		if calls == 1 {
+			response = textResponse(`{}`)
+		}
+		tokens := 20
+		response.Usage = &ai.Usage{InputTokens: &tokens, OutputTokens: &tokens}
+		return response, nil
+	})
+	store, service, article := setupArticleAIReview(t, modelsByTask{"featured": model}, strings.Repeat("article ", 150))
+	settings, err := service.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings.TokensPerHour = 1000
+	settings, err = service.Save(ctx, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := Request{Task: "featured", ArticleID: article, Preview: true}
+	if _, err := service.Evaluate(ctx, request); err == nil || err.Error() != "BudgetExceeded" || calls != 1 {
+		t.Fatalf("预算应允许首次请求且阻止超额重试：%d %v", calls, err)
+	}
+	settings.TokensPerHour = 5000
+	settings, err = service.Save(ctx, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Evaluate(ctx, request); err != nil {
+		t.Fatal(err)
+	}
+	request.Preview = false
+	if _, err := service.Evaluate(ctx, request); err != nil {
+		t.Fatal(err)
+	}
+	settings.Prompt = "只选直接相关的分类"
+	if _, err := service.Save(ctx, settings); err != nil {
+		t.Fatal(err)
+	}
+	page, err := store.QueryArticles(ctx, database.ArticleQuery{Scope: database.ArticleScope{Kind: "featured"}, Limit: 2})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != article {
+		t.Fatalf("分类提示变更导致精选结果丢失：%+v %v", page, err)
+	}
+	if result, err := service.Evaluate(ctx, request); err != nil || !result.Cached || calls != 3 {
+		t.Fatalf("精选缓存没有复用：%+v %d %v", result, calls, err)
+	}
+	stats, err := store.GetReadingStats(ctx, database.ReadingStatsFilter{Now: time.Now()})
+	if err != nil || stats.AI.EvaluationCount != 3 || stats.AI.InputTokens != 60 || stats.AI.OutputTokens != 60 {
+		t.Fatalf("统计应包含无效输出、试跑和正式评估：%+v %v", stats.AI, err)
+	}
+}
+
+func TestArticleAIProviderBackoffDoesNotBlockFeatured(t *testing.T) {
+	classificationCalls, featuredCalls := 0, 0
+	models := modelsByTask{
+		"classification": mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
+			classificationCalls++
+			return nil, &ai.ModelError{Code: "RateLimitError", RetryAfter: 5 * time.Minute}
+		}),
+		"featured": mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
+			featuredCalls++
+			return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"独立供应商"}`), nil
+		}),
+	}
+	_, service, _ := setupArticleAIReview(t, models, "测试正文")
+	ctx := t.Context()
+	if status, err := service.FeaturedStatus(ctx); err != nil || status.State != "pending" {
+		t.Fatalf("初始精选状态：%+v %v", status, err)
+	}
+	service.runBackground(ctx, time.Now())
+	service.runBackground(ctx, time.Now())
+	if classificationCalls != 1 || featuredCalls != 1 {
+		t.Fatalf("限流分类 %d 次，独立精选 %d 次", classificationCalls, featuredCalls)
+	}
+	if status, err := service.FeaturedStatus(ctx); err != nil || status.State != "ready" {
+		t.Fatalf("完成后的精选状态：%+v %v", status, err)
 	}
 }

@@ -170,7 +170,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	}
 	cursor := queryCursor{Hash: queryHash(query), Upper: upper, Generation: generation, FeatureProfile: featureProfile, Expires: time.Now().Add(30 * time.Minute).Unix()}
 	if featured {
-		cursor.Since = time.Now().Add(-7 * 24 * time.Hour).UnixMilli()
+		cursor.Since = time.Now().Add(-ArticleAIWindow).UnixMilli()
 	}
 	if query.Cursor != "" {
 		cursor, err = s.decodeCursor(query.Cursor)
@@ -229,7 +229,6 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	}
 	if featured {
 		join += ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
- JOIN article_ai_settings ai_settings ON ai_settings.id=1 AND ai_settings.featured=1 AND ai_settings.profile_revision=ar.settings_revision
  JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
  JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
  JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision `

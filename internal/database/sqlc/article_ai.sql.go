@@ -74,7 +74,8 @@ func (q *Queries) ArticleAICategories(ctx context.Context) ([]ArticleAICategorie
 const articleAIInput = `-- name: ArticleAIInput :one
 SELECT a.id, a.content_hash, substr(a.title,1,512) AS title, substr(a.summary,1,2048) AS summary,
  substr(a.content_text,1,4096) AS body
-FROM articles a JOIN feeds f ON f.id=a.feed_id WHERE a.id=? AND f.archived_at IS NULL
+FROM articles a JOIN feeds f ON f.id=a.feed_id
+WHERE a.id=? AND f.archived_at IS NULL AND a.archived_at IS NULL
 `
 
 type ArticleAIInputRow struct {
@@ -104,6 +105,27 @@ DELETE FROM article_categories WHERE article_id=? AND source='ai'
 
 func (q *Queries) DeleteArticleAIMemberships(ctx context.Context, articleID string) error {
 	_, err := q.db.ExecContext(ctx, deleteArticleAIMemberships, articleID)
+	return err
+}
+
+const finishArticleAIUsage = `-- name: FinishArticleAIUsage :exec
+UPDATE article_ai_usage SET finished_at=?, input_tokens=?, output_tokens=? WHERE id=?
+`
+
+type FinishArticleAIUsageParams struct {
+	FinishedAt   sql.NullInt64 `json:"finished_at"`
+	InputTokens  sql.NullInt64 `json:"input_tokens"`
+	OutputTokens sql.NullInt64 `json:"output_tokens"`
+	ID           string        `json:"id"`
+}
+
+func (q *Queries) FinishArticleAIUsage(ctx context.Context, arg FinishArticleAIUsageParams) error {
+	_, err := q.db.ExecContext(ctx, finishArticleAIUsage,
+		arg.FinishedAt,
+		arg.InputTokens,
+		arg.OutputTokens,
+		arg.ID,
+	)
 	return err
 }
 
@@ -398,4 +420,25 @@ func (q *Queries) SetArticleAITranslationEngine(ctx context.Context, arg SetArti
 		&i.TranslationEngine,
 	)
 	return i, err
+}
+
+const startArticleAIUsage = `-- name: StartArticleAIUsage :exec
+INSERT INTO article_ai_usage(id, task, model_id, started_at) VALUES(?,?,?,?)
+`
+
+type StartArticleAIUsageParams struct {
+	ID        string `json:"id"`
+	Task      string `json:"task"`
+	ModelID   string `json:"model_id"`
+	StartedAt int64  `json:"started_at"`
+}
+
+func (q *Queries) StartArticleAIUsage(ctx context.Context, arg StartArticleAIUsageParams) error {
+	_, err := q.db.ExecContext(ctx, startArticleAIUsage,
+		arg.ID,
+		arg.Task,
+		arg.ModelID,
+		arg.StartedAt,
+	)
+	return err
 }

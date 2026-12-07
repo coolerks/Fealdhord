@@ -27,7 +27,8 @@ WHERE id=1 AND revision=sqlc.arg(revision) RETURNING *;
 -- name: ArticleAIInput :one
 SELECT a.id, a.content_hash, substr(a.title,1,512) AS title, substr(a.summary,1,2048) AS summary,
  substr(a.content_text,1,4096) AS body
-FROM articles a JOIN feeds f ON f.id=a.feed_id WHERE a.id=? AND f.archived_at IS NULL;
+FROM articles a JOIN feeds f ON f.id=a.feed_id
+WHERE a.id=? AND f.archived_at IS NULL AND a.archived_at IS NULL;
 
 -- name: ArticleAICategories :many
 SELECT id,name,description FROM categories ORDER BY id LIMIT 129;
@@ -65,3 +66,9 @@ UPDATE search_state SET generation=generation+1 WHERE id=1;
 -- name: RecordArticleAIDefer :exec
 INSERT INTO article_ai_deferrals(article_id,task,until_at) VALUES(?,?,?)
 ON CONFLICT(article_id,task) DO UPDATE SET until_at=excluded.until_at;
+
+-- name: StartArticleAIUsage :exec
+INSERT INTO article_ai_usage(id, task, model_id, started_at) VALUES(?,?,?,?);
+
+-- name: FinishArticleAIUsage :exec
+UPDATE article_ai_usage SET finished_at=?, input_tokens=?, output_tokens=? WHERE id=?;

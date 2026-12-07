@@ -3,10 +3,50 @@ package articleai
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
+	"github.com/coolerks/Fealdhord/internal/database"
 )
+
+type backgroundPause struct {
+	until time.Time
+	code  string
+}
+
+type backgroundPauses struct {
+	mu        sync.Mutex
+	budget    backgroundPause
+	providers map[string]backgroundPause
+}
+
+func (p *backgroundPauses) get(providerID string, now time.Time) backgroundPause {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	pause := p.providers[providerID]
+	if pause.until.Before(p.budget.until) {
+		pause = p.budget
+	}
+	if pause.until.After(now) {
+		return pause
+	}
+	return backgroundPause{}
+}
+
+func (p *backgroundPauses) put(providerID string, pause backgroundPause) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if providerID == "" {
+		p.budget = pause
+		return
+	}
+	if p.providers == nil {
+		p.providers = make(map[string]backgroundPause)
+	}
+	p.providers[providerID] = pause
+}
 
 func (s *Service) Start(ctx context.Context) func() {
 	ctx, cancel := context.WithCancel(ctx)
@@ -15,44 +55,84 @@ func (s *Service) Start(ctx context.Context) func() {
 		defer close(done)
 		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
-		var backoff time.Time
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-			}
-			if time.Now().Before(backoff) {
-				continue
-			}
-			for _, task := range []string{"classification", "featured"} {
-				id, err := s.store.NextArticleAI(ctx, task, time.Now().Add(-7*24*time.Hour))
-				if err != nil || id == "" {
-					continue
-				}
-				_, err = s.Evaluate(ctx, Request{ArticleID: id, Task: task})
-				var failure *ai.ModelError
-				if !errors.As(err, &failure) {
-					continue
-				}
-				switch failure.Code {
-				case "RateLimitError":
-					backoff = time.Now().Add(max(time.Minute, failure.RetryAfter))
-				case "BudgetExceeded":
-					backoff = time.Now().Add(time.Minute)
-				case "AuthenticationError", "CredentialError":
-					backoff = time.Now().Add(5 * time.Minute)
-				case "Busy", "Conflict", "Disabled", "Cancelled":
-				default:
-					_ = s.store.DeferArticleAI(ctx, id, task, time.Now().Add(30*time.Minute))
-				}
-				if !backoff.IsZero() && time.Now().Before(backoff) {
-					break
-				}
+				s.runBackground(ctx, time.Now())
 			}
 		}
 	}()
 	return func() { cancel(); <-done }
+}
+
+func (s *Service) runBackground(ctx context.Context, now time.Time) {
+	for _, task := range []string{"classification", "featured"} {
+		if ctx.Err() != nil || s.pauses.get("", now).until.After(now) {
+			return
+		}
+		work, err := s.store.NextArticleAI(ctx, task, now.Add(-database.ArticleAIWindow), now)
+		if errors.Is(err, database.ErrArticleAIDisabled) || errors.Is(err, database.ErrArticleAIModel) {
+			continue
+		}
+		if err != nil {
+			slog.ErrorContext(ctx, "查询文章 AI 后台任务失败", "component", "articleai", "task", task, "error", err)
+			continue
+		}
+		if work.ArticleID == "" || work.ReadyAt.After(now) || s.pauses.get(work.ProviderID, now).until.After(now) {
+			continue
+		}
+
+		_, err = s.runEvaluation(ctx, Request{ArticleID: work.ArticleID, Task: task}, work.ProviderID)
+		var failure *ai.ModelError
+		if !errors.As(err, &failure) {
+			continue
+		}
+		finished := time.Now()
+		switch failure.Code {
+		case "RateLimitError":
+			s.pauses.put(work.ProviderID, backgroundPause{finished.Add(max(time.Minute, failure.RetryAfter)), failure.Code})
+		case "BudgetExceeded":
+			s.pauses.put("", backgroundPause{finished.Add(time.Minute), failure.Code})
+		case "AuthenticationError", "CredentialError":
+			s.pauses.put(work.ProviderID, backgroundPause{finished.Add(5 * time.Minute), failure.Code})
+		case "Busy", "Conflict", "Disabled", "Cancelled", "NotFound":
+		default:
+			if err := s.store.DeferArticleAI(ctx, work.ArticleID, task, finished.Add(30*time.Minute)); err != nil {
+				slog.ErrorContext(ctx, "延期文章 AI 后台任务失败", "component", "articleai", "task", task, "article_id", work.ArticleID, "error", err)
+			}
+		}
+	}
+}
+
+type FeaturedStatus struct {
+	State   string `json:"state"`
+	Code    string `json:"code,omitempty"`
+	RetryAt int64  `json:"retryAt,omitempty"`
+}
+
+func (s *Service) FeaturedStatus(ctx context.Context) (FeaturedStatus, error) {
+	now := time.Now()
+	work, err := s.store.NextArticleAI(ctx, "featured", now.Add(-database.ArticleAIWindow), now)
+	switch {
+	case errors.Is(err, database.ErrArticleAIDisabled):
+		return FeaturedStatus{State: "disabled"}, nil
+	case errors.Is(err, database.ErrArticleAIModel):
+		return FeaturedStatus{State: "unconfigured"}, nil
+	case err != nil:
+		return FeaturedStatus{}, publicError(err)
+	case work.ArticleID == "":
+		return FeaturedStatus{State: "ready"}, nil
+	}
+	pause := s.pauses.get(work.ProviderID, now)
+	if work.ReadyAt.After(pause.until) {
+		pause = backgroundPause{work.ReadyAt, "ArticleDeferred"}
+	}
+	if pause.until.After(now) {
+		return FeaturedStatus{State: "paused", Code: pause.code, RetryAt: pause.until.UnixMilli()}, nil
+	}
+	return FeaturedStatus{State: "pending"}, nil
 }
 
 type API struct{ service *Service }
@@ -85,4 +165,11 @@ func (a *API) Evaluate(ctx context.Context, input Request) (Result, error) {
 		return Result{}, code("StorageError")
 	}
 	return a.service.Evaluate(ctx, input)
+}
+
+func (a *API) FeaturedStatus(ctx context.Context) (FeaturedStatus, error) {
+	if a.service == nil {
+		return FeaturedStatus{}, code("StorageError")
+	}
+	return a.service.FeaturedStatus(ctx)
 }

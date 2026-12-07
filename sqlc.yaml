@@ -44,6 +44,7 @@ sql:
       - migrations/00043_article_highlights.sql
       - migrations/00044_reading_stats.sql
       - migrations/00045_stats_integrity.sql
+      - migrations/00046_article_ai_usage.sql
     queries: internal/database/queries
     gen:
       go:

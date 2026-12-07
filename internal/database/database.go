@@ -42,6 +42,7 @@ func Open(ctx context.Context, filename string) (*Store, error) {
 	return openWithMigrations(ctx, filename, migrations.Files, goose.WithGoMigrations(
 		goose.NewGoMigration(21, &goose.GoFunc{RunTx: repairNotificationSchema}, nil),
 		goose.NewGoMigration(22, &goose.GoFunc{RunTx: repairAISchema}, nil),
+		goose.NewGoMigration(47, &goose.GoFunc{RunTx: migrateArticleAIProfiles}, nil),
 	))
 }
 

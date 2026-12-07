@@ -118,6 +118,16 @@ type ArticleAiSetting struct {
 	TranslationEngine     string  `json:"translation_engine"`
 }
 
+type ArticleAiUsage struct {
+	ID           string        `json:"id"`
+	Task         string        `json:"task"`
+	ModelID      string        `json:"model_id"`
+	StartedAt    int64         `json:"started_at"`
+	FinishedAt   sql.NullInt64 `json:"finished_at"`
+	InputTokens  sql.NullInt64 `json:"input_tokens"`
+	OutputTokens sql.NullInt64 `json:"output_tokens"`
+}
+
 type ArticleCategory struct {
 	ArticleID  string          `json:"article_id"`
 	CategoryID string          `json:"category_id"`

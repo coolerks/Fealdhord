@@ -13,6 +13,10 @@ export function Evaluate(input: $models.Request): $CancellablePromise<$models.Re
     return $Call.ByID(4056633248, input);
 }
 
+export function FeaturedStatus(): $CancellablePromise<$models.FeaturedStatus> {
+    return $Call.ByID(2138574303);
+}
+
 export function Save(input: $models.Settings): $CancellablePromise<$models.Settings> {
     return $Call.ByID(862206746, input);
 }
