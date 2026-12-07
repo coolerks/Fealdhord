@@ -210,18 +210,18 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
     const motionMode = readMotionMode()
     const removedCount = prev.count - articles.length
     let settleTimer: ReturnType<typeof setTimeout> | undefined
+    const listNode = listEl.current
     if (
       mode === 'list' &&
       !restoring.current &&
       motionMode !== 'off' &&
       removedCount > 0 &&
       removedCount <= 5 &&
-      listEl.current
+      listNode
     ) {
-      const el = listEl.current
-      el.dataset.listSettling = 'true'
+      listNode.dataset.listSettling = 'true'
       settleTimer = setTimeout(() => {
-        delete el.dataset.listSettling
+        delete listNode.dataset.listSettling
       }, 200)
     }
 
@@ -245,7 +245,7 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
     return () => {
       if (settleTimer) {
         clearTimeout(settleTimer)
-        if (listEl.current) delete listEl.current.dataset.listSettling
+        if (listNode) delete listNode.dataset.listSettling
       }
       if (enterTimer) clearTimeout(enterTimer)
     }

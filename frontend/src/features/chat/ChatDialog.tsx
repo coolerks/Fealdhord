@@ -279,7 +279,6 @@ function ChatSession({ target, close, workspace, inline }: {
   const messages = useChatMessages(conversationId)
   const mountedConversationRef = useRef(conversationId)
   const seenMessagesRef = useRef<{ conv: string; ids: Set<string> }>({ conv: conversationId, ids: new Set() })
-  const [freshMessageIds, setFreshMessageIds] = useState<ReadonlySet<string>>(() => new Set())
   // 切换会话时消息区做 120ms 纯淡入（不做位移）
   useLayoutEffect(() => {
     if (mountedConversationRef.current === conversationId) return
@@ -293,31 +292,32 @@ function ChatSession({ target, close, workspace, inline }: {
     )
     return () => anim.cancel()
   }, [conversationId])
-  // 同一会话内新发送的用户消息气泡标记 data-fresh 触发进入动画
-  useEffect(() => {
+  // 同一会话内新发送的用户消息气泡平滑上移淡入（不触发多余 re-render）
+  useLayoutEffect(() => {
     const list = messages.data ?? []
     const currentIds = new Set(list.map(m => m.id))
     const prev = seenMessagesRef.current
-    if (prev.conv !== conversationId) {
-      seenMessagesRef.current = { conv: conversationId, ids: currentIds }
-      setFreshMessageIds(current => current.size > 0 ? new Set() : current)
-      return
-    }
-    if (prev.ids.size > 0 || list.length > 0) {
-      const added = new Set<string>()
-      for (const m of list) {
-        if (m.role === 'user' && !prev.ids.has(m.id)) added.add(m.id)
-      }
-      if (added.size > 0) {
-        setFreshMessageIds(added)
-        const timer = setTimeout(() => {
-          setFreshMessageIds(current => current === added ? new Set() : current)
-        }, 260)
-        seenMessagesRef.current = { conv: conversationId, ids: currentIds }
-        return () => clearTimeout(timer)
-      }
-    }
     seenMessagesRef.current = { conv: conversationId, ids: currentIds }
+    if (prev.conv !== conversationId) return
+    const motionMode = readMotionMode()
+    const root = timeline.current
+    if (motionMode === 'off' || !root || (prev.ids.size === 0 && list.length === 0)) return
+    const animations: Animation[] = []
+    const offset = motionMode === 'full' ? 8 : 0
+    for (const m of list) {
+      if (m.role !== 'user' || prev.ids.has(m.id)) continue
+      const bubble = root.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(m.id)}"] .chat-user-stack`)
+      if (!bubble?.animate) continue
+      animations.push(bubble.animate(
+        [
+          { opacity: 0, ...(offset ? { translate: `0 ${offset}px` } : {}) },
+          { opacity: 1, ...(offset ? { translate: '0 0' } : {}) },
+        ],
+        { duration: motionMode === 'subtle' ? 100 : 180, easing: EASE_STANDARD_CSS },
+      ))
+    }
+    if (animations.length === 0) return
+    return () => animations.forEach(a => a.cancel())
   }, [conversationId, messages.data])
   const active = messages.data?.some(message => message.status === 'running') ?? false
   const inlineQuestion = useInlineQuestion(conversationId, active && !tasksOpen && (!workspace || workspace.present))
@@ -1150,7 +1150,7 @@ function ChatSession({ target, close, workspace, inline }: {
         <AppMark className={inline ? 'size-10' : 'size-14'} />
         <p className={cn('font-medium text-foreground', inline ? 'text-base' : 'text-lg')}>{greeting}</p>
       </div>}
-      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} data-fresh={freshMessageIds.has(message.id) ? 'true' : undefined} className="chat-message group/message" data-role={message.role}>
+      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className="chat-message group/message" data-role={message.role}>
         {message.role === 'assistant'
           ? <ReplyBody
               message={message}

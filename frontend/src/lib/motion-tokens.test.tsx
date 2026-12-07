@@ -34,10 +34,10 @@ describe('AnimatedNumber', () => {
 
   it('数值变化时在 full 档按方向位移并可中断，在 off 档不启动动画', () => {
     const cancel = vi.fn()
-    const animate = vi.fn(() => ({ cancel }) as unknown as Animation)
-    const proto = HTMLElement.prototype as HTMLElement & { animate?: typeof animate }
+    const animate = vi.fn<(keyframes: Keyframe[] | PropertyIndexedKeyframes | null, options?: number | KeyframeAnimationOptions) => Animation>(() => ({ cancel }) as unknown as Animation)
+    const proto = HTMLElement.prototype as { animate?: typeof Element.prototype.animate }
     const original = proto.animate
-    proto.animate = animate
+    proto.animate = animate as unknown as typeof Element.prototype.animate
     try {
       document.documentElement.dataset.motion = 'full'
       const { rerender } = render(<AnimatedNumber value={3} />)

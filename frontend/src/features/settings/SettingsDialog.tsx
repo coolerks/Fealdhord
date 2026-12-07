@@ -159,14 +159,16 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const workspaceSidebar = useRef<HTMLElement>(null)
   const workspaceMain = useRef<HTMLElement>(null)
   const [contentHost] = useState(() => document.createElement('div'))
+  const bodySectionRef = useRef<HTMLElement | null>(null)
   const previousTab = useRef(tab)
   const attachContent = useCallback((section: HTMLElement | null) => {
+    bodySectionRef.current = section
     section?.append(contentHost)
   }, [contentHost])
   useLayoutEffect(() => {
     if (previousTab.current === tab) return
     previousTab.current = tab
-    const scroller = contentHost.parentElement
+    const scroller = bodySectionRef.current
     if (scroller) scroller.scrollTop = 0
     if (motionMode === 'off' || !contentHost.animate) return
     const offset = motionMode === 'full' ? SHIFT_SM : 0

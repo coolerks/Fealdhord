@@ -1620,7 +1620,7 @@ describe('Phase 1 阅读 Shell', () => {
     await within(panel).findByText('订阅正文')
     await userEvent.click(refresh)
     expect(refresh).toBeDisabled()
-    expect(panel.querySelector('[data-slot="skeleton"]')).toHaveClass('animate-pulse')
+    expect(panel.querySelector('[data-slot="skeleton"]')).toHaveClass('ui-skeleton')
     expect(within(panel).queryByText('订阅正文')).not.toBeInTheDocument()
     complete({article_id:'a-0',html:'',text:'已提取正文',mode:'reader',has_cached:true,has_original:true})
     expect(await within(panel).findByText('已提取正文')).toBeInTheDocument()
