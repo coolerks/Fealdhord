@@ -3,14 +3,18 @@
 import * as React from "react"
 import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { motion } from "motion/react"
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui"
 
 import { toggleVariants } from "@/components/ui/toggle"
+import { SPRING_SNAPPY, readMotionMode } from "@/lib/motion-tokens"
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: "horizontal" | "vertical"
+    activeValue?: string
+    indicatorLayoutId?: string
   }
 >({
   size: "default",
@@ -25,13 +29,16 @@ function ToggleGroup({
   size,
   spacing = 2,
   orientation = "horizontal",
+  indicatorLayoutId,
   children,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
   VariantProps<typeof toggleVariants> & {
     spacing?: number
     orientation?: "horizontal" | "vertical"
+    indicatorLayoutId?: string
   }) {
+  const activeValue = props.type === "single" && typeof props.value === "string" ? props.value : undefined
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
@@ -47,7 +54,7 @@ function ToggleGroup({
       {...props}
     >
       <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}
+        value={{ variant, size, spacing, orientation, activeValue, indicatorLayoutId }}
       >
         {children}
       </ToggleGroupContext.Provider>
@@ -64,6 +71,8 @@ function ToggleGroupItem({
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
   VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext)
+  const showIndicator = Boolean(context.indicatorLayoutId && context.activeValue === props.value)
+  const motionMode = showIndicator ? readMotionMode() : "off"
 
   return (
     <ToggleGroupPrimitive.Item
@@ -81,6 +90,14 @@ function ToggleGroupItem({
       )}
       {...props}
     >
+      {showIndicator && (
+        <motion.span
+          aria-hidden="true"
+          className="segmented-active-surface"
+          layoutId={context.indicatorLayoutId}
+          transition={motionMode === "full" ? SPRING_SNAPPY : { duration: 0 }}
+        />
+      )}
       {children}
     </ToggleGroupPrimitive.Item>
   )

@@ -22,7 +22,10 @@
  --destructive:#c43b36; --ring:#909097; --radius:.6rem;
  --sidebar:rgba(237,237,239,.45); --sidebar-foreground:#29292c; --sidebar-accent:rgba(0,0,0,.07); --sidebar-accent-foreground:#202020;
  --sidebar-border:rgba(0,0,0,.045); --reader-background:#ffffff; --glass-highlight:#ffffff;
- --duration-fast:150ms; --duration-normal:220ms; --duration-panel:280ms; --ease-standard:cubic-bezier(.22,1,.36,1);
+ --duration-instant:90ms; --duration-fast:150ms; --duration-normal:220ms; --duration-panel:280ms;
+ --duration-fast-exit:100ms; --duration-normal-exit:140ms; --duration-panel-exit:180ms;
+ --ease-standard:cubic-bezier(.22,1,.36,1); --ease-exit:cubic-bezier(.4,0,1,1); --ease-move:cubic-bezier(.65,0,.35,1);
+ --shift-sm:4px; --shift-md:8px;
 }
 .dark {
  --background:#202022; --foreground:#f1f1f2; --card:#2a2a2d; --card-foreground:#f1f1f2;
@@ -266,12 +269,12 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
 }
 .workspace-mode-reading {
   display: flex;
-  transition: opacity 220ms var(--ease-standard), translate 220ms var(--ease-standard);
+  transition: opacity var(--duration-normal) var(--ease-standard), translate var(--duration-normal) var(--ease-standard);
 }
 .app-shell > .workspace-mode-reading {
-  transition: transform var(--duration-normal) var(--ease-standard), opacity 220ms var(--ease-standard), translate 220ms var(--ease-standard);
+  transition: transform var(--duration-normal) var(--ease-move), opacity var(--duration-normal) var(--ease-standard), translate var(--duration-normal) var(--ease-standard);
 }
-.chat-obscured { opacity: 0; pointer-events: none; }
+.chat-obscured { opacity: 0; pointer-events: none; transition-duration: var(--duration-normal-exit); transition-timing-function: var(--ease-exit); }
 html[data-motion=full] .chat-obscured { --workspace-mode-offset: -6px; }
 .reading-workspace-body.reader-columns { grid-template-columns: min(var(--list-width), var(--list-width-cap)) 4px minmax(0,1fr); }
 .reader-columns > .splitter::before {
@@ -470,12 +473,48 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; color: var(--muted-foreground); font-size: 11px; }
 .settings-save p { color: var(--destructive); margin: 0; }
-.command-dialog { width: min(540px,calc(100vw - 40px)); max-width: min(540px,calc(100vw - 40px)); padding: 4px; }
+.command-dialog { width: min(540px,calc(100vw - 40px)); max-width: min(540px,calc(100vw - 40px)); padding: 4px; --duration-normal: var(--duration-fast); --duration-normal-exit: var(--duration-fast-exit); }
+@keyframes ui-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.ui-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    color-mix(in srgb, var(--foreground) 7%, var(--muted)) 50%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: ui-skeleton-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes reveal-find-bar {
+  from { opacity: 0; transform: translateY(calc(var(--shift-sm) * -1)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.reader-find-bar {
+  animation: reveal-find-bar 120ms var(--ease-standard) both;
+}
+@keyframes reveal-selection-toolbar {
+  from { opacity: 0; transform: translate(-50%, 4px) scale(.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.selection-toolbar {
+  animation: reveal-selection-toolbar 120ms var(--ease-standard) both;
+}
+@keyframes checkbox-pop {
+  0% { transform: scale(.78); opacity: .6; }
+  65% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+[data-slot=checkbox][data-state=checked] [data-slot=checkbox-indicator] {
+  animation: checkbox-pop 140ms var(--ease-standard);
+}
 @media (hover:none) { .article-quick-actions { position: relative; opacity: 1; pointer-events: auto; right: auto; bottom: auto; margin: 6px; } .article-row .article-quick-actions { margin-left: auto; } }
 @container (max-width: 520px) { .reader-drawer { width: 100%; } }
 html[data-motion=off] *, html[data-motion=off] *::before, html[data-motion=off] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 html[data-motion=subtle] .semantic-button svg, html[data-motion=subtle] .nav-item svg, html[data-motion=subtle] .article-cover img, html[data-motion=subtle] .article-card { transform: none !important; animation: none !important; }
-html[data-motion=subtle] :is([data-slot=dialog-content], [data-slot=dialog-overlay], [data-slot=dropdown-menu-content], [data-slot=dropdown-menu-sub-content], .search-row) { animation: none !important; }
+html[data-motion=subtle] :is([data-slot=dialog-content], [data-slot=dialog-overlay], [data-slot=dropdown-menu-content], [data-slot=dropdown-menu-sub-content], [data-slot=context-menu-content], [data-slot=context-menu-sub-content], [data-slot=hover-card-content], [data-slot=tooltip-content], .search-row, .reader-find-bar, .selection-toolbar, .ui-skeleton) { animation: none !important; }
 
 html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion=subtle] *::after { transition-duration: 100ms !important; animation-duration: 100ms !important; }
 
@@ -830,10 +869,30 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 
 [data-slot=segmented-control] { border-radius: var(--segmented-radius, 10px); }
 [data-slot=segmented-control] > [data-slot=toggle-group-item] {
+  position: relative;
+  isolation: isolate;
   border-radius: var(--segmented-item-radius, 8px);
   padding-inline: 10px;
   gap: 6px;
   color: var(--muted-foreground);
+  transition: color var(--duration-instant) var(--ease-standard), background-color var(--duration-instant) var(--ease-standard), box-shadow var(--duration-instant) var(--ease-standard);
+}
+.segmented-active-surface {
+  display: none;
+}
+html:is(:not([data-color-theme]), [data-color-theme="default"]) .segmented-active-surface {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .14);
+  pointer-events: none;
+}
+html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on]:has(> .segmented-active-surface) {
+  background: transparent;
+  box-shadow: none;
 }
 [data-slot=segmented-control] .animated-glyph,
 [data-slot=segmented-control] .animated-glyph svg,
