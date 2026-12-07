@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-07 修复划词工具栏上方定位与主题切换整窗淡化。生产样式核对通过，工具栏定位和动画使用独立属性。主题回归覆盖过渡回调中的深浅色与 CSS 同步、快速切换撤销旧回调及关闭动效。Go 全量测试、前端类型检查、ESLint 和生产构建通过。前端全量 322 项通过，筛选迟到预览、切换视图清除批量选择、正文右键复制三项失败与修复前基线一致。原生 WebView 动效留待实机确认。
+
 2026-12-07 修复统计采集、跨日汇总、重置边界、单日总量、旧文章跳转、热力图键盘导航、聊天分支用量及旧库测试夹具。真实 SQLite 回归覆盖 v44 升级及快照、v25 翻译库升级、跨午夜、51 篇单日阅读、重置后迟到心跳和聊天分支。前端定向回归验证阅读暂停、热力图键盘操作及从设置打开未缓存文章。迁移前的阅读历史沿用已有日期和会话开始小时。
 
 2026-12-07 新增「设置 → 统计」面板及阅读/AI 统计体系（迁移 `00044_reading_stats.sql`、`internal/database/reading_stats.go`、`internal/library/stats.go`、`frontend/src/features/reader/use-reading-tracker.ts` 与 `frontend/src/features/settings/StatsPanel.tsx`），涵盖前台活跃心跳采集（60 秒无交互暂停、≥ 15 秒有效阅读、间隔 > 30 分钟重读、排除手动标已读）、4-Tab 类 GitHub 热力图（阅读时长/阅读文章/新增文章/AI 使用，跟随主题 `--primary`）、单日明细跳转、按分类/订阅/重读/24 小时时段分布及 AI 按功能与模型用量统计。`go vet ./...`、`go build ./...`、`internal/database` 与 `internal/library` 竞态测试（含新增 `TestReadingStatsThresholdsRereadAndAggregation`）、Wails 绑定生成、前端类型检查、ESLint、`StatsPanel.test.tsx` 与生产构建全部通过；真实桌面长时间阅读心跳与热力图实机视觉留待应用运行复测。

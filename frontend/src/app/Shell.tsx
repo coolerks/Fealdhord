@@ -191,7 +191,6 @@ export function Shell() {
   const selectedFeedIcon = selected?.feedID ? feedIcons?.get(selected.feedID) : undefined
   const selectedFeedReaderOpenMode = selected?.feedID ? feedMeta?.readerOpenModes.get(selected.feedID) : undefined
   const selectedFeedAutoTranslateMode = selected?.feedID ? (feedMeta ? feedMeta.autoTranslateModes.get(selected.feedID) : 'off') : undefined
-  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const systemReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const mode = effectiveMotion(preferences, systemReduced)
   const overlay = preferences.article_view_mode === 'masonry'
@@ -210,12 +209,8 @@ export function Shell() {
   const queryKey = libraryAnchorKey(library.key)
 
   useLayoutEffect(() => {
-    const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark)
-    document.documentElement.classList.toggle('dark', dark)
-    document.documentElement.dataset.theme = preferences.theme
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
     document.documentElement.dataset.motion = mode
-  }, [preferences.theme, systemDark, mode])
+  }, [mode])
 
   useLayoutEffect(() => {
     const element = workspace.current
@@ -781,7 +776,7 @@ export function Shell() {
         onConfirm={() => { void confirmDeleteArticle() }}
       />
       <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? '已切换到瀑布流视图' : '已切换到列表视图'}</div>
-      <ThemeRuntime />
+      <ThemeRuntime motionMode={mode} />
       <SelectionToolbar />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
         <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>连接诊断</DialogTitle></DialogHeader>

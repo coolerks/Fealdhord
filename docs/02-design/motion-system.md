@@ -36,6 +36,10 @@
 
 Animation=Off → 全部装饰动效禁用；否则 Follow System=true 且 prefers-reduced-motion=true → 按 Subtle，移除空间移动／缩放／弹簧，只保留≤120ms淡入或即时状态。显式 Subtle 同样处理。状态和操作不因关闭动画失效；CSS 与 motion 共用同一有效模式，不能只关闭其中一层。
 
+划词工具栏按选区和窗口边缘决定显示在上方或下方。完整动效只改变透明度和短距离纵向位移，保留锚点的定位变换。轻微和关闭动效时直接定位。
+
+macOS 和 Windows 的 WebView 支持 View Transitions 时，深浅色、`color-scheme`、主题样式及主题属性在同一过渡回调中更新。切换到尚未加载的主题时继续显示当前主题，快速切换会取消过期回调。关闭动效或当前 WebView 不支持时直接应用。
+
 ## 验收
 
 MOTION-01：上述矩阵各有演示与交互检查，快速 hover／连点无排队、闪烁或卡遮罩；Focus 与触控功能完整。

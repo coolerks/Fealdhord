@@ -509,8 +509,8 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
   animation: reveal-find-bar 120ms var(--ease-standard) both;
 }
 @keyframes reveal-selection-toolbar {
-  from { opacity: 0; transform: translate(-50%, 4px) scale(.97); }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  from { opacity: 0; translate: 0 var(--shift-sm); }
+  to { opacity: 1; translate: 0 0; }
 }
 .selection-toolbar {
   animation: reveal-selection-toolbar 120ms var(--ease-standard) both;

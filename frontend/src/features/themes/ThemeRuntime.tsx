@@ -3,27 +3,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
 import { useWorkspace } from '@/stores/workspace'
 import { desktopPlatform, useMediaQuery } from '@/lib/environment'
-import { readMotionMode } from '@/lib/motion-tokens'
+import { readMotionMode, type MotionMode } from '@/lib/motion-tokens'
 import { applyActiveThemeCSS, DEFAULT_THEME_ID, THEME_DETAIL_QUERY_KEY, themesAPI, type AppliedEvent, type ChangedEvent } from '@/lib/themes'
 import { toast } from '@/components/ui/toast-manager'
 import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaultThemeAttributes'
 
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (updateCallback: () => void) => { finished: Promise<void> }
-}
-
 export const THEME_LIST_QUERY_KEY = ['themes', 'list'] as const
 
-export function ThemeRuntime() {
+export function ThemeRuntime({ motionMode }: { motionMode?: MotionMode }) {
   const client = useQueryClient()
-  const appearance = useWorkspace(state => state.preferences?.theme)
+  const appearance = useWorkspace(state => state.preferences?.theme ?? 'system')
   const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
   const darkThemeID = useWorkspace(state => state.preferences?.dark_theme_id)
   const defaultAttributes = useDefaultThemeAttributes()
   const saveStatus = useWorkspace(state => state.saveStatus)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
 
-  const effectiveDark = appearance === 'dark' || ((appearance ?? 'system') === 'system' && systemDark)
+  const effectiveDark = appearance === 'dark' || (appearance === 'system' && systemDark)
   const selectedID = (effectiveDark ? darkThemeID : lightThemeID) || DEFAULT_THEME_ID
 
   const activeQuery = useQuery({
@@ -39,42 +35,56 @@ export function ThemeRuntime() {
   const codeTheme = detail?.summary.manifest.codeTheme
   const recommendedCodeTheme = css && (effectiveDark ? codeTheme?.dark : codeTheme?.light)
 
-  const mountedRef = useRef(false)
+  const waitingForTheme = selectedID !== DEFAULT_THEME_ID && activeQuery.isPending
+  const applied = useRef<{
+    id: string
+    css: string
+    appearance: string
+    dark: boolean
+    codeTheme: string | undefined
+    attributes: ReturnType<typeof useDefaultThemeAttributes> | undefined
+  } | null>(null)
   useLayoutEffect(() => {
+    const previous = applied.current
+    if (previous && waitingForTheme) return
     const activeID = css ? selectedID : DEFAULT_THEME_ID
+    const attributes = activeID === DEFAULT_THEME_ID ? defaultAttributes : undefined
+    const themeCSS = css ?? ''
+    if (previous?.id === activeID && previous.css === themeCSS && previous.appearance === appearance &&
+        previous.dark === effectiveDark && previous.codeTheme === recommendedCodeTheme &&
+        previous.attributes === attributes) return
+
     const apply = () => {
-      applyActiveThemeCSS(activeID, css ?? '')
       const root = document.documentElement
-      const ds = root.dataset
+      root.classList.toggle('dark', effectiveDark)
+      root.dataset.theme = appearance
+      root.style.colorScheme = effectiveDark ? 'dark' : 'light'
+      applyActiveThemeCSS(activeID, themeCSS)
       if (recommendedCodeTheme) {
-        ds.themeCodeTheme = recommendedCodeTheme
+        root.dataset.themeCodeTheme = recommendedCodeTheme
       } else {
-        delete ds.themeCodeTheme
+        delete root.dataset.themeCodeTheme
       }
-      applyDefaultThemeAttributes(root, activeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
+      applyDefaultThemeAttributes(root, attributes)
+      applied.current = { id: activeID, css: themeCSS, appearance, dark: effectiveDark, codeTheme: recommendedCodeTheme, attributes }
     }
 
-    if (!mountedRef.current) {
-      mountedRef.current = true
-      apply()
-      return
-    }
-
-    const doc = document as ViewTransitionDocument
-    const canTransition =
-      typeof doc.startViewTransition === 'function' &&
-      desktopPlatform() !== 'linux' &&
-      readMotionMode() !== 'off'
-    if (canTransition) {
+    const platform = desktopPlatform()
+    if (previous && (platform === 'mac' || platform === 'windows') &&
+        (motionMode ?? readMotionMode()) !== 'off' && typeof document.startViewTransition === 'function') {
       try {
-        doc.startViewTransition!(apply)
-        return
+        let current = true
+        const transition = document.startViewTransition(() => { if (current) apply() })
+        return () => {
+          current = false
+          transition.skipTransition()
+        }
       } catch {
-        // 降级为直接应用
+        // WebView 无法建立过渡时即时应用。
       }
     }
     apply()
-  }, [css, recommendedCodeTheme, selectedID, defaultAttributes, effectiveDark])
+  }, [appearance, css, defaultAttributes, effectiveDark, motionMode, recommendedCodeTheme, selectedID, waitingForTheme])
 
   const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
   useEffect(() => {
@@ -85,8 +95,12 @@ export function ThemeRuntime() {
   }, [selectedID, unavailable, saveStatus])
 
   useLayoutEffect(() => () => {
+    applied.current = null
     applyActiveThemeCSS(DEFAULT_THEME_ID, '')
     const root = document.documentElement
+    root.classList.remove('dark')
+    root.style.removeProperty('color-scheme')
+    delete root.dataset.theme
     delete root.dataset.themeCodeTheme
     applyDefaultThemeAttributes(root)
   }, [])
