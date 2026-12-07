@@ -443,6 +443,11 @@ export function AISettings() {
                   }} />
               </Field>
               <Field orientation="horizontal">
+                <FieldLabel htmlFor="ai-model-structured-output" className="font-normal">支持原生结构化输出</FieldLabel>
+                <Switch id="ai-model-structured-output" checked={model.metadata?.structuredOutput ?? false} disabled={busy}
+                  onCheckedChange={checked => setModel({ ...model, metadata: { ...model.metadata, structuredOutput: checked } })} />
+              </Field>
+              <Field orientation="horizontal">
                 <FieldLabel htmlFor="ai-model-enabled" className="font-normal">启用模型</FieldLabel>
                 <Switch id="ai-model-enabled" checked={model.enabled} disabled={busy} onCheckedChange={enabled => setModel({ ...model, enabled })} />
               </Field>

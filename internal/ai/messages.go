@@ -112,8 +112,15 @@ func messagesPayload(req *ModelRequest, stream bool) (map[string]any, error) {
 		return nil, &ModelError{Code: "ValidationError"}
 	}
 	payload := map[string]any{"model": req.Model, "messages": turns, "max_tokens": limit, "stream": stream}
+	outputConfig := make(map[string]any)
 	if req.ReasoningEffort != "" {
-		payload["output_config"] = map[string]string{"effort": req.ReasoningEffort}
+		outputConfig["effort"] = req.ReasoningEffort
+	}
+	if schema := req.OutputSchema; schema != nil {
+		outputConfig["format"] = map[string]any{"type": "json_schema", "schema": schema.Schema}
+	}
+	if len(outputConfig) > 0 {
+		payload["output_config"] = outputConfig
 	}
 	if len(systems) > 0 {
 		payload["system"] = strings.Join(systems, "\n\n")
@@ -186,6 +193,9 @@ func (m *Messages) CountInput(ctx context.Context, req *ModelRequest) (int, erro
 	}
 	if count.Input <= 0 {
 		return 0, protocolError()
+	}
+	if req.OutputSchema != nil {
+		count.Input += EstimateTokens(string(req.OutputSchema.Schema))
 	}
 	return count.Input, nil
 }

@@ -7,10 +7,21 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as database$0 from "../database/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Evaluate(input: $models.Request): $CancellablePromise<$models.Result> {
     return $Call.ByID(4056633248, input);
+}
+
+/**
+ * FeaturedAssessment reads a stored score without requesting a model.
+ */
+export function FeaturedAssessment(articleID: string): $CancellablePromise<database$0.FeaturedAssessment> {
+    return $Call.ByID(1346472543, articleID);
 }
 
 export function FeaturedStatus(): $CancellablePromise<$models.FeaturedStatus> {

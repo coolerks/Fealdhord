@@ -173,3 +173,15 @@ func (a *API) FeaturedStatus(ctx context.Context) (FeaturedStatus, error) {
 	}
 	return a.service.FeaturedStatus(ctx)
 }
+
+// FeaturedAssessment reads a stored score without requesting a model.
+func (a *API) FeaturedAssessment(ctx context.Context, articleID string) (database.FeaturedAssessment, error) {
+	if a.service == nil {
+		return database.FeaturedAssessment{}, code("StorageError")
+	}
+	if articleID == "" || len(articleID) > 128 {
+		return database.FeaturedAssessment{}, code("ValidationError")
+	}
+	assessment, err := a.service.store.FeaturedAssessment(ctx, articleID)
+	return assessment, publicError(err)
+}

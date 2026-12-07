@@ -40,6 +40,11 @@ type ArticleAIScores struct {
 	Reason     string  `json:"reason"`
 }
 
+type FeaturedAssessment struct {
+	ArticleAIScores
+	EvaluatedAt int64 `json:"evaluated_at"`
+}
+
 type ArticleAIMatch struct {
 	ID         string  `json:"id"`
 	Name       string  `json:"name"`
@@ -197,6 +202,34 @@ func (s *Store) ArticleAICached(ctx context.Context, snapshot ArticleAISnapshot)
 		return false, nil
 	}
 	return row.ProfileKey == snapshot.ProfileKey && row.ContentHash == snapshot.Article.ContentHash, err
+}
+
+// FeaturedAssessment returns a current score using the same inputs as the featured view.
+func (s *Store) FeaturedAssessment(ctx context.Context, articleID string) (FeaturedAssessment, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return FeaturedAssessment{}, err
+	}
+	defer tx.Rollback()
+	q := s.queries.WithTx(tx)
+	snapshot, err := loadArticleAISnapshot(ctx, q, articleID, "featured", false)
+	if err != nil {
+		return FeaturedAssessment{}, err
+	}
+	row, err := q.GetArticleAIResult(ctx, sqlc.GetArticleAIResultParams{ArticleID: articleID, Task: "featured"})
+	if errors.Is(err, sql.ErrNoRows) {
+		return FeaturedAssessment{}, ErrNotFound
+	}
+	if err != nil {
+		return FeaturedAssessment{}, err
+	}
+	if row.ProfileKey != snapshot.ProfileKey || row.ContentHash != snapshot.Article.ContentHash {
+		return FeaturedAssessment{}, ErrNotFound
+	}
+	return FeaturedAssessment{
+		ArticleAIScores: ArticleAIScores{Importance: row.Importance, Relevance: row.Relevance, Reason: row.Reason},
+		EvaluatedAt:     row.EvaluatedAt,
+	}, nil
 }
 
 // StartArticleAIRequest 在同一事务内复核输入、预留滚动预算并记录一次即将发出的请求。

@@ -129,6 +129,7 @@ type chatRequest struct {
 	Tools           []chatToolDefinition `json:"tools,omitempty"`
 	ToolChoice      any                  `json:"tool_choice,omitempty"`
 	StreamOptions   map[string]bool      `json:"stream_options,omitempty"`
+	ResponseFormat  map[string]any       `json:"response_format,omitempty"`
 }
 
 type chatResponse struct {
@@ -168,6 +169,11 @@ func (c *ChatCompletions) request(ctx context.Context, req *ModelRequest, stream
 	payload := chatRequest{
 		Model: req.Model, Temperature: req.Temperature, TopP: req.TopP,
 		MaxOutputTokens: req.MaxOutputTokens, Stop: req.Stop, Stream: stream,
+	}
+	if schema := req.OutputSchema; schema != nil {
+		payload.ResponseFormat = map[string]any{
+			"type": "json_schema", "json_schema": map[string]any{"name": schema.Name, "schema": schema.Schema, "strict": true},
+		}
 	}
 	deepSeek := len(req.Tools) > 0 && SupportsDeepSeekThinkingTools(c, req.Model)
 	if deepSeek {

@@ -15,6 +15,7 @@ export type {
     CategoryInput,
     CategoryOrderItem,
     CategorySummary,
+    FeaturedAssessment,
     ImportOutline,
     ImportReport,
     MembershipInfo,

@@ -4,6 +4,8 @@ import { Bookmark, CalendarDays, Circle, CircleCheck, Send, Sparkles, Star } fro
 import type { Article } from '@/lib/library'
 import { SemanticButton } from '@/components/semantic-button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { coverHeight } from './layout'
 import { cn } from '@/lib/utils'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
@@ -82,7 +84,31 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       </div>
     )}
     <div className="article-body">
-      <div className={cn('article-meta', selectionMode && mode === 'masonry' && !showCover && 'pr-8')}><span className="article-source"><FeedIcon data={feedIcon}/><span>{article.feedTitle}</span></span><time dateTime={article.publishedAt || undefined}><CalendarDays aria-hidden="true"/>{label}</time></div>
+      <div className={cn('article-meta', selectionMode && mode === 'masonry' && !showCover && 'pr-8')}>
+        <span className="article-source"><FeedIcon data={feedIcon}/><span>{article.feedTitle}</span></span>
+        <span className="inline-flex shrink-0 items-center gap-1">
+          {!selectionMode && article.featured && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button type="button" variant="ghost" size="icon-xs" className="relative z-10 size-5" aria-label={`查看精选理由：${displayTitle}`}>
+                  <Sparkles aria-hidden="true" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
+                <DialogHeader><DialogTitle>精选理由</DialogTitle></DialogHeader>
+                <DialogBody className="space-y-2 text-sm">
+                  <div className="flex flex-wrap gap-x-3 font-medium tabular-nums">
+                    <span>重要性 {article.featured.importance.toFixed(2)}</span>
+                    <span>相关性 {article.featured.relevance.toFixed(2)}</span>
+                  </div>
+                  {article.featured.reason && <p className="break-words text-muted-foreground">{article.featured.reason}</p>}
+                </DialogBody>
+              </DialogContent>
+            </Dialog>
+          )}
+          <time dateTime={article.publishedAt || undefined}><CalendarDays aria-hidden="true"/>{label}</time>
+        </span>
+      </div>
       <button type="button" className="article-title" data-article-trigger={article.id} title={displayTitle !== article.title ? article.title : undefined} aria-label={`打开文章：${displayTitle}`} aria-description={article.isRead ? '已读' : '未读'} aria-current={selected || undefined} onClick={event => {
         if (selectionMode) {
           event.stopPropagation()

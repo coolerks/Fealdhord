@@ -10,6 +10,7 @@ function projectArticle(article: LibraryArticle): Article {
     translatedTitle: article.translated_title || undefined, titleMatches: article.title_matches ?? [], feedTitle: article.feed_title,
     publishedAt: article.sort_at, summary: article.summary, translatedSummary: article.translated_summary || undefined,
     contentText: '', isRead: article.is_read, isFavorite: article.is_favorite,
+    featured: article.featured ?? undefined,
     ...(article.cover ? { cover: { url: article.cover.url, width: article.cover.width ?? undefined, height: article.cover.height ?? undefined, alt: article.cover.alt } } : {}),
   }
 }

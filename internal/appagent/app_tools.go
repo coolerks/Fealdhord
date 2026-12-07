@@ -288,6 +288,16 @@ func Builtins(s Services) *Registry {
 			return result
 		})
 	}
+	registerPlanningTool(r, "article_ai.get_featured_assessment", "读取文章现有的精选评分和理由", func(ctx context.Context, input id) any {
+		if s.ArticleAI == nil {
+			return map[string]string{"error": "StorageError"}
+		}
+		result, err := s.ArticleAI.FeaturedAssessment(ctx, input.ID)
+		if err != nil {
+			return map[string]string{"error": err.Error()}
+		}
+		return result
+	})
 	registerPlanningTool(r, "article.get_metadata", "按 ID 获取文章标题和摘要", func(ctx context.Context, input id) any {
 		if s.Store == nil {
 			return map[string]string{"error": "StorageError"}

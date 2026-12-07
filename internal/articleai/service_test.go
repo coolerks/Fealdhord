@@ -3,6 +3,8 @@ package articleai
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -449,12 +451,83 @@ func TestArticleAIBudgetUsageAndFeatureProfile(t *testing.T) {
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != article {
 		t.Fatalf("分类提示变更导致精选结果丢失：%+v %v", page, err)
 	}
+	assessment, err := NewAPI(service).FeaturedAssessment(ctx, article)
+	if err != nil || assessment.Reason != "解释" || assessment != page.Featured[article] || calls != 3 {
+		t.Fatalf("复用列表的已有评分和理由：%+v，模型调用 %d 次，%v", assessment, calls, err)
+	}
 	if result, err := service.Evaluate(ctx, request); err != nil || !result.Cached || calls != 3 {
 		t.Fatalf("精选缓存没有复用：%+v %d %v", result, calls, err)
 	}
 	stats, err := store.GetReadingStats(ctx, database.ReadingStatsFilter{Now: time.Now()})
 	if err != nil || stats.AI.EvaluationCount != 3 || stats.AI.InputTokens != 60 || stats.AI.OutputTokens != 60 {
 		t.Fatalf("统计应包含无效输出、试跑和正式评估：%+v %v", stats.AI, err)
+	}
+}
+
+type evalTransport func(*http.Request) (*http.Response, error)
+
+func (transport evalTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return transport(request)
+}
+
+type structuredResolver struct{ Resolver }
+
+func (r structuredResolver) ResolveArticleModel(ctx context.Context, task, id string, modelRevision, providerRevision int64) (aiconfig.Model, ai.Model, error) {
+	model, adapter, err := r.Resolver.ResolveArticleModel(ctx, task, id, modelRevision, providerRevision)
+	model.Metadata.StructuredOutput = true
+	return model, adapter, err
+}
+
+func TestArticleAIFallsBackWhenGatewayRejectsOutputSchema(t *testing.T) {
+	calls := 0
+	client := &http.Client{Transport: evalTransport(func(r *http.Request) (*http.Response, error) {
+		calls++
+		var request map[string]json.RawMessage
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Fatal(err)
+		}
+		_, structured := request["text"]
+		if calls == 1 {
+			if !structured {
+				t.Fatal("首个请求应使用结构化输出")
+			}
+			return &http.Response{StatusCode: http.StatusBadRequest, Body: io.NopCloser(strings.NewReader(`{"error":{"message":"not supported by gateway"}}`))}, nil
+		}
+		if structured {
+			t.Fatal("重试应改用文本 JSON")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
+			`{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"importance\":0.9,\"relevance\":0.9,\"reason\":\"测试评分\"}"}]}]}`))}, nil
+	})}
+	adapter, err := ai.NewResponses("https://example.test/v1", "", client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, service, article := setupArticleAIReview(t, modelsByTask{"featured": adapter}, "测试正文")
+	service.resolver = structuredResolver{service.resolver}
+	result, err := service.Evaluate(t.Context(), Request{Task: "featured", ArticleID: article})
+	if err != nil || result.Scores.Reason != "测试评分" || calls != 2 {
+		t.Fatalf("文本回退结果：%+v，调用 %d 次，%v", result, calls, err)
+	}
+	stats, err := store.GetReadingStats(t.Context(), database.ReadingStatsFilter{})
+	if err != nil || stats.AI.EvaluationCount != 2 {
+		t.Fatalf("回退请求应分别计入用量：%+v %v", stats.AI, err)
+	}
+}
+
+func TestArticleAIRetriesTransientModelErrorsOnce(t *testing.T) {
+	calls := 0
+	adapter := mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
+		calls++
+		if calls == 1 {
+			return nil, &ai.ModelError{Code: "ProviderConnectionError"}
+		}
+		return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"重试成功"}`), nil
+	})
+	_, service, article := setupArticleAIReview(t, modelsByTask{"featured": adapter}, "测试正文")
+	result, err := service.Evaluate(t.Context(), Request{Task: "featured", ArticleID: article})
+	if err != nil || result.Scores.Reason != "重试成功" || calls != 2 {
+		t.Fatalf("瞬时错误回归：%+v，调用 %d 次，%v", result, calls, err)
 	}
 }
 

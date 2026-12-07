@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"time"
 )
 
@@ -25,7 +26,19 @@ type ModelRequest struct {
 	Temperature             *float64
 	TopP                    *float64
 	MaxOutputTokens         *int
+	OutputSchema            *OutputSchema
 	Stop                    []string
+}
+
+type OutputSchema struct {
+	Name   string
+	Schema json.RawMessage
+}
+
+// RejectedOutputSchema allows a caller with a textual fallback to retry a request rejected at validation.
+func RejectedOutputSchema(err error) bool {
+	var failure *ModelError
+	return errors.As(err, &failure) && (failure.httpStatus == http.StatusBadRequest || failure.httpStatus == http.StatusUnprocessableEntity)
 }
 
 type Message struct {

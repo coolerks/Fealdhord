@@ -2,6 +2,8 @@
 
 `articleai.API.FeaturedStatus()` 返回精选后台状态 `disabled`、`unconfigured`、`pending`、`paused` 或 `ready`，暂停时可附带原因码和 Unix 毫秒时间 `retryAt`。评估对已归档文章返回 `NotFound`，单次请求本身超过小时预算时返回 `RequestBudgetExceeded`。
 
+`articleai.API.FeaturedAssessment(articleID)` 读取仍与内容和模型配置匹配的本机评分。精选列表的文章项可附带同结构的 `featured` 字段，包括 `importance`、`relevance`、`reason` 与 Unix 毫秒时间 `evaluated_at`。缺少有效评分或文章已归档时返回 `NotFound`。
+
 `library.Service.GetArticleMetadata({article_id})` 返回按 ID 查询的有界元数据，结构与列表文章项一致，正文仍按需读取。文章不存在时返回 `NotFound`。
 
 `library.Service.RecordReadingHeartbeat({session_id, article_id, delta_seconds, session_started_at, observed_at})` 接受会话启动时刻与本批采集结束时刻，均为 Unix 毫秒。单批最多计 120 秒。重置前开始的会话返回成功空计数，后续会话可正常记录。`GetReadingStats` 和 `GetReadingDayDetail` 按本地日期汇总活跃区间。单日明细的 `reading_seconds` 和 `articles_read` 覆盖全天，`articles` 最多返回 50 条。

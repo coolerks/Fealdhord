@@ -113,6 +113,13 @@ export interface CategorySummary {
     "parent_id"?: string | null;
 }
 
+export interface FeaturedAssessment {
+    "importance": number;
+    "relevance": number;
+    "reason": string;
+    "evaluated_at": number;
+}
+
 export interface ImportOutline {
     "key": string;
     "parent_key": string;

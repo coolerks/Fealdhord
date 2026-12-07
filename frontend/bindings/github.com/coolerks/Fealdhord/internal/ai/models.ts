@@ -19,6 +19,7 @@ export interface Metadata {
     "inputLimit"?: number;
     "outputLimit"?: number;
     "modalities"?: string[] | null;
+    "structuredOutput"?: boolean;
     "promptPrice"?: number | null;
     "completionPrice"?: number | null;
     "source"?: string;

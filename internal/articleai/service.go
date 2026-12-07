@@ -237,6 +237,10 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 		return out, err
 	}
 	groups, err := planEvaluationRequests(snapshot, model)
+	if err != nil && model.Metadata.StructuredOutput {
+		model.Metadata.StructuredOutput = false
+		groups, err = planEvaluationRequests(snapshot, model)
+	}
 	if err != nil {
 		slog.WarnContext(ctx, "文章 AI 请求超过模型上下文预算", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "model_id", model.ID, "code", "ContextWindowExceeded")
 		return out, err
@@ -277,51 +281,81 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 
 func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, group evaluationGroup) ([]database.ArticleAIMatch, database.ArticleAIScores, *ai.Usage, error) {
 	var scores database.ArticleAIScores
-	req := &group.request
-	countCtx, stopCount := context.WithTimeout(ctx, 10*time.Second)
-	estimate, err := ai.FitAndCountInput(countCtx, adapter, req)
-	stopCount()
-	if err != nil {
-		return nil, scores, nil, err
-	}
+	req := group.request
 	for attempt := 0; attempt < 2; attempt++ {
-		id, err := s.store.StartArticleAIRequest(ctx, snapshot, preview, int64(estimate), time.Now())
+		response, err := s.generateEvaluation(ctx, preview, snapshot, adapter, &req)
 		if err != nil {
-			return nil, scores, nil, publicError(err)
-		}
-		callCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
-		response, err := adapter.Generate(callCtx, req)
-		if callCtx.Err() != nil {
-			err = callCtx.Err()
-		}
-		cancel()
-		var input, output sql.NullInt64
-		if response != nil && response.Usage != nil {
-			if response.Usage.InputTokens != nil {
-				input = sql.NullInt64{Int64: int64(*response.Usage.InputTokens), Valid: true}
+			if attempt > 0 {
+				return nil, scores, nil, err
 			}
-			if response.Usage.OutputTokens != nil {
-				output = sql.NullInt64{Int64: int64(*response.Usage.OutputTokens), Valid: true}
+			if req.OutputSchema != nil && ai.RejectedOutputSchema(err) {
+				req.OutputSchema = nil
+				continue
 			}
-		}
-		recordCtx, finishRecord := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-		recordErr := s.store.FinishArticleAIRequest(recordCtx, id, input, output, time.Now())
-		finishRecord()
-		if recordErr != nil {
-			slog.ErrorContext(ctx, "写入文章 AI 请求用量失败", "component", "articleai", "attempt_id", id, "task", snapshot.Task, "error", recordErr)
-		}
-		if err != nil {
-			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-				err = publicError(err)
+			retry, _ := ai.IsRetryableError(err)
+			if !retry || err.Error() == "RateLimitError" || ctx.Err() != nil {
+				return nil, scores, nil, err
 			}
-			return nil, scores, nil, err
+			timer := time.NewTimer(300 * time.Millisecond)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return nil, scores, nil, publicError(ctx.Err())
+			case <-timer.C:
+				continue
+			}
 		}
 		matches, parsed, err := parseResult(snapshot.Task, group.categories, response)
 		if err == nil {
 			return matches, parsed, response.Usage, nil
 		}
+		if response != nil && response.FinishReason == "length" && req.MaxOutputTokens != nil {
+			output := min(*req.MaxOutputTokens*2, req.Budget.OutputReserve)
+			req.MaxOutputTokens = &output
+		}
 	}
 	return nil, scores, nil, code("InvalidModelOutput")
+}
+
+func (s *Service) generateEvaluation(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, req *ai.ModelRequest) (*ai.ModelResponse, error) {
+	countCtx, stopCount := context.WithTimeout(ctx, 10*time.Second)
+	estimate, err := ai.FitAndCountInput(countCtx, adapter, req)
+	stopCount()
+	if err != nil {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			err = publicError(err)
+		}
+		return nil, err
+	}
+	id, err := s.store.StartArticleAIRequest(ctx, snapshot, preview, int64(estimate), time.Now())
+	if err != nil {
+		return nil, publicError(err)
+	}
+	callCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	response, err := adapter.Generate(callCtx, req)
+	if callCtx.Err() != nil {
+		err = callCtx.Err()
+	}
+	cancel()
+	var input, output sql.NullInt64
+	if response != nil && response.Usage != nil {
+		if response.Usage.InputTokens != nil {
+			input = sql.NullInt64{Int64: int64(*response.Usage.InputTokens), Valid: true}
+		}
+		if response.Usage.OutputTokens != nil {
+			output = sql.NullInt64{Int64: int64(*response.Usage.OutputTokens), Valid: true}
+		}
+	}
+	recordCtx, finishRecord := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+	recordErr := s.store.FinishArticleAIRequest(recordCtx, id, input, output, time.Now())
+	finishRecord()
+	if recordErr != nil {
+		slog.ErrorContext(ctx, "写入文章 AI 请求用量失败", "component", "articleai", "attempt_id", id, "task", snapshot.Task, "error", recordErr)
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		err = publicError(err)
+	}
+	return response, err
 }
 
 func code(value string) error { return &ai.ModelError{Code: value} }

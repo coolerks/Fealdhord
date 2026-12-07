@@ -45,6 +45,9 @@ func EstimateTokens(text string) int {
 
 func EstimateRequest(request ModelRequest) int {
 	count := EstimateTokens(request.System)
+	if request.OutputSchema != nil {
+		count += EstimateTokens(string(request.OutputSchema.Schema))
+	}
 	for _, message := range request.Messages {
 		count += 8
 		for _, content := range message.Content {

@@ -14,6 +14,7 @@ export type Article = {
   isRead: boolean
   isFavorite: boolean
   aiLabel?: string
+  featured?: { importance: number; relevance: number; reason: string; evaluated_at: number }
   cover?: { url: string; width?: number; height?: number; alt?: string }
 }
 export const articleQueryKey = ['library', 'articles'] as const

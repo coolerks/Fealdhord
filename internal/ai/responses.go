@@ -110,6 +110,11 @@ func (r *Responses) request(ctx context.Context, req *ModelRequest, stream bool)
 		}
 	}
 	payload := map[string]any{"model": req.Model, "input": input, "store": false, "stream": stream}
+	if schema := req.OutputSchema; schema != nil {
+		payload["text"] = map[string]any{"format": map[string]any{
+			"type": "json_schema", "name": schema.Name, "schema": schema.Schema, "strict": true,
+		}}
+	}
 	var reasoning map[string]string
 	if req.ReasoningEffort != "" {
 		reasoning = map[string]string{"effort": req.ReasoningEffort}

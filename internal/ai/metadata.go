@@ -17,17 +17,18 @@ import (
 )
 
 type Metadata struct {
-	Context         int      `json:"context,omitempty"`
-	InputLimit      int      `json:"inputLimit,omitempty"`
-	OutputLimit     int      `json:"outputLimit,omitempty"`
-	Modalities      []string `json:"modalities,omitempty"`
-	PromptPrice     *float64 `json:"promptPrice,omitempty"`
-	CompletionPrice *float64 `json:"completionPrice,omitempty"`
-	Source          string   `json:"source,omitempty"`
-	UpdatedAt       string   `json:"updatedAt,omitempty"`
-	Brand           string   `json:"brand,omitempty"`
-	BrandOverride   string   `json:"brandOverride,omitempty"`
-	ReferencePrice  bool     `json:"referencePrice,omitempty"`
+	Context          int      `json:"context,omitempty"`
+	InputLimit       int      `json:"inputLimit,omitempty"`
+	OutputLimit      int      `json:"outputLimit,omitempty"`
+	Modalities       []string `json:"modalities,omitempty"`
+	StructuredOutput bool     `json:"structuredOutput,omitempty"`
+	PromptPrice      *float64 `json:"promptPrice,omitempty"`
+	CompletionPrice  *float64 `json:"completionPrice,omitempty"`
+	Source           string   `json:"source,omitempty"`
+	UpdatedAt        string   `json:"updatedAt,omitempty"`
+	Brand            string   `json:"brand,omitempty"`
+	BrandOverride    string   `json:"brandOverride,omitempty"`
+	ReferencePrice   bool     `json:"referencePrice,omitempty"`
 }
 
 func (metadata Metadata) SupportsImage() bool {

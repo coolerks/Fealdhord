@@ -48,6 +48,7 @@ export interface Article {
     "feed_title": string;
     "summary": string;
     "translated_summary"?: string;
+    "featured"?: database$0.FeaturedAssessment | null;
     "sort_at": string;
     "is_read": boolean;
     "is_favorite": boolean;

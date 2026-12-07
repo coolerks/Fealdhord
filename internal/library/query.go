@@ -159,6 +159,9 @@ func (s *Service) Query(ctx context.Context, request QueryRequest) ListResult {
 	covers := s.coverAllowed == nil || s.coverAllowed(ctx)
 	for _, row := range page.Items {
 		article := projectArticle(row, covers)
+		if assessment, ok := page.Featured[row.ID]; ok {
+			article.Featured = &assessment
+		}
 		if request.Search != "" {
 			article.TitleMatches = titleMatches(row.Title, request.Search)
 		}

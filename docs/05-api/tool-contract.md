@@ -80,6 +80,7 @@ Permission 表示静态风险声明；动态目标和数量由 Executor 在执�
 | `feed.refresh`、`feed.refresh_all`、`feed.refresh_status`、`feed.cancel_refresh`、`app.get_diagnostics` | 返回运行状态和计数；多条刷新明细分页。 |
 | `category.list`、`category.get`、`category.preview_remove`、`category.article_memberships` | 分类、成员与影响详情按结果页返回。 |
 | `article.mark_read`、`article.mark_unread`、`article_ai.preview`、`article_ai.evaluate` | 保留批量状态、评估及命中详情，读取后续页时复用已执行结果。 |
+| `article_ai.get_featured_assessment` | 只读工具，按 `id` 读取有效评分、理由和评估时间。 |
 | `opml.preview_import`、`opml.import`、`opml.export` | 预览条目和导入报告明细可续取。翻页不重复打开文件选择、不重做导入。导出结果为文件名和大小。 |
 | `notification.channel.list`、`notification.rule.list`、`schedule.list`、`schedule.get`、`schedule.create`、`schedule.update`、`schedule.pause`、`schedule.resume` | 列表及任务详情可分页，已保存任务的返回结果可直接续读。 |
 | `article.favorite`、`article.unfavorite`、`article.add_category`、`article.remove_category`、`category.create`、`category.update`、`category.remove`、`view.list`、`view.get_counts`、`app.get_settings`、`app.update_reading_settings`、`app.get_refresh_settings`、`app.update_refresh_settings`、`app.get_version`、`notification.send`、`schedule.delete`、`AskUserQuestion` | 通常返回固定字段、单条状态或少量答案。共用分页保护。 |
