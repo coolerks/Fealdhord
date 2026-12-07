@@ -5,13 +5,14 @@ import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Slider } from '@/components/ui/slider'
 import { copyReaderImage } from '@/lib/reader-image'
+import { EASE_STANDARD_CSS } from '@/lib/motion-tokens'
 
 export type ReaderImage = { id: string; src: string; alt: string; element: HTMLImageElement }
 
 const minZoom = 25
 const maxZoom = 800
 const clampZoom = (zoom: number) => Math.max(minZoom, Math.min(maxZoom, zoom))
-const imageEasing = 'cubic-bezier(.22,1,.36,1)'
+const imageEasing = EASE_STANDARD_CSS
 
 function hasImageOverflow(scroll: Element) {
   return scroll.getAttribute('data-fitted') === 'false' &&

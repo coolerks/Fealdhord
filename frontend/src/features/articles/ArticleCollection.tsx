@@ -7,6 +7,7 @@ import { ArticleItem } from './ArticleItem'
 import { columnCount, coverHeight, findAnchor } from './layout'
 import { cn } from '@/lib/utils'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
 
 type Anchor = { article_id: string; offset: number }
 type Props = {
@@ -23,7 +24,15 @@ type Props = {
 export function ArticleCollection({ feedIcons, articles, preferences, queryKey, selectedID, selectionMode=false, selectedIDs, onToggleSelect, onOpen, onFavorite, onRead, onShare, onAnchor, nextCursor, loadingMore, onLoadMore }: Props) {
   'use no memo' // Virtualizer 是可变实例，不能由 React Compiler 自动缓存其方法结果。
   const parent = useRef<HTMLDivElement>(null)
+  const listEl = useRef<HTMLOListElement>(null)
   const end = useRef<HTMLDivElement>(null)
+  const [enteringIds, setEnteringIds] = useState<ReadonlyMap<string, number>>(() => new Map())
+  const seenIdsRef = useRef<{ queryKey: string; ids: Set<string>; count: number }>({
+    queryKey,
+    ids: new Set(articles.map(a => a.id)),
+    count: articles.length,
+  })
+  const mountedQueryRef = useRef(queryKey)
   const [layout, setLayout] = useState<{ width: number; retained?: { queryKey: string; indexes: number[] } }>({ width: 360 })
   const { width, retained } = layout
   const imagesAllowed = preferences.remote_images !== 'never'
@@ -175,6 +184,73 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
     if (last) onAnchorRef.current(last.key, last.anchor)
   }, [storageKey])
 
+  // 切换订阅源 / 分类 / 范围时列表做轻微纯淡入（无位移）
+  useLayoutEffect(() => {
+    if (mountedQueryRef.current === queryKey) return
+    mountedQueryRef.current = queryKey
+    const motionMode = readMotionMode()
+    const el = listEl.current
+    if (motionMode === 'off' || !el?.animate) return
+    const anim = el.animate(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      { duration: motionMode === 'subtle' ? 80 : 120, easing: EASE_STANDARD_CSS },
+    )
+    return () => anim.cancel()
+  }, [queryKey])
+
+  // 同列表下：删除/归档时平滑上移补位 + 顶部新文章首屏依次淡入
+  useEffect(() => {
+    const prev = seenIdsRef.current
+    const currentIds = new Set(articles.map(a => a.id))
+    if (prev.queryKey !== queryKey) {
+      seenIdsRef.current = { queryKey, ids: currentIds, count: articles.length }
+      setEnteringIds(current => current.size > 0 ? new Map() : current)
+      return
+    }
+    const motionMode = readMotionMode()
+    const removedCount = prev.count - articles.length
+    let settleTimer: ReturnType<typeof setTimeout> | undefined
+    if (
+      mode === 'list' &&
+      !restoring.current &&
+      motionMode !== 'off' &&
+      removedCount > 0 &&
+      removedCount <= 5 &&
+      listEl.current
+    ) {
+      const el = listEl.current
+      el.dataset.listSettling = 'true'
+      settleTimer = setTimeout(() => {
+        delete el.dataset.listSettling
+      }, 200)
+    }
+
+    let enterTimer: ReturnType<typeof setTimeout> | undefined
+    if (motionMode === 'full' && prev.ids.size > 0 && articles.length > 0) {
+      const fresh = new Map<string, number>()
+      const limit = Math.min(8, articles.length)
+      for (let i = 0; i < limit; i++) {
+        const id = articles[i].id
+        if (!prev.ids.has(id)) fresh.set(id, fresh.size * 25)
+      }
+      if (fresh.size > 0) {
+        setEnteringIds(fresh)
+        enterTimer = setTimeout(() => {
+          setEnteringIds(current => current === fresh ? new Map() : current)
+        }, 350)
+      }
+    }
+
+    seenIdsRef.current = { queryKey, ids: currentIds, count: articles.length }
+    return () => {
+      if (settleTimer) {
+        clearTimeout(settleTimer)
+        if (listEl.current) delete listEl.current.dataset.listSettling
+      }
+      if (enterTimer) clearTimeout(enterTimer)
+    }
+  }, [articles, mode, queryKey])
+
   return <ScrollArea viewportProps={{
     ref: parent,
     className: cn('article-scroll', mode === 'masonry' && 'masonry-scroll'),
@@ -191,10 +267,11 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
       }
     },
   }}>
-    <ol className="virtual-articles" aria-label="文章" style={{ height: virtualizer.getTotalSize() }}>
+    <ol ref={listEl} className="virtual-articles" aria-label="文章" style={{ height: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map(item => {
         const article = articles[item.index]
-        return <li key={article.id} data-card-id={article.id} data-index={item.index} ref={virtualizer.measureElement} style={{ position: 'absolute', top: 0, left: 0, width: mode === 'list' ? '100%' : columnWidth, height: mode === 'list' ? rowHeight : undefined, transform: `translate(${item.lane * (columnWidth + gap)}px, ${item.start}px)` }}>
+        const enterDelay = enteringIds.get(article.id)
+        return <li key={article.id} data-card-id={article.id} data-index={item.index} data-entering={enterDelay !== undefined ? 'true' : undefined} ref={virtualizer.measureElement} style={{ position: 'absolute', top: 0, left: 0, width: mode === 'list' ? '100%' : columnWidth, height: mode === 'list' ? rowHeight : undefined, transform: `translate(${item.lane * (columnWidth + gap)}px, ${item.start}px)`, animationDelay: enterDelay !== undefined ? `${enterDelay}ms` : undefined }}>
           <ArticleItem imagesAllowed={imagesAllowed} showTranslated={preferences.list_show_translated} feedIcon={imagesAllowed && article.feedID ? feedIcons?.get(article.feedID) : undefined} article={article} mode={mode} index={item.index} selected={article.id === selectedID} selectionMode={selectionMode} checked={Boolean(selectedIDs?.has(article.id))} onToggleSelect={onToggleSelect} width={columnWidth} imageMode={preferences.masonry_image_mode} onOpen={onOpen} onFavorite={onFavorite} onRead={onRead} onShare={onShare} />
         </li>
       })}

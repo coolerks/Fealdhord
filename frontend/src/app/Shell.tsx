@@ -4,7 +4,7 @@ import { useScheduledNotices } from './use-scheduled-notices'
 import { ShortcutKeys } from '@/components/shortcut-keys'
 import { requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
 import { useChatActivityTracker } from '@/features/chat/useChatActivityTracker'
-import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
@@ -29,6 +29,7 @@ import { Reader, ReaderEmpty } from '@/features/reader/Reader'
 import { useWorkspace } from '@/stores/workspace'
 import { desktopPlatform, effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
+import { DURATION_NORMAL, DURATION_NORMAL_EXIT, EASE_EXIT, EASE_EXIT_CSS, EASE_STANDARD, EXIT_RATIO, durationMs } from '@/lib/motion-tokens'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
 import { articleDetailCacheKey, cacheArticle, findCachedArticle, findListCachedArticle, libraryAnchorKey, removeCachedArticle } from '@/lib/library-query'
 import { Sidebar } from './Sidebar'
@@ -80,14 +81,15 @@ function ReaderTransition({ children, className, mode }: {
   }, [present])
   const outside = mode === 'full' ? { x: '100%', opacity: 1 } : { x: '0%', opacity: 0 }
   const inside = { x: '0%', opacity: 1 }
-  const withTiming = (target: typeof inside) => {
+  const withTiming = (target: typeof inside, exiting = false) => {
     if (mode !== 'full') return target
     const width = layer.current?.offsetWidth ?? 0
-    const duration = (220 + Math.max(0, width - 400) * .15) / 1000
-    return { ...target, transition: { duration, ease: 'easeInOut' as const } }
+    const baseMs = 220 + Math.max(0, width - 400) * .15
+    const duration = (exiting ? baseMs * EXIT_RATIO : baseMs) / 1000
+    return { ...target, transition: { duration, ease: exiting ? EASE_EXIT : EASE_STANDARD } }
   }
   return <motion.div ref={layer} className={className} inert={!present} aria-hidden={!present || undefined}
-    variants={{ enterReader: () => withTiming(inside), exitReader: () => withTiming(outside) }}
+    variants={{ enterReader: () => withTiming(inside, false), exitReader: () => withTiming(outside, true) }}
     initial={mode === 'off' ? false : outside} animate="enterReader"
     exit={mode === 'off' ? undefined : 'exitReader'}>
     {children}
@@ -160,6 +162,17 @@ export function Shell() {
   const loadMore = useCallback(() => { void fetchNextPage({ cancelRefetch: false }) }, [fetchNextPage])
   const pageFailed = library.isFetchNextPageError || (library.isRefetchError && library.hasNextPage)
   const selectedID = preferences.selected_article_id
+  const selectedArticleIndex = useMemo(() => (selectedID ? articles.findIndex(article => article.id === selectedID) : -1), [articles, selectedID])
+  const [navTrack, setNavTrack] = useState<{ id: string; index: number; dir: -1 | 0 | 1 }>({ id: selectedID, index: selectedArticleIndex, dir: 0 })
+  if (selectedID !== navTrack.id) {
+    let dir: -1 | 0 | 1 = 0
+    if (navTrack.id && selectedID && navTrack.index >= 0 && selectedArticleIndex >= 0 && selectedArticleIndex !== navTrack.index) {
+      dir = selectedArticleIndex > navTrack.index ? 1 : -1
+    }
+    setNavTrack({ id: selectedID, index: selectedArticleIndex, dir })
+  } else if (selectedArticleIndex !== navTrack.index && selectedArticleIndex >= 0) {
+    setNavTrack(prev => ({ ...prev, index: selectedArticleIndex }))
+  }
   const listSelected = selectedID ? (data.find(article => article.id === selectedID) ?? findListCachedArticle(client, selectedID)) : undefined
   const { data: pinnedSelected } = useQuery<Article | undefined>({
     queryKey: articleDetailCacheKey(selectedID),
@@ -333,8 +346,13 @@ export function Shell() {
     }
   }, [batchBusy, batchConfirm, client, exitSelectionMode, patch])
   const archiveArticle = useCallback(async (article: Article) => {
+    const row = workspace.current?.querySelector<HTMLElement>(`[data-article-id="${CSS.escape(article.id)}"]`)
+    const exitAnim = mode !== 'off' && row?.animate
+      ? row.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.985)' }], { duration: durationMs(mode, DURATION_NORMAL_EXIT), easing: EASE_EXIT_CSS, fill: 'forwards' })
+      : null
     const res = await libraryAPI.ArchiveArticles({ article_ids: [article.id] })
     if (!res.ok) {
+      exitAnim?.cancel()
       void notify(res.error?.message || '归档文章失败', undefined, true)
       return
     }
@@ -346,13 +364,18 @@ export function Shell() {
     void client.invalidateQueries({ queryKey: archivedArticlesKey })
     void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
     void notify('文章已归档，可在设置 → 已归档文章中恢复')
-  }, [client, patch])
+  }, [client, mode, patch])
   const confirmDeleteArticle = useCallback(async () => {
     if (!deletingArticle || deletingArticleBusy) return
     setDeletingArticleBusy(true)
+    const row = workspace.current?.querySelector<HTMLElement>(`[data-article-id="${CSS.escape(deletingArticle.id)}"]`)
+    const exitAnim = mode !== 'off' && row?.animate
+      ? row.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.985)' }], { duration: durationMs(mode, DURATION_NORMAL_EXIT), easing: EASE_EXIT_CSS, fill: 'forwards' })
+      : null
     try {
       const res = await libraryAPI.DeleteArticlesPermanently({ article_ids: [deletingArticle.id] })
       if (!res.ok) {
+        exitAnim?.cancel()
         void notify(res.error?.message || '永久删除文章失败', undefined, true)
         return
       }
@@ -368,7 +391,7 @@ export function Shell() {
     } finally {
       setDeletingArticleBusy(false)
     }
-  }, [client, deletingArticle, deletingArticleBusy, patch])
+  }, [client, deletingArticle, deletingArticleBusy, mode, patch])
   const saveAnchor = useCallback((key: string, anchor: { article_id: string; offset: number }) => {
     const prefs = useWorkspace.getState().preferences
     if (!prefs) return
@@ -508,7 +531,7 @@ export function Shell() {
   const emptySearch = search.trim() !== ''
   const platform = desktopPlatform()
   const customTitleBar = platform === 'windows' || platform === 'linux'
-  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay}
+  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay} navDirection={navTrack.dir}
     onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} />
   useLayoutEffect(() => {
     if (settingsWorkspace && workspace.current) clearSelectionWithin(workspace.current)
@@ -526,7 +549,7 @@ export function Shell() {
     label={sidebarCollapsed ? '展开侧栏' : '折叠侧栏'} meaning={sidebarCollapsed ? 'expand' : 'collapse'}
     aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar"
     onClick={() => runCommand('sidebar', client)} />
-  return <MotionConfig reducedMotion={mode === 'full' ? 'never' : 'always'} transition={{ duration: mode === 'off' ? 0 : mode === 'subtle' ? .1 : .22, ease: [.22, 1, .36, 1] }}>
+  return <MotionConfig reducedMotion={mode === 'full' ? 'never' : 'always'} transition={{ duration: mode === 'off' ? 0 : mode === 'subtle' ? .1 : DURATION_NORMAL / 1000, ease: EASE_STANDARD }}>
     <GlobalContextMenu onArchiveArticle={article => { void archiveArticle(article) }} onDeleteArticle={setDeletingArticle}>
     <div className="desktop-shell" data-platform={platform}>
       {platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}

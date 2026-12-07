@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Copy, Highlighter, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { notify } from '@/lib/notifications'
 import { native } from '@/lib/native'
+import { animateWorkspaceEntry } from '@/lib/workspace-motion'
+import { readMotionMode } from '@/lib/motion-tokens'
 import { allHighlightsKey, articleHighlightsKey } from '@/features/reader/ReaderHighlights'
 import { DEFAULT_HIGHLIGHT_COLOR } from '@/features/reader/highlight-anchor'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -16,8 +18,10 @@ const pageSize = 100
 
 export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string) => void }) {
   const client = useQueryClient()
+  const sectionRef = useRef<HTMLElement>(null)
   const [search, setSearch] = useState('')
   const [exporting, setExporting] = useState(false)
+  useLayoutEffect(() => animateWorkspaceEntry([sectionRef.current], readMotionMode(), 6), [])
 
   const query = useInfiniteQuery({
     queryKey: [...allHighlightsKey, search.trim()],
@@ -93,7 +97,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
   }
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col" aria-label="高亮与笔记">
+    <section ref={sectionRef} className="flex min-h-0 flex-1 flex-col" aria-label="高亮与笔记">
       <header className="workspace-toolbar articles-toolbar">
         <div className="articles-heading">
           <h1>笔记</h1>

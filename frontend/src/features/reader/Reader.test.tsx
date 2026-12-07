@@ -309,7 +309,7 @@ it('默认打开阅读模式时显示提取骨架屏，严格模式只发一次�
  const {container}=setup({reader_open_mode:'full'})
  expect(await screen.findByRole('status')).toHaveTextContent('正在提取网页正文')
  expect(container.querySelector('.reader-prose')).toHaveAttribute('aria-busy','true')
- expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass('animate-pulse')
+ expect(container.querySelector('[data-slot="skeleton"]')).toHaveClass('ui-skeleton')
  expect(screen.queryByText('订阅正文')).not.toBeInTheDocument()
  complete(extracted)
  expect(await screen.findByText('提取后的正文')).toBeInTheDocument()

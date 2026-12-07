@@ -36,6 +36,21 @@
 }
 .reader-prose :where(p, ul, ol, dl, blockquote, pre, table, figure) { margin: 0 0 1.25em; }
 .reader-prose > p { white-space: pre-wrap; }
+@keyframes reader-tr-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.reader-tr-block {
+  animation: reader-tr-reveal 200ms var(--ease-standard) both;
+}
+@keyframes reader-body-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.reader-prose[data-revealed=true] > .reader-html,
+.reader-prose[data-revealed=true] > p {
+  animation: reader-body-reveal 160ms var(--ease-standard) both;
+}
 html[data-motion=subtle] .reader-body-skeleton [data-slot=skeleton] { animation: none; }
 .reader-prose :where(h1, h2, h3, h4, h5, h6) {
   margin: 1.65em 0 .55em;
@@ -204,12 +219,14 @@ html[data-motion=subtle] .reader-body-skeleton [data-slot=skeleton] { animation:
   max-height: min(56vh, 260px);
   overflow: hidden;
   padding: 9px 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 .reader-outline-ticks span {
   flex: 0 0 2px;
   width: 8px;
   background: var(--muted-foreground);
   opacity: .35;
+  transition: width var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard);
 }
 .reader-outline-ticks span[data-current=true] { width: 12px; opacity: 1; }
 .reader-outline-panel {

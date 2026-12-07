@@ -34,9 +34,10 @@ import type { ExportArticlePayload } from '@/components/ExportDialog'
 import { applyCustomCopyEvent, normalizeCopyFormat, registerReaderExportResources } from '@/lib/copy-export'
 import { ArticleHTML } from './ArticleHTML'
 import { readingBlock } from './reading-block'
+import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
 import './reader-prose.css'
 
-type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onArchive?:(article:Article)=>void;onDelete?:(article:Article)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
+type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;navDirection?:-1|0|1;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onArchive?:(article:Article)=>void;onDelete?:(article:Article)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
 function resolveReaderOpenMode(feedReaderOpenMode: string | undefined, globalMode: string): 'feed' | 'full' {
  if (feedReaderOpenMode === 'full' || feedReaderOpenMode === 'feed') return feedReaderOpenMode
  return globalMode === 'full' ? 'full' : 'feed'
@@ -51,7 +52,7 @@ export function ReaderEmpty() {
  return <Empty className="reader-empty"><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={BookOpen} meaning="book"/></EmptyMedia><EmptyTitle>选择文章</EmptyTitle></EmptyHeader></Empty>
 }
 
-function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>}){
+function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,navDirection=0,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>}){
  const content=useRef<HTMLDivElement>(null),articleEl=useRef<HTMLElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),pending=useRef<number|null>(null),save=useRef(onAnchor),title=useRef<HTMLHeadingElement>(null)
  const showSettings = useWorkspace(state => state.showSettings)
  const findRequest = useWorkspace(state => state.readerFindRequest?.articleID === article?.id ? state.readerFindRequest : null)
@@ -61,10 +62,27 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const publicationDate=article?.publishedAt.slice(0,10)
  const body=useReaderContent(article,preferences)
  const prose = useRef<HTMLDivElement>(null)
+ const wasLoadingRef = useRef(false)
  const resourceURLs = body.query.data?.resource_urls
  useLayoutEffect(() => {
   if (prose.current && resourceURLs) return registerReaderExportResources(prose.current, resourceURLs)
  }, [body.html, resourceURLs])
+ // 上一篇 / 下一篇切换时的正文方向性位移与淡入（工具栏静止）
+ useLayoutEffect(() => {
+  if (!navDirection) return
+  const el = articleEl.current
+  const motionMode = readMotionMode()
+  if (!el?.animate || motionMode === 'off') return
+  const offset = motionMode === 'full' ? navDirection * 12 : 0
+  const anim = el.animate(
+   [
+    { opacity: 0, ...(offset ? { translate: `0 ${offset}px` } : {}) },
+    { opacity: 1, ...(offset ? { translate: '0 0' } : {}) },
+   ],
+   { duration: motionMode === 'subtle' ? 100 : 160, easing: EASE_STANDARD_CSS },
+  )
+  return () => anim.cancel()
+ }, [navDirection])
  const readStartBlock = useCallback(() => readingBlock(prose.current, content.current)?.dataset.trBlock, [])
  const imagesAllowed = preferences.remote_images !== 'never'
  const [showToolbarTitle,setShowToolbarTitle]=useState(false)
@@ -156,6 +174,17 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   return ()=>observer.disconnect()
  },[articleID,view])
  const loading=body.extracting||(body.query.isFetching&&!hasContent)
+ useLayoutEffect(() => {
+  if (loading) {
+   wasLoadingRef.current = true
+   if (prose.current) delete prose.current.dataset.revealed
+   return
+  }
+  if (wasLoadingRef.current && prose.current) {
+   wasLoadingRef.current = false
+   prose.current.dataset.revealed = 'true'
+  }
+ }, [loading])
  useLayoutEffect(()=>{save.current=onAnchor},[onAnchor])
  useLayoutEffect(()=>{
   if(!content.current||!articleID)return
