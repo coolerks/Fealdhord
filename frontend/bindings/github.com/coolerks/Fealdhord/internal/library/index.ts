@@ -6,7 +6,7 @@ export {
     Service
 };
 
-export type {
+export {
     ArchivedArticle,
     ArchivedListRequest,
     ArchivedListResult,
@@ -37,6 +37,8 @@ export type {
     FetchImageDataURIData,
     FetchImageDataURIRequest,
     FetchImageDataURIResult,
+    GetReadingDayDetailRequest,
+    GetReadingStatsRequest,
     Highlight,
     HighlightIDRequest,
     HighlightListData,
@@ -52,6 +54,11 @@ export type {
     MarkQueryReadResult,
     Page,
     QueryRequest,
+    ReadingDayDetailResponse,
+    ReadingHeartbeatResponse,
+    ReadingStatsResponse,
+    RecordReadingHeartbeatRequest,
+    ResetReadingStatsResponse,
     SaveExportFileData,
     SaveExportFileRequest,
     SaveExportFileResult,

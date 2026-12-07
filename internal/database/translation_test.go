@@ -201,6 +201,9 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
+		"DROP INDEX idx_reading_sessions_article",
+		"DROP INDEX idx_reading_sessions_day",
+		"DROP TABLE article_reading_sessions",
 		"DROP INDEX idx_article_highlights_article",
 		"DROP TABLE article_highlights",
 		"DROP INDEX idx_deleted_article_identities_feed",
@@ -299,6 +302,9 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE messages DROP COLUMN selected_skills",
 		"DROP TABLE conversation_context_links",
 		"ALTER TABLE messages DROP COLUMN quote_text",
+		"DROP INDEX idx_reading_sessions_article",
+		"DROP INDEX idx_reading_sessions_day",
+		"DROP TABLE article_reading_sessions",
 		"DROP INDEX idx_article_highlights_article",
 		"DROP TABLE article_highlights",
 		"DROP INDEX idx_deleted_article_identities_feed",
@@ -310,7 +316,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 		"ALTER TABLE feeds DROP COLUMN auto_read_days",
 		"ALTER TABLE feeds DROP COLUMN auto_read_basis",
 		"ALTER TABLE feeds DROP COLUMN auto_read_skip_favorites",
-		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40,41,42,43)",
+		"DELETE FROM goose_db_version WHERE version_id IN (27,29,30,33,34,35,36,37,38,39,40,41,42,43,44)",
 	}...) {
 		if _, err := store.db.ExecContext(ctx, statement); err != nil {
 			t.Fatal(err)
