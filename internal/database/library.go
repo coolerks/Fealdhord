@@ -254,6 +254,15 @@ func (s *Store) ListArticles(ctx context.Context, limit int64) ([]sqlc.ListArtic
 	}
 	return s.queries.ListArticles(ctx, limit)
 }
+
+func (s *Store) ArticleMetadata(ctx context.Context, id string) (sqlc.ListArticlesRow, error) {
+	row, err := s.queries.GetArticleMetadata(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return sqlc.ListArticlesRow{}, ErrNotFound
+	}
+	return sqlc.ListArticlesRow(row), err
+}
+
 func (s *Store) SetRead(ctx context.Context, id string, value bool) error {
 	return s.transaction(ctx, func(q *sqlc.Queries) error {
 		if _, err := q.GetArticle(ctx, id); errors.Is(err, sql.ErrNoRows) {

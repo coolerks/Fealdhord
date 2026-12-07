@@ -6,7 +6,7 @@ export {
     Service
 };
 
-export {
+export type {
     ArchivedArticle,
     ArchivedListRequest,
     ArchivedListResult,
@@ -17,6 +17,7 @@ export {
     ArticleCleanupPreviewResult,
     ArticleCleanupRequest,
     ArticleIDsRequest,
+    ArticleMetadataResult,
     AutoReadRequest,
     BatchActionData,
     BatchActionResult,

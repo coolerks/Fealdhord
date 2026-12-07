@@ -3,7 +3,9 @@ package library
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"log/slog"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf16"
@@ -11,13 +13,49 @@ import (
 	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
-	"strings"
 )
 
 type QueryRequest = database.ArticleQuery
 
 type queryRepository interface {
 	QueryArticles(context.Context, database.ArticleQuery) (database.QueryPage, error)
+}
+
+type articleMetadataRepository interface {
+	ArticleMetadata(context.Context, string) (sqlc.ListArticlesRow, error)
+}
+
+type ArticleMetadataResult struct {
+	OK        bool          `json:"ok"`
+	Data      *Article      `json:"data,omitempty"`
+	Error     *app.AppError `json:"error,omitempty"`
+	RequestID string        `json:"request_id"`
+}
+
+// GetArticleMetadata 按 ID 读取阅读器所需的有界元数据。
+func (s *Service) GetArticleMetadata(ctx context.Context, request IDRequest) ArticleMetadataResult {
+	result := ArticleMetadataResult{RequestID: rand.Text()}
+	if request.ArticleID == "" || len(request.ArticleID) > 256 {
+		result.Error = safeError(database.ErrInvalidInput)
+		return result
+	}
+	repo, ok := s.repository.(articleMetadataRepository)
+	if !ok {
+		result.Error = safeError(database.ErrInvalidInput)
+		return result
+	}
+	row, err := repo.ArticleMetadata(ctx, request.ArticleID)
+	if err != nil {
+		if !errors.Is(err, database.ErrNotFound) {
+			slog.ErrorContext(ctx, "读取文章元数据失败", "component", "library", "article_id", request.ArticleID, "error", err)
+		}
+		result.Error = safeError(err)
+		return result
+	}
+	items := []Article{projectArticle(row, s.coverAllowed == nil || s.coverAllowed(ctx))}
+	s.attachTranslations(ctx, items)
+	result.OK, result.Data = true, &items[0]
+	return result
 }
 
 type translationSummaryRepository interface {

@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -141,104 +140,115 @@ type ReadingDayDetail struct {
 	Articles       []ReadingDayArticle `json:"articles"`
 }
 
-// RecordReadingHeartbeat 记录一次阅读器活跃心跳，自动判定是否属于间隔 > 30 分钟的重读。
-func (s *Store) RecordReadingHeartbeat(ctx context.Context, sessionID, articleID string, deltaSeconds int64, now time.Time) (ReadingHeartbeatResult, error) {
+// RecordReadingHeartbeat 以采集时间归集活跃秒数，只有整次会话达到门槛后才计入统计。
+func (s *Store) RecordReadingHeartbeat(ctx context.Context, sessionID, articleID string, deltaSeconds int64, startedAt, endedAt time.Time) (ReadingHeartbeatResult, error) {
 	sessionID = strings.TrimSpace(sessionID)
 	articleID = strings.TrimSpace(articleID)
-	if sessionID == "" || articleID == "" {
-		return ReadingHeartbeatResult{}, errors.New("session_id 和 article_id 不能为空")
+	result := ReadingHeartbeatResult{SessionID: sessionID}
+	if sessionID == "" || articleID == "" || startedAt.IsZero() || endedAt.Before(startedAt) {
+		return result, ErrInvalidInput
 	}
+	deltaSeconds = min(deltaSeconds, MaxHeartbeatDeltaSeconds, int64(endedAt.Sub(startedAt)/time.Second))
 	if deltaSeconds <= 0 {
-		return ReadingHeartbeatResult{SessionID: sessionID}, nil
+		return result, nil
 	}
-	if deltaSeconds > MaxHeartbeatDeltaSeconds {
-		deltaSeconds = MaxHeartbeatDeltaSeconds
-	}
-	if now.IsZero() {
-		now = time.Now()
-	}
-	nowMs := now.UTC().UnixMilli()
-	dayKey := now.Local().Format("2006-01-02")
 
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return ReadingHeartbeatResult{}, err
+		return result, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var existingDuration int64
-	var existingReread int64
-	err = tx.QueryRowContext(ctx,
-		`SELECT duration_seconds, is_reread FROM article_reading_sessions WHERE id = ?`,
-		sessionID,
-	).Scan(&existingDuration, &existingReread)
-	if err == nil {
-		nextDuration := existingDuration + deltaSeconds
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE article_reading_sessions SET duration_seconds = ?, last_active_at = ? WHERE id = ?`,
-			nextDuration, nowMs, sessionID,
-		); err != nil {
-			return ReadingHeartbeatResult{}, err
-		}
-		if err := tx.Commit(); err != nil {
-			return ReadingHeartbeatResult{}, err
-		}
-		return ReadingHeartbeatResult{
-			SessionID:       sessionID,
-			DurationSeconds: nextDuration,
-			IsReread:        existingReread == 1,
-			Effective:       nextDuration >= MinEffectiveReadingSeconds,
-		}, nil
+	var resetAt int64
+	if err := tx.QueryRowContext(ctx, "SELECT reset_at FROM reading_stats_state WHERE id = 1").Scan(&resetAt); err != nil {
+		return result, err
 	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return ReadingHeartbeatResult{}, err
+	if startedAt.UnixMilli() <= resetAt {
+		return result, nil
 	}
 
-	// 验证文章存在，避免已删除文章的外键错误污染日志
-	var exists int
-	if err := tx.QueryRowContext(ctx, `SELECT 1 FROM articles WHERE id = ?`, articleID).Scan(&exists); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return ReadingHeartbeatResult{}, ErrNotFound
+	var existingArticle string
+	var duration, reread int64
+	err = tx.QueryRowContext(ctx, `SELECT article_id, duration_seconds, is_reread
+		FROM article_reading_sessions WHERE id = ?`, sessionID).Scan(&existingArticle, &duration, &reread)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		var exists int
+		if err := tx.QueryRowContext(ctx, "SELECT 1 FROM articles WHERE id = ?", articleID).Scan(&exists); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return result, ErrNotFound
+			}
+			return result, err
 		}
-		return ReadingHeartbeatResult{}, err
+		var lastEffective sql.NullInt64
+		err = tx.QueryRowContext(ctx, `SELECT MAX(last_active_at) FROM article_reading_sessions
+			WHERE article_id = ? AND duration_seconds >= ?`, articleID, MinEffectiveReadingSeconds).Scan(&lastEffective)
+		if err != nil {
+			return result, err
+		}
+		if lastEffective.Valid && startedAt.UnixMilli()-lastEffective.Int64 > RereadGapMillis {
+			reread = 1
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO article_reading_sessions
+			(id, article_id, started_at, last_active_at, duration_seconds, is_reread, day_key)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			sessionID, articleID, startedAt.UnixMilli(), endedAt.UnixMilli(), deltaSeconds, reread, startedAt.Local().Format(time.DateOnly))
+	case err != nil:
+		return result, err
+	case existingArticle != articleID:
+		return result, ErrInvalidInput
+	default:
+		_, err = tx.ExecContext(ctx, `UPDATE article_reading_sessions
+			SET duration_seconds = duration_seconds + ?, last_active_at = MAX(last_active_at, ?) WHERE id = ?`,
+			deltaSeconds, endedAt.UnixMilli(), sessionID)
 	}
-
-	// 查找同篇文章最近一次有效阅读（>= 15 秒），间隔 > 30 分钟则视为重读
-	var lastEffective sql.NullInt64
-	err = tx.QueryRowContext(ctx,
-		`SELECT MAX(last_active_at) FROM article_reading_sessions WHERE article_id = ? AND duration_seconds >= ? AND id != ?`,
-		articleID, MinEffectiveReadingSeconds, sessionID,
-	).Scan(&lastEffective)
 	if err != nil {
-		return ReadingHeartbeatResult{}, err
-	}
-	isReread := int64(0)
-	if lastEffective.Valid && nowMs-lastEffective.Int64 > RereadGapMillis {
-		isReread = 1
+		return result, err
 	}
 
-	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO article_reading_sessions(id, article_id, started_at, last_active_at, duration_seconds, is_reread, day_key)
-		 VALUES(?, ?, ?, ?, ?, ?, ?)`,
-		sessionID, articleID, nowMs, nowMs, deltaSeconds, isReread, dayKey,
-	); err != nil {
-		return ReadingHeartbeatResult{}, err
+	// 每次最多 120 秒。按每个活跃秒的中点定位本地日历和小时，覆盖跨午夜与时区偏移变化。
+	type slot struct {
+		day  string
+		hour int
+	}
+	buckets := make(map[slot]int64, 2)
+	begin := endedAt.Add(-time.Duration(deltaSeconds) * time.Second)
+	for second := range deltaSeconds {
+		local := begin.Add(time.Duration(second)*time.Second + 500*time.Millisecond).Local()
+		buckets[slot{day: local.Format(time.DateOnly), hour: local.Hour()}]++
+	}
+	for key, seconds := range buckets {
+		_, err := tx.ExecContext(ctx, `INSERT INTO article_reading_activity(session_id, day_key, hour, duration_seconds)
+			VALUES (?, ?, ?, ?)
+			ON CONFLICT(session_id, day_key, hour) DO UPDATE SET duration_seconds = duration_seconds + excluded.duration_seconds`,
+			sessionID, key.day, key.hour, seconds)
+		if err != nil {
+			return result, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
-		return ReadingHeartbeatResult{}, err
+		return result, err
 	}
-	return ReadingHeartbeatResult{
-		SessionID:       sessionID,
-		DurationSeconds: deltaSeconds,
-		IsReread:        isReread == 1,
-		Effective:       deltaSeconds >= MinEffectiveReadingSeconds,
-	}, nil
+	result.DurationSeconds = duration + deltaSeconds
+	result.IsReread = reread == 1
+	result.Effective = result.DurationSeconds >= MinEffectiveReadingSeconds
+	return result, nil
 }
 
-// ResetReadingStats 清空所有阅读时长与重读统计会话记录。
+// ResetReadingStats 同时清空会话和按时段归集的记录，并丢弃重置前会话的迟到心跳。
 func (s *Store) ResetReadingStats(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM article_reading_sessions`)
-	return err
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, "UPDATE reading_stats_state SET reset_at = ? WHERE id = 1", time.Now().UnixMilli()); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM article_reading_sessions"); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func resolveStatsRange(rangeKey string, now time.Time) (normalized string, sinceMs int64, spanDays int) {
@@ -277,6 +287,10 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 		now = time.Now()
 	}
 	rangeKey, sinceMs, spanDays := resolveStatsRange(filter.Range, now)
+	var sinceKey string
+	if sinceMs != 0 {
+		sinceKey = time.UnixMilli(sinceMs).Local().Format(time.DateOnly)
+	}
 	hmStart, hmEnd := resolveHeatmapWindow(filter.HeatmapYear, now)
 	hmStartKey := hmStart.Format("2006-01-02")
 	hmEndKey := hmEnd.Format("2006-01-02")
@@ -303,15 +317,16 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 	// 1. 总览统计（仅统计有效阅读 >= 15 秒）
 	if err := s.db.QueryRowContext(ctx, `
 		SELECT
-			COALESCE(SUM(duration_seconds), 0),
-			COUNT(DISTINCT article_id),
-			COUNT(*),
-			COALESCE(SUM(CASE WHEN is_reread = 1 THEN 1 ELSE 0 END), 0),
-			COUNT(DISTINCT CASE WHEN is_reread = 1 THEN article_id END),
-			COUNT(DISTINCT day_key)
-		FROM article_reading_sessions
-		WHERE duration_seconds >= ? AND (? = 0 OR started_at >= ?)
-	`, MinEffectiveReadingSeconds, sinceMs, sinceMs).Scan(
+			COALESCE(SUM(activity.duration_seconds), 0),
+			COUNT(DISTINCT session.article_id),
+			COUNT(DISTINCT session.id),
+			COUNT(DISTINCT CASE WHEN session.is_reread = 1 THEN session.id END),
+			COUNT(DISTINCT CASE WHEN session.is_reread = 1 THEN session.article_id END),
+			COUNT(DISTINCT activity.day_key)
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions session ON session.id = activity.session_id
+		WHERE session.duration_seconds >= ? AND activity.day_key >= ?
+	`, MinEffectiveReadingSeconds, sinceKey).Scan(
 		&snap.Overview.TotalReadingSeconds,
 		&snap.Overview.ArticlesRead,
 		&snap.Overview.TotalSessions,
@@ -364,10 +379,11 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 
 	// 3a. 热力图：阅读时长 + 有效阅读文章数
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT day_key, COALESCE(SUM(duration_seconds), 0), COUNT(DISTINCT article_id)
-		FROM article_reading_sessions
-		WHERE duration_seconds >= ? AND day_key >= ? AND day_key <= ?
-		GROUP BY day_key
+		SELECT activity.day_key, SUM(activity.duration_seconds), COUNT(DISTINCT session.article_id)
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions session ON session.id = activity.session_id
+		WHERE session.duration_seconds >= ? AND activity.day_key BETWEEN ? AND ?
+		GROUP BY activity.day_key
 	`, MinEffectiveReadingSeconds, hmStartKey, hmEndKey)
 	if err != nil {
 		return snap, fmt.Errorf("heatmap reading query: %w", err)
@@ -408,23 +424,23 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 
 	// 4. 24 小时时段分布
 	hourRows, err := s.db.QueryContext(ctx, `
-		SELECT started_at, duration_seconds
-		FROM article_reading_sessions
-		WHERE duration_seconds >= ? AND (? = 0 OR started_at >= ?)
-	`, MinEffectiveReadingSeconds, sinceMs, sinceMs)
+		SELECT activity.hour, SUM(activity.duration_seconds)
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions session ON session.id = activity.session_id
+		WHERE session.duration_seconds >= ? AND activity.day_key >= ?
+		GROUP BY activity.hour
+	`, MinEffectiveReadingSeconds, sinceKey)
 	if err != nil {
 		return snap, fmt.Errorf("hourly query: %w", err)
 	}
 	for hourRows.Next() {
-		var ts, secs int64
-		if err := hourRows.Scan(&ts, &secs); err != nil {
+		var hour int
+		var secs int64
+		if err := hourRows.Scan(&hour, &secs); err != nil {
 			_ = hourRows.Close()
 			return snap, err
 		}
-		h := time.UnixMilli(ts).Local().Hour()
-		if h >= 0 && h < 24 {
-			snap.HourlyDistribution[h] += secs
-		}
+		snap.HourlyDistribution[hour] = secs
 	}
 	_ = hourRows.Close()
 
@@ -434,17 +450,18 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 			COALESCE(c.id, ''),
 			COALESCE(c.name, '未分类'),
 			COALESCE(c.color, ''),
-			COALESCE(SUM(s.duration_seconds), 0) AS total_sec,
+			COALESCE(SUM(activity.duration_seconds), 0) AS total_sec,
 			COUNT(DISTINCT s.article_id) AS article_cnt,
-			COUNT(s.id) AS session_cnt
-		FROM article_reading_sessions s
+			COUNT(DISTINCT s.id) AS session_cnt
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions s ON s.id = activity.session_id
 		LEFT JOIN effective_article_categories eac ON eac.article_id = s.article_id
 		LEFT JOIN categories c ON c.id = eac.category_id
-		WHERE s.duration_seconds >= ? AND (? = 0 OR s.started_at >= ?)
+		WHERE s.duration_seconds >= ? AND activity.day_key >= ?
 		GROUP BY COALESCE(c.id, ''), COALESCE(c.name, '未分类'), COALESCE(c.color, '')
 		ORDER BY total_sec DESC, article_cnt DESC
 		LIMIT 20
-	`, MinEffectiveReadingSeconds, sinceMs, sinceMs)
+	`, MinEffectiveReadingSeconds, sinceKey)
 	if err != nil {
 		return snap, fmt.Errorf("category stats query: %w", err)
 	}
@@ -463,17 +480,18 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 		SELECT
 			a.feed_id,
 			COALESCE(f.title, '未知订阅'),
-			COALESCE(SUM(s.duration_seconds), 0) AS total_sec,
+			COALESCE(SUM(activity.duration_seconds), 0) AS total_sec,
 			COUNT(DISTINCT s.article_id) AS article_cnt,
-			COUNT(s.id) AS session_cnt
-		FROM article_reading_sessions s
+			COUNT(DISTINCT s.id) AS session_cnt
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions s ON s.id = activity.session_id
 		JOIN articles a ON a.id = s.article_id
 		LEFT JOIN feeds f ON f.id = a.feed_id
-		WHERE s.duration_seconds >= ? AND (? = 0 OR s.started_at >= ?)
+		WHERE s.duration_seconds >= ? AND activity.day_key >= ?
 		GROUP BY a.feed_id, COALESCE(f.title, '未知订阅')
 		ORDER BY total_sec DESC, article_cnt DESC
 		LIMIT 15
-	`, MinEffectiveReadingSeconds, sinceMs, sinceMs)
+	`, MinEffectiveReadingSeconds, sinceKey)
 	if err != nil {
 		return snap, fmt.Errorf("feed stats query: %w", err)
 	}
@@ -493,19 +511,20 @@ func (s *Store) GetReadingStats(ctx context.Context, filter ReadingStatsFilter) 
 			s.article_id,
 			COALESCE(a.title, '无标题文章'),
 			COALESCE(f.title, ''),
-			COUNT(s.id) AS read_sessions,
-			COALESCE(SUM(CASE WHEN s.is_reread = 1 THEN 1 ELSE 0 END), 0) AS reread_cnt,
-			COALESCE(SUM(s.duration_seconds), 0) AS total_sec,
+			COUNT(DISTINCT s.id) AS read_sessions,
+			COUNT(DISTINCT CASE WHEN s.is_reread = 1 THEN s.id END) AS reread_cnt,
+			COALESCE(SUM(activity.duration_seconds), 0) AS total_sec,
 			MAX(s.last_active_at) AS last_read_at
-		FROM article_reading_sessions s
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions s ON s.id = activity.session_id
 		JOIN articles a ON a.id = s.article_id
 		LEFT JOIN feeds f ON f.id = a.feed_id
-		WHERE s.duration_seconds >= ? AND (? = 0 OR s.started_at >= ?)
+		WHERE s.duration_seconds >= ? AND activity.day_key >= ?
 		GROUP BY s.article_id, a.title, f.title
 		HAVING reread_cnt > 0 OR read_sessions > 1
 		ORDER BY reread_cnt DESC, total_sec DESC
 		LIMIT 15
-	`, MinEffectiveReadingSeconds, sinceMs, sinceMs)
+	`, MinEffectiveReadingSeconds, sinceKey)
 	if err != nil {
 		return snap, fmt.Errorf("reread stats query: %w", err)
 	}
@@ -550,72 +569,53 @@ func (s *Store) GetReadingDayDetail(ctx context.Context, dayKey string) (Reading
 	}
 
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT
-			s.article_id,
-			COALESCE(a.title, '无标题文章'),
-			COALESCE(f.title, ''),
-			COALESCE(SUM(s.duration_seconds), 0) AS total_sec,
-			COUNT(s.id) AS sessions,
-			MAX(s.is_reread) AS has_reread
-		FROM article_reading_sessions s
-		JOIN articles a ON a.id = s.article_id
-		LEFT JOIN feeds f ON f.id = a.feed_id
-		WHERE s.duration_seconds >= ? AND s.day_key = ?
-		GROUP BY s.article_id, a.title, f.title
-		ORDER BY total_sec DESC
-		LIMIT 50
+		WITH article_totals AS (
+			SELECT session.article_id, a.title, COALESCE(f.title, '') AS feed_title,
+				SUM(activity.duration_seconds) AS reading_seconds, COUNT(DISTINCT session.id) AS sessions,
+				MAX(session.is_reread) AS has_reread
+			FROM article_reading_activity activity
+			JOIN article_reading_sessions session ON session.id = activity.session_id
+			JOIN articles a ON a.id = session.article_id
+			LEFT JOIN feeds f ON f.id = a.feed_id
+			WHERE session.duration_seconds >= ? AND activity.day_key = ?
+			GROUP BY session.article_id, a.title, f.title
+		)
+		SELECT *, SUM(reading_seconds) OVER (), COUNT(*) OVER ()
+		FROM article_totals ORDER BY reading_seconds DESC, article_id LIMIT 50
 	`, MinEffectiveReadingSeconds, dayKey)
 	if err != nil {
 		return detail, err
 	}
 	for rows.Next() {
 		var item ReadingDayArticle
-		var hasReread int64
-		if err := rows.Scan(&item.ArticleID, &item.Title, &item.FeedTitle, &item.ReadingSeconds, &item.Sessions, &hasReread); err != nil {
+		if err := rows.Scan(&item.ArticleID, &item.Title, &item.FeedTitle, &item.ReadingSeconds, &item.Sessions,
+			&item.HasReread, &detail.ReadingSeconds, &detail.ArticlesRead); err != nil {
 			_ = rows.Close()
 			return detail, err
 		}
-		item.HasReread = hasReread == 1
-		detail.ReadingSeconds += item.ReadingSeconds
-		detail.ArticlesRead++
 		detail.Articles = append(detail.Articles, item)
 	}
-	_ = rows.Close()
-
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM articles WHERE fetched_at >= ? AND fetched_at < ?`,
-		startMs, endMs,
-	).Scan(&detail.ArticlesAdded)
-
-	// 统计当天 AI 调用次数
-	var chatCalls, trCalls, sumCalls, evalCalls int64
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM messages WHERE role = 'assistant' AND created_at >= ? AND created_at < ?`,
-		startMs, endMs,
-	).Scan(&chatCalls)
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM article_translations WHERE updated_at >= ? AND updated_at < ? AND (status IN ('ready','partial','completed') OR input_tokens > 0 OR output_tokens > 0)`,
-		startMs, endMs,
-	).Scan(&trCalls)
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM article_summaries WHERE status = 'generated' AND updated_at >= ? AND updated_at < ?`,
-		startMs, endMs,
-	).Scan(&sumCalls)
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM article_ai_results WHERE evaluated_at >= ? AND evaluated_at < ?`,
-		startMs, endMs,
-	).Scan(&evalCalls)
-	detail.AICalls = chatCalls + trCalls + sumCalls + evalCalls
-
-	return detail, nil
+	if err := rows.Err(); err != nil {
+		return detail, err
+	}
+	if err := rows.Close(); err != nil {
+		return detail, err
+	}
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM articles WHERE fetched_at >= ? AND fetched_at < ?`,
+		startMs, endMs).Scan(&detail.ArticlesAdded); err != nil {
+		return detail, err
+	}
+	err = s.db.QueryRowContext(ctx, aiUsageSQL+`SELECT COUNT(*) FROM usage`, startMs, endMs).Scan(&detail.AICalls)
+	return detail, err
 }
 
 func (s *Store) loadEffectiveReadingDays(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT DISTINCT day_key
-		FROM article_reading_sessions
-		WHERE duration_seconds >= ?
-		ORDER BY day_key ASC
+		SELECT DISTINCT activity.day_key
+		FROM article_reading_activity activity
+		JOIN article_reading_sessions session ON session.id = activity.session_id
+		WHERE session.duration_seconds >= ?
+		ORDER BY activity.day_key ASC
 	`, MinEffectiveReadingSeconds)
 	if err != nil {
 		return nil, err
@@ -695,10 +695,23 @@ func computeStreaks(sortedDays []string, nowLocal time.Time) (current int, longe
 	return current, longest
 }
 
-type chatReplyUsage struct {
-	InputTokens  *int64 `json:"inputTokens"`
-	OutputTokens *int64 `json:"outputTokens"`
-}
+// 单日、热力图和总览共用记录来源和时间边界。摘要记录目前没有 Token 字段。
+const aiUsageSQL = `
+	WITH usage(feature, model, input_tokens, output_tokens, used_at) AS (
+		SELECT 'chat', model_name, input_tokens, output_tokens, created_at FROM chat_usage_records
+		WHERE created_at >= ?1 AND (?2 = 0 OR created_at < ?2)
+		UNION ALL
+		SELECT 'translation', model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), updated_at FROM article_translations
+		WHERE (status IN ('ready', 'partial', 'completed') OR input_tokens > 0 OR output_tokens > 0)
+		  AND updated_at >= ?1 AND (?2 = 0 OR updated_at < ?2)
+		UNION ALL
+		SELECT 'summary', model_id, 0, 0, updated_at FROM article_summaries
+		WHERE status = 'generated' AND updated_at >= ?1 AND (?2 = 0 OR updated_at < ?2)
+		UNION ALL
+		SELECT 'evaluation', model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), evaluated_at FROM article_ai_results
+		WHERE evaluated_at >= ?1 AND (?2 = 0 OR evaluated_at < ?2)
+	)
+`
 
 func (s *Store) loadAIUsageStats(
 	ctx context.Context,
@@ -707,170 +720,71 @@ func (s *Store) loadAIUsageStats(
 	hmEndExclusiveMs int64,
 	dayMap map[string]*ReadingHeatmapDay,
 ) (AIUsageStats, error) {
-	stats := AIUsageStats{}
+	stats := AIUsageStats{ByFeature: []AIFeatureStat{
+		{Feature: "chat", Label: "AI 对话"},
+		{Feature: "translation", Label: "正文翻译"},
+		{Feature: "summary", Label: "文章摘要"},
+		{Feature: "evaluation", Label: "自动评估"},
+	}}
+	features := make(map[string]*AIFeatureStat, len(stats.ByFeature))
+	for i := range stats.ByFeature {
+		feature := &stats.ByFeature[i]
+		features[feature.Feature] = feature
+	}
 	byModel := map[string]*AIModelStat{}
-	addModel := func(model string, calls, inTok, outTok int64) {
-		name := strings.TrimSpace(model)
-		if name == "" {
-			name = "未记录模型"
-		}
-		entry, ok := byModel[name]
-		if !ok {
-			entry = &AIModelStat{Model: name}
-			byModel[name] = entry
-		}
-		entry.Calls += calls
-		entry.InputTokens += inTok
-		entry.OutputTokens += outTok
-	}
-	addHeatmapAI := func(ts int64) {
-		if ts < hmStartMs || ts >= hmEndExclusiveMs {
-			return
-		}
-		k := time.UnixMilli(ts).Local().Format("2006-01-02")
-		if bucket, ok := dayMap[k]; ok {
-			bucket.AICalls++
-		}
-	}
-
-	// 1) AI 对话回复
-	chatFeat := AIFeatureStat{Feature: "chat", Label: "AI 对话"}
-	msgRows, err := s.db.QueryContext(ctx, `
-		SELECT model_name, reply_details, created_at
-		FROM messages
-		WHERE role = 'assistant'
-	`)
+	rows, err := s.db.QueryContext(ctx, aiUsageSQL+`SELECT * FROM usage`, min(sinceMs, hmStartMs), int64(0))
 	if err != nil {
 		return stats, err
 	}
-	for msgRows.Next() {
-		var model, detailsJSON string
-		var createdAt int64
-		if err := msgRows.Scan(&model, &detailsJSON, &createdAt); err != nil {
-			_ = msgRows.Close()
+	for rows.Next() {
+		var feature, model string
+		var input, output, timestamp int64
+		if err := rows.Scan(&feature, &model, &input, &output, &timestamp); err != nil {
+			_ = rows.Close()
 			return stats, err
 		}
-		addHeatmapAI(createdAt)
-		if sinceMs > 0 && createdAt < sinceMs {
-			continue
-		}
-		var inTok, outTok int64
-		if strings.TrimSpace(detailsJSON) != "" {
-			var parsed chatReplyUsage
-			if json.Unmarshal([]byte(detailsJSON), &parsed) == nil {
-				if parsed.InputTokens != nil && *parsed.InputTokens > 0 {
-					inTok = *parsed.InputTokens
-				}
-				if parsed.OutputTokens != nil && *parsed.OutputTokens > 0 {
-					outTok = *parsed.OutputTokens
-				}
+		if timestamp >= hmStartMs && timestamp < hmEndExclusiveMs {
+			if day := dayMap[time.UnixMilli(timestamp).Local().Format(time.DateOnly)]; day != nil {
+				day.AICalls++
 			}
 		}
-		chatFeat.Calls++
-		chatFeat.InputTokens += inTok
-		chatFeat.OutputTokens += outTok
-		stats.ChatTurns++
-		addModel(model, 1, inTok, outTok)
-	}
-	_ = msgRows.Close()
-
-	// 工具调用次数
-	_ = s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM chat_tool_audits WHERE (? = 0 OR started_at >= ?)`,
-		sinceMs, sinceMs,
-	).Scan(&stats.ToolCalls)
-
-	// 2) 文章翻译
-	trFeat := AIFeatureStat{Feature: "translation", Label: "正文翻译"}
-	trRows, err := s.db.QueryContext(ctx, `
-		SELECT model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), updated_at
-		FROM article_translations
-		WHERE status IN ('ready','partial','completed') OR input_tokens > 0 OR output_tokens > 0
-	`)
-	if err != nil {
-		return stats, err
-	}
-	for trRows.Next() {
-		var model string
-		var inTok, outTok, updatedAt int64
-		if err := trRows.Scan(&model, &inTok, &outTok, &updatedAt); err != nil {
-			_ = trRows.Close()
-			return stats, err
-		}
-		addHeatmapAI(updatedAt)
-		if sinceMs > 0 && updatedAt < sinceMs {
+		if timestamp < sinceMs {
 			continue
 		}
-		trFeat.Calls++
-		trFeat.InputTokens += inTok
-		trFeat.OutputTokens += outTok
-		stats.TranslationCount++
-		addModel(model, 1, inTok, outTok)
+		f := features[feature]
+		f.Calls++
+		f.InputTokens += input
+		f.OutputTokens += output
+		model = strings.TrimSpace(model)
+		if model == "" {
+			model = "未记录模型"
+		}
+		if byModel[model] == nil {
+			byModel[model] = &AIModelStat{Model: model}
+		}
+		m := byModel[model]
+		m.Calls++
+		m.InputTokens += input
+		m.OutputTokens += output
 	}
-	_ = trRows.Close()
-
-	// 3) 文章摘要
-	sumFeat := AIFeatureStat{Feature: "summary", Label: "文章摘要"}
-	sumRows, err := s.db.QueryContext(ctx, `
-		SELECT model_id, updated_at
-		FROM article_summaries
-		WHERE status = 'generated'
-	`)
-	if err != nil {
+	if err := rows.Err(); err != nil {
 		return stats, err
 	}
-	for sumRows.Next() {
-		var model string
-		var updatedAt int64
-		if err := sumRows.Scan(&model, &updatedAt); err != nil {
-			_ = sumRows.Close()
-			return stats, err
-		}
-		addHeatmapAI(updatedAt)
-		if sinceMs > 0 && updatedAt < sinceMs {
-			continue
-		}
-		sumFeat.Calls++
-		stats.SummaryCount++
-		addModel(model, 1, 0, 0)
-	}
-	_ = sumRows.Close()
-
-	// 4) 自动分类 / 精选评估
-	evalFeat := AIFeatureStat{Feature: "evaluation", Label: "自动评估"}
-	evalRows, err := s.db.QueryContext(ctx, `
-		SELECT model_id, COALESCE(input_tokens, 0), COALESCE(output_tokens, 0), evaluated_at
-		FROM article_ai_results
-	`)
-	if err != nil {
+	if err := rows.Close(); err != nil {
 		return stats, err
 	}
-	for evalRows.Next() {
-		var model string
-		var inTok, outTok, evaluatedAt int64
-		if err := evalRows.Scan(&model, &inTok, &outTok, &evaluatedAt); err != nil {
-			_ = evalRows.Close()
-			return stats, err
-		}
-		addHeatmapAI(evaluatedAt)
-		if sinceMs > 0 && evaluatedAt < sinceMs {
-			continue
-		}
-		evalFeat.Calls++
-		evalFeat.InputTokens += inTok
-		evalFeat.OutputTokens += outTok
-		stats.EvaluationCount++
-		addModel(model, 1, inTok, outTok)
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM chat_tool_audit WHERE started_at >= ?`, sinceMs).Scan(&stats.ToolCalls); err != nil {
+		return stats, err
 	}
-	_ = evalRows.Close()
-
-	features := []AIFeatureStat{chatFeat, trFeat, sumFeat, evalFeat}
-	for _, f := range features {
+	stats.ChatTurns = features["chat"].Calls
+	stats.TranslationCount = features["translation"].Calls
+	stats.SummaryCount = features["summary"].Calls
+	stats.EvaluationCount = features["evaluation"].Calls
+	for _, f := range stats.ByFeature {
 		stats.TotalCalls += f.Calls
 		stats.InputTokens += f.InputTokens
 		stats.OutputTokens += f.OutputTokens
 	}
-	stats.ByFeature = features
 
 	models := make([]AIModelStat, 0, len(byModel))
 	for _, m := range byModel {

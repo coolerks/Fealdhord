@@ -469,6 +469,57 @@ func (q *Queries) GetArticleMedia(ctx context.Context, articleID string) (GetArt
 	return i, err
 }
 
+const getArticleMetadata = `-- name: GetArticleMetadata :one
+SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500) AS summary,a.sort_at,a.feed_id,f.title AS feed_title,
+ COALESCE(r.is_read,0) AS is_read,CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END AS is_favorite,
+ m.url AS cover_url,m.width AS cover_width,m.height AS cover_height,m.alt AS cover_alt,a.revision
+FROM articles a JOIN feeds f ON f.id=a.feed_id
+LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
+LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
+WHERE a.id=?
+`
+
+type GetArticleMetadataRow struct {
+	ID          string         `json:"id"`
+	Title       string         `json:"title"`
+	Url         string         `json:"url"`
+	Author      string         `json:"author"`
+	Summary     string         `json:"summary"`
+	SortAt      int64          `json:"sort_at"`
+	FeedID      string         `json:"feed_id"`
+	FeedTitle   string         `json:"feed_title"`
+	IsRead      int64          `json:"is_read"`
+	IsFavorite  int64          `json:"is_favorite"`
+	CoverUrl    sql.NullString `json:"cover_url"`
+	CoverWidth  sql.NullInt64  `json:"cover_width"`
+	CoverHeight sql.NullInt64  `json:"cover_height"`
+	CoverAlt    sql.NullString `json:"cover_alt"`
+	Revision    int64          `json:"revision"`
+}
+
+func (q *Queries) GetArticleMetadata(ctx context.Context, id string) (GetArticleMetadataRow, error) {
+	row := q.db.QueryRowContext(ctx, getArticleMetadata, id)
+	var i GetArticleMetadataRow
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.Url,
+		&i.Author,
+		&i.Summary,
+		&i.SortAt,
+		&i.FeedID,
+		&i.FeedTitle,
+		&i.IsRead,
+		&i.IsFavorite,
+		&i.CoverUrl,
+		&i.CoverWidth,
+		&i.CoverHeight,
+		&i.CoverAlt,
+		&i.Revision,
+	)
+	return i, err
+}
+
 const getCategory = `-- name: GetCategory :one
 SELECT id, parent_id, name, normalized_name, icon, color, description, ai_enabled, ai_prompt, ai_threshold, created_at, updated_at, sort_position, revision FROM categories WHERE id=?
 `

@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react'
 import { toggleInlineChat, useChatTarget, useContextAIStatus } from '@/features/chat/chat-scope'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { BookOpen,CalendarDays,ChevronLeft } from 'lucide-react'
@@ -38,22 +39,26 @@ import { readingBlock } from './reading-block'
 import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
 import './reader-prose.css'
 
-type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;navDirection?:-1|0|1;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onArchive?:(article:Article)=>void;onDelete?:(article:Article)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
+type ReaderProps={feedIcon?:string;feedReaderOpenMode?:string;feedAutoTranslateMode?:string;article?:Article;preferences:Preferences;overlay:boolean;navDirection?:-1|0|1;trackingEnabled?:boolean;onClose:()=>void;onFavorite:(id:string)=>void;onRead:(id:string)=>void;onShare?:(article:Article,trigger:HTMLButtonElement)=>void;onArchive?:(article:Article)=>void;onDelete?:(article:Article)=>void;onAnchor:(key:string,anchor:{article_id:string;offset:number})=>void}
 function resolveReaderOpenMode(feedReaderOpenMode: string | undefined, globalMode: string): 'feed' | 'full' {
  if (feedReaderOpenMode === 'full' || feedReaderOpenMode === 'feed') return feedReaderOpenMode
  return globalMode === 'full' ? 'full' : 'feed'
 }
 export function Reader(props:ReaderProps){
  const markedRef=useRef('')
+ const readerRoot = useRef<HTMLElement>(null)
+ const assignReaderRoot = useCallback((root: HTMLElement | null) => { readerRoot.current = root }, [])
+ const present = useIsPresent()
+ useReadingTracker(props.article?.id, readerRoot, present && props.trackingEnabled !== false)
  const effectiveOpenMode = resolveReaderOpenMode(props.feedReaderOpenMode, props.preferences.reader_open_mode)
- return <ReaderPane key={`${props.article?.id}:${props.article?.revision ?? 0}:${effectiveOpenMode}`} {...props} effectiveOpenMode={effectiveOpenMode} markedRef={markedRef}/>
+ return <ReaderPane key={`${props.article?.id}:${props.article?.revision ?? 0}:${effectiveOpenMode}`} {...props} effectiveOpenMode={effectiveOpenMode} markedRef={markedRef} assignReaderRoot={assignReaderRoot}/>
 }
 
 export function ReaderEmpty() {
  return <Empty className="reader-empty"><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={BookOpen} meaning="book"/></EmptyMedia><EmptyTitle>选择文章</EmptyTitle></EmptyHeader></Empty>
 }
 
-function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,navDirection=0,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>}){
+function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,navDirection=0,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef,assignReaderRoot}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>;assignReaderRoot:(root:HTMLElement|null)=>void}){
  const content=useRef<HTMLDivElement>(null),articleEl=useRef<HTMLElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),pending=useRef<number|null>(null),save=useRef(onAnchor),title=useRef<HTMLHeadingElement>(null)
  const showSettings = useWorkspace(state => state.showSettings)
  const findRequest = useWorkspace(state => state.readerFindRequest?.articleID === article?.id ? state.readerFindRequest : null)
@@ -90,7 +95,6 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const [exportArticle, setExportArticle] = useState<ExportArticlePayload | null>(null)
  const [view,setView]=useState<ArticleView>(effectiveOpenMode==='full'?'reader':'feed')
  useReaderScrollSelection(content, view)
- useReadingTracker(articleID, content)
  const [gallery, setGallery] = useState<{ images: ReaderImage[]; index: number; html: string; origin: DOMRectReadOnly }>()
  const hasContent=Boolean(body.text.trim()||body.html)
  const translation = useArticleTranslation({
@@ -223,7 +227,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   setGallery(undefined)
   requestAnimationFrame(() => target?.focus({ preventScroll: true }))
  }
- return <aside className="reader-pane" aria-label="阅读面板" data-article-id={articleID}>
+ return <aside ref={assignReaderRoot} className="reader-pane" aria-label="阅读面板" data-article-id={articleID}>
   <Tabs.Root className="reader-tabs" value={view} onValueChange={changeView} activationMode="manual">
   {article && <header className="workspace-toolbar reader-toolbar" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
    <div className="toolbar-start"><SemanticButton icon={ChevronLeft} meaning="chevron-left" label={overlay?'返回文章浏览':'收起阅读面板'} onClick={onClose}/>

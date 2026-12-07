@@ -12,16 +12,18 @@ import (
 )
 
 type StatsRepository interface {
-	RecordReadingHeartbeat(context.Context, string, string, int64, time.Time) (database.ReadingHeartbeatResult, error)
+	RecordReadingHeartbeat(context.Context, string, string, int64, time.Time, time.Time) (database.ReadingHeartbeatResult, error)
 	GetReadingStats(context.Context, database.ReadingStatsFilter) (database.ReadingStatsSnapshot, error)
 	GetReadingDayDetail(context.Context, string) (database.ReadingDayDetail, error)
 	ResetReadingStats(context.Context) error
 }
 
 type RecordReadingHeartbeatRequest struct {
-	SessionID    string `json:"session_id"`
-	ArticleID    string `json:"article_id"`
-	DeltaSeconds int64  `json:"delta_seconds"`
+	SessionID        string `json:"session_id"`
+	ArticleID        string `json:"article_id"`
+	DeltaSeconds     int64  `json:"delta_seconds"`
+	SessionStartedAt int64  `json:"session_started_at"`
+	ObservedAt       int64  `json:"observed_at"`
 }
 
 type ReadingHeartbeatResponse struct {
@@ -75,7 +77,11 @@ func (s *Service) RecordReadingHeartbeat(ctx context.Context, req RecordReadingH
 	if err != nil {
 		return ReadingHeartbeatResponse{OK: false, Error: safeError(err), RequestID: id}
 	}
-	res, err := repo.RecordReadingHeartbeat(ctx, req.SessionID, req.ArticleID, req.DeltaSeconds, time.Now())
+	if req.SessionStartedAt <= 0 || req.ObservedAt < req.SessionStartedAt || req.ObservedAt > time.Now().Add(2*time.Second).UnixMilli() {
+		return ReadingHeartbeatResponse{OK: false, Error: safeError(database.ErrInvalidInput), RequestID: id}
+	}
+	res, err := repo.RecordReadingHeartbeat(ctx, req.SessionID, req.ArticleID, req.DeltaSeconds,
+		time.UnixMilli(req.SessionStartedAt), time.UnixMilli(req.ObservedAt))
 	if err != nil {
 		if !errors.Is(err, database.ErrNotFound) {
 			slog.WarnContext(ctx, "记录阅读心跳失败", "component", "stats", "article_id", req.ArticleID, "error", err)

@@ -1,9 +1,23 @@
 import * as Service from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import { APIError,unwrap } from './api'
 import type { ArticleQuery } from './library-query'
-import type { LibraryPage } from './library'
+import type { Article, LibraryPage } from './library'
+import type { Article as LibraryArticle } from '../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
+
+function projectArticle(article: LibraryArticle): Article {
+  return {
+    id: article.id, revision: article.revision, feedID: article.feed_id, url: article.url, title: article.title,
+    translatedTitle: article.translated_title || undefined, titleMatches: article.title_matches ?? [], feedTitle: article.feed_title,
+    publishedAt: article.sort_at, summary: article.summary, translatedSummary: article.translated_summary || undefined,
+    contentText: '', isRead: article.is_read, isFavorite: article.is_favorite,
+    ...(article.cover ? { cover: { url: article.cover.url, width: article.cover.width ?? undefined, height: article.cover.height ?? undefined, alt: article.cover.alt } } : {}),
+  }
+}
 
 export const libraryAPI={
+ async article(articleID: string): Promise<Article> {
+  return projectArticle(unwrap(await Service.GetArticleMetadata({ article_id: articleID })))
+ },
  async list(request:ArticleQuery={scope:{kind:'all'},sort:'published_desc',limit:50},signal?:AbortSignal):Promise<LibraryPage>{
   const call=Service.Query(request)
   const cancel=()=>call.cancel()
@@ -13,7 +27,7 @@ export const libraryAPI={
   try { result=await call } finally { signal?.removeEventListener('abort',cancel) }
   const page=unwrap(result)
   if(!page.items)throw new Error('文章列表响应不完整。')
-  return {items:page.items.map(article=>({id:article.id,revision:article.revision,feedID:article.feed_id,url:article.url,title:article.title,translatedTitle:article.translated_title || undefined,titleMatches:article.title_matches ?? [],feedTitle:article.feed_title,publishedAt:article.sort_at,summary:article.summary,translatedSummary:article.translated_summary || undefined,contentText:'',isRead:article.is_read,isFavorite:article.is_favorite,...(article.cover?{cover:{url:article.cover.url,width:article.cover.width??undefined,height:article.cover.height??undefined,alt:article.cover.alt}}:{})})),hasMore:page.has_more,nextCursor:page.next_cursor,snapshotID:page.snapshot_id,searchLimited:page.search_limited}
+  return {items:page.items.map(projectArticle),hasMore:page.has_more,nextCursor:page.next_cursor,snapshotID:page.snapshot_id,searchLimited:page.search_limited}
  },
  async rebuildSearch(){const result=await Service.RebuildSearch();if(!result.ok)throw new APIError(result.error ?? {code:'DatabaseError',message:'重建索引失败。',retryable:true})},
  async text(articleID:string){return unwrap(await Service.Get({article_id:articleID})).content_text},

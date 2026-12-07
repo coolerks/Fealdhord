@@ -43,6 +43,14 @@ LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.a
 LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
 WHERE f.archived_at IS NULL AND a.archived_at IS NULL
 ORDER BY a.sort_at DESC,a.id DESC LIMIT ?;
+-- name: GetArticleMetadata :one
+SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500) AS summary,a.sort_at,a.feed_id,f.title AS feed_title,
+ COALESCE(r.is_read,0) AS is_read,CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END AS is_favorite,
+ m.url AS cover_url,m.width AS cover_width,m.height AS cover_height,m.alt AS cover_alt,a.revision
+FROM articles a JOIN feeds f ON f.id=a.feed_id
+LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
+LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
+WHERE a.id=?;
 -- name: SetRead :exec
 INSERT INTO reading_states(article_id,is_read,read_at,updated_at) VALUES(?,?,?,?)
 ON CONFLICT(article_id) DO UPDATE SET is_read=excluded.is_read,read_at=excluded.read_at,updated_at=excluded.updated_at,revision=reading_states.revision+1;

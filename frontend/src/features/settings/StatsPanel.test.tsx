@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -79,6 +80,7 @@ describe('StatsPanel', () => {
   })
 
   it('渲染核心指标、4-Tab 热力图、单日明细、分布切换与 AI 统计', async () => {
+    const user = userEvent.setup()
     const getStats = vi.spyOn(libraryAPI, 'GetReadingStats').mockResolvedValue(mockStatsResponse() as never)
     const getDay = vi.spyOn(libraryAPI, 'GetReadingDayDetail').mockResolvedValue({
       ok: true,
@@ -94,13 +96,12 @@ describe('StatsPanel', () => {
         ],
       },
     } as never)
-    const onOpenArticle = vi.fn()
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
     render(
       <QueryClientProvider client={client}>
         <TooltipProvider>
-          <StatsPanel onOpenArticle={onOpenArticle} />
+          <StatsPanel />
         </TooltipProvider>
       </QueryClientProvider>,
     )
@@ -114,12 +115,24 @@ describe('StatsPanel', () => {
     // 切换热力图 Tab 并点击某一天查看明细
     fireEvent.click(screen.getByRole('radio', { name: '新增文章' }))
     fireEvent.click(screen.getByRole('radio', { name: 'AI 使用' }))
-    const dayCell = screen.getByRole('button', { name: /2026-12-07/ })
-    fireEvent.click(dayCell)
+    const grid = screen.getByRole('grid', { name: '每日统计热力图' })
+    const dayCell = within(grid).getByRole('button', { name: /2026-12-07/ })
+    const previousDay = within(grid).getByRole('button', { name: /2026-12-06/ })
+    expect(dayCell).toHaveAttribute('tabindex', '0')
+    expect(previousDay).toHaveAttribute('tabindex', '-1')
+    act(() => dayCell.focus())
+    await user.keyboard('{ArrowUp}')
+    expect(previousDay).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(dayCell).toHaveFocus()
+    await user.keyboard('{Control>}{Home}{/Control}')
+    expect(previousDay).toHaveFocus()
+    expect(dayCell).toHaveAttribute('tabindex', '-1')
+    await user.keyboard('{Control>}{End}{/Control}')
+    expect(dayCell).toHaveFocus()
+    await user.keyboard('{Enter}')
     await waitFor(() => expect(getDay).toHaveBeenCalledWith({ day_key: '2026-12-07' }))
-    const articleBtn = await screen.findByRole('button', { name: /深入理解 SQLite WAL/ })
-    fireEvent.click(articleBtn)
-    expect(onOpenArticle).toHaveBeenCalledWith('art-1')
+    expect(await screen.findByRole('button', { name: /深入理解 SQLite WAL/ })).toBeEnabled()
 
     // 切换阅读分布与 AI 维度
     fireEvent.click(screen.getByRole('radio', { name: '按订阅' }))

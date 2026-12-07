@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Clock, ExternalLink, RefreshCw, Repeat2, Sparkles, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,9 +10,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { notify } from '@/lib/notifications'
+import { libraryAPI } from '@/lib/library-api'
+import { cacheArticle } from '@/lib/library-query'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/stores/workspace'
-import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
+import * as statsAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { ReadingHeatmapDay } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
 import { SettingCard, SettingSection } from './settings-primitives'
 
@@ -110,7 +113,7 @@ function buildHeatmapColumns(days: ReadingHeatmapDay[]) {
   return { columns, monthLabels }
 }
 
-export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: string) => void }) {
+export function StatsPanel() {
   const client = useQueryClient()
   const closeSettings = useWorkspace(state => state.closeSettings)
   const patch = useWorkspace(state => state.patch)
@@ -120,6 +123,7 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
   const [distTab, setDistTab] = useState<DistributionTab>('categories')
   const [aiTab, setAITab] = useState<AITab>('features')
   const [selectedDay, setSelectedDay] = useState<string>('')
+  const [focusedDay, setFocusedDay] = useState<string>('')
   const [confirmResetOpen, setConfirmResetOpen] = useState(false)
 
   const yearNumber = heatmapYear === 'recent' ? 0 : Number(heatmapYear) || 0
@@ -127,9 +131,16 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
   const statsQuery = useQuery({
     queryKey: [...readingStatsQueryKey, range, yearNumber],
     queryFn: async () => {
-      const res = await libraryAPI.GetReadingStats({ range, heatmap_year: yearNumber })
+      const res = await statsAPI.GetReadingStats({ range, heatmap_year: yearNumber })
       if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载统计数据')
-      return res.data
+      const data = res.data
+      return {
+        ...data,
+        categories: data.categories ?? [],
+        feeds: data.feeds ?? [],
+        reread_articles: data.reread_articles ?? [],
+        ai: { ...data.ai, by_feature: data.ai.by_feature ?? [], by_model: data.ai.by_model ?? [] },
+      }
     },
     staleTime: 15_000,
     retry: false,
@@ -138,9 +149,9 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
   const dayDetailQuery = useQuery({
     queryKey: [...readingStatsQueryKey, 'day', selectedDay],
     queryFn: async () => {
-      const res = await libraryAPI.GetReadingDayDetail({ day_key: selectedDay })
+      const res = await statsAPI.GetReadingDayDetail({ day_key: selectedDay })
       if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载单日明细')
-      return res.data
+      return { ...res.data, articles: res.data.articles ?? [] }
     },
     enabled: Boolean(selectedDay),
     staleTime: 15_000,
@@ -149,7 +160,7 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
 
   const resetMutation = useMutation({
     mutationFn: async () => {
-      const res = await libraryAPI.ResetReadingStats()
+      const res = await statsAPI.ResetReadingStats()
       if (!res.ok) throw new Error(res.error?.message || '重置失败')
     },
     onSuccess: () => {
@@ -163,18 +174,41 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
     },
   })
 
-  const openArticle = (articleId: string) => {
-    if (onOpenArticle) {
-      onOpenArticle(articleId)
-      return
-    }
-    patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })
-    closeSettings()
+  const openArticle = useMutation({ mutationFn: libraryAPI.article })
+  const openReadingArticle = (articleId: string) => {
+    openArticle.mutate(articleId, {
+      onSuccess: article => {
+        cacheArticle(client, article)
+        patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: article.id, reader_open: true })
+        closeSettings()
+      },
+      onError: error => { void notify(error.message || '无法打开文章', undefined, true) },
+    })
   }
 
   const data = statsQuery.data
   const heatmapDays = useMemo(() => data?.heatmap ?? [], [data?.heatmap])
   const { columns, monthLabels } = useMemo(() => buildHeatmapColumns(heatmapDays), [heatmapDays])
+  const focusableDay = heatmapDays.some(day => day.day_key === focusedDay)
+    ? focusedDay
+    : heatmapDays.at(-1)?.day_key
+  const moveHeatmapFocus = (event: KeyboardEvent<HTMLButtonElement>, column: number, row: number) => {
+    let target: ReadingHeatmapDay | null | undefined
+    switch (event.key) {
+      case 'ArrowLeft': target = columns[column - 1]?.[row]; break
+      case 'ArrowRight': target = columns[column + 1]?.[row]; break
+      case 'ArrowUp': target = columns[column]?.[row - 1]; break
+      case 'ArrowDown': target = columns[column]?.[row + 1]; break
+      case 'Home': target = event.ctrlKey ? heatmapDays[0] : columns.find(week => week[row])?.[row]; break
+      case 'End': target = event.ctrlKey ? heatmapDays.at(-1) : [...columns].reverse().find(week => week[row])?.[row]; break
+      default: return
+    }
+    event.preventDefault()
+    if (target) {
+      event.currentTarget.closest('[role="grid"]')
+        ?.querySelector<HTMLButtonElement>(`[data-day="${target.day_key}"]`)?.focus()
+    }
+  }
   const heatmapMax = useMemo(() => {
     let m = 0
     for (const day of heatmapDays) {
@@ -335,39 +369,48 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
                       <span>五</span>
                       <span aria-hidden="true" />
                     </div>
-                    <div className="flex gap-[3px]" role="grid" aria-label="每日统计热力图">
-                      {columns.map((col, colIndex) => (
-                        <div key={colIndex} className="grid grid-rows-7 gap-[3px]" role="row">
-                          {col.map((cell, rowIndex) => {
+                    <div className="grid gap-[3px]" role="grid" aria-label="每日统计热力图" aria-colcount={columns.length}>
+                      {Array.from({ length: 7 }, (_, rowIndex) => (
+                        <div key={rowIndex} className="flex gap-[3px]" role="row">
+                          {columns.map((column, colIndex) => {
+                            const cell = column[rowIndex]
                             if (!cell) {
-                              return <span key={rowIndex} className="size-[11px]" aria-hidden="true" />
+                              return <span key={colIndex} className="size-[11px]" aria-hidden="true" />
                             }
                             const value = metricValue(cell, heatmapTab)
                             const level = heatLevel(value, heatmapMax)
                             const isSelected = selectedDay === cell.day_key
                             const summaryText = `${cell.day_key}：阅读 ${formatDuration(cell.reading_seconds)}，读过 ${cell.articles_read} 篇，新增 ${cell.articles_added} 篇，AI ${cell.ai_calls} 次`
                             return (
-                              <Tooltip key={cell.day_key}>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    aria-label={summaryText}
-                                    aria-pressed={isSelected}
-                                    onClick={() => setSelectedDay(cur => cur === cell.day_key ? '' : cell.day_key)}
-                                    style={heatCellStyle(level)}
-                                    className={cn(
-                                      'size-[11px] rounded-[2.5px] transition-transform duration-(--duration-instant) hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                                      isSelected && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
-                                    )}
-                                  />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="text-[11px]">
-                                  <div className="font-medium">{cell.day_key}</div>
-                                  <div className="opacity-85">
-                                    阅读 {formatDuration(cell.reading_seconds)} · {cell.articles_read} 篇 · 新增 {cell.articles_added} 篇 · AI {cell.ai_calls} 次
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
+                              <div key={cell.day_key} role="gridcell" aria-colindex={colIndex + 1} className="flex size-[11px]">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      type="button"
+                                      variant="ghost"
+                                      size="icon-xs"
+                                      aria-label={summaryText}
+                                      aria-pressed={isSelected}
+                                      tabIndex={focusableDay === cell.day_key ? 0 : -1}
+                                      data-day={cell.day_key}
+                                      onFocus={() => setFocusedDay(cell.day_key)}
+                                      onKeyDown={event => moveHeatmapFocus(event, colIndex, rowIndex)}
+                                      onClick={() => setSelectedDay(cur => cur === cell.day_key ? '' : cell.day_key)}
+                                      style={heatCellStyle(level)}
+                                      className={cn(
+                                        'size-[11px] min-w-0 rounded-[2.5px] border-0 p-0 transition-transform duration-(--duration-instant) hover:scale-125',
+                                        isSelected && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
+                                      )}
+                                    />
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top" className="text-[11px]">
+                                    <div className="font-medium">{cell.day_key}</div>
+                                    <div className="opacity-85">
+                                      阅读 {formatDuration(cell.reading_seconds)} · {cell.articles_read} 篇 · 新增 {cell.articles_added} 篇 · AI {cell.ai_calls} 次
+                                    </div>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
                             )
                           })}
                         </div>
@@ -423,17 +466,20 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
                   <ul className="divide-y divide-border/60">
                     {dayDetailQuery.data?.articles.map(item => (
                       <li key={item.article_id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
-                        <button
+                        <Button
                           type="button"
-                          className="group flex min-w-0 flex-1 items-center gap-1.5 text-left hover:text-primary"
-                          onClick={() => openArticle(item.article_id)}
+                          variant="ghost"
+                          size="xs"
+                          className="group min-w-0 flex-1 justify-start px-0 text-left hover:text-primary"
+                          disabled={openArticle.isPending}
+                          onClick={() => openReadingArticle(item.article_id)}
                         >
                           <span className="truncate font-medium">{item.title}</span>
                           {item.has_reread && (
                             <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">重读</span>
                           )}
                           <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
-                        </button>
+                        </Button>
                         <span className="shrink-0 text-muted-foreground tabular-nums">
                           {item.feed_title ? `${item.feed_title} · ` : ''}{formatDuration(item.reading_seconds)}
                         </span>
@@ -509,14 +555,17 @@ export function StatsPanel({ onOpenArticle }: { onOpenArticle?: (articleId: stri
                 <ul className="divide-y divide-border/60">
                   {data?.reread_articles.map(item => (
                     <li key={item.article_id} className="flex items-center justify-between gap-3 py-2 text-xs first:pt-0 last:pb-0">
-                      <button
+                      <Button
                         type="button"
-                        className="group flex min-w-0 flex-1 items-center gap-1.5 text-left hover:text-primary"
-                        onClick={() => openArticle(item.article_id)}
+                        variant="ghost"
+                        size="xs"
+                        className="group min-w-0 flex-1 justify-start px-0 text-left hover:text-primary"
+                        disabled={openArticle.isPending}
+                        onClick={() => openReadingArticle(item.article_id)}
                       >
                         <span className="truncate font-medium">{item.title}</span>
                         <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
-                      </button>
+                      </Button>
                       <span className="shrink-0 text-muted-foreground tabular-nums">
                         {item.reread_count > 0 ? `重读 ${item.reread_count} 次` : `共读 ${item.read_sessions} 次`} · {formatDuration(item.reading_seconds)}
                       </span>

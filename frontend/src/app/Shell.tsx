@@ -531,7 +531,7 @@ export function Shell() {
   const emptySearch = search.trim() !== ''
   const platform = desktopPlatform()
   const customTitleBar = platform === 'windows' || platform === 'linux'
-  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay} navDirection={navTrack.dir}
+  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay} navDirection={navTrack.dir} trackingEnabled={!settingsOpen && !chatVisible}
     onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} />
   useLayoutEffect(() => {
     if (settingsWorkspace && workspace.current) clearSelectionWithin(workspace.current)

@@ -53,6 +53,14 @@ func TestBoundedMetadataDetailAndPersistentState(t *testing.T) {
 	if got := service.SetFavorite(ctx, StateRequest{ArticleID: id, Value: true}); !got.OK {
 		t.Fatal(got)
 	}
+	metadata := service.GetArticleMetadata(ctx, IDRequest{ArticleID: id})
+	if !metadata.OK || metadata.Data.ID != id || metadata.Data.Title != "第一篇" ||
+		metadata.Data.FeedTitle != "测试订阅" || !metadata.Data.IsRead || !metadata.Data.IsFavorite {
+		t.Fatalf("首屏之外的文章元数据丢失：%+v", metadata)
+	}
+	if missing := service.GetArticleMetadata(ctx, IDRequest{ArticleID: "missing"}); missing.OK || missing.Error.Code != "NotFound" {
+		t.Fatalf("不存在的文章返回 %+v", missing)
+	}
 	if err := store.Close(); err != nil {
 		t.Fatal(err)
 	}

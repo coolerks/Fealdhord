@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-07 修复统计采集、跨日汇总、重置边界、单日总量、旧文章跳转、热力图键盘导航、聊天分支用量及旧库测试夹具。真实 SQLite 回归覆盖 v44 升级及快照、v25 翻译库升级、跨午夜、51 篇单日阅读、重置后迟到心跳和聊天分支。前端定向回归验证阅读暂停、热力图键盘操作及从设置打开未缓存文章。迁移前的阅读历史沿用已有日期和会话开始小时。
+
 2026-12-07 新增「设置 → 统计」面板及阅读/AI 统计体系（迁移 `00044_reading_stats.sql`、`internal/database/reading_stats.go`、`internal/library/stats.go`、`frontend/src/features/reader/use-reading-tracker.ts` 与 `frontend/src/features/settings/StatsPanel.tsx`），涵盖前台活跃心跳采集（60 秒无交互暂停、≥ 15 秒有效阅读、间隔 > 30 分钟重读、排除手动标已读）、4-Tab 类 GitHub 热力图（阅读时长/阅读文章/新增文章/AI 使用，跟随主题 `--primary`）、单日明细跳转、按分类/订阅/重读/24 小时时段分布及 AI 按功能与模型用量统计。`go vet ./...`、`go build ./...`、`internal/database` 与 `internal/library` 竞态测试（含新增 `TestReadingStatsThresholdsRereadAndAggregation`）、Wails 绑定生成、前端类型检查、ESLint、`StatsPanel.test.tsx` 与生产构建全部通过；真实桌面长时间阅读心跳与热力图实机视觉留待应用运行复测。
 
 2026-12-07 全面优化全站交互动画体系（涵盖统一动效令牌、退出曲线、基础 UI 组件、文章列表、阅读器方向切换与骨架/译文/查找条/大纲/划词栏、侧栏与数字滚动、设置分区滑动、主题切换 View Transitions 及 AI 助手消息/会话/工具完成态动效，全部覆盖 `full / subtle / off` 三档降级）。前端类型检查、ESLint（仅存既有 TanStack Virtual 警告）、生产构建、新增 `motion-tokens.test.tsx` 与全量定向套件通过（全量套件中 `StorageManager.test.tsx` 与 `App.test.tsx` 两项既有选区/批量选择用例为本轮前已有失败，非本次变更引入）。原生桌面 WebView 下的 View Transitions 整窗切换手感与实机流畅度留待桌面运行复测。

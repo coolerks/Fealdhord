@@ -184,6 +184,23 @@ type ArticleQueryBirth struct {
 	Generation int64  `json:"generation"`
 }
 
+type ArticleReadingActivity struct {
+	SessionID       string `json:"session_id"`
+	DayKey          string `json:"day_key"`
+	Hour            int64  `json:"hour"`
+	DurationSeconds int64  `json:"duration_seconds"`
+}
+
+type ArticleReadingSession struct {
+	ID              string `json:"id"`
+	ArticleID       string `json:"article_id"`
+	StartedAt       int64  `json:"started_at"`
+	LastActiveAt    int64  `json:"last_active_at"`
+	DurationSeconds int64  `json:"duration_seconds"`
+	IsReread        int64  `json:"is_reread"`
+	DayKey          string `json:"day_key"`
+}
+
 type ArticleSummary struct {
 	ArticleID     string `json:"article_id"`
 	SourceMode    string `json:"source_mode"`
@@ -266,6 +283,14 @@ type ChatToolAudit struct {
 	ErrorCode  string        `json:"error_code"`
 	StartedAt  int64         `json:"started_at"`
 	FinishedAt sql.NullInt64 `json:"finished_at"`
+}
+
+type ChatUsageRecord struct {
+	MessageID    string `json:"message_id"`
+	ModelName    string `json:"model_name"`
+	CreatedAt    int64  `json:"created_at"`
+	InputTokens  int64  `json:"input_tokens"`
+	OutputTokens int64  `json:"output_tokens"`
 }
 
 type Conversation struct {
@@ -475,6 +500,11 @@ type ReadingState struct {
 	ReadAt    sql.NullInt64 `json:"read_at"`
 	UpdatedAt int64         `json:"updated_at"`
 	Revision  int64         `json:"revision"`
+}
+
+type ReadingStatsState struct {
+	ID      int64 `json:"id"`
+	ResetAt int64 `json:"reset_at"`
 }
 
 type ScheduledRun struct {

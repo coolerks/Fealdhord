@@ -1,5 +1,9 @@
 # Wails 应用边界契约
 
+`library.Service.GetArticleMetadata({article_id})` 返回按 ID 查询的有界元数据，结构与列表文章项一致，正文仍按需读取。文章不存在时返回 `NotFound`。
+
+`library.Service.RecordReadingHeartbeat({session_id, article_id, delta_seconds, session_started_at, observed_at})` 接受会话启动时刻与本批采集结束时刻，均为 Unix 毫秒。单批最多计 120 秒。重置前开始的会话返回成功空计数，后续会话可正常记录。`GetReadingStats` 和 `GetReadingDayDetail` 按本地日期汇总活跃区间。单日明细的 `reading_seconds` 和 `articles_read` 覆盖全天，`articles` 最多返回 50 条。
+
 `settings.Service.ListSystemFonts()` 成功时返回字体家族数组，每项包含 `family`、可选的 `displayName` 和 `aliases`。失败、超时或当前构建不支持枚举时，绑定拒绝该请求。前端可取消等待，并仅根据成功返回的目录判断已保存字体是否缺失。Linux 桌面版读取 Fontconfig 配置，无 CGO 的 Linux 构建使用 `fc-list`。
 
 `Chat.Branch(id, messageID)` 原子复制原会话到指定的已结束助手消息，返回新会话。目标消息须属于源会话，否则返回 `ChatBranchUnavailable`。`Chat.Messages` 的助手消息可包含 `details`，包括毫秒耗时、模型调用轮次、思考档位、服务用量，以及可选的 `firstTokenMs`、`outputTokensPerSecond` 和 `work`。生成期间仅 `work` 有实际数据，通过现有消息快照刷新。结束后这些字段保存在迁移 00023 的详情 JSON 中。旧记录和未采集指标可缺省。 `GenerateContextSummary` 返回校验后的摘要文本。模型返回转录、推理或角色标记时，返回 `ContextSummaryInvalid`。

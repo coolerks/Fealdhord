@@ -42,6 +42,8 @@ sql:
       - migrations/00041_translation_progress.sql
       - migrations/00042_article_lifecycle_and_auto_read.sql
       - migrations/00043_article_highlights.sql
+      - migrations/00044_reading_stats.sql
+      - migrations/00045_stats_integrity.sql
     queries: internal/database/queries
     gen:
       go:

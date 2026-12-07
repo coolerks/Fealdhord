@@ -18,6 +18,7 @@ import { FealdhordChatUpdate } from '../bindings/events'
 import type { Message, SendInput, UpdateEvent } from '../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
 import type { Task } from '../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
+import * as libraryService from '../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 
 const host = vi.hoisted(()=>({isMac:vi.fn(()=>false),isWindows:vi.fn(()=>false),isLinux:vi.fn(()=>false),isMaximized:vi.fn(async()=>false),onMaximizeChange:vi.fn<(_listener: (value: boolean) => void) => () => void>(()=>()=>{}),onCommand:vi.fn<(_listener: (id: string) => void) => () => void>(()=>()=>{}),copy:vi.fn(async()=>{}),paste:vi.fn(async()=>'粘贴文本'),close:vi.fn(async()=>{}),minimize:vi.fn(async()=>{}),maximize:vi.fn(async()=>{}),fullscreen:vi.fn(),openURL:vi.fn(async()=>{}),openDevTools:vi.fn(async()=>{}),quit:vi.fn()}))
 vi.mock('@/lib/native',()=>({native:host}))
@@ -25,7 +26,7 @@ const authorize = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier', () => ({ Authorize: authorize, Send: vi.fn() }))
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
 vi.mock('@/lib/preferences', () => ({ preferencesAPI: api }))
-const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),text:vi.fn(async()=>''),setRead:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{}),setFavorite:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{})}))
+const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),article:vi.fn(),text:vi.fn(async()=>''),setRead:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{}),setFavorite:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{})}))
 vi.mock('@/lib/library-api',()=>({libraryAPI:library}))
 vi.mock('@/lib/api', () => ({ desktopAPI: { info: vi.fn(async () => ({ name: '折栈 Fealdhord', version: '0.1.0-alpha.15', platform: 'windows', architecture: 'amd64', wails_version: '3.0.0' })), subscribe: vi.fn(() => () => {}), start: vi.fn(), cancel: vi.fn(), snapshot: vi.fn() } }))
 vi.mock('@/lib/rss-api',()=>({feedsQueryKey:['rss','feeds'],rssAPI:{list:vi.fn(async()=>({items:[],categories:[]})),current:vi.fn(async()=>({generation:0,operation_id:'',status:'completed',completed:0,total:0,sequence:0,results:[]})),subscribeRefresh:vi.fn(()=>()=>{}),subscribeLibrary:vi.fn(()=>()=>{}),subscribeCovers:vi.fn(()=>()=>{})}}))
@@ -152,6 +153,45 @@ function setup(withArticles = false) {
 }
 
 describe('Phase 1 阅读 Shell', () => {
+  it('通过统计日明细打开尚未加载到文章列表的文章', async () => {
+    const user = userEvent.setup()
+    const day = '2026-12-07'
+    const oldArticle = { ...articleFixtures(1)[0], id: 'old-article', title: '首屏以外的旧文章' }
+    api.get.mockResolvedValue({ preferences: preferencesFixture({ settings_open_mode: 'dialog', settings_sidebar_collapsed: false }), revision: 0 })
+    library.article.mockResolvedValueOnce(oldArticle)
+    vi.spyOn(libraryService, 'GetReadingStats').mockResolvedValue({
+      ok: true, request_id: 'stats',
+      data: {
+        range: '30d', heatmap_year: 0, heatmap_start: day, heatmap_end: day, available_years: [2026],
+        overview: {
+          total_reading_seconds: 15, daily_average_seconds: 1, articles_read: 1, total_sessions: 1,
+          reread_count: 0, reread_articles: 0, current_streak_days: 1, longest_streak_days: 1, active_days: 1,
+        },
+        heatmap: [{ day_key: day, reading_seconds: 15, articles_read: 1, articles_added: 0, ai_calls: 0 }],
+        categories: [], feeds: [], reread_articles: [], hourly_distribution: [],
+        ai: {
+          total_calls: 0, input_tokens: 0, output_tokens: 0, chat_turns: 0, tool_calls: 0,
+          translation_count: 0, summary_count: 0, evaluation_count: 0, by_feature: [], by_model: [],
+        },
+      },
+    })
+    vi.spyOn(libraryService, 'GetReadingDayDetail').mockResolvedValue({
+      ok: true, request_id: 'day', data: {
+        day_key: day, reading_seconds: 15, articles_read: 1, articles_added: 0, ai_calls: 0,
+        articles: [{ article_id: oldArticle.id, title: oldArticle.title, feed_title: '', reading_seconds: 15, sessions: 1, has_reread: false }],
+      },
+    })
+    setup()
+    await user.click(await screen.findByRole('button', { name: '打开设置' }))
+    const nav = await screen.findByRole('navigation', { name: '设置分区' }, { timeout: 3500 })
+    await user.click(within(nav).getByRole('button', { name: '统计' }))
+    await user.click(await screen.findByRole('button', { name: /^2026-12-07/ }))
+    await user.click(await screen.findByRole('button', { name: oldArticle.title }))
+    expect(library.article.mock.calls[0]?.[0]).toBe(oldArticle.id)
+    await waitFor(() => expect(useWorkspace.getState().settingsOpen).toBe(false))
+    expect(await screen.findByRole('heading', { name: oldArticle.title })).toBeInTheDocument()
+  })
+
   it('设置侧栏在弹窗模式可独立调宽和收起', async () => {
     const user = userEvent.setup()
     api.get.mockResolvedValue({ preferences: preferencesFixture({ settings_open_mode: 'dialog' }), revision: 0 })

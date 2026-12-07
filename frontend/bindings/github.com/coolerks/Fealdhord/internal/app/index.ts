@@ -6,7 +6,7 @@ export {
     BootstrapService
 };
 
-export {
+export type {
     AppError,
     Info,
     InfoResult,

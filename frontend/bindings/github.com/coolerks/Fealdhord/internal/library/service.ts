@@ -3,247 +3,161 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as database$0 from "../database/models.js";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function ApplyAutoRead(request: $models.AutoReadRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(2746818170, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(2746818170, request);
 }
 
 export function ArchiveArticles(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(1431451500, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(1431451500, request);
 }
 
 export function BatchSetFavorite(request: $models.BatchFavoriteRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(867259103, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(867259103, request);
 }
 
 export function BatchSetRead(request: $models.BatchReadRequest): $CancellablePromise<$models.BatchReadResult> {
-    return $Call.ByID(153830787, request).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(153830787, request);
 }
 
 export function CleanStorageCaches(request: $models.CleanStorageRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(1934549122, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(1934549122, request);
 }
 
 export function CompactDatabase(): $CancellablePromise<$models.CompactDatabaseResult> {
-    return $Call.ByID(3788464445).then(($result: any) => {
-        return $$createType2($result);
-    });
+    return $Call.ByID(3788464445);
 }
 
 export function CreateHighlight(request: $models.CreateHighlightRequest): $CancellablePromise<$models.HighlightResult> {
-    return $Call.ByID(3500215197, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(3500215197, request);
 }
 
 export function DeleteArticlesPermanently(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(1588041096, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(1588041096, request);
 }
 
 export function DeleteHighlight(request: $models.HighlightIDRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(287074396, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(287074396, request);
 }
 
 export function ExecuteArticleCleanup(request: $models.ArticleCleanupRequest): $CancellablePromise<$models.ArticleCleanupExecuteResult> {
-    return $Call.ByID(3594110732, request).then(($result: any) => {
-        return $$createType4($result);
-    });
+    return $Call.ByID(3594110732, request);
 }
 
 export function ExportHighlightsMarkdown(request: $models.ExportHighlightsRequest): $CancellablePromise<$models.ExportMarkdownResult> {
-    return $Call.ByID(4189170501, request).then(($result: any) => {
-        return $$createType5($result);
-    });
+    return $Call.ByID(4189170501, request);
 }
 
 export function FetchImageDataURI(request: $models.FetchImageDataURIRequest): $CancellablePromise<$models.FetchImageDataURIResult> {
-    return $Call.ByID(220793528, request).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(220793528, request);
 }
 
 /**
  * FetchWebPage 经 netpolicy 安全抓取并提取任意网页正文，支持按版本分页返回（只读）。
  */
 export function FetchWebPage(request: $models.WebFetchRequest): $CancellablePromise<$models.WebFetchResult> {
-    return $Call.ByID(947991846, request).then(($result: any) => {
-        return $$createType7($result);
-    });
+    return $Call.ByID(947991846, request);
 }
 
 export function Get(request: $models.IDRequest): $CancellablePromise<$models.DetailResult> {
-    return $Call.ByID(726952673, request).then(($result: any) => {
-        return $$createType8($result);
-    });
+    return $Call.ByID(726952673, request);
+}
+
+/**
+ * GetArticleMetadata 按 ID 读取阅读器所需的有界元数据。
+ */
+export function GetArticleMetadata(request: $models.IDRequest): $CancellablePromise<$models.ArticleMetadataResult> {
+    return $Call.ByID(93524192, request);
 }
 
 /**
  * GetReadingDayDetail 返回某一天的阅读明细。
  */
 export function GetReadingDayDetail(req: $models.GetReadingDayDetailRequest): $CancellablePromise<$models.ReadingDayDetailResponse> {
-    return $Call.ByID(3685363498, req).then(($result: any) => {
-        return $$createType9($result);
-    });
+    return $Call.ByID(3685363498, req);
 }
 
 /**
  * GetReadingStats 返回阅读总览、热力图、分类/订阅/重读排行及 AI 使用统计。
  */
 export function GetReadingStats(req: $models.GetReadingStatsRequest): $CancellablePromise<$models.ReadingStatsResponse> {
-    return $Call.ByID(2735609490, req).then(($result: any) => {
-        return $$createType10($result);
-    });
+    return $Call.ByID(2735609490, req);
 }
 
 export function List(request: $models.ListRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(3735443839, request).then(($result: any) => {
-        return $$createType11($result);
-    });
+    return $Call.ByID(3735443839, request);
 }
 
 export function ListArchivedArticles(request: $models.ArchivedListRequest): $CancellablePromise<$models.ArchivedListResult> {
-    return $Call.ByID(1232772946, request).then(($result: any) => {
-        return $$createType12($result);
-    });
+    return $Call.ByID(1232772946, request);
 }
 
 export function ListHighlights(request: $models.ListHighlightsRequest): $CancellablePromise<$models.HighlightListResult> {
-    return $Call.ByID(4165897866, request).then(($result: any) => {
-        return $$createType13($result);
-    });
+    return $Call.ByID(4165897866, request);
 }
 
 export function MarkQueryRead(request: $models.MarkQueryReadRequest): $CancellablePromise<$models.MarkQueryReadResult> {
-    return $Call.ByID(191553542, request).then(($result: any) => {
-        return $$createType14($result);
-    });
+    return $Call.ByID(191553542, request);
 }
 
 export function PreviewArticleCleanup(request: $models.ArticleCleanupRequest): $CancellablePromise<$models.ArticleCleanupPreviewResult> {
-    return $Call.ByID(1632614291, request).then(($result: any) => {
-        return $$createType15($result);
-    });
+    return $Call.ByID(1632614291, request);
 }
 
 export function Query(request: $models.QueryRequest): $CancellablePromise<$models.ListResult> {
-    return $Call.ByID(1818819389, request).then(($result: any) => {
-        return $$createType11($result);
-    });
+    return $Call.ByID(1818819389, request);
 }
 
 export function RebuildSearch(): $CancellablePromise<$models.IndexResult> {
-    return $Call.ByID(2155886422).then(($result: any) => {
-        return $$createType16($result);
-    });
+    return $Call.ByID(2155886422);
 }
 
 /**
  * RecordReadingHeartbeat 记录一次阅读器活跃心跳。
  */
 export function RecordReadingHeartbeat(req: $models.RecordReadingHeartbeatRequest): $CancellablePromise<$models.ReadingHeartbeatResponse> {
-    return $Call.ByID(1877780694, req).then(($result: any) => {
-        return $$createType17($result);
-    });
+    return $Call.ByID(1877780694, req);
 }
 
 /**
  * ResetReadingStats 清空阅读时长与重读统计会话。
  */
 export function ResetReadingStats(): $CancellablePromise<$models.ResetReadingStatsResponse> {
-    return $Call.ByID(4267904945).then(($result: any) => {
-        return $$createType18($result);
-    });
+    return $Call.ByID(4267904945);
 }
 
 export function RestoreArticles(request: $models.ArticleIDsRequest): $CancellablePromise<$models.BatchActionResult> {
-    return $Call.ByID(3016313620, request).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3016313620, request);
 }
 
 export function SaveExportFile(request: $models.SaveExportFileRequest): $CancellablePromise<$models.SaveExportFileResult> {
-    return $Call.ByID(842035030, request).then(($result: any) => {
-        return $$createType19($result);
-    });
+    return $Call.ByID(842035030, request);
 }
 
 /**
  * SaveWebURL 保存单个或批量网页为文章（默认存入「稍后读」系统订阅，可指定订阅和发布日期）。
  */
 export function SaveWebURL(request: $models.SaveURLRequest): $CancellablePromise<$models.SaveURLResult> {
-    return $Call.ByID(1536665357, request).then(($result: any) => {
-        return $$createType20($result);
-    });
+    return $Call.ByID(1536665357, request);
 }
 
 export function ScanStorage(): $CancellablePromise<$models.StorageOverviewResult> {
-    return $Call.ByID(3773109019).then(($result: any) => {
-        return $$createType21($result);
-    });
+    return $Call.ByID(3773109019);
 }
 
 export function SetFavorite(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(564494613, request).then(($result: any) => {
-        return $$createType22($result);
-    });
+    return $Call.ByID(564494613, request);
 }
 
 export function SetRead(request: $models.StateRequest): $CancellablePromise<$models.StateResult> {
-    return $Call.ByID(911832973, request).then(($result: any) => {
-        return $$createType22($result);
-    });
+    return $Call.ByID(911832973, request);
 }
 
 export function UpdateHighlight(request: $models.UpdateHighlightRequest): $CancellablePromise<$models.HighlightResult> {
-    return $Call.ByID(1588075802, request).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(1588075802, request);
 }
-
-// Private type creation functions
-const $$createType0 = $models.BatchActionResult.createFrom;
-const $$createType1 = $models.BatchReadResult.createFrom;
-const $$createType2 = $models.CompactDatabaseResult.createFrom;
-const $$createType3 = $models.HighlightResult.createFrom;
-const $$createType4 = $models.ArticleCleanupExecuteResult.createFrom;
-const $$createType5 = $models.ExportMarkdownResult.createFrom;
-const $$createType6 = $models.FetchImageDataURIResult.createFrom;
-const $$createType7 = $models.WebFetchResult.createFrom;
-const $$createType8 = $models.DetailResult.createFrom;
-const $$createType9 = $models.ReadingDayDetailResponse.createFrom;
-const $$createType10 = $models.ReadingStatsResponse.createFrom;
-const $$createType11 = $models.ListResult.createFrom;
-const $$createType12 = $models.ArchivedListResult.createFrom;
-const $$createType13 = $models.HighlightListResult.createFrom;
-const $$createType14 = $models.MarkQueryReadResult.createFrom;
-const $$createType15 = $models.ArticleCleanupPreviewResult.createFrom;
-const $$createType16 = $models.IndexResult.createFrom;
-const $$createType17 = $models.ReadingHeartbeatResponse.createFrom;
-const $$createType18 = $models.ResetReadingStatsResponse.createFrom;
-const $$createType19 = $models.SaveExportFileResult.createFrom;
-const $$createType20 = $models.SaveURLResult.createFrom;
-const $$createType21 = $models.StorageOverviewResult.createFrom;
-const $$createType22 = $models.StateResult.createFrom;
