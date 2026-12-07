@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-07 新增「设置 → 统计」面板及阅读/AI 统计体系（迁移 `00044_reading_stats.sql`、`internal/database/reading_stats.go`、`internal/library/stats.go`、`frontend/src/features/reader/use-reading-tracker.ts` 与 `frontend/src/features/settings/StatsPanel.tsx`），涵盖前台活跃心跳采集（60 秒无交互暂停、≥ 15 秒有效阅读、间隔 > 30 分钟重读、排除手动标已读）、4-Tab 类 GitHub 热力图（阅读时长/阅读文章/新增文章/AI 使用，跟随主题 `--primary`）、单日明细跳转、按分类/订阅/重读/24 小时时段分布及 AI 按功能与模型用量统计。`go vet ./...`、`go build ./...`、`internal/database` 与 `internal/library` 竞态测试（含新增 `TestReadingStatsThresholdsRereadAndAggregation`）、Wails 绑定生成、前端类型检查、ESLint、`StatsPanel.test.tsx` 与生产构建全部通过；真实桌面长时间阅读心跳与热力图实机视觉留待应用运行复测。
+
 2026-12-07 全面优化全站交互动画体系（涵盖统一动效令牌、退出曲线、基础 UI 组件、文章列表、阅读器方向切换与骨架/译文/查找条/大纲/划词栏、侧栏与数字滚动、设置分区滑动、主题切换 View Transitions 及 AI 助手消息/会话/工具完成态动效，全部覆盖 `full / subtle / off` 三档降级）。前端类型检查、ESLint（仅存既有 TanStack Virtual 警告）、生产构建、新增 `motion-tokens.test.tsx` 与全量定向套件通过（全量套件中 `StorageManager.test.tsx` 与 `App.test.tsx` 两项既有选区/批量选择用例为本轮前已有失败，非本次变更引入）。原生桌面 WebView 下的 View Transitions 整窗切换手感与实机流畅度留待桌面运行复测。
 
 2026-12-04 修复主题精简审查的 6 项发现。Go 主题和设置竞态测试、相关包 `go vet`、`go build ./...`、前端 22 项文章和主题测试、类型检查、ESLint 及生产构建通过。Chrome 加载构建样式核对三种平台样式分支，订阅和设置选中对比度最低 17.22:1，受测文章状态最低 6.03:1，两种浅色主按钮渐变最低 4.97:1。电子墨水的焦点描边和新粗野主义的虚拟列表轮换配色通过回归。16 套主题的文档清单已和实际注册顺序、名称及代码高亮配色核对。原生 WebView 尚未实机复测。[主题系统规格](../04-specs/themes.md)

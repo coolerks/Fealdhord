@@ -1,5 +1,6 @@
 import { FeedPreferences } from './FeedPreferences'
 import { MediaPreferences } from './MediaPreferences'
+import { StatsPanel } from './StatsPanel'
 import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 import { Authorize } from '../../../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier'
 import { toast } from '@/components/ui/toast-manager'
@@ -18,7 +19,7 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { motion } from 'motion/react'
 import { DURATION_FAST, EASE_STANDARD_CSS, SHIFT_SM, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import {
-  Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, Bot, ChartSpline, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -110,6 +111,7 @@ const sectionGroups: SectionGroup[] = [
       { id: 'feeds', title: '订阅', icon: Rss, meaning: 'radio-tower' },
       { id: 'categories', title: '分类', icon: FolderTree, meaning: 'folder-tree' },
       { id: 'archived-articles', title: '已归档文章', icon: Archive, meaning: 'box' },
+      { id: 'stats', title: '统计', icon: ChartSpline, meaning: 'chart-spline' },
       { id: 'data', title: '媒体与数据', icon: Database, meaning: 'database-backup' },
     ],
   },
@@ -667,6 +669,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'tool-permissions' && <ToolPermissionsSettings />}
       {tab === 'mcp' && <MCPSettings />}
       {tab === 'archived-articles' && <ArchivedArticles />}
+      {tab === 'stats' && <StatsPanel />}
       {tab === 'archived-chat' && <ArchivedConversations />}
       {tab === 'archived-groups' && <ArchivedGroups />}
       {tab === 'skills' && <SkillsSettings />}
