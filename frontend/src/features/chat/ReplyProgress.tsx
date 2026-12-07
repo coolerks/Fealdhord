@@ -97,12 +97,16 @@ function ToolStep({ tool }: { tool: ReplyToolStep }) {
   const id = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
+  const [statusTrack, setStatusTrack] = useState<{ prev: string; settled: boolean }>({ prev: tool.status, settled: false })
+  if (statusTrack.prev !== tool.status) {
+    setStatusTrack({ prev: tool.status, settled: statusTrack.prev === 'running' && tool.status === 'completed' })
+  }
   const meta = getToolMeta(tool.name)
   const isRunning = tool.status === 'running'
   const status = statusLabels[tool.status] ?? '状态未知'
   const tone = statusTone(tool.status)
   const hasData = tool.arguments != null || tool.result != null
-  const icon = <AnimatedGlyph meaning={meta.icon} className="chat-activity-glyph shrink-0 text-muted-foreground" />
+  const icon = <span className="inline-flex shrink-0" data-tool-settled={statusTrack.settled ? 'true' : undefined}><AnimatedGlyph meaning={meta.icon} className="chat-activity-glyph shrink-0 text-muted-foreground" /></span>
   const content = isRunning
     ? <span className="chat-thinking-label truncate">{meta.runningSummary}</span>
     : <>

@@ -34,6 +34,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { ReaderFindBar } from '@/features/reader/ReaderFindBar'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
+import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import { contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
@@ -276,6 +277,48 @@ function ChatSession({ target, close, workspace, inline }: {
   const inlineApproval = useInlineApproval(conversationId,
     approvalPresentation === 'composer' && !tasksOpen && (!workspace || workspace.present))
   const messages = useChatMessages(conversationId)
+  const mountedConversationRef = useRef(conversationId)
+  const seenMessagesRef = useRef<{ conv: string; ids: Set<string> }>({ conv: conversationId, ids: new Set() })
+  const [freshMessageIds, setFreshMessageIds] = useState<ReadonlySet<string>>(() => new Set())
+  // 切换会话时消息区做 120ms 纯淡入（不做位移）
+  useLayoutEffect(() => {
+    if (mountedConversationRef.current === conversationId) return
+    mountedConversationRef.current = conversationId
+    const motionMode = readMotionMode()
+    const el = timeline.current
+    if (motionMode === 'off' || !el?.animate) return
+    const anim = el.animate(
+      [{ opacity: 0.35 }, { opacity: 1 }],
+      { duration: motionMode === 'subtle' ? 80 : 120, easing: EASE_STANDARD_CSS },
+    )
+    return () => anim.cancel()
+  }, [conversationId])
+  // 同一会话内新发送的用户消息气泡标记 data-fresh 触发进入动画
+  useEffect(() => {
+    const list = messages.data ?? []
+    const currentIds = new Set(list.map(m => m.id))
+    const prev = seenMessagesRef.current
+    if (prev.conv !== conversationId) {
+      seenMessagesRef.current = { conv: conversationId, ids: currentIds }
+      setFreshMessageIds(current => current.size > 0 ? new Set() : current)
+      return
+    }
+    if (prev.ids.size > 0 || list.length > 0) {
+      const added = new Set<string>()
+      for (const m of list) {
+        if (m.role === 'user' && !prev.ids.has(m.id)) added.add(m.id)
+      }
+      if (added.size > 0) {
+        setFreshMessageIds(added)
+        const timer = setTimeout(() => {
+          setFreshMessageIds(current => current === added ? new Set() : current)
+        }, 260)
+        seenMessagesRef.current = { conv: conversationId, ids: currentIds }
+        return () => clearTimeout(timer)
+      }
+    }
+    seenMessagesRef.current = { conv: conversationId, ids: currentIds }
+  }, [conversationId, messages.data])
   const active = messages.data?.some(message => message.status === 'running') ?? false
   const inlineQuestion = useInlineQuestion(conversationId, active && !tasksOpen && (!workspace || workspace.present))
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
@@ -1107,7 +1150,7 @@ function ChatSession({ target, close, workspace, inline }: {
         <AppMark className={inline ? 'size-10' : 'size-14'} />
         <p className={cn('font-medium text-foreground', inline ? 'text-base' : 'text-lg')}>{greeting}</p>
       </div>}
-      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className="chat-message group/message" data-role={message.role}>
+      {messages.data?.map(message => <section key={message.id} data-message-id={message.id} data-fresh={freshMessageIds.has(message.id) ? 'true' : undefined} className="chat-message group/message" data-role={message.role}>
         {message.role === 'assistant'
           ? <ReplyBody
               message={message}

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Splitter } from '@/components/splitter'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
+import { DURATION_NORMAL, DURATION_NORMAL_EXIT, EASE_EXIT, EASE_STANDARD } from '@/lib/motion-tokens'
 import { closeInlineChat, openGlobalConversation, useChatTarget } from './chat-scope'
 import { InlineChatSession } from './ChatDialog'
 
@@ -83,7 +84,6 @@ export function InlineChatPanel({
 
   const theme = preferences?.chat_code_theme ?? 'app'
   const animatePanel = motionMode !== 'off'
-  const panelEase: [number, number, number, number] = [0.22, 1, 0.36, 1]
   const isResizingDocked = dockedWidthDraft !== null
 
   function toggleMode() {
@@ -153,13 +153,8 @@ export function InlineChatPanel({
       key="inline-chat-docked"
       className="inline-chat-docked-shell"
       initial={animatePanel ? { width: 0, opacity: 0 } : false}
-      animate={{ width: dockedWidth + 4, opacity: 1 }}
-      exit={animatePanel ? { width: 0, opacity: 0 } : undefined}
-      transition={
-        !animatePanel || isResizingDocked
-          ? { duration: 0 }
-          : { duration: 0.22, ease: panelEase }
-      }
+      animate={{ width: dockedWidth + 4, opacity: 1, transition: !animatePanel || isResizingDocked ? { duration: 0 } : { duration: DURATION_NORMAL / 1000, ease: EASE_STANDARD } }}
+      exit={animatePanel ? { width: 0, opacity: 0, transition: { duration: DURATION_NORMAL_EXIT / 1000, ease: EASE_EXIT } } : undefined}
     >
       <Splitter
         reverse
@@ -202,9 +197,8 @@ export function InlineChatPanel({
         transformOrigin: 'bottom right',
       }}
       initial={animatePanel ? { opacity: 0, scale: 0.94, y: 12 } : false}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={animatePanel ? { opacity: 0, scale: 0.95, y: 10 } : undefined}
-      transition={animatePanel ? { duration: 0.2, ease: panelEase } : { duration: 0 }}
+      animate={{ opacity: 1, scale: 1, y: 0, transition: animatePanel ? { duration: DURATION_NORMAL / 1000, ease: EASE_STANDARD } : { duration: 0 } }}
+      exit={animatePanel ? { opacity: 0, scale: 0.95, y: 10, transition: { duration: DURATION_NORMAL_EXIT / 1000, ease: EASE_EXIT } } : undefined}
     >
       <div
         className="inline-chat-resize-left"
