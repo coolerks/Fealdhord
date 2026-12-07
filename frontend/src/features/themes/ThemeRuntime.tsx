@@ -1,11 +1,16 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
 import { useWorkspace } from '@/stores/workspace'
-import { useMediaQuery } from '@/lib/environment'
+import { desktopPlatform, useMediaQuery } from '@/lib/environment'
+import { readMotionMode } from '@/lib/motion-tokens'
 import { applyActiveThemeCSS, DEFAULT_THEME_ID, THEME_DETAIL_QUERY_KEY, themesAPI, type AppliedEvent, type ChangedEvent } from '@/lib/themes'
 import { toast } from '@/components/ui/toast-manager'
 import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaultThemeAttributes'
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (updateCallback: () => void) => { finished: Promise<void> }
+}
 
 export const THEME_LIST_QUERY_KEY = ['themes', 'list'] as const
 
@@ -34,18 +39,42 @@ export function ThemeRuntime() {
   const codeTheme = detail?.summary.manifest.codeTheme
   const recommendedCodeTheme = css && (effectiveDark ? codeTheme?.dark : codeTheme?.light)
 
+  const mountedRef = useRef(false)
   useLayoutEffect(() => {
     const activeID = css ? selectedID : DEFAULT_THEME_ID
-    applyActiveThemeCSS(activeID, css ?? '')
-    const root = document.documentElement
-    const ds = root.dataset
-    if (recommendedCodeTheme) {
-      ds.themeCodeTheme = recommendedCodeTheme
-    } else {
-      delete ds.themeCodeTheme
+    const apply = () => {
+      applyActiveThemeCSS(activeID, css ?? '')
+      const root = document.documentElement
+      const ds = root.dataset
+      if (recommendedCodeTheme) {
+        ds.themeCodeTheme = recommendedCodeTheme
+      } else {
+        delete ds.themeCodeTheme
+      }
+      applyDefaultThemeAttributes(root, activeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
     }
-    applyDefaultThemeAttributes(root, activeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
-  }, [css, recommendedCodeTheme, selectedID, defaultAttributes])
+
+    if (!mountedRef.current) {
+      mountedRef.current = true
+      apply()
+      return
+    }
+
+    const doc = document as ViewTransitionDocument
+    const canTransition =
+      typeof doc.startViewTransition === 'function' &&
+      desktopPlatform() !== 'linux' &&
+      readMotionMode() !== 'off'
+    if (canTransition) {
+      try {
+        doc.startViewTransition!(apply)
+        return
+      } catch {
+        // 降级为直接应用
+      }
+    }
+    apply()
+  }, [css, recommendedCodeTheme, selectedID, defaultAttributes, effectiveDark])
 
   const unavailable = activeQuery.isError || (activeQuery.isSuccess && !css)
   useEffect(() => {

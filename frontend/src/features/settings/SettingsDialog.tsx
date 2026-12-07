@@ -15,6 +15,8 @@ import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import { desktopPlatform, useMediaQuery } from '@/lib/environment'
 import type { effectiveMotion } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
+import { motion } from 'motion/react'
+import { DURATION_FAST, EASE_STANDARD_CSS, SHIFT_SM, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import {
   Archive, Bell, Blocks, Bot, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
@@ -157,9 +159,26 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const workspaceSidebar = useRef<HTMLElement>(null)
   const workspaceMain = useRef<HTMLElement>(null)
   const [contentHost] = useState(() => document.createElement('div'))
+  const previousTab = useRef(tab)
   const attachContent = useCallback((section: HTMLElement | null) => {
     section?.append(contentHost)
   }, [contentHost])
+  useLayoutEffect(() => {
+    if (previousTab.current === tab) return
+    previousTab.current = tab
+    const scroller = contentHost.parentElement
+    if (scroller) scroller.scrollTop = 0
+    if (motionMode === 'off' || !contentHost.animate) return
+    const offset = motionMode === 'full' ? SHIFT_SM : 0
+    const anim = contentHost.animate(
+      [
+        { opacity: 0, ...(offset ? { translate: `0 ${offset}px` } : {}) },
+        { opacity: 1, ...(offset ? { translate: '0 0' } : {}) },
+      ],
+      { duration: motionMode === 'subtle' ? 100 : DURATION_FAST, easing: EASE_STANDARD_CSS },
+    )
+    return () => anim.cancel()
+  }, [contentHost, motionMode, tab])
   const animateEntry = useEffectEvent(() =>
     animateWorkspaceEntry([workspaceSidebar.current?.hasAttribute('inert') ? null : workspaceSidebar.current, workspaceMain.current], motionMode, 6),
   )
@@ -191,12 +210,20 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Button
                 key={id}
                 variant={tab === id ? 'secondary' : 'ghost'}
-                className={fullscreen ? 'nav-item' : 'w-full justify-start gap-2.5 text-[13px] font-normal'}
+                className={fullscreen ? 'nav-item' : 'relative isolate w-full justify-start gap-2.5 text-[13px] font-normal'}
                 data-navigation={id}
                 aria-current={fullscreen && tab === id ? 'page' : undefined}
                 aria-pressed={fullscreen ? undefined : tab === id}
                 onClick={() => useWorkspace.setState({ settingsTab: id })}
               >
+                {tab === id && (
+                  <motion.span
+                    aria-hidden="true"
+                    className="nav-selected-surface"
+                    layoutId={fullscreen ? 'settings-active-section-full' : 'settings-active-section-dialog'}
+                    transition={motionMode === 'full' ? SPRING_SNAPPY : { duration: 0 }}
+                  />
+                )}
                 <AnimatedGlyph icon={Icon} meaning={meaning} />
                 <span className="truncate">{itemTitle}</span>
               </Button>

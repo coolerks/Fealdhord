@@ -233,6 +233,7 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
   opacity: 0;
   pointer-events: none;
   z-index: 1;
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
 .sidebar-organize-wrap[data-scrolled=true]::before { opacity: 1; }
 .nav-section { margin-bottom: 20px; }
@@ -471,6 +472,8 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-nav .animated-glyph svg { width: 16px; height: 16px; }
 .settings-nav .animated-glyph { color: var(--muted-foreground); }
 .settings-nav button[aria-pressed=true] .animated-glyph { color: var(--primary); }
+.settings-nav button[aria-pressed=true]:has(> .nav-selected-surface) { background: transparent; }
+.settings-nav .nav-selected-surface { background: var(--secondary); }
 .settings-body { overflow: auto; min-height: 0; padding: 4px 16px 20px 4px; }
 .settings-body button .animated-glyph,
 .settings-body button .animated-glyph svg { width: 16px; height: 16px; }
@@ -527,6 +530,22 @@ html[data-motion=subtle] .semantic-button svg, html[data-motion=subtle] .nav-ite
 html[data-motion=subtle] :is([data-slot=dialog-content], [data-slot=dialog-overlay], [data-slot=dropdown-menu-content], [data-slot=dropdown-menu-sub-content], [data-slot=context-menu-content], [data-slot=context-menu-sub-content], [data-slot=hover-card-content], [data-slot=tooltip-content], .search-row, .reader-find-bar, .selection-toolbar, .ui-skeleton) { animation: none !important; }
 
 html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion=subtle] *::after { transition-duration: 100ms !important; animation-duration: 100ms !important; }
+
+/* 主题切换 View Transition 整窗交叉淡化（Linux 或关闭动效时自动降级跳过） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-standard);
+  mix-blend-mode: normal;
+}
+html[data-motion=subtle]::view-transition-old(root),
+html[data-motion=subtle]::view-transition-new(root) {
+  animation-duration: 100ms;
+}
+html[data-motion=off]::view-transition-old(root),
+html[data-motion=off]::view-transition-new(root) {
+  animation: none;
+}
 
 /* 原生阅读体验：窗口材质只在侧栏透出，内容面板保持可读。 */
 .application-root,.desktop-shell { height:100%; min-height:0; }
@@ -790,6 +809,7 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 }
 [data-platform=windows] .nav-tree-row:has(> button:active) { background: var(--sidebar-press); }
 .nav-tree-row .nav-tree-disclosure { grid-column: 1; width: 100%; }
+.nav-tree-row .nav-tree-disclosure > span { transition: rotate var(--duration-fast) var(--ease-standard); }
 .nav-tree-row .nav-tree-disclosure svg { width: 14px; height: 14px; }
 .nav-tree-row .nav-item { grid-column: 2; min-width: 0; padding-inline-start: 0; }
 
