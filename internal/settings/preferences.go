@@ -65,6 +65,7 @@ type Preferences struct {
 	ChatFilePreviewCodeTheme    string                  `json:"chat_file_preview_code_theme"`
 	ChatToolbarPinned           []string                `json:"chat_toolbar_pinned"`
 	ChatShowModelProvider       bool                    `json:"chat_show_model_provider"`
+	ChatGenerativeUIEnabled     bool                    `json:"chat_generative_ui_enabled"`
 	ChatDefaultWorkspaceDir     string                  `json:"chat_default_workspace_dir"`
 	ChatFilesPanelWidth         int                     `json:"chat_files_panel_width,omitempty"`
 	ChatModelID                 string                  `json:"chat_model_id"`
@@ -114,7 +115,7 @@ func Defaults() Preferences {
 		ReaderToolbarPinned: []string{"refresh", "favorite", "translate", "summary", "ai"},
 		ScrollAnchors:       map[string]ScrollAnchor{}, ReaderFontSize: 17, ReaderLineHeight: 1.7, ReaderWidth: 720,
 		ReaderImageWheel: "zoom", ReaderImageBackdropClose: true, ReaderOutline: "ticks", ReaderCodeTheme: "app", ChatCodeTheme: "app",
-		ChatFilePreviewCodeTheme: "app", ChatToolbarPinned: []string{"files"}, ChatFilesPanelWidth: 400,
+		ChatFilePreviewCodeTheme: "app", ChatToolbarPinned: []string{"files"}, ChatFilesPanelWidth: 400, ChatGenerativeUIEnabled: true,
 		ChatApprovalMode: agentrun.ApprovalAsk, ChatApprovalPresentation: "composer", ChatBusySendMode: "queue", ChatMaxRetries: DefaultChatMaxRetries,
 		ChatMaxModelRounds: DefaultChatMaxModelRounds, ChatMaxToolCalls: DefaultChatMaxToolCalls,
 		ReaderTranslationDisplay: "bilingual", ListShowTranslated: true,

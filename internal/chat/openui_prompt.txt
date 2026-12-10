@@ -1,0 +1,1 @@
+# OpenUI Lang 提示词占位（将在阶段 3 由 frontend/scripts/generate-openui-prompt.mjs 自动生成）

@@ -590,6 +590,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
               />
             </SettingRow>
             <SettingRow>
+              <FieldLabel htmlFor="chat-generative-ui" className="font-normal">生成式 UI</FieldLabel>
+              <Switch
+                id="chat-generative-ui"
+                checked={preferences.chat_generative_ui_enabled ?? true}
+                onCheckedChange={value => set('chat_generative_ui_enabled', value)}
+              />
+            </SettingRow>
+            <SettingRow>
               <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>
               <SearchableSelect id="chat-max-retries" label="失败自动重试次数" className="min-w-44"
                 options={chatRetryOptions}

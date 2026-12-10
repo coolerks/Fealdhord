@@ -695,6 +695,12 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	if len(tools) > 0 {
 		request.System += articleResumeContext(rows)
 	}
+	if s.generativeUIEnabled(ctx) {
+		if uiPrompt := openUISystemPrompt(input.DisableInteractiveTools); uiPrompt != "" {
+			request.System += uiPrompt
+			slog.DebugContext(ctx, "已为本轮对话注入生成式 UI 提示词", "component", "chat", "conversation_id", conversation.ID, "prompt_bytes", len(uiPrompt), "readonly", input.DisableInteractiveTools)
+		}
+	}
 	fullTools := agentrun.CompactToolCatalog(request, tools)
 	fullSystem := request.System
 	activeTools := fullTools
