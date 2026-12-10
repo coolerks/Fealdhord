@@ -7,6 +7,7 @@ import { Separator as UISeparator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { OpenUIIcon } from './icon'
+import { OpenUINestedSurface, useOpenUINestedSurface } from './surface'
 
 const gapClasses: Record<string, string> = {
   xs: 'gap-1.5',
@@ -111,47 +112,51 @@ export const CardComponent = defineComponent({
     footer: z.array(z.any()).optional().describe('Footer action or metadata components'),
     variant: z.enum(['default', 'muted', 'outline']).optional(),
   }),
-  component: ({ props, renderNode }) => {
-    const surfaceClass =
-      props.variant === 'muted'
-        ? 'bg-muted/45 border-border/70'
+  component: function CardView({ props, renderNode }) {
+    const nested = useOpenUINestedSurface()
+    const surfaceClass = nested
+      ? 'bg-transparent border-0'
+      : props.variant === 'muted'
+        ? 'bg-muted/35 border-border/70'
         : props.variant === 'outline'
-          ? 'bg-transparent border-border'
-          : 'bg-card border-border/80'
+          ? 'bg-transparent border-border/75'
+          : 'bg-card border-border/75'
 
     return (
-      <section className={cn('min-w-0 rounded-xl border text-card-foreground shadow-xs', surfaceClass)}>
+      <section className={cn('min-w-0', !nested && 'rounded-xl border text-card-foreground', surfaceClass)}>
         {(props.title || props.subtitle || props.icon || props.badge) && (
-          <header className="flex items-start justify-between gap-2.5 px-4 pt-3.5 pb-2">
+          <header className={cn('flex items-start justify-between gap-2.5', nested ? 'pb-2' : 'px-4 pt-3.5 pb-2')}>
             <div className="flex min-w-0 items-start gap-2.5">
               {props.icon && (
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-foreground">
-                  <OpenUIIcon name={props.icon} className="size-4" />
+                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-foreground">
+                  <OpenUIIcon name={props.icon} className="size-3.5" />
                 </span>
               )}
               <div className="min-w-0">
-                {props.title && <h4 className="text-sm font-semibold leading-snug text-foreground">{props.title}</h4>}
+                {props.title && <h4 className="text-[13px] font-semibold leading-snug text-foreground">{props.title}</h4>}
                 {props.subtitle && (
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{props.subtitle}</p>
                 )}
               </div>
             </div>
             {props.badge && (
-              <span className="shrink-0 rounded-full border border-border/80 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded-full bg-muted/75 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                 {props.badge}
               </span>
             )}
           </header>
         )}
-        <div className={cn('flex min-w-0 flex-col gap-3 px-4', props.title || props.subtitle ? 'pb-3.5 pt-1' : 'py-3.5')}>
-          {(props.children ?? []).map((child, idx) => (
-            <div key={idx} className="min-w-0">
-              {renderNode(child)}
-            </div>
-          ))}
-        </div>
+        <OpenUINestedSurface.Provider value={true}>
+          <div className={cn('flex min-w-0 flex-col gap-3', nested ? '' : props.title || props.subtitle ? 'px-4 pb-3.5 pt-1' : 'p-4')}>
+            {(props.children ?? []).map((child, idx) => (
+              <div key={idx} className="min-w-0">
+                {renderNode(child)}
+              </div>
+            ))}
+          </div>
+        </OpenUINestedSurface.Provider>
         {props.footer && props.footer.length > 0 && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 px-4 py-2.5">
+          <footer className={cn('flex flex-wrap items-center justify-end gap-2 border-t border-border/60', nested ? 'pt-2.5' : 'px-4 py-2.5')}>
             {props.footer.map((child, idx) => (
               <div key={idx}>{renderNode(child)}</div>
             ))}

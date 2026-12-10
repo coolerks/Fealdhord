@@ -35,6 +35,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import { OpenUIIcon } from './icon'
+import { useOpenUINestedSurface } from './surface'
 
 const DEFAULT_CHART_COLORS = [
   'var(--chart-1)',
@@ -74,8 +75,9 @@ function ChartFrame({
   icon?: string
   children: React.ReactNode
 }) {
+  const nested = useOpenUINestedSurface()
   return (
-    <section className="min-w-0 rounded-xl border border-border/80 bg-card p-3.5 shadow-xs">
+    <section className={nested ? 'min-w-0' : 'min-w-0 rounded-xl border border-border/75 bg-card p-3.5'}>
       {(title || subtitle || icon) && (
         <header className="mb-3 flex items-start gap-2">
           {icon && (

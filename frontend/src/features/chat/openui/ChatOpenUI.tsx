@@ -113,8 +113,8 @@ export const ChatOpenUI = memo(function ChatOpenUI({
   const errorText = renderCrash || parseErrors[0]?.message || (missingRoot ? '未定义有效的 root 根节点（需使用 OpenUI Lang 行式位置参数语法）' : '')
 
   return (
-    <div className="group/openui relative my-3 min-w-0 rounded-xl border border-border/70 bg-muted/15 p-3">
-      <div className="mb-2 flex items-center justify-end gap-1 opacity-75 transition-opacity group-hover/openui:opacity-100">
+    <div className="chat-openui group/openui relative my-2.5 min-w-0">
+      <div className="mb-1 flex items-center justify-end gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/openui:opacity-100">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

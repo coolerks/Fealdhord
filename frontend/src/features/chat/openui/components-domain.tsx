@@ -5,6 +5,7 @@ import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { OpenUIIcon } from './icon'
+import { OpenUINestedSurface, useOpenUINestedSurface } from './surface'
 
 export const ArticleCardComponent = defineComponent({
   name: 'ArticleCard',
@@ -24,6 +25,7 @@ export const ArticleCardComponent = defineComponent({
   }),
   component: function ArticleCardView({ props }) {
     const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
     const interactive = Boolean(props.articleId || props.url)
 
     function handleOpen() {
@@ -64,15 +66,19 @@ export const ArticleCardComponent = defineComponent({
         role={interactive ? 'button' : undefined}
         tabIndex={interactive ? 0 : undefined}
         className={cn(
-          'group min-w-0 rounded-xl border border-border/80 bg-card text-left transition-colors',
-          props.compact ? 'px-3 py-2.5' : 'px-3.5 py-3',
-          interactive && 'cursor-pointer hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring',
+          'group min-w-0 text-left transition-colors',
+          nested
+            ? (props.compact ? 'px-4 py-2.5' : 'px-4 py-3')
+            : cn('rounded-xl border border-border/75 bg-card', props.compact ? 'px-3.5 py-2.5' : 'px-4 py-3'),
+          interactive && (nested
+            ? 'cursor-pointer hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring'
+            : 'cursor-pointer hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-2 focus-visible:outline-ring'),
         )}
       >
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-start gap-2">
             {props.unread && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-(--unread-indicator)" aria-label="未读" />}
-            <h5 className="line-clamp-2 text-xs font-semibold leading-snug text-foreground group-hover:text-primary">
+            <h5 className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground group-hover:text-primary">
               {props.title}
             </h5>
           </div>
@@ -128,24 +134,26 @@ export const ArticleListComponent = defineComponent({
   component: ({ props, renderNode }) => {
     const items = props.items ?? []
     return (
-      <section className="min-w-0 space-y-2.5 rounded-xl border border-border/80 bg-muted/20 p-3.5">
-        <header className="flex items-center justify-between gap-2">
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card">
+        <header className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <OpenUIIcon name={props.icon || 'newspaper'} className="size-4 text-primary" />
+            <OpenUIIcon name={props.icon || 'newspaper'} className="size-4 text-muted-foreground" />
             <div className="min-w-0">
-              <h4 className="truncate text-xs font-semibold text-foreground">{props.title}</h4>
+              <h4 className="truncate text-[13px] font-semibold text-foreground">{props.title}</h4>
               {props.subtitle && <p className="truncate text-[11px] text-muted-foreground">{props.subtitle}</p>}
             </div>
           </div>
-          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+          <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
             {items.length} 篇
           </span>
         </header>
-        <div className="flex flex-col gap-2">
-          {items.map((item, idx) => (
-            <div key={idx}>{renderNode(item)}</div>
-          ))}
-        </div>
+        <OpenUINestedSurface.Provider value={true}>
+          <div className="divide-y divide-border/55">
+            {items.map((item, idx) => (
+              <div key={idx}>{renderNode(item)}</div>
+            ))}
+          </div>
+        </OpenUINestedSurface.Provider>
       </section>
     )
   },
@@ -164,6 +172,7 @@ export const FeedCardComponent = defineComponent({
   }),
   component: function FeedCardView({ props }) {
     const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
     const interactive = Boolean(props.feedId)
 
     function handleOpen() {
@@ -189,8 +198,9 @@ export const FeedCardComponent = defineComponent({
             : undefined
         }
         className={cn(
-          'flex min-w-0 items-start gap-2.5 rounded-xl border border-border/80 bg-card px-3.5 py-2.5',
-          interactive && 'cursor-pointer transition-colors hover:border-primary/40 hover:bg-muted/30',
+          'flex min-w-0 items-start gap-2.5',
+          nested ? 'px-4 py-2.5' : 'rounded-xl border border-border/75 bg-card px-3.5 py-2.5',
+          interactive && (nested ? 'cursor-pointer transition-colors hover:bg-muted/40' : 'cursor-pointer transition-colors hover:border-primary/40 hover:bg-muted/30'),
         )}
       >
         <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
@@ -239,9 +249,10 @@ export const HighlightCardComponent = defineComponent({
   }),
   component: function HighlightCardView({ props }) {
     const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
     const barClass = highlightColorBars[props.color ?? 'yellow'] ?? highlightColorBars.yellow
     return (
-      <figure className="min-w-0 space-y-2 rounded-xl border border-border/80 bg-card p-3.5">
+      <figure className={cn('min-w-0 space-y-2', nested ? 'px-4 py-3' : 'rounded-xl border border-border/75 bg-card p-3.5')}>
         <blockquote className={cn('rounded-r-lg border-l-3 px-3 py-2 text-xs leading-relaxed text-foreground', barClass)}>
           {props.quote}
         </blockquote>
@@ -367,11 +378,11 @@ export const BriefingCardComponent = defineComponent({
     children: z.array(z.any()).optional(),
   }),
   component: ({ props, renderNode }) => (
-    <section className="min-w-0 space-y-3 rounded-xl border border-primary/20 bg-linear-to-br from-primary/6 via-card to-card p-4 shadow-xs">
+    <section className="min-w-0 space-y-2.5 rounded-xl border border-border/75 bg-muted/25 px-4 py-3.5">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <Sparkles className="size-4 text-primary" />
+          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+            <Sparkles className="size-3.5 text-primary" />
             <span>{props.title}</span>
           </div>
           {props.period && <p className="mt-0.5 text-[11px] text-muted-foreground">{props.period}</p>}
@@ -379,7 +390,7 @@ export const BriefingCardComponent = defineComponent({
         {props.stats && props.stats.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {props.stats.map((st, idx) => (
-              <span key={idx} className="rounded-full border border-border/80 bg-background/80 px-2 py-0.5 text-[11px] text-foreground">
+              <span key={idx} className="rounded-md bg-background/80 px-2 py-0.5 text-[11px] text-foreground ring-1 ring-border/60">
                 <span className="text-muted-foreground">{st.label} </span>
                 <span className="font-mono font-semibold tabular-nums">{String(st.value)}</span>
               </span>
@@ -392,18 +403,20 @@ export const BriefingCardComponent = defineComponent({
         <ul className="space-y-1.5 text-xs leading-relaxed text-foreground">
           {props.highlights.map((item, idx) => (
             <li key={idx} className="flex items-start gap-2">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
+              <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-primary/70" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
       )}
       {props.children && props.children.length > 0 && (
-        <div className="flex flex-col gap-2.5 pt-1">
-          {props.children.map((child, idx) => (
-            <div key={idx}>{renderNode(child)}</div>
-          ))}
-        </div>
+        <OpenUINestedSurface.Provider value={true}>
+          <div className="divide-y divide-border/55 border-t border-border/55 pt-1">
+            {props.children.map((child, idx) => (
+              <div key={idx}>{renderNode(child)}</div>
+            ))}
+          </div>
+        </OpenUINestedSurface.Provider>
       )}
     </section>
   ),
@@ -420,6 +433,7 @@ export const WorkspaceFileCardComponent = defineComponent({
   }),
   component: function WorkspaceFileCardView({ props }) {
     const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
     const displayName = props.name || props.path.split(/[\\/]/).pop() || props.path
     return (
       <button
@@ -429,7 +443,12 @@ export const WorkspaceFileCardComponent = defineComponent({
             steps: [{ type: 'custom_action', name: 'OpenFile', params: { path: props.path } }],
           })
         }
-        className="flex w-full min-w-0 items-center gap-2.5 rounded-xl border border-border/80 bg-card px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/35"
+        className={cn(
+          'flex w-full min-w-0 items-center gap-2.5 text-left transition-colors',
+          nested
+            ? 'px-4 py-2.5 hover:bg-muted/40'
+            : 'rounded-xl border border-border/75 bg-card px-3.5 py-2.5 hover:border-primary/40 hover:bg-muted/35',
+        )}
       >
         <FileTypeIcon name={displayName} className="size-5 shrink-0" />
         <div className="min-w-0 flex-1">
@@ -468,19 +487,19 @@ export const StatsRowComponent = defineComponent({
     if (items.length === 0) return null
     return (
       <div
-        className="grid gap-2"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr))' }}
+        className="grid overflow-hidden rounded-xl border border-border/75 bg-card divide-y divide-border/55 sm:divide-y-0 sm:divide-x"
+        style={{ gridTemplateColumns: `repeat(${Math.min(4, items.length)}, minmax(0, 1fr))` }}
       >
         {items.map((item, idx) => (
-          <div key={idx} className="min-w-0 rounded-xl border border-border/75 bg-card px-3 py-2.5">
+          <div key={idx} className="min-w-0 px-3.5 py-2.5">
             <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">
               <span className="truncate">{item.label}</span>
-              {item.icon && <OpenUIIcon name={item.icon} className="size-3.5" />}
+              {item.icon && <OpenUIIcon name={item.icon} className="size-3.5 opacity-70" />}
             </div>
             <div className="mt-1 flex items-baseline gap-1">
               <span className="font-mono text-base font-semibold text-foreground tabular-nums">{String(item.value)}</span>
               {item.unit && <span className="text-[11px] text-muted-foreground">{item.unit}</span>}
-              {item.delta && <span className="ml-auto text-[10px] text-muted-foreground tabular-nums">{item.delta}</span>}
+              {item.delta && <span className="ml-auto truncate text-[10px] text-muted-foreground tabular-nums">{item.delta}</span>}
             </div>
           </div>
         ))}

@@ -12,6 +12,7 @@ import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { chatMarkdownLinks, safeMarkdownURL } from '../markdown-links'
 import { OpenUIIcon } from './icon'
+import { useOpenUINestedSurface } from './surface'
 
 const badgeToneClasses: Record<string, string> = {
   default: 'border-transparent bg-primary text-primary-foreground',
@@ -175,6 +176,7 @@ export const DataTableComponent = defineComponent({
     emptyText: z.string().optional(),
   }),
   component: function DataTableView({ props }) {
+    const nested = useOpenUINestedSurface()
     const [query, setQuery] = useState('')
     const [sortKey, setSortKey] = useState<string>('')
     const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
@@ -220,7 +222,7 @@ export const DataTableComponent = defineComponent({
     }
 
     return (
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card">
+      <div className={cn('min-w-0 overflow-hidden', !nested && 'rounded-xl border border-border/75 bg-card')}>
         {(props.title || showSearch) && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5">
             {props.title ? (
@@ -342,13 +344,14 @@ export const ComparisonMatrixComponent = defineComponent({
       }),
     ),
   }),
-  component: ({ props }) => {
+  component: function ComparisonMatrixView({ props }) {
+    const nested = useOpenUINestedSurface()
     const options = props.options ?? []
     const criteria = props.criteria ?? []
     if (options.length === 0) return null
 
     return (
-      <div className="min-w-0 overflow-hidden rounded-xl border border-border/80 bg-card">
+      <div className={cn('min-w-0 overflow-hidden', !nested && 'rounded-xl border border-border/75 bg-card')}>
         {props.title && (
           <div className="border-b border-border/70 px-3.5 py-2.5 text-xs font-semibold text-foreground">
             {props.title}
@@ -648,7 +651,7 @@ export const MarkdownTextComponent = defineComponent({
     content: z.string().describe('Markdown formatted text'),
   }),
   component: ({ props }) => (
-    <div className="prose-sm min-w-0 text-xs leading-relaxed text-foreground [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono">
+    <div className="chat-openui-markdown min-w-0 text-xs leading-relaxed text-foreground [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono">
       <Markdown skipHtml remarkPlugins={remarkPlugins} components={chatMarkdownLinks} urlTransform={safeMarkdownURL}>
         {props.content || ''}
       </Markdown>
