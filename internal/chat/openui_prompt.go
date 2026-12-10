@@ -42,7 +42,7 @@ func compactOpenUISystemPrompt(readOnly bool) string {
 		"- ArticleCard(title, articleId?, feedName?, publishedAt?, summary?, score?, url?, favorited?, unread?)\n" +
 		"- ArticleList(title, items: ArticleCard[], subtitle?, icon?)\n" +
 		"- DataTable(columns: [{key, label, align?}], rows: [{...}], title?, searchable?)\n" +
-		"- BarChart(data, xKey, series: [{key, label?}], title?) / LineChart / PieChart(data: [{name, value}], title?, donut?)\n" +
+		"- BarChart(data, xKey, series: [{key, label?}], title?, subtitle?, options?: {icon?, layout?, stacked?, showLegend?, height?}) / LineChart / PieChart(data: [{name, value}], title?, subtitle?, options?: {donut?, height?})\n" +
 		"- Callout(title, body, tone?, icon?) / Badge(label, tone?, icon?) / MarkdownText(content)\n" +
 		"- Form(name, children, title?, description?, icon?, submitLabel?, submitMessage?) / FormField(label, input) / TextInput(name, placeholder?) / SelectField(name, options, multiple?) / RadioGroup(name, options) / Button(label, action?, variant?)\n" +
 		"示例：\n" +

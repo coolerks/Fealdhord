@@ -105,22 +105,27 @@ export const BarChartComponent = defineComponent({
     series: z.array(seriesSchema).describe('One or more numeric series'),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    layout: z.enum(['vertical', 'horizontal']).optional().describe('vertical (default upright bars) or horizontal bars'),
-    stacked: z.boolean().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(160).max(460).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        layout: z.enum(['vertical', 'horizontal']).optional().describe('vertical (default upright bars) or horizontal bars'),
+        stacked: z.boolean().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(160).max(460).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = props.data ?? []
     const series = props.series ?? []
     if (data.length === 0 || series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series)
-    const horizontal = props.layout === 'horizontal'
-    const height = Math.min(460, Math.max(160, props.height ?? 240))
+    const horizontal = opts.layout === 'horizontal'
+    const height = Math.min(460, Math.max(160, opts.height ?? 240))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsBarChart
             accessibilityLayer
@@ -141,15 +146,15 @@ export const BarChartComponent = defineComponent({
               </>
             )}
             <ChartTooltip content={<ChartTooltipContent />} />
-            {(props.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => (
               <Bar
                 key={s.key}
                 dataKey={s.key}
                 name={s.label || s.key}
                 fill={safeChartColor(idx, s.color)}
-                stackId={props.stacked ? 'stack' : undefined}
-                radius={props.stacked ? 2 : 4}
+                stackId={opts.stacked ? 'stack' : undefined}
+                radius={opts.stacked ? 2 : 4}
               />
             ))}
           </RechartsBarChart>
@@ -168,29 +173,34 @@ export const LineChartComponent = defineComponent({
     series: z.array(seriesSchema),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    curve: z.enum(['monotone', 'linear', 'step']).optional(),
-    showDots: z.boolean().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(160).max(460).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        curve: z.enum(['monotone', 'linear', 'step']).optional(),
+        showDots: z.boolean().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(160).max(460).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = props.data ?? []
     const series = props.series ?? []
     if (data.length === 0 || series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series)
-    const height = Math.min(460, Math.max(160, props.height ?? 240))
-    const curveType = props.curve === 'step' ? 'stepAfter' : props.curve ?? 'monotone'
+    const height = Math.min(460, Math.max(160, opts.height ?? 240))
+    const curveType = opts.curve === 'step' ? 'stepAfter' : opts.curve ?? 'monotone'
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsLineChart accessibilityLayer data={data} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey={props.xKey} tickLine={false} axisLine={false} tickMargin={8} />
             <YAxis tickLine={false} axisLine={false} width={44} tickMargin={4} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            {(props.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => (
               <Line
                 key={s.key}
@@ -199,7 +209,7 @@ export const LineChartComponent = defineComponent({
                 name={s.label || s.key}
                 stroke={safeChartColor(idx, s.color)}
                 strokeWidth={2}
-                dot={props.showDots ? { r: 3 } : false}
+                dot={opts.showDots ? { r: 3 } : false}
                 activeDot={{ r: 4 }}
               />
             ))}
@@ -219,23 +229,28 @@ export const AreaChartComponent = defineComponent({
     series: z.array(seriesSchema),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    stacked: z.boolean().optional(),
-    curve: z.enum(['monotone', 'linear', 'step']).optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(160).max(460).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        stacked: z.boolean().optional(),
+        curve: z.enum(['monotone', 'linear', 'step']).optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(160).max(460).optional(),
+      })
+      .optional(),
   }),
   component: function AreaChartView({ props }) {
     const uid = useId().replace(/:/g, '')
     const data = props.data ?? []
     const series = props.series ?? []
     if (data.length === 0 || series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series)
-    const height = Math.min(460, Math.max(160, props.height ?? 240))
-    const curveType = props.curve === 'step' ? 'stepAfter' : props.curve ?? 'monotone'
+    const height = Math.min(460, Math.max(160, opts.height ?? 240))
+    const curveType = opts.curve === 'step' ? 'stepAfter' : opts.curve ?? 'monotone'
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsAreaChart accessibilityLayer data={data} margin={{ top: 8, right: 12, left: 4, bottom: 4 }}>
             <defs>
@@ -253,7 +268,7 @@ export const AreaChartComponent = defineComponent({
             <XAxis dataKey={props.xKey} tickLine={false} axisLine={false} tickMargin={8} />
             <YAxis tickLine={false} axisLine={false} width={44} tickMargin={4} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            {(props.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => (
               <Area
                 key={s.key}
@@ -263,7 +278,7 @@ export const AreaChartComponent = defineComponent({
                 stroke={safeChartColor(idx, s.color)}
                 fill={`url(#area-${uid}-${idx})`}
                 strokeWidth={2}
-                stackId={props.stacked ? 'stack' : undefined}
+                stackId={opts.stacked ? 'stack' : undefined}
               />
             ))}
           </RechartsAreaChart>
@@ -286,26 +301,31 @@ export const PieChartComponent = defineComponent({
     ),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    donut: z.boolean().optional().describe('Render as donut ring when true'),
-    centerValue: z.string().optional().describe('Primary metric text inside donut center'),
-    centerLabel: z.string().optional().describe('Caption under donut center value'),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(180).max(420).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        donut: z.boolean().optional().describe('Render as donut ring when true'),
+        centerValue: z.string().optional().describe('Primary metric text inside donut center'),
+        centerLabel: z.string().optional().describe('Caption under donut center value'),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(180).max(420).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = props.data ?? []
     if (data.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(data.map(({ name }) => ({ key: name })))
-    const isDonut = props.donut ?? Boolean(props.centerValue || props.centerLabel)
-    const height = Math.min(420, Math.max(180, props.height ?? 240))
+    const isDonut = opts.donut ?? Boolean(opts.centerValue || opts.centerLabel)
+    const height = Math.min(420, Math.max(180, opts.height ?? 240))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsPieChart>
             <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
-            {(props.showLegend ?? true) && <ChartLegend content={<ChartLegendContent nameKey="name" />} />}
+            {(opts.showLegend ?? true) && <ChartLegend content={<ChartLegendContent nameKey="name" />} />}
             <Pie
               data={data}
               dataKey="value"
@@ -320,7 +340,7 @@ export const PieChartComponent = defineComponent({
               {data.map((entry, idx) => (
                 <Cell key={`${entry.name}-${idx}`} fill={safeChartColor(idx, entry.color)} />
               ))}
-              {isDonut && (props.centerValue || props.centerLabel) && (
+              {isDonut && (opts.centerValue || opts.centerLabel) && (
                 <Label
                   content={({ viewBox }) => {
                     if (!viewBox || !('cx' in viewBox) || !('cy' in viewBox)) return null
@@ -328,14 +348,14 @@ export const PieChartComponent = defineComponent({
                     const cy = Number(viewBox.cy)
                     return (
                       <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
-                        {props.centerValue && (
-                          <tspan x={cx} y={cy - (props.centerLabel ? 4 : 0)} className="fill-foreground text-lg font-bold">
-                            {props.centerValue}
+                        {opts.centerValue && (
+                          <tspan x={cx} y={cy - (opts.centerLabel ? 4 : 0)} className="fill-foreground text-lg font-bold">
+                            {opts.centerValue}
                           </tspan>
                         )}
-                        {props.centerLabel && (
+                        {opts.centerLabel && (
                           <tspan x={cx} y={cy + 14} className="fill-muted-foreground text-[11px]">
-                            {props.centerLabel}
+                            {opts.centerLabel}
                           </tspan>
                         )}
                       </text>
@@ -360,25 +380,30 @@ export const RadarChartComponent = defineComponent({
     series: z.array(seriesSchema),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(200).max(420).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(200).max(420).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = props.data ?? []
     const series = props.series ?? []
     if (data.length === 0 || series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series)
-    const height = Math.min(420, Math.max(200, props.height ?? 260))
+    const height = Math.min(420, Math.max(200, opts.height ?? 260))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsRadarChart data={data}>
             <PolarGrid />
             <PolarAngleAxis dataKey={props.angleKey} tick={{ fontSize: 11 }} />
             <ChartTooltip content={<ChartTooltipContent />} />
-            {(props.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => {
               const color = safeChartColor(idx, s.color)
               return (
@@ -413,9 +438,13 @@ export const RadialBarChartComponent = defineComponent({
     ),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(180).max(420).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(180).max(420).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = (props.data ?? []).map((item, idx) => ({
@@ -423,15 +452,16 @@ export const RadialBarChartComponent = defineComponent({
       fill: safeChartColor(idx, item.color),
     }))
     if (data.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(data.map(({ name }) => ({ key: name })))
-    const height = Math.min(420, Math.max(180, props.height ?? 240))
+    const height = Math.min(420, Math.max(180, opts.height ?? 240))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsRadialBarChart data={data} innerRadius="28%" outerRadius="92%" startAngle={90} endAngle={-270}>
             <ChartTooltip content={<ChartTooltipContent hideLabel nameKey="name" />} />
-            {(props.showLegend ?? true) && <ChartLegend content={<ChartLegendContent nameKey="name" />} />}
+            {(opts.showLegend ?? true) && <ChartLegend content={<ChartLegendContent nameKey="name" />} />}
             <RadialBar dataKey="value" background cornerRadius={6} />
           </RechartsRadialBarChart>
         </ChartContainer>
@@ -458,31 +488,36 @@ export const ScatterChartComponent = defineComponent({
         ),
       }),
     ),
-    xLabel: z.string().optional(),
-    yLabel: z.string().optional(),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(180).max(440).optional(),
+    options: z
+      .object({
+        xLabel: z.string().optional(),
+        yLabel: z.string().optional(),
+        icon: z.string().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(180).max(440).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const series = props.series ?? []
     if (series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series.map(({ name }) => ({ key: name })))
     const hasZ = series.some(s => s.points.some(p => typeof p.z === 'number'))
-    const height = Math.min(440, Math.max(180, props.height ?? 250))
+    const height = Math.min(440, Math.max(180, opts.height ?? 250))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsScatterChart margin={{ top: 10, right: 14, left: 4, bottom: 8 }}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis type="number" dataKey="x" name={props.xLabel || 'X'} tickLine={false} axisLine={false} />
-            <YAxis type="number" dataKey="y" name={props.yLabel || 'Y'} tickLine={false} axisLine={false} width={44} />
+            <XAxis type="number" dataKey="x" name={opts.xLabel || 'X'} tickLine={false} axisLine={false} />
+            <YAxis type="number" dataKey="y" name={opts.yLabel || 'Y'} tickLine={false} axisLine={false} width={44} />
             {hasZ && <ZAxis type="number" dataKey="z" range={[40, 260]} />}
             <ChartTooltip cursor={{ strokeDasharray: '3 3' }} content={<ChartTooltipContent />} />
-            {(props.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? series.length > 1) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => (
               <Scatter key={s.name} name={s.name} data={s.points} fill={safeChartColor(idx, s.color)} />
             ))}
@@ -510,20 +545,25 @@ export const ComposedChartComponent = defineComponent({
     ),
     title: z.string().optional(),
     subtitle: z.string().optional(),
-    icon: z.string().optional(),
-    showLegend: z.boolean().optional(),
-    height: z.number().int().min(180).max(460).optional(),
+    options: z
+      .object({
+        icon: z.string().optional(),
+        showLegend: z.boolean().optional(),
+        height: z.number().int().min(180).max(460).optional(),
+      })
+      .optional(),
   }),
   component: ({ props }) => {
     const data = props.data ?? []
     const series = props.series ?? []
     if (data.length === 0 || series.length === 0) return null
+    const opts = props.options ?? {}
     const config = buildChartConfig(series)
     const hasRightAxis = series.some(s => s.rightAxis)
-    const height = Math.min(460, Math.max(180, props.height ?? 250))
+    const height = Math.min(460, Math.max(180, opts.height ?? 250))
 
     return (
-      <ChartFrame title={props.title} subtitle={props.subtitle} icon={props.icon}>
+      <ChartFrame title={props.title} subtitle={props.subtitle} icon={opts.icon}>
         <ChartContainer config={config} className="w-full aspect-auto" style={{ height }}>
           <RechartsComposedChart accessibilityLayer data={data} margin={{ top: 8, right: hasRightAxis ? 12 : 10, left: 4, bottom: 4 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -531,7 +571,7 @@ export const ComposedChartComponent = defineComponent({
             <YAxis yAxisId="left" tickLine={false} axisLine={false} width={44} />
             {hasRightAxis && <YAxis yAxisId="right" orientation="right" tickLine={false} axisLine={false} width={44} />}
             <ChartTooltip content={<ChartTooltipContent />} />
-            {(props.showLegend ?? true) && <ChartLegend content={<ChartLegendContent />} />}
+            {(opts.showLegend ?? true) && <ChartLegend content={<ChartLegendContent />} />}
             {series.map((s, idx) => {
               const color = safeChartColor(idx, s.color)
               const axisId = s.rightAxis ? 'right' : 'left'

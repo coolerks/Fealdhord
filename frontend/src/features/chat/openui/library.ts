@@ -56,7 +56,7 @@ export const openuiPromptOptions = {
   examples: [
     `root = Stack([stats, chart, form], "vertical", "md")
 stats = StatsRow([{label: "本周阅读", value: 18, unit: "篇", icon: "book-open", delta: "+20%"}, {label: "平均评分", value: 84, unit: "分", icon: "star"}])
-chart = BarChart([{day: "周一", count: 4}, {day: "周二", count: 6}, {day: "周三", count: 8}], "day", [{key: "count", label: "阅读篇数"}], "近期阅读趋势", null, "bar-chart-3")
+chart = BarChart([{day: "周一", count: 4}, {day: "周二", count: 6}, {day: "周三", count: 8}], "day", [{key: "count", label: "阅读篇数"}], "近期阅读趋势", null, {icon: "bar-chart-3", height: 220})
 form = Form("reading_pref", [topicField, limitField], "定制下一期简报", "选择偏好后点击生成", "sliders-horizontal", "生成简报", "请按我选择的条件生成阅读简报")
 topicField = FormField("关注主题", SelectField("topics", [{value: "ai", label: "AI 与工程"}, {value: "design", label: "产品设计"}, {value: "rust", label: "Rust 系统"}], true, "搜索或选择主题"))
 limitField = FormField("推荐篇数", SliderField("limit", 3, 20, 1, " 篇", 8))`,
