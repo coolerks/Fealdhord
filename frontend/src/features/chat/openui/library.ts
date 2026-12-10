@@ -47,7 +47,8 @@ export const openuiPromptOptions = {
     'All `icon` props accept any standard Lucide kebab-case icon name (e.g. `sparkles`, `book-open`, `trending-up`, `bar-chart-3`, `check-circle-2`, `clock`, `star`, `filter`, `rss`, `folder`).',
     'Prefer Stack as root; wrap charts and grouped content cleanly inside Card or Grid.',
     'For interactive decisions or multi-field collection, use Form with FormField + shadcn inputs (SelectField, RadioGroup, CheckboxGroup, SliderField, SwitchField, TextInput, etc.) so submitting sends structured formState back via @ToAssistant.',
-    'Use reactive $variables with @Set / @Reset for instant local UI switching without extra round trips.',
+    'Declare a reactive variable with $topic = "default" and pass it in a field value slot, for example TextInput("topic", "Topic", "text", $topic). Bind another component to the same variable to display its current value.',
+    'Use @Set($topic, "new") and @Reset($topic) in Button actions for local changes. @Reset restores the declared default.',
     'When referencing articles, feeds, or workspace files retrieved from tools, pass their real articleId, feedId, or path to ArticleCard, FeedCard, HighlightCard, or WorkspaceFileCard.',
   ],
   examples: [

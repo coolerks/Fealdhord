@@ -9,6 +9,10 @@ import { formatOpenUIAssistantMessage } from './actions'
 import type { OpenUIActionPayload } from './actions'
 import { ChatOpenUI } from './ChatOpenUI'
 
+function renderOpenUI(code: string, onAction?: (event: OpenUIActionPayload) => void, submitDisabled?: boolean) {
+  return render(<TooltipProvider><ChatOpenUI code={code} streaming={false} onAction={onAction} submitDisabled={submitDisabled} /></TooltipProvider>)
+}
+
 describe('ChatOpenUI & generative UI integration', () => {
   it('renders openui fenced block inside ChatMarkdown even when setting is disabled for new turns', async () => {
     useWorkspace.setState({ preferences: preferencesFixture({ chat_generative_ui_enabled: false }) })
@@ -70,6 +74,90 @@ describe('ChatOpenUI & generative UI integration', () => {
     expect(formatted).toContain('请按以下条件生成简报')
     expect(formatted).toContain('AI 工程')
     expect(formatted).toContain('deep')
+  })
+
+  it.each([
+    'FormField("主题", TextInput("topic"), undefined, true)',
+    'FormField("主题", TextInput("topic", undefined, "text", undefined, true))',
+  ])('拒绝提交空的必填文本字段 %s', async field => {
+    const onAction = vi.fn()
+    renderOpenUI(`root = Stack([Form("f", [${field}])])`, onAction)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: '提交' }))
+    expect(screen.getByRole('textbox', { name: '主题' })).toHaveAttribute('aria-invalid', 'true')
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it('重置本地字段和响应式变量，回发当前表单值', async () => {
+    const onAction = vi.fn<(event: OpenUIActionPayload) => void>()
+    renderOpenUI([
+      'root = Stack([Form("f", [field, note], undefined, undefined, undefined, "确认", undefined, "重置"), Badge($topic), change])',
+      '$topic = "初始"',
+      'field = TextInput("topic", "主题", "text", $topic)',
+      'note = TextInput("note", "备注", "text", "默认备注")',
+      'change = Button("切换主题", @Set($topic, "变更"))',
+    ].join('\n'), onAction)
+    const user = userEvent.setup()
+    const topic = screen.getByRole('textbox', { name: '主题' })
+    const note = screen.getByRole('textbox', { name: '备注' })
+    expect(topic).toHaveValue('初始')
+    await user.clear(topic)
+    await user.type(topic, '手填')
+    expect(screen.getByText('手填')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '切换主题' }))
+    expect(topic).toHaveValue('变更')
+    await user.clear(note)
+    await user.click(screen.getByRole('button', { name: '确认' }))
+    expect(formatOpenUIAssistantMessage(onAction.mock.calls[0][0])).toContain('topic: 变更')
+    expect(formatOpenUIAssistantMessage(onAction.mock.calls[0][0])).toContain('note: （空）')
+    await user.click(screen.getByRole('button', { name: '重置' }))
+    expect(topic).toHaveValue('初始')
+    expect(note).toHaveValue('默认备注')
+  })
+
+  it.each([false, true])('无法回发时仍可修改和重置本地字段（会话限制 %s）', async submitDisabled => {
+    const onAction = vi.fn()
+    renderOpenUI(
+      'root = Stack([Form("f", [TextInput("topic", "主题")], undefined, undefined, undefined, "提交", undefined, "重置"), Button("继续")])',
+      submitDisabled ? onAction : undefined, submitDisabled,
+    )
+    const field = screen.getByRole('textbox', { name: '主题' })
+    const user = userEvent.setup()
+    await user.type(field, '本地修改')
+    expect(screen.getByRole('button', { name: '提交' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '继续' })).toBeDisabled()
+    expect(screen.queryByText('已提交')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '重置' }))
+    expect(field).toHaveValue('')
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it('通过方向键选择标签页和单选项', async () => {
+    renderOpenUI([
+      'root = Stack([Tabs([TabItem("a", "甲", [Badge("甲页")]), TabItem("b", "乙", [Badge("乙页")])]), RadioGroup("方向", [{value: "n", label: "北"}, {value: "s", label: "南"}], "n")])',
+    ].join('\n'))
+    const user = userEvent.setup()
+    screen.getByRole('tab', { name: '甲' }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: '乙' })).toHaveFocus()
+    expect(screen.getByRole('tabpanel', { name: '乙' })).toHaveTextContent('乙页')
+    screen.getByRole('radio', { name: '北' }).focus()
+    await user.keyboard('{ArrowDown>}')
+    await waitFor(() => expect(screen.getByRole('radio', { name: '南' })).toBeChecked())
+    await user.keyboard('{/ArrowDown}')
+  })
+
+  it('使用聊天链接呈现生成式 Markdown 图片', () => {
+    renderOpenUI('root = Stack([MarkdownText("![图](https://example.invalid/generated.png)")])')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '图' })).toHaveAttribute('href', 'https://example.invalid/generated.png')
+  })
+
+  it('使用模型提供的图表键而不创建动态样式表', () => {
+    const { container } = renderOpenUI('root = Stack([BarChart([{x: "周一", "阅读 次数": 2}], "x", [{key: "阅读 次数"}], "阅读量")])')
+    expect(screen.getByText('阅读量')).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="chart"]')).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="chart"] style')).toBeNull()
   })
 
   it('toggles between rendered UI and raw OpenUI source view', async () => {

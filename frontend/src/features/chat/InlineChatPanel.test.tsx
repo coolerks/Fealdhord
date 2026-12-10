@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { preferencesFixture } from '@/test/fixtures'
+import { articleFixtures, preferencesFixture } from '@/test/fixtures'
+import { libraryAPI } from '@/lib/library-api'
+import { articleDetailCacheKey } from '@/lib/library-query'
 import { useWorkspace } from '@/stores/workspace'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { SelectionToolbar } from '@/components/SelectionToolbar'
@@ -9,6 +11,7 @@ import { ReaderToolbarActions } from '@/features/reader/ReaderToolbarActions'
 import { FealdhordChatUpdate } from '../../../bindings/events'
 import type { UpdateEvent } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import { InlineChatPanel } from './InlineChatPanel'
+import { GlobalChat } from './ChatDialog'
 import { useChatQueue } from './chat-queue'
 import { useChatActivityTracker } from './useChatActivityTracker'
 import {
@@ -38,6 +41,13 @@ const chatAPI = vi.hoisted(() => ({
   }),
 }))
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api', () => chatAPI)
+vi.mock('./ScheduledTasks', () => ({
+  ScheduledTasks: ({ onOpenConversation }: { onOpenConversation: (conversation: unknown, task: unknown) => void }) => (
+    <button onClick={() => onOpenConversation({ id: 'scheduled-conversation', title: '定时简报' }, { id: 'task-1' })}>
+      查看定时会话
+    </button>
+  ),
+}))
 
 const listModels = vi.hoisted(() => vi.fn())
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () => ({
@@ -48,6 +58,7 @@ const articleContext = { kind: 'article', id: 'art-42', label: '测试文章' } 
 const conversationID = 'linked-conversation'
 const runningReply = { id: 'reply', role: 'assistant', text: '', status: 'running', modelName: '模型', errorCode: '', createdAt: 0 }
 const finishedReply = { ...runningReply, text: '已完成回复', status: 'complete' }
+const generatedReply = (program: string) => ({ ...finishedReply, text: ['```openui', program, '```'].join('\n') })
 
 function ChatPanelHarness() {
   useChatActivityTracker()
@@ -58,6 +69,15 @@ function openPanel(selection?: string) {
   openChat({ ...articleContext, selection })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(<QueryClientProvider client={client}><ChatPanelHarness /></QueryClientProvider>)
+}
+
+function openGlobalChat() {
+  openChat({ kind: 'global', id: '', label: 'AI 助手' })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider>
+    <GlobalChat sidebar={null} collapsed theme="app" motionMode="off" onReady={vi.fn()} suspended={false} />
+  </TooltipProvider></QueryClientProvider>)
+  return client
 }
 
 function finishReply() {
@@ -85,6 +105,7 @@ describe('inline chat status and selection toolbar', () => {
     useWorkspace.setState({ preferences: preferencesFixture(), revision: 1 })
     useChatQueue.setState({ queues: {} })
     chatAPI.ListContextConversations.mockResolvedValue([{ id: conversationID, title: '文章会话' }])
+    chatAPI.List.mockResolvedValue([])
     chatAPI.Messages.mockReset().mockResolvedValue([runningReply])
     chatAPI.Send.mockReset().mockResolvedValue(undefined)
     chatAPI.Steer.mockReset().mockResolvedValue(undefined)
@@ -106,6 +127,81 @@ describe('inline chat status and selection toolbar', () => {
       contextConversationMap: {},
       completedContexts: {},
     })
+  })
+
+  it.each(['立即发送', '引导', '排队'])('生成式回发（%s）独立于编辑中的草稿、图片和引用', async mode => {
+    const active = mode !== '立即发送'
+    useWorkspace.setState({ preferences: preferencesFixture({ chat_busy_send_mode: mode === '引导' ? 'steer' : 'queue' }) })
+    listModels.mockResolvedValue({
+      providers: [{ id: 'provider', enabled: true }],
+      models: [{ id: 'model', providerId: 'provider', name: 'model', enabled: true, metadata: { modalities: ['image'] } }],
+      assignments: [],
+    })
+    const reply = generatedReply('root = Stack([Button("查看摘要", @ToAssistant("请给我摘要"))])')
+    chatAPI.Messages.mockResolvedValue(active ? [reply, { ...runningReply, id: 'next-reply' }] : [reply])
+    openPanel('下条消息的引用')
+    const composer = await screen.findByRole('textbox', { name: '消息' })
+    await screen.findByRole('button', { name: '移除引用' })
+    fireEvent.change(composer, { target: { value: '下条消息草稿' } })
+    const image = new File(['fixture'], 'draft-image.png', { type: 'image/png' })
+    fireEvent.paste(composer, { clipboardData: { getData: () => '', items: [{ kind: 'file', type: image.type, getAsFile: () => image }] } })
+    await screen.findByRole('button', { name: '移除 draft-image.png' })
+    fireEvent.click(await screen.findByRole('button', { name: '查看摘要' }, { timeout: 4000 }))
+    if (mode === '引导') {
+      await waitFor(() => expect(chatAPI.Steer).toHaveBeenCalledExactlyOnceWith({ conversationId: conversationID, text: '请给我摘要', fromOpenUI: true }))
+    } else {
+      if (mode === '排队') {
+        expect(await screen.findByRole('region', { name: '待发送队列' })).toHaveTextContent('请给我摘要')
+        expect(chatAPI.Send).not.toHaveBeenCalled()
+        finishReply()
+      }
+      await waitFor(() => expect(chatAPI.Send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        conversationId: conversationID, text: '请给我摘要', fromOpenUI: true, selection: '',
+      })))
+      expect(chatAPI.Send.mock.calls[0][0].attachments ?? []).toEqual([])
+      expect(chatAPI.Send.mock.calls[0][0].skills ?? []).toEqual([])
+    }
+    expect(composer).toHaveValue('下条消息草稿')
+    expect(screen.getByRole('button', { name: '移除引用' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '移除 draft-image.png' })).toBeInTheDocument()
+  })
+
+  it('定时会话禁用生成式回发，保留本地表单交互', async () => {
+    chatAPI.Messages.mockResolvedValue([generatedReply('root = Stack([Form("f", [TextInput("topic", "主题")]), Button("继续查看")])')])
+    openGlobalChat()
+    fireEvent.click(await screen.findByRole('button', { name: '定时任务' }))
+    fireEvent.click(await screen.findByRole('button', { name: '查看定时会话' }))
+    expect(await screen.findByRole('button', { name: '继续查看' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '提交' })).toBeDisabled()
+    expect(screen.getByRole('textbox', { name: '主题' })).toBeEnabled()
+    expect(chatAPI.Send).not.toHaveBeenCalled()
+    expect(chatAPI.Steer).not.toHaveBeenCalled()
+  })
+
+  it('从全局对话打开未缓存文章并退出 AI 工作区', async () => {
+    const article = articleFixtures(1)[0]
+    const lookup = vi.spyOn(libraryAPI, 'article').mockResolvedValue(article)
+    try {
+      chatAPI.List.mockResolvedValue([{ id: conversationID, title: '阅读会话' }])
+      chatAPI.Messages.mockResolvedValue([generatedReply(`root = Stack([ArticleCard("打开旧文章", "${article.id}")])`)])
+      const client = openGlobalChat()
+      fireEvent.click(await screen.findByRole('button', { name: '打开旧文章' }))
+      await waitFor(() => expect(useChatTarget.getState().target).toBeNull())
+      expect(lookup).toHaveBeenCalledExactlyOnceWith(article.id)
+      expect(client.getQueryData(articleDetailCacheKey(article.id))).toEqual(article)
+      expect(useWorkspace.getState().preferences).toMatchObject({ selected_article_id: article.id, reader_open: true })
+    } finally {
+      lookup.mockRestore()
+    }
+  })
+
+  it('从全局对话打开订阅后返回阅读工作区', async () => {
+    chatAPI.List.mockResolvedValue([{ id: conversationID, title: '阅读会话' }])
+    chatAPI.Messages.mockResolvedValue([generatedReply('root = Stack([FeedCard("示例订阅", "feed-42")])')])
+    openGlobalChat()
+    fireEvent.click(await screen.findByRole('button', { name: '示例订阅' }))
+    expect(useChatTarget.getState().target).toBeNull()
+    expect(useWorkspace.getState().preferences).toMatchObject({ selected_scope: 'feed', selected_scope_id: 'feed-42' })
   })
 
   it('关闭查找或收起面板后，重新打开文章 AI 时只响应新的查找请求', async () => {

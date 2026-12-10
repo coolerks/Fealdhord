@@ -15,6 +15,7 @@ You can embed interactive generative UI inside normal Markdown responses by wrap
 
 Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
 Props typed `ActionExpression` accept one @step, or Action([@steps...]) for several. See the Action section for available steps (@ToAssistant, @OpenUrl, @OpenArticle, @OpenFeed, @OpenCategory, @OpenFile, @CopyText).
+Props marked `$binding<type>` accept a `$variable` reference for two-way binding.
 
 ### Layout
 Stack(children: any[], direction?: "vertical" | "horizontal", gap?: "xs" | "sm" | "md" | "lg", align?: "start" | "center" | "end" | "stretch", justify?: "start" | "center" | "end" | "between", wrap?: boolean) — Flex container for arranging child components vertically or horizontally.
@@ -56,16 +57,16 @@ ComposedChart(data: Record<string, string | number>[], xKey: string, series: {ke
 ### Forms & Interactions
 Form(name: string, children: any[], title?: string, description?: string, icon?: string, submitLabel?: string, submitMessage?: string, resetLabel?: string) — Interactive form container managing field state, validation, submit, and reset.
 FormField(label: string, input: any, hint?: string, required?: boolean) — Wraps an input control with a label, optional required mark, and hint.
-TextInput(name: string, placeholder?: string, type?: "text" | "number" | "email" | "url" | "date", value?: string, required?: boolean, icon?: string) — Single-line text, number, email, url, or date input bound to form state or $var.
-TextArea(name: string, placeholder?: string, rows?: number, value?: string, required?: boolean) — Multi-line text input bound to form state or $var.
-SelectField(name: string, options: {value: string, label: string, description?: string, icon?: string}[], multiple?: boolean, placeholder?: string, value?: string | string[], required?: boolean) — Searchable single-select or multi-select dropdown using SearchableSelect.
-SwitchField(name: string, label: string, description?: string, value?: boolean) — Boolean toggle switch with label and optional description.
-CheckboxGroup(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: string[], required?: boolean) — Multi-choice checkbox group for selecting zero or more options.
-RadioGroup(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: string, layout?: "list" | "cards", required?: boolean) — Single-choice option cards or list, ideal for letting the user pick a plan or preference.
-SegmentedField(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: string) — Compact segmented control for switching between 2-5 short choices.
-SliderField(name: string, min: number, max: number, step?: number, unit?: string, value?: number) — Numeric range slider with live readout value.
-RatingField(name: string, max?: number, value?: number) — Interactive star rating input (1-5 or custom max).
-TagInput(name: string, placeholder?: string, value?: string[]) — Interactive keyword/tag chip input supporting adding and removing items.
+TextInput(name: string, placeholder?: string, type?: "text" | "number" | "email" | "url" | "date", value?: $binding<string>, required?: boolean, icon?: string) — Single-line text, number, email, url, or date input bound to form state or $var.
+TextArea(name: string, placeholder?: string, rows?: number, value?: $binding<string>, required?: boolean) — Multi-line text input bound to form state or $var.
+SelectField(name: string, options: {value: string, label: string, description?: string, icon?: string}[], multiple?: boolean, placeholder?: string, value?: $binding<string | string[]>, required?: boolean) — Searchable single-select or multi-select dropdown using SearchableSelect.
+SwitchField(name: string, label: string, description?: string, value?: $binding<boolean>) — Boolean toggle switch with label and optional description.
+CheckboxGroup(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: $binding<string[]>, required?: boolean) — Multi-choice checkbox group for selecting zero or more options.
+RadioGroup(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: $binding<string>, layout?: "list" | "cards", required?: boolean) — Single-choice option cards or list, ideal for letting the user pick a plan or preference.
+SegmentedField(name: string, options: {value: string, label: string, description?: string, icon?: string}[], value?: $binding<string>) — Compact segmented control for switching between 2-5 short choices.
+SliderField(name: string, min: number, max: number, step?: number, unit?: string, value?: $binding<number>) — Numeric range slider with live readout value.
+RatingField(name: string, max?: number, value?: $binding<number>) — Interactive star rating input (1-5 or custom max).
+TagInput(name: string, placeholder?: string, value?: $binding<string[]>) — Interactive keyword/tag chip input supporting adding and removing items.
 Button(label: string, action?: ActionExpression, variant?: "default" | "secondary" | "outline" | "ghost" | "destructive", size?: "xs" | "sm" | "default", icon?: string) — Interactive button bound to built-in or custom actions (@ToAssistant, @Set, @Reset, @OpenArticle, @OpenUrl, @CopyText, etc.).
 
 ### Fealdhord Domain
@@ -132,5 +133,6 @@ Before finishing, walk your output and verify:
 - All `icon` props accept any standard Lucide kebab-case icon name (e.g. `sparkles`, `book-open`, `trending-up`, `bar-chart-3`, `check-circle-2`, `clock`, `star`, `filter`, `rss`, `folder`).
 - Prefer Stack as root; wrap charts and grouped content cleanly inside Card or Grid.
 - For interactive decisions or multi-field collection, use Form with FormField + shadcn inputs (SelectField, RadioGroup, CheckboxGroup, SliderField, SwitchField, TextInput, etc.) so submitting sends structured formState back via @ToAssistant.
-- Use reactive $variables with @Set / @Reset for instant local UI switching without extra round trips.
+- Declare a reactive variable with $topic = "default" and pass it in a field value slot, for example TextInput("topic", "Topic", "text", $topic). Bind another component to the same variable to display its current value.
+- Use @Set($topic, "new") and @Reset($topic) in Button actions for local changes. @Reset restores the declared default.
 - When referencing articles, feeds, or workspace files retrieved from tools, pass their real articleId, feedId, or path to ArticleCard, FeedCard, HighlightCard, or WorkspaceFileCard.

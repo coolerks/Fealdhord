@@ -48,6 +48,7 @@ type SteerInput struct {
 	Selection      string           `json:"selection,omitempty"`
 	Attachments    []SendAttachment `json:"attachments,omitempty"`
 	Skills         []string         `json:"skills,omitempty"`
+	FromOpenUI     bool             `json:"fromOpenUI,omitempty"`
 }
 
 func supportedImageMIME(mimeType string) bool {

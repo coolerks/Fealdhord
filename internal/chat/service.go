@@ -54,6 +54,7 @@ type SendInput struct {
 	AllowArticleReads       bool             `json:"allowArticleReads"`
 	Attachments             []SendAttachment `json:"attachments,omitempty"`
 	PlanMode                bool             `json:"planMode,omitempty"`
+	FromOpenUI              bool             `json:"fromOpenUI,omitempty"`
 	DisableInteractiveTools bool             `json:"-"`
 }
 
@@ -457,6 +458,9 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	if conversation.ArchivedAt.Valid {
 		return nil, modelError("ChatConversationUnavailable")
 	}
+	if input.FromOpenUI && conversation.ScheduledTaskID != "" {
+		return nil, modelError("ChatConversationReadOnly")
+	}
 	if reason, err := s.store.ArticleConversationReadOnly(ctx, conversation.ID); err != nil {
 		return nil, modelError("StorageError")
 	} else if reason != "" {
@@ -695,12 +699,6 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	if len(tools) > 0 {
 		request.System += articleResumeContext(rows)
 	}
-	if s.generativeUIEnabled(ctx) {
-		if uiPrompt := openUISystemPrompt(input.DisableInteractiveTools); uiPrompt != "" {
-			request.System += uiPrompt
-			slog.DebugContext(ctx, "已为本轮对话注入生成式 UI 提示词", "component", "chat", "conversation_id", conversation.ID, "prompt_bytes", len(uiPrompt), "readonly", input.DisableInteractiveTools)
-		}
-	}
 	fullTools := agentrun.CompactToolCatalog(request, tools)
 	fullSystem := request.System
 	activeTools := fullTools
@@ -724,9 +722,28 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 		request.Tools = append(request.Tools, tool.Definition)
 	}
 	baseSystem := request.System
-	request.System += summaryContext(conversation.ContextSummary)
+	summary := summaryContext(conversation.ContextSummary)
+	request.System += summary
 	if err := request.Budget.Fit(&request); err != nil {
 		return nil, err
+	}
+	if s.generativeUIEnabled(ctx) {
+		baseTokens := ai.EstimateRequest(request)
+		if planMode {
+			upgraded := request
+			upgraded.System = fullSystem + summary
+			upgraded.Tools = make([]ai.ToolDefinition, 0, len(fullTools))
+			for _, tool := range fullTools {
+				upgraded.Tools = append(upgraded.Tools, tool.Definition)
+			}
+			baseTokens = max(baseTokens, ai.EstimateRequest(upgraded))
+		}
+		if prompt := selectOpenUIPrompt(request.Budget.InputLimit, baseTokens, input.DisableInteractiveTools); prompt != "" {
+			baseSystem += prompt
+			fullSystem += prompt
+			request.System = baseSystem + summary
+			slog.DebugContext(ctx, "已为本轮对话注入生成式 UI 提示词", "component", "chat", "conversation_id", conversation.ID, "prompt_bytes", len(prompt), "readonly", input.DisableInteractiveTools)
+		}
 	}
 	var compact *compaction
 	if dropped := len(history) - len(request.Messages); conversation.AutoCompact == 1 && dropped >= 2 && dropped <= len(positions) {
@@ -757,7 +774,7 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	if planMode {
 		planUpgrade = &planExecutionUpgrade{
 			tools:  fullTools,
-			system: fullSystem + summaryContext(conversation.ContextSummary),
+			system: fullSystem + summary,
 		}
 	}
 	runOptions := s.chatRunOptions(ctx, conversation.ScopeType == "global")
@@ -816,6 +833,19 @@ func (s *Service) queueSteer(ctx context.Context, input SteerInput) (*run, *queu
 	defer s.mu.Unlock()
 	if ctx.Err() != nil {
 		return nil, nil, modelError("Cancelled")
+	}
+	if input.FromOpenUI {
+		conversation, err := s.store.ChatQueries().GetConversation(ctx, input.ConversationID)
+		if err != nil {
+			return nil, nil, modelError("StorageError")
+		}
+		readOnly, err := s.store.ArticleConversationReadOnly(ctx, input.ConversationID)
+		if err != nil {
+			return nil, nil, modelError("StorageError")
+		}
+		if conversation.ScheduledTaskID != "" || conversation.ArchivedAt.Valid || readOnly != "" {
+			return nil, nil, modelError("ChatConversationReadOnly")
+		}
 	}
 	current := s.active[input.ConversationID]
 	if current == nil {

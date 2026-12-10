@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
+import { chatMarkdownLinks, safeMarkdownURL } from '../markdown-links'
 import { OpenUIIcon } from './icon'
 
 const badgeToneClasses: Record<string, string> = {
@@ -648,7 +649,7 @@ export const MarkdownTextComponent = defineComponent({
   }),
   component: ({ props }) => (
     <div className="prose-sm min-w-0 text-xs leading-relaxed text-foreground [&_p+p]:mt-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono">
-      <Markdown skipHtml remarkPlugins={remarkPlugins}>
+      <Markdown skipHtml remarkPlugins={remarkPlugins} components={chatMarkdownLinks} urlTransform={safeMarkdownURL}>
         {props.content || ''}
       </Markdown>
     </div>

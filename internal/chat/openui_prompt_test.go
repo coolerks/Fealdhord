@@ -2,11 +2,13 @@ package chat
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/database"
 )
 
@@ -50,5 +52,59 @@ func TestServiceGenerativeUIEnabledRespectsPreference(t *testing.T) {
 	}
 	if svc.generativeUIEnabled(ctx) {
 		t.Fatalf("expected generativeUIEnabled to be false after disabling")
+	}
+}
+
+func TestOpenUIPromptSelectionPreservesChatBudget(t *testing.T) {
+	for _, tc := range []struct {
+		label          string
+		window, tokens int
+		catalog        string
+	}{
+		{label: "紧张时省略", window: 4096, tokens: 2700},
+		{label: "小窗口使用精简目录", window: 8192, tokens: 1100, catalog: "精简"},
+		{label: "有余量时保留完整目录", window: 32768, tokens: 3000, catalog: "完整"},
+	} {
+		t.Run(tc.label, func(t *testing.T) {
+			budget := ai.ContextBudget(ai.Metadata{Context: tc.window})
+			prompt := selectOpenUIPrompt(budget.InputLimit, tc.tokens, true)
+			if tc.catalog == "" {
+				if prompt != "" {
+					t.Fatal("optional prompt used the context reserved for chat")
+				}
+				return
+			}
+			if !strings.Contains(prompt, "无人值守定时任务") || !strings.Contains(prompt, "BarChart") ||
+				strings.Contains(prompt, "WorkspaceFileCard") != (tc.catalog == "完整") {
+				t.Fatalf("unexpected prompt catalog %s", tc.catalog)
+			}
+			if tc.tokens+ai.EstimateTokens(prompt) > budget.InputLimit-budget.InputLimit/4 {
+				t.Fatal("prompt exceeded the available input budget")
+			}
+		})
+	}
+}
+
+func TestOpenUICannotSendOrSteerScheduledConversation(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, filepath.Join(t.TempDir(), "scheduled-chat.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	service, err := New(ctx, db, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close()
+	conversation, err := service.createConversationWithTask(ctx, Scope{Kind: "global"}, "定时简报", sql.NullString{}, "task-fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Send(ctx, SendInput{ConversationID: conversation.ID, Text: "继续", FromOpenUI: true, ApprovalMode: "bypass"}); errorCode(err) != "ChatConversationReadOnly" {
+		t.Fatalf("generated send to scheduled conversation: %v", err)
+	}
+	if err := service.Steer(ctx, SteerInput{ConversationID: conversation.ID, Text: "继续", FromOpenUI: true}); errorCode(err) != "ChatConversationReadOnly" {
+		t.Fatalf("generated steer to scheduled conversation: %v", err)
 	}
 }

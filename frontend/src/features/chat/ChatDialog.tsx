@@ -37,6 +37,8 @@ import { cn } from '@/lib/utils'
 import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
+import { libraryAPI } from '@/lib/library-api'
+import { cacheArticle } from '@/lib/library-query'
 import { contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
 import { errorLabels, errorText } from './chat-errors'
 import { sendChatTurn } from './chat-turn'
@@ -273,6 +275,9 @@ function ChatSession({ target, close, workspace, inline }: {
   const activeConversation = (draftGroup ? groupedLists[groupItems.findIndex(group => group.id === draftGroup)]?.data : history.data)
     ?.find(item => item.id === conversationId)
   const isReadOnlyConversation = Boolean(activeConversation?.readOnly)
+  const isScheduledConversation = scheduledContext?.conversation.id === conversationId || Boolean(activeConversation?.scheduledTaskId)
+  const openUINavigation = useRef(0)
+  useLayoutEffect(() => () => { openUINavigation.current++ }, [conversationId, workspace?.present])
   const readOnlyReason = activeConversation?.readOnlyReason ?? ''
   const approvalMode = approvalChoices[conversationId] ?? defaultApprovalMode
   const turnOptions = { modelId: modelID, reasoningEffort, approvalMode }
@@ -326,11 +331,11 @@ function ChatSession({ target, close, workspace, inline }: {
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
   const theme = useReaderCodeTheme((workspace?.theme ?? inline?.theme) ?? 'app', Boolean(rich && messages.data?.some(message => message.role === 'assistant')))
   const send = useMutation({
-    mutationFn: async (override?: { text: string; newConversation: boolean }) => {
+    mutationFn: async (override?: { text: string; newConversation: boolean; fromOpenUI?: boolean }) => {
       const messageText = override?.text ?? draft
       const messageSelection = override ? '' : selection
-      const sendAttachments = prepareSendAttachments(attachments)
-      const sendSkills = override?.newConversation ? [] : selectedSkills
+      const sendAttachments = override?.fromOpenUI ? [] : prepareSendAttachments(attachments)
+      const sendSkills = override?.newConversation || override?.fromOpenUI ? [] : selectedSkills
       let id = override?.newConversation ? '' : conversationId
       if (!id) {
         const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || '新对话'
@@ -363,6 +368,7 @@ function ChatSession({ target, close, workspace, inline }: {
         ...(rich ? { approvalMode } : {}),
         ...(rich && sendAttachments.length ? { attachments: sendAttachments } : {}),
         ...(rich && planMode ? { planMode: true } : {}),
+        ...(override?.fromOpenUI && { fromOpenUI: true }),
       })
       await Promise.all([
         cache.invalidateQueries({ queryKey: chatMessagesKey(id) }),
@@ -383,17 +389,18 @@ function ChatSession({ target, close, workspace, inline }: {
         setAttachments([])
         setSelectedSkills([])
       }
-      setSelection('')
+      if (!override?.fromOpenUI) setSelection('')
     },
   })
   const steer = useMutation({
-    mutationFn: async (payload: { conversationId: string; text: string; selection: string; attachments: SendAttachment[]; skills?: string[]; queuedID?: string; composerDraft?: { text: string; selection: string; attachments: ComposerAttachment[]; skills: string[] } }) => {
+    mutationFn: async (payload: { conversationId: string; text: string; selection: string; attachments: SendAttachment[]; skills?: string[]; fromOpenUI?: boolean; queuedID?: string; composerDraft?: { text: string; selection: string; attachments: ComposerAttachment[]; skills: string[] } }) => {
       await api.Steer({
         conversationId: payload.conversationId,
         text: payload.text,
         ...(payload.selection ? { selection: payload.selection } : {}),
         ...(payload.attachments?.length ? { attachments: payload.attachments } : {}),
         ...(payload.skills?.length ? { skills: payload.skills } : {}),
+        ...(payload.fromOpenUI && { fromOpenUI: true }),
       })
       await cache.invalidateQueries({ queryKey: chatMessagesKey(payload.conversationId) })
     },
@@ -890,22 +897,31 @@ function ChatSession({ target, close, workspace, inline }: {
     if (event.type === 'OpenArticle') {
       const articleId = typeof event.params?.articleId === 'string' ? event.params.articleId.trim() : ''
       if (!articleId) return
-      useWorkspace.getState().patch({ selected_article_id: articleId, reader_open: true })
-      if (!inline) useWorkspace.setState({ aiOpen: false })
+      const navigation = ++openUINavigation.current
+      void libraryAPI.article(articleId).then(article => {
+        if (navigation !== openUINavigation.current) return
+        cacheArticle(cache, article)
+        useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+        if (workspace) close()
+      }).catch(() => {
+        if (navigation === openUINavigation.current) void notify('无法打开文章', undefined, true)
+      })
       return
     }
     if (event.type === 'OpenFeed') {
       const feedId = typeof event.params?.feedId === 'string' ? event.params.feedId.trim() : ''
       if (!feedId) return
+      openUINavigation.current++
       useWorkspace.getState().selectScope('feed', feedId)
-      if (!inline) useWorkspace.setState({ aiOpen: false })
+      if (workspace) close()
       return
     }
     if (event.type === 'OpenCategory') {
       const categoryId = typeof event.params?.categoryId === 'string' ? event.params.categoryId.trim() : ''
       if (!categoryId) return
+      openUINavigation.current++
       useWorkspace.getState().selectScope('category', categoryId)
-      if (!inline) useWorkspace.setState({ aiOpen: false })
+      if (workspace) close()
       return
     }
     if (event.type === 'OpenFile') {
@@ -918,39 +934,36 @@ function ChatSession({ target, close, workspace, inline }: {
       }
       return
     }
-    if (isReadOnlyConversation) {
+    if (event.type !== 'continue_conversation') return
+    if (!conversationId || isReadOnlyConversation || isScheduledConversation) {
       void notify('当前会话为只读，无法继续发送', undefined, true)
       return
     }
+    if (send.isPending || steerPending) return
     const text = formatOpenUIAssistantMessage(event)
     if (!text) return
-    if (rich && active) {
-      if (busySendMode === 'steer') {
-        steer.mutate({
-          conversationId,
-          text,
-          selection: '',
-          attachments: [],
-          skills: [],
-          composerDraft: { text: draft, selection, attachments, skills: selectedSkills },
-        })
-        return
-      }
+    if (active && busySendMode === 'steer') {
+      steer.mutate({ conversationId, text, selection: '', attachments: [], fromOpenUI: true })
+      return
+    }
+    if (!modelReady || invalidEffort) {
+      void notify(invalidEffort ? errorLabels.ChatReasoningUnavailable : errorLabels.ConfigurationError, undefined, true)
+      return
+    }
+    if (active || queue?.items.length) {
       enqueueChatMessage(conversationId, {
         id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         text,
         selection: '',
         attachments: [],
-        skills: [],
         ...turnOptions,
         planMode,
+        fromOpenUI: true,
       })
       void notify('已加入待发队列')
       return
     }
-    if (!send.isPending) {
-      send.mutate({ text, newConversation: false })
-    }
+    send.mutate({ text, newConversation: false, fromOpenUI: true })
   }
   function conversationRows(items: Conversation[] | null | undefined) {
     return items?.map(item => {
@@ -1232,6 +1245,7 @@ function ChatSession({ target, close, workspace, inline }: {
               onOpenExternalFile={openExternalWorkspaceFile}
               onSaveFileAs={saveWorkspaceFileAs}
               onOpenUIAction={handleOpenUIAction}
+              openUISubmitDisabled={isReadOnlyConversation || isScheduledConversation || send.isPending || steerPending}
             />
           : (message.text || message.quoteText || (message.attachments?.length ?? 0) > 0) && (
             <div className="chat-user-stack">

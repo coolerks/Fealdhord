@@ -1,9 +1,10 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   FormNameContext,
   FormValidationContext,
   action as actionSchema,
   defineComponent,
+  isReactiveAssign,
   parseRules,
   reactive,
   useCreateFormValidation,
@@ -20,8 +21,10 @@ import { Plus, Star, X } from 'lucide-react'
 import { z } from 'zod/v4'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Slider } from '@/components/ui/slider'
@@ -30,6 +33,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { OpenUIIcon } from './icon'
+import { OpenUICanSubmit } from './actions'
+
+const RegisterFormReset = createContext<((name: string, reset: () => void) => void) | null>(null)
+const FormFieldInfo = createContext<{ label: string; required?: boolean } | null>(null)
+const requiredRules = parseRules(['required'])
+const noSelection: string[] = []
 
 const optionItemSchema = z.object({
   value: z.string(),
@@ -45,45 +54,67 @@ function useFieldBinding<T>(
   defaultValue: T,
   required?: boolean,
 ) {
+  const fieldInfo = useContext(FormFieldInfo)
+  const registerFormReset = useContext(RegisterFormReset)
   const formName = useFormName()
   const streaming = useIsStreaming()
   const getFieldValue = useGetFieldValue()
   const setFieldValue = useSetFieldValue()
   const validation = useFormValidation()
   const stateField = useStateField<T>(name, reactiveProp as T | undefined)
-
   const stored = getFieldValue(formName, name) as T | undefined
-  const value = (stateField.value !== undefined ? stateField.value : stored !== undefined ? stored : defaultValue) as T
+  const value = stateField.value ?? defaultValue
+  const requiredField = Boolean(required || fieldInfo?.required)
+  const reactiveTarget = isReactiveAssign(reactiveProp) ? reactiveProp.target : undefined
+  const triggerAction = useTriggerAction()
 
   useSetDefaultValue({
     formName,
     componentType,
     name,
     existingValue: stored,
-    defaultValue: stateField.value !== undefined ? stateField.value : defaultValue,
+    defaultValue: reactiveTarget ? undefined : value,
   })
 
-  const rules = useMemo(() => (required ? parseRules({ required: true }) : []), [required])
+  // The SDK stores bindings separately from named form fields used in action payloads.
   useEffect(() => {
-    if (!validation || rules.length === 0) return
-    validation.registerField(name, rules, () => {
-      const current = getFieldValue(formName, name)
-      return current !== undefined ? current : value
-    })
+    if (streaming || !reactiveTarget || !formName || Object.is(stored, value)) return
+    setFieldValue(formName, componentType, name, value, false)
+  }, [streaming, reactiveTarget, formName, stored, value, setFieldValue, componentType, name])
+
+  useEffect(() => {
+    if (!validation || !requiredField) return
+    validation.registerField(name, requiredRules, () => value)
     return () => validation.unregisterField(name)
-  }, [validation, name, rules, formName, getFieldValue, value])
+  }, [validation, name, requiredField, value])
+
+  const resetValue = !reactiveTarget && reactiveProp != null ? reactiveProp as T : defaultValue
+  useEffect(() => {
+    if (!registerFormReset) return
+    // Keep reset handlers for fields hidden behind tabs and collapsible panels.
+    registerFormReset(name, () => {
+      if (reactiveTarget) {
+        void triggerAction('', formName, { steps: [{ type: 'reset', targets: [reactiveTarget] }] })
+        const restored = (getFieldValue(undefined, reactiveTarget) as T | undefined) ?? resetValue
+        setFieldValue(formName, componentType, name, restored, false)
+      } else {
+        setFieldValue(formName, componentType, name, resetValue, false)
+      }
+      validation?.clearFieldError(name)
+    })
+  }, [registerFormReset, name, reactiveTarget, resetValue, triggerAction, formName, getFieldValue, setFieldValue, componentType, validation])
 
   const error = validation?.getFieldError(name)
 
   function setValue(next: T) {
-    stateField.setValue(next as Parameters<typeof stateField.setValue>[0])
+    if (reactiveTarget) stateField.setValue(next as Parameters<typeof stateField.setValue>[0])
     setFieldValue(formName, componentType, name, next, true)
-    if (validation && rules.length > 0) {
-      validation.validateField(name, next, rules)
+    if (validation && requiredField) {
+      validation.validateField(name, next, requiredRules)
     }
   }
 
-  return { value, setValue, streaming, error }
+  return { value, setValue, streaming, error, label: fieldInfo?.label, required: requiredField }
 }
 
 export const FormComponent = defineComponent({
@@ -103,55 +134,65 @@ export const FormComponent = defineComponent({
     const validation = useCreateFormValidation()
     const triggerAction = useTriggerAction()
     const streaming = useIsStreaming()
-    const [submitted, setSubmitted] = useState(false)
+    const canSubmit = useContext(OpenUICanSubmit)
+    const resetFields = useRef(new Map<string, () => void>())
+    const registerFormReset = useCallback((name: string, reset: () => void) => {
+      resetFields.current.set(name, reset)
+    }, [])
 
     function handleSubmit(e: React.FormEvent) {
       e.preventDefault()
-      if (streaming) return
+      if (!canSubmit) return
       if (!validation.validateForm()) return
-      setSubmitted(true)
       triggerAction(props.submitMessage || props.submitLabel || `提交表单：${props.title || props.name}`, props.name)
+    }
+
+    function handleReset(event: React.FormEvent) {
+      event.preventDefault()
+      if (!streaming) for (const reset of resetFields.current.values()) reset()
     }
 
     return (
       <FormNameContext.Provider value={props.name}>
         <FormValidationContext.Provider value={validation}>
-          <form
-            onSubmit={handleSubmit}
-            className="min-w-0 space-y-3.5 rounded-xl border border-border/80 bg-card p-4 shadow-xs"
-          >
-            {(props.title || props.description) && (
-              <div className="flex items-start gap-2.5">
-                {props.icon && (
-                  <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-foreground">
-                    <OpenUIIcon name={props.icon} className="size-4" />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  {props.title && <h4 className="text-sm font-semibold text-foreground">{props.title}</h4>}
-                  {props.description && <p className="mt-0.5 text-xs text-muted-foreground">{props.description}</p>}
+          <RegisterFormReset.Provider value={registerFormReset}>
+            <form
+              onSubmit={handleSubmit}
+              onReset={handleReset}
+              className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-border/80 bg-card p-4 shadow-xs"
+            >
+              {(props.title || props.description) && (
+                <div className="flex items-start gap-2.5">
+                  {props.icon && (
+                    <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted/70 text-foreground">
+                      <OpenUIIcon name={props.icon} className="size-4" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    {props.title && <h4 className="text-sm font-semibold text-foreground">{props.title}</h4>}
+                    {props.description && <p className="mt-0.5 text-xs text-muted-foreground">{props.description}</p>}
+                  </div>
                 </div>
-              </div>
-            )}
-            <div className="flex min-w-0 flex-col gap-3">
-              {(props.children ?? []).map((child, idx) => (
-                <div key={idx} className="min-w-0">
-                  {renderNode(child)}
-                </div>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
-              {submitted && <span className="mr-auto text-[11px] text-emerald-600 dark:text-emerald-400">已提交</span>}
-              {props.resetLabel && (
-                <Button type="reset" variant="outline" size="sm" disabled={streaming}>
-                  {props.resetLabel}
-                </Button>
               )}
-              <Button type="submit" size="sm" disabled={streaming}>
-                {props.submitLabel || '提交'}
-              </Button>
-            </div>
-          </form>
+              <FieldGroup className="min-w-0 gap-3">
+                {(props.children ?? []).map((child, idx) => (
+                  <div key={idx} className="min-w-0">
+                    {renderNode(child)}
+                  </div>
+                ))}
+              </FieldGroup>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
+                {props.resetLabel && (
+                  <Button type="reset" variant="outline" size="sm" disabled={streaming}>
+                    {props.resetLabel}
+                  </Button>
+                )}
+                <Button type="submit" size="sm" disabled={!canSubmit}>
+                  {props.submitLabel || '提交'}
+                </Button>
+              </div>
+            </form>
+          </RegisterFormReset.Provider>
         </FormValidationContext.Provider>
       </FormNameContext.Provider>
     )
@@ -168,14 +209,16 @@ export const FormFieldComponent = defineComponent({
     required: z.boolean().optional(),
   }),
   component: ({ props, renderNode }) => (
-    <div className="min-w-0 space-y-1.5">
+    <Field className="min-w-0 gap-1.5">
       <div className="flex items-center gap-1 text-xs font-medium text-foreground">
         <span>{props.label}</span>
         {props.required && <span className="text-destructive">*</span>}
       </div>
-      <div>{renderNode(props.input)}</div>
+      <FormFieldInfo.Provider value={{ label: props.label, required: props.required }}>
+        {renderNode(props.input)}
+      </FormFieldInfo.Provider>
       {props.hint && <p className="text-[11px] leading-relaxed text-muted-foreground">{props.hint}</p>}
-    </div>
+    </Field>
   ),
 })
 
@@ -186,13 +229,13 @@ export const TextInputComponent = defineComponent({
     name: z.string(),
     placeholder: z.string().optional(),
     type: z.enum(['text', 'number', 'email', 'url', 'date']).optional(),
-    value: reactive(z.string()).optional(),
+    value: reactive(z.string().optional()),
     required: z.boolean().optional(),
     icon: z.string().optional(),
   }),
   component: function TextInputView({ props }) {
     const id = useId()
-    const { value, setValue, streaming, error } = useFieldBinding<string>(
+    const { value, setValue, streaming, error, label, required } = useFieldBinding<string>(
       props.name,
       'TextInput',
       props.value,
@@ -213,7 +256,8 @@ export const TextInputComponent = defineComponent({
             value={value ?? ''}
             placeholder={props.placeholder}
             disabled={streaming}
-            aria-label={props.placeholder || props.name}
+            aria-label={label || props.placeholder || props.name}
+            aria-required={required}
             aria-invalid={Boolean(error)}
             className={cn(props.icon && 'pl-8')}
             onChange={e => setValue(e.target.value)}
@@ -232,11 +276,11 @@ export const TextAreaComponent = defineComponent({
     name: z.string(),
     placeholder: z.string().optional(),
     rows: z.number().int().min(2).max(10).optional(),
-    value: reactive(z.string()).optional(),
+    value: reactive(z.string().optional()),
     required: z.boolean().optional(),
   }),
   component: function TextAreaView({ props }) {
-    const { value, setValue, streaming, error } = useFieldBinding<string>(
+    const { value, setValue, streaming, error, label, required } = useFieldBinding<string>(
       props.name,
       'TextArea',
       props.value,
@@ -250,7 +294,8 @@ export const TextAreaComponent = defineComponent({
           value={value ?? ''}
           placeholder={props.placeholder}
           disabled={streaming}
-          aria-label={props.placeholder || props.name}
+          aria-label={label || props.placeholder || props.name}
+          aria-required={required}
           aria-invalid={Boolean(error)}
           onChange={e => setValue(e.target.value)}
         />
@@ -268,16 +313,16 @@ export const SelectFieldComponent = defineComponent({
     options: z.array(optionItemSchema),
     multiple: z.boolean().optional().describe('Allow selecting multiple options'),
     placeholder: z.string().optional(),
-    value: reactive(z.union([z.string(), z.array(z.string())])).optional(),
+    value: reactive(z.union([z.string(), z.array(z.string())]).optional()),
     required: z.boolean().optional(),
   }),
   component: function SelectFieldView({ props }) {
     const multiple = Boolean(props.multiple)
-    const { value, setValue, streaming, error } = useFieldBinding<string | string[]>(
+    const { value, setValue, streaming, error, label } = useFieldBinding<string | string[]>(
       props.name,
       'SelectField',
       props.value,
-      multiple ? [] : '',
+      multiple ? noSelection : '',
       props.required,
     )
     const selectOptions = useMemo(
@@ -293,7 +338,7 @@ export const SelectFieldComponent = defineComponent({
     return (
       <div className="space-y-1">
         <SearchableSelect
-          label={props.placeholder || props.name}
+          label={label || props.placeholder || props.name}
           placeholder={props.placeholder || '请选择…'}
           options={selectOptions}
           value={
@@ -325,7 +370,7 @@ export const SwitchFieldComponent = defineComponent({
     name: z.string(),
     label: z.string(),
     description: z.string().optional(),
-    value: reactive(z.boolean()).optional(),
+    value: reactive(z.boolean().optional()),
   }),
   component: function SwitchFieldView({ props }) {
     const id = useId()
@@ -350,16 +395,16 @@ export const CheckboxGroupComponent = defineComponent({
   props: z.object({
     name: z.string(),
     options: z.array(optionItemSchema),
-    value: reactive(z.array(z.string())).optional(),
+    value: reactive(z.array(z.string()).optional()),
     required: z.boolean().optional(),
   }),
   component: function CheckboxGroupView({ props }) {
     const baseId = useId()
-    const { value, setValue, streaming, error } = useFieldBinding<string[]>(
+    const { value, setValue, streaming, error, label } = useFieldBinding<string[]>(
       props.name,
       'CheckboxGroup',
       props.value,
-      [],
+      noSelection,
       props.required,
     )
     const selected = Array.isArray(value) ? value : []
@@ -370,7 +415,7 @@ export const CheckboxGroupComponent = defineComponent({
 
     return (
       <div className="space-y-1.5">
-        <div className="space-y-1.5">
+        <div className="space-y-1.5" role="group" aria-label={label || props.name}>
           {(props.options ?? []).map((opt, idx) => {
             const id = `${baseId}-${idx}`
             const checked = selected.includes(opt.value)
@@ -414,12 +459,12 @@ export const RadioGroupComponent = defineComponent({
   props: z.object({
     name: z.string(),
     options: z.array(optionItemSchema),
-    value: reactive(z.string()).optional(),
+    value: reactive(z.string().optional()),
     layout: z.enum(['list', 'cards']).optional(),
     required: z.boolean().optional(),
   }),
   component: function RadioGroupView({ props }) {
-    const { value, setValue, streaming, error } = useFieldBinding<string>(
+    const { value, setValue, streaming, error, label, required } = useFieldBinding<string>(
       props.name,
       'RadioGroup',
       props.value,
@@ -427,49 +472,36 @@ export const RadioGroupComponent = defineComponent({
       props.required,
     )
     const isCards = props.layout === 'cards'
+    const groupId = useId()
     return (
-      <div className="space-y-1.5">
-        <div
-          role="radiogroup"
-          aria-label={props.name}
-          className={cn(isCards ? 'grid gap-2' : 'space-y-1.5')}
+      <div className="flex flex-col gap-1.5">
+        <RadioGroup
+          aria-label={label || props.name}
+          value={value}
+          aria-required={required}
+          disabled={streaming}
+          onValueChange={setValue}
+          className={isCards ? 'grid' : 'flex flex-col'}
           style={isCards ? { gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 11rem), 1fr))' } : undefined}
         >
-          {(props.options ?? []).map(opt => {
-            const selected = value === opt.value
+          {(props.options ?? []).map((opt, index) => {
+            const id = `${groupId}-${index}`
             return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={streaming}
-                onClick={() => setValue(opt.value)}
-                className={cn(
-                  'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors',
-                  selected ? 'border-primary bg-primary/6 text-foreground' : 'border-border/70 bg-card hover:bg-muted/35',
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
-                    selected ? 'border-primary bg-primary' : 'border-input bg-background',
-                  )}
-                >
-                  {selected && <span className="size-1.5 rounded-full bg-primary-foreground" />}
-                </span>
+              <label key={opt.value} htmlFor={id}
+                className={cn('flex items-start gap-2.5 rounded-lg border border-border/70 bg-card px-3 py-2 text-xs',
+                  !streaming && 'cursor-pointer hover:bg-muted/35', value === opt.value && 'border-primary bg-primary/6')}>
+                <RadioGroupItem id={id} value={opt.value} className="mt-0.5" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-medium text-foreground">
-                    {opt.icon && <OpenUIIcon name={opt.icon} className="size-3.5 text-muted-foreground" />}
+                    {opt.icon && <OpenUIIcon name={opt.icon} className="size-3.5" />}
                     <span>{opt.label}</span>
                   </span>
                   {opt.description && <span className="mt-0.5 block text-[11px] text-muted-foreground">{opt.description}</span>}
                 </span>
-              </button>
+              </label>
             )
           })}
-        </div>
+        </RadioGroup>
         {error && <p className="text-[11px] text-destructive">{error}</p>}
       </div>
     )
@@ -482,7 +514,7 @@ export const SegmentedFieldComponent = defineComponent({
   props: z.object({
     name: z.string(),
     options: z.array(optionItemSchema),
-    value: reactive(z.string()).optional(),
+    value: reactive(z.string().optional()),
   }),
   component: function SegmentedFieldView({ props }) {
     const firstValue = props.options?.[0]?.value ?? ''
@@ -515,7 +547,7 @@ export const SliderFieldComponent = defineComponent({
     max: z.number(),
     step: z.number().optional(),
     unit: z.string().optional(),
-    value: reactive(z.number()).optional(),
+    value: reactive(z.number().optional()),
   }),
   component: function SliderFieldView({ props }) {
     const { value, setValue, streaming } = useFieldBinding<number>(props.name, 'SliderField', props.value, props.min)
@@ -548,34 +580,26 @@ export const RatingFieldComponent = defineComponent({
   props: z.object({
     name: z.string(),
     max: z.number().int().min(3).max(10).optional(),
-    value: reactive(z.number()).optional(),
+    value: reactive(z.number().optional()),
   }),
   component: function RatingFieldView({ props }) {
     const max = props.max ?? 5
     const { value, setValue, streaming } = useFieldBinding<number>(props.name, 'RatingField', props.value, 0)
     const score = typeof value === 'number' ? value : 0
     return (
-      <div className="flex items-center gap-1" role="radiogroup" aria-label={props.name}>
+      <RadioGroup className="flex items-center gap-1" aria-label={props.name}
+        value={score ? String(score) : ''} disabled={streaming} onValueChange={next => setValue(Number(next))}>
         {Array.from({ length: max }, (_, idx) => {
           const star = idx + 1
-          const active = star <= score
           return (
-            <button
-              key={star}
-              type="button"
-              role="radio"
-              aria-checked={score === star}
-              aria-label={`${star} 星`}
-              disabled={streaming}
-              onClick={() => setValue(star)}
-              className="rounded p-0.5 text-muted-foreground transition-transform hover:scale-110 hover:text-amber-500"
-            >
-              <Star className={cn('size-4', active && 'fill-amber-400 text-amber-500')} />
-            </button>
+            <RadioGroupItem key={star} value={String(star)} aria-label={`${star} 星`}
+              className="size-6 rounded border-0 text-muted-foreground hover:text-primary">
+              <Star className={cn('size-4', star <= score && 'fill-primary text-primary')} />
+            </RadioGroupItem>
           )
         })}
         {score > 0 && <span className="ml-1.5 font-mono text-xs text-muted-foreground tabular-nums">{score}/{max}</span>}
-      </div>
+      </RadioGroup>
     )
   },
 })
@@ -586,11 +610,11 @@ export const TagInputComponent = defineComponent({
   props: z.object({
     name: z.string(),
     placeholder: z.string().optional(),
-    value: reactive(z.array(z.string())).optional(),
+    value: reactive(z.array(z.string()).optional()),
   }),
   component: function TagInputView({ props }) {
     const [draft, setDraft] = useState('')
-    const { value, setValue, streaming } = useFieldBinding<string[]>(props.name, 'TagInput', props.value, [])
+    const { value, setValue, streaming } = useFieldBinding<string[]>(props.name, 'TagInput', props.value, noSelection)
     const tags = Array.isArray(value) ? value : []
 
     function addTag() {
@@ -619,7 +643,7 @@ export const TagInputComponent = defineComponent({
               }
             }}
           />
-          <Button type="button" variant="outline" size="sm" disabled={streaming || !draft.trim()} onClick={addTag}>
+          <Button type="button" variant="outline" size="sm" aria-label="添加标签" disabled={streaming || !draft.trim()} onClick={addTag}>
             <Plus className="size-3.5" />
           </Button>
         </div>
@@ -631,15 +655,17 @@ export const TagInputComponent = defineComponent({
                 className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-xs text-foreground"
               >
                 <span>{tag}</span>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   disabled={streaming}
                   aria-label={`移除 ${tag}`}
                   onClick={() => setValue(tags.filter(t => t !== tag))}
                   className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-3" />
-                </button>
+                </Button>
               </span>
             ))}
           </div>
@@ -663,15 +689,24 @@ export const ButtonComponent = defineComponent({
     const triggerAction = useTriggerAction()
     const formName = useFormName()
     const streaming = useIsStreaming()
+    const canSubmit = useContext(OpenUICanSubmit)
+    const validation = useFormValidation()
+    const action = props.action as Parameters<typeof triggerAction>[2]
+    const steps = action && 'steps' in action ? action.steps : undefined
+    const sends = !action || ('steps' in action
+      ? action.steps.some(step => step.type === 'continue_conversation')
+      : !action.type || action.type === 'continue_conversation')
+    const local = steps?.some(step => step.type !== 'continue_conversation')
 
     return (
       <Button
         type="button"
         variant={props.variant ?? 'default'}
         size={props.size ?? 'sm'}
-        disabled={streaming}
+        disabled={streaming || (sends && !local && !canSubmit)}
         onClick={() => {
-          triggerAction(props.label, formName, props.action as Parameters<typeof triggerAction>[2])
+          if (sends && canSubmit && validation && !validation.validateForm()) return
+          void triggerAction(props.label, formName, action)
         }}
         className="gap-1.5"
       >

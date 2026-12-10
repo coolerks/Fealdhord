@@ -6,7 +6,7 @@ import { sendChatTurn } from './chat-turn'
 import { chatMessagesKey } from './useChatMessages'
 
 type TurnOptions = Pick<SendInput, 'modelId' | 'reasoningEffort' | 'approvalMode'>
-export type QueuedChatMessage = TurnOptions & Pick<SendInput, 'text' | 'selection'> & {
+export type QueuedChatMessage = TurnOptions & Pick<SendInput, 'text' | 'selection' | 'fromOpenUI'> & {
   id: string
   attachments: SendAttachment[]
   planMode: boolean
@@ -81,12 +81,13 @@ export function settleQueuedChatMessage(id: string, itemID: string, outcome: 'se
 export async function sendQueuedChatMessage(cache: QueryClient, id: string, itemID: string, options?: TurnOptions) {
   const item = claimQueuedChatMessage(id, itemID)
   if (!item) return
-  const { text, selection, attachments, skills, planMode, modelId, reasoningEffort, approvalMode } = item
+  const { text, selection, attachments, skills, planMode, modelId, reasoningEffort, approvalMode, fromOpenUI } = item
   try {
     await sendChatTurn({
       text, selection, attachments, skills, planMode, modelId, reasoningEffort, approvalMode,
       ...options, conversationId: id,
       includeContext: false, allowArticleReads: false, articleIds: [],
+      ...(fromOpenUI && { fromOpenUI }),
     })
   } catch (error) {
     settleQueuedChatMessage(id, itemID, String(error).includes('Conflict') ? 'released' : 'failed', error)

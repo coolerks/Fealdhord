@@ -179,6 +179,8 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 
 `chat.API` 提供 `List`、`Create`、`Messages`、`Model`、`Send` 与 `Cancel`。`CreateWithContext(title, link)` 创建带文章或分类关联的全局会话，`ListContextConversations(kind, id)` 列出对应的未归档会话。`Send` 在本地事务提交后启动后台流，`Messages` 返回当前文本及运行状态。关联 ID 和标题作为不可信资料放在本轮用户消息，工具沿用会话审批与授权规则。详见 [Chat 与上下文规格](../04-specs/chat.md)。
 
+`SendInput` 与 `SteerInput` 的可选字段 `fromOpenUI` 表示由生成式界面回发，包括自动排队和手动重发。前端只提交动作正文与本轮聊天选项。后端对定时任务会话的生成式 `Send` 和 `Steer` 返回 `ChatConversationReadOnly`，并拦截只读会话的生成式引导。普通消息与无人值守定时执行沿用原路径。
+
 `Chat.Send.selection` 和可选的 `Chat.Steer.selection` 接收最多 24 KiB 的选段，独立于正文的 8 KiB 限额，可单独提交。`Messages` 的用户消息通过 `quoteText` 返回已保存的引用。引导的选段随对应引导提交，可随助手的过程记录查看。后续发送与历史摘要仅使用对话正文。
 
 `Chat.Steer` 等待引导加入后续模型轮次才返回成功。当前轮次结束时仍未加入则返回 `NoActiveRun`，绑定调用取消返回 `Cancelled`。文件与目录随引导提供本轮只读授权，路径可在 `details.work.steers` 查看。最终保存失败的回复通过 `Messages` 返回 `failed` 和 `StorageError`。

@@ -284,6 +284,7 @@ export function ReplyBody({
   onOpenExternalFile,
   onSaveFileAs,
   onOpenUIAction,
+  openUISubmitDisabled,
 }: {
   message: Message
   markdown: boolean
@@ -295,6 +296,7 @@ export function ReplyBody({
   onOpenExternalFile?: (path: string) => void
   onSaveFileAs?: (path: string) => void
   onOpenUIAction?: (event: OpenUIActionPayload) => void
+  openUISubmitDisabled?: boolean
 }) {
   const work = message.details?.work
   const positions = work?.positions
@@ -310,7 +312,7 @@ export function ReplyBody({
     if (!markdown) return <p className="whitespace-pre-wrap break-words">{text}</p>
     const batches = reveal?.filter(batch => batch.end > start && batch.start < end)
       .map(batch => ({ ...batch, start: Math.max(batch.start, start) - start, end: Math.min(batch.end, end) - start }))
-    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} onOpenFileLink={onOpenFileLink} onOpenUIAction={onOpenUIAction} />
+    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} onOpenFileLink={onOpenFileLink} onOpenUIAction={onOpenUIAction} openUISubmitDisabled={openUISubmitDisabled} />
   }
 
   const hasMultiStage = Boolean(work && positions?.length)

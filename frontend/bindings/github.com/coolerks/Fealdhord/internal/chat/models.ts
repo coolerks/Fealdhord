@@ -193,6 +193,7 @@ export interface SendInput {
     "allowArticleReads": boolean;
     "attachments"?: SendAttachment[] | null;
     "planMode"?: boolean;
+    "fromOpenUI"?: boolean;
 }
 
 export interface SteerInput {
@@ -201,6 +202,7 @@ export interface SteerInput {
     "selection"?: string;
     "attachments"?: SendAttachment[] | null;
     "skills"?: string[] | null;
+    "fromOpenUI"?: boolean;
 }
 
 export interface ToolActivity {

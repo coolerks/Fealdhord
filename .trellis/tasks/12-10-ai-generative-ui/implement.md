@@ -28,3 +28,8 @@
 2. 补齐前端测试：OpenUI 围栏渲染、图表/表单/折栈专属组件、`onAction` 表单提交与导航回调、错误降级与源码切换、关闭设置开关后历史块仍渲染。
 3. 运行全量必要检查：`go vet ./...`、`go test ./internal/settings/... ./internal/chat/...`、`npm run typecheck`、`npm run lint`、`npm run test`、`npm run build`。
 4. 更新 `docs/01-status/CURRENT.md`、`docs/08-handoffs/LATEST.md` 与任务状态，本地提交 Git。
+
+
+## 审查回归
+
+本轮沿用生成式 UI 交付记录。修复覆盖请求预算、生成式回发权限、草稿隔离、图表样式、嵌套 Markdown、站内跳转、必填校验、变量联动、重置、提交状态和键盘导航。实现接线分别位于聊天请求组装、OpenUI 动作分发和共享 UI 控件。回归覆盖 4K／8K 预算选择、已有工具重试和计划审批、定时会话 `Send`／`Steer`、三种回发路径、未缓存文章、图表与表单。验证结果见最近交接。

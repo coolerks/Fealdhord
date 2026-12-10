@@ -59,15 +59,8 @@ function safeChartColor(index: number, custom?: string): string {
   return DEFAULT_CHART_COLORS[index % DEFAULT_CHART_COLORS.length]
 }
 
-function buildChartConfig(series: Array<{ key: string; label?: string; color?: string }>): ChartConfig {
-  const config: ChartConfig = {}
-  series.forEach((s, idx) => {
-    config[s.key] = {
-      label: s.label || s.key,
-      color: safeChartColor(idx, s.color),
-    }
-  })
-  return config
+function buildChartConfig(series: Array<{ key: string; label?: string }>): ChartConfig {
+  return Object.fromEntries(series.map(({ key, label }) => [key, { label: label || key }]))
 }
 
 function ChartFrame({
@@ -301,10 +294,7 @@ export const PieChartComponent = defineComponent({
   component: ({ props }) => {
     const data = props.data ?? []
     if (data.length === 0) return null
-    const config: ChartConfig = {}
-    data.forEach((item, idx) => {
-      config[item.name] = { label: item.name, color: safeChartColor(idx, item.color) }
-    })
+    const config = buildChartConfig(data.map(({ name }) => ({ key: name })))
     const isDonut = props.donut ?? Boolean(props.centerValue || props.centerLabel)
     const height = Math.min(420, Math.max(180, props.height ?? 240))
 
@@ -431,10 +421,7 @@ export const RadialBarChartComponent = defineComponent({
       fill: safeChartColor(idx, item.color),
     }))
     if (data.length === 0) return null
-    const config: ChartConfig = {}
-    data.forEach(item => {
-      config[item.name] = { label: item.name, color: item.fill }
-    })
+    const config = buildChartConfig(data.map(({ name }) => ({ key: name })))
     const height = Math.min(420, Math.max(180, props.height ?? 240))
 
     return (
@@ -480,10 +467,7 @@ export const ScatterChartComponent = defineComponent({
   component: ({ props }) => {
     const series = props.series ?? []
     if (series.length === 0) return null
-    const config: ChartConfig = {}
-    series.forEach((s, idx) => {
-      config[s.name] = { label: s.name, color: safeChartColor(idx, s.color) }
-    })
+    const config = buildChartConfig(series.map(({ name }) => ({ key: name })))
     const hasZ = series.some(s => s.points.some(p => typeof p.z === 'number'))
     const height = Math.min(440, Math.max(180, props.height ?? 250))
 

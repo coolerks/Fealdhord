@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { z } from 'zod/v4'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator as UISeparator } from '@/components/ui/separator'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { OpenUIIcon } from './icon'
 
@@ -219,46 +220,23 @@ export const TabsComponent = defineComponent({
     })
     const [active, setActive] = useState<string>(() => props.defaultValue || parsed[0]?.value || '')
     const currentValue = parsed.some(item => item.value === active) ? active : parsed[0]?.value ?? ''
-    const activeItem = parsed.find(item => item.value === currentValue)
-
     if (parsed.length === 0) return null
 
     return (
-      <div className="min-w-0 space-y-3">
-        <div
-          role="tablist"
-          aria-label="内容标签"
-          className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-muted/70 p-1"
-        >
-          {parsed.map(item => {
-            const selected = item.value === currentValue
-            return (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActive(item.value)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                  selected
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {item.icon && <OpenUIIcon name={item.icon} className="size-3.5" />}
-                <span>{item.label}</span>
-                {item.badge && (
-                  <span className="rounded-full bg-muted px-1.5 py-0.2 text-[10px] text-muted-foreground">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            )
-          })}
-        </div>
-        {activeItem && <div role="tabpanel">{renderNode(activeItem.node)}</div>}
-      </div>
+      <Tabs value={currentValue} onValueChange={setActive}>
+        <TabsList aria-label="内容标签">
+          {parsed.map(item => (
+            <TabsTrigger key={item.value} value={item.value}>
+              {item.icon && <OpenUIIcon name={item.icon} className="size-3.5" />}
+              <span className="truncate">{item.label}</span>
+              {item.badge && <span className="rounded-full bg-muted px-1.5 text-[10px]">{item.badge}</span>}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {parsed.map(item => (
+          <TabsContent key={item.value} value={item.value}>{renderNode(item.node)}</TabsContent>
+        ))}
+      </Tabs>
     )
   },
 })

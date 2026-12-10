@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
-import type { OpenUIActionPayload } from './actions'
+import { safeExternalURL } from '../markdown-links'
+import { OpenUICanSubmit, type OpenUIActionPayload } from './actions'
 import { openuiLibrary } from './library'
 
 class OpenUIErrorBoundary extends Component<
@@ -40,25 +41,18 @@ class OpenUIErrorBoundary extends Component<
   }
 }
 
-function safeExternalUrl(raw: unknown): string {
-  if (typeof raw !== 'string') return ''
-  try {
-    const parsed = new URL(raw)
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : ''
-  } catch {
-    return ''
-  }
-}
-
 export const ChatOpenUI = memo(function ChatOpenUI({
   code,
   streaming,
   onAction,
+  submitDisabled = false,
 }: {
   code: string
   streaming: boolean
   onAction?: (event: OpenUIActionPayload) => void
+  submitDisabled?: boolean
 }) {
+  const canSubmit = Boolean(onAction) && !submitDisabled && !streaming
   const [showSource, setShowSource] = useState(false)
   const [copied, setCopied] = useState(false)
   const [parseErrors, setParseErrors] = useState<OpenUIError[]>([])
@@ -75,15 +69,10 @@ export const ChatOpenUI = memo(function ChatOpenUI({
   }, [])
 
   const handleAction = useCallback(
-    (event: {
-      type: string
-      params?: Record<string, unknown>
-      humanFriendlyMessage?: string
-      formState?: Record<string, unknown>
-      formName?: string
-    }) => {
+    (event: OpenUIActionPayload) => {
+      if (event.type === 'continue_conversation' && !canSubmit) return
       if (event.type === 'open_url') {
-        const url = safeExternalUrl(event.params?.url)
+        const url = safeExternalURL(event.params?.url)
         if (!url) {
           void notify('链接地址无效', undefined, true)
           return
@@ -100,15 +89,9 @@ export const ChatOpenUI = memo(function ChatOpenUI({
           .catch(() => notify('复制失败', undefined, true))
         return
       }
-      onAction?.({
-        type: event.type,
-        params: event.params,
-        humanFriendlyMessage: event.humanFriendlyMessage,
-        formState: event.formState,
-        formName: event.formName,
-      })
+      onAction?.(event)
     },
-    [onAction],
+    [canSubmit, onAction],
   )
 
   async function copySource() {
@@ -164,15 +147,17 @@ export const ChatOpenUI = memo(function ChatOpenUI({
       ) : (
         <>
           <OpenUIErrorBoundary resetKey={code} onCatch={msg => setRenderCrash(msg)}>
-            <div className="min-w-0">
-              <Renderer
-                response={code}
-                library={openuiLibrary}
-                isStreaming={streaming}
-                onAction={handleAction as Parameters<typeof Renderer>[0]['onAction']}
-                onError={handleErrors}
-              />
-            </div>
+            <OpenUICanSubmit.Provider value={canSubmit}>
+              <div className="min-w-0">
+                <Renderer
+                  response={code}
+                  library={openuiLibrary}
+                  isStreaming={streaming}
+                  onAction={handleAction}
+                  onError={handleErrors}
+                />
+              </div>
+            </OpenUICanSubmit.Provider>
           </OpenUIErrorBoundary>
 
           {hasFatalError && (

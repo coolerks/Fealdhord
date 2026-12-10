@@ -1,4 +1,5 @@
 import { defineAction } from '@openuidev/react-lang'
+import { createContext } from 'react'
 import { z } from 'zod/v4'
 
 export const openArticleAction = defineAction({
@@ -61,6 +62,8 @@ export interface OpenUIActionPayload {
   formName?: string
 }
 
+export const OpenUICanSubmit = createContext(false)
+
 function unwrapFieldValue(entry: unknown): unknown {
   if (entry && typeof entry === 'object' && 'value' in entry) {
     return (entry as { value: unknown }).value
@@ -80,33 +83,22 @@ export function formatOpenUIAssistantMessage(event: OpenUIActionPayload): string
   const headline = (event.humanFriendlyMessage || '').trim() || '已提交交互选择'
   const lines: string[] = [headline]
 
-  const formFields: Record<string, unknown> = {}
+  const formFields = new Map<string, string>()
   if (event.formState && typeof event.formState === 'object') {
-    const raw =
-      event.formName && event.formState[event.formName] && typeof event.formState[event.formName] === 'object'
-        ? (event.formState[event.formName] as Record<string, unknown>)
-        : event.formState
-    for (const [key, val] of Object.entries(raw)) {
+    const raw = event.formName
+      ? (Object.hasOwn(event.formState, event.formName) ? event.formState[event.formName] : undefined)
+      : event.formState
+    for (const [key, val] of Object.entries(raw ?? {})) {
       if (key.startsWith('$')) continue
-      const unwrapped = unwrapFieldValue(val)
-      if (unwrapped && typeof unwrapped === 'object' && !Array.isArray(unwrapped)) {
-        // Nested form map when formName wasn't matched directly
-        for (const [subKey, subVal] of Object.entries(unwrapped as Record<string, unknown>)) {
-          const formatted = formatFieldValue(unwrapFieldValue(subVal))
-          if (formatted) formFields[subKey] = formatted
-        }
-      } else {
-        const formatted = formatFieldValue(unwrapped)
-        if (formatted) formFields[key] = formatted
-      }
+      if (!event.formName && (!val || typeof val !== 'object' || !Object.hasOwn(val, 'value'))) continue
+      formFields.set(key, formatFieldValue(unwrapFieldValue(val)))
     }
   }
 
-  const fieldEntries = Object.entries(formFields)
-  if (fieldEntries.length > 0) {
+  if (formFields.size > 0) {
     lines.push('')
-    for (const [k, v] of fieldEntries) {
-      lines.push(`- ${k}: ${String(v)}`)
+    for (const [k, v] of formFields) {
+      lines.push(`- ${k}: ${v || '（空）'}`)
     }
   }
 
@@ -115,7 +107,7 @@ export function formatOpenUIAssistantMessage(event: OpenUIActionPayload): string
     if (filteredParams.length > 0) {
       lines.push('')
       for (const [k, v] of filteredParams) {
-        if (!(k in formFields)) {
+        if (!formFields.has(k)) {
           lines.push(`- ${k}: ${formatFieldValue(v)}`)
         }
       }
