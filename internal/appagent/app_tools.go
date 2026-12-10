@@ -100,8 +100,14 @@ func Builtins(s Services) *Registry {
 		}
 		return result
 	}
-	registerPlanningTool(r, "article.list", "按范围、状态或订阅列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，sort 可为 published_desc/published_asc", query)
-	registerPlanningTool(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，返回稳定文章 ID 和摘要", query)
+	registerPlanningTool(r, "article.list", "按范围、状态、订阅或时间列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，since/until 支持 YYYY-MM-DD（本地时区）或 RFC3339，sort 可为 published_desc/published_asc", query)
+	registerPlanningTool(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，支持 since/until 时间范围，返回稳定文章 ID 和摘要", query)
+	registerPlanningTool(r, "article.stats", "只读聚合统计文章更新频次与分布。支持 days（默认 30，0 表示全部）、since/until（YYYY-MM-DD 或 RFC3339）、scope（all/unread/favorites/feed/category）与 top_feeds，返回总量、按日更新数、按订阅源与按分类统计", func(ctx context.Context, input database.ArticleStatsQuery) any {
+		return s.Library.GetArticleStats(ctx, input)
+	})
+	registerPlanningTool(r, "reading.stats", "只读查看阅读时长、有效阅读篇数、连续阅读天数、重读排行、24 小时阅读分布与 AI 用量统计。range 可为 7d/30d/1y/all（默认 30d），heatmap_year 可选", func(ctx context.Context, input library.GetReadingStatsRequest) any {
+		return s.Library.GetReadingStats(ctx, input)
+	})
 	registerPlanningTool(r, "article.get", "读取指定文章的订阅正文，支持续读", func(ctx context.Context, input articleInput) any {
 		result := s.Library.Get(ctx, library.IDRequest{ArticleID: input.ID})
 		if result.Data == nil {

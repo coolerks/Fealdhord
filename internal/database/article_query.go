@@ -30,9 +30,31 @@ type ArticleQuery struct {
 	Search   string       `json:"search,omitempty"`
 	Read     string       `json:"read,omitempty"`
 	Favorite *bool        `json:"favorite,omitempty"`
+	Since    string       `json:"since,omitempty"`
+	Until    string       `json:"until,omitempty"`
 	Sort     string       `json:"sort"`
 	Cursor   string       `json:"cursor,omitempty"`
 	Limit    int          `json:"limit,omitempty"`
+}
+
+func parseArticleTimeBound(raw string, endOfDay bool) (int64, bool, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return 0, false, nil
+	}
+	if t, err := time.ParseInLocation("2006-01-02", trimmed, time.Local); err == nil {
+		if endOfDay {
+			t = t.AddDate(0, 0, 1).Add(-time.Millisecond)
+		}
+		return t.UnixMilli(), true, nil
+	}
+	if t, err := time.Parse(time.RFC3339Nano, trimmed); err == nil {
+		return t.UnixMilli(), true, nil
+	}
+	if t, err := time.Parse(time.RFC3339, trimmed); err == nil {
+		return t.UnixMilli(), true, nil
+	}
+	return 0, false, ErrInvalidInput
 }
 type QueryPage struct {
 	Items                  []sqlc.ListArticlesRow
@@ -94,7 +116,20 @@ func NormalizeArticleQuery(query ArticleQuery) (ArticleQuery, error) {
 	if query.Sort != "published_desc" && query.Sort != "published_asc" && query.Sort != "relevance" {
 		return query, ErrInvalidInput
 	}
-	_, _, err := compileSearch(query.Search)
+	query.Since = strings.TrimSpace(query.Since)
+	query.Until = strings.TrimSpace(query.Until)
+	sinceMS, hasSince, err := parseArticleTimeBound(query.Since, false)
+	if err != nil {
+		return query, err
+	}
+	untilMS, hasUntil, err := parseArticleTimeBound(query.Until, true)
+	if err != nil {
+		return query, err
+	}
+	if hasSince && hasUntil && sinceMS > untilMS {
+		return query, ErrInvalidInput
+	}
+	_, _, err = compileSearch(query.Search)
 	return query, err
 }
 func queryHash(query ArticleQuery) string {
@@ -201,6 +236,14 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if query.Scope.Kind == "category" {
 		conditions = append(conditions, "EXISTS(SELECT 1 FROM effective_article_categories ec WHERE ec.article_id=a.id AND ec.category_id=?)")
 		args = append(args, query.Scope.ID)
+	}
+	if sinceMS, ok, _ := parseArticleTimeBound(query.Since, false); ok {
+		conditions = append(conditions, "a.sort_at>=?")
+		args = append(args, sinceMS)
+	}
+	if untilMS, ok, _ := parseArticleTimeBound(query.Until, true); ok {
+		conditions = append(conditions, "a.sort_at<=?")
+		args = append(args, untilMS)
 	}
 	if featured {
 		conditions = append(conditions, "a.sort_at>=?", "ar.profile_key=?", "ar.importance>=?", "ar.relevance>=?")

@@ -16,6 +16,14 @@ type StatsRepository interface {
 	GetReadingStats(context.Context, database.ReadingStatsFilter) (database.ReadingStatsSnapshot, error)
 	GetReadingDayDetail(context.Context, string) (database.ReadingDayDetail, error)
 	ResetReadingStats(context.Context) error
+	ArticleUpdateStats(context.Context, database.ArticleStatsQuery) (database.ArticleStatsSnapshot, error)
+}
+
+type ArticleStatsResponse struct {
+	OK        bool                           `json:"ok"`
+	Data      *database.ArticleStatsSnapshot `json:"data,omitempty"`
+	Error     *app.AppError                  `json:"error,omitempty"`
+	RequestID string                         `json:"request_id"`
 }
 
 type RecordReadingHeartbeatRequest struct {
@@ -151,4 +159,29 @@ func (s *Service) ResetReadingStats(ctx context.Context) ResetReadingStatsRespon
 	}
 	slog.InfoContext(ctx, "已重置阅读统计数据", "component", "stats")
 	return ResetReadingStatsResponse{OK: true, RequestID: id}
+}
+
+// GetArticleStats 返回文章库的按日更新频次、订阅源与分类分布统计。
+func (s *Service) GetArticleStats(ctx context.Context, req database.ArticleStatsQuery) ArticleStatsResponse {
+	id := rand.Text()
+	start := time.Now()
+	repo, err := s.statsRepository()
+	if err != nil {
+		return ArticleStatsResponse{OK: false, Error: safeError(err), RequestID: id}
+	}
+	snap, err := repo.ArticleUpdateStats(ctx, req)
+	if err != nil {
+		if !errors.Is(err, database.ErrInvalidInput) {
+			slog.ErrorContext(ctx, "查询文章更新频次统计失败", "component", "stats", "scope", req.Scope.Kind, "error", err)
+		}
+		return ArticleStatsResponse{OK: false, Error: safeError(err), RequestID: id}
+	}
+	slog.DebugContext(ctx, "文章更新频次统计完成",
+		"component", "stats",
+		"scope", snap.Scope.Kind,
+		"in_range", snap.InRange,
+		"days", len(snap.Daily),
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+	return ArticleStatsResponse{OK: true, Data: &snap, RequestID: id}
 }

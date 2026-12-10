@@ -77,6 +77,8 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   'article.search': { label: '搜索文章', group: groups.searchArticles },
   'library.search': { label: '搜索本地文章', group: groups.searchArticles },
   'article.list': { label: '列出文章', group: groups.listArticles },
+  'article.stats': { label: '统计文章更新频次', group: groups.viewStats },
+  'reading.stats': { label: '查看阅读与 AI 统计', group: groups.viewStats },
   'article.get': { label: '读取文章正文', group: groups.readArticles },
   'article.read': { label: '读取文章正文', group: groups.readArticles },
   read_article: { label: '读取授权文章', group: groups.readArticles },

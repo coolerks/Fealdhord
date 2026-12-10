@@ -20,7 +20,7 @@ func scopeSupports(scope MCPScope, name string) bool {
 		return true
 	}
 	switch name {
-	case "article.list", "article.search", "article.get", "article.get_metadata", "article.extract",
+	case "article.list", "article.search", "article.stats", "article.get", "article.get_metadata", "article.extract",
 		"article.mark_read", "article.mark_unread", "article.favorite", "article.unfavorite":
 		return true
 	case "feed.get":
@@ -37,7 +37,7 @@ func (r *Registry) scopedTool(tool Tool, scope MCPScope) Tool {
 		return tool
 	}
 	invoke := tool.invoke
-	if tool.Name == "article.list" || tool.Name == "article.search" {
+	if tool.Name == "article.list" || tool.Name == "article.search" || tool.Name == "article.stats" {
 		tool.invoke = func(ctx context.Context, raw json.RawMessage) (any, error) {
 			var input map[string]json.RawMessage
 			if json.Unmarshal(raw, &input) != nil {

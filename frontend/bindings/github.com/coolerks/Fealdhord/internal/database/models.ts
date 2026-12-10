@@ -57,6 +57,8 @@ export interface ArticleQuery {
     "search"?: string;
     "read"?: string;
     "favorite"?: boolean | null;
+    "since"?: string;
+    "until"?: string;
     "sort": string;
     "cursor"?: string;
     "limit"?: number;
