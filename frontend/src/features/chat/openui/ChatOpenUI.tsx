@@ -1,7 +1,7 @@
 import { Component, memo, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Renderer } from '@openuidev/react-lang'
-import type { OpenUIError } from '@openuidev/react-lang'
+import type { OpenUIError, ParseResult } from '@openuidev/react-lang'
 import { AlertTriangle, Check, Code2, Copy, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -56,6 +56,7 @@ export const ChatOpenUI = memo(function ChatOpenUI({
   const [showSource, setShowSource] = useState(false)
   const [copied, setCopied] = useState(false)
   const [parseErrors, setParseErrors] = useState<OpenUIError[]>([])
+  const [missingRoot, setMissingRoot] = useState(false)
   const [renderCrash, setRenderCrash] = useState('')
 
   useEffect(() => {
@@ -66,6 +67,10 @@ export const ChatOpenUI = memo(function ChatOpenUI({
 
   const handleErrors = useCallback((errors: OpenUIError[]) => {
     setParseErrors(errors.filter(err => err.severity !== 'warning'))
+  }, [])
+
+  const handleParseResult = useCallback((result: ParseResult | null) => {
+    setMissingRoot(Boolean(result && !result.root))
   }, [])
 
   const handleAction = useCallback(
@@ -104,8 +109,8 @@ export const ChatOpenUI = memo(function ChatOpenUI({
     }
   }
 
-  const hasFatalError = !streaming && (Boolean(renderCrash) || parseErrors.length > 0)
-  const errorText = renderCrash || parseErrors[0]?.message || ''
+  const hasFatalError = !streaming && (Boolean(renderCrash) || parseErrors.length > 0 || missingRoot)
+  const errorText = renderCrash || parseErrors[0]?.message || (missingRoot ? '未定义有效的 root 根节点（需使用 OpenUI Lang 行式位置参数语法）' : '')
 
   return (
     <div className="group/openui relative my-3 min-w-0 rounded-xl border border-border/70 bg-muted/15 p-3">
@@ -155,6 +160,7 @@ export const ChatOpenUI = memo(function ChatOpenUI({
                   isStreaming={streaming}
                   onAction={handleAction}
                   onError={handleErrors}
+                  onParseResult={handleParseResult}
                 />
               </div>
             </OpenUICanSubmit.Provider>

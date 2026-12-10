@@ -39,7 +39,11 @@ export function useChatMessages(id: string) {
       }
       if (event.workChanged) void cache.invalidateQueries({ queryKey: key, exact: true })
       if (!event.delta) return
-      const saved = cache.getQueryData<Message[]>(key)?.find(message => message.id === event.messageId)
+      const cached = cache.getQueryData<Message[]>(key)
+      const saved = cached?.find(message => message.id === event.messageId)
+      if (!saved) {
+        void cache.invalidateQueries({ queryKey: key, exact: true })
+      }
       if (saved && saved.status !== 'running') return
       const receivedAt = performance.now()
       setLive(previous => {

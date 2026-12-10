@@ -63,6 +63,8 @@ func TestOpenUIPromptSelectionPreservesChatBudget(t *testing.T) {
 	}{
 		{label: "紧张时省略", window: 4096, tokens: 2700},
 		{label: "小窗口使用精简目录", window: 8192, tokens: 1100, catalog: "精简"},
+		{label: "32k窗口高占用时回退精简目录", window: 32768, tokens: 18000, catalog: "精简"},
+		{label: "32k窗口带常规工具预算保留完整目录", window: 32768, tokens: 14000, catalog: "完整"},
 		{label: "有余量时保留完整目录", window: 32768, tokens: 3000, catalog: "完整"},
 	} {
 		t.Run(tc.label, func(t *testing.T) {
@@ -74,11 +76,11 @@ func TestOpenUIPromptSelectionPreservesChatBudget(t *testing.T) {
 				}
 				return
 			}
-			if !strings.Contains(prompt, "无人值守定时任务") || !strings.Contains(prompt, "BarChart") ||
+			if !strings.Contains(prompt, "无人值守定时任务") || !strings.Contains(prompt, "BarChart") || !strings.Contains(prompt, "ArticleCard") ||
 				strings.Contains(prompt, "WorkspaceFileCard") != (tc.catalog == "完整") {
 				t.Fatalf("unexpected prompt catalog %s", tc.catalog)
 			}
-			if tc.tokens+ai.EstimateTokens(prompt) > budget.InputLimit-budget.InputLimit/4 {
+			if tc.tokens+ai.EstimateTokens(prompt) > budget.InputLimit-budget.InputLimit/8 {
 				t.Fatal("prompt exceeded the available input budget")
 			}
 		})

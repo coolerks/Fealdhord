@@ -187,4 +187,15 @@ describe('ChatOpenUI & generative UI integration', () => {
     await userEvent.click(screen.getByRole('button', { name: '查看源码' }))
     expect(screen.getByText(code)).toBeInTheDocument()
   })
+
+  it('shows graceful fallback banner when model outputs curly-brace block without root', async () => {
+    const code = 'Stack(gap="lg") {\n  Text("今日更新")\n}'
+    render(
+      <TooltipProvider>
+        <ChatOpenUI code={code} streaming={false} />
+      </TooltipProvider>,
+    )
+
+    expect(await screen.findByText(/部分生成式 UI 语法无法解析/)).toBeInTheDocument()
+  })
 })

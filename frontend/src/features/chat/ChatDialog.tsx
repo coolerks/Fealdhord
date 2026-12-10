@@ -337,41 +337,50 @@ function ChatSession({ target, close, workspace, inline }: {
       const sendAttachments = override?.fromOpenUI ? [] : prepareSendAttachments(attachments)
       const sendSkills = override?.newConversation || override?.fromOpenUI ? [] : selectedSkills
       let id = override?.newConversation ? '' : conversationId
+      let createdConversation: Conversation | null = null
+      let createdGroup = ''
       if (!id) {
         const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || '新对话'
         const title = Array.from(titleSource).slice(0, 64).join('')
-        const group = override?.newConversation || inline ? '' : draftGroup
-        const conversation = inline
+        createdGroup = override?.newConversation || inline ? '' : draftGroup
+        createdConversation = inline
           ? await api.CreateWithContext(title, { kind: inline.kind, id: inline.id, title: inline.label })
-          : group
-            ? await api.CreateInGroup(group, title)
+          : createdGroup
+            ? await api.CreateInGroup(createdGroup, title)
             : await api.Create(scope, title)
-        id = conversation.id
+        id = createdConversation.id
         setApprovalChoices(current => {
           const { '': draftMode, ...existing } = current
           return draftMode ? { ...existing, [id]: draftMode } : current
         })
-        setChosen(id)
-        setDraftGroup(group)
-        if (inlineCtxKey) {
-          registerContextConversations(inlineCtxKey, [id, ...(history.data ?? []).map(item => item.id)])
-        }
-        if (group) cache.setQueryData<Conversation[]>([...groupHistoryKey, group], items => [conversation, ...(items ?? [])])
-        void cache.invalidateQueries({ queryKey: group ? [...groupHistoryKey, group] : listKey })
-        if (inline) void cache.invalidateQueries({ queryKey: globalListKey })
       }
-      await sendChatTurn({
-        conversationId: id, text: messageText, includeContext: false, selection: messageSelection, allowArticleReads: false,
-        articleIds: [], ...(rich && modelID ? { modelId: modelID } : {}),
-        ...(rich && sendSkills.length ? { skills: sendSkills } : {}),
-        ...(rich && reasoningEffort ? { reasoningEffort } : {}),
-        ...(rich ? { approvalMode } : {}),
-        ...(rich && sendAttachments.length ? { attachments: sendAttachments } : {}),
-        ...(rich && planMode ? { planMode: true } : {}),
-        ...(override?.fromOpenUI && { fromOpenUI: true }),
-      })
+      try {
+        await sendChatTurn({
+          conversationId: id, text: messageText, includeContext: false, selection: messageSelection, allowArticleReads: false,
+          articleIds: [], ...(rich && modelID ? { modelId: modelID } : {}),
+          ...(rich && sendSkills.length ? { skills: sendSkills } : {}),
+          ...(rich && reasoningEffort ? { reasoningEffort } : {}),
+          ...(rich ? { approvalMode } : {}),
+          ...(rich && sendAttachments.length ? { attachments: sendAttachments } : {}),
+          ...(rich && planMode ? { planMode: true } : {}),
+          ...(override?.fromOpenUI && { fromOpenUI: true }),
+        })
+      } finally {
+        if (createdConversation) {
+          setChosen(id)
+          setDraftGroup(createdGroup)
+          if (inlineCtxKey) {
+            registerContextConversations(inlineCtxKey, [id, ...(history.data ?? []).map(item => item.id)])
+          }
+          if (createdGroup) {
+            cache.setQueryData<Conversation[]>([...groupHistoryKey, createdGroup], items => [createdConversation!, ...(items ?? [])])
+          } else {
+            cache.setQueryData<Conversation[]>(listKey, items => [createdConversation!, ...(items ?? []).filter(item => item.id !== id)])
+          }
+        }
+      }
       await Promise.all([
-        cache.invalidateQueries({ queryKey: chatMessagesKey(id) }),
+        cache.refetchQueries({ queryKey: chatMessagesKey(id), exact: true }, { cancelRefetch: true }),
         rich && cache.invalidateQueries({ queryKey: listKey }),
         inline && cache.invalidateQueries({ queryKey: globalListKey }),
         workspace && cache.invalidateQueries({ queryKey: groupHistoryKey }),

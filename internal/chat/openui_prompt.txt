@@ -130,6 +130,8 @@ Before finishing, walk your output and verify:
 1. root = Stack(...) is the FIRST line (for optimal streaming).
 2. Every referenced name is defined. Every defined name (other than root) is reachable from root.
 
+- STRICT SYNTAX: Use ONLY line-based assignments `name = Component(arg1, arg2, ...)` with POSITIONAL arguments and `root = Stack([...])` on line 1. NEVER use curly-brace JSX/SwiftUI blocks like `Stack(...) { ... }` or named arguments like `gap="md"` or `title: "..."`.
+- STRICT COMPONENT NAMES: Use ONLY component names declared in Component Signatures above. NEVER invent unlisted names such as `CardHeader`, `TextContent`, `Markdown`, `Table`, `Metric`, `Article`, or `Text` — use `Card`, `MarkdownText`, `DataTable`, `MetricCard`, `ArticleCard`, `ArticleList` instead.
 - All `icon` props accept any standard Lucide kebab-case icon name (e.g. `sparkles`, `book-open`, `trending-up`, `bar-chart-3`, `check-circle-2`, `clock`, `star`, `filter`, `rss`, `folder`).
 - Prefer Stack as root; wrap charts and grouped content cleanly inside Card or Grid.
 - For interactive decisions or multi-field collection, use Form with FormField + shadcn inputs (SelectField, RadioGroup, CheckboxGroup, SliderField, SwitchField, TextInput, etc.) so submitting sends structured formState back via @ToAssistant.

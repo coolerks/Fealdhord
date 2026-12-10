@@ -44,6 +44,8 @@ export const openuiPromptOptions = {
   preamble:
     'You can embed interactive generative UI inside normal Markdown responses by wrapping OpenUI Lang code in ```openui ... ``` fenced code blocks. Only use ```openui when structured cards, charts, comparison tables, Fealdhord domain cards, or interactive forms clearly improve readability over plain text; write regular prose in normal Markdown outside the fence.',
   additionalRules: [
+    'STRICT SYNTAX: Use ONLY line-based assignments `name = Component(arg1, arg2, ...)` with POSITIONAL arguments and `root = Stack([...])` on line 1. NEVER use curly-brace JSX/SwiftUI blocks like `Stack(...) { ... }` or named arguments like `gap="md"` or `title: "..."`.',
+    'STRICT COMPONENT NAMES: Use ONLY component names declared in Component Signatures above. NEVER invent unlisted names such as `CardHeader`, `TextContent`, `Markdown`, `Table`, `Metric`, `Article`, or `Text` — use `Card`, `MarkdownText`, `DataTable`, `MetricCard`, `ArticleCard`, `ArticleList` instead.',
     'All `icon` props accept any standard Lucide kebab-case icon name (e.g. `sparkles`, `book-open`, `trending-up`, `bar-chart-3`, `check-circle-2`, `clock`, `star`, `filter`, `rss`, `folder`).',
     'Prefer Stack as root; wrap charts and grouped content cleanly inside Card or Grid.',
     'For interactive decisions or multi-field collection, use Form with FormField + shadcn inputs (SelectField, RadioGroup, CheckboxGroup, SliderField, SwitchField, TextInput, etc.) so submitting sends structured formState back via @ToAssistant.',
