@@ -1,19 +1,23 @@
-import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, createContext, lazy, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { CodeToolbar } from '@/components/code-toolbar'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton } from '@/components/ui/skeleton'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import type { highlightText } from '@/features/reader/highlight-code'
 import { animateReplyFragment, revealMarkdown } from './stream-reveal'
 import type { RevealBatch } from './stream-reveal'
 import { ChatMermaid } from './ChatMermaid'
+import type { OpenUIActionPayload } from './openui/actions'
 
+const LazyChatOpenUI = lazy(() => import('./openui/ChatOpenUI').then(module => ({ default: module.ChatOpenUI })))
 const Streaming = createContext(false)
 const FileLinkHandler = createContext<((href: string) => void) | undefined>(undefined)
+const OpenUIActionHandler = createContext<((event: OpenUIActionPayload) => void) | undefined>(undefined)
 const remarkPlugins = [remarkGfm]
 
 const ChatCode = memo(function ChatCode({ text, hint }: { text: string; hint?: string }) {
@@ -135,6 +139,7 @@ const components: Components = {
       : undefined
     const text = code.children.map(child => child.type === 'text' ? child.value : '').join('').replace(/\n$/, '')
     if (hint === 'mermaid') return <MermaidFence code={text} />
+    if (hint === 'openui') return <OpenUIFence code={text} />
     return <ChatCode text={text} hint={hint} />
   },
 }
@@ -142,6 +147,16 @@ const components: Components = {
 function MermaidFence({ code }: { code: string }) {
   const streaming = useContext(Streaming)
   return <ChatMermaid code={code} streaming={streaming} />
+}
+
+function OpenUIFence({ code }: { code: string }) {
+  const streaming = useContext(Streaming)
+  const onAction = useContext(OpenUIActionHandler)
+  return (
+    <Suspense fallback={<Skeleton className="my-3 h-24 w-full rounded-xl" />}>
+      <LazyChatOpenUI code={code} streaming={streaming} onAction={onAction} />
+    </Suspense>
+  )
 }
 
 function RevealFragment({ at, offset, children }: { at: number; offset: number; children: React.ReactNode }) {
@@ -152,19 +167,22 @@ function RevealFragment({ at, offset, children }: { at: number; offset: number; 
   return <span ref={ref} data-chat-reveal="">{children}</span>
 }
 
-export const ChatMarkdown = memo(function ChatMarkdown({ text, streaming, reveal, onOpenFileLink }: {
+export const ChatMarkdown = memo(function ChatMarkdown({ text, streaming, reveal, onOpenFileLink, onOpenUIAction }: {
   text: string
   streaming: boolean
   reveal?: readonly RevealBatch[]
   onOpenFileLink?: (href: string) => void
+  onOpenUIAction?: (event: OpenUIActionPayload) => void
 }) {
   const rehypePlugins = useMemo(() => streaming && reveal?.length ? [revealMarkdown(text, reveal)] : [], [text, streaming, reveal])
   return <div className="reader-prose chat-answer">
     <Streaming.Provider value={streaming}>
       <FileLinkHandler.Provider value={onOpenFileLink}>
-        <Markdown skipHtml urlTransform={safeMarkdownURL} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
-          {text}
-        </Markdown>
+        <OpenUIActionHandler.Provider value={onOpenUIAction}>
+          <Markdown skipHtml urlTransform={safeMarkdownURL} remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
+            {text}
+          </Markdown>
+        </OpenUIActionHandler.Provider>
       </FileLinkHandler.Provider>
     </Streaming.Provider>
   </div>

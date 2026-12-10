@@ -43,6 +43,8 @@ import { sendChatTurn } from './chat-turn'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
 import { chatMessagesKey, useChatMessages } from './useChatMessages'
+import { formatOpenUIAssistantMessage } from './openui/actions'
+import type { OpenUIActionPayload } from './openui/actions'
 import { ReplyActions } from './ReplyActions'
 import { ExportDialog } from '@/components/ExportDialog'
 import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
@@ -883,6 +885,73 @@ function ChatSession({ target, close, workspace, inline }: {
     }
     if (canSend) send.mutate()
   }
+
+  function handleOpenUIAction(event: OpenUIActionPayload) {
+    if (event.type === 'OpenArticle') {
+      const articleId = typeof event.params?.articleId === 'string' ? event.params.articleId.trim() : ''
+      if (!articleId) return
+      useWorkspace.getState().patch({ selected_article_id: articleId, reader_open: true })
+      if (!inline) useWorkspace.setState({ aiOpen: false })
+      return
+    }
+    if (event.type === 'OpenFeed') {
+      const feedId = typeof event.params?.feedId === 'string' ? event.params.feedId.trim() : ''
+      if (!feedId) return
+      useWorkspace.getState().selectScope('feed', feedId)
+      if (!inline) useWorkspace.setState({ aiOpen: false })
+      return
+    }
+    if (event.type === 'OpenCategory') {
+      const categoryId = typeof event.params?.categoryId === 'string' ? event.params.categoryId.trim() : ''
+      if (!categoryId) return
+      useWorkspace.getState().selectScope('category', categoryId)
+      if (!inline) useWorkspace.setState({ aiOpen: false })
+      return
+    }
+    if (event.type === 'OpenFile') {
+      const filePath = typeof event.params?.path === 'string' ? event.params.path.trim() : ''
+      if (!filePath) return
+      if (workspace) {
+        openFileLink(filePath)
+      } else {
+        void notify('请在全局对话中预览工作区文件', undefined, true)
+      }
+      return
+    }
+    if (isReadOnlyConversation) {
+      void notify('当前会话为只读，无法继续发送', undefined, true)
+      return
+    }
+    const text = formatOpenUIAssistantMessage(event)
+    if (!text) return
+    if (rich && active) {
+      if (busySendMode === 'steer') {
+        steer.mutate({
+          conversationId,
+          text,
+          selection: '',
+          attachments: [],
+          skills: [],
+          composerDraft: { text: draft, selection, attachments, skills: selectedSkills },
+        })
+        return
+      }
+      enqueueChatMessage(conversationId, {
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        text,
+        selection: '',
+        attachments: [],
+        skills: [],
+        ...turnOptions,
+        planMode,
+      })
+      void notify('已加入待发队列')
+      return
+    }
+    if (!send.isPending) {
+      send.mutate({ text, newConversation: false })
+    }
+  }
   function conversationRows(items: Conversation[] | null | undefined) {
     return items?.map(item => {
       const current = !tasksOpen && item.id === conversationId
@@ -1162,6 +1231,7 @@ function ChatSession({ target, close, workspace, inline }: {
               onRevealFile={revealWorkspaceFile}
               onOpenExternalFile={openExternalWorkspaceFile}
               onSaveFileAs={saveWorkspaceFileAs}
+              onOpenUIAction={handleOpenUIAction}
             />
           : (message.text || message.quoteText || (message.attachments?.length ?? 0) > 0) && (
             <div className="chat-user-stack">

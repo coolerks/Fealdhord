@@ -16,7 +16,8 @@
     "build": "tsc --noEmit && vite build",
     "build:dev": "tsc --noEmit && vite build --mode development",
     "preview": "vite preview",
-    "icons:generate": "node scripts/generate-icon-stills.mjs"
+    "icons:generate": "node scripts/generate-icon-stills.mjs",
+    "openui:prompt": "node scripts/generate-openui-prompt.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

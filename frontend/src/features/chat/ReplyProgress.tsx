@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Message, ReplyToolStep, ReplyWork } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 import { ChatMarkdown } from './ChatMarkdown'
+import type { OpenUIActionPayload } from './openui/actions'
 import { EditedFilesCard } from './EditedFilesCard'
 import type { RevealBatch } from './stream-reveal'
 import { getToolMeta, summarizeToolActivity } from './tool-meta'
@@ -282,6 +283,7 @@ export function ReplyBody({
   onRevealFile,
   onOpenExternalFile,
   onSaveFileAs,
+  onOpenUIAction,
 }: {
   message: Message
   markdown: boolean
@@ -292,6 +294,7 @@ export function ReplyBody({
   onRevealFile?: (path: string) => void
   onOpenExternalFile?: (path: string) => void
   onSaveFileAs?: (path: string) => void
+  onOpenUIAction?: (event: OpenUIActionPayload) => void
 }) {
   const work = message.details?.work
   const positions = work?.positions
@@ -307,7 +310,7 @@ export function ReplyBody({
     if (!markdown) return <p className="whitespace-pre-wrap break-words">{text}</p>
     const batches = reveal?.filter(batch => batch.end > start && batch.start < end)
       .map(batch => ({ ...batch, start: Math.max(batch.start, start) - start, end: Math.min(batch.end, end) - start }))
-    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} onOpenFileLink={onOpenFileLink} />
+    return <ChatMarkdown text={text} streaming={running && end === message.text.length} reveal={batches?.length ? batches : undefined} onOpenFileLink={onOpenFileLink} onOpenUIAction={onOpenUIAction} />
   }
 
   const hasMultiStage = Boolean(work && positions?.length)
