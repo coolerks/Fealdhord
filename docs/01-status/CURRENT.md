@@ -1,5 +1,7 @@
 # 当前状态
 
+- 全局与内嵌 AI 对话接入离线生成式 UI（基于 `@openuidev/react-lang`、`recharts` 与 shadcn/ui `ChartContainer`）：1）在「设置 → 服务与模型 → 聊天显示」新增「生成式 UI」开关（`chat_generative_ui_enabled`，默认开启，老配置缺省默认开启），关闭后新对话不再向模型注入 OpenUI 系统提示词，但历史对话中已生成的 ` ```openui ` 代码块仍正常渲染预览；2）前端封装 5 大类共 47 个组件（10 个布局容器、13 个信息展示含可搜索排序 `DataTable` 与 `ComparisonMatrix`、8 类 Recharts 图表 `BarChart`/`LineChart`/`AreaChart`/`PieChart`/`RadarChart`/`RadialBarChart`/`ScatterChart`/`ComposedChart` 与 `--chart-1..5` 主题色板、13 个基于 shadcn/ui 的深度表单与 `$var` 响应式联动控件、8 个折栈专属业务组件 `ArticleCard`/`ArticleList`/`FeedCard`/`HighlightCard`/`ScoreBreakdown`/`BriefingCard`/`WorkspaceFileCard`/`StatsRow`），并复用 `useLucideRegistry()` 支持全量 Lucide 图标；3）通过 `frontend/scripts/generate-openui-prompt.mjs` 导出 `internal/chat/openui_prompt.txt` 并由 Go `//go:embed` 嵌入，定时任务自动附加只读展示约束；4）`ChatMarkdown` 对 ` ```openui ` 围栏按需懒加载拆包，配备界面/源码切换、复制源码与错误降级，并接通 `@ToAssistant`、`@OpenArticle`、`@OpenFeed`、`@OpenCategory`、`@OpenFile`、`@OpenUrl`、`@CopyText` 等安全动作闭环。[验证与交接](../08-handoffs/LATEST.md)
+
 - 文章 AI 已接通按模型启用的原生 JSON Schema。网关拒绝结构化请求可回退文本 JSON，瞬时模型错误允许一次受预算约束的重试。精选列表、瀑布流和 Agent 可以直接读取已存评分和理由。[验证与交接](../08-handoffs/LATEST.md)
 
 - 文章 AI 已修复归档边界、分类提示牵连精选缓存、预算估算、实际请求用量和跨供应商退避。精选空态可以区分未配置、待评估、已暂停和未达到筛选阈值。迁移 00046 与 00047 保留现存用量和仍有效的评分。[验证与交接](../08-handoffs/LATEST.md)

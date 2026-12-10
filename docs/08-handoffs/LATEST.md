@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-10 完成全局与内嵌 AI 对话离线生成式 UI（OpenUI Lang）全部 4 个阶段：新增 shadcn/ui `chart.tsx` 与 `--chart-1..5` 主题色板、`chat_generative_ui_enabled` 偏好开关（默认开启，关闭后仅停止注入新轮次提示词，历史 `openui` 块照常渲染）、全量 Lucide 图标桥接、5 大类 47 个组件（布局、信息展示、8 类 Recharts 图表、13 个深度表单与 `$var` 响应式控件、8 个折栈专属组件）、Prompt 单一来源生成脚本与 Go `//go:embed` 注入，以及 8 种动作闭环与容错降级。Go `internal/settings` 全量单测、`internal/chat` 新增 OpenUI Prompt 与偏好开关单测、`go vet ./internal/settings/... ./internal/chat/...`、`go build ./...`，前端 `typecheck`、`lint`（仅存既有 TanStack Virtual 警告）、`ChatOpenUI.test.tsx` / `ChatMarkdown.test.tsx` / `ReplyProgress.test.tsx`（12/12）及生产构建（`ChatOpenUI` 独立异步 chunk）全部通过。`internal/chat` 依赖本地回环 `httptest` 的既有集成用例受沙盒网络限制未运行，真实模型生成式 UI 流式输出与桌面实机视觉留待实机复测。
+
 2026-12-07 完成文章 AI 第二阶段。通过模型设置声明原生结构化输出能力，验证 Chat Completions、Responses 和 Messages 的请求字段、网关拒绝后回退文本 JSON 及瞬时错误的有界重试。精选列表和瀑布流可用键盘查看评分及理由，Agent 通过只读工具复用同一评分。Go 全量测试、定向竞态检查、`go vet`、Go 构建、前端定向 15 项、类型检查、ESLint 和生产构建通过。前端全量 329 项通过，三项失败沿用已复现的基线表现。未调用真实模型或执行原生桌面端到端验证。
 
 2026-12-07 完成文章 AI 第一阶段调整。已归档文章和订阅排除在后台候选与模型输入外，评估中归档也不会写入正式结果。分类与精选分别判定缓存有效性。记录每次模型调用及返回的 Token，按供应商处理限流和凭据退避。真实 SQLite 回归覆盖 v45 升级、归档竞态、预算误判、试跑及失败用量、分类提示变更后的精选复用和供应商隔离。前端定向回归覆盖精选空态。

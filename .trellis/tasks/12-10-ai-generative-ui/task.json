@@ -3,7 +3,7 @@
   "name": "ai-generative-ui",
   "title": "AI 生成式 UI（OpenUI Lang）",
   "description": "基于 @openuidev/react-lang、shadcn/ui 与 Recharts 为全局与内嵌 AI 对话接入离线生成式 UI（含深度表单交互、8 类图表、全量 Lucide 图标与折栈专属组件），支持设置开关（默认开启，关闭后历史块仍渲染）",
-  "status": "in_progress",
+  "status": "completed",
   "dev_type": null,
   "scope": null,
   "package": null,
