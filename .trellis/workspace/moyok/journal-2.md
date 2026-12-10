@@ -265,3 +265,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 88: 修复生成式 UI 审查问题
+<!-- trellis-session: v=2 fp=61c6c060e7aa0e77 -->
+
+**Date**: 2026-12-10
+**Task**: 修复生成式 UI 审查问题
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+修复 11 项审查发现并更新聊天规格、绑定契约与交接。Go 相关包竞态测试、聊天前端 72 项、类型检查、lint、构建和绑定比对通过。前端全量 347 项通过，3 项基线失败。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `02c754b` | fix(chat): 修复生成式 UI 安全边界与交互回归 |
+
+### Status
+
+[OK] **Completed**
