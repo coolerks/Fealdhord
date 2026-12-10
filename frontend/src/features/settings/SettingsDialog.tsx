@@ -213,8 +213,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
             {group.items.map(({ id, title: itemTitle, icon: Icon, meaning }) => (
               <Button
                 key={id}
-                variant={tab === id ? 'secondary' : 'ghost'}
-                className={fullscreen ? 'nav-item' : 'relative isolate w-full justify-start gap-2.5 text-[13px] font-normal'}
+                variant={fullscreen ? 'ghost' : (tab === id ? 'secondary' : 'ghost')}
+                className={fullscreen ? (tab === id ? 'nav-item is-current' : 'nav-item') : 'relative isolate w-full justify-start gap-2.5 text-[13px] font-normal'}
                 data-navigation={id}
                 aria-current={fullscreen && tab === id ? 'page' : undefined}
                 aria-pressed={fullscreen ? undefined : tab === id}

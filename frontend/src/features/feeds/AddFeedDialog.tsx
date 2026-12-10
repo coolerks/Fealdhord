@@ -166,6 +166,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
 
   return (
     <form
+      className="flex min-h-0 flex-1 flex-col gap-4"
       onSubmit={event => {
         event.preventDefault()
         if (!trimmedURL || busy) return
@@ -271,7 +272,7 @@ export function AddFeedDialog({ open, initial, onOpenChange, onAdded }: {
   return (
     <Dialog open={open && Boolean(initial)} onOpenChange={onOpenChange}>
       {initial && (
-        <DialogContent className="max-w-lg">
+        <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>添加订阅</DialogTitle>
           </DialogHeader>
