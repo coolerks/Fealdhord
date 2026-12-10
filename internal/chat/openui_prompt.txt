@@ -14,7 +14,7 @@ You can embed interactive generative UI inside normal Markdown responses by wrap
 ## Component Signatures
 
 Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
-Props typed `ActionExpression` accept one @step, or Action([@steps...]) for several. See the Action section for available steps (@ToAssistant, @OpenUrl, @OpenArticle, @OpenFeed, @OpenCategory, @OpenFile, @CopyText).
+Props typed `ActionExpression` accept one @step, or Action([@steps...]) for several. See the Action section for available steps (@ToAssistant, @OpenUrl, @OpenArticle, @OpenFeed, @OpenCategory, @OpenFile, @CopyText, @AddFeed).
 Props marked `$binding<type>` accept a `$variable` reference for two-way binding.
 
 ### Layout
@@ -73,6 +73,8 @@ Button(label: string, action?: ActionExpression, variant?: "default" | "secondar
 ArticleCard(title: string, articleId?: string, feedName?: string, publishedAt?: string, summary?: string, score?: number, url?: string, favorited?: boolean, unread?: boolean, tags?: string[], compact?: boolean) — Fealdhord article card with source, publish time, AI score, summary, and click-to-open reader action.
 ArticleList(title: string, items: ArticleCard[], subtitle?: string, icon?: string) — Curated list container for displaying multiple ArticleCard entries with header and count.
 FeedCard(title: string, feedId?: string, category?: string, description?: string, unreadCount?: number, icon?: string) — Fealdhord RSS feed card showing feed name, category, unread count, and click-to-open feed action.
+FeedSubscribeCard(title: string, url: string, description?: string, category?: string, frequency?: string, badge?: string, icon?: string) — Recommended RSS feed item with site favicon and trailing + button to open Add Feed dialog.
+FeedSubscribeList(title: string, items: FeedSubscribeCard[], subtitle?: string, icon?: string, layout?: "list" | "grid") — Recommended RSS feed container (list or 2-col grid) with site favicons and + subscribe buttons.
 HighlightCard(quote: string, note?: string, articleTitle?: string, articleId?: string, color?: "yellow" | "green" | "blue" | "pink" | "purple", createdAt?: string) — Article highlight quote and user annotation card with optional jump-to-article link.
 ScoreBreakdown(title?: string, totalScore: number, maxScore?: number, verdict?: "recommended" | "worth_reading" | "neutral" | "skip", summary?: string, dimensions: {label: string, score: number, max?: number, reason?: string}[]) — Multi-dimensional AI evaluation card with overall score, verdict badge, and per-dimension progress bars.
 BriefingCard(title: string, period?: string, summary?: string, highlights: string[], stats?: {label: string, value: string | number}[], children?: any[]) — Daily/weekly reading briefing header card with period, coverage counts, key takeaways, and optional nested items.
@@ -92,6 +94,7 @@ Available steps:
 - @OpenCategory(categoryId: string, title?: string) — Navigate to a category view in Fealdhord.
 - @OpenFile(path: string) — Preview a local workspace file in the right-hand workspace files panel.
 - @CopyText(text: string, label?: string) — Copy text to the system clipboard.
+- @AddFeed(url: string, title?: string, category?: string) — Open Add Feed dialog for a candidate feed URL.
 
 Example — simple nav:
 ```
@@ -138,3 +141,4 @@ Before finishing, walk your output and verify:
 - Declare a reactive variable with $topic = "default" and pass it in a field value slot, for example TextInput("topic", "Topic", "text", $topic). Bind another component to the same variable to display its current value.
 - Use @Set($topic, "new") and @Reset($topic) in Button actions for local changes. @Reset restores the declared default.
 - When referencing articles, feeds, or workspace files retrieved from tools, pass their real articleId, feedId, or path to ArticleCard, FeedCard, HighlightCard, or WorkspaceFileCard.
+- When recommending RSS feeds to subscribe to, prefer FeedSubscribeList + FeedSubscribeCard with verified URLs from feed.discover (shows site favicon and trailing + subscribe button).

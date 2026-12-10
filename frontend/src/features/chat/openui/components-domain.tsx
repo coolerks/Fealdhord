@@ -1,10 +1,16 @@
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
-import { Bookmark, ExternalLink, FileText, FolderOpen, Rss, Sparkles, Star } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Bookmark, Check, Clock, ExternalLink, FileText, FolderOpen, Plus, Rss, Sparkles, Star } from 'lucide-react'
 import { z } from 'zod/v4'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
+import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { FeedIcon } from '@/features/feeds/FeedIcon'
+import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { cn } from '@/lib/utils'
+import { useWorkspace } from '@/stores/workspace'
 import { OpenUIIcon } from './icon'
+import { safeExternalURL } from '../markdown-links'
 import { OpenUINestedSurface, useOpenUINestedSurface } from './surface'
 
 export const ArticleCardComponent = defineComponent({
@@ -509,10 +515,238 @@ export const StatsRowComponent = defineComponent({
   },
 })
 
+function normalizeFeedURLForMatch(raw?: string): string {
+  const safe = safeExternalURL(raw)
+  if (!safe) return ''
+  try {
+    const parsed = new URL(safe)
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '')
+    const path = parsed.pathname.replace(/\/+$/, '')
+    return `${host}${path}${parsed.search}`
+  } catch {
+    return safe.trim().toLowerCase().replace(/\/+$/, '')
+  }
+}
+
+function extractFeedHost(raw?: string): string {
+  const safe = safeExternalURL(raw)
+  if (!safe) return ''
+  try {
+    return new URL(safe).hostname.replace(/^www\./, '')
+  } catch {
+    return safe
+  }
+}
+
+export const FeedSubscribeCardComponent = defineComponent({
+  name: 'FeedSubscribeCard',
+  description: 'Recommended RSS feed item with site favicon and trailing + button to open Add Feed dialog.',
+  props: z.object({
+    title: z.string(),
+    url: z.string().describe('Verified feed URL'),
+    description: z.string().optional(),
+    category: z.string().optional(),
+    frequency: z.string().optional(),
+    badge: z.string().optional(),
+    icon: z.string().optional(),
+  }),
+  component: function FeedSubscribeCardView({ props }) {
+    const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
+    const prefs = useWorkspace(state => state.preferences)
+    const allowIcons = prefs?.remote_images !== 'never'
+    const safeUrl = safeExternalURL(props.url)
+    const normalizedUrl = normalizeFeedURLForMatch(safeUrl)
+    const host = extractFeedHost(safeUrl)
+
+    const feedsQuery = useQuery({
+      queryKey: feedsQueryKey,
+      queryFn: rssAPI.list,
+      retry: false,
+      staleTime: 30_000,
+    })
+    const subscribed = Boolean(
+      normalizedUrl &&
+      feedsQuery.data?.items?.some(
+        feed => !feed.archived && normalizeFeedURLForMatch(feed.url) === normalizedUrl,
+      ),
+    )
+
+    const iconQuery = useQuery({
+      queryKey: ['rss', 'favicon', safeUrl ?? ''],
+      queryFn: ({ signal }) => rssAPI.previewIcon(safeUrl!, signal),
+      enabled: allowIcons && Boolean(safeUrl),
+      staleTime: 5 * 60 * 1000,
+      retry: false,
+    })
+    const favicon = allowIcons ? iconQuery.data : undefined
+
+    const badge = typeof props.badge === 'string' && props.badge.trim() ? props.badge.trim() : undefined
+    const category = typeof props.category === 'string' && props.category.trim() ? props.category.trim() : undefined
+    const frequency = typeof props.frequency === 'string' && props.frequency.trim() ? props.frequency.trim() : undefined
+    const description = typeof props.description === 'string' && props.description.trim() ? props.description.trim() : undefined
+
+    function handleAdd() {
+      if (!safeUrl) return
+      triggerAction(`添加订阅 ${props.title}`, undefined, {
+        steps: [
+          {
+            type: 'custom_action',
+            name: 'AddFeed',
+            params: {
+              url: safeUrl,
+              title: props.title,
+              ...(category ? { category } : {}),
+            },
+          },
+        ],
+      })
+    }
+
+    return (
+      <div
+        className={cn(
+          'flex min-w-0 items-center gap-3 transition-colors',
+          nested
+            ? 'px-4 py-3 hover:bg-muted/35'
+            : 'rounded-xl border border-border/75 bg-card p-3.5 hover:border-primary/35',
+        )}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 text-foreground">
+          {favicon ? (
+            <FeedIcon data={favicon} />
+          ) : props.icon ? (
+            <OpenUIIcon name={props.icon} className="size-4 text-muted-foreground" />
+          ) : (
+            <Rss className="size-4 text-muted-foreground" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-foreground">{props.title}</span>
+            {badge && (
+              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                {badge}
+              </span>
+            )}
+          </div>
+          {description && (
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          )}
+          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
+            {host && <span className="truncate font-mono text-[10.5px] opacity-85">{host}</span>}
+            {category && (
+              <span className="inline-flex items-center gap-1">
+                <FolderOpen className="size-3 shrink-0" />
+                <span>{category}</span>
+              </span>
+            )}
+            {frequency && (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="size-3 shrink-0" />
+                <span>{frequency}</span>
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="shrink-0">
+          {subscribed ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+              <Check className="size-3" />
+              <span>已订阅</span>
+            </span>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              disabled={!safeUrl}
+              aria-label={`添加订阅 ${props.title}`}
+              title="添加订阅"
+              onClick={handleAdd}
+              className="rounded-lg hover:border-primary/50 hover:bg-primary/8 hover:text-primary"
+            >
+              <Plus className="size-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+    )
+  },
+})
+
+export const FeedSubscribeListComponent = defineComponent({
+  name: 'FeedSubscribeList',
+  description: 'Recommended RSS feed container (list or 2-col grid) with site favicons and + subscribe buttons.',
+  props: z.object({
+    title: z.string(),
+    items: z.array(FeedSubscribeCardComponent.ref),
+    subtitle: z.string().optional(),
+    icon: z.string().optional(),
+    layout: z.enum(['list', 'grid']).optional(),
+  }),
+  component: ({ props, renderNode }) => {
+    const items = props.items ?? []
+    const isGrid = props.layout === 'grid'
+
+    if (isGrid) {
+      return (
+        <section className="min-w-0 space-y-2.5">
+          <header className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <OpenUIIcon name={props.icon || 'rss'} className="size-4 text-muted-foreground" />
+              <div className="min-w-0">
+                <h4 className="truncate text-[13px] font-semibold text-foreground">{props.title}</h4>
+                {props.subtitle && <p className="truncate text-[11px] text-muted-foreground">{props.subtitle}</p>}
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+              {items.length} 个源
+            </span>
+          </header>
+          <OpenUINestedSurface.Provider value={false}>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {items.map((item, idx) => (
+                <div key={idx} className="min-w-0">{renderNode(item)}</div>
+              ))}
+            </div>
+          </OpenUINestedSurface.Provider>
+        </section>
+      )
+    }
+
+    return (
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card">
+        <header className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <OpenUIIcon name={props.icon || 'rss'} className="size-4 text-muted-foreground" />
+            <div className="min-w-0">
+              <h4 className="truncate text-[13px] font-semibold text-foreground">{props.title}</h4>
+              {props.subtitle && <p className="truncate text-[11px] text-muted-foreground">{props.subtitle}</p>}
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            {items.length} 个源
+          </span>
+        </header>
+        <OpenUINestedSurface.Provider value={true}>
+          <div className="divide-y divide-border/55">
+            {items.map((item, idx) => (
+              <div key={idx}>{renderNode(item)}</div>
+            ))}
+          </div>
+        </OpenUINestedSurface.Provider>
+      </section>
+    )
+  },
+})
+
 export const domainComponents = [
   ArticleCardComponent,
   ArticleListComponent,
   FeedCardComponent,
+  FeedSubscribeCardComponent,
+  FeedSubscribeListComponent,
   HighlightCardComponent,
   ScoreBreakdownComponent,
   BriefingCardComponent,

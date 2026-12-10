@@ -46,12 +46,23 @@ export const copyTextAction = defineAction({
   }),
 })
 
+export const addFeedAction = defineAction({
+  name: 'AddFeed',
+  description: 'Open Add Feed dialog for a candidate feed URL.',
+  params: z.object({
+    url: z.string(),
+    title: z.string().optional(),
+    category: z.string().optional(),
+  }),
+})
+
 export const openuiActions = [
   openArticleAction,
   openFeedAction,
   openCategoryAction,
   openFileAction,
   copyTextAction,
+  addFeedAction,
 ]
 
 export interface OpenUIActionPayload {

@@ -19,9 +19,8 @@ func openUISystemPrompt(disableInteractive bool) string {
 	}
 	var b strings.Builder
 	b.WriteString("\n\n【生成式 UI 能力（OpenUI Lang）】\n")
-	b.WriteString("当可视化图表、结构化卡片、对比矩阵、站内文章/订阅卡片或交互表单比纯文本更清晰时，可在 Markdown 回复中按需使用 ```openui 代码块渲染交互式界面；简单问答请继续使用普通 Markdown，不要强行使用。\n")
-	b.WriteString("硬性规则：1) 首行必须是 `root = Stack([...])`；2) 每行一条 `变量 = 组件名(位置参数...)`，严禁使用 `{ ... }` 块语法或 `key=value`/`key: value` 命名参数；3) 严禁编造未声明的组件名（如 `CardHeader`、`TextContent`、`Markdown`、`Table`、`Metric`、`Article`、`Text`），必须严格使用下方签名表中的组件名（如 `Card`、`MarkdownText`、`DataTable`、`MetricCard`、`ArticleCard`、`ArticleList`）。\n")
-	b.WriteString("图标参数 `icon` 支持任意标准 Lucide 图标名（kebab-case，如 `sparkles`、`book-open`、`trending-up`、`bar-chart-3`、`check-circle-2`、`clock`、`star`、`filter`）。\n")
+	b.WriteString("结构化卡片、图表、对比矩阵、站内文章/订阅或交互表单比纯文本更清晰时，按需使用 ```openui 代码块；简单问答仍用普通 Markdown。\n")
+	b.WriteString("严守下方签名表：首行 `root = Stack([...])`，每行 `变量 = 组件(位置参数...)`，跳过可选参数用 `null`，禁用 `{ ... }` 块语法、命名参数及未声明组件名。\n")
 	if disableInteractive {
 		b.WriteString("当前为无人值守定时任务：如使用 ```openui，仅输出只读展示与图表组件，不要输出需要用户填写提交的表单或回发按钮。\n")
 	}
@@ -41,6 +40,7 @@ func compactOpenUISystemPrompt(readOnly bool) string {
 		"- MetricCard(label, value, unit?, delta?, deltaTone?, caption?, icon?)\n" +
 		"- ArticleCard(title, articleId?, feedName?, publishedAt?, summary?, score?, url?, favorited?, unread?)\n" +
 		"- ArticleList(title, items: ArticleCard[], subtitle?, icon?)\n" +
+		"- FeedSubscribeCard(title, url, description?, category?, frequency?, badge?, icon?) / FeedSubscribeList(title, items: FeedSubscribeCard[], subtitle?, icon?, layout?: \"list\"|\"grid\") — 推荐订阅源时优先使用，自动展示站点图标与末尾 + 一键添加弹窗\n" +
 		"- DataTable(columns: [{key, label, align?}], rows: [{...}], title?, searchable?)\n" +
 		"- BarChart(data, xKey, series: [{key, label?}], title?, subtitle?, options?: {icon?, layout?, stacked?, showLegend?, height?}) / LineChart / PieChart(data: [{name, value}], title?, subtitle?, options?: {donut?, height?})\n" +
 		"- Callout(title, body, tone?, icon?) / Badge(label, tone?, icon?) / MarkdownText(content)\n" +

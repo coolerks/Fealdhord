@@ -14,7 +14,7 @@ import (
 
 func TestOpenUISystemPromptIncludesCatalogAndReadonlyGuard(t *testing.T) {
 	normal := openUISystemPrompt(false)
-	for _, want := range []string{"```openui", "BarChart", "RadarChart", "ArticleCard", "WorkspaceFileCard", "Form", "@OpenArticle"} {
+	for _, want := range []string{"```openui", "BarChart", "RadarChart", "ArticleCard", "FeedSubscribeCard", "FeedSubscribeList", "WorkspaceFileCard", "Form", "@OpenArticle", "@AddFeed"} {
 		if !strings.Contains(normal, want) {
 			t.Fatalf("expected openUISystemPrompt(false) to contain %q", want)
 		}

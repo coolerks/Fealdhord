@@ -20,63 +20,16 @@ import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import type { Candidate, Feed, UpdateRequest } from '@/lib/rss-api'
 import { useRefresh } from '@/stores/refresh'
 import { useWorkspace } from '@/stores/workspace'
-import type { CategorySummary } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
 import { FeedIcon, FeedIconField } from './FeedIcon'
-
-type FeedReaderOpenMode = 'global' | 'full' | 'feed'
-type FeedAutoTranslateMode = 'global' | 'on' | 'off'
-
-function normalizeFeedReaderOpenMode(value?: string): FeedReaderOpenMode {
-  return value === 'full' || value === 'feed' ? value : 'global'
-}
-
-function normalizeFeedAutoTranslateMode(value?: string): FeedAutoTranslateMode {
-  return value === 'on' || value === 'off' ? value : 'global'
-}
-
-function FeedAutoTranslateModeField({ value, onChange, disabled }: {
-  value: FeedAutoTranslateMode; onChange: (mode: FeedAutoTranslateMode) => void; disabled: boolean
-}) {
-  const labelID = useId()
-  return (
-    <Field>
-      <FieldLabel id={labelID}>自动翻译</FieldLabel>
-      <SegmentedControl
-        size="sm"
-        aria-labelledby={labelID}
-        disabled={disabled}
-        value={value}
-        onValueChange={next => { if (next === 'global' || next === 'on' || next === 'off') onChange(next) }}
-      >
-        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
-        <ToggleGroupItem value="on"><AnimatedGlyph meaning="languages" />开启</ToggleGroupItem>
-        <ToggleGroupItem value="off"><AnimatedGlyph meaning="x" />关闭</ToggleGroupItem>
-      </SegmentedControl>
-    </Field>
-  )
-}
-
-function FeedReaderOpenModeField({ value, onChange, disabled }: {
-  value: FeedReaderOpenMode; onChange: (mode: FeedReaderOpenMode) => void; disabled: boolean
-}) {
-  const labelID = useId()
-  return (
-    <Field>
-      <FieldLabel id={labelID}>点击文章时</FieldLabel>
-      <SegmentedControl
-        size="sm"
-        aria-labelledby={labelID}
-        disabled={disabled}
-        value={value}
-        onValueChange={next => { if (next === 'global' || next === 'full' || next === 'feed') onChange(next) }}
-      >
-        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
-        <ToggleGroupItem value="full"><AnimatedGlyph meaning="scan-text" />阅读模式</ToggleGroupItem>
-        <ToggleGroupItem value="feed"><AnimatedGlyph meaning="book-text" />订阅预览</ToggleGroupItem>
-      </SegmentedControl>
-    </Field>
-  )
-}
+import {
+  FeedAutoTranslateModeField,
+  FeedCategoriesField,
+  FeedReaderOpenModeField,
+  normalizeFeedAutoTranslateMode,
+  normalizeFeedReaderOpenMode,
+  type FeedAutoTranslateMode,
+  type FeedReaderOpenMode,
+} from './AddFeedDialog'
 
 function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disabled }: {
   mode: 'global' | 'off' | 'custom'
@@ -151,26 +104,6 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
         </div>
       )}
     </div>
-  )
-}
-
-function Categories({ items, value, onChange, disabled }: {
-  items: CategorySummary[]; value: string[]; onChange: (ids: string[]) => void; disabled: boolean
-}) {
-  if (!items.length) return null
-  return (
-    <Field>
-      <FieldLabel>默认分类</FieldLabel>
-      <SearchableSelect
-        label="默认分类"
-        className="w-full"
-        disabled={disabled}
-        value={value}
-        placeholder="选择默认分类"
-        options={items.map(item => ({ value: item.id, label: item.name }))}
-        onValueChange={id => onChange(value.includes(id) ? value.filter(item => item !== id) : [...value, id])}
-      />
-    </Field>
   )
 }
 
@@ -353,7 +286,7 @@ export function FeedSettings() {
             )}
             <FeedReaderOpenModeField value={readerOpenMode} onChange={setReaderOpenMode} disabled={busy} />
             <FeedAutoTranslateModeField value={autoTranslateMode} onChange={setAutoTranslateMode} disabled={busy} />
-            <Categories items={categories} value={ids} onChange={setIDs} disabled={busy} />
+            <FeedCategoriesField items={categories} value={ids} onChange={setIDs} disabled={busy} />
             {action.error && !editing && !removing && <FieldError>{action.error.message}</FieldError>}
             <div className="flex justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setCandidates([]); setSelected('') }}>取消</Button>
@@ -619,7 +552,7 @@ export function FeedSettings() {
                 disabled={busy}
                 onChange={patch => setEditing({ ...editing, ...patch })}
               />
-              <Categories items={categories} value={editing.category_ids ?? []} disabled={busy}
+              <FeedCategoriesField items={categories} value={editing.category_ids ?? []} disabled={busy}
                 onChange={category_ids => setEditing({ ...editing, category_ids })} />
               {JSON.stringify([...(editing.category_ids ?? [])].sort()) !== JSON.stringify([...initialCategories].sort()) && (
                 <Field orientation="horizontal">

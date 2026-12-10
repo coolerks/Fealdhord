@@ -1,0 +1,289 @@
+import { useId, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AnimatedGlyph } from '@/components/animated-glyph'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { SegmentedControl } from '@/components/ui/segmented-control'
+import { ToggleGroupItem } from '@/components/ui/toggle-group'
+import { notify } from '@/lib/notifications'
+import { invalidateRSS } from '@/lib/refresh'
+import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
+import { useWorkspace } from '@/stores/workspace'
+import type { CategorySummary } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
+import { FeedIconField } from './FeedIcon'
+
+export type FeedReaderOpenMode = 'global' | 'full' | 'feed'
+export type FeedAutoTranslateMode = 'global' | 'on' | 'off'
+
+export function normalizeFeedReaderOpenMode(value?: string): FeedReaderOpenMode {
+  return value === 'full' || value === 'feed' ? value : 'global'
+}
+
+export function normalizeFeedAutoTranslateMode(value?: string): FeedAutoTranslateMode {
+  return value === 'on' || value === 'off' ? value : 'global'
+}
+
+export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
+  value: FeedAutoTranslateMode; onChange: (mode: FeedAutoTranslateMode) => void; disabled: boolean
+}) {
+  const labelID = useId()
+  return (
+    <Field>
+      <FieldLabel id={labelID}>自动翻译</FieldLabel>
+      <SegmentedControl
+        size="sm"
+        aria-labelledby={labelID}
+        disabled={disabled}
+        value={value}
+        onValueChange={next => { if (next === 'global' || next === 'on' || next === 'off') onChange(next) }}
+      >
+        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
+        <ToggleGroupItem value="on"><AnimatedGlyph meaning="languages" />开启</ToggleGroupItem>
+        <ToggleGroupItem value="off"><AnimatedGlyph meaning="x" />关闭</ToggleGroupItem>
+      </SegmentedControl>
+    </Field>
+  )
+}
+
+export function FeedReaderOpenModeField({ value, onChange, disabled }: {
+  value: FeedReaderOpenMode; onChange: (mode: FeedReaderOpenMode) => void; disabled: boolean
+}) {
+  const labelID = useId()
+  return (
+    <Field>
+      <FieldLabel id={labelID}>点击文章时</FieldLabel>
+      <SegmentedControl
+        size="sm"
+        aria-labelledby={labelID}
+        disabled={disabled}
+        value={value}
+        onValueChange={next => { if (next === 'global' || next === 'full' || next === 'feed') onChange(next) }}
+      >
+        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
+        <ToggleGroupItem value="full"><AnimatedGlyph meaning="scan-text" />阅读模式</ToggleGroupItem>
+        <ToggleGroupItem value="feed"><AnimatedGlyph meaning="book-text" />订阅预览</ToggleGroupItem>
+      </SegmentedControl>
+    </Field>
+  )
+}
+
+export function FeedCategoriesField({ items, value, onChange, disabled }: {
+  items: CategorySummary[]; value: string[]; onChange: (ids: string[]) => void; disabled: boolean
+}) {
+  if (!items.length) return null
+  return (
+    <Field>
+      <FieldLabel>默认分类</FieldLabel>
+      <SearchableSelect
+        label="默认分类"
+        className="w-full"
+        disabled={disabled}
+        value={value}
+        placeholder="选择默认分类"
+        options={items.map(item => ({ value: item.id, label: item.name }))}
+        onValueChange={id => onChange(value.includes(id) ? value.filter(item => item !== id) : [...value, id])}
+      />
+    </Field>
+  )
+}
+
+export interface AddFeedInitial {
+  url: string
+  title?: string
+  category?: string
+}
+
+function matchCategoryIDs(categories: CategorySummary[], raw?: string): string[] {
+  const needle = raw?.trim().toLowerCase()
+  if (!needle) return []
+  const found = categories.find(
+    item => item.id.toLowerCase() === needle || item.name.trim().toLowerCase() === needle,
+  )
+  return found ? [found.id] : []
+}
+
+function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
+  initial: AddFeedInitial
+  categories: CategorySummary[]
+  onClose: () => void
+  onAdded?: (url: string) => void
+}) {
+  const client = useQueryClient()
+  const prefs = useWorkspace(state => state.preferences)
+  const allowIcons = prefs?.remote_images !== 'never'
+
+  const [url, setURL] = useState(initial.url)
+  const [title, setTitle] = useState(initial.title ?? '')
+  const [categoryTouched, setCategoryTouched] = useState(false)
+  const [pickedCategoryIDs, setPickedCategoryIDs] = useState<string[]>([])
+  const categoryIDs = categoryTouched ? pickedCategoryIDs : matchCategoryIDs(categories, initial.category)
+  const [useDefaultIcon, setUseDefaultIcon] = useState(false)
+  const [selectedIcon, setSelectedIcon] = useState('')
+  const [selectedIconColor, setSelectedIconColor] = useState('')
+  const [customIconURL, setCustomIconURL] = useState<string>()
+  const [readerOpenMode, setReaderOpenMode] = useState<FeedReaderOpenMode>('global')
+  const [autoTranslateMode, setAutoTranslateMode] = useState<FeedAutoTranslateMode>('global')
+
+  const trimmedURL = url.trim()
+  const iconQuery = useQuery({
+    queryKey: ['rss', 'favicon', trimmedURL],
+    queryFn: ({ signal }) => rssAPI.previewIcon(trimmedURL, signal),
+    enabled: allowIcons && Boolean(trimmedURL),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+  const previewIcon = allowIcons ? iconQuery.data : undefined
+
+  const addMutation = useMutation({
+    mutationFn: async () => {
+      await rssAPI.add({
+        url: trimmedURL,
+        title: title.trim(),
+        category_ids: categoryIDs,
+        reader_open_mode: readerOpenMode,
+        ...(autoTranslateMode !== 'global' ? { auto_translate_mode: autoTranslateMode } : {}),
+        ...(allowIcons && customIconURL
+          ? { custom_icon_url: customIconURL }
+          : (selectedIcon || selectedIconColor)
+            ? { icon: selectedIcon || 'radio-tower', icon_color: selectedIconColor, use_default_icon: true }
+            : useDefaultIcon
+              ? { use_default_icon: true }
+              : {}),
+      })
+    },
+    onSuccess: () => {
+      invalidateRSS(client)
+      void notify(`已添加订阅「${title.trim() || trimmedURL}」`)
+      onAdded?.(trimmedURL)
+      onClose()
+    },
+  })
+
+  const busy = addMutation.isPending
+
+  return (
+    <form
+      onSubmit={event => {
+        event.preventDefault()
+        if (!trimmedURL || busy) return
+        addMutation.mutate()
+      }}
+    >
+      <DialogBody>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="add-feed-dialog-title">订阅名称</FieldLabel>
+            <Input
+              id="add-feed-dialog-title"
+              maxLength={512}
+              value={title}
+              disabled={busy}
+              placeholder="留空则使用订阅源默认名称"
+              onChange={event => setTitle(event.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="add-feed-dialog-url">订阅地址</FieldLabel>
+            <Input
+              id="add-feed-dialog-url"
+              type="url"
+              required
+              maxLength={4096}
+              value={url}
+              disabled={busy}
+              placeholder="https://example.com/feed.xml"
+              onChange={event => setURL(event.target.value)}
+            />
+          </Field>
+          {trimmedURL && (
+            <FeedIconField
+              data={previewIcon}
+              useDefault={useDefaultIcon || !previewIcon}
+              onChange={value => {
+                setCustomIconURL(undefined)
+                setUseDefaultIcon(value)
+                if (!value) {
+                  setSelectedIcon('')
+                  setSelectedIconColor('')
+                }
+              }}
+              disabled={busy}
+              siteAvailable={Boolean(previewIcon)}
+              customAllowed={allowIcons}
+              customURL={customIconURL}
+              onCustomURLChange={setCustomIconURL}
+              icon={selectedIcon}
+              onIconChange={icon => {
+                setCustomIconURL(undefined)
+                setUseDefaultIcon(true)
+                setSelectedIcon(icon)
+              }}
+              iconColor={selectedIconColor}
+              onIconColorChange={color => {
+                setCustomIconURL(undefined)
+                setUseDefaultIcon(true)
+                setSelectedIconColor(color)
+              }}
+            />
+          )}
+          <FeedReaderOpenModeField value={readerOpenMode} onChange={setReaderOpenMode} disabled={busy} />
+          <FeedAutoTranslateModeField value={autoTranslateMode} onChange={setAutoTranslateMode} disabled={busy} />
+          <FeedCategoriesField
+            items={categories}
+            value={categoryIDs}
+            onChange={ids => {
+              setCategoryTouched(true)
+              setPickedCategoryIDs(ids)
+            }}
+            disabled={busy}
+          />
+          {addMutation.error && <FieldError>{addMutation.error.message}</FieldError>}
+        </FieldGroup>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="submit" size="sm" disabled={busy || !trimmedURL}>
+          <AnimatedGlyph meaning="plus" />
+          {busy ? '正在添加…' : '添加订阅'}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+export function AddFeedDialog({ open, initial, onOpenChange, onAdded }: {
+  open: boolean
+  initial: AddFeedInitial | null
+  onOpenChange: (open: boolean) => void
+  onAdded?: (url: string) => void
+}) {
+  const feedsQuery = useQuery({
+    queryKey: feedsQueryKey,
+    queryFn: rssAPI.list,
+    enabled: open,
+    retry: false,
+  })
+  const categories = feedsQuery.data?.categories ?? []
+
+  return (
+    <Dialog open={open && Boolean(initial)} onOpenChange={onOpenChange}>
+      {initial && (
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>添加订阅</DialogTitle>
+          </DialogHeader>
+          <AddFeedDialogForm
+            key={`${initial.url}::${initial.title ?? ''}::${initial.category ?? ''}`}
+            initial={initial}
+            categories={categories}
+            onClose={() => onOpenChange(false)}
+            onAdded={onAdded}
+          />
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}

@@ -35,7 +35,7 @@ export const openuiLibrary = createLibrary({
     },
     {
       name: 'Fealdhord Domain',
-      components: ['ArticleCard', 'ArticleList', 'FeedCard', 'HighlightCard', 'ScoreBreakdown', 'BriefingCard', 'WorkspaceFileCard', 'StatsRow'],
+      components: ['ArticleCard', 'ArticleList', 'FeedCard', 'FeedSubscribeCard', 'FeedSubscribeList', 'HighlightCard', 'ScoreBreakdown', 'BriefingCard', 'WorkspaceFileCard', 'StatsRow'],
     },
   ],
 })
@@ -52,6 +52,7 @@ export const openuiPromptOptions = {
     'Declare a reactive variable with $topic = "default" and pass it in a field value slot, for example TextInput("topic", "Topic", "text", $topic). Bind another component to the same variable to display its current value.',
     'Use @Set($topic, "new") and @Reset($topic) in Button actions for local changes. @Reset restores the declared default.',
     'When referencing articles, feeds, or workspace files retrieved from tools, pass their real articleId, feedId, or path to ArticleCard, FeedCard, HighlightCard, or WorkspaceFileCard.',
+    'When recommending RSS feeds to subscribe to, prefer FeedSubscribeList + FeedSubscribeCard with verified URLs from feed.discover (shows site favicon and trailing + subscribe button).',
   ],
   examples: [
     `root = Stack([stats, chart, form], "vertical", "md")

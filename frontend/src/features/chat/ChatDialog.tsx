@@ -47,6 +47,9 @@ import { useReaderCodeTheme } from '@/features/reader/code-themes'
 import { chatMessagesKey, useChatMessages } from './useChatMessages'
 import { formatOpenUIAssistantMessage } from './openui/actions'
 import type { OpenUIActionPayload } from './openui/actions'
+import { safeExternalURL } from './markdown-links'
+import { AddFeedDialog } from '@/features/feeds/AddFeedDialog'
+import type { AddFeedInitial } from '@/features/feeds/AddFeedDialog'
 import { ReplyActions } from './ReplyActions'
 import { ExportDialog } from '@/components/ExportDialog'
 import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
@@ -277,6 +280,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const isReadOnlyConversation = Boolean(activeConversation?.readOnly)
   const isScheduledConversation = scheduledContext?.conversation.id === conversationId || Boolean(activeConversation?.scheduledTaskId)
   const openUINavigation = useRef(0)
+  const [addFeedTarget, setAddFeedTarget] = useState<AddFeedInitial | null>(null)
   useLayoutEffect(() => () => { openUINavigation.current++ }, [conversationId, workspace?.present])
   const readOnlyReason = activeConversation?.readOnlyReason ?? ''
   const approvalMode = approvalChoices[conversationId] ?? defaultApprovalMode
@@ -943,6 +947,18 @@ function ChatSession({ target, close, workspace, inline }: {
       }
       return
     }
+    if (event.type === 'AddFeed') {
+      const rawUrl = typeof event.params?.url === 'string' ? event.params.url : ''
+      const safeUrl = safeExternalURL(rawUrl)
+      if (!safeUrl) {
+        void notify('无效的订阅源地址', undefined, true)
+        return
+      }
+      const title = typeof event.params?.title === 'string' ? event.params.title.trim() : undefined
+      const category = typeof event.params?.category === 'string' ? event.params.category.trim() : undefined
+      setAddFeedTarget({ url: safeUrl, title: title || undefined, category: category || undefined })
+      return
+    }
     if (event.type !== 'continue_conversation') return
     if (!conversationId || isReadOnlyConversation || isScheduledConversation) {
       void notify('当前会话为只读，无法继续发送', undefined, true)
@@ -1572,6 +1588,11 @@ function ChatSession({ target, close, workspace, inline }: {
           />
         </>
       )}
+      <AddFeedDialog
+        open={Boolean(addFeedTarget)}
+        initial={addFeedTarget}
+        onOpenChange={open => { if (!open) setAddFeedTarget(null) }}
+      />
     </div>
   )
 }

@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { rssAPI } from '@/lib/rss-api'
 import { useWorkspace } from '@/stores/workspace'
 import { preferencesFixture } from '@/test/fixtures'
 import { ChatMarkdown } from '../ChatMarkdown'
@@ -10,7 +12,14 @@ import type { OpenUIActionPayload } from './actions'
 import { ChatOpenUI } from './ChatOpenUI'
 
 function renderOpenUI(code: string, onAction?: (event: OpenUIActionPayload) => void, submitDisabled?: boolean) {
-  return render(<TooltipProvider><ChatOpenUI code={code} streaming={false} onAction={onAction} submitDisabled={submitDisabled} /></TooltipProvider>)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <ChatOpenUI code={code} streaming={false} onAction={onAction} submitDisabled={submitDisabled} />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
 }
 
 describe('ChatOpenUI & generative UI integration', () => {
@@ -197,5 +206,56 @@ describe('ChatOpenUI & generative UI integration', () => {
     )
 
     expect(await screen.findByText(/部分生成式 UI 语法无法解析/)).toBeInTheDocument()
+  })
+
+  it('renders FeedSubscribeList with site favicons, subscribed state, and trailing + button triggering AddFeed', async () => {
+    useWorkspace.setState({ preferences: preferencesFixture({ remote_images: 'always' }) })
+    const listSpy = vi.spyOn(rssAPI, 'list').mockResolvedValue({
+      items: [
+        {
+          id: 'feed-1',
+          title: 'Interconnects AI',
+          url: 'https://www.interconnects.ai/feed/',
+          archived: false,
+        } as never,
+      ],
+      categories: [],
+    })
+    const iconSpy = vi.spyOn(rssAPI, 'previewIcon').mockResolvedValue('data:image/png;base64,ZmF2aWNvbg==')
+
+    try {
+      const onAction = vi.fn<(event: OpenUIActionPayload) => void>()
+      const code = [
+        'root = Stack([feeds])',
+        'feeds = FeedSubscribeList("推荐订阅源", [f1, f2], "按信噪比排序", "rss", "list")',
+        'f1 = FeedSubscribeCard("Simon Willison", "https://simonwillison.net/atom/everything/", "AI 落地实践与工具链", "科技", "1~3 篇/天", "P0", "sparkles")',
+        'f2 = FeedSubscribeCard("Interconnects AI", "https://interconnects.ai/feed", "LLM 深度长文", "AI", "约 1 篇/周", "P0")',
+      ].join('\n')
+
+      const { container } = renderOpenUI(code, onAction)
+
+      expect(await screen.findByText('Simon Willison')).toBeInTheDocument()
+      expect(await screen.findByText('已订阅')).toBeInTheDocument()
+      await waitFor(() => {
+        expect(container.querySelector('img[src="data:image/png;base64,ZmF2aWNvbg=="]')).toBeInTheDocument()
+      })
+
+      const addButton = screen.getByRole('button', { name: '添加订阅 Simon Willison' })
+      await userEvent.click(addButton)
+
+      expect(onAction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'AddFeed',
+          params: expect.objectContaining({
+            url: 'https://simonwillison.net/atom/everything/',
+            title: 'Simon Willison',
+            category: '科技',
+          }),
+        }),
+      )
+    } finally {
+      listSpy.mockRestore()
+      iconSpy.mockRestore()
+    }
   })
 })
