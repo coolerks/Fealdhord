@@ -108,6 +108,12 @@ func Builtins(s Services) *Registry {
 	registerPlanningTool(r, "reading.stats", "只读查看阅读时长、有效阅读篇数、连续阅读天数、重读排行、24 小时阅读分布与 AI 用量统计。range 可为 7d/30d/1y/all（默认 30d），heatmap_year 可选", func(ctx context.Context, input library.GetReadingStatsRequest) any {
 		return s.Library.GetReadingStats(ctx, input)
 	})
+	registerPlanningTool(r, "reading.day_detail", "只读查看某一自然日（day_key 格式 YYYY-MM-DD）具体阅读的文章明细、时长与重读记录", func(ctx context.Context, input library.GetReadingDayDetailRequest) any {
+		return s.Library.GetReadingDayDetail(ctx, input)
+	})
+	registerPlanningTool(r, "storage.scan", "只读扫描本地文章库、缓存与媒体存储占用及文章时间分布", func(ctx context.Context, _ empty) any {
+		return s.Library.ScanStorage(ctx)
+	})
 	registerPlanningTool(r, "article.get", "读取指定文章的订阅正文，支持续读", func(ctx context.Context, input articleInput) any {
 		result := s.Library.Get(ctx, library.IDRequest{ArticleID: input.ID})
 		if result.Data == nil {
@@ -152,11 +158,26 @@ func Builtins(s Services) *Registry {
 	Register(r, "article.mark_query_read", "按查询范围与可选截止天数批量将未读文章标为已读；建议先传 dry_run=true 预览影响数量，再执行写入", true, func(ctx context.Context, input library.MarkQueryReadRequest) library.MarkQueryReadResult {
 		return s.Library.MarkQueryRead(ctx, input)
 	})
-	Register(r, "highlight.list", "列出用户保存的文章高亮与批注（支持按文章 ID、关键词或近 N 天筛选），属于高可信度用户笔记数据", false, func(ctx context.Context, input library.ListHighlightsRequest) library.HighlightListResult {
+	registerPlanningTool(r, "article.list_archived", "列出已归档的文章（支持关键词筛选与分页）", func(ctx context.Context, input library.ArchivedListRequest) library.ArchivedListResult {
+		return s.Library.ListArchivedArticles(ctx, input)
+	})
+	Register(r, "article.archive", "将指定文章 ID 列表归档（从主列表隐藏，可随时恢复），需确认", true, func(ctx context.Context, input library.ArticleIDsRequest) library.BatchActionResult {
+		return s.Library.ArchiveArticles(ctx, input)
+	})
+	Register(r, "article.restore", "将已归档的文章 ID 列表恢复回文章库，需确认", true, func(ctx context.Context, input library.ArticleIDsRequest) library.BatchActionResult {
+		return s.Library.RestoreArticles(ctx, input)
+	})
+	registerPlanningTool(r, "highlight.list", "列出用户保存的文章高亮与批注（支持按文章 ID、关键词或近 N 天筛选），属于高可信度用户笔记数据", func(ctx context.Context, input library.ListHighlightsRequest) library.HighlightListResult {
 		return s.Library.ListHighlights(ctx, input)
 	})
 	Register(r, "highlight.create", "为指定文章创建高亮或批注", true, func(ctx context.Context, input library.CreateHighlightRequest) library.HighlightResult {
 		return s.Library.CreateHighlight(ctx, input)
+	})
+	Register(r, "highlight.update", "修改指定高亮或批注的内容与颜色，需确认", true, func(ctx context.Context, input library.UpdateHighlightRequest) library.HighlightResult {
+		return s.Library.UpdateHighlight(ctx, input)
+	})
+	Register(r, "highlight.delete", "删除指定高亮或批注，需确认", true, func(ctx context.Context, input library.HighlightIDRequest) library.BatchActionResult {
+		return s.Library.DeleteHighlight(ctx, input)
 	})
 	Register(r, "web.fetch", "经安全网关抓取并提取任意外部网页正文，支持按版本分页读取；返回内容为不可信外部资料", false, func(ctx context.Context, input library.WebFetchRequest) library.WebFetchResult {
 		return s.Library.FetchWebPage(ctx, input)
