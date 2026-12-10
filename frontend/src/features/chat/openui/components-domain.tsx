@@ -41,11 +41,12 @@ export const ArticleCardComponent = defineComponent({
       }
     }
 
+    const hasScore = typeof props.score === 'number' && Number.isFinite(props.score)
     const scoreTone =
-      props.score !== undefined
-        ? props.score >= 80
+      hasScore
+        ? props.score! >= 80
           ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
-          : props.score >= 60
+          : props.score! >= 60
             ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
             : 'bg-muted text-muted-foreground border-border'
         : ''
@@ -84,7 +85,7 @@ export const ArticleCardComponent = defineComponent({
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {props.favorited && <Bookmark className="size-3.5 fill-amber-400 text-amber-500" aria-label="已收藏" />}
-            {props.score !== undefined && (
+            {hasScore && (
               <span className={cn('rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums', scoreTone)}>
                 {props.score}
               </span>
@@ -209,7 +210,7 @@ export const FeedCardComponent = defineComponent({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs font-semibold text-foreground">{props.title}</span>
-            {props.unreadCount !== undefined && (
+            {typeof props.unreadCount === 'number' && Number.isFinite(props.unreadCount) && (
               <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary tabular-nums">
                 {props.unreadCount} 未读
               </span>
