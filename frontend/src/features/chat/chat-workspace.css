@@ -486,11 +486,13 @@ html[data-motion=subtle] :is(.chat-message[data-role=user][data-fresh=true] .cha
 /* 隔离生成式 UI 组件，避免阅读器/聊天的 prose 排版规则串扰组件间距、列表符号与表格边框。 */
 .chat-answer .chat-openui :where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dt, dd, figure, figcaption, blockquote, pre, table) {
   margin: 0;
-  padding: 0;
 }
 .chat-answer .chat-openui :is(ul, ol) {
   list-style: none;
   padding-inline-start: 0;
+}
+.chat-answer .chat-openui .chat-openui-timeline {
+  padding-inline-start: 1.75rem;
 }
 .chat-answer .chat-openui li + li {
   margin-block-start: 0;
@@ -505,7 +507,14 @@ html[data-motion=subtle] :is(.chat-message[data-role=user][data-fresh=true] .cha
 }
 .chat-answer .chat-openui :where(th, td) {
   border: 0;
-  padding: 0;
+  padding: 0.55rem 0.75rem;
+  vertical-align: middle;
+}
+.chat-answer .chat-openui :where(pre) {
+  padding: 0.75rem 0.875rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 .chat-answer .chat-openui blockquote {
   border-inline-start: 0;
@@ -525,6 +534,12 @@ html[data-motion=subtle] :is(.chat-message[data-role=user][data-fresh=true] .cha
 .chat-answer .chat-openui .chat-openui-markdown ol {
   list-style: decimal;
   padding-inline-start: 1.25rem;
+}
+.chat-answer .chat-openui .chat-openui-markdown blockquote {
+  margin-top: 0.5rem;
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.75rem;
+  color: var(--muted-foreground);
 }
 
 .chat-latest {

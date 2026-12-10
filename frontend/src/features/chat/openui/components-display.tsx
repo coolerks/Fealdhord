@@ -439,12 +439,12 @@ export const TimelineComponent = defineComponent({
       danger: 'border-destructive/40 bg-destructive/15 text-destructive',
     }
     return (
-      <ol className="relative space-y-3 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[11px] before:w-px before:bg-border">
+      <ol className="chat-openui-timeline relative space-y-3 before:absolute before:top-2 before:bottom-2 before:left-[9px] before:w-px before:bg-border">
         {items.map((item, idx) => (
           <li key={idx} className="relative min-w-0">
             <span
               className={cn(
-                'absolute -left-6 top-0.5 flex size-5 items-center justify-center rounded-full border',
+                'absolute -left-7 top-0.5 flex size-5 items-center justify-center rounded-full border',
                 dotTone[item.tone ?? 'default'] ?? dotTone.default,
               )}
             >
