@@ -10,6 +10,7 @@ import { CommandPresentation, TextActionPresentation } from '@/components/comman
 import { commandShortcut, textShortcut } from '@/lib/command-presentation'
 import { useWorkspace } from '@/stores/workspace'
 import { native } from '@/lib/native'
+import { unmountOpenUIDevtools } from '@/features/chat/openui/devtools'
 import { BookmarkPlus } from 'lucide-react'
 
 const groups: {title:string;sections:CommandID[][]}[] = [
@@ -22,6 +23,9 @@ const groups: {title:string;sections:CommandID[][]}[] = [
 export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarToggle?: ReactNode }) {
  const client=useQueryClient()
  const developerMode = useWorkspace(state => state.preferences?.developer_mode)
+ useEffect(() => {
+  if (!developerMode) unmountOpenUIDevtools()
+ }, [developerMode])
  const menuClassName = titleBarSidebarToggle ? "action-menu titlebar-menu-popover" : "action-menu"
  const text=useRef<ReturnType<typeof captureTextTarget> | null>(null)
  const command=(id:CommandID)=><MenubarItem key={id} aria-keyshortcuts={commandShortcut(id,native.isMac())?.keys} onSelect={()=>runCommand(id,client)}><CommandPresentation id={id}/></MenubarItem>
@@ -35,7 +39,7 @@ export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarTogg
  <MenubarGroup aria-label="搜索">{command('search')}</MenubarGroup>
  </MenubarContent></MenubarMenu>
  {groups.slice(1).map(renderGroup)}
- {renderGroup({ title: '帮助', sections: developerMode ? [['help', 'logs', 'diagnostics', 'about'], ['devtools']] : [['help', 'logs', 'diagnostics', 'about']] })}
+ {renderGroup({ title: '帮助', sections: developerMode ? [['help', 'logs', 'diagnostics', 'about'], ['devtools', 'openui-devtools']] : [['help', 'logs', 'diagnostics', 'about']] })}
  </Menubar>
  {titleBarSidebarToggle && <>
    <div className="window-drag-area" onDoubleClick={() => runCommand('maximize',client)} />

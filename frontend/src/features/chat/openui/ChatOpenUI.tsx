@@ -1,3 +1,6 @@
+import { disableAutoOpenUIDevtools } from './devtools'
+disableAutoOpenUIDevtools()
+
 import { Component, memo, useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Renderer } from '@openuidev/react-lang'

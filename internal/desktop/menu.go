@@ -165,6 +165,9 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 	add(help, "连接诊断…", "diagnostics", "")
 	add(help, "关于折栈", "about", "")
 	developerItem := help.Add("开发者工具").SetHidden(!developerMode).OnClick(func(*application.Context) { openDeveloperTools() })
+	openUIDevtoolsItem := help.Add("OpenUI 调试器").SetHidden(!developerMode).OnClick(func(*application.Context) {
+		app.Event.Emit(CommandEventName, CommandEvent{ID: "openui-devtools"})
+	})
 
 	labels := map[application.Role]string{application.Undo: "撤销", application.Redo: "重做", application.Cut: "剪切", application.Copy: "复制", application.Paste: "粘贴", application.SelectAll: "全选", application.Quit: "退出折栈", application.Hide: "隐藏折栈", application.HideOthers: "隐藏其他", application.UnHide: "显示全部", application.ServicesMenu: "服务", application.CloseWindow: "关闭窗口", application.ToggleFullscreen: "切换全屏", application.Minimise: "最小化", application.Zoom: "缩放窗口"}
 	for role, label := range labels {
@@ -179,6 +182,7 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 			if revision > latestRevision {
 				latestRevision = revision
 				developerItem.SetHidden(!enabled)
+				openUIDevtoolsItem.SetHidden(!enabled)
 			}
 		})
 	}
