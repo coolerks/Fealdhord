@@ -67,11 +67,13 @@
   --chat-column: 48rem;
   --chat-gutter: clamp(12px, 4cqw, 36px);
   --chat-scrollbar-inset: 0px;
-  --chat-timeline-inset: 16px;
+  --chat-composer-overlap: 18px;
+  --chat-timeline-inset: calc(var(--chat-composer-overlap) + 14px);
 }
 
 .chat-session[data-empty=true] {
   grid-template: auto minmax(0, 1fr) auto minmax(0, 1.15fr) / minmax(0, 1fr);
+  --chat-composer-overlap: 0px;
 }
 
 .chat-header {
@@ -531,8 +533,8 @@ html[data-motion=subtle] :is(.chat-message[data-role=user][data-fresh=true] .cha
 .chat-latest {
   grid-area: 2 / 1;
   place-self: end center;
-  z-index: 1;
-  margin-block-end: 8px;
+  z-index: 3;
+  margin-block-end: calc(var(--chat-composer-overlap) + 8px);
   margin-inline-end: var(--chat-scrollbar-inset);
   border-radius: 50%;
   background: var(--card);
@@ -591,11 +593,12 @@ html[data-motion=off] .chat-rail-tick {
   position: relative;
   grid-area: 3 / 1;
   justify-self: center;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 6px;
   width: min(calc(100% - var(--chat-scrollbar-inset) - 2 * var(--chat-gutter)), var(--chat-column));
-  margin-block: 0 16px;
+  margin-block: calc(-1 * var(--chat-composer-overlap)) 16px;
   margin-inline-end: var(--chat-scrollbar-inset);
 }
 
@@ -607,7 +610,15 @@ html[data-motion=off] .chat-rail-tick {
   border: 1px solid var(--border);
   border-radius: 18px;
   background: var(--card);
-  box-shadow: 0 2px 9px color-mix(in srgb, var(--foreground) 6%, transparent);
+  box-shadow:
+    0 0 14px rgb(0 0 0 / 0.06),
+    0 2px 6px rgb(0 0 0 / 0.04);
+}
+
+.dark .chat-composer-form {
+  box-shadow:
+    0 0 16px rgb(0 0 0 / 0.28),
+    0 2px 8px rgb(0 0 0 / 0.18);
 }
 
 .chat-composer-approval {
@@ -974,7 +985,8 @@ html[data-motion=off] .chat-rail-tick {
   position: relative;
   --chat-column: 100%;
   --chat-gutter: 12px;
-  --chat-timeline-inset: 12px;
+  --chat-composer-overlap: 12px;
+  --chat-timeline-inset: calc(var(--chat-composer-overlap) + 12px);
 }
 
 .chat-session-inline .chat-timeline {
@@ -984,7 +996,7 @@ html[data-motion=off] .chat-rail-tick {
 
 .chat-session-inline .chat-composer {
   width: calc(100% - 20px);
-  margin-block: 0 10px;
+  margin-block: calc(-1 * var(--chat-composer-overlap)) 10px;
   margin-inline-end: 0;
   padding: 0;
 }
