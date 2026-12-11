@@ -140,7 +140,7 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
     requestAnimationFrame(() => {
       if (useChatTarget.getState().target?.kind === 'global') return
       const trigger = collapsed ? document.getElementById('sidebar-toggle')
-        : document.querySelector<HTMLElement>('.workspace-tabs [role=tab][data-state=active]')
+        : document.querySelector<HTMLElement>('.workspace-tabs [role=tab][aria-selected=true]')
       trigger?.focus({ preventScroll: true })
     })
   }

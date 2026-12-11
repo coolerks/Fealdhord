@@ -570,7 +570,12 @@ export function Shell() {
           <div ref={setSettingsSidebar} className="settings-sidebar-host" hidden={!settingsWorkspace} />
           <footer className="workspace-footer" inert={sidebarCollapsed || settingsWorkspace}
             aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
-            <TabsList aria-label="工作区" className="workspace-tabs workspace-tab-list">
+            <TabsList aria-label="工作区" className="workspace-tabs workspace-tab-list"
+              onPointerDownCapture={event => { event.currentTarget.dataset.pointerFocus = '' }}
+              onKeyDownCapture={event => { delete event.currentTarget.dataset.pointerFocus }}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) delete event.currentTarget.dataset.pointerFocus
+              }}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <TabsTrigger value="articles" aria-label="文章">
