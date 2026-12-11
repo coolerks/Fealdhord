@@ -859,7 +859,15 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .reader-view-tab { display: grid; place-items: center; width: 32px; height: 30px; border-radius: 6px; }
 .reader-view-tab:hover { color: var(--foreground); }
 .reader-view-tab[data-state=active] { background: var(--accent); color: var(--foreground); }
-.reader-view-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.reader-view-tab:focus-visible,
+.reader-pinned-actions .semantic-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.reader-pinned-actions .semantic-button:focus-visible {
+  border-color: transparent;
+  --tw-ring-shadow: 0 0 #0000;
+}
 .workspace-toolbar .toolbar-actions { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .workspace-toolbar .toolbar-actions::-webkit-scrollbar { display: none; }
 .workspace-toolbar .toolbar-actions > * { flex-shrink: 0; }
