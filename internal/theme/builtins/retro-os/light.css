@@ -447,3 +447,7 @@ kbd {
   background: var(--retro-face);
   box-shadow: var(--bevel-raised);
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

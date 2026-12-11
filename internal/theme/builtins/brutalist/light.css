@@ -173,3 +173,7 @@
   border: 2px solid #111111;
   box-shadow: 6px 6px 0 #111111;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

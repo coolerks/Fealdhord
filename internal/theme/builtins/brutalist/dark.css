@@ -246,3 +246,7 @@ kbd {
   border-radius: 0;
   border: 1px solid #141418;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

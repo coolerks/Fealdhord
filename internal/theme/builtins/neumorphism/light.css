@@ -552,3 +552,7 @@ kbd {
   box-shadow: var(--neu-pressed-sm) !important;
   color: var(--primary) !important;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

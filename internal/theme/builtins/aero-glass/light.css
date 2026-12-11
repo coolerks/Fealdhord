@@ -708,3 +708,7 @@ kbd {
   background: var(--aero-btn-hover);
   border-color: #3c7fb1;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

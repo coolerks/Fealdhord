@@ -162,3 +162,7 @@
   background: linear-gradient(180deg, #ffffff 0%, #f5f0ff 100%);
   box-shadow: 0 22px 44px -10px rgba(112, 92, 180, 0.32), inset 0 -8px 14px rgba(165, 146, 224, 0.22), inset 0 8px 10px #ffffff;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

@@ -490,3 +490,7 @@
   background: var(--aero-btn-hover);
   border-color: #6ab4f5;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

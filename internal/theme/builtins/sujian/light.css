@@ -170,3 +170,7 @@
   border-color: var(--border);
   box-shadow: 0 12px 32px -8px rgba(43, 40, 36, 0.14);
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

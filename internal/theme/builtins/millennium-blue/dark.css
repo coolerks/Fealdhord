@@ -459,3 +459,7 @@
   background: linear-gradient(90deg, #3c4659 0%, #2d3545 100%);
   border: 1px solid #526078;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

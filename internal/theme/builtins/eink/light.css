@@ -128,3 +128,7 @@
   background: #111111;
   color: #ffffff;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

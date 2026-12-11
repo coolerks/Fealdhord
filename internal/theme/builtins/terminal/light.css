@@ -215,3 +215,7 @@ kbd {
 ::-webkit-scrollbar-thumb {
   border-radius: 1px;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

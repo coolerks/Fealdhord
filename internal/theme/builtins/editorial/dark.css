@@ -268,3 +268,7 @@ kbd {
 ::-webkit-scrollbar-thumb {
   border-radius: 0;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

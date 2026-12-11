@@ -376,3 +376,7 @@ kbd {
   background: #3b4454;
   box-shadow: var(--bevel-raised);
 }
+
+.workspace-tab-list::before {
+  display: none;
+}

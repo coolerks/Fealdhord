@@ -717,3 +717,7 @@ kbd {
   border-radius: 2px;
   box-shadow: inset 1px 1px 0 #ffffff;
 }
+
+.workspace-tab-list::before {
+  display: none;
+}
