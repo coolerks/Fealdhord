@@ -3,8 +3,11 @@ package database
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/pressly/goose/v3"
 )
 
 func TestFeedCommitAtomicValidatorsAndStates(t *testing.T) {
@@ -153,5 +156,42 @@ func TestReorderFeeds(t *testing.T) {
 	}
 	if len(nav.Feeds) != 3 || nav.Feeds[0].ID != f3 || nav.Feeds[1].ID != f1 || nav.Feeds[2].ID != f2 {
 		t.Fatalf("侧栏订阅排序未生效: %+v", nav.Feeds)
+	}
+}
+
+func TestRestrictedTargetsMigrationPreservesExistingSubscription(t *testing.T) {
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "feeds-v47.db")
+	old, err := openWithMigrations(ctx, file, sqlMigrationsBefore(t, "00048"), goose.WithGoMigrations(
+		goose.NewGoMigration(21, &goose.GoFunc{RunTx: repairNotificationSchema}, nil),
+		goose.NewGoMigration(22, &goose.GoFunc{RunTx: repairAISchema}, nil),
+		goose.NewGoMigration(47, &goose.GoFunc{RunTx: migrateArticleAIProfiles}, nil),
+	))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const address = "http://nas.internal/rss"
+	id, err := old.EnsureFeed(ctx, address, "存量订阅")
+	closeErr := old.Close()
+	if err != nil || closeErr != nil {
+		t.Fatalf("准备旧库失败：%v, %v", err, closeErr)
+	}
+
+	store, err := Open(ctx, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	row, err := store.GetSubscription(ctx, id)
+	if err != nil || row.URL != address || row.Title != "存量订阅" {
+		t.Fatalf("迁移后订阅异常：%+v, %v", row, err)
+	}
+	targets, err := store.FeedRestrictedTargets(ctx, id, address)
+	if err != nil || targets != nil {
+		t.Fatalf("旧订阅不应获得隐式授权：%v, %v", targets, err)
+	}
+	backups, err := filepath.Glob(file + ".backups/before-v47-*.db")
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("升级前未保存快照：%v, %v", backups, err)
 	}
 }

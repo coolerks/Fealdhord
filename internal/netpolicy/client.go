@@ -28,6 +28,7 @@ var (
 )
 
 type Request struct {
+	RestrictedTargets          []string // nil uses the default network policy.
 	MaxBytes                   int64
 	Timeout                    time.Duration
 	ETag, LastModified, Accept string
@@ -42,8 +43,9 @@ type Fetcher interface {
 	Fetch(context.Context, string, Request) (Response, error)
 }
 type Client struct {
-	client *http.Client
-	slots  chan struct{}
+	client    *http.Client
+	confirmed *http.Client
+	slots     chan struct{}
 }
 type resolver interface {
 	LookupNetIP(context.Context, string, string) ([]netip.Addr, error)
@@ -78,15 +80,17 @@ func newClient(lookup resolver, dial dialFunc) *Client {
 			return nil, last
 		},
 	}
-	return &Client{slots: make(chan struct{}, 4), client: &http.Client{Transport: transport, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	checkRedirect := func(req *http.Request, via []*http.Request) error {
 		if len(via) > 5 {
 			return ErrBlocked
 		}
-		if _, err := NormalizeURL(req.URL.String()); err != nil {
-			return err
-		}
-		if _, err := resolve(req.Context(), lookup, req.URL.Hostname()); err != nil {
-			return err
+		if req.Context().Value(restrictedTargetsKey{}) == nil {
+			if _, err := NormalizeURL(req.URL.String()); err != nil {
+				return err
+			}
+			if _, err := resolve(req.Context(), lookup, req.URL.Hostname()); err != nil {
+				return err
+			}
 		}
 		// 不允许跨站继承任何调用者的条件请求或敏感 Header。
 		if len(via) > 0 && via[0].URL.Host != req.URL.Host {
@@ -95,11 +99,25 @@ func newClient(lookup resolver, dial dialFunc) *Client {
 			}
 		}
 		return nil
-	}}}
+	}
+	return &Client{
+		slots:     make(chan struct{}, 4),
+		client:    &http.Client{Transport: transport, CheckRedirect: checkRedirect},
+		confirmed: &http.Client{Transport: newConfirmedTransport(transport, lookup, dial), CheckRedirect: checkRedirect},
+	}
 }
 func (c *Client) CloseIdleConnections() { c.client.CloseIdleConnections() }
 
 func NormalizeURL(raw string) (string, error) {
+	return normalizeURL(raw, false)
+}
+
+// NormalizeURLSyntax checks the URL format. Network access still requires a policy check.
+func NormalizeURLSyntax(raw string) (string, error) {
+	return normalizeURL(raw, true)
+}
+
+func normalizeURL(raw string, allowRestrictedSyntax bool) (string, error) {
 	if len(raw) > 8192 {
 		return "", ErrInvalidURL
 	}
@@ -116,7 +134,7 @@ func NormalizeURL(raw string) (string, error) {
 		return "", ErrInvalidURL
 	}
 	if ip, err := netip.ParseAddr(host); err == nil {
-		if !publicIP(ip) {
+		if !allowRestrictedSyntax && !publicIP(ip) {
 			return "", ErrBlocked
 		}
 		host = ip.Unmap().String()
@@ -125,7 +143,7 @@ func NormalizeURL(raw string) (string, error) {
 		if err != nil || host == "" {
 			return "", ErrInvalidURL
 		}
-		if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		if !allowRestrictedSyntax && restrictedHost(host) {
 			return "", ErrBlocked
 		}
 	}
@@ -203,7 +221,12 @@ func resolve(ctx context.Context, lookup resolver, host string) ([]netip.Addr, e
 	return allowed, nil
 }
 func (c *Client) Fetch(ctx context.Context, raw string, options Request) (Response, error) {
-	target, err := NormalizeURL(raw)
+	client := c.client
+	if options.RestrictedTargets != nil {
+		client = c.confirmed
+		ctx = context.WithValue(ctx, restrictedTargetsKey{}, options.RestrictedTargets)
+	}
+	target, err := normalizeURL(raw, options.RestrictedTargets != nil)
 	if err != nil {
 		return Response{}, err
 	}
@@ -238,7 +261,7 @@ func (c *Client) Fetch(ctx context.Context, raw string, options Request) (Respon
 	if options.LastModified != "" {
 		req.Header.Set("If-Modified-Since", options.LastModified)
 	}
-	response, err := c.client.Do(req)
+	response, err := client.Do(req)
 	if err != nil {
 		return Response{}, err
 	}

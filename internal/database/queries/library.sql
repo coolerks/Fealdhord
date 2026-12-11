@@ -2,6 +2,13 @@
 INSERT INTO feeds(id,title,url,normalized_url,created_at,updated_at) VALUES(?,?,?,?,?,?);
 -- name: GetFeedByURL :one
 SELECT * FROM feeds WHERE normalized_url=?;
+-- name: GetFeedRestrictedTargets :one
+SELECT targets_json FROM feed_restricted_targets WHERE feed_id=? AND feed_url=?;
+-- name: SaveFeedRestrictedTargets :exec
+INSERT INTO feed_restricted_targets(feed_id,feed_url,targets_json) VALUES(?,?,?)
+ON CONFLICT(feed_id) DO UPDATE SET feed_url=excluded.feed_url,targets_json=excluded.targets_json;
+-- name: DeleteFeedRestrictedTargets :exec
+DELETE FROM feed_restricted_targets WHERE feed_id=?;
 -- name: RestoreFeed :exec
 UPDATE feeds SET archived_at=NULL,updated_at=?,revision=revision+1 WHERE id=?;
 -- name: ArchiveFeed :execrows

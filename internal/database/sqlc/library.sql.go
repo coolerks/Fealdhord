@@ -304,6 +304,15 @@ func (q *Queries) DeleteCategory(ctx context.Context, id string) (int64, error) 
 	return result.RowsAffected()
 }
 
+const deleteFeedRestrictedTargets = `-- name: DeleteFeedRestrictedTargets :exec
+DELETE FROM feed_restricted_targets WHERE feed_id=?
+`
+
+func (q *Queries) DeleteFeedRestrictedTargets(ctx context.Context, feedID string) error {
+	_, err := q.db.ExecContext(ctx, deleteFeedRestrictedTargets, feedID)
+	return err
+}
+
 const deleteMediaCandidates = `-- name: DeleteMediaCandidates :exec
 DELETE FROM article_media_candidates WHERE article_id=?
 `
@@ -624,6 +633,22 @@ func (q *Queries) GetFeedByURL(ctx context.Context, normalizedUrl string) (Feed,
 		&i.AutoReadSkipFavorites,
 	)
 	return i, err
+}
+
+const getFeedRestrictedTargets = `-- name: GetFeedRestrictedTargets :one
+SELECT targets_json FROM feed_restricted_targets WHERE feed_id=? AND feed_url=?
+`
+
+type GetFeedRestrictedTargetsParams struct {
+	FeedID  string `json:"feed_id"`
+	FeedUrl string `json:"feed_url"`
+}
+
+func (q *Queries) GetFeedRestrictedTargets(ctx context.Context, arg GetFeedRestrictedTargetsParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getFeedRestrictedTargets, arg.FeedID, arg.FeedUrl)
+	var targets_json string
+	err := row.Scan(&targets_json)
+	return targets_json, err
 }
 
 const getMediaCandidates = `-- name: GetMediaCandidates :many
@@ -1359,6 +1384,22 @@ func (q *Queries) SaveFeedNotModified(ctx context.Context, arg SaveFeedNotModifi
 		arg.UpdatedAt,
 		arg.ID,
 	)
+	return err
+}
+
+const saveFeedRestrictedTargets = `-- name: SaveFeedRestrictedTargets :exec
+INSERT INTO feed_restricted_targets(feed_id,feed_url,targets_json) VALUES(?,?,?)
+ON CONFLICT(feed_id) DO UPDATE SET feed_url=excluded.feed_url,targets_json=excluded.targets_json
+`
+
+type SaveFeedRestrictedTargetsParams struct {
+	FeedID      string `json:"feed_id"`
+	FeedUrl     string `json:"feed_url"`
+	TargetsJson string `json:"targets_json"`
+}
+
+func (q *Queries) SaveFeedRestrictedTargets(ctx context.Context, arg SaveFeedRestrictedTargetsParams) error {
+	_, err := q.db.ExecContext(ctx, saveFeedRestrictedTargets, arg.FeedID, arg.FeedUrl, arg.TargetsJson)
 	return err
 }
 

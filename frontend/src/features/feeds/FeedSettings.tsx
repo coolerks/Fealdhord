@@ -30,6 +30,7 @@ import {
   type FeedAutoTranslateMode,
   type FeedReaderOpenMode,
 } from './AddFeedDialog'
+import { useRestrictedFeedConfirmation } from './RestrictedFeedDialog'
 
 function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disabled }: {
   mode: 'global' | 'off' | 'custom'
@@ -147,8 +148,9 @@ export function FeedSettings() {
   const previewIcon = allowIcons ? iconQuery.data : undefined
   const refreshPending = useRefresh(state => state.pending)
   const action = useMutation({ mutationFn: async (run: () => Promise<unknown>) => run(), onSuccess: () => invalidateRSS(client) })
+  const restricted = useRestrictedFeedConfirmation()
   const discovery = useMutation({
-    mutationFn: rssAPI.discover,
+    mutationFn: (address: string) => rssAPI.discover(address, restricted.confirm),
     onSuccess: items => {
       setCandidates(items)
       setSelected(items.length === 1 ? items[0].url : '')
@@ -180,6 +182,7 @@ export function FeedSettings() {
   }
 
   return <div className="space-y-6">
+    {restricted.dialog}
     <SettingSection title="添加订阅">
       <SettingCard>
         <form
@@ -227,7 +230,7 @@ export function FeedSettings() {
                   reader_open_mode: readerOpenMode,
                   ...(autoTranslateMode !== 'global' ? { auto_translate_mode: autoTranslateMode } : {}),
                   ...(allowIcons && customIconURL ? { custom_icon_url: customIconURL } : (selectedIcon || selectedIconColor) ? { icon: selectedIcon || 'radio-tower', icon_color: selectedIconColor, use_default_icon: true } : useDefaultIcon ? { use_default_icon: true } : {}),
-                })
+                }, restricted.confirm)
                 setURL('')
                 setCandidates([])
                 setSelected('')
@@ -497,6 +500,7 @@ export function FeedSettings() {
                     ? { ...editing, use_default_icon: !storedIcon }
                     : editing,
                   editController.current.signal,
+                  restricted.confirm,
                 )
                 setEditing(null)
               } catch (error) {

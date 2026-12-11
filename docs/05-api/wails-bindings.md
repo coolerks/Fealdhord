@@ -133,6 +133,8 @@ internal/refresh.API 白名单仅 Start{feed_ids}、Current、Get／Cancel{opera
 
 ## Phase 3 前端消费契约
 
+桌面订阅表单通过 `DiscoverWithConfirmation(request, approved)`、`AddWithConfirmation(request, approved)` 和 `UpdateWithConfirmation(request, approved)` 提交本次已确认的目标。首轮 `approved` 为空列表。受限目标返回 `ok: false`、`PermissionError` 和脱敏的 `confirmation_target`，只包含 HTTP(S) 源与连接地址。用户确认后，表单可追加该目标并重试原请求。常规 `Discover`、`Add`、`Update` 继续使用默认策略。授权仅按订阅读取，普通 Feed DTO 不返回历史授权。
+
 `rssAPI` 是订阅／刷新／缓存绑定的唯一适配入口；`useRSSSync` 订阅事件后恢复 Current，并仅对活动 operation_id 每 5 秒 Get，卸载清理。`useRefresh` 按 generation 优先、同代次 sequence 递增合并，关闭终态屏蔽迟到事件。`fealdhord:library-changed` 合并失效 feeds 和文章 Query，保持既有状态保存路径。所有设置仍经 SettingsService revision 串行落盘；表单编辑使用打开时 revision，不从新列表借用新 revision。
 
 刷新进度和轮询只同步快照。每个 operation 终态合并失效导航、订阅和文章 Query 一次。`fealdhord:cover-changed` 携带 `{ articleId, url, alt, width, height }`，在媒体状态提交后发布。前端合并同一时间窗的事件并按文章 ID 更新各个缓存分页。文章在途查询结束后再次应用已接收的封面。

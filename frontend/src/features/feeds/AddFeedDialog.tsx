@@ -14,6 +14,7 @@ import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { useWorkspace } from '@/stores/workspace'
 import type { CategorySummary } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
 import { FeedIconField } from './FeedIcon'
+import { useRestrictedFeedConfirmation } from './RestrictedFeedDialog'
 
 export type FeedReaderOpenMode = 'global' | 'full' | 'feed'
 export type FeedAutoTranslateMode = 'global' | 'on' | 'off'
@@ -127,6 +128,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
   const [readerOpenMode, setReaderOpenMode] = useState<FeedReaderOpenMode>('global')
   const [autoTranslateMode, setAutoTranslateMode] = useState<FeedAutoTranslateMode>('global')
 
+  const restricted = useRestrictedFeedConfirmation()
   const trimmedURL = url.trim()
   const iconQuery = useQuery({
     queryKey: ['rss', 'favicon', trimmedURL],
@@ -152,7 +154,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
             : useDefaultIcon
               ? { use_default_icon: true }
               : {}),
-      })
+      }, restricted.confirm)
     },
     onSuccess: () => {
       invalidateRSS(client)
@@ -251,6 +253,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
           {busy ? '正在添加…' : '添加订阅'}
         </Button>
       </DialogFooter>
+      {restricted.dialog}
     </form>
   )
 }

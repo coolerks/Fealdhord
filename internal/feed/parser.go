@@ -83,6 +83,10 @@ func Text(raw string) string {
 	return strings.TrimSpace(doc.Find("body").Text())
 }
 func ResolveURL(raw, base string) string {
+	return resolveURL(raw, base, netpolicy.NormalizeURL)
+}
+
+func resolveURL(raw, base string, normalize func(string) (string, error)) string {
 	if strings.TrimSpace(raw) == "" {
 		return ""
 	}
@@ -94,7 +98,7 @@ func ResolveURL(raw, base string) string {
 	if err != nil {
 		return ""
 	}
-	target, err := netpolicy.NormalizeURL(b.ResolveReference(u).String())
+	target, err := normalize(b.ResolveReference(u).String())
 	if err != nil {
 		return ""
 	}
@@ -285,11 +289,11 @@ func timestamp(value *time.Time) *int64 {
 }
 
 func Discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string) ([]Candidate, error) {
-	return discover(ctx, fetcher, raw, 32)
+	return discover(ctx, fetcher, raw, 32, nil)
 }
 
-func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit int) ([]Candidate, error) {
-	response, err := fetcher.Fetch(ctx, raw, netpolicy.Request{Accept: "application/rss+xml, application/atom+xml, application/feed+json, text/html;q=0.8"})
+func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit int, approved []string) ([]Candidate, error) {
+	response, err := fetcher.Fetch(ctx, raw, netpolicy.Request{RestrictedTargets: approved, Accept: "application/rss+xml, application/atom+xml, application/feed+json, text/html;q=0.8"})
 	if err != nil {
 		return nil, err
 	}
@@ -306,9 +310,13 @@ func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit 
 	if err != nil {
 		return nil, ErrNoFeed
 	}
+	normalize := netpolicy.NormalizeURL
+	if approved != nil {
+		normalize = netpolicy.NormalizeURLSyntax
+	}
 	discoveryBase := response.URL
 	if href, ok := doc.Find("base[href]").First().Attr("href"); ok {
-		if resolved := ResolveURL(href, response.URL); resolved != "" {
+		if resolved := resolveURL(href, response.URL, normalize); resolved != "" {
 			discoveryBase = resolved
 		}
 	}
@@ -331,7 +339,7 @@ func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit 
 			return true
 		}
 		href, _ := s.Attr("href")
-		target := ResolveURL(href, discoveryBase)
+		target := resolveURL(href, discoveryBase, normalize)
 		if target == "" || seen[target] {
 			return true
 		}

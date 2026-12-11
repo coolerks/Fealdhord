@@ -4,14 +4,39 @@ import * as FeedService from '../../bindings/github.com/coolerks/Fealdhord/inter
 import * as RefreshService from '../../bindings/github.com/coolerks/Fealdhord/internal/refresh/api'
 import * as MediaService from '../../bindings/github.com/coolerks/Fealdhord/internal/media/api'
 import { unwrap, APIError } from './api'
+import type { AppError } from '../../bindings/github.com/coolerks/Fealdhord/internal/app/models'
 import type { AddRequest, UpdateRequest, RevisionRequest } from '../../bindings/github.com/coolerks/Fealdhord/internal/feed/models'
 import type { Snapshot } from '../../bindings/github.com/coolerks/Fealdhord/internal/refresh/models'
 export type { Feed, Candidate, Page, UpdateRequest } from '../../bindings/github.com/coolerks/Fealdhord/internal/feed/models'
 export type { Snapshot } from '../../bindings/github.com/coolerks/Fealdhord/internal/refresh/models'
 export const feedsQueryKey = ['rss', 'feeds'] as const
+export type ConfirmRestrictedFeed = (target: string, recurring: boolean) => Promise<boolean>
+
+async function withConfirmation<T>(
+  run: (approved: string[]) => Promise<{ ok: boolean; data?: T | null; error?: AppError | null; confirmation_target?: string }>,
+  confirm: ConfirmRestrictedFeed,
+  recurring: boolean,
+  signal?: AbortSignal,
+) {
+  const approved: string[] = []
+  for (;;) {
+    signal?.throwIfAborted()
+    const result = await run(approved)
+    const target = result.confirmation_target
+    if (!target || approved.includes(target) || approved.length >= 12) return unwrap(result)
+    if (!await confirm(target, recurring)) throw new Error('已取消访问受限订阅地址。')
+    approved.push(target)
+  }
+}
+
 export const rssAPI = {
   async list() { return unwrap(await FeedService.List({include_archived:true})) },
-  async discover(url:string) { return unwrap(await FeedService.Discover({url})).candidates ?? [] },
+  async discover(url: string, confirm?: ConfirmRestrictedFeed) {
+    const data = confirm
+      ? await withConfirmation(approved => FeedService.DiscoverWithConfirmation({ url }, approved), confirm, false)
+      : unwrap(await FeedService.Discover({ url }))
+    return data.candidates ?? []
+  },
   async previewIcon(url:string, signal:AbortSignal) {
     const call = FeedService.PreviewIcon({url})
     const cancel = () => call.cancel()
@@ -19,12 +44,24 @@ export const rssAPI = {
     signal.addEventListener('abort', cancel, {once:true})
     try { return await call } finally { signal.removeEventListener('abort', cancel) }
   },
-  async add(request:AddRequest) { return unwrap(await FeedService.Add(request)) },
-  async update(request:UpdateRequest,signal?:AbortSignal) {
-    const call=FeedService.Update(request),cancel=()=>call.cancel()
-    if(signal?.aborted) call.cancel()
-    signal?.addEventListener('abort',cancel,{once:true})
-    try{return unwrap(await call)}catch(error){if(signal?.aborted)throw new Error('保存请求已取消，请重新载入确认结果。');throw error}finally{signal?.removeEventListener('abort',cancel)}
+  async add(request: AddRequest, confirm?: ConfirmRestrictedFeed) {
+    if (!confirm) return unwrap(await FeedService.Add(request))
+    return withConfirmation(approved => FeedService.AddWithConfirmation(request, approved), confirm, true)
+  },
+  async update(request: UpdateRequest, signal?: AbortSignal, confirm?: ConfirmRestrictedFeed) {
+    async function run(approved?: string[]) {
+      const call = approved ? FeedService.UpdateWithConfirmation(request, approved) : FeedService.Update(request)
+      const cancel = () => call.cancel()
+      if (signal?.aborted) cancel()
+      signal?.addEventListener('abort', cancel, { once: true })
+      try { return await call } finally { signal?.removeEventListener('abort', cancel) }
+    }
+    try {
+      return confirm ? await withConfirmation(run, confirm, true, signal) : unwrap(await run())
+    } catch (error) {
+      if (signal?.aborted) throw new Error('保存请求已取消，请重新载入确认结果。')
+      throw error
+    }
   },
   async archive(request:RevisionRequest) { return unwrap(await FeedService.Remove(request)) },
   async restore(request:RevisionRequest) { return unwrap(await FeedService.Restore(request)) },

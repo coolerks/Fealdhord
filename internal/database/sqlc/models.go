@@ -386,6 +386,12 @@ type FeedCategory struct {
 	CreatedAt  int64  `json:"created_at"`
 }
 
+type FeedRestrictedTarget struct {
+	FeedID      string `json:"feed_id"`
+	FeedUrl     string `json:"feed_url"`
+	TargetsJson string `json:"targets_json"`
+}
+
 type Message struct {
 	ID             string         `json:"id"`
 	ConversationID string         `json:"conversation_id"`

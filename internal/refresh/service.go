@@ -26,6 +26,7 @@ type Repository interface {
 	Subscriptions(context.Context, bool) ([]database.Subscription, error)
 	DueSubscriptions(context.Context, int64, int64) ([]database.Subscription, error)
 	GetSubscription(context.Context, string) (database.Subscription, error)
+	FeedRestrictedTargets(context.Context, string, string) ([]string, error)
 	CommitFeed(context.Context, string, string, []database.ArticleInput, database.FeedCheck) ([]string, error)
 	FailSubscription(context.Context, string, string, string, string, int64, int64) error
 }
@@ -374,7 +375,14 @@ func (s *Service) refresh(ctx context.Context, id string) FeedResult {
 		out.Status = "cancelled"
 		return out
 	}
-	response, err := s.fetcher.Fetch(ctx, row.URL, netpolicy.Request{ETag: row.ETag, LastModified: row.LastModified})
+	targets, err := s.repository.FeedRestrictedTargets(ctx, id, row.URL)
+	if err != nil {
+		out.Code = "DatabaseError"
+		out.Message = "无法读取订阅地址的授权。"
+		slog.ErrorContext(ctx, "读取订阅地址授权失败", "component", "refresh", "feed_id", id, "code", out.Code)
+		return out
+	}
+	response, err := s.fetcher.Fetch(ctx, row.URL, netpolicy.Request{ETag: row.ETag, LastModified: row.LastModified, RestrictedTargets: targets})
 	var document *feed.Document
 	if err == nil && response.Status == http.StatusOK {
 		document, err = feed.Parse(ctx, response.Body, response.URL)
@@ -390,6 +398,9 @@ func (s *Service) refresh(ctx context.Context, id string) FeedResult {
 		safe := feed.SafeError(err)
 		out.Code = safe.Code
 		out.Message = safe.Message
+		if errors.Is(err, netpolicy.ErrBlocked) {
+			out.Message = "订阅请求受到网络限制。如需访问受限目标，请重新添加该订阅并确认地址。"
+		}
 		delay := time.Duration(math.Min(math.Pow(2, float64(min(row.ErrorCount, 7)))*float64(5*time.Minute), float64(24*time.Hour)))
 		delay = time.Duration(float64(delay) * (1 + s.jitter()*.2))
 		if delay > 24*time.Hour {

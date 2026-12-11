@@ -14,6 +14,10 @@ internal/netpolicy.Fetcher.Fetch(ctx,rawURL,Request) 返回 Response{URL,Status,
 
 Parser 仅消费网关字节，禁止 ParseURL；XML／JSON 检查深度、token 数、条目数及指令，拒绝 DTD。HTML 自定义 allowlist 清理，纯文本供现有 Reader，不返回可执行原文；JSON Feed 的 content_text 与 title 不能被误当 HTML。图片只登记候选，不在解析事务发请求。
 
+### 桌面订阅地址确认
+
+桌面订阅表单的显式确认绑定协议、规范化主机、端口和拨号 IP。查找使用本次批准列表，添加或改地址成功后由迁移 00048 的 `feed_restricted_targets` 表保存给该订阅。刷新按订阅 ID 与 URL 查授权。每跳先解析并把匹配的固定 IP 交给传输，禁用连接复用，混合 DNS 优先公网。没有批准时返回 `ConfirmationRequired`，其提示只包含源和 IP，不带路径或查询。Agent 查找和写入、正文和媒体的网络策略继续使用默认出口。更换订阅地址事务内清理旧授权。
+
 ## 4. 校验与错误矩阵
 
 非法协议／userinfo→ErrInvalidURL；私网／特殊 IP／危险跳转→ErrBlocked；原始或解压超限→ErrTooLarge；未知压缩→ErrEncoding；畸形源／复杂度超限→feed.ErrParse；无发现候选→ErrNoFeed。服务边界映射中文安全错误，不回传含秘密 URL 的原始 url.Error。

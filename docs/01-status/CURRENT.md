@@ -1,5 +1,7 @@
 # 当前状态
 
+- 桌面添加、查找和编辑 RSS 订阅时，可以二次确认本机、内网及受限网络目标。重定向逐跳检查，未确认时不连接。迁移 00048 将确认保存到对应订阅，手动和定时刷新复用已确认的目标。新的受限目标需要重新确认。[RSS 规格](../04-specs/rss.md) · [验证与交接](../08-handoffs/LATEST.md)
+
 - 已修复 AI 生成式 UI 审查的 11 项问题。普通聊天和工具优先使用请求预算，生成式界面目录随余量缩减。生成式回发与输入框草稿独立，定时及只读会话限制回发。图表和嵌套 Markdown 复用应用的样式与链接边界。全局动作可打开未缓存文章并返回阅读。表单支持必填、变量联动、重置及方向键操作，提交反馈由真实会话状态提供。[聊天规格](../04-specs/chat.md) · [验证与交接](../08-handoffs/LATEST.md)
 
 - 全局与内嵌 AI 对话接入离线生成式 UI（基于 `@openuidev/react-lang`、`recharts` 与 shadcn/ui `ChartContainer`）：1）在「设置 → 服务与模型 → 聊天显示」新增「生成式 UI」开关（`chat_generative_ui_enabled`，默认开启，老配置缺省默认开启），关闭后新对话不再向模型注入 OpenUI 系统提示词，但历史对话中已生成的 ` ```openui ` 代码块仍正常渲染预览；2）前端封装 5 大类共 47 个组件（10 个布局容器、13 个信息展示含可搜索排序 `DataTable` 与 `ComparisonMatrix`、8 类 Recharts 图表 `BarChart`/`LineChart`/`AreaChart`/`PieChart`/`RadarChart`/`RadialBarChart`/`ScatterChart`/`ComposedChart` 与 `--chart-1..5` 主题色板、13 个基于 shadcn/ui 的深度表单与 `$var` 响应式联动控件、8 个折栈专属业务组件 `ArticleCard`/`ArticleList`/`FeedCard`/`HighlightCard`/`ScoreBreakdown`/`BriefingCard`/`WorkspaceFileCard`/`StatsRow`），并复用 `useLucideRegistry()` 支持全量 Lucide 图标；3）通过 `frontend/scripts/generate-openui-prompt.mjs` 导出 `internal/chat/openui_prompt.txt` 并由 Go `//go:embed` 嵌入，定时任务自动附加只读展示约束；4）`ChatMarkdown` 对 ` ```openui ` 围栏按需懒加载拆包，配备界面/源码切换、复制源码与错误降级，并接通 `@ToAssistant`、`@OpenArticle`、`@OpenFeed`、`@OpenCategory`、`@OpenFile`、`@OpenUrl`、`@CopyText` 等安全动作闭环。[验证与交接](../08-handoffs/LATEST.md)

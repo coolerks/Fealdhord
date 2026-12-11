@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
-	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 	"strings"
 	"time"
+
+	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
 type Subscription struct {
@@ -23,14 +25,15 @@ type Subscription struct {
 	CategoryIDs                                                                        []string
 }
 type SubscriptionInput struct {
-	ApplyExisting                                     *bool
-	IconData                                          *string
-	CustomIconURL, ReaderOpenMode, AutoTranslateMode  string
-	AutoReadMode, AutoReadBasis                       string
-	AutoReadDays                                      *int64
-	AutoReadSkipFavorites                             *bool
-	URL, Title, SiteURL, Description                  string
-	CategoryIDs                                       []string
+	RestrictedTargets                                []string `json:"-"`
+	ApplyExisting                                    *bool
+	IconData                                         *string
+	CustomIconURL, ReaderOpenMode, AutoTranslateMode string
+	AutoReadMode, AutoReadBasis                      string
+	AutoReadDays                                     *int64
+	AutoReadSkipFavorites                            *bool
+	URL, Title, SiteURL, Description                 string
+	CategoryIDs                                      []string
 }
 type FeedCheck struct {
 	At, Next           int64
@@ -285,6 +288,9 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 		row, loadErr := q.GetFeedByURL(ctx, input.URL)
 		if loadErr == nil {
 			id = row.ID
+			if err := saveRestrictedTargets(ctx, q, id, input); err != nil {
+				return err
+			}
 			if !row.ArchivedAt.Valid {
 				return nil
 			}
@@ -303,6 +309,9 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 				return err
 			}
 			if err := saveDetails(ctx, q, id, 0, input); err != nil {
+				return err
+			}
+			if err := saveRestrictedTargets(ctx, q, id, input); err != nil {
 				return err
 			}
 		} else {
@@ -356,6 +365,14 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 		}
 		if err := saveDetails(ctx, q, id, revision, input); err != nil {
 			return err
+		}
+		if old.NormalizedUrl != input.URL {
+			if err := q.DeleteFeedRestrictedTargets(ctx, id); err != nil {
+				return err
+			}
+			if err := saveRestrictedTargets(ctx, q, id, input); err != nil {
+				return err
+			}
 		}
 		if categoriesChanged && (input.ApplyExisting == nil || *input.ApplyExisting) {
 			if err := q.RemoveInheritedMemberships(ctx, id); err != nil {
@@ -448,4 +465,30 @@ func (s *Store) ReorderFeeds(ctx context.Context, ids []string) error {
 		}
 	}
 	return tx.Commit()
+}
+
+func saveRestrictedTargets(ctx context.Context, q *sqlc.Queries, id string, input SubscriptionInput) error {
+	if len(input.RestrictedTargets) == 0 {
+		return nil
+	}
+	data, err := json.Marshal(input.RestrictedTargets)
+	if err != nil {
+		return err
+	}
+	return q.SaveFeedRestrictedTargets(ctx, sqlc.SaveFeedRestrictedTargetsParams{FeedID: id, FeedUrl: input.URL, TargetsJson: string(data)})
+}
+
+func (s *Store) FeedRestrictedTargets(ctx context.Context, id, feedURL string) ([]string, error) {
+	data, err := s.queries.GetFeedRestrictedTargets(ctx, sqlc.GetFeedRestrictedTargetsParams{FeedID: id, FeedUrl: feedURL})
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var targets []string
+	if err := json.Unmarshal([]byte(data), &targets); err != nil {
+		return nil, err
+	}
+	return targets, nil
 }
