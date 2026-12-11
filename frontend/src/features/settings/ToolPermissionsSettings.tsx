@@ -246,7 +246,6 @@ function ToolGroupCard({
                           ? (tool.requiresApproval ? '默认（需要审批）' : '默认（放行）')
                           : undefined
                       }
-                      className="h-6 px-2 text-xs"
                     >
                       {segment.label}
                     </TabsTrigger>

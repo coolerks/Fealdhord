@@ -13,6 +13,7 @@
  --theme-radius-sm: 4px; --theme-radius-md: 6px; --theme-radius-lg: 8px; --theme-radius-xl: 10px;
  --card-radius: 12px; --nav-radius: 8px;
  --card-shadow: none;
+ --tabs-list-background: rgb(0 0 0 / .06);
  --tabs-selected-background: var(--background);
  --background:#ffffff; --foreground:#202020; --card:#ffffff; --card-foreground:#202020;
  --popover:#f9f9f9; --popover-foreground:#202020; --muted:#f1f1f2; --muted-foreground:#76767b;
@@ -30,7 +31,8 @@
  --shift-sm:4px; --shift-md:8px;
 }
 .dark {
- --tabs-selected-background: color-mix(in srgb, var(--muted) 76%, var(--foreground));
+ --tabs-list-background: rgb(255 255 255 / .075);
+ --tabs-selected-background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
  --background:#202022; --foreground:#f1f1f2; --card:#2a2a2d; --card-foreground:#f1f1f2;
  --popover:#303033; --popover-foreground:#f1f1f2; --muted:#2c2c30; --muted-foreground:#a4a4ab;
  --border:#39393d; --input:#4b4b52; --accent:#3b3b41; --accent-foreground:#ffffff;
@@ -163,7 +165,10 @@ html[data-color-theme]:not([data-color-theme="default"]) [data-platform=mac] .gl
   backdrop-filter: var(--sidebar-backdrop, none);
   border-inline-end: var(--sidebar-border-width, 1px) var(--sidebar-border-style, solid) var(--sidebar-border);
 }
-html[data-color-theme]:not([data-color-theme="default"]) { --app-muted-foreground: var(--muted-foreground); }
+html[data-color-theme]:not([data-color-theme="default"]) {
+  --app-muted-foreground: var(--muted-foreground);
+  --tabs-list-background: var(--theme-sidebar-hover, color-mix(in srgb, var(--sidebar-foreground) 7%, transparent));
+}
 html[data-color-theme]:not([data-color-theme="default"]) [data-platform] .glass-sidebar {
   --muted-foreground: var(--sidebar-muted-foreground, var(--app-muted-foreground));
 }
@@ -381,12 +386,11 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .view-toolbar { display: flex; align-items: center; gap: 4px; }
 .view-toolbar [data-slot=tabs] { flex-shrink: 0; }
 /* Match the painted height of a 32px icon button with a 1px transparent border. */
-.toolbar-icon-tabs { --tab-trigger-block-padding: 4px; }
 .toolbar-icon-tabs > [role=tab] {
   width: 30px;
+  padding-block: 4px;
   padding-inline: 0;
 }
-.toolbar-icon-tabs :is(.animated-glyph, .animated-glyph svg) { width: 16px; height: 16px; }
 .toolbar-icon-tabs > [role=tab]:focus-visible {
   outline-offset: -2px;
   --tw-ring-shadow: 0 0 #0000;
@@ -566,24 +570,8 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph,
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph svg { width: 12px; height: 12px; }
 .settings-body [data-slot=field-group] { gap: 16px; }
-:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) {
-  gap: 0;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--sidebar-hover, var(--muted));
-}
-:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [role=tab] {
-  border-radius: 7px;
-  padding-block: var(--tab-trigger-block-padding, 5px);
-}
-:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
-  background: var(--background);
-  color: var(--sidebar-foreground);
-  box-shadow: var(--shadow-xs);
-}
-.dark :is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
-  background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
-}
+[data-slot=tabs-trigger] .animated-glyph,
+[data-slot=tabs-trigger] .animated-glyph svg { width: 16px; height: 16px; }
 .tab-row-action {
   height: 2rem;
   background-clip: border-box;

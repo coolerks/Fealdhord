@@ -529,7 +529,7 @@ export const SegmentedFieldComponent = defineComponent({
         }}
       >
         {(props.options ?? []).map(opt => (
-          <TabsTrigger key={opt.value} value={opt.value} className="gap-1.5 px-2.5 text-xs">
+          <TabsTrigger key={opt.value} value={opt.value}>
             {opt.icon && <OpenUIIcon name={opt.icon} className="size-3.5" />}
             <span>{opt.label}</span>
           </TabsTrigger>
