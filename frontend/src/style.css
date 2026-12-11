@@ -374,6 +374,8 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .toolbar-actions { color: var(--muted-foreground); }
 .view-toolbar { display: flex; align-items: center; gap: 4px; }
 .view-toolbar [data-slot=tabs] { flex-shrink: 0; }
+/* Match the painted height of a 32px icon button with a 1px transparent border. */
+.toolbar-icon-tabs { --tab-trigger-block-padding: 4px; }
 .toolbar-icon-tabs > [role=tab] {
   width: 30px;
   padding-inline: 0;
@@ -562,7 +564,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 }
 :is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [role=tab] {
   border-radius: 7px;
-  padding-block: 5px;
+  padding-block: var(--tab-trigger-block-padding, 5px);
 }
 :is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
   background: var(--background);
