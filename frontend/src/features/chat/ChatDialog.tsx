@@ -195,6 +195,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const { closed, toggle } = useConversationFolds()
   const [conversationDialog, setConversationDialog] = useState<{ action: 'rename' | 'archive' | 'delete'; item: Conversation } | null>(null)
   const [conversationTitle, setConversationTitle] = useState('')
+  const sessionRef = useRef<HTMLDivElement>(null)
   const chatContent = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   const timeline = useRef<HTMLDivElement>(null)
@@ -1035,6 +1036,21 @@ function ChatSession({ target, close, workspace, inline }: {
   const showFilesPanel = Boolean(workspace && filesPanelOpen && conversationId && !tasksOpen)
   const useInlineDrawer = Boolean(inline && inline.panelWidth >= 520)
   const showInlineHistoryView = Boolean(inline && inlineHistoryOpen && !useInlineDrawer)
+  // 同步消息区真实滚动条宽度到 CSS 变量，保证常驻滚动条下输入框与消息列左右严格对齐
+  useLayoutEffect(() => {
+    const host = sessionRef.current
+    const el = timeline.current
+    if (!host || !el) return
+    const sync = () => {
+      const inset = Math.max(0, el.offsetWidth - el.clientWidth)
+      host.style.setProperty('--chat-scrollbar-inset', `${inset}px`)
+    }
+    sync()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(sync)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [conversationId, messages.data?.length, showInlineHistoryView, tasksOpen])
   const showInlineHistoryDrawer = Boolean(inline && inlineHistoryOpen && useInlineDrawer)
 
   function inlineHistoryList() {
@@ -1090,7 +1106,7 @@ function ChatSession({ target, close, workspace, inline }: {
     </div>
   }
 
-  const sessionContent = <div className={cn('chat-session reader-html', inline && 'chat-session-inline')} data-code-theme={theme} data-empty={isEmptyWorkspace ? 'true' : undefined}>
+  const sessionContent = <div ref={sessionRef} className={cn('chat-session reader-html', inline && 'chat-session-inline')} data-code-theme={theme} data-empty={isEmptyWorkspace ? 'true' : undefined}>
     {workspace?.sidebar && createPortal(
       <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar"
         aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}

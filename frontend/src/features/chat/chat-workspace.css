@@ -66,6 +66,7 @@
   min-height: 0;
   --chat-column: 48rem;
   --chat-gutter: clamp(12px, 4cqw, 36px);
+  --chat-scrollbar-inset: 0px;
   --chat-timeline-fade: 20px;
   --chat-timeline-inset: calc(var(--chat-timeline-fade) + 8px);
 }
@@ -104,7 +105,7 @@
 .chat-session:not([data-empty=true]) .chat-timeline-viewport::after {
   content: '';
   position: absolute;
-  inset-inline: var(--chat-gutter);
+  inset-inline: var(--chat-gutter) calc(var(--chat-gutter) + var(--chat-scrollbar-inset));
   inset-block-end: 0;
   block-size: var(--chat-timeline-fade);
   background: linear-gradient(to bottom, transparent, var(--background));
@@ -123,7 +124,6 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-gutter: stable both-edges;
   padding: 24px var(--chat-gutter) var(--chat-timeline-inset);
   scroll-padding-block-end: var(--chat-timeline-inset);
 }
@@ -549,6 +549,7 @@ html[data-motion=subtle] :is(.chat-message[data-role=user][data-fresh=true] .cha
   place-self: end center;
   z-index: 1;
   margin-block-end: 8px;
+  margin-inline-end: var(--chat-scrollbar-inset);
   border-radius: 50%;
   background: var(--card);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--foreground) 12%, transparent);
@@ -609,8 +610,9 @@ html[data-motion=off] .chat-rail-tick {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: min(calc(100% - 2 * var(--chat-gutter)), var(--chat-column));
+  width: min(calc(100% - var(--chat-scrollbar-inset) - 2 * var(--chat-gutter)), var(--chat-column));
   margin-block: 10px 16px;
+  margin-inline-end: var(--chat-scrollbar-inset);
 }
 
 .chat-composer-form {
@@ -999,6 +1001,7 @@ html[data-motion=off] .chat-rail-tick {
 .chat-session-inline .chat-composer {
   width: calc(100% - 20px);
   margin-block: 6px 10px;
+  margin-inline-end: 0;
   padding: 0;
 }
 
