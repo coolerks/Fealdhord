@@ -649,7 +649,7 @@ html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=wind
 }
 [data-platform=linux] .glass-sidebar { backdrop-filter: none; }
 :is([data-platform=windows], [data-platform=linux]) .application-menu { display:flex; align-items:center; border-bottom:0; padding:0 0 0 4px; }
-[data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]) {
+[data-platform=windows] :is(.glass-sidebar button, .workspace-footer .semantic-button, [id=sidebar-toggle], [data-slot=menubar-trigger]) {
   background-color: transparent;
   color: var(--sidebar-foreground);
 }
@@ -657,7 +657,7 @@ html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=wind
   background-color: color-mix(in srgb, var(--sidebar-foreground) 1.5%, transparent);
 }
 @media (hover: hover) {
-  [data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):hover {
+  [data-platform=windows] :is(.glass-sidebar button, .workspace-footer .semantic-button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):hover {
     background-color: var(--sidebar-hover);
   }
 }
@@ -671,7 +671,7 @@ html[data-color-theme]:not([data-color-theme="default"]) :is([data-platform=wind
 [data-platform=windows] :is(.nav-tree-row:has(.nav-item[aria-current=page]), .chat-sidebar-row:has(> button[aria-current=page])) > button {
   color: var(--sidebar-accent-foreground);
 }
-[data-platform=windows] :is(.glass-sidebar button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):active {
+[data-platform=windows] :is(.glass-sidebar button, .workspace-footer .semantic-button, [id=sidebar-toggle], [data-slot=menubar-trigger]):not(:disabled):active {
   background-color: var(--sidebar-press);
 }
 html[data-color-theme]:not([data-color-theme="default"]) .application-menu :is([data-slot=menubar-trigger], [id=sidebar-toggle]) {
@@ -773,12 +773,14 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .nav-selected-surface { position:absolute;inset:0;background:var(--sidebar-row-fill,var(--sidebar-accent));border-radius:var(--nav-radius, 8px);pointer-events:none;z-index:-1; }
 .nav-item { isolation:isolate; }
 /* Keep sidebar interactions on the same material in all three navigation groups. */
-[data-platform=mac] .glass-sidebar button {
+[data-platform=mac] .glass-sidebar button,
+[data-platform=mac] .workspace-footer .semantic-button {
   background: transparent;
   color: inherit;
 }
 @media (hover: hover) {
   [data-platform=mac] .glass-sidebar button:not(:disabled):hover,
+  [data-platform=mac] .workspace-footer .semantic-button:not(:disabled):hover,
   [data-platform=mac] .sidebar-toggle button:hover {
     background: var(--sidebar-hover);
   }
@@ -790,6 +792,7 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
   font-weight: 600;
 }
 [data-platform=mac] .glass-sidebar button:not(:disabled):active,
+[data-platform=mac] .workspace-footer .semantic-button:not(:disabled):active,
 [data-platform=mac] .sidebar-toggle button:active {
   background: var(--sidebar-press);
 }
