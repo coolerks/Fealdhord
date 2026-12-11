@@ -374,6 +374,15 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .toolbar-actions { color: var(--muted-foreground); }
 .view-toolbar { display: flex; align-items: center; gap: 4px; }
 .view-toolbar [data-slot=tabs] { flex-shrink: 0; }
+.toolbar-icon-tabs > [role=tab] {
+  width: 30px;
+  padding-inline: 0;
+}
+.toolbar-icon-tabs :is(.animated-glyph, .animated-glyph svg) { width: 16px; height: 16px; }
+.toolbar-icon-tabs > [role=tab]:focus-visible {
+  outline-offset: -2px;
+  --tw-ring-shadow: 0 0 #0000;
+}
 .search-row { padding: 4px 14px 8px; border-bottom: 1px solid var(--border); animation: reveal-search 160ms var(--ease-standard); }
 @keyframes reveal-search { from { opacity: 0; transform: translateY(-4px); } }
 .library-empty { flex: 1; min-height: 0; gap: 24px; padding: 28px; }
@@ -545,22 +554,22 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph,
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph svg { width: 12px; height: 12px; }
 .settings-body [data-slot=field-group] { gap: 16px; }
-.settings-body [data-slot=tabs-list][data-orientation=horizontal] {
+:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) {
   gap: 0;
   padding: 3px;
   border-radius: 10px;
   background: var(--sidebar-hover, var(--muted));
 }
-.settings-body [data-slot=tabs-list][data-orientation=horizontal] > [role=tab] {
+:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [role=tab] {
   border-radius: 7px;
   padding-block: 5px;
 }
-.settings-body [data-slot=tabs-list][data-orientation=horizontal] > [aria-selected=true] {
+:is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
   background: var(--background);
   color: var(--sidebar-foreground);
   box-shadow: var(--shadow-xs);
 }
-.dark .settings-body [data-slot=tabs-list][data-orientation=horizontal] > [aria-selected=true] {
+.dark :is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
   background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
 }
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
@@ -935,11 +944,6 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 }
 
 .reader-tabs { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.reader-view-actions { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; }
-.reader-view-tab { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border-radius: 6px; box-shadow: none; }
-.reader-view-tab:hover { color: var(--foreground); }
-.reader-view-tab[aria-selected=true] { background: var(--accent); color: var(--foreground); }
-.reader-view-tab:focus-visible,
 .reader-pinned-actions .semantic-button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;

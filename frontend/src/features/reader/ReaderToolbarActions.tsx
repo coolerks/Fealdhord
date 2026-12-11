@@ -188,8 +188,8 @@ export function ReaderToolbarActions({
     <div className="reader-pinned-actions">
       {pinnedOptions.map(({ value, label, icon, meaning }) => {
         if (value === 'view') {
-          return <TabsList key={value} className="reader-view-actions bg-transparent" aria-label={label}>
-            {readerViews.map(mode => <TabsTrigger key={mode.value} className="reader-view-tab" value={mode.value} aria-label={mode.label} title={mode.label}>
+          return <TabsList key={value} className="toolbar-icon-tabs" aria-label={label}>
+            {readerViews.map(mode => <TabsTrigger key={mode.value} value={mode.value} aria-label={mode.label} title={mode.label}>
               <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />
             </TabsTrigger>)}
           </TabsList>
