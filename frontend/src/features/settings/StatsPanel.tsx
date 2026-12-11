@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -494,196 +495,200 @@ export function StatsPanel() {
       </SettingSection>
 
       {/* 阅读分布 */}
-      <SettingSection
-        title="阅读分布"
-        actions={
-          <SegmentedControl
-            aria-label="阅读分布维度"
-            value={distTab}
-            onValueChange={next => { if (next) setDistTab(next as DistributionTab) }}
-          >
-            <ToggleGroupItem value="categories">按分类</ToggleGroupItem>
-            <ToggleGroupItem value="feeds">按订阅</ToggleGroupItem>
-            <ToggleGroupItem value="reread">常看文章</ToggleGroupItem>
-            <ToggleGroupItem value="hourly">阅读时段</ToggleGroupItem>
-          </SegmentedControl>
-        }
-      >
-        <SettingCard>
-          <div className="p-4">
-            {statsQuery.isPending ? (
-              <div className="space-y-2.5">
-                <Skeleton className="h-6 w-full" />
-                <Skeleton className="h-6 w-5/6" />
-                <Skeleton className="h-6 w-2/3" />
+      <Tabs value={distTab} onValueChange={next => setDistTab(next as DistributionTab)} className="block">
+        <SettingSection
+          title="阅读分布"
+          actions={
+            <TabsList
+              aria-label="阅读分布维度"
+            >
+              <TabsTrigger value="categories">按分类</TabsTrigger>
+              <TabsTrigger value="feeds">按订阅</TabsTrigger>
+              <TabsTrigger value="reread">常看文章</TabsTrigger>
+              <TabsTrigger value="hourly">阅读时段</TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value={distTab}>
+            <SettingCard>
+              <div className="p-4">
+                {statsQuery.isPending ? (
+                  <div className="space-y-2.5">
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-5/6" />
+                    <Skeleton className="h-6 w-2/3" />
+                  </div>
+                ) : distTab === 'categories' ? (
+                  (data?.categories.length ?? 0) === 0 ? (
+                    <p className="text-xs text-muted-foreground">当前时间范围内暂无阅读记录。</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {data?.categories.map(cat => (
+                        <BarRow
+                          key={cat.category_id || '__uncategorized'}
+                          label={cat.name}
+                          dotColor={cat.color || undefined}
+                          ratio={cat.reading_seconds / maxCategorySeconds}
+                          meta={`${formatDuration(cat.reading_seconds)} · ${cat.articles_read} 篇`}
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : distTab === 'feeds' ? (
+                  (data?.feeds.length ?? 0) === 0 ? (
+                    <p className="text-xs text-muted-foreground">当前时间范围内暂无订阅阅读记录。</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {data?.feeds.map(feed => (
+                        <BarRow
+                          key={feed.feed_id}
+                          label={feed.title}
+                          ratio={feed.reading_seconds / maxFeedSeconds}
+                          meta={`${formatDuration(feed.reading_seconds)} · ${feed.articles_read} 篇`}
+                        />
+                      ))}
+                    </div>
+                  )
+                ) : distTab === 'reread' ? (
+                  (data?.reread_articles.length ?? 0) === 0 ? (
+                    <p className="text-xs text-muted-foreground">暂无重复阅读的文章（间隔超过 30 分钟再次阅读 ≥ 15 秒计为重读）。</p>
+                  ) : (
+                    <ul className="divide-y divide-border/60">
+                      {data?.reread_articles.map(item => (
+                        <li key={item.article_id} className="flex items-center justify-between gap-3 py-2 text-xs first:pt-0 last:pb-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            className="group min-w-0 flex-1 justify-start px-0 text-left hover:text-primary"
+                            disabled={openArticle.isPending}
+                            onClick={() => openReadingArticle(item.article_id)}
+                          >
+                            <span className="truncate font-medium">{item.title}</span>
+                            <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
+                          </Button>
+                          <span className="shrink-0 text-muted-foreground tabular-nums">
+                            {item.reread_count > 0 ? `重读 ${item.reread_count} 次` : `共读 ${item.read_sessions} 次`} · {formatDuration(item.reading_seconds)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex h-28 items-end gap-1" role="img" aria-label="24 小时阅读时段分布">
+                      {(data?.hourly_distribution ?? Array.from({ length: 24 }, () => 0)).map((sec, hour) => {
+                        const pct = sec > 0 ? Math.max(6, Math.round((sec / maxHourSeconds) * 100)) : 2
+                        return (
+                          <Tooltip key={hour}>
+                            <TooltipTrigger asChild>
+                              <div className="flex h-full flex-1 flex-col items-center justify-end">
+                                <div
+                                  className="w-full rounded-t-[3px] transition-all duration-(--duration-normal) ease-(--ease-standard)"
+                                  style={{
+                                    height: `${pct}%`,
+                                    backgroundColor: sec > 0
+                                      ? 'color-mix(in srgb, var(--primary) 78%, var(--muted))'
+                                      : 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)',
+                                  }}
+                                />
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-[11px]">
+                              {String(hour).padStart(2, '0')}:00–{String(hour).padStart(2, '0')}:59 · {formatDuration(sec)}
+                            </TooltipContent>
+                          </Tooltip>
+                        )
+                      })}
+                    </div>
+                    <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
+                      <span>00:00</span>
+                      <span>06:00</span>
+                      <span>12:00</span>
+                      <span>18:00</span>
+                      <span>23:00</span>
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : distTab === 'categories' ? (
-              (data?.categories.length ?? 0) === 0 ? (
-                <p className="text-xs text-muted-foreground">当前时间范围内暂无阅读记录。</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data?.categories.map(cat => (
-                    <BarRow
-                      key={cat.category_id || '__uncategorized'}
-                      label={cat.name}
-                      dotColor={cat.color || undefined}
-                      ratio={cat.reading_seconds / maxCategorySeconds}
-                      meta={`${formatDuration(cat.reading_seconds)} · ${cat.articles_read} 篇`}
-                    />
-                  ))}
-                </div>
-              )
-            ) : distTab === 'feeds' ? (
-              (data?.feeds.length ?? 0) === 0 ? (
-                <p className="text-xs text-muted-foreground">当前时间范围内暂无订阅阅读记录。</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data?.feeds.map(feed => (
-                    <BarRow
-                      key={feed.feed_id}
-                      label={feed.title}
-                      ratio={feed.reading_seconds / maxFeedSeconds}
-                      meta={`${formatDuration(feed.reading_seconds)} · ${feed.articles_read} 篇`}
-                    />
-                  ))}
-                </div>
-              )
-            ) : distTab === 'reread' ? (
-              (data?.reread_articles.length ?? 0) === 0 ? (
-                <p className="text-xs text-muted-foreground">暂无重复阅读的文章（间隔超过 30 分钟再次阅读 ≥ 15 秒计为重读）。</p>
-              ) : (
-                <ul className="divide-y divide-border/60">
-                  {data?.reread_articles.map(item => (
-                    <li key={item.article_id} className="flex items-center justify-between gap-3 py-2 text-xs first:pt-0 last:pb-0">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        className="group min-w-0 flex-1 justify-start px-0 text-left hover:text-primary"
-                        disabled={openArticle.isPending}
-                        onClick={() => openReadingArticle(item.article_id)}
-                      >
-                        <span className="truncate font-medium">{item.title}</span>
-                        <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
-                      </Button>
-                      <span className="shrink-0 text-muted-foreground tabular-nums">
-                        {item.reread_count > 0 ? `重读 ${item.reread_count} 次` : `共读 ${item.read_sessions} 次`} · {formatDuration(item.reading_seconds)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )
-            ) : (
-              <div className="space-y-2">
-                <div className="flex h-28 items-end gap-1" role="img" aria-label="24 小时阅读时段分布">
-                  {(data?.hourly_distribution ?? Array.from({ length: 24 }, () => 0)).map((sec, hour) => {
-                    const pct = sec > 0 ? Math.max(6, Math.round((sec / maxHourSeconds) * 100)) : 2
-                    return (
-                      <Tooltip key={hour}>
-                        <TooltipTrigger asChild>
-                          <div className="flex h-full flex-1 flex-col items-center justify-end">
-                            <div
-                              className="w-full rounded-t-[3px] transition-all duration-(--duration-normal) ease-(--ease-standard)"
-                              style={{
-                                height: `${pct}%`,
-                                backgroundColor: sec > 0
-                                  ? 'color-mix(in srgb, var(--primary) 78%, var(--muted))'
-                                  : 'color-mix(in srgb, var(--muted-foreground) 15%, transparent)',
-                              }}
-                            />
-                          </div>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="text-[11px]">
-                          {String(hour).padStart(2, '0')}:00–{String(hour).padStart(2, '0')}:59 · {formatDuration(sec)}
-                        </TooltipContent>
-                      </Tooltip>
-                    )
-                  })}
-                </div>
-                <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
-                  <span>00:00</span>
-                  <span>06:00</span>
-                  <span>12:00</span>
-                  <span>18:00</span>
-                  <span>23:00</span>
-                </div>
-              </div>
-            )}
-          </div>
-        </SettingCard>
-      </SettingSection>
+            </SettingCard>
+          </TabsContent>
+        </SettingSection>
+      </Tabs>
 
       {/* AI 使用情况 */}
-      <SettingSection
-        title="AI 使用情况"
-        actions={
-          <SegmentedControl
-            aria-label="AI 使用统计维度"
-            value={aiTab}
-            onValueChange={next => { if (next) setAITab(next as AITab) }}
-          >
-            <ToggleGroupItem value="features">按功能</ToggleGroupItem>
-            <ToggleGroupItem value="models">按模型</ToggleGroupItem>
-          </SegmentedControl>
-        }
-      >
-        <SettingCard>
-          <div className="divide-y divide-border">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
-              <span>输入 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.input_tokens ?? 0)}</strong></span>
-              <span>输出 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.output_tokens ?? 0)}</strong></span>
-              <span>对话 <strong className="font-medium text-foreground">{data?.ai.chat_turns ?? 0}</strong> 轮</span>
-              <span>工具 <strong className="font-medium text-foreground">{data?.ai.tool_calls ?? 0}</strong> 次</span>
-              <span>翻译 <strong className="font-medium text-foreground">{data?.ai.translation_count ?? 0}</strong> 篇</span>
-              <span>摘要 <strong className="font-medium text-foreground">{data?.ai.summary_count ?? 0}</strong> 篇</span>
-              <span>评估 <strong className="font-medium text-foreground">{data?.ai.evaluation_count ?? 0}</strong> 次</span>
-            </div>
-            <div className="p-4">
-              {statsQuery.isPending ? (
-                <div className="space-y-2.5">
-                  <Skeleton className="h-6 w-full" />
-                  <Skeleton className="h-6 w-4/5" />
+      <Tabs value={aiTab} onValueChange={next => setAITab(next as AITab)} className="block">
+        <SettingSection
+          title="AI 使用情况"
+          actions={
+            <TabsList
+              aria-label="AI 使用统计维度"
+            >
+              <TabsTrigger value="features">按功能</TabsTrigger>
+              <TabsTrigger value="models">按模型</TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value={aiTab}>
+            <SettingCard>
+              <div className="divide-y divide-border">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
+                  <span>输入 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.input_tokens ?? 0)}</strong></span>
+                  <span>输出 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.output_tokens ?? 0)}</strong></span>
+                  <span>对话 <strong className="font-medium text-foreground">{data?.ai.chat_turns ?? 0}</strong> 轮</span>
+                  <span>工具 <strong className="font-medium text-foreground">{data?.ai.tool_calls ?? 0}</strong> 次</span>
+                  <span>翻译 <strong className="font-medium text-foreground">{data?.ai.translation_count ?? 0}</strong> 篇</span>
+                  <span>摘要 <strong className="font-medium text-foreground">{data?.ai.summary_count ?? 0}</strong> 篇</span>
+                  <span>评估 <strong className="font-medium text-foreground">{data?.ai.evaluation_count ?? 0}</strong> 次</span>
                 </div>
-              ) : aiTab === 'features' ? (
-                (data?.ai.total_calls ?? 0) === 0 ? (
-                  <p className="text-xs text-muted-foreground">当前时间范围内暂无 AI 使用记录。</p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {data?.ai.by_feature.map(feat => {
-                      const tok = feat.input_tokens + feat.output_tokens
-                      return (
-                        <BarRow
-                          key={feat.feature}
-                          label={feat.label}
-                          ratio={feat.calls / maxFeatureCalls}
-                          meta={tok > 0 ? `${feat.calls} 次 · ${formatCompactNumber(tok)} tok` : `${feat.calls} 次`}
-                        />
-                      )
-                    })}
-                  </div>
-                )
-              ) : (data?.ai.by_model.length ?? 0) === 0 ? (
-                <p className="text-xs text-muted-foreground">当前时间范围内暂无模型调用记录。</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data?.ai.by_model.map(m => {
-                    const tok = m.input_tokens + m.output_tokens
-                    const weight = tok > 0 ? tok : m.calls
-                    return (
-                      <BarRow
-                        key={m.model}
-                        label={m.model}
-                        ratio={weight / maxModelWeight}
-                        meta={tok > 0 ? `${formatCompactNumber(tok)} tok · ${m.calls} 次` : `${m.calls} 次`}
-                      />
+                <div className="p-4">
+                  {statsQuery.isPending ? (
+                    <div className="space-y-2.5">
+                      <Skeleton className="h-6 w-full" />
+                      <Skeleton className="h-6 w-4/5" />
+                    </div>
+                  ) : aiTab === 'features' ? (
+                    (data?.ai.total_calls ?? 0) === 0 ? (
+                      <p className="text-xs text-muted-foreground">当前时间范围内暂无 AI 使用记录。</p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {data?.ai.by_feature.map(feat => {
+                          const tok = feat.input_tokens + feat.output_tokens
+                          return (
+                            <BarRow
+                              key={feat.feature}
+                              label={feat.label}
+                              ratio={feat.calls / maxFeatureCalls}
+                              meta={tok > 0 ? `${feat.calls} 次 · ${formatCompactNumber(tok)} tok` : `${feat.calls} 次`}
+                            />
+                          )
+                        })}
+                      </div>
                     )
-                  })}
+                  ) : (data?.ai.by_model.length ?? 0) === 0 ? (
+                    <p className="text-xs text-muted-foreground">当前时间范围内暂无模型调用记录。</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {data?.ai.by_model.map(m => {
+                        const tok = m.input_tokens + m.output_tokens
+                        const weight = tok > 0 ? tok : m.calls
+                        return (
+                          <BarRow
+                            key={m.model}
+                            label={m.model}
+                            ratio={weight / maxModelWeight}
+                            meta={tok > 0 ? `${formatCompactNumber(tok)} tok · ${m.calls} 次` : `${m.calls} 次`}
+                          />
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </div>
-        </SettingCard>
-      </SettingSection>
+              </div>
+            </SettingCard>
+          </TabsContent>
+        </SettingSection>
+      </Tabs>
 
       {/* 重置确认弹窗 */}
       <Dialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>

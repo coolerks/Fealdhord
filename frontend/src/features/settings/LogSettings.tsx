@@ -6,8 +6,7 @@ import { Button } from '@/components/ui/button'
 import { FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
 import * as logAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/applog/api'
@@ -354,156 +353,157 @@ export function LogSettings() {
         {pickDir.isError && <FieldError>无法选择日志文件夹，请重试。</FieldError>}
       </SettingSection>
 
-      <SettingSection
-        title="运行日志"
-        actions={
-          <SegmentedControl
-            size="sm"
-            aria-label="日志查看模式"
-            value={mode}
-            onValueChange={next => { if (next === 'live' || next === 'history') setMode(next) }}
-          >
-            <ToggleGroupItem value="live">实时</ToggleGroupItem>
-            <ToggleGroupItem value="history">历史</ToggleGroupItem>
-          </SegmentedControl>
-        }
-      >
-        <SettingCard>
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchableSelect
-                id="log-level-filter"
-                label="日志级别"
-                className="min-w-28"
-                value={level}
-                options={levelOptions}
-                onValueChange={setLevel}
-              />
-              {mode === 'history' && (
-                <>
+      <Tabs value={mode} onValueChange={next => { if (next === 'live' || next === 'history') setMode(next) }} className="block">
+        <SettingSection
+          title="运行日志"
+          actions={
+            <TabsList
+              aria-label="日志查看模式"
+            >
+              <TabsTrigger value="live">实时</TabsTrigger>
+              <TabsTrigger value="history">历史</TabsTrigger>
+            </TabsList>
+          }
+        >
+          <TabsContent value={mode}>
+            <SettingCard>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <SearchableSelect
-                    id="log-date-filter"
-                    label="日志日期"
-                    className="min-w-44"
-                    placeholder="选择日期"
-                    disabled={dateOptions.length === 0}
-                    value={effectiveDate}
-                    options={dateOptions}
-                    onValueChange={setSelectedDate}
+                    id="log-level-filter"
+                    label="日志级别"
+                    className="min-w-28"
+                    value={level}
+                    options={levelOptions}
+                    onValueChange={setLevel}
                   />
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      aria-label="开始时间"
-                      type="time"
-                      className="w-28"
-                      value={startTime}
-                      aria-invalid={invalidTimeRange || undefined}
-                      onChange={event => setStartTime(event.target.value)}
-                    />
-                    <span className="text-xs text-muted-foreground">至</span>
-                    <Input
-                      aria-label="结束时间"
-                      type="time"
-                      className="w-28"
-                      value={endTime}
-                      aria-invalid={invalidTimeRange || undefined}
-                      onChange={event => setEndTime(event.target.value)}
-                    />
-                  </div>
-                </>
+                  {mode === 'history' && (
+                    <>
+                      <SearchableSelect
+                        id="log-date-filter"
+                        label="日志日期"
+                        className="min-w-44"
+                        placeholder="选择日期"
+                        disabled={dateOptions.length === 0}
+                        value={effectiveDate}
+                        options={dateOptions}
+                        onValueChange={setSelectedDate}
+                      />
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          aria-label="开始时间"
+                          type="time"
+                          className="w-28"
+                          value={startTime}
+                          aria-invalid={invalidTimeRange || undefined}
+                          onChange={event => setStartTime(event.target.value)}
+                        />
+                        <span className="text-xs text-muted-foreground">至</span>
+                        <Input
+                          aria-label="结束时间"
+                          type="time"
+                          className="w-28"
+                          value={endTime}
+                          aria-invalid={invalidTimeRange || undefined}
+                          onChange={event => setEndTime(event.target.value)}
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {mode === 'live' ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setPaused(prev => !prev)}
+                      >
+                        {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+                        {paused ? '继续滚动' : '暂停滚动'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={liveEntries.length === 0}
+                        onClick={() => setLiveEntries([])}
+                      >
+                        <Trash2 className="size-3.5" aria-hidden="true" />
+                        清空视图
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={!effectiveDate || invalidTimeRange || exportRange.isPending}
+                      onClick={() => exportRange.mutate()}
+                    >
+                      <Download className="size-3.5" aria-hidden="true" />
+                      {exportRange.isPending ? '导出中…' : '导出日志'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {invalidTimeRange && (
+                <div className="px-3.5 py-2">
+                  <FieldError>结束时间不能早于开始时间。</FieldError>
+                </div>
               )}
-            </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              {mode === 'live' ? (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setPaused(prev => !prev)}
-                  >
-                    {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
-                    {paused ? '继续滚动' : '暂停滚动'}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={liveEntries.length === 0}
-                    onClick={() => setLiveEntries([])}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
-                    清空视图
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!effectiveDate || invalidTimeRange || exportRange.isPending}
-                  onClick={() => exportRange.mutate()}
-                >
-                  <Download className="size-3.5" aria-hidden="true" />
-                  {exportRange.isPending ? '导出中…' : '导出日志'}
-                </Button>
+              {mode === 'history' && historyQuery.isError && (
+                <div className="px-3.5 py-2">
+                  <FieldError>{historyQuery.error instanceof Error ? historyQuery.error.message : '读取历史日志失败。'}</FieldError>
+                </div>
               )}
-            </div>
-          </div>
 
-          {invalidTimeRange && (
-            <div className="px-3.5 py-2">
-              <FieldError>结束时间不能早于开始时间。</FieldError>
-            </div>
-          )}
+              <div
+                ref={viewportRef}
+                role="log"
+                aria-label="后端运行日志"
+                aria-live={mode === 'live' && !paused ? 'polite' : 'off'}
+                className="h-96 select-text overflow-y-auto bg-muted/20 p-3 font-mono text-xs leading-relaxed"
+              >
+                {mode === 'history' && historyQuery.isFetching ? (
+                  <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">正在加载日志…</p>
+                ) : displayedEntries.length === 0 ? (
+                  <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">
+                    {mode === 'live' ? '暂无运行日志' : '该时间范围内没有匹配的日志'}
+                  </p>
+                ) : (
+                  <ul className="space-y-1">
+                    {displayedEntries.map(entry => {
+                      const attrsText = formatAttrs(entry.attrs)
+                      return (
+                        <li key={`${entry.id}-${entry.timestamp}`} className="rounded px-1.5 py-0.5 text-foreground [overflow-wrap:anywhere] hover:bg-muted/50">
+                          <span className="tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>{' '}
+                          <span className={`inline-block rounded px-1.5 py-0.25 align-baseline text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
+                            {entry.level}
+                          </span>{' '}
+                          <span>{entry.message}</span>
+                          {attrsText && <> <span className="text-muted-foreground">{attrsText}</span></>}
+                          {'\n'}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
 
-          {mode === 'history' && historyQuery.isError && (
-            <div className="px-3.5 py-2">
-              <FieldError>{historyQuery.error instanceof Error ? historyQuery.error.message : '读取历史日志失败。'}</FieldError>
-            </div>
-          )}
-
-          <div
-            ref={viewportRef}
-            role="log"
-            aria-label="后端运行日志"
-            aria-live={mode === 'live' && !paused ? 'polite' : 'off'}
-            className="h-96 select-text overflow-y-auto bg-muted/20 p-3 font-mono text-xs leading-relaxed"
-          >
-            {mode === 'history' && historyQuery.isFetching ? (
-              <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">正在加载日志…</p>
-            ) : displayedEntries.length === 0 ? (
-              <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">
-                {mode === 'live' ? '暂无运行日志' : '该时间范围内没有匹配的日志'}
-              </p>
-            ) : (
-              <ul className="space-y-1">
-                {displayedEntries.map(entry => {
-                  const attrsText = formatAttrs(entry.attrs)
-                  return (
-                    <li key={`${entry.id}-${entry.timestamp}`} className="rounded px-1.5 py-0.5 text-foreground [overflow-wrap:anywhere] hover:bg-muted/50">
-                      <span className="tabular-nums text-muted-foreground">{formatEntryClock(entry.timestamp)}</span>{' '}
-                      <span className={`inline-block rounded px-1.5 py-0.25 align-baseline text-[10px] font-semibold ${levelStyles[entry.level] ?? levelStyles.INFO}`}>
-                        {entry.level}
-                      </span>{' '}
-                      <span>{entry.message}</span>
-                      {attrsText && <> <span className="text-muted-foreground">{attrsText}</span></>}
-                      {'\n'}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-
-          {mode === 'history' && historyQuery.data?.truncated && (
-            <div className="border-t border-border px-3.5 py-2 text-xs text-muted-foreground">
-              仅展示前 {displayedEntries.length} 条（共 {historyQuery.data.total} 条），点击「导出日志」可导出全部匹配记录。
-            </div>
-          )}
-        </SettingCard>
-      </SettingSection>
+              {mode === 'history' && historyQuery.data?.truncated && (
+                <div className="border-t border-border px-3.5 py-2 text-xs text-muted-foreground">
+                  仅展示前 {displayedEntries.length} 条（共 {historyQuery.data.total} 条），点击「导出日志」可导出全部匹配记录。
+                </div>
+              )}
+            </SettingCard>
+          </TabsContent>
+        </SettingSection>
+      </Tabs>
     </div>
   )
 }

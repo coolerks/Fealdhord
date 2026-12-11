@@ -45,6 +45,12 @@ it.each([
     await waitFor(() => expect(target.querySelector('.reader-html')).toHaveAttribute('data-code-theme', 'nord'))
     expect(target.querySelector('style[data-code-theme-scope]')).toHaveTextContent('.reader-html[data-code-theme="nord"]')
     expect(document.head.querySelector('style[data-code-theme-scope]')).toBeNull()
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '组件样式' }), { button: 0 })
+    expect(screen.getByRole('tabpanel', { name: '组件样式' })).toBeVisible()
+    expect(target.querySelector('.article-pane')).not.toBeInTheDocument()
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '页面场景' }), { button: 0 })
+    expect(target.querySelector('.article-pane')).toBeInTheDocument()
   } finally {
     view.unmount()
     client.clear()

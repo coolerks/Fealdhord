@@ -13,6 +13,7 @@
  --theme-radius-sm: 4px; --theme-radius-md: 6px; --theme-radius-lg: 8px; --theme-radius-xl: 10px;
  --card-radius: 12px; --nav-radius: 8px; --segmented-radius: 10px; --segmented-item-radius: 8px;
  --card-shadow: none;
+ --tabs-selected-background: var(--background);
  --background:#ffffff; --foreground:#202020; --card:#ffffff; --card-foreground:#202020;
  --popover:#f9f9f9; --popover-foreground:#202020; --muted:#f1f1f2; --muted-foreground:#76767b;
  --border:#e5e5e7; --input:#d9d9dd; --accent:#e8e8ea; --accent-foreground:#222222;
@@ -29,6 +30,7 @@
  --shift-sm:4px; --shift-md:8px;
 }
 .dark {
+ --tabs-selected-background: color-mix(in srgb, var(--muted) 76%, var(--foreground));
  --background:#202022; --foreground:#f1f1f2; --card:#2a2a2d; --card-foreground:#f1f1f2;
  --popover:#303033; --popover-foreground:#f1f1f2; --muted:#2c2c30; --muted-foreground:#a4a4ab;
  --border:#39393d; --input:#4b4b52; --accent:#3b3b41; --accent-foreground:#ffffff;
@@ -240,6 +242,8 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
   outline: none;
 }
 .workspace-tab-list > [aria-selected=true] { color: var(--sidebar-foreground); }
+.workspace-tab-list .animated-glyph,
+.workspace-tab-list .animated-glyph svg { width: 16px; height: 16px; }
 .workspace-tab-list:not([data-pointer-focus]) > [role=tab]:focus-visible {
   outline: 1px solid var(--ring);
   outline-offset: -1px;
@@ -915,9 +919,9 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 
 .reader-tabs { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .reader-view-actions { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; }
-.reader-view-tab { display: grid; place-items: center; width: 32px; height: 30px; border-radius: 6px; }
+.reader-view-tab { display: grid; place-items: center; width: 32px; height: 30px; padding: 0; border-radius: 6px; box-shadow: none; }
 .reader-view-tab:hover { color: var(--foreground); }
-.reader-view-tab[data-state=active] { background: var(--accent); color: var(--foreground); }
+.reader-view-tab[aria-selected=true] { background: var(--accent); color: var(--foreground); }
 .reader-view-tab:focus-visible,
 .reader-pinned-actions .semantic-button:focus-visible {
   outline: 2px solid var(--ring);

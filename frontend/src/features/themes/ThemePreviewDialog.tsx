@@ -26,6 +26,7 @@ import { Separator } from '@/components/ui/separator'
 import { Kbd } from '@/components/ui/kbd'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { resolveThemeAssetURL, THEME_DETAIL_QUERY_KEY, themesAPI } from '@/lib/themes'
@@ -158,7 +159,8 @@ export function ThemePreviewDialog({
 
   return (
     <Dialog open={Boolean(themeId)} onOpenChange={open => { if (!open) onClose() }}>
-      <DialogContent className="max-w-[min(1280px,96vw)] sm:max-w-[min(1280px,96vw)] w-[96vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
+      <Tabs asChild value={tab} onValueChange={value => setTab(value as PreviewTab)} className="gap-0">
+        <DialogContent className="max-w-[min(1280px,96vw)] sm:max-w-[min(1280px,96vw)] w-[96vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
         <DialogHeader className="px-5 py-3.5 border-b border-border flex-none">
           <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
             <div className="min-w-0">
@@ -250,26 +252,26 @@ export function ThemePreviewDialog({
           </div>
 
           <div className="flex items-center justify-between pt-2">
-            <SegmentedControl value={tab} onValueChange={v => { if (v) setTab(v as PreviewTab) }}>
-              <ToggleGroupItem value="pages">
+            <TabsList aria-label="主题预览">
+              <TabsTrigger value="pages">
                 <BookOpen className="size-3.5" />
                 <span>页面场景</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="components">
+              </TabsTrigger>
+              <TabsTrigger value="components">
                 <Layers className="size-3.5" />
                 <span>组件样式</span>
-              </ToggleGroupItem>
+              </TabsTrigger>
               {hasIntroTab && (
-                <ToggleGroupItem value="readme">
+                <TabsTrigger value="readme">
                   <FileText className="size-3.5" />
                   <span>主题介绍</span>
-                </ToggleGroupItem>
+                </TabsTrigger>
               )}
-            </SegmentedControl>
+            </TabsList>
           </div>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0 overflow-auto p-4 bg-muted/30">
+        <TabsContent value={tab} className="flex-1 min-h-0 overflow-auto rounded-none p-4 bg-muted/30">
           {detailQuery.isLoading ? (
             <div className="space-y-3 p-4">
               <Skeleton className="h-8 w-48" />
@@ -661,8 +663,9 @@ export function ThemePreviewDialog({
             </div>}
             </ThemePreviewFrame>
           )}
-        </div>
-      </DialogContent>
+        </TabsContent>
+        </DialogContent>
+      </Tabs>
     </Dialog>
   )
 }

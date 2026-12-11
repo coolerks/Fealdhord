@@ -1038,6 +1038,8 @@ describe('Phase 1 阅读 Shell', () => {
     const articles = within(tabList).getByRole('tab', { name: '文章', selected: true })
     const aiTab = within(tabList).getByRole('tab', { name: 'AI', selected: false })
     expect(within(tabList).getAllByRole('tab')).toEqual([articles, aiTab])
+    expect(articles.querySelector('.animated-glyph')).toHaveAttribute('data-meaning', 'book')
+    expect(aiTab.querySelector('.animated-glyph')).toHaveAttribute('data-meaning', 'bot')
     expect(tabList).toHaveTextContent(/^$/)
     await user.hover(articles)
     expect(await screen.findByRole('tooltip', { name: '文章' })).toBeVisible()
@@ -1640,8 +1642,14 @@ describe('Phase 1 阅读 Shell', () => {
     const settings=screen.getByRole('button',{name:'打开设置'})
     await userEvent.hover(settings)
     expect(settings.querySelector('[data-animating=true]')).toBeInTheDocument()
+    const workspaceTabs = within(screen.getByRole('tablist', { name: '工作区' })).getAllByRole('tab')
+    for (const tab of workspaceTabs) {
+      await userEvent.hover(tab)
+      expect(tab.querySelector('[data-animating=true]')).toBeInTheDocument()
+    }
     act(()=>useWorkspace.getState().patch({animation:'off'}))
     expect(settings.querySelector('[data-animating=true]')).not.toBeInTheDocument()
+    for (const tab of workspaceTabs) expect(tab.querySelector('[data-animating=true]')).not.toBeInTheDocument()
     host.isMac.mockReturnValue(false)
   })
 

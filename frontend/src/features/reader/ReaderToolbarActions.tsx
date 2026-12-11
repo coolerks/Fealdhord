@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Archive, Download, Trash2 } from 'lucide-react'
-import { Tabs } from 'radix-ui'
+import { TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { ReaderFindPresentation } from '@/components/command-presentation'
@@ -188,11 +188,11 @@ export function ReaderToolbarActions({
     <div className="reader-pinned-actions">
       {pinnedOptions.map(({ value, label, icon, meaning }) => {
         if (value === 'view') {
-          return <Tabs.List key={value} className="reader-view-actions" aria-label={label}>
-            {readerViews.map(mode => <Tabs.Trigger key={mode.value} className="reader-view-tab" value={mode.value} aria-label={mode.label} title={mode.label}>
+          return <TabsList key={value} className="reader-view-actions bg-transparent" aria-label={label}>
+            {readerViews.map(mode => <TabsTrigger key={mode.value} className="reader-view-tab" value={mode.value} aria-label={mode.label} title={mode.label}>
               <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />
-            </Tabs.Trigger>)}
-          </Tabs.List>
+            </TabsTrigger>)}
+          </TabsList>
         }
         if (value === 'translate' && translation) {
           const active = translation.translating || (translation.hasTranslation && translation.displayMode !== 'original')

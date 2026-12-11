@@ -8,7 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
-import { Archive, BookOpen, Bot, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Star, Trash2, X } from 'lucide-react'
+import { Archive, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Star, Trash2, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LibraryEmpty } from '@/features/articles/LibraryEmpty'
 import { ApplicationMenu } from './ApplicationMenu'
@@ -18,6 +18,7 @@ import { captureTextTarget, editText } from '@/lib/text-actions'
 import { isCommand,runCommand } from '@/lib/commands'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
 import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -579,7 +580,7 @@ export function Shell() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <TabsTrigger value="articles" aria-label="文章">
-                    <BookOpen aria-hidden="true" className="size-4" />
+                    <AnimatedGlyph meaning="book" />
                   </TabsTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="top">文章</TooltipContent>
@@ -587,7 +588,7 @@ export function Shell() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <TabsTrigger value="ai" aria-label="AI">
-                    <Bot aria-hidden="true" className="size-4" />
+                    <AnimatedGlyph meaning="bot" />
                   </TabsTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="top">AI</TooltipContent>

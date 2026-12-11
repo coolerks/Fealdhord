@@ -156,7 +156,7 @@ it('实时和历史日志支持选中带分隔符的原文，实时更新不抢�
     selection.removeAllRanges()
   }
 
-  await user.click(screen.getByRole('radio', { name: '历史' }))
+  await user.click(screen.getByRole('tab', { name: '历史' }))
   const history = await screen.findByText('历史错误记录')
   expect(history.closest('[role="log"]')).toHaveClass('select-text')
   expect(history.closest('li')?.textContent).toContain(' ERROR 历史错误记录')
@@ -194,7 +194,7 @@ it('支持在历史模式按日期与时间范围查询并单独导出该范围�
   renderLogs()
 
   await screen.findByText('应用启动完成')
-  await user.click(screen.getByRole('radio', { name: '历史' }))
+  await user.click(screen.getByRole('tab', { name: '历史' }))
 
   expect(await screen.findByText('历史错误记录')).toBeInTheDocument()
   expect(api.queryRange).toHaveBeenCalledWith(expect.objectContaining({

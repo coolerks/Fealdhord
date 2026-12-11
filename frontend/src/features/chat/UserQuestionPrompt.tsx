@@ -5,6 +5,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { AnswerQuestion, PendingQuestions } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { PendingQuestion, UserQuestionAnswer } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
@@ -89,7 +90,7 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <Tabs value={String(currentIndex)} onValueChange={value => setStep(Number(value))} activationMode="manual">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <AnimatedGlyph meaning="circle-help" className="chat-activity-glyph shrink-0 text-muted-foreground" />
@@ -102,83 +103,77 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
       </div>
 
       {total > 1 && (
-        <div className="flex flex-wrap gap-1" role="tablist" aria-label="问题列表">
-          {questions.map((item, index) => {
-            const active = index === currentIndex
-            const answered = hasAnswer(drafts[index])
-            return (
-              <button key={item.id || index} type="button" role="tab" aria-selected={active}
-                disabled={busy}
-                onClick={() => setStep(index)}
-                className={cn(
-                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors',
-                  active ? 'border-foreground/30 bg-muted font-medium text-foreground' : 'border-transparent text-muted-foreground hover:bg-muted/60',
-                )}>
-                {answered && <Check className="size-3 shrink-0" aria-hidden="true" />}
-                <span>{item.header || `问题 ${index + 1}`}</span>
-              </button>
-            )
-          })}
-        </div>
+        <TabsList aria-label="问题列表">
+          {questions.map((item, index) => (
+            <TabsTrigger key={item.id || index} value={String(index)} disabled={busy}>
+              {hasAnswer(drafts[index]) && <Check aria-hidden="true" />}
+              {item.header || `问题 ${index + 1}`}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       )}
 
-      <p className="text-sm leading-relaxed text-foreground">{current.question}</p>
+      <TabsContent value={String(currentIndex)} asChild>
+        <div className="flex flex-col gap-3" {...(total === 1 && { role: 'group', 'aria-label': current.question, 'aria-labelledby': undefined })}>
+          <p className="text-sm leading-relaxed text-foreground">{current.question}</p>
 
-      <div className="flex flex-col gap-1.5" role={current.multi_select ? 'group' : 'radiogroup'} aria-label={current.question}>
-        {(current.options ?? []).map(option => {
-          const selected = currentDraft.selected.includes(option.label)
-          if (current.multi_select) {
-            const checkboxId = `ask-q-${pending.id}-${currentIndex}-${option.label}`
-            return (
-              <label key={option.label} htmlFor={checkboxId}
-                className={cn(
-                  'flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors',
-                  selected ? 'border-foreground/30 bg-muted/70' : 'border-border hover:bg-muted/40',
-                  busy && 'pointer-events-none opacity-50',
-                )}>
-                <Checkbox id={checkboxId} className="mt-0.5" checked={selected} disabled={busy}
-                  onCheckedChange={() => toggleOption(option.label)} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-foreground">{option.label}</span>
-                  {option.description && <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>}
-                </span>
-              </label>
-            )
-          }
-          return (
-            <button key={option.label} type="button" role="radio" aria-checked={selected} disabled={busy}
-              onClick={() => toggleOption(option.label)}
-              className={cn(
-                'flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors',
-                selected ? 'border-foreground/30 bg-muted/70' : 'border-border hover:bg-muted/40',
-                busy && 'pointer-events-none opacity-50',
-              )}>
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-foreground">{option.label}</span>
-                {option.description && <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>}
-              </span>
-              {selected && <Check className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />}
-            </button>
-          )
-        })}
-      </div>
+          <div className="flex flex-col gap-1.5" role={current.multi_select ? 'group' : 'radiogroup'} aria-label={current.question}>
+            {(current.options ?? []).map(option => {
+              const selected = currentDraft.selected.includes(option.label)
+              if (current.multi_select) {
+                const checkboxId = `ask-q-${pending.id}-${currentIndex}-${option.label}`
+                return (
+                  <label key={option.label} htmlFor={checkboxId}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2 text-sm transition-colors',
+                      selected ? 'border-foreground/30 bg-muted/70' : 'border-border hover:bg-muted/40',
+                      busy && 'pointer-events-none opacity-50',
+                    )}>
+                    <Checkbox id={checkboxId} className="mt-0.5" checked={selected} disabled={busy}
+                      onCheckedChange={() => toggleOption(option.label)} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium text-foreground">{option.label}</span>
+                      {option.description && <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>}
+                    </span>
+                  </label>
+                )
+              }
+              return (
+                <button key={option.label} type="button" role="radio" aria-checked={selected} disabled={busy}
+                  onClick={() => toggleOption(option.label)}
+                  className={cn(
+                    'flex w-full items-start justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-colors',
+                    selected ? 'border-foreground/30 bg-muted/70' : 'border-border hover:bg-muted/40',
+                    busy && 'pointer-events-none opacity-50',
+                  )}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-foreground">{option.label}</span>
+                    {option.description && <span className="mt-0.5 block text-xs text-muted-foreground">{option.description}</span>}
+                  </span>
+                  {selected && <Check className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />}
+                </button>
+              )
+            })}
+          </div>
 
-      <Input
-        aria-label="补充说明"
-        placeholder="补充说明或直接输入你的回答（可选）…"
-        value={currentDraft.note}
-        disabled={busy}
-        maxLength={1000}
-        onChange={event => updateDraft(currentIndex, draft => ({ ...draft, note: event.target.value }))}
-        onKeyDown={event => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) return
-          if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault()
-            if (currentIndex < total - 1) setStep(currentIndex + 1)
-            else if (anyAnswered && !busy) sendAnswers()
-          }
-        }}
-      />
+          <Input
+            aria-label="补充说明"
+            placeholder="补充说明或直接输入你的回答（可选）…"
+            value={currentDraft.note}
+            disabled={busy}
+            maxLength={1000}
+            onChange={event => updateDraft(currentIndex, draft => ({ ...draft, note: event.target.value }))}
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                if (currentIndex < total - 1) setStep(currentIndex + 1)
+                else if (anyAnswered && !busy) sendAnswers()
+              }
+            }}
+          />
+        </div>
+      </TabsContent>
 
       {submit.isError && <p role="alert" className="text-sm text-destructive">提交失败，请重试。</p>}
 
@@ -207,6 +202,6 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
           </Button>
         )}
       </div>
-    </div>
+    </Tabs>
   )
 }

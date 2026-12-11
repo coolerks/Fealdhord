@@ -4,7 +4,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { BookOpen,CalendarDays,ChevronLeft } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
-import { Tabs } from 'radix-ui'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { useCallback,useEffect,useEffectEvent,useLayoutEffect,useRef,useState } from 'react'
 import type { RefObject } from 'react'
@@ -228,7 +228,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   requestAnimationFrame(() => target?.focus({ preventScroll: true }))
  }
  return <aside ref={assignReaderRoot} className="reader-pane" aria-label="阅读面板" data-article-id={articleID}>
-  <Tabs.Root className="reader-tabs" value={view} onValueChange={changeView} activationMode="manual">
+  <Tabs className="reader-tabs gap-0" value={view} onValueChange={changeView} activationMode="manual">
   {article && <header className="workspace-toolbar reader-toolbar" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
    <div className="toolbar-start"><SemanticButton icon={ChevronLeft} meaning="chevron-left" label={overlay?'返回文章浏览':'收起阅读面板'} onClick={onClose}/>
     {article && <span className="reader-toolbar-title" data-visible={showToolbarTitle} title={headingTitle} aria-hidden="true">{headingTitle}</span>}
@@ -293,7 +293,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      aiStatus={aiStatus}
      onAI={selection => toggleInlineChat({ kind: 'article', id: article.id, label: article.title }, Array.from(selection).slice(0, 6000).join(''))} />
   </header>}
-  {article?<Tabs.Content value={view} asChild {...(!preferences.reader_toolbar_pinned.includes('view') && {
+  {article?<TabsContent value={view} asChild {...(!preferences.reader_toolbar_pinned.includes('view') && {
    'aria-labelledby': undefined, 'aria-label': readerViews.find(mode => mode.value === view)?.label,
   })}><div className="reader-stage" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
    {!loading && <ReaderOutline mode={preferences.reader_outline} html={body.html} translationKey={`${translation.effectiveDisplayMode}:${translation.targetLang}:${translation.record?.updatedAt ?? 0}`} prose={prose} viewport={content} inert={Boolean(viewing)} />}
@@ -394,10 +394,10 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
       htmlKey={`${body.html.length}:${translation.effectiveDisplayMode}:${translation.targetLang}:${translation.record?.updatedAt ?? 0}`}
     />}
    </div></article></div>
-   </div></Tabs.Content>:<ReaderEmpty />}
+   </div></TabsContent>:<ReaderEmpty />}
   {viewing && <ReaderImageViewer images={viewing.images} initialIndex={viewing.index} origin={viewing.origin} readingViewport={content}
    wheelMode={preferences.reader_image_wheel} backdropClose={preferences.reader_image_backdrop_close} onClose={closeGallery} />}
   {article && <ExportDialog payload={exportArticle} onClose={() => setExportArticle(null)} />}
-  </Tabs.Root>
+  </Tabs>
  </aside>
 }

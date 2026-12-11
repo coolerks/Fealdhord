@@ -7,8 +7,7 @@ import { animatedIcons } from '@/components/icon-catalog'
 import type { AnimatedIconName } from '@/components/icon-catalog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 const animatedMeta: Partial<Record<AnimatedIconName, string>> = {
@@ -221,74 +220,102 @@ export function IconPicker({
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content
-          align="start"
-          sideOffset={6}
-          className="z-50 w-80 space-y-2.5 rounded-xl border bg-popover p-3 text-popover-foreground shadow-md"
-          onOpenAutoFocus={event => {
-            event.preventDefault()
-            searchRef.current?.focus({ preventScroll: true })
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <SegmentedControl
-              aria-label="图标类型"
-              value={tab}
-              onValueChange={next => {
-                if (next === 'animated' || next === 'static') {
-                  setTab(next)
-                  setLimit(PAGE_SIZE)
+        <Tabs asChild value={tab} className="gap-2.5" onValueChange={next => {
+          if (next === 'animated' || next === 'static') {
+            setTab(next)
+            setLimit(PAGE_SIZE)
+          }
+        }}>
+          <Popover.Content
+            align="start"
+            sideOffset={6}
+            className="z-50 w-80 rounded-xl border bg-popover p-3 text-popover-foreground shadow-md"
+            onOpenAutoFocus={event => {
+              event.preventDefault()
+              searchRef.current?.focus({ preventScroll: true })
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <TabsList aria-label="图标类型">
+                <TabsTrigger value="animated">动态图标</TabsTrigger>
+                <TabsTrigger value="static">静态图标</TabsTrigger>
+              </TabsList>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {tab === 'animated' ? `${filteredAnimated.length} 个` : lucideRegistry ? `${filteredStatic.length} 个` : '加载中…'}
+              </span>
+            </div>
+
+            <Input
+              ref={searchRef}
+              type="search"
+              aria-label="搜索图标"
+              placeholder="搜索图标名称或关键词…"
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value)
+                setLimit(PAGE_SIZE)
+              }}
+              className="h-8 text-xs"
+            />
+
+            <TabsContent value={tab}
+              ref={scrollRef}
+              className="max-h-60 overflow-y-auto pr-0.5"
+              onScroll={event => {
+                if (!hasMore) return
+                const el = event.currentTarget
+                if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
+                  setLimit(current => current + PAGE_SIZE)
                 }
               }}
             >
-              <ToggleGroupItem value="animated">动态图标</ToggleGroupItem>
-              <ToggleGroupItem value="static">静态图标</ToggleGroupItem>
-            </SegmentedControl>
-            <span className="text-[11px] text-muted-foreground tabular-nums">
-              {tab === 'animated' ? `${filteredAnimated.length} 个` : lucideRegistry ? `${filteredStatic.length} 个` : '加载中…'}
-            </span>
-          </div>
-
-          <Input
-            ref={searchRef}
-            type="search"
-            aria-label="搜索图标"
-            placeholder="搜索图标名称或关键词…"
-            value={query}
-            onChange={event => {
-              setQuery(event.target.value)
-              setLimit(PAGE_SIZE)
-            }}
-            className="h-8 text-xs"
-          />
-
-          <div
-            ref={scrollRef}
-            className="max-h-60 overflow-y-auto pr-0.5"
-            onScroll={event => {
-              if (!hasMore) return
-              const el = event.currentTarget
-              if (el.scrollTop + el.clientHeight >= el.scrollHeight - 120) {
-                setLimit(current => current + PAGE_SIZE)
-              }
-            }}
-          >
-            {tab === 'animated' ? (
-              filteredAnimated.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的动态图标</p>
+              {tab === 'animated' ? (
+                filteredAnimated.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的动态图标</p>
+                ) : (
+                  <div className="icon-picker-grid grid grid-cols-6 gap-1">
+                    {filteredAnimated.slice(0, limit).map(item => {
+                      const selected = activeAnimated === item.name
+                      return (
+                        <button
+                          key={item.name}
+                          type="button"
+                          title={`${item.title} (${item.name})`}
+                          aria-label={`${item.title} (${item.name})`}
+                          aria-pressed={selected}
+                          onClick={() => {
+                            onChange(item.name)
+                            setOpen(false)
+                          }}
+                          className={cn(
+                            'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            selected && 'border-ring bg-accent text-accent-foreground',
+                          )}
+                        >
+                          <AnimatedGlyph meaning={item.name} className="size-4 [&_svg]:size-4" />
+                        </button>
+                      )
+                    })}
+                  </div>
+                )
+              ) : !lucideRegistry ? (
+                <p role="status" className="py-6 text-center text-xs text-muted-foreground">正在加载静态图标…</p>
+              ) : filteredStatic.length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的静态图标</p>
               ) : (
                 <div className="icon-picker-grid grid grid-cols-6 gap-1">
-                  {filteredAnimated.slice(0, limit).map(item => {
-                    const selected = activeAnimated === item.name
+                  {filteredStatic.slice(0, limit).map(item => {
+                    const IconComponent = lucideRegistry[item.name]
+                    const selected = value === item.value
                     return (
                       <button
                         key={item.name}
                         type="button"
-                        title={`${item.title} (${item.name})`}
-                        aria-label={`${item.title} (${item.name})`}
+                        title={item.kebab}
+                        aria-label={item.kebab}
                         aria-pressed={selected}
                         onClick={() => {
-                          onChange(item.name)
+                          onChange(item.value)
                           setOpen(false)
                         }}
                         className={cn(
@@ -296,46 +323,16 @@ export function IconPicker({
                           selected && 'border-ring bg-accent text-accent-foreground',
                         )}
                       >
-                        <AnimatedGlyph meaning={item.name} className="size-4 [&_svg]:size-4" />
+                        <IconComponent className="size-4" strokeWidth={1.7} aria-hidden="true" />
                       </button>
                     )
                   })}
                 </div>
-              )
-            ) : !lucideRegistry ? (
-              <p role="status" className="py-6 text-center text-xs text-muted-foreground">正在加载静态图标…</p>
-            ) : filteredStatic.length === 0 ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的静态图标</p>
-            ) : (
-              <div className="icon-picker-grid grid grid-cols-6 gap-1">
-                {filteredStatic.slice(0, limit).map(item => {
-                  const IconComponent = lucideRegistry[item.name]
-                  const selected = value === item.value
-                  return (
-                    <button
-                      key={item.name}
-                      type="button"
-                      title={item.kebab}
-                      aria-label={item.kebab}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        onChange(item.value)
-                        setOpen(false)
-                      }}
-                      className={cn(
-                        'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        selected && 'border-ring bg-accent text-accent-foreground',
-                      )}
-                    >
-                      <IconComponent className="size-4" strokeWidth={1.7} aria-hidden="true" />
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            {hasMore && <div ref={sentinelRef} className="h-4" aria-hidden="true" />}
-          </div>
-        </Popover.Content>
+              )}
+              {hasMore && <div ref={sentinelRef} className="h-4" aria-hidden="true" />}
+            </TabsContent>
+          </Popover.Content>
+        </Tabs>
       </Popover.Portal>
     </Popover.Root>
   )

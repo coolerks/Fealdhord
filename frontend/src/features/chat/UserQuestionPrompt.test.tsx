@@ -64,6 +64,13 @@ describe('UserQuestionPrompt', () => {
     await user.click(screen.getByRole('button', { name: '下一题' }))
 
     expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    const output = screen.getByRole('tab', { name: '输出', selected: true })
+    output.focus()
+    await user.keyboard('{ArrowLeft}{Enter}')
+    expect(screen.getByRole('tabpanel', { name: '范围' })).toBeVisible()
+    expect(screen.getByRole('textbox', { name: '补充说明' })).toHaveValue('限定本周')
+    await user.keyboard('{ArrowRight}{Enter}')
+    expect(screen.getByRole('tabpanel', { name: '输出' })).toBeVisible()
     await user.click(screen.getByRole('checkbox', { name: '标题' }))
     await user.click(screen.getByRole('checkbox', { name: '链接' }))
     await user.type(screen.getByRole('textbox', { name: '补充说明' }), '按时间倒序')

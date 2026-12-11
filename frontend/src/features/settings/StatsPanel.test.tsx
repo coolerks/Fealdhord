@@ -135,9 +135,11 @@ describe('StatsPanel', () => {
     expect(await screen.findByRole('button', { name: /深入理解 SQLite WAL/ })).toBeEnabled()
 
     // 切换阅读分布与 AI 维度
-    fireEvent.click(screen.getByRole('radio', { name: '按订阅' }))
+    await user.click(screen.getByRole('tab', { name: '按订阅' }))
+    expect(screen.getByRole('tabpanel', { name: '按订阅' })).toHaveTextContent('Go 周刊')
     expect(screen.getByText('Go 周刊')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('radio', { name: '按模型' }))
+    await user.click(screen.getByRole('tab', { name: '按模型' }))
+    expect(screen.getByRole('tabpanel', { name: '按模型' })).toHaveTextContent('claude-sonnet-4')
     expect(screen.getByText('claude-sonnet-4')).toBeInTheDocument()
 
     expect(getStats).toHaveBeenCalled()

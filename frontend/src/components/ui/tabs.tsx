@@ -12,7 +12,7 @@ function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.L
 
 function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
   return <TabsPrimitive.Trigger data-slot="tabs-trigger"
-    className={cn('inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs', className)}
+    className={cn('inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-selected:bg-(--tabs-selected-background) aria-selected:text-foreground aria-selected:shadow-xs [&_svg]:size-4', className)}
     {...props} />
 }
 
