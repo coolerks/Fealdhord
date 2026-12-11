@@ -588,7 +588,7 @@ export function Shell() {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <TabsTrigger value="ai" aria-label="AI">
-                    <AnimatedGlyph meaning="bot" />
+                    <AnimatedGlyph meaning="bot-message-square" />
                   </TabsTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="top">AI</TooltipContent>

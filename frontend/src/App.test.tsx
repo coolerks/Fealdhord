@@ -1039,7 +1039,7 @@ describe('Phase 1 阅读 Shell', () => {
     const aiTab = within(tabList).getByRole('tab', { name: 'AI', selected: false })
     expect(within(tabList).getAllByRole('tab')).toEqual([articles, aiTab])
     expect(articles.querySelector('.animated-glyph')).toHaveAttribute('data-meaning', 'book')
-    expect(aiTab.querySelector('.animated-glyph')).toHaveAttribute('data-meaning', 'bot')
+    expect(aiTab.querySelector('.animated-glyph')).toHaveAttribute('data-meaning', 'bot-message-square')
     expect(tabList).toHaveTextContent(/^$/)
     await user.hover(articles)
     expect(await screen.findByRole('tooltip', { name: '文章' })).toBeVisible()
