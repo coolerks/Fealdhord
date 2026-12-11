@@ -997,7 +997,9 @@ html[data-motion=off] .chat-rail-tick {
 }
 
 .chat-session-inline .chat-composer {
-  padding: 6px 10px 10px;
+  width: calc(100% - 20px);
+  margin-block: 6px 10px;
+  padding: 0;
 }
 
 .chat-session-inline .chat-composer-form {
