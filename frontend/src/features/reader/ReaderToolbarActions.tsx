@@ -7,7 +7,7 @@ import { ReaderFindPresentation } from '@/components/command-presentation'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuPortal, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator,
   DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -27,6 +27,11 @@ export type ReaderTranslationControls = {
   targetLang: string
   hasTranslation: boolean
   bodyStatus?: string
+  error: string
+  translatedBlocks: number
+  totalBlocks: number
+  onLocateUntranslated: () => void
+  onSettings?: () => void
   canTranslate: boolean
   translating: boolean
   onDisplayModeChange: (mode: TranslationDisplayMode) => void
@@ -95,6 +100,15 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
       <AnimatedGlyph meaning="languages" />目标语言（{languageLabel}）
     </DropdownMenuItem>
     <DropdownMenuSeparator />
+    {hasPartial && !translation.translating && <>
+      <DropdownMenuLabel className="max-w-64 whitespace-normal font-normal">
+        {`已译 ${translation.translatedBlocks}/${translation.totalBlocks} 段`}
+        {translation.error && <div className="text-muted-foreground">{translation.error}</div>}
+      </DropdownMenuLabel>
+      {translation.onSettings && <DropdownMenuItem onSelect={translation.onSettings}>翻译设置</DropdownMenuItem>}
+      {translation.translatedBlocks < translation.totalBlocks &&
+        <DropdownMenuItem onSelect={translation.onLocateUntranslated}>定位未译段落</DropdownMenuItem>}
+    </>}
     {translation.translating ? (
       <DropdownMenuItem onSelect={translation.onCancel}>
         <AnimatedGlyph meaning="x" />取消翻译

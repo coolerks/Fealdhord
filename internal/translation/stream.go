@@ -48,6 +48,29 @@ func (l *translationLines) feed(data string, accept func(string) error) error {
 func (s *Service) runBodyBatch(ctx context.Context, work *bodyWork, adapter ai.Model, planner batchPlanner,
 	batch []translationUnit, title bool, hint string, background, repair bool,
 ) ([]translationUnit, bool, error) {
+	return s.streamBodyBatch(ctx, work, adapter, planner, batch, title, hint, background, repair,
+		func(unit translationUnit, translated string) error {
+			return s.persistAcceptedUnit(ctx, work, unit, translated)
+		})
+}
+
+func (s *Service) persistAcceptedUnit(ctx context.Context, work *bodyWork, unit translationUnit, translated string) error {
+	work.accept(unit, translated)
+	parent := work.parents[unit.ID]
+	delta := database.TranslationProgressDelta{BlockID: parent.source.ID}
+	block := work.results[parent.source.ID]
+	if block.ID != "" {
+		delta.Block, _ = json.Marshal(block)
+	} else {
+		delta.PlanKey, delta.PieceID, delta.Piece = parent.key, unit.ID, translated
+	}
+	return s.persistStreamDelta(ctx, work, delta, block)
+}
+
+func (s *Service) streamBodyBatch(ctx context.Context, work *bodyWork, adapter ai.Model, planner batchPlanner,
+	batch []translationUnit, title bool, hint string, background, repair bool,
+	acceptUnit func(translationUnit, string) error,
+) ([]translationUnit, bool, error) {
 	request, fits := planner.request(batch, title, hint)
 	if !fits {
 		request, fits = planner.request(batch, title, "")
@@ -128,17 +151,8 @@ func (s *Service) runBodyBatch(ctx context.Context, work *bodyWork, adapter ai.M
 			rejected[item.ID] = "inline_format"
 			return nil
 		}
-		work.accept(unit, result)
 		delete(expected, item.ID)
-		parent := work.parents[unit.ID]
-		delta := database.TranslationProgressDelta{BlockID: parent.source.ID}
-		block := work.results[parent.source.ID]
-		if block.ID != "" {
-			delta.Block, _ = json.Marshal(block)
-		} else {
-			delta.PlanKey, delta.PieceID, delta.Piece = parent.key, unit.ID, result
-		}
-		return s.persistStreamDelta(ctx, work, delta, block)
+		return acceptUnit(unit, result)
 	}
 
 	var lines translationLines

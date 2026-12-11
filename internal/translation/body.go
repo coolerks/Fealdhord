@@ -391,25 +391,8 @@ func (s *Service) translateBody(ctx context.Context, article database.ArticleTra
 		repairTitle = repairTitle || missingTitle
 	}
 	if !pause && (len(repair) > 0 || repairTitle) {
-		repairPlanner := planner
-		// Send less source per repair, leaving ample output room for a truncated reply.
-		repairPlanner.batchBytes = max(1<<10, planner.byteLimit()/2)
-		repairPlanner.budget.OutputReserve /= 2
-		for i, batch := range repairPlanner.group(repair, repairTitle, contextFor, startsSection) {
-			var hint string
-			if len(batch) > 0 {
-				hint = contextFor(batch[0])
-			}
-			// A previously fitted long fragment can exceed the reduced repair cap.
-			remaining, titleMissing, err := s.runBodyBatch(ctx, &w, adapter, planner, batch, repairTitle && i == 0, hint, req.Background, true)
-			if err != nil {
-				lastFailure = err
-				if !canSkipFailedBatch(err) && modelErrorCode(err) != "TranslationRefused" {
-					break
-				}
-			} else if len(remaining) > 0 || titleMissing {
-				lastFailure = &ai.ModelError{Code: "InvalidModelOutput"}
-			}
+		if err := s.repairBody(ctx, &w, adapter, planner, repair, repairTitle, req.Background); err != nil {
+			lastFailure = err
 		}
 	}
 

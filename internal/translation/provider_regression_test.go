@@ -721,3 +721,32 @@ func TestNonRussianCyrillicRemainsEligibleForRussianTranslation(t *testing.T) {
 		t.Fatalf("result=%+v err=%v", rec, err)
 	}
 }
+
+func TestMTBodyRetriesOnlyMissingBatchItem(t *testing.T) {
+	_, store, id := phase1Article(t, "<p>The first paragraph is complete.</p><p>The second paragraph needs a retry.</p>")
+	selectMTProvider(t, store, EngineBaidu)
+	var singles []string
+	engine := testMTEngine{
+		caps: EngineCapabilities{MaxBatchItems: 8},
+		run: func(_ context.Context, req BatchRequest) (BatchResult, error) {
+			if len(req.Texts) == 2 {
+				return BatchResult{Translations: []string{"第一段译文"}}, nil
+			}
+			text := req.Texts[0]
+			singles = append(singles, text)
+			if strings.Contains(text, "first paragraph") {
+				t.Fatal("已保存的第一段被重复提交")
+			}
+			return BatchResult{Translations: []string{"单独补齐的译文"}}, nil
+		},
+	}
+	svc := testMTService(store, engine, nil)
+	result, err := svc.Translate(t.Context(), TranslateRequest{ArticleID: id, TargetLang: "zh-CN", SourceMode: "feed"})
+	if err != nil || result.Status != "completed" || result.TranslatedBlocks != 2 ||
+		len(singles) != 2 || !strings.Contains(singles[1], "second paragraph") {
+		t.Fatalf("机器翻译漏段未单独补齐：%+v，%v，单段请求 %v", result, err, singles)
+	}
+	if result.Blocks[0].TranslatedHTML != "第一段译文" || result.Blocks[1].TranslatedHTML != "单独补齐的译文" {
+		t.Fatalf("补译覆盖了已有结果：%+v", result.Blocks)
+	}
+}

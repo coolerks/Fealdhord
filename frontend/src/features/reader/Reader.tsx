@@ -240,6 +240,24 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
       targetLang: translation.targetLang,
       hasTranslation: translation.hasTranslation,
       bodyStatus: translation.bodyStatus,
+      error: translation.error,
+      translatedBlocks: translation.record?.translatedBlocks ?? 0,
+      totalBlocks: translation.record?.totalBlocks ?? 0,
+      onLocateUntranslated: () => {
+       const viewport = content.current
+       const untranslated = Array.from(prose.current?.querySelectorAll<HTMLElement>('[data-tr-block]') ?? [])
+        .find(block => block.dataset.trBlock && !translation.blocksMap[block.dataset.trBlock])
+       if (!viewport || !untranslated) return
+       const rect = untranslated.getBoundingClientRect()
+       const inset = Math.max(0, (viewport.clientHeight - rect.height) / 2)
+       const top = viewport.scrollTop + rect.top - viewport.getBoundingClientRect().top - viewport.clientTop - inset
+       const maxTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight)
+       viewport.scrollTop = Math.max(0, Math.min(top, maxTop))
+      },
+      onSettings: translation.errorCode === 'ConfigurationError'
+       ? () => showSettings(translation.usingAIModel ? 'ai' : 'translation')
+       : !translation.usingAIModel && ['AuthenticationError', 'CredentialError', 'CredentialRequired', 'InvalidEndpoint'].includes(translation.errorCode)
+        ? () => showSettings('translation') : undefined,
       canTranslate: translation.canTranslate,
       translating: translation.translating,
       onDisplayModeChange: translation.setDisplayMode,
@@ -308,7 +326,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      <p role="alert" className="min-w-0 flex-1 m-0">{body.error}</p>
     </>}
    </div>}
-   {!body.extracting && (translation.translating || translation.error) && (
+   {!body.extracting && (translation.translating || (translation.error && translation.bodyStatus !== 'partial')) && (
     <div className="reader-operation" data-tone={translation.translating ? 'info' : 'warning'} role="status">
      {translation.translating ? <>
       <span className="min-w-0 flex-1">{translation.record?.translatedBlocks ? `已翻译 ${translation.record.translatedBlocks}/${translation.record.totalBlocks} 段` : '正在生成首批译文…'}</span>
@@ -316,8 +334,6 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
      </> : <>
       <AnimatedGlyph meaning="badge-alert" className="reader-operation-icon" />
       <p role="alert" className="min-w-0 flex-1 m-0">
-       {translation.bodyStatus === 'partial' && translation.record && translation.record.translatedBlocks > 0 &&
-        `已译 ${translation.record.translatedBlocks}/${translation.record.totalBlocks} 段。`}
        {translation.error}
       </p>
       <div className="flex shrink-0 items-center gap-1.5">
@@ -327,19 +343,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
          ['AuthenticationError', 'CredentialError', 'CredentialRequired', 'InvalidEndpoint'].includes(translation.errorCode))) &&
         <Button variant="ghost" size="sm" onClick={() => showSettings('translation')}>翻译设置</Button>
        }
-       {translation.bodyStatus === 'partial' && translation.record && translation.record.translatedBlocks < translation.record.totalBlocks &&
-        <Button variant="ghost" size="sm" onClick={() => {
-         const viewport = content.current
-         const untranslated = Array.from(prose.current?.querySelectorAll<HTMLElement>('[data-tr-block]') ?? [])
-          .find(block => block.dataset.trBlock && !translation.blocksMap[block.dataset.trBlock])
-         if (!viewport || !untranslated) return
-         const rect = untranslated.getBoundingClientRect()
-         const inset = Math.max(0, (viewport.clientHeight - rect.height) / 2)
-         const top = viewport.scrollTop + rect.top - viewport.getBoundingClientRect().top - viewport.clientTop - inset
-         const maxTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight)
-         viewport.scrollTop = Math.max(0, Math.min(top, maxTop))
-        }}>定位未译段落</Button>}
-       <Button variant="ghost" size="sm" onClick={() => { void translation.translate(false) }}>{translation.bodyStatus === 'partial' ? '继续翻译' : '重试'}</Button>
+       <Button variant="ghost" size="sm" onClick={() => { void translation.translate(false) }}>重试</Button>
       </div>
      </>}
     </div>

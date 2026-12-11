@@ -359,3 +359,49 @@ func TestTranslationWorkerMovesPastUnicodeBlankSummary(t *testing.T) {
 		t.Fatalf("finished candidates remain: %q calls=%d err=%v", id, model.calls.Load(), err)
 	}
 }
+
+func TestResumeRepairsInlineMarkerLossWithoutReplacingSavedParagraphs(t *testing.T) {
+	_, store, id := phase1Article(t, `<p>Good paragraph.</p><p>Read the <a href="https://example.org/guide">guide</a> and run <code>cargo test</code> before editing.</p>`)
+	var resume bool
+	var rescued int
+	model := &fakeModel{fn: func(_ context.Context, request *ai.ModelRequest, _ int32) (*ai.ModelResponse, error) {
+		payload := readPhase1Payload(t, request)
+		for i, item := range payload.Items {
+			switch {
+			case item.ID == "b0":
+				if resume {
+					t.Error("续译重新提交了已保存段落")
+				}
+				payload.Items[i].Text = "已经保存的译文"
+			case resume && strings.HasPrefix(item.ID, "b1-t"):
+				if strings.Contains(item.Text, "[[") || strings.Contains(item.Text, "cargo test") {
+					t.Fatalf("降级请求携带格式或代码：%q", item.Text)
+				}
+				payload.Items[i].Text = "已翻译"
+				rescued++
+			default:
+				payload.Items[i].Text = "遗漏行内标记的译文"
+				if item.ID != "b1" {
+					payload.Items[i].Text = ""
+				}
+			}
+		}
+		return phase1ModelReply(t, payload, "stop"), nil
+	}}
+	svc := New(store, fakeResolver{model: model}, reader.NewService(store, nil, nil, nil), nil, nil)
+	ctx := t.Context()
+	req := TranslateRequest{ArticleID: id, SourceMode: "feed", TargetLang: "zh-CN"}
+	first, err := svc.Translate(ctx, req)
+	if modelErrorCode(err) != "InvalidModelOutput" || first.Status != "partial" || first.TranslatedBlocks != 1 {
+		t.Fatalf("预期只保存第一段：%+v，%v", first, err)
+	}
+	resume = true
+	result, err := svc.Translate(ctx, req)
+	if err != nil || result.Status != "completed" || result.TranslatedBlocks != 2 || rescued < 2 {
+		t.Fatalf("续译失败：%+v，%v，降级片段 %d", result, err, rescued)
+	}
+	if result.Blocks[0] != first.Blocks[0] || !strings.Contains(result.Blocks[1].TranslatedHTML, "<code>cargo test</code>") ||
+		!strings.Contains(result.Blocks[1].TranslatedHTML, "<a ") {
+		t.Fatalf("续译修改了已保存段落或丢失格式：%+v", result.Blocks)
+	}
+}

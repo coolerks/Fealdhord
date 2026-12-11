@@ -321,6 +321,7 @@ func (s *Service) translateBodyWithAPI(
 	}
 
 	// 2. 逐批翻译正文段落，每批完成立即落库并推送进度
+	repairAttempts := 0
 	for _, batch := range batches {
 		if ctx.Err() != nil {
 			break
@@ -336,10 +337,12 @@ func (s *Service) translateBodyWithAPI(
 		}, req.Background)
 		if batchErr != nil {
 			lastFailure = batchErr
-			if !isTransientMTError(batchErr) {
-				break
+			if modelErrorCode(batchErr) != "InvalidModelOutput" || (len(batch) == 1 && !batch[0].isHTML()) {
+				if !isTransientMTError(batchErr) {
+					break
+				}
+				continue
 			}
-			continue
 		}
 		if w.record.DetectedLang == "" && res.DetectedLang != "" {
 			w.record.DetectedLang = res.DetectedLang
@@ -350,39 +353,23 @@ func (s *Service) translateBodyWithAPI(
 			rateLimit = keepMTRateLimit(rateLimit, failure)
 		}
 		for i, u := range batch {
-			if i >= len(res.Translations) {
-				lastFailure = &ai.ModelError{Code: "InvalidModelOutput"}
-				continue
+			var restored string
+			var ok bool
+			failure := res.FailedIndices[i]
+			if failure == nil && i < len(res.Translations) {
+				restored, ok = u.restore(res.Translations[i])
 			}
-			if res.FailedIndices != nil && res.FailedIndices[i] != nil {
-				lastFailure = res.FailedIndices[i]
-				continue
-			}
-			restored, ok := u.restore(res.Translations[i])
-			if !ok && u.isHTML() && rateLimit == nil {
-				u.htmlBridge = nil
-				u.textBridge = encodeTextForMT(u.HTML)
-				if mtUnitFits(u.textBridge.encoded, caps) {
-					fallback, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
-						Texts: []string{u.textBridge.encoded}, TargetLang: req.TargetLang,
-					}, req.Background)
-					if err != nil {
-						lastFailure = err
-						rateLimit = keepMTRateLimit(rateLimit, err)
-						continue
-					}
-					if failure := fallback.FailedIndices[0]; failure != nil {
-						lastFailure = failure
-						rateLimit = keepMTRateLimit(rateLimit, failure)
-						continue
-					}
-					if len(fallback.Translations) == 1 {
-						restored, ok = u.restore(fallback.Translations[0])
-					}
-				}
+			if !ok && (failure == nil || modelErrorCode(failure) == "InvalidModelOutput") &&
+				(u.isHTML() || len(batch) > 1) && rateLimit == nil && repairAttempts < maxRepairUnits {
+				repairAttempts++
+				restored, ok, failure = s.repairMTUnit(ctx, engine, caps, u, req)
+				rateLimit = keepMTRateLimit(rateLimit, failure)
 			}
 			if !ok {
-				lastFailure = &ai.ModelError{Code: "InvalidModelOutput"}
+				if failure == nil {
+					failure = &ai.ModelError{Code: "InvalidModelOutput"}
+				}
+				lastFailure = failure
 				continue
 			}
 			w.accept(u.translationUnit, restored)
@@ -401,6 +388,28 @@ func (s *Service) translateBodyWithAPI(
 	}
 
 	return s.finalizeMTBody(ctx, &w, needTitle, needsSummary, lastFailure)
+}
+
+func (s *Service) repairMTUnit(ctx context.Context, engine Engine, caps EngineCapabilities, u mtUnit, request TranslateRequest) (string, bool, error) {
+	if u.isHTML() {
+		u.htmlBridge = nil
+		u.textBridge = encodeTextForMT(u.HTML)
+		u.encoded = u.textBridge.encoded
+	}
+	if !mtUnitFits(u.encoded, caps) {
+		return "", false, nil
+	}
+	result, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
+		Texts: []string{u.encoded}, TargetLang: request.TargetLang,
+	}, request.Background)
+	if err != nil {
+		return "", false, err
+	}
+	if result.FailedIndices[0] != nil || len(result.Translations) != 1 {
+		return "", false, result.FailedIndices[0]
+	}
+	translated, ok := u.restore(result.Translations[0])
+	return translated, ok, nil
 }
 
 func keepMTRateLimit(current, candidate error) error {
