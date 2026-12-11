@@ -287,3 +287,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 89: 受限 RSS 订阅地址二次确认
+<!-- trellis-session: v=2 fp=19c84e89203ac05a -->
+
+**Date**: 2026-12-11
+**Task**: 受限 RSS 订阅地址二次确认
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+完成受限订阅拨号前确认、逐跳检查和刷新授权，相关 Go 与前端验证通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `b034f86` | feat(rss): 添加受限订阅地址二次确认 |
+
+### Status
+
+[OK] **Completed**
