@@ -261,7 +261,7 @@ describe('Phase 1 阅读 Shell', () => {
       return branch
     })
     setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const source = await screen.findByRole('button', { name: '会话原名' })
     source.focus()
     await user.keyboard('{Shift>}{F10}{/Shift}')
@@ -292,7 +292,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.SetArchived.mockImplementation(async (_id: string, value: boolean) => { archived = value })
     chat.Delete.mockImplementation(async () => { deleted = true })
     setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const archiveFromMenu = async () => {
       fireEvent.contextMenu(await screen.findByRole('button', { name: '周末阅读' }))
       await user.click(await screen.findByRole('menuitem', { name: '归档' }))
@@ -368,7 +368,7 @@ describe('Phase 1 阅读 Shell', () => {
     api.get.mockResolvedValue({ preferences: preferencesFixture({ animation: 'subtle' }), revision: 0 })
     setup()
     chat.List.mockResolvedValue([])
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const chatInput = await screen.findByRole('textbox', { name: '消息' })
     await user.type(chatInput, '未发送草稿')
     await user.click(screen.getByRole('button', { name: 'AI 设置' }))
@@ -551,7 +551,7 @@ describe('Phase 1 阅读 Shell', () => {
 
     setup()
     chat.List.mockResolvedValue([])
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     await user.type(await screen.findByRole('textbox', { name: '消息' }), '未发送的草稿')
     const sidebar = within(await screen.findByRole('complementary', { name: 'AI 会话导航' }))
     const taskEntry = sidebar.getByRole('button', { name: '定时任务' })
@@ -657,7 +657,7 @@ describe('Phase 1 阅读 Shell', () => {
       ],
       assignments: [],
     })
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const input = await screen.findByRole('textbox', { name: '消息' })
     await user.type(input, '/')
     expect(screen.getByRole('option', { name: '技能' }).querySelector('[data-meaning="blocks"]')).toBeInTheDocument()
@@ -710,7 +710,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.GroupConversations.mockResolvedValue([{ id: 'grouped', groupId: 'work', title: '组内会话' }])
     chat.List.mockResolvedValue([{ id: 'ungrouped', title: '普通会话' }])
     chat.Messages.mockResolvedValue([])
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     await user.click(await screen.findByRole('button', { name: '新建分组' }))
     const dialog = within(await screen.findByRole('dialog', { name: '新建会话分组' }))
     await user.type(dialog.getByRole('textbox', { name: '分组名称' }), '工作')
@@ -774,7 +774,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.List.mockResolvedValue([{ id: 'limited', title: '上限测试' }])
     chat.Messages.mockResolvedValue([{ id: 'limited-reply', role: 'assistant', text: '已有回复', status: 'failed', modelName: '测试模型',
       errorCode: 'AgentLimitExceeded', details: { durationMs: 100, rounds: 1, limit: { kind: 'tool_calls', value: 42 } } }])
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     expect(await screen.findByText(/工具调用上限（42 次）/)).toBeVisible()
     expect(screen.getByText('已有回复')).toBeVisible()
     await user.click(screen.getByRole('button', { name: '在设置中修改上限' }))
@@ -791,7 +791,7 @@ describe('Phase 1 阅读 Shell', () => {
   it('会话列表读取失败时不添加提示或触发再次读取', async () => {
     const { client } = setup()
     chat.List.mockRejectedValue(new Error('StorageError'))
-    await userEvent.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'AI' }))
     const sidebar = await screen.findByRole('complementary', { name: 'AI 会话导航' })
     await waitFor(() => expect(client.getQueryState(['chat', 'conversations', 'global', ''])?.status).toBe('error'))
     expect(sidebar).not.toHaveTextContent('会话暂时无法读取')
@@ -814,7 +814,7 @@ describe('Phase 1 阅读 Shell', () => {
       models: [{ id: 'model', providerId: 'provider', name: 'model', displayName: '模型', enabled: true }],
       assignments: [],
     })
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const sidebar = await screen.findByRole('complementary', { name: 'AI 会话导航' })
     expect(await within(sidebar).findByRole('button', { name: '会话记录' })).toBeInTheDocument()
     expect(within(sidebar).queryByRole('button', { name: '重新读取历史' })).not.toBeInTheDocument()
@@ -858,7 +858,7 @@ describe('Phase 1 阅读 Shell', () => {
         work: { durationMs: 1100, reasoningObserved: false, retryCount: 2 },
       },
     }])
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     expect(await screen.findByText(/回复失败.*已自动重试 2 次/)).toBeInTheDocument()
     expect(screen.queryByText(/正在重试/)).not.toBeInTheDocument()
   })
@@ -871,7 +871,7 @@ describe('Phase 1 阅读 Shell', () => {
     const prose = container.querySelector<HTMLElement>('.reader-content')!
     prose.scrollTop = 430
     fireEvent.scroll(prose)
-    const opener = within(screen.getByRole('complementary', { name: '主导航' })).getByRole('button', { name: 'AI 助手' })
+    const opener = screen.getByRole('tab', { name: 'AI' })
     const rows: Message[] = []
     const publish = (data: UpdateEvent) => {
       const runtime: { dispatchWailsEvent: (event: { name: string; data: UpdateEvent }) => void } = Reflect.get(window, '_wails')
@@ -1007,11 +1007,10 @@ describe('Phase 1 阅读 Shell', () => {
     expect(screen.queryByRole('dialog', { name: '模型与推理等级' })).not.toBeInTheDocument()
     await user.click(within(sidebar).getByRole('button', { name: '已有会话' }))
     expect(await screen.findByText('历史回复')).toBeInTheDocument()
-    expect(within(sidebar).queryByRole('button', { name: '返回阅读' })).not.toBeInTheDocument()
-    const reading = within(sidebar).getByRole('button', { name: '阅读' })
-    expect(reading.closest('footer')).toBeInTheDocument()
+    expect(within(sidebar).queryByRole('button', { name: '阅读' })).not.toBeInTheDocument()
+    const reading = screen.getByRole('tab', { name: '文章' })
     await user.click(reading)
-    await waitFor(() => expect(opener).toHaveFocus())
+    await waitFor(() => expect(reading).toHaveFocus())
     expect(container.querySelector('.reader-content')).toBe(prose)
     expect(prose.scrollTop).toBe(430)
 
@@ -1024,13 +1023,43 @@ describe('Phase 1 阅读 Shell', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '展开侧栏' })).toHaveFocus())
   })
 
+  it('工作区 Tab 支持方向键切换焦点，并保留生成中的会话和草稿', async () => {
+    const user = userEvent.setup()
+    chat.List.mockResolvedValue([{ id: 'first', title: '第一个会话' }, { id: 'running', title: '正在生成的会话' }])
+    chat.Messages.mockImplementation(async (id: string) => id === 'running' ? [{
+      id: 'reply', role: 'assistant', status: 'running', text: '正在生成的回复', modelName: '测试模型', errorCode: '',
+    }] : [])
+    setup()
+    const tabList = await screen.findByRole('tablist', { name: '工作区' })
+    const articles = within(tabList).getByRole('tab', { name: '文章', selected: true })
+    articles.focus()
+    await user.keyboard('{ArrowLeft}')
+    const aiTab = within(tabList).getByRole('tab', { name: 'AI', selected: false })
+    await waitFor(() => expect(aiTab).toHaveFocus())
+    await user.keyboard('{Enter}')
+    expect(aiTab).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('main', { name: 'AI 助手工作区' })).toBeVisible()
+    expect(aiTab).toHaveFocus()
+    await user.click(await screen.findByRole('button', { name: '正在生成的会话' }))
+    const composer = screen.getByRole('textbox', { name: '消息' })
+    expect(await screen.findByText('正在生成的回复')).toBeVisible()
+    await user.type(composer, '保留草稿')
+    await user.click(articles)
+    expect(articles).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('main', { name: 'AI 助手工作区' })).not.toBeInTheDocument()
+    await user.click(aiTab)
+    expect(await screen.findByText('正在生成的回复')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: '消息' })).toHaveValue('保留草稿')
+    expect(chat.Cancel).not.toHaveBeenCalled()
+  })
+
   it('阅读和 AI 双向切换时两栏同步淡入淡出', async () => {
     api.get.mockResolvedValue({ preferences: preferencesFixture({ animation: 'full' }), revision: 0 })
     chat.List.mockResolvedValue([{ id: 'history', title: '已有会话' }])
     chat.Messages.mockResolvedValue([])
     const { container } = setup()
     const readingMain = await screen.findByRole('region', { name: '文章浏览' })
-    fireEvent.click(screen.getByRole('button', { name: 'AI 助手' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'AI' }), { button: 0 })
 
     const main = await screen.findByRole('main', { name: 'AI 助手工作区' })
     const sidebar = screen.getByRole('complementary', { name: 'AI 会话导航' })
@@ -1046,13 +1075,14 @@ describe('Phase 1 阅读 Shell', () => {
 
     expect(await within(sidebar).findByRole('button', { name: '已有会话' })).toBeVisible()
 
-    fireEvent.click(within(sidebar).getByRole('button', { name: '阅读' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '文章' }), { button: 0 })
     expect(main).toHaveAttribute('inert')
     expect(sidebar).toHaveAttribute('inert')
     expect(readingMain.closest('main')).not.toHaveAttribute('inert')
     await waitFor(expectIntermediateOpacity, { interval: 10 })
-    await waitFor(() => expect(container.querySelector('.chat-workspace')).not.toBeInTheDocument())
-    expect(sidebar).not.toBeInTheDocument()
+    await waitFor(() => expect(main.style.opacity).toBe('0'))
+    expect(container.querySelector('.chat-workspace')).toBe(main)
+    expect(screen.queryByRole('complementary', { name: 'AI 会话导航' })).not.toBeInTheDocument()
   })
 
   it('新模型预填四档，删掉一档并添加自定义档位后可以重新编辑', async () => {
@@ -1108,7 +1138,7 @@ describe('Phase 1 阅读 Shell', () => {
     }])
     chat.Branch.mockResolvedValue({ id: 'branch', title: '分支会话' })
     setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     expect(await screen.findByText('回复内容')).toBeInTheDocument()
     expect(screen.queryByText('测试 DeepSeek')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '复制回复' }))
@@ -1130,7 +1160,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.List.mockResolvedValue([{ id: 'history', title: '历史会话' }])
     chat.Messages.mockResolvedValue([running])
     const { client } = setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const timeline = await screen.findByRole('region', { name: '对话消息' })
     expect(await within(timeline).findByRole('status')).toHaveTextContent('正在思考')
 
@@ -1180,7 +1210,7 @@ describe('Phase 1 阅读 Shell', () => {
       } },
     }])
     setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const process = await screen.findByRole('button', { name: '用时 2 秒' })
     expect(process).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByText(conclusion)).toBeVisible()
@@ -1202,7 +1232,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.List.mockResolvedValue([{ id: 'history', title: '历史会话' }])
     chat.Messages.mockResolvedValue([])
     const { client } = setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const textarea = screen.getByRole('textbox', { name: '消息' })
     await user.type(textarea, '保留这份草稿')
     expect(screen.getByRole('button', { name: '审批方式' })).toHaveTextContent('需要审批')
@@ -1229,7 +1259,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.Messages.mockResolvedValue([reply])
     chat.Cancel.mockResolvedValue(undefined)
     const { client } = setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     await user.type(await screen.findByRole('textbox', { name: '消息' }), '原草稿')
     await screen.findByRole('button', { name: '停止回复' })
     const key = ['ai-platform', 'questions']
@@ -1258,7 +1288,7 @@ describe('Phase 1 阅读 Shell', () => {
       id: 'request', role: 'user', text: '切换前选中的问题', modelName: '', status: 'complete', errorCode: '',
     }])
     setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const text = await screen.findByText('切换前选中的问题')
     const range = document.createRange()
     range.selectNodeContents(text)
@@ -1268,7 +1298,7 @@ describe('Phase 1 阅读 Shell', () => {
     try {
       expect(selection.toString()).toBe('切换前选中的问题')
       fireEvent.click(screen.getByRole('button', { name: '新对话' }))
-      expect(selection.rangeCount).toBe(0)
+      expect(selection.toString()).toBe('')
       expect(screen.queryByText('切换前选中的问题')).not.toBeInTheDocument()
       expect(document.querySelector('.text-selection > span')).not.toBeInTheDocument()
     } finally {
@@ -1287,7 +1317,7 @@ describe('Phase 1 阅读 Shell', () => {
         '', '<script>bad()</script>', '', '```js', 'const value = "<tag>";', '```'].join('\n'),
     }])
     const { container } = setup()
-    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
+    await user.click(await screen.findByRole('tab', { name: 'AI' }))
     expect(await screen.findByRole('heading', { name: '小结' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'B' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '无效' })).not.toBeInTheDocument()

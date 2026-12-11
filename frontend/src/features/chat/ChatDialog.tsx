@@ -23,7 +23,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion, useIsPresent } from 'motion/react'
+import { motion } from 'motion/react'
 import { ArrowDown, ArrowUp, BookOpen, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Settings, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -102,12 +102,11 @@ export type InlineChatView = {
   onClose: () => void
 }
 
-function chatTransition(mode: WorkspaceView['motionMode']) {
+function chatTransition(mode: WorkspaceView['motionMode'], active: boolean) {
   const hidden = { opacity: 0, '--workspace-mode-offset': mode === 'full' ? '6px' : '0px' }
   return {
     initial: mode === 'off' ? false as const : hidden,
-    animate: { opacity: 1, '--workspace-mode-offset': '0px' },
-    exit: mode === 'off' ? undefined : hidden,
+    animate: active ? { opacity: 1, '--workspace-mode-offset': '0px' } : hidden,
   }
 }
 
@@ -122,15 +121,16 @@ export function InlineChatSession({ inline }: { inline: InlineChatView }) {
   return <ChatSession key={`inline:${inline.kind}:${inline.id}`} target={target} close={inline.onClose} inline={inline} />
 }
 
-export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, suspended }: Omit<WorkspaceView, 'present'> & {
+export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, suspended, active = true }: Omit<WorkspaceView, 'present'> & {
   onReady: (ready: boolean) => void
   suspended: boolean
+  active?: boolean
 }) {
-  const present = useIsPresent()
+  const present = active && !suspended
   const surface = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    if (suspended && surface.current) clearSelectionWithin(surface.current)
-  }, [suspended])
+    if (!present && surface.current) clearSelectionWithin(surface.current)
+  }, [present])
   useLayoutEffect(() => {
     onReady(true)
     return () => onReady(false)
@@ -139,12 +139,14 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
     useChatTarget.setState({ target: null })
     requestAnimationFrame(() => {
       if (useChatTarget.getState().target?.kind === 'global') return
-      document.getElementById(collapsed ? 'sidebar-toggle' : 'open-global-chat')?.focus({ preventScroll: true })
+      const trigger = collapsed ? document.getElementById('sidebar-toggle')
+        : document.querySelector<HTMLElement>('.workspace-tabs [role=tab][data-state=active]')
+      trigger?.focus({ preventScroll: true })
     })
   }
   return <motion.main ref={surface} hidden={suspended} className={cn('reading-workspace chat-workspace workspace-mode-chat', suspended && 'settings-obscured')} aria-label="AI 助手工作区"
-    inert={!present || suspended} aria-hidden={!present || suspended || undefined} {...chatTransition(motionMode)}>
-    <ChatSession target={globalTarget} close={returnToReading} workspace={{ sidebar, collapsed, theme, motionMode, present: present && !suspended }} />
+    inert={!present} aria-hidden={!present || undefined} {...chatTransition(motionMode, active)}>
+    <ChatSession target={globalTarget} close={returnToReading} workspace={{ sidebar, collapsed, theme, motionMode, present }} />
   </motion.main>
 }
 
@@ -616,7 +618,9 @@ function ChatSession({ target, close, workspace, inline }: {
   }, [scrollToLatestIfFollowing, messages.data, conversationId, theme, following, tasksOpen, inlineApproval?.id, inlineQuestion?.id, inlinePlan?.id])
   const inWorkspace = Boolean(workspace?.present)
   useLayoutEffect(() => {
-    if ((inWorkspace || Boolean(inline)) && !tasksOpen) composer.current?.focus({ preventScroll: true })
+    if ((inWorkspace || Boolean(inline)) && !tasksOpen && !document.activeElement?.closest('.workspace-tabs')) {
+      composer.current?.focus({ preventScroll: true })
+    }
   }, [inWorkspace, inline, tasksOpen])
   function openTasks() {
     if (chatContent.current) clearSelectionWithin(chatContent.current)
@@ -668,7 +672,7 @@ function ChatSession({ target, close, workspace, inline }: {
     choose(id)
   })
   useEffect(() => {
-    if (!workspace || !jumpConversationId) return
+    if (!workspace?.present || !jumpConversationId) return
     useChatTarget.setState(state => state.target?.conversationId === jumpConversationId
       ? { target: { ...state.target, conversationId: undefined } }
       : state)
@@ -683,7 +687,7 @@ function ChatSession({ target, close, workspace, inline }: {
   })
   useEffect(() => {
     if (!pendingQuote) return
-    const matches = (workspace && pendingQuote.target === 'global') || (inline && pendingQuote.target === 'inline')
+    const matches = (workspace?.present && pendingQuote.target === 'global') || (inline && pendingQuote.target === 'inline')
     if (!matches) return
     useChatTarget.setState(state => state.pendingQuote?.id === pendingQuote.id ? { pendingQuote: null } : state)
     applyPendingQuote(pendingQuote.text)
@@ -715,7 +719,7 @@ function ChatSession({ target, close, workspace, inline }: {
     }
   })
   useEffect(() => {
-    if (!workspace || !pendingPrompt || configuration.isPending) return
+    if (!workspace?.present || !pendingPrompt || configuration.isPending) return
     useChatTarget.setState(current => (current.pendingPrompt?.id === pendingPrompt.id ? { pendingPrompt: null } : current))
     submitPendingPrompt(pendingPrompt.text)
   }, [workspace, pendingPrompt, configuration.isPending])
@@ -1090,7 +1094,7 @@ function ChatSession({ target, close, workspace, inline }: {
     {workspace?.sidebar && createPortal(
       <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar workspace-mode-chat"
         aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}
-        aria-hidden={workspace.collapsed || !workspace.present || undefined} {...chatTransition(workspace.motionMode)}>
+        aria-hidden={workspace.collapsed || !workspace.present || undefined} {...chatTransition(workspace.motionMode, workspace.present)}>
         <div className="sidebar-titlebar" />
         <div className="system-nav">
           <SidebarAction label="新对话" meaning="add" shortcut={newConversationShortcut} disabled={send.isPending} onClick={newConversation} />
@@ -1131,11 +1135,10 @@ function ChatSession({ target, close, workspace, inline }: {
         </nav>
         </div>
         <footer className="sidebar-footer"><div className="sidebar-bottom">
-          <Button variant="ghost" className="sidebar-ai" onClick={close}><AnimatedGlyph icon={BookOpen} meaning="book" />阅读</Button>
           <SemanticButton id="open-ai-settings" icon={Settings} meaning="settings" label="AI 设置" onClick={() => showSettings('ai')} />
         </div></footer>
       </motion.aside>, workspace.sidebar)}
-    {workspace && groupEditor && <ConversationGroupDialog groupID={groupEditor.id} onClose={() => setGroupEditor(null)} onSaved={group => {
+    {workspace?.present && groupEditor && <ConversationGroupDialog groupID={groupEditor.id} onClose={() => setGroupEditor(null)} onSaved={group => {
       setGroupEditor(null)
       if (closed.groups) toggle('groups')
       const { folders, ...item } = group
@@ -1145,12 +1148,12 @@ function ChatSession({ target, close, workspace, inline }: {
         : [item, ...(current ?? [])])
       void cache.invalidateQueries({ queryKey: groupKey, exact: true })
     }} />}
-    {workspace && removingGroup && <ConfirmDialog open title={`移除“${removingGroup.name}”？`}
+    {workspace?.present && removingGroup && <ConfirmDialog open title={`移除“${removingGroup.name}”？`}
       description="磁盘目录和会话记录将保留。组内未归档的会话将移到普通会话列表。" confirmLabel="移除分组"
       busy={groupChange.isPending} error={groupChange.isError ? groupActionError(groupChange.error) : undefined}
       onOpenChange={open => { if (!open) setRemovingGroup(null) }}
       onConfirm={() => groupChange.mutate({ group: removingGroup, archive: false })} />}
-    {rich && conversationDialog && (conversationDialog.action === 'rename'
+    {rich && (!workspace || workspace.present) && conversationDialog && (conversationDialog.action === 'rename'
       ? <RenameConversationDialog item={conversationDialog.item} title={conversationTitle} onChange={setConversationTitle}
         busy={manageConversation.isPending} error={manageConversation.isError ? conversationActionError(manageConversation.error) : undefined}
         onClose={closeConversationAction} onConfirm={() => manageConversation.mutate(conversationDialog)} />
@@ -1554,7 +1557,7 @@ function ChatSession({ target, close, workspace, inline }: {
       </div>
     )}
       <ExportDialog
-        payload={exportChatOpen && conversationId ? {
+        payload={exportChatOpen && conversationId && (!workspace || workspace.present) ? {
           kind: 'chat',
           title: scheduledContext?.conversation.title ?? activeConversation?.title ?? 'AI 会话',
           messages: messages.data ?? [],
@@ -1603,7 +1606,7 @@ function ChatSession({ target, close, workspace, inline }: {
         </>
       )}
       <AddFeedDialog
-        open={Boolean(addFeedTarget)}
+        open={workspace.present && Boolean(addFeedTarget)}
         initial={addFeedTarget}
         onOpenChange={open => { if (!open) setAddFeedTarget(null) }}
       />

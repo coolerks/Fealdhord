@@ -1,5 +1,4 @@
 import { SidebarAction } from '@/components/sidebar-action'
-import { openChat } from '@/features/chat/chat-scope'
 import { useMemo,useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigation } from '@/features/categories/use-navigation'
@@ -96,7 +95,9 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
       </div>
     </div>
     {navigation.isError && <Button variant="ghost" onClick={()=>{void navigation.refetch()}}>重试导航</Button>}
-    <footer className="sidebar-footer"><div className="sidebar-bottom"><Button variant="ghost" id="open-global-chat" className="sidebar-ai" aria-label="AI 助手" onClick={() => openChat({kind:'global', id:'', label:'全局对话'})}><AnimatedGlyph icon={Sparkles} meaning="ai"/>AI 助手</Button><SemanticButton id="open-settings" icon={Settings} label="打开设置" meaning="settings" onClick={() => showSettings()} /></div></footer>
+    <footer className="sidebar-footer"><div className="sidebar-bottom">
+      <SemanticButton id="open-settings" icon={Settings} label="打开设置" meaning="settings" onClick={() => showSettings()} />
+    </div></footer>
   </aside>
   function tree(parentID:string,depth:number):ReactNode {
     if(depth>=5) return null

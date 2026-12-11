@@ -2,13 +2,13 @@ import { notify } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
 import { useScheduledNotices } from './use-scheduled-notices'
 import { ShortcutKeys } from '@/components/shortcut-keys'
-import { requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
+import { openChat, requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
 import { useChatActivityTracker } from '@/features/chat/useChatActivityTracker'
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
-import { Archive, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Star, Trash2, X } from 'lucide-react'
+import { Archive, BookOpen, Bot, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Star, Trash2, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LibraryEmpty } from '@/features/articles/LibraryEmpty'
 import { ApplicationMenu } from './ApplicationMenu'
@@ -20,6 +20,7 @@ import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
 import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Splitter } from '@/components/splitter'
 import { ArticleCollection } from '@/features/articles/ArticleCollection'
 import { maxArticleShareCount } from '@/features/notifications/article-share-preferences'
@@ -536,7 +537,7 @@ export function Shell() {
     wasSettingsWorkspace.current = settingsWorkspace
     if (!returning) return
 
-    const sidebar = shell.current?.querySelector(chatVisible ? '.chat-sidebar' : '.sidebar-track > .workspace-mode-reading')
+    const sidebar = shell.current?.querySelector(chatVisible ? '.chat-sidebar' : '.article-sidebar-host > .workspace-mode-reading')
     const content = chatVisible ? shell.current?.querySelector('.chat-workspace') : workspace.current
     return animateWorkspaceEntry([sidebarCollapsed ? null : sidebar, content], mode, -6)
   }, [settingsWorkspace, chatVisible, sidebarCollapsed, mode])
@@ -550,11 +551,35 @@ export function Shell() {
       {platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
       <div ref={shell} className="app-shell" style={{ '--sidebar-width': `${sidebarWidth}px`, '--list-width': `${listWidth}px`, '--list-width-cap': `${listMaxShare * 100}%` } as CSSProperties} data-view={preferences.article_view_mode} data-sidebar-collapsed={sidebarCollapsed} data-sidebar-resizing={sidebarDraft !== null}>
       {!customTitleBar && <div className="sidebar-toggle">{sidebarToggle}</div>}
-      <div className="sidebar-track">
-        <Sidebar motionMode={mode} inChat={chatVisible || settingsWorkspace} suspended={settingsWorkspace} />
-        <div ref={setChatSidebar} className="chat-sidebar-host" inert={settingsWorkspace} hidden={settingsWorkspace} />
-        <div ref={setSettingsSidebar} className="settings-sidebar-host" hidden={!settingsWorkspace} />
-      </div>
+      <Tabs asChild value={globalChat ? 'ai' : 'articles'} activationMode="manual" onValueChange={value => {
+        if (value === 'ai') openChat({ kind: 'global', id: '', label: 'AI 助手' })
+        else if (value === 'articles') useChatTarget.setState({ target: null })
+      }}>
+        <div className="sidebar-track">
+          <div className="workspace-tabs" inert={sidebarCollapsed || settingsWorkspace}
+            aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
+            <TabsList aria-label="工作区" className="grid h-8 w-full grid-cols-2 gap-0.5 rounded-xl bg-[var(--sidebar-hover)] p-[3px]">
+              <TabsTrigger value="ai" className="h-full rounded-[9px] text-[13px]">
+                <Bot aria-hidden="true" className="size-4" />AI
+              </TabsTrigger>
+              <TabsTrigger value="articles" className="h-full rounded-[9px] text-[13px]">
+                <BookOpen aria-hidden="true" className="size-4" />文章
+              </TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="articles" asChild forceMount tabIndex={-1}>
+            <div className="article-sidebar-host" inert={sidebarCollapsed || chatVisible || settingsWorkspace}
+              aria-hidden={sidebarCollapsed || chatVisible || settingsWorkspace || undefined}>
+              <Sidebar motionMode={mode} inChat={chatVisible || settingsWorkspace} suspended={settingsWorkspace} />
+            </div>
+          </TabsContent>
+          <TabsContent value="ai" asChild forceMount tabIndex={-1}>
+            <div ref={setChatSidebar} className="chat-sidebar-host" inert={sidebarCollapsed || !chatVisible || settingsWorkspace}
+              aria-hidden={sidebarCollapsed || !chatVisible || settingsWorkspace || undefined} hidden={settingsWorkspace} />
+          </TabsContent>
+          <div ref={setSettingsSidebar} className="settings-sidebar-host" hidden={!settingsWorkspace} />
+        </div>
+      </Tabs>
       {!sidebarCollapsed && <Splitter label="调整侧栏宽度"
         value={sidebarWidth} min={220} max={360} onResize={setSidebarDraft}
         onCollapse={() => {
@@ -723,10 +748,8 @@ export function Shell() {
         </Suspense>
       </main>
       <Suspense fallback={null}>
-        <AnimatePresence>
-          {globalChat && <GlobalChat key="global-chat" sidebar={chatSidebar} collapsed={preferences.sidebar_collapsed} suspended={settingsWorkspace}
-            theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
-        </AnimatePresence>
+        {(globalChat || chatReady) && <GlobalChat sidebar={chatSidebar} collapsed={preferences.sidebar_collapsed}
+          active={globalChat} suspended={settingsWorkspace} theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
         {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}
         {saveURLOpen && (
           <SaveURLDialog

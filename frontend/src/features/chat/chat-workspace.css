@@ -56,6 +56,8 @@
   background: var(--background);
 }
 
+.chat-workspace[inert] { pointer-events: none; }
+
 .chat-session {
   display: grid;
   flex: 1;
