@@ -34,7 +34,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { ReaderFindBar } from '@/features/reader/ReaderFindBar'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
-import { EASE_STANDARD_CSS, readMotionMode } from '@/lib/motion-tokens'
+import { DURATION_FAST, EASE_STANDARD, EASE_STANDARD_CSS, durationSec, readMotionMode } from '@/lib/motion-tokens'
 import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import { libraryAPI } from '@/lib/library-api'
@@ -103,10 +103,10 @@ export type InlineChatView = {
 }
 
 function chatTransition(mode: WorkspaceView['motionMode'], active: boolean) {
-  const hidden = { opacity: 0, '--workspace-mode-offset': mode === 'full' ? '6px' : '0px' }
   return {
-    initial: mode === 'off' ? false as const : hidden,
-    animate: active ? { opacity: 1, '--workspace-mode-offset': '0px' } : hidden,
+    initial: mode === 'off' ? false as const : { opacity: 0 },
+    animate: { opacity: active ? 1 : 0 },
+    transition: { duration: durationSec(mode, DURATION_FAST), ease: EASE_STANDARD },
   }
 }
 

@@ -1032,9 +1032,10 @@ describe('Phase 1 阅读 Shell', () => {
     setup()
     const tabList = await screen.findByRole('tablist', { name: '工作区' })
     const articles = within(tabList).getByRole('tab', { name: '文章', selected: true })
-    articles.focus()
-    await user.keyboard('{ArrowLeft}')
     const aiTab = within(tabList).getByRole('tab', { name: 'AI', selected: false })
+    expect(within(tabList).getAllByRole('tab')).toEqual([articles, aiTab])
+    articles.focus()
+    await user.keyboard('{ArrowRight}')
     await waitFor(() => expect(aiTab).toHaveFocus())
     await user.keyboard('{Enter}')
     expect(aiTab).toHaveAttribute('aria-selected', 'true')
@@ -1067,6 +1068,7 @@ describe('Phase 1 阅读 Shell', () => {
       for (const pane of [main, sidebar]) {
         expect(Number(pane.style.opacity)).toBeGreaterThan(0)
         expect(Number(pane.style.opacity)).toBeLessThan(1)
+        expect(pane.style.getPropertyValue('--workspace-mode-offset')).toBe('')
       }
     }
     await waitFor(expectIntermediateOpacity, { interval: 10 })

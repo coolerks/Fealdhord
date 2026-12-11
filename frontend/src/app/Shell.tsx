@@ -558,12 +558,12 @@ export function Shell() {
         <div className="sidebar-track">
           <div className="workspace-tabs" inert={sidebarCollapsed || settingsWorkspace}
             aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
-            <TabsList aria-label="工作区" className="grid h-8 w-full grid-cols-2 gap-0.5 rounded-xl bg-[var(--sidebar-hover)] p-[3px]">
-              <TabsTrigger value="ai" className="h-full rounded-[9px] text-[13px]">
-                <Bot aria-hidden="true" className="size-4" />AI
-              </TabsTrigger>
-              <TabsTrigger value="articles" className="h-full rounded-[9px] text-[13px]">
+            <TabsList aria-label="工作区" className="workspace-tab-list">
+              <TabsTrigger value="articles">
                 <BookOpen aria-hidden="true" className="size-4" />文章
+              </TabsTrigger>
+              <TabsTrigger value="ai">
+                <Bot aria-hidden="true" className="size-4" />AI
               </TabsTrigger>
             </TabsList>
           </div>
