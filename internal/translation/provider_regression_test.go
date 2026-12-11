@@ -265,7 +265,12 @@ func TestMTBodyRejectsDroppedMarkersAndRepairsLegacyCache(t *testing.T) {
 		result := BatchResult{Translations: make([]string, len(req.Texts))}
 		for i, input := range req.Texts {
 			if invalid && strings.Contains(input, "to build") {
-				result.Translations[i] = "译文缺少代码"
+				// 连无标记补译也缺少有效文字，整段仍应待译。
+				if mtPlaceholderPattern.MatchString(input) {
+					result.Translations[i] = "译文缺少代码"
+				} else {
+					result.Translations[i] = ""
+				}
 			} else {
 				result.Translations[i] = "译文 " + input
 			}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -92,6 +93,8 @@ func planMTBlock(block SourceBlock, engine Engine) (plannedBlock, []mtUnit, erro
 }
 
 func (u mtUnit) isHTML() bool { return u.htmlBridge != nil }
+
+func (u mtUnit) hasTextMarkers() bool { return u.textBridge != nil && len(u.textBridge.markers) > 0 }
 
 func (u mtUnit) restore(raw string) (string, bool) {
 	var restored string
@@ -337,7 +340,7 @@ func (s *Service) translateBodyWithAPI(
 		}, req.Background)
 		if batchErr != nil {
 			lastFailure = batchErr
-			if modelErrorCode(batchErr) != "InvalidModelOutput" || (len(batch) == 1 && !batch[0].isHTML()) {
+			if modelErrorCode(batchErr) != "InvalidModelOutput" || (len(batch) == 1 && !batch[0].isHTML() && !batch[0].hasTextMarkers()) {
 				if !isTransientMTError(batchErr) {
 					break
 				}
@@ -360,9 +363,20 @@ func (s *Service) translateBodyWithAPI(
 				restored, ok = u.restore(res.Translations[i])
 			}
 			if !ok && (failure == nil || modelErrorCode(failure) == "InvalidModelOutput") &&
-				(u.isHTML() || len(batch) > 1) && rateLimit == nil && repairAttempts < maxRepairUnits {
+				(u.isHTML() || u.hasTextMarkers() || len(batch) > 1) && rateLimit == nil && repairAttempts < maxRepairUnits {
 				repairAttempts++
+				started := time.Now()
 				restored, ok, failure = s.repairMTUnit(ctx, engine, caps, u, req)
+				code := ""
+				if !ok {
+					code = "InvalidModelOutput"
+					if failure != nil {
+						code = modelErrorCode(failure)
+					}
+				}
+				slog.DebugContext(ctx, "正文机器翻译补译结束", "component", "translation", "article_id", article.ID,
+					"block_id", u.blockID, "engine", engine.ID(), "recovered", ok,
+					"code", code, "duration_ms", time.Since(started).Milliseconds())
 				rateLimit = keepMTRateLimit(rateLimit, failure)
 			}
 			if !ok {
@@ -391,24 +405,85 @@ func (s *Service) translateBodyWithAPI(
 }
 
 func (s *Service) repairMTUnit(ctx context.Context, engine Engine, caps EngineCapabilities, u mtUnit, request TranslateRequest) (string, bool, error) {
+	if u.hasTextMarkers() {
+		// The failed response already used text markers. Retrying that encoding may lose the same markers.
+		return s.repairMTPlainText(ctx, engine, caps, u.translationUnit, request)
+	}
 	if u.isHTML() {
 		u.htmlBridge = nil
 		u.textBridge = encodeTextForMT(u.HTML)
 		u.encoded = u.textBridge.encoded
 	}
-	if !mtUnitFits(u.encoded, caps) {
-		return "", false, nil
+	if mtUnitFits(u.encoded, caps) {
+		result, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
+			Texts: []string{u.encoded}, TargetLang: request.TargetLang,
+		}, request.Background)
+		if err != nil {
+			return "", false, err
+		}
+		if failure := result.FailedIndices[0]; failure != nil && modelErrorCode(failure) != "InvalidModelOutput" {
+			return "", false, failure
+		}
+		if result.FailedIndices[0] == nil && len(result.Translations) == 1 {
+			if translated, ok := u.restore(result.Translations[0]); ok {
+				return translated, true, nil
+			}
+		}
 	}
-	result, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
-		Texts: []string{u.encoded}, TargetLang: request.TargetLang,
-	}, request.Background)
+	if u.hasTextMarkers() {
+		return s.repairMTPlainText(ctx, engine, caps, u.translationUnit, request)
+	}
+	return "", false, nil
+}
+
+func (s *Service) repairMTPlainText(ctx context.Context, engine Engine, caps EngineCapabilities, original translationUnit,
+	request TranslateRequest,
+) (string, bool, error) {
+	repair, err := planPlainTextRepair(original, repairTextBytes, func(unit translationUnit) bool {
+		return mtUnitFits(unit.wireText(), caps)
+	})
 	if err != nil {
 		return "", false, err
 	}
-	if result.FailedIndices[0] != nil || len(result.Translations) != 1 {
-		return "", false, result.FailedIndices[0]
+	items := make([]mtUnit, 0, len(repair.units))
+	for _, unit := range repair.units {
+		items = append(items, mtUnit{translationUnit: unit, encoded: unit.wireText()})
 	}
-	translated, ok := u.restore(result.Translations[0])
+	for _, batch := range groupMTBatches(items, caps) {
+		texts := make([]string, 0, len(batch))
+		for _, unit := range batch {
+			texts = append(texts, unit.encoded)
+		}
+		result, err := s.callEngineWithLimit(ctx, engine, BatchRequest{
+			Texts: texts, TargetLang: request.TargetLang,
+		}, request.Background)
+		if err != nil {
+			return "", false, err
+		}
+		var rateLimit, failure error
+		for i := range batch {
+			if err := result.FailedIndices[i]; err != nil {
+				if failure == nil {
+					failure = err
+				}
+				rateLimit = keepMTRateLimit(rateLimit, err)
+			}
+		}
+		if rateLimit != nil {
+			return "", false, rateLimit
+		}
+		if failure != nil || len(result.Translations) != len(batch) {
+			return "", false, failure
+		}
+		for i, unit := range batch {
+			translated, ok := validateUnit(unit.translationUnit, result.Translations[i])
+			if !ok {
+				return "", false, nil
+			}
+			repair.parts[repair.slots[unit.ID]] = translated
+		}
+	}
+	translated, ok := repair.restore(original)
 	return translated, ok, nil
 }
 
