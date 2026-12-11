@@ -24,7 +24,7 @@ import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
-import { ArrowDown, ArrowUp, BookOpen, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Settings, Square, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Settings, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
@@ -1164,7 +1164,6 @@ function ChatSession({ target, close, workspace, inline }: {
     <div ref={chatContent} hidden={tasksOpen} className={tasksOpen ? undefined : 'contents'}>
     {workspace ? <header className="workspace-toolbar chat-header" data-sidebar-collapsed={workspace.collapsed}>
       {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label="返回定时任务" onClick={openTasks} />}
-      {!scheduledContext && workspace.collapsed && <SemanticButton icon={BookOpen} meaning="book" label="阅读" onClick={close} />}
       <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
       {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label="定时任务" onClick={openTasks} />}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}

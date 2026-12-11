@@ -1019,8 +1019,10 @@ describe('Phase 1 阅读 Shell', () => {
     expect(await within(workspace).findByRole('button', { name: '聊天模型' })).toHaveTextContent(/^基础模型$/)
     await user.click(screen.getByRole('button', { name: '折叠侧栏' }))
     expect(screen.queryByRole('complementary', { name: 'AI 会话导航' })).not.toBeInTheDocument()
-    await user.click(within(workspace).getByRole('button', { name: '阅读' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: '展开侧栏' })).toHaveFocus())
+    expect(within(workspace).queryByRole('button', { name: '阅读' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '展开侧栏' }))
+    await user.click(screen.getByRole('tab', { name: '文章' }))
+    expect(screen.queryByRole('main', { name: 'AI 助手工作区' })).not.toBeInTheDocument()
   })
 
   it('工作区 Tab 支持方向键切换焦点，并保留生成中的会话和草稿', async () => {
