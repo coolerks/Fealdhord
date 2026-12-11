@@ -21,6 +21,7 @@ import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/comp
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Splitter } from '@/components/splitter'
 import { ArticleCollection } from '@/features/articles/ArticleCollection'
 import { maxArticleShareCount } from '@/features/notifications/article-share-preferences'
@@ -570,12 +571,22 @@ export function Shell() {
           <footer className="workspace-footer" inert={sidebarCollapsed || settingsWorkspace}
             aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
             <TabsList aria-label="工作区" className="workspace-tabs workspace-tab-list">
-              <TabsTrigger value="articles">
-                <BookOpen aria-hidden="true" className="size-3.5" />文章
-              </TabsTrigger>
-              <TabsTrigger value="ai">
-                <Bot aria-hidden="true" className="size-3.5" />AI
-              </TabsTrigger>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <TabsTrigger value="articles" aria-label="文章">
+                    <BookOpen aria-hidden="true" className="size-4" />
+                  </TabsTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="top">文章</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <TabsTrigger value="ai" aria-label="AI">
+                    <Bot aria-hidden="true" className="size-4" />
+                  </TabsTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="top">AI</TooltipContent>
+              </Tooltip>
             </TabsList>
             <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
               label={chatVisible ? 'AI 设置' : '打开设置'} meaning="settings"

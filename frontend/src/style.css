@@ -208,8 +208,7 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: 0;
-  min-width: 0;
-  width: min(132px, 100%);
+  width: 66px;
   height: 28px;
   padding: var(--tab-inset);
   border-radius: calc(var(--tab-radius) + var(--tab-inset));
@@ -228,16 +227,14 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
   transition: inset-inline-start var(--duration-normal) var(--ease-standard);
 }
 .workspace-tab-list:has(> [data-state=active]:last-child)::before { inset-inline-start: 50%; }
-.workspace-tab-list > [data-slot=tabs-trigger] {
+.workspace-tab-list > [role=tab] {
   position: relative;
   align-self: stretch;
-  gap: 4px;
-  padding: 0 6px;
+  padding: 0;
   border-radius: var(--tab-radius);
-  font-size: 12px;
 }
 .workspace-tab-list > [data-state=active] { background: transparent; box-shadow: none; }
-.workspace-tab-list > [data-slot=tabs-trigger]:focus-visible {
+.workspace-tab-list > [role=tab]:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
   box-shadow: none;
