@@ -129,6 +129,8 @@ type run struct {
 	planSwitched       bool
 	allowSkills        bool
 	disableTools       bool
+	liveApproval       bool
+	approvalMode       string // 持有 Service.mu 时访问。
 }
 
 type ToolSource func(string, []string, bool) ([]agentrun.ReadTool, string, error)
@@ -629,15 +631,11 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 			selectedSkills = sql.NullString{String: string(data), Valid: true}
 		}
 	}
-	var permissions map[string]string
 	if input.ApprovalMode == agentrun.ApprovalCustom {
-		if conversation.ScopeType != "global" {
-			return nil, modelError("ValidationError")
-		}
 		if s.toolPermissions == nil {
 			return nil, modelError("ToolPermissionsUnavailable")
 		}
-		permissions, err = s.toolPermissions.LoadToolPermissions()
+		_, err := s.toolPermissions.LoadToolPermissions()
 		if err != nil {
 			return nil, modelError("ToolPermissionsUnavailable")
 		}
@@ -755,7 +753,9 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 	}
 	runCtx, cancel := context.WithCancel(s.root)
 	current := &run{cancel: cancel, done: make(chan struct{}), id: reply.ID, started: time.Now(), modelSupportsImage: model.Metadata.SupportsImage(),
-		allowSkills: conversation.ScopeType == "global", disableTools: input.DisableTools}
+		allowSkills: conversation.ScopeType == "global", disableTools: input.DisableTools,
+		liveApproval: !input.DisableInteractiveTools,
+		approvalMode: input.ApprovalMode}
 	s.active[conversation.ID] = current
 	s.workers.Add(1)
 	executionCtx := agentrun.WithApprovalMode(runCtx, input.ApprovalMode)
@@ -767,8 +767,24 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 			s.mu.Unlock()
 		})
 	}
-	if permissions != nil {
-		executionCtx = agentrun.WithToolPermissions(executionCtx, permissions)
+	if current.liveApproval {
+		executionCtx = agentrun.WithLiveToolPermissions(executionCtx, func() (string, map[string]string, error) {
+			s.mu.Lock()
+			mode := current.approvalMode
+			s.mu.Unlock()
+			if mode != agentrun.ApprovalCustom {
+				return mode, nil, nil
+			}
+			if s.toolPermissions == nil {
+				return mode, nil, modelError("ToolPermissionsUnavailable")
+			}
+			rules, err := s.toolPermissions.LoadToolPermissions()
+			if err != nil {
+				slog.WarnContext(runCtx, "读取当前工具权限失败", "component", "chat",
+					"conversation_id", conversation.ID, "message_id", current.id, "code", "ToolPermissionsUnavailable")
+			}
+			return mode, rules, err
+		})
 	}
 	var planUpgrade *planExecutionUpgrade
 	if planMode {
@@ -918,6 +934,28 @@ func (s *Service) resolveModel(ctx context.Context, id string) (aiconfig.Model, 
 		return model, nil, modelError("ChatModelUnavailable")
 	}
 	return model, adapter, err
+}
+
+func (s *Service) SetRunApprovalMode(ctx context.Context, conversationID, messageID, mode string) error {
+	if !agentrun.ValidApprovalMode(mode) || conversationID == "" || messageID == "" {
+		return modelError("ValidationError")
+	}
+	if mode == agentrun.ApprovalCustom && s.toolPermissions == nil {
+		return modelError("ToolPermissionsUnavailable")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	current := s.active[conversationID]
+	if current == nil {
+		return nil
+	}
+	if current.id != messageID || !current.liveApproval {
+		return modelError("ChatApprovalRunChanged")
+	}
+	current.approvalMode = mode
+	slog.DebugContext(ctx, "已更新运行中的工具审批方式", "component", "chat",
+		"conversation_id", conversationID, "message_id", messageID, "approval_mode", mode)
+	return nil
 }
 
 func (s *Service) Cancel(_ context.Context, id string) error {

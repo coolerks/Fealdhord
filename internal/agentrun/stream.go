@@ -197,12 +197,17 @@ func run(ctx context.Context, model ai.Model, request ai.ModelRequest, tools []R
 					resultLimit = tool.MaxResultBytes
 					toolCtx = context.WithValue(ctx, localOutputBudgetKey{}, request.Budget.InputLimit)
 				}
-				result, err := tool.Read(toolCtx, call)
-				if err == nil {
+				callCtx, policyErr := snapshotToolPermissions(toolCtx)
+				result := `{"error":"ToolPermissionsUnavailable"}`
+				var err error
+				if policyErr == nil {
+					result, err = tool.Read(callCtx, call)
+				}
+				if err == nil && policyErr == nil {
 					if len(result) > resultLimit {
 						result = `{"error":"ToolResultLimit"}`
 					} else {
-						result, err = compaction.completeArticle(ctx, request, call, tool, result)
+						result, err = compaction.completeArticle(callCtx, request, call, tool, result)
 					}
 				}
 				event.Type = "tool_work_finished"

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import userEvent from '@testing-library/user-event'
 import { articleFixtures, preferencesFixture } from '@/test/fixtures'
 import { libraryAPI } from '@/lib/library-api'
 import { articleDetailCacheKey } from '@/lib/library-query'
@@ -33,6 +34,7 @@ const chatAPI = vi.hoisted(() => ({
   Send: vi.fn().mockResolvedValue(undefined),
   Steer: vi.fn().mockResolvedValue(undefined),
   Cancel: vi.fn().mockResolvedValue(undefined),
+  SetRunApprovalMode: vi.fn().mockResolvedValue(undefined),
   Branch: vi.fn(),
   Groups: vi.fn().mockResolvedValue([]),
   ContextStatus: vi.fn().mockResolvedValue({
@@ -176,6 +178,18 @@ describe('inline chat status and selection toolbar', () => {
     expect(screen.getByRole('textbox', { name: '主题' })).toBeEnabled()
     expect(chatAPI.Send).not.toHaveBeenCalled()
     expect(chatAPI.Steer).not.toHaveBeenCalled()
+  })
+
+  it('全局对话运行中可更新当前回复的审批方式', async () => {
+    chatAPI.List.mockResolvedValue([{ id: conversationID, title: '运行中会话' }])
+    chatAPI.Messages.mockResolvedValue([runningReply])
+    openGlobalChat()
+    const approval = await screen.findByRole('button', { name: '审批方式' })
+    expect(approval).toBeEnabled()
+    await userEvent.click(approval)
+    await userEvent.click(await screen.findByRole('option', { name: '自定义权限' }))
+    await waitFor(() => expect(chatAPI.SetRunApprovalMode).toHaveBeenCalledWith(conversationID, runningReply.id, 'custom'))
+    expect(chatAPI.Cancel).not.toHaveBeenCalled()
   })
 
   it('从全局对话打开未缓存文章并退出 AI 工作区', async () => {

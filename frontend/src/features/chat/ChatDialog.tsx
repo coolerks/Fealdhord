@@ -330,7 +330,8 @@ function ChatSession({ target, close, workspace, inline }: {
     if (animations.length === 0) return
     return () => animations.forEach(a => a.cancel())
   }, [conversationId, messages.data])
-  const active = messages.data?.some(message => message.status === 'running') ?? false
+  const activeMessage = messages.data?.find(message => message.status === 'running')
+  const active = Boolean(activeMessage)
   const inlineQuestion = useInlineQuestion(conversationId, active && !tasksOpen && (!workspace || workspace.present))
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
   const theme = useReaderCodeTheme((workspace?.theme ?? inline?.theme) ?? 'app', Boolean(rich && messages.data?.some(message => message.role === 'assistant')))
@@ -405,6 +406,20 @@ function ChatSession({ target, close, workspace, inline }: {
       if (!override?.fromOpenUI) setSelection('')
     },
   })
+  const changeApproval = useMutation({
+    mutationFn: async ({ id, messageId, mode }: { id: string; messageId?: string; mode: string }) => {
+      if (messageId) await api.SetRunApprovalMode(id, messageId, mode)
+    },
+    onSuccess: (_, { id, mode }) => setApprovalChoices(current => ({ ...current, [id]: mode })),
+    onError: error => { void notify(errorText(error), undefined, true) },
+  })
+  const approvalSelect = <SearchableSelect
+    label="审批方式" className="chat-toolbar-select chat-approval-select" value={approvalMode} options={approvalModes} variant="ghost"
+    announceSelection showSelectedIcon
+    triggerTooltip={`审批方式：${approvalModes.find(item => item.value === approvalMode)?.label ?? approvalMode}`}
+    disabled={send.isPending || changeApproval.isPending}
+    onValueChange={mode => changeApproval.mutate({ id: conversationId, messageId: activeMessage?.id, mode })}
+  />
   const steer = useMutation({
     mutationFn: async (payload: { conversationId: string; text: string; selection: string; attachments: SendAttachment[]; skills?: string[]; fromOpenUI?: boolean; queuedID?: string; composerDraft?: { text: string; selection: string; attachments: ComposerAttachment[]; skills: string[] } }) => {
       await api.Steer({
@@ -786,9 +801,9 @@ function ChatSession({ target, close, workspace, inline }: {
   const newConversationShortcut = native.isMac() ? 'Meta+Shift+N' : 'Control+Shift+N'
   const hasInput = Boolean(draft.trim()) || Boolean(selection.trim()) || (rich && attachments.length > 0)
   const steerPending = steer.isPending && steer.variables?.conversationId === conversationId
-  const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !steerPending && !history.isPending &&
+  const canSend = !slashOpen && !active && hasInput && modelReady && !invalidEffort && !imageBlocked && !send.isPending && !changeApproval.isPending && !steerPending && !history.isPending &&
     !(conversationId && messages.isPending) && (!queue || (Boolean(queue.failure) && !queue.pendingID))
-  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !steerPending &&
+  const canBusySend = Boolean(rich && active && !slashOpen && hasInput && !imageBlocked && !changeApproval.isPending && !steerPending &&
     (busySendMode === 'steer' || (modelReady && !invalidEffort)))
   const isEmptyWorkspace = Boolean(rich && !tasksOpen && !inlineHistoryOpen && (!conversationId || (!messages.isPending && !messages.isError && (messages.data?.length ?? 0) === 0)))
   const hasComposerChips = Boolean(rich && (planMode || selectedSkills.length > 0 || attachments.length > 0 || Boolean(selection.trim())))
@@ -964,7 +979,7 @@ function ChatSession({ target, close, workspace, inline }: {
       void notify('当前会话为只读，无法继续发送', undefined, true)
       return
     }
-    if (send.isPending || steerPending) return
+    if (send.isPending || changeApproval.isPending || steerPending) return
     const text = formatOpenUIAssistantMessage(event)
     if (!text) return
     if (active && busySendMode === 'steer') {
@@ -1354,13 +1369,16 @@ function ChatSession({ target, close, workspace, inline }: {
           )}
         </section>
       ) : inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+        {rich && <div className="flex">{approvalSelect}</div>}
         <PlanConfirmPrompt key={inlinePlan.id} pending={inlinePlan}
           onDecision={decision => { if (decision === 'approve' || decision === 'reject') setPlanMode(false) }}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
       </section> : inlineQuestion ? <section aria-label="AI 提问" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+        {rich && <div className="flex">{approvalSelect}</div>}
         <UserQuestionPrompt key={inlineQuestion.id} pending={inlineQuestion}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
       </section> : inlineApproval ? <section aria-label="工具审批" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+        {rich && <div className="flex">{approvalSelect}</div>}
         <ToolApproval key={inlineApproval.id} action={inlineApproval} inline
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
       </section> : <form className="chat-composer-form" onSubmit={event => {
@@ -1463,11 +1481,7 @@ function ChatSession({ target, close, workspace, inline }: {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <SearchableSelect label="审批方式" className="chat-toolbar-select chat-approval-select" value={approvalMode} options={approvalModes} variant="ghost"
-              announceSelection showSelectedIcon
-              triggerTooltip={`审批方式：${approvalModes.find(item => item.value === approvalMode)?.label ?? approvalMode}`}
-              disabled={active || send.isPending}
-              onValueChange={value => setApprovalChoices(current => ({ ...current, [conversationId]: value }))} />
+            {approvalSelect}
           </div>
           <div className="chat-composer-actions">
             {draft.length >= 2400 && <span className={cn('px-1 text-xs tabular-nums', draft.length >= 2700 ? 'text-destructive' : 'text-muted-foreground')}>

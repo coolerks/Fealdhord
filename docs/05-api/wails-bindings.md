@@ -36,6 +36,8 @@
 
 任务管理页以 `beforeOccurrence=0` 和 `limit=1` 查询最近运行。`latest_state=failed` 时，`preview` 提供该次执行记录中的安全错误码或历史失败说明。
 
+桌面聊天使用 `Chat.SetRunApprovalMode(conversationID, messageID, mode)` 更新当前回复的审批方式。消息 ID 防止旧控件修改后续回复，旧轮次更新返回 `ChatApprovalRunChanged`。已经结束的回复可直接保存界面上的后续选择。下一次新工具调用取得当前模式，自定义权限读取最新保存的工具规则。读取失败返回 `ToolPermissionsUnavailable` 并跳过工具执行。
+
 全局聊天可使用内部工具 `load_mcp`。参数 `id` 来自本轮可用连接目录，支持 `builtin:load_mcp` 权限规则。成功后更新本轮工具集合。新外部工具调用沿用原审批。加载结果的连接失败码为 `MCPConnectionFailed`，连接暂停或移除后返回 `MCPClientUnavailable`。
 
 全局聊天偏好 `chat_max_model_rounds` 与 `chat_max_tool_calls` 独立保存，默认值分别为 200 和 300。因这两项上限结束的助手消息返回 `AgentLimitExceeded`，并带 `details.limit`。其中 `kind` 为 `model_rounds` 或 `tool_calls`，`value` 是该次运行的上限快照。

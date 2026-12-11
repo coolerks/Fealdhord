@@ -30,7 +30,7 @@ func ApprovalMode(ctx context.Context) string {
 	return mode
 }
 
-// WithToolPermissions carries an immutable snapshot for one Chat send.
+// WithToolPermissions carries a fixed set of rules for an execution context.
 func WithToolPermissions(ctx context.Context, rules map[string]string) context.Context {
 	return context.WithValue(ctx, toolPermissionsKey{}, rules)
 }
@@ -38,4 +38,23 @@ func WithToolPermissions(ctx context.Context, rules map[string]string) context.C
 func ToolPermission(ctx context.Context, id string) string {
 	rules, _ := ctx.Value(toolPermissionsKey{}).(map[string]string)
 	return rules[id]
+}
+
+// WithLiveToolPermissions supplies the policy for each new call in an interactive turn.
+func WithLiveToolPermissions(ctx context.Context, load func() (string, map[string]string, error)) context.Context {
+	return context.WithValue(ctx, liveToolPermissionsKey{}, load)
+}
+
+type liveToolPermissionsKey struct{}
+
+func snapshotToolPermissions(ctx context.Context) (context.Context, error) {
+	load, _ := ctx.Value(liveToolPermissionsKey{}).(func() (string, map[string]string, error))
+	if load == nil {
+		return ctx, nil
+	}
+	mode, rules, err := load()
+	if err != nil {
+		return nil, err
+	}
+	return WithToolPermissions(WithApprovalMode(ctx, mode), rules), nil
 }

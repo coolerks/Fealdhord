@@ -536,3 +536,86 @@ func TestScheduledChatKeepsItsReplyWhenTheSessionContinues(t *testing.T) {
 		t.Fatal("scheduled turn was attributed to the latest assistant message")
 	}
 }
+
+func TestRunningChatUsesChangedModeAndLatestCustomToolRules(t *testing.T) {
+	firstFinished := make(chan struct{})
+	modeChanged := make(chan struct{})
+	secondFinished := make(chan struct{})
+	ruleChanged := make(chan struct{})
+	var round atomic.Int32
+	service, platform, _ := newToolTurnChat(t, 262144, func(w http.ResponseWriter, request toolTurnRequest) {
+		switch round.Add(1) {
+		case 1:
+			sendFixtureToolCall(w, "one", "app_get_version", "{}")
+		case 2:
+			if got := request.lastToolResult(); strings.Contains(got, "PermissionDenied") || got == "" {
+				t.Errorf("首个工具调用失败：%s", got)
+			}
+			close(firstFinished)
+			select {
+			case <-modeChanged:
+				sendFixtureToolCall(w, "two", "app_get_version", "{}")
+			case <-t.Context().Done():
+			}
+		case 3:
+			if got := request.lastToolResult(); !strings.Contains(got, "PermissionDenied") {
+				t.Errorf("切换自定义模式后应拒绝工具：%s", got)
+			}
+			close(secondFinished)
+			select {
+			case <-ruleChanged:
+				sendFixtureToolCall(w, "three", "app_get_version", "{}")
+			case <-t.Context().Done():
+			}
+		case 4:
+			if got := request.lastToolResult(); strings.Contains(got, "PermissionDenied") || got == "" {
+				t.Errorf("自定义规则刷新后仍拒绝工具：%s", got)
+			}
+			sendFixtureReply(w, "权限更新已生效")
+		}
+	})
+	const permission = "builtin:app.get_version"
+	if err := platform.SaveToolPermission(permission, agentrun.ApprovalDeny); err != nil {
+		t.Fatal(err)
+	}
+	service.SetToolPermissions(platform)
+	ctx := t.Context()
+	conversation, err := service.Create(ctx, Scope{Kind: "global"}, "运行中工具权限")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.Send(ctx, SendInput{
+		ConversationID: conversation.ID, Text: "读取应用版本", ApprovalMode: agentrun.ApprovalAsk,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	wait := func(done <-chan struct{}) {
+		t.Helper()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatal("未收到后续模型请求")
+		}
+	}
+	wait(firstFinished)
+	messages, err := service.Messages(ctx, conversation.ID)
+	if err != nil || len(messages) != 2 || messages[1].Status != "running" {
+		t.Fatalf("运行状态异常：%+v %v", messages, err)
+	}
+	api := &API{service: service}
+	if err := api.SetRunApprovalMode(ctx, conversation.ID, "旧轮次", agentrun.ApprovalCustom); errorCode(err) != "ChatApprovalRunChanged" {
+		t.Fatalf("旧轮次改变了当前审批：%v", err)
+	}
+	if err := api.SetRunApprovalMode(ctx, conversation.ID, messages[1].ID, agentrun.ApprovalCustom); err != nil {
+		t.Fatal(err)
+	}
+	close(modeChanged)
+	wait(secondFinished)
+	if err := platform.SaveToolPermission(permission, agentrun.ApprovalBypass); err != nil {
+		t.Fatal(err)
+	}
+	close(ruleChanged)
+	if reply := waitMessage(t, service, conversation.ID, 2, "complete"); reply.Text != "权限更新已生效" {
+		t.Fatalf("会话未完成：%+v", reply)
+	}
+}

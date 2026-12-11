@@ -245,6 +245,13 @@ func (a *API) Send(ctx context.Context, input SendInput) error {
 	return a.service.Send(ctx, input)
 }
 
+func (a *API) SetRunApprovalMode(ctx context.Context, conversationID, messageID, mode string) error {
+	if a.service == nil {
+		return modelError("StorageError")
+	}
+	return a.service.SetRunApprovalMode(ctx, conversationID, messageID, mode)
+}
+
 func (a *API) Cancel(ctx context.Context, id string) error {
 	if a.service == nil {
 		return modelError("StorageError")

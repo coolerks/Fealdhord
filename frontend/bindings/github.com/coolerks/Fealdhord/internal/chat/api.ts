@@ -193,6 +193,10 @@ export function SetPinned(id: string, pinned: boolean): $CancellablePromise<$mod
     return $Call.ByID(1819977119, id, pinned);
 }
 
+export function SetRunApprovalMode(conversationID: string, messageID: string, mode: string): $CancellablePromise<void> {
+    return $Call.ByID(3261782262, conversationID, messageID, mode);
+}
+
 export function Steer(input: $models.SteerInput): $CancellablePromise<void> {
     return $Call.ByID(2231617172, input);
 }
