@@ -10,6 +10,8 @@ Streamable HTTP 连接只要配置 Bearer 或任意非空自定义请求头，�
 
 Server 初始白名单：search_articles{query}、get_article{id}、list_feeds{cursor?,limit?}、list_categories{cursor?,limit?}、favorite_article{id,is_favorite}、mark_article_read{ids,is_read}。前四只读，后两写；默认读取授权、写入逐客户端策略，拒绝无人批准的危险动作。MCP 外部名称与内置名称独立映射同应用服务。
 
+服务端的「公开工具」和客户端授权的「允许的工具」使用「工具权限」中的中文工具名，支持按中文名称或协议 ID 搜索。配置和授权仍保存协议 ID。
+
 Resources：`fealdhord://article/{id}`、`fealdhord://feed/{id}`、`fealdhord://category/{id}`，只返回清理且有界内容，不暴露文件路径、数据库或 credential。资源 ID 不存在返回协议规范错误；Prompt 是用户选择的内容模板，不是权限。
 
 ## 验收

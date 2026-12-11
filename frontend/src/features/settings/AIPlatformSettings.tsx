@@ -58,9 +58,9 @@ function toolOption(name: string, tool?: Tool) {
   const meta = getToolMeta(name)
   return {
     value: name,
-    label: name,
+    label: meta.label,
     graphic: <AnimatedGlyph meaning={meta.icon} />,
-    keywords: description ? [description, meta.label, meta.summary] : [meta.label, meta.summary],
+    keywords: description ? [description, meta.summary] : [meta.summary],
     description: description && tool?.requiresApproval && !description.includes('确认')
       ? `${description}\n运行前需确认` : description,
   }

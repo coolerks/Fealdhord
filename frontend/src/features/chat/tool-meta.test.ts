@@ -31,6 +31,25 @@ it('同一摘要的内置工具保持相同动画图标', () => {
   expect(getToolMeta('schedule.create').icon).toBe(getToolMeta('schedule.delete').icon)
 })
 
+it.each(['article_ai.get_featured_assessment', 'article_ai_get_featured_assessment'])('精选评分工具 %s 使用中文读取摘要', (name) => {
+  expect(getToolMeta(name)).toMatchObject({
+    builtin: true,
+    label: '读取精选评分',
+    runningSummary: '查看精选评分中',
+  })
+  expect(summarizeToolActivity([name]).text).toBe('查看了精选评分')
+})
+
+it('按需加载 MCP 连接时显示内置工具摘要，外部工具保留名称', () => {
+  expect(getToolMeta('load_mcp')).toMatchObject({
+    builtin: true,
+    label: '加载 MCP 连接',
+    runningSummary: '加载 MCP 连接中',
+  })
+  expect(summarizeToolActivity(['load_mcp', 'mcp_server_lookup']).text)
+    .toBe('加载了 MCP 连接，调用了 mcp_server_lookup 工具')
+})
+
 it('内置与外部工具均提供进行中摘要，且下划线与点号命名一致识别为内置工具', () => {
   expect(getToolMeta('article.list').runningSummary).toBe('获取文章列表中')
   expect(getToolMeta('article_list').runningSummary).toBe('获取文章列表中')

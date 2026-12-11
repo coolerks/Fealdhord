@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { articleFixtures, preferencesFixture } from '@/test/fixtures'
 import { installGeometry } from '@/test/geometry'
 import * as workspaceMotion from '@/lib/workspace-motion'
@@ -14,6 +15,7 @@ import type { Feed } from '@/lib/rss-api'
 import type { LibraryPage } from '@/lib/library'
 import type { Detail } from '@/lib/reader-api'
 import { useChatTarget } from '@/features/chat/chat-scope'
+import { MCPSettings } from '@/features/settings/AIPlatformSettings'
 import { FealdhordChatUpdate } from '../bindings/events'
 import type { Message, SendInput, UpdateEvent } from '../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
@@ -83,6 +85,8 @@ const toolPermissions = vi.hoisted(() => ({
 }))
 const mcpConnections = vi.hoisted(() => ({ MCPClients: vi.fn(), ConnectMCP: vi.fn(), MCPClientLogs: vi.fn() }))
 const mcpGrants = vi.hoisted(() => ({
+  ToolList: vi.fn().mockResolvedValue([]),
+  SaveMCPServer: vi.fn().mockResolvedValue(undefined),
   Grants: vi.fn().mockResolvedValue([]),
   MCPServer: vi.fn().mockResolvedValue({ url: '', config: { port: 8769, tools: [] } }),
   SaveGrant: vi.fn(),
@@ -90,7 +94,7 @@ const mcpGrants = vi.hoisted(() => ({
   RotateGrantToken: vi.fn(),
 }))
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/appagent/api', () => ({
-  PendingActions: pendingActions, DecideAction: decideAction, PendingQuestions: async () => [], AnswerQuestion: async () => true, PendingPlans: async () => [], ResolvePlan: async () => true, ToolList: async () => [], Skills: listSkills,
+  PendingActions: pendingActions, DecideAction: decideAction, PendingQuestions: async () => [], AnswerQuestion: async () => true, PendingPlans: async () => [], ResolvePlan: async () => true, Skills: listSkills,
   ...mcpGrants,
   ...toolPermissions,
   ...mcpConnections,
@@ -125,6 +129,7 @@ beforeEach(() => {
   notificationAPI.ListTaskSessionsPage.mockResolvedValue({ sessions: [], has_more: false })
   notificationAPI.ListTaskSessionTurns.mockResolvedValue({ turns: [], has_more: false })
   mcpGrants.Grants.mockResolvedValue([])
+  mcpGrants.ToolList.mockResolvedValue([])
   mcpGrants.MCPServer.mockResolvedValue({ url: '', config: { port: 8769, tools: [] } })
   useChatTarget.setState({ target: null })
   listSkills.mockResolvedValue([])
@@ -150,6 +155,11 @@ function setup(withArticles = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(articleQueryKey, initialLibraryData({items:withArticles ? articleFixtures(20) : [],hasMore:false}))
   return { client, ...render(<App client={client} />) }
+}
+
+function renderMCPSettings() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider><MCPSettings /></TooltipProvider></QueryClientProvider>)
 }
 
 describe('Phase 1 阅读 Shell', () => {
@@ -424,17 +434,35 @@ describe('Phase 1 阅读 Shell', () => {
     expect(screen.getByText('测试订阅')).toBeInTheDocument()
   })
 
+  it('MCP 公开工具显示中文名并支持按中文或协议 ID 搜索，保存时使用协议 ID', async () => {
+    mcpGrants.ToolList.mockResolvedValue([{ name: 'notification.channel.list' }, { name: 'schedule.list' }])
+    const user = userEvent.setup()
+    renderMCPSettings()
+    await user.click(await screen.findByRole('button', { name: '公开工具' }))
+    const search = await screen.findByPlaceholderText('输入文字搜索…')
+    await user.type(search, '通知渠道')
+    expect(screen.getByRole('option', { name: '列出通知渠道' })).toBeVisible()
+    expect(screen.queryByRole('option', { name: '列出定时任务' })).not.toBeInTheDocument()
+    await user.clear(search)
+    await user.type(search, 'schedule.list')
+    await user.click(screen.getByRole('option', { name: '列出定时任务' }))
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: '保存服务端' }))
+    await waitFor(() => expect(mcpGrants.SaveMCPServer).toHaveBeenCalledWith(expect.objectContaining({ tools: ['schedule.list'] })))
+  })
+
   it('编辑 MCP 授权仅保存权限，确认更换后才显示该客户端的新令牌', async () => {
     const grant = { name: 'Reader', scope: { kind: '', id: '' }, tools: ['article.get'] }
     mcpGrants.Grants.mockResolvedValue([grant])
     mcpGrants.MCPServer.mockResolvedValue({ url: '', config: { port: 8769, tools: grant.tools } })
     mcpGrants.RotateGrantToken.mockResolvedValue('test-replacement')
     const user = userEvent.setup()
-    setup()
-    await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: 'MCP' }))
+    renderMCPSettings()
     await user.click(await screen.findByRole('button', { name: '编辑' }))
     const editor = await screen.findByRole('dialog', { name: '编辑客户端授权' })
+    await user.click(within(editor).getByRole('button', { name: '允许的工具' }))
+    expect(await screen.findByRole('option', { name: '读取文章正文' })).toBeVisible()
+    await user.keyboard('{Escape}')
     await user.click(await within(editor).findByRole('button', { name: '保存授权' }))
     await waitFor(() => expect(editor).not.toBeInTheDocument())
     expect(mcpGrants.UpdateGrant).toHaveBeenCalledWith(grant)

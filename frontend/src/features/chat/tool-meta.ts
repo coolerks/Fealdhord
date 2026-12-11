@@ -39,6 +39,7 @@ const groups = {
   updateReadState: { summary: '更新了阅读状态', runningSummary: '更新阅读状态中', icon: 'check-check', priority: 30, category: 'articles' },
   updateFavorites: { summary: '更新了文章收藏', runningSummary: '更新文章收藏中', icon: 'bookmark', priority: 32, category: 'articles' },
   updateArticleCategories: { summary: '调整了文章分类', runningSummary: '调整文章分类中', icon: 'folder-tree', priority: 35, category: 'articles' },
+  viewFeaturedAssessment: { summary: '查看了精选评分', runningSummary: '查看精选评分中', icon: 'sparkles', priority: 39, category: 'articles' },
   evaluateArticles: { summary: '评估了文章', runningSummary: '评估文章中', icon: 'sparkles', priority: 40, category: 'articles' },
   viewFeeds: { summary: '查看了订阅', runningSummary: '查看订阅中', icon: 'radio-tower', priority: 45, category: 'feeds' },
   manageFeeds: { summary: '更新了订阅', runningSummary: '更新订阅中', icon: 'radio-tower', priority: 48, category: 'feeds' },
@@ -59,6 +60,7 @@ const groups = {
   runCommands: { summary: '运行了命令', runningSummary: '运行命令中', icon: 'blocks', priority: 89, category: 'app' },
   findTools: { summary: '查找了可用工具', runningSummary: '查找可用工具中', icon: 'blocks', priority: 85, category: 'app' },
   runBuiltinTool: { summary: '调用了内置工具', runningSummary: '调用内置工具中', icon: 'blocks', priority: 86, category: 'app' },
+  loadMCP: { summary: '加载了 MCP 连接', runningSummary: '加载 MCP 连接中', icon: 'webhook', priority: 86, category: 'app' },
   viewNotifications: { summary: '查看了通知配置', runningSummary: '查看通知配置中', icon: 'bell', priority: 95, category: 'notifications' },
   sendNotification: { summary: '发送了通知', runningSummary: '发送通知中', icon: 'send', priority: 100, category: 'notifications' },
 } satisfies Record<string, BuiltinToolGroup>
@@ -113,6 +115,7 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   // 文章 AI
   'article_ai.evaluate': { label: '评估文章', group: groups.evaluateArticles },
   'article_ai.preview': { label: '试跑文章评估', group: groups.evaluateArticles },
+  'article_ai.get_featured_assessment': { label: '读取精选评分', group: groups.viewFeaturedAssessment },
   // 订阅
   'feed.list': { label: '列出订阅', group: groups.viewFeeds },
   'feed.get': { label: '读取订阅详情', group: groups.viewFeeds },
@@ -159,6 +162,7 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   // 元工具
   find_app_tools: { label: '查找可用工具', group: groups.findTools },
   run_app_tool: { label: '调用内置工具', group: groups.runBuiltinTool },
+  load_mcp: { label: '加载 MCP 连接', group: groups.loadMCP },
   // 通知（最低优先级）
   'notification.channel.list': { label: '列出通知渠道', group: groups.viewNotifications },
   'notification.rule.list': { label: '查看推送规则', group: groups.viewNotifications },
