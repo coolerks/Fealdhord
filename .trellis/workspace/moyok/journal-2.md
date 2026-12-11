@@ -309,3 +309,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 90: 统一手动和 AI 订阅地址规则
+<!-- trellis-session: v=2 fp=e3c73a0a14aa5d5c -->
+
+**Date**: 2026-12-11
+**Task**: 统一手动和 AI 订阅地址规则
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+移除 RSS 地址的额外确认，修正聊天工具限制并完成本机订阅入库回归。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `696c8c8` | fix(rss): 手动与 AI 订阅直接支持内网地址 |
+
+### Status
+
+[OK] **Completed**
