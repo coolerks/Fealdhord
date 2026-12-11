@@ -130,7 +130,7 @@
   font-family: var(--font-serif);
 }
 
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: #282420;
   color: var(--primary);
   box-shadow: inset 0 -2px 0 var(--primary);

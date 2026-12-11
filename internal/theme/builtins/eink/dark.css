@@ -107,11 +107,11 @@
   --article-link: #f5f5f3;
   --article-code-bg: #1b1b1b;
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   border: 1px solid #5a5a58;
   background: #0a0a0a;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: #f5f5f3;
   color: #0a0a0a;
 }

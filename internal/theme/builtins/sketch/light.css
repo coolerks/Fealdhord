@@ -119,6 +119,7 @@
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content] {

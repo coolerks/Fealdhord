@@ -84,8 +84,20 @@
   background: #27223a;
   box-shadow: var(--clay-pill);
 }
+[data-slot=tabs-list][data-orientation=horizontal] {
+  background: #27223a;
+  border: 0;
+  box-shadow: var(--clay-pill);
+  padding: 4px;
+}
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
+  background: linear-gradient(180deg, #4f4478 0%, #3d345e 100%);
+  color: #f3eeff;
+  box-shadow: inset 0 -3px 5px rgba(6, 4, 14, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.16);
+}
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content] {

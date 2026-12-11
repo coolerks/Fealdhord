@@ -189,18 +189,20 @@ kbd {
   border-radius: 1px;
   border: 1px solid var(--input);
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   border: 1px dashed var(--input);
   background: #0b1310;
   padding: 2px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: var(--primary);
   color: var(--primary-foreground);
   box-shadow: 0 0 10px rgba(52, 245, 154, 0.28);
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content],

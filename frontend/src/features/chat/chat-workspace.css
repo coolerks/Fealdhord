@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  border-radius: 8px;
+  border-radius: var(--nav-radius, 8px);
 }
 
 .glass-sidebar.chat-sidebar .chat-sidebar-row > button[data-slot=button][data-variant] {
@@ -251,7 +251,7 @@
 .chat-edited-files-card {
   margin-top: 6px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--theme-radius-xl, 10px);
   background: var(--card);
   overflow: hidden;
 }
@@ -608,7 +608,7 @@ html[data-motion=off] .chat-rail-tick {
   container-name: chat-composer;
   padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--chat-composer-radius, 18px);
   background: var(--card);
   box-shadow:
     0 0 14px rgb(0 0 0 / 0.06),
@@ -674,7 +674,7 @@ html[data-motion=off] .chat-rail-tick {
   z-index: 30;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius, 12px);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--foreground) 8%, transparent);
 }
 
@@ -782,7 +782,7 @@ html[data-motion=off] .chat-rail-tick {
   margin-block: 0.65em;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--card-radius, 12px);
   background: var(--card);
 }
 
@@ -922,7 +922,7 @@ html[data-motion=off] .chat-rail-tick {
   right: 16px;
   bottom: 16px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--card-radius, 14px);
   box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.22), 0 4px 12px -4px rgba(0, 0, 0, 0.1);
 }
 
@@ -1002,7 +1002,7 @@ html[data-motion=off] .chat-rail-tick {
 }
 
 .chat-session-inline .chat-composer-form {
-  border-radius: 12px;
+  border-radius: var(--chat-composer-radius, 12px);
 }
 
 .inline-chat-history-view {
@@ -1066,7 +1066,7 @@ html[data-motion=off] .chat-rail-tick {
   width: 100%;
   padding: 7px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--nav-radius, 8px);
   background: transparent;
   color: var(--foreground);
   font-size: 12.5px;
@@ -1180,7 +1180,7 @@ html[data-motion=off] .ai-status-trigger[data-ai-status="running"]::after {
   align-items: center;
   gap: 2px;
   padding: 3px 4px;
-  border-radius: 8px;
+  border-radius: var(--theme-radius-lg, 8px);
   border: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
   background: color-mix(in srgb, var(--popover) 96%, transparent);
   color: var(--popover-foreground);
@@ -1201,7 +1201,7 @@ html[data-motion=off] .ai-status-trigger[data-ai-status="running"]::after {
   gap: 4px;
   height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--theme-radius-md, 6px);
   background: transparent;
   color: var(--popover-foreground);
   font-size: 11.5px;

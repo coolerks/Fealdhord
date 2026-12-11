@@ -159,9 +159,8 @@ kbd {
   color: #ffffff;
 }
 
-/* 侧栏底部「阅读 / AI 助手 / 设置」按钮与折叠按钮：立体凸起按钮 */
-.sidebar-footer button,
-.sidebar-bottom button,
+/* 侧栏底部设置按钮与折叠按钮：立体凸起按钮 */
+.workspace-footer > button,
 .sidebar-toggle button,
 .nav-section-heading button {
   background: var(--retro-face) !important;
@@ -169,14 +168,12 @@ kbd {
   border: 0 !important;
   box-shadow: var(--bevel-raised) !important;
 }
-.sidebar-footer button:hover,
-.sidebar-bottom button:hover,
+.workspace-footer > button:hover,
 .sidebar-toggle button:hover,
 .nav-section-heading button:hover {
   background: #dedad2 !important;
 }
-.sidebar-footer button:active,
-.sidebar-bottom button:active,
+.workspace-footer > button:active,
 .sidebar-toggle button:active,
 .nav-section-heading button:active {
   background: var(--retro-face-active) !important;
@@ -195,7 +192,7 @@ kbd {
 .reader-toolbar button,
 .chat-header button,
 .view-toolbar button,
-[data-slot=toggle-group-item] {
+[data-slot=tabs-trigger] {
   background: var(--retro-face) !important;
   color: #111111 !important;
   border: 0 !important;
@@ -205,7 +202,7 @@ kbd {
 .toolbar-actions button:hover:not(:disabled),
 .reader-toolbar button:hover:not(:disabled),
 .chat-header button:hover:not(:disabled),
-[data-slot=toggle-group-item]:hover:not(:disabled) {
+[data-slot=tabs-trigger]:hover:not(:disabled) {
   background: #dedad2 !important;
 }
 .workspace-toolbar button:active:not(:disabled),
@@ -215,13 +212,13 @@ kbd {
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true],
-[data-slot=toggle-group-item][data-state=on],
-[data-slot=toggle-group-item]:active:not(:disabled) {
+[data-slot=tabs-trigger][data-state=active],
+[data-slot=tabs-trigger]:active:not(:disabled) {
   background: repeating-conic-gradient(#d4d0c8 0% 25%, #f0ede6 0% 50%) 50% / 2px 2px !important;
   color: #111111 !important;
   box-shadow: var(--bevel-sunken) !important;
 }
-[data-slot=toggle-group] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   gap: 2px;
   padding: 2px;
   background: var(--retro-face);
@@ -419,18 +416,20 @@ kbd {
   border: 0;
   box-shadow: var(--bevel-raised);
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: #c8c4bc;
   box-shadow: var(--bevel-sunken);
   padding: 2px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: var(--retro-face-active) !important;
   box-shadow: var(--bevel-sunken) !important;
   font-weight: 600;
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content],

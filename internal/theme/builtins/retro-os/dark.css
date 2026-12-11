@@ -141,8 +141,7 @@ kbd {
   background: #3268a8 !important;
 }
 
-.sidebar-footer button,
-.sidebar-bottom button,
+.workspace-footer > button,
 .sidebar-toggle button,
 .nav-section-heading button {
   background: var(--retro-face) !important;
@@ -150,8 +149,7 @@ kbd {
   border: 0 !important;
   box-shadow: var(--bevel-raised) !important;
 }
-.sidebar-footer button:active,
-.sidebar-bottom button:active,
+.workspace-footer > button:active,
 .sidebar-toggle button:active,
 .nav-section-heading button:active {
   background: var(--retro-face-active) !important;
@@ -168,7 +166,7 @@ kbd {
 .reader-toolbar button,
 .chat-header button,
 .view-toolbar button,
-[data-slot=toggle-group-item] {
+[data-slot=tabs-trigger] {
   background: var(--retro-face) !important;
   color: #e8ecf2 !important;
   border: 0 !important;
@@ -181,12 +179,12 @@ kbd {
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true],
-[data-slot=toggle-group-item][data-state=on],
-[data-slot=toggle-group-item]:active:not(:disabled) {
+[data-slot=tabs-trigger][data-state=active],
+[data-slot=tabs-trigger]:active:not(:disabled) {
   background: var(--retro-face-active) !important;
   box-shadow: var(--bevel-sunken) !important;
 }
-[data-slot=toggle-group] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   gap: 2px;
   padding: 2px;
   background: #20252e;
@@ -347,18 +345,20 @@ kbd {
   border: 0;
   box-shadow: var(--bevel-raised);
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: #1d2129;
   box-shadow: var(--bevel-sunken);
   padding: 2px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: var(--retro-face-active) !important;
   box-shadow: var(--bevel-sunken) !important;
   font-weight: 600;
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content],

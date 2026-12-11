@@ -161,9 +161,8 @@ kbd {
   border-radius: var(--nav-radius);
 }
 
-/* 侧栏底部按钮（AI 助手 / 设置）、折叠按钮与分组新增按钮：自然凸起 */
-.sidebar-footer button,
-.sidebar-bottom button,
+/* 侧栏底部设置按钮、折叠按钮与分组新增按钮：自然凸起 */
+.workspace-footer > button,
 .sidebar-toggle button,
 .nav-section-heading button {
   background: var(--neu-surface) !important;
@@ -171,16 +170,14 @@ kbd {
   box-shadow: var(--neu-raised-sm) !important;
   transition: box-shadow 150ms ease, color 150ms ease;
 }
-.sidebar-footer button:hover:not(:disabled),
-.sidebar-bottom button:hover:not(:disabled),
+.workspace-footer > button:hover:not(:disabled),
 .sidebar-toggle button:hover:not(:disabled),
 .nav-section-heading button:hover:not(:disabled) {
   background: var(--neu-surface) !important;
   box-shadow: var(--neu-raised-hover) !important;
   color: var(--primary) !important;
 }
-.sidebar-footer button:active:not(:disabled),
-.sidebar-bottom button:active:not(:disabled),
+.workspace-footer > button:active:not(:disabled),
 .sidebar-toggle button:active:not(:disabled),
 .nav-section-heading button:active:not(:disabled) {
   box-shadow: var(--neu-pressed-sm) !important;
@@ -189,7 +186,8 @@ kbd {
 /* 工作区顶栏、工具按钮与视图切换槽：预留阴影缓冲区避免 overflow 裁切矩形边 */
 .workspace-toolbar,
 .reader-toolbar,
-.chat-header {
+.chat-header,
+.inline-chat-header {
   background: var(--neu-surface);
   overflow: visible;
 }
@@ -202,36 +200,36 @@ kbd {
 .reader-toolbar .reader-toolbar-actions {
   gap: 8px;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]),
-.toolbar-actions button:not([data-slot=toggle-group-item]),
-.reader-toolbar button:not([data-slot=toggle-group-item]),
-.chat-header button:not([data-slot=toggle-group-item]),
-.view-toolbar button:not([data-slot=toggle-group-item]) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]),
+.toolbar-actions button:not([data-slot=tabs-trigger]),
+.reader-toolbar button:not([data-slot=tabs-trigger]),
+.chat-header button:not([data-slot=tabs-trigger]),
+.view-toolbar button:not([data-slot=tabs-trigger]) {
   background: var(--neu-surface) !important;
   border: 0 !important;
   box-shadow: var(--neu-raised-sm) !important;
   transition: box-shadow 150ms ease, color 150ms ease;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.view-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled) {
   background: var(--neu-surface) !important;
   box-shadow: var(--neu-raised-hover) !important;
   color: var(--primary) !important;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.workspace-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):active:not(:disabled),
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true] {
   box-shadow: var(--neu-pressed-sm) !important;
   color: var(--primary) !important;
 }
-[data-slot=toggle-group] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: var(--neu-surface);
   border: 0 !important;
   box-shadow: var(--neu-pressed-sm);
@@ -239,17 +237,17 @@ kbd {
   padding: 3px;
   gap: 3px;
 }
-[data-slot=toggle-group-item] {
+[data-slot=tabs-trigger] {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
   border-radius: var(--segmented-item-radius);
 }
-[data-slot=toggle-group-item]:hover:not([data-state=on]) {
+[data-slot=tabs-trigger]:hover:not([data-state=on]) {
   background: transparent !important;
   color: var(--primary) !important;
 }
-[data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-trigger][data-state=active] {
   background: var(--neu-surface) !important;
   color: var(--primary) !important;
   box-shadow: var(--neu-raised-sm) !important;
@@ -407,18 +405,18 @@ kbd {
 }
 
 /* 全套 shadcn/ui 控件 */
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=tabs-trigger]) {
   background: var(--neu-surface);
   border: 0;
   box-shadow: var(--neu-raised-sm);
   transition: box-shadow 150ms ease, color 150ms ease;
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]):hover:not(:disabled) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=tabs-trigger]):hover:not(:disabled) {
   background: var(--neu-surface);
   box-shadow: var(--neu-raised-hover);
   color: var(--primary);
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=toggle-group-item]):active:not(:disabled) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not(.settings-nav button):not(.chat-sidebar-row > button):not([data-slot=tabs-trigger]):active:not(:disabled) {
   box-shadow: var(--neu-pressed-sm);
 }
 [data-slot=button][data-variant=default]:not(.nav-item) {
@@ -470,12 +468,12 @@ kbd {
   background: var(--neu-surface);
   box-shadow: var(--neu-pressed-sm);
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: var(--neu-surface);
   box-shadow: var(--neu-pressed-sm);
   padding: 4px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: var(--neu-surface) !important;
   color: var(--primary) !important;
   box-shadow: var(--neu-raised-sm) !important;
@@ -484,6 +482,8 @@ kbd {
 /* 弹窗、下拉菜单、二级菜单与搜索选择框：立体浮雕面板 + 内凹悬停项 */
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=dropdown-menu-sub-content],
 [data-slot=context-menu-content],

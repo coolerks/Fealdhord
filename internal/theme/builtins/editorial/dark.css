@@ -236,21 +236,23 @@ kbd {
 [data-slot=checkbox] {
   border-radius: 0;
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   border-radius: 0;
   border: 1px solid var(--border);
   background: var(--muted);
   padding: 2px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger] {
   border-radius: 0;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: var(--card);
   box-shadow: inset 0 -2px 0 var(--primary);
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content],

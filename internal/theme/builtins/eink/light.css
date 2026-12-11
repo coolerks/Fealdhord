@@ -120,11 +120,11 @@
   border: 1px solid #262626;
   background: #ffffff;
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   border: 1px solid #262626;
   background: #f8f8f6;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: #111111;
   color: #ffffff;
 }

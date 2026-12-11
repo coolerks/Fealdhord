@@ -160,28 +160,28 @@
   border: 1px solid #4a566b !important;
   border-radius: 999px !important;
 }
-.sidebar-footer {
+.workspace-footer {
   background: var(--xp-taskbar-grad);
   border-top: 1px solid #12151b;
-  padding: 5px 6px !important;
+  padding: 5px 8px !important;
 }
-.sidebar-footer .sidebar-ai,
-.sidebar-footer #open-global-chat,
-.sidebar-footer .sidebar-bottom > button:first-child {
+.workspace-footer .workspace-tabs {
+  background: rgba(12, 16, 24, 0.52) !important;
+  border: 1px solid rgba(110, 145, 198, 0.32) !important;
+}
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger] {
+  color: #c7d4e8 !important;
+}
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active] {
   background: var(--xp-start-grad) !important;
   color: #ffffff !important;
-  font-weight: 700 !important;
-  font-style: italic;
   border: 1px solid #1e6317 !important;
-  border-radius: 3px 11px 11px 3px !important;
 }
-.sidebar-footer .sidebar-ai:hover,
-.sidebar-footer #open-global-chat:hover,
-.sidebar-footer .sidebar-bottom > button:first-child:hover {
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active]:hover {
   background: var(--xp-start-hover) !important;
 }
-.sidebar-footer #open-settings,
-.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child) {
+.workspace-footer #open-settings,
+.workspace-footer #open-ai-settings {
   background: linear-gradient(180deg, #32548a 0%, #24406b 100%) !important;
   color: #edf1f7 !important;
   border: 1px solid #4c6fa8 !important;
@@ -190,33 +190,34 @@
 
 .workspace-toolbar,
 .reader-toolbar,
-.chat-header {
+.chat-header,
+.inline-chat-header {
   background: var(--xp-rebar);
   border-bottom: 1px solid #14171d;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]),
-.toolbar-actions button:not([data-slot=toggle-group-item]),
-.reader-toolbar button:not([data-slot=toggle-group-item]),
-.chat-header button:not([data-slot=toggle-group-item]),
-.view-toolbar button:not([data-slot=toggle-group-item]) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]),
+.toolbar-actions button:not([data-slot=tabs-trigger]),
+.reader-toolbar button:not([data-slot=tabs-trigger]),
+.chat-header button:not([data-slot=tabs-trigger]),
+.view-toolbar button:not([data-slot=tabs-trigger]) {
   background: transparent !important;
   color: #e2e8f2 !important;
   border: 1px solid transparent !important;
   border-radius: 3px !important;
   box-shadow: none !important;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):hover:not(:disabled) {
   background: var(--xp-btn-bg) !important;
   border-color: var(--xp-btn-border) !important;
   box-shadow: var(--xp-btn-hover) !important;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.workspace-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):active:not(:disabled),
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true] {
@@ -224,21 +225,20 @@
   border-color: #5a94eb !important;
 }
 
-[data-slot=toggle-group],
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: #1a1d24;
   border: 1px solid #3c4557 !important;
   border-radius: 3px;
   padding: 2px;
   gap: 2px;
 }
-[data-slot=toggle-group-item] {
+[data-slot=tabs-trigger] {
   background: transparent !important;
   color: #cdd6e5 !important;
   border: 1px solid transparent !important;
   border-radius: 2px !important;
 }
-[data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-trigger][data-state=active] {
   background: #2b313e !important;
   color: #ffffff !important;
   border-color: #55647c !important;
@@ -358,13 +358,13 @@
   border-radius: 4px !important;
 }
 
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=tabs-trigger]):not(.settings-nav button):not(.chat-sidebar-row > button) {
   background: var(--xp-btn-bg);
   color: #edf1f7;
   border: 1px solid var(--xp-btn-border);
   border-radius: 3px;
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=tabs-trigger]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
   box-shadow: var(--xp-btn-hover);
 }
 [data-slot=button][data-variant=default]:not(.nav-item) {
@@ -421,6 +421,8 @@
   border-radius: 6px 6px 3px 3px !important;
 }
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=dropdown-menu-sub-content],
 [data-slot=context-menu-content],

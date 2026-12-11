@@ -278,87 +278,83 @@ kbd {
   box-shadow: var(--xp-btn-hover) !important;
 }
 
-/* 灵魂：底部 XP 经典蓝任务栏 + 绿宝石「开始」按钮 + 系统托盘设置键 */
-.sidebar-footer {
+/* 灵魂：底部 XP 经典蓝任务栏 + 绿宝石工作区激活键 + 系统托盘设置键 */
+.workspace-footer {
   background: var(--xp-taskbar-grad);
   border-top: 1px solid #163e9c;
   box-shadow: inset 0 1px 0 rgba(125, 180, 255, 0.55);
-  padding: 5px 6px !important;
+  padding: 5px 8px !important;
 }
-.sidebar-footer .sidebar-ai,
-.sidebar-footer #open-global-chat,
-.sidebar-footer .sidebar-bottom > button:first-child {
+.workspace-footer .workspace-tabs {
+  background: rgba(12, 46, 128, 0.38) !important;
+  border: 1px solid rgba(125, 180, 255, 0.45) !important;
+}
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger] {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active] {
   background: var(--xp-start-grad) !important;
   color: #ffffff !important;
-  font-weight: 700 !important;
-  font-style: italic;
-  text-shadow: 1px 1px 1px rgba(0, 48, 0, 0.72);
   border: 1px solid #1f6b15 !important;
-  border-radius: 3px 11px 11px 3px !important;
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 1px 2px rgba(0, 20, 60, 0.42) !important;
 }
-.sidebar-footer .sidebar-ai:hover,
-.sidebar-footer #open-global-chat:hover,
-.sidebar-footer .sidebar-bottom > button:first-child:hover {
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active]:hover {
   background: var(--xp-start-hover) !important;
 }
-.sidebar-footer .sidebar-ai:active,
-.sidebar-footer #open-global-chat:active,
-.sidebar-footer .sidebar-bottom > button:first-child:active {
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active]:active {
   background: var(--xp-start-active) !important;
   box-shadow: inset 1px 1px 3px rgba(0, 0, 0, 0.45) !important;
 }
-.sidebar-footer .sidebar-ai :is(svg, .animated-glyph),
-.sidebar-footer #open-global-chat :is(svg, .animated-glyph),
-.sidebar-footer .sidebar-bottom > button:first-child :is(svg, .animated-glyph) {
+.workspace-footer .workspace-tabs [data-slot=tabs-trigger][data-state=active] :is(svg, .animated-glyph) {
   color: #ffffff !important;
 }
-.sidebar-footer #open-settings,
-.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child) {
+.workspace-footer #open-settings,
+.workspace-footer #open-ai-settings {
   background: linear-gradient(180deg, #1b9bf7 0%, #107ee3 52%, #0c6ad0 100%) !important;
   color: #ffffff !important;
   border: 1px solid #0952a8 !important;
   border-radius: 3px !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
 }
-.sidebar-footer #open-settings:hover,
-.sidebar-footer .sidebar-bottom > button:last-child:not(:first-child):hover {
+.workspace-footer #open-settings:hover,
+.workspace-footer #open-ai-settings:hover {
   background: linear-gradient(180deg, #35acff 0%, #1d8ff2 52%, #1378e0 100%) !important;
 }
 
 /* 3. 工作区顶栏（经典 XP 米黄 Rebar 工具条）：清爽扁平工具键 + 悬停天蓝框/橙光反馈 */
 .workspace-toolbar,
 .reader-toolbar,
-.chat-header {
+.chat-header,
+.inline-chat-header {
   background: var(--xp-rebar);
   border-bottom: 1px solid #aca899;
   box-shadow: inset 0 1px 0 #ffffff;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]),
-.toolbar-actions button:not([data-slot=toggle-group-item]),
-.reader-toolbar button:not([data-slot=toggle-group-item]),
-.chat-header button:not([data-slot=toggle-group-item]),
-.view-toolbar button:not([data-slot=toggle-group-item]) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]),
+.toolbar-actions button:not([data-slot=tabs-trigger]),
+.reader-toolbar button:not([data-slot=tabs-trigger]),
+.chat-header button:not([data-slot=tabs-trigger]),
+.view-toolbar button:not([data-slot=tabs-trigger]) {
   background: transparent !important;
   color: #1c2430 !important;
   border: 1px solid transparent !important;
   border-radius: 3px !important;
   box-shadow: none !important;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):hover:not(:disabled),
-.view-toolbar button:not([data-slot=toggle-group-item]):hover:not(:disabled) {
+.workspace-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):hover:not(:disabled),
+.view-toolbar button:not([data-slot=tabs-trigger]):hover:not(:disabled) {
   background: var(--xp-btn-bg) !important;
   border-color: var(--xp-btn-border) !important;
   box-shadow: var(--xp-btn-hover) !important;
   color: #000000 !important;
 }
-.workspace-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.toolbar-actions button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.reader-toolbar button:not([data-slot=toggle-group-item]):active:not(:disabled),
-.chat-header button:not([data-slot=toggle-group-item]):active:not(:disabled),
+.workspace-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.toolbar-actions button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.reader-toolbar button:not([data-slot=tabs-trigger]):active:not(:disabled),
+.chat-header button:not([data-slot=tabs-trigger]):active:not(:disabled),
 .workspace-toolbar button[data-active=true],
 .workspace-toolbar button[aria-pressed=true],
 .workspace-toolbar button[aria-expanded=true] {
@@ -369,26 +365,25 @@ kbd {
 }
 
 /* 瀑布流/列表切换与分段选项卡：经典 XP 顶部橙金标识条 */
-[data-slot=toggle-group],
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: #e3dfd0;
   border: 1px solid #aca899 !important;
   border-radius: 3px;
   padding: 2px;
   gap: 2px;
 }
-[data-slot=toggle-group-item] {
+[data-slot=tabs-trigger] {
   background: transparent !important;
   color: #2b2b2b !important;
   border: 1px solid transparent !important;
   border-radius: 2px !important;
 }
-[data-slot=toggle-group-item]:hover:not([data-state=on]) {
+[data-slot=tabs-trigger]:hover:not([data-state=on]) {
   background: #f6f4ec !important;
   border-color: #bdb9a8 !important;
   box-shadow: inset 0 2px 0 #ffc73c !important;
 }
-[data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-trigger][data-state=active] {
   background: #ffffff !important;
   color: #003c74 !important;
   border-color: #7f9db9 !important;
@@ -569,17 +564,17 @@ kbd {
 }
 
 /* 8. XP 推按按钮（乳白渐变 + 橙边悬停 + 蓝环焦点） */
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=tabs-trigger]):not(.settings-nav button):not(.chat-sidebar-row > button) {
   background: var(--xp-btn-bg);
   color: #000000;
   border: 1px solid var(--xp-btn-border);
   border-radius: 3px;
   box-shadow: inset 0 1px 0 #ffffff;
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=tabs-trigger]):not(.settings-nav button):not(.chat-sidebar-row > button):hover:not(:disabled) {
   box-shadow: var(--xp-btn-hover);
 }
-[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=toggle-group-item]):not(.settings-nav button):not(.chat-sidebar-row > button):active:not(:disabled) {
+[data-slot=button]:is([data-variant=outline], [data-variant=secondary]):not(.nav-item):not([data-slot=menubar-trigger]):not([data-slot=tabs-trigger]):not(.settings-nav button):not(.chat-sidebar-row > button):active:not(:disabled) {
   background: var(--xp-btn-active);
   box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.22);
 }
@@ -680,6 +675,8 @@ kbd {
   box-shadow: 0 8px 24px rgba(0, 32, 96, 0.3), inset 0 1px 0 #ffffff !important;
 }
 [data-slot=popover-content],
+.inline-chat-floating,
+.selection-toolbar,
 [data-slot=dropdown-menu-content],
 [data-slot=dropdown-menu-sub-content],
 [data-slot=context-menu-content],

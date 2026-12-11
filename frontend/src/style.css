@@ -12,6 +12,7 @@
  font-family: var(--font-sans); font-synthesis:none;
  --theme-radius-sm: 4px; --theme-radius-md: 6px; --theme-radius-lg: 8px; --theme-radius-xl: 10px;
  --card-radius: 12px; --nav-radius: 8px;
+ --segmented-radius: 10px; --segmented-item-radius: 7px;
  --card-shadow: none;
  --tabs-list-background: rgb(0 0 0 / .06);
  --tabs-selected-background: var(--background);
@@ -1022,8 +1023,12 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 2px;
   --card-radius: 2px;
   --nav-radius: 2px;
+  --segmented-radius: 2px;
+  --segmented-item-radius: 1px;
+  --chat-composer-radius: 2px;
+  --chat-composer-overlap: 2px;
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="sharp"] :is([data-slot=button], [data-slot=input], [data-slot=textarea], [data-slot=select-trigger], [data-slot=dialog-content], [data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=context-menu-content], [data-slot=menubar-content]) {
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="sharp"] :is([data-slot=button], [data-slot=input], [data-slot=textarea], [data-slot=select-trigger], [data-slot=tabs-list], [data-slot=tabs-trigger], [data-slot=tabs-content], [data-slot=setting-card], [data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=popover-content], [data-slot=hover-card-content], [data-slot=tooltip-content], [data-slot=dropdown-menu-content], [data-slot=context-menu-content], [data-slot=menubar-content], .chat-chip, .chat-user-stack > p) {
   border-radius: 2px;
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="sharp"] :is([data-slot=switch], [data-slot=switch-thumb], [data-slot=checkbox]) {
@@ -1038,6 +1043,8 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 14px;
   --card-radius: 16px;
   --nav-radius: 12px;
+  --segmented-radius: 12px;
+  --segmented-item-radius: 9px;
 }
 
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="pill"] {
@@ -1048,8 +1055,10 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 16px;
   --card-radius: 18px;
   --nav-radius: 999px;
+  --segmented-radius: 999px;
+  --segmented-item-radius: 999px;
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="pill"] :is([data-slot=button], [data-slot=input], [data-slot=select-trigger], .sidebar-search, .article-quick-actions) {
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="pill"] :is([data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=tabs-list]:not([data-orientation=vertical]), [data-slot=tabs-trigger]:not([data-orientation=vertical]), .sidebar-search, .article-quick-actions, .selection-toolbar, .selection-toolbar-btn) {
   border-radius: 999px;
 }
 
@@ -1111,6 +1120,9 @@ html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-defaul
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="outlined"] .article-card {
   border-color: var(--border);
 }
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="outlined"] [data-slot=tabs-list][data-orientation=horizontal] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border) 85%, transparent);
+}
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="elevated"] {
   --card-shadow: 0 4px 16px -4px rgb(0 0 0 / .09), 0 1px 3px rgb(0 0 0 / .05);
 }
@@ -1120,7 +1132,10 @@ html.dark:is(:not([data-color-theme]), [data-color-theme="default"])[data-defaul
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="elevated"] .article-card {
   border-color: color-mix(in srgb, var(--border) 45%, transparent);
 }
-html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="borderless"] .article-card {
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="elevated"] [data-slot=setting-card] {
+  box-shadow: var(--card-shadow);
+}
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-surface="borderless"] :is(.article-card, [data-slot=setting-card]) {
   border-color: transparent;
   background: color-mix(in srgb, var(--muted) 55%, var(--card));
 }
@@ -1146,6 +1161,7 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav
   .nav-selected-surface,
   .nav-tree-row:has(> .nav-item[aria-current=page]),
   .chat-sidebar-row:has(> button[aria-current=page]),
+  .inline-chat-history-item.is-current,
   .nav-item[aria-current=page]:not(:has(> .nav-selected-surface), :is(.nav-tree-row, .chat-sidebar-row) > .nav-item)
 ) {
   background: var(--default-nav-selection-fill);
@@ -1154,7 +1170,8 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-nav-style="solid"] :is(
   .nav-item[aria-current=page],
   .nav-tree-row:has(> .nav-item[aria-current=page]) > button,
-  .chat-sidebar-row:has(> button[aria-current=page]) > button
+  .chat-sidebar-row:has(> button[aria-current=page]) > button,
+  .inline-chat-history-item.is-current
 ) {
   &, & :is(svg, .animated-glyph, .nav-count) {
     color: var(--primary-foreground);
@@ -1166,6 +1183,9 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
   height: 28px;
   font-size: 13px;
 }
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="compact"] .inline-chat-history-item {
+  padding: 5px 8px;
+}
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="compact"] .article-card .article-body {
   padding: 10px 12px;
 }
@@ -1174,6 +1194,9 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="spacious"] .nav-item {
   height: 36px;
+}
+html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="spacious"] .inline-chat-history-item {
+  padding: 9px 12px;
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="spacious"] .article-card .article-body {
   padding: 18px;

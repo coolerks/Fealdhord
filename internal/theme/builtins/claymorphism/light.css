@@ -140,19 +140,20 @@
   background: #ffffff;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.16), inset 0 -2px 4px rgba(140, 160, 190, 0.3);
 }
-[data-slot=segmented-control] {
+[data-slot=tabs-list][data-orientation=horizontal] {
   background: #ffffff;
   border: 0;
   box-shadow: var(--clay-pill);
   padding: 4px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
+[data-slot=tabs-list][data-orientation=horizontal] [data-slot=tabs-trigger][data-state=active] {
   background: linear-gradient(180deg, #b8dcff 0%, #93c7ff 100%);
   color: #163254;
   box-shadow: inset 0 -3px 5px rgba(40, 96, 168, 0.2), inset 0 3px 4px rgba(255, 255, 255, 0.65);
 }
 [data-slot=dialog-content],
 [data-slot=popover-content],
+.inline-chat-floating,
 [data-slot=dropdown-menu-content],
 [data-slot=context-menu-content],
 [data-slot=menubar-content] {
