@@ -28,7 +28,7 @@ var (
 )
 
 type Request struct {
-	RestrictedTargets          []string // nil uses the default network policy.
+	Subscription               bool // RSS 查找与同步使用系统可访问的 HTTP(S) 地址。
 	MaxBytes                   int64
 	Timeout                    time.Duration
 	ETag, LastModified, Accept string
@@ -43,9 +43,9 @@ type Fetcher interface {
 	Fetch(context.Context, string, Request) (Response, error)
 }
 type Client struct {
-	client    *http.Client
-	confirmed *http.Client
-	slots     chan struct{}
+	client       *http.Client
+	subscription *http.Client
+	slots        chan struct{}
 }
 type resolver interface {
 	LookupNetIP(context.Context, string, string) ([]netip.Addr, error)
@@ -56,57 +56,59 @@ func New() *Client {
 	return newClient(net.DefaultResolver, (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext)
 }
 func newClient(lookup resolver, dial dialFunc) *Client {
-	transport := &http.Transport{
-		Proxy: nil, DisableCompression: true, ForceAttemptHTTP2: false,
-		MaxIdleConns: 8, MaxIdleConnsPerHost: 2, MaxConnsPerHost: 2, IdleConnTimeout: time.Minute,
-		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10,
-		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(address)
-			if err != nil {
-				return nil, ErrInvalidURL
-			}
-			ips, err := resolve(ctx, lookup, host)
-			if err != nil {
-				return nil, err
-			}
-			var last error
-			for _, ip := range ips {
-				conn, err := dial(ctx, network, net.JoinHostPort(ip.String(), port))
-				if err == nil {
-					return conn, nil
+	newHTTPClient := func(subscription bool) *http.Client {
+		transport := &http.Transport{
+			Proxy: nil, DisableCompression: true, ForceAttemptHTTP2: false,
+			MaxIdleConns: 8, MaxIdleConnsPerHost: 2, MaxConnsPerHost: 2, IdleConnTimeout: time.Minute,
+			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10,
+			DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+				host, port, err := net.SplitHostPort(address)
+				if err != nil {
+					return nil, ErrInvalidURL
 				}
-				last = err
-			}
-			return nil, last
-		},
-	}
-	checkRedirect := func(req *http.Request, via []*http.Request) error {
-		if len(via) > 5 {
-			return ErrBlocked
+				ips, err := resolve(ctx, lookup, host, subscription)
+				if err != nil {
+					return nil, err
+				}
+				var last error
+				for _, ip := range ips {
+					conn, err := dial(ctx, network, net.JoinHostPort(ip.String(), port))
+					if err == nil {
+						return conn, nil
+					}
+					last = err
+				}
+				return nil, last
+			},
 		}
-		if req.Context().Value(restrictedTargetsKey{}) == nil {
-			if _, err := NormalizeURL(req.URL.String()); err != nil {
+		return &http.Client{Transport: transport, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) > 5 {
+				return ErrBlocked
+			}
+			if _, err := normalizeURL(req.URL.String(), subscription); err != nil {
 				return err
 			}
-			if _, err := resolve(req.Context(), lookup, req.URL.Hostname()); err != nil {
-				return err
+			if !subscription {
+				if _, err := resolve(req.Context(), lookup, req.URL.Hostname(), false); err != nil {
+					return err
+				}
 			}
-		}
-		// 不允许跨站继承任何调用者的条件请求或敏感 Header。
-		if len(via) > 0 && via[0].URL.Host != req.URL.Host {
-			for _, key := range []string{"Authorization", "Cookie", "Proxy-Authorization", "If-None-Match", "If-Modified-Since", "Referer"} {
-				req.Header.Del(key)
+			// 不允许跨站继承任何调用者的条件请求或敏感 Header。
+			if len(via) > 0 && via[0].URL.Host != req.URL.Host {
+				for _, key := range []string{"Authorization", "Cookie", "Proxy-Authorization", "If-None-Match", "If-Modified-Since", "Referer"} {
+					req.Header.Del(key)
+				}
 			}
-		}
-		return nil
+			return nil
+		}}
 	}
-	return &Client{
-		slots:     make(chan struct{}, 4),
-		client:    &http.Client{Transport: transport, CheckRedirect: checkRedirect},
-		confirmed: &http.Client{Transport: newConfirmedTransport(transport, lookup, dial), CheckRedirect: checkRedirect},
-	}
+	return &Client{slots: make(chan struct{}, 4), client: newHTTPClient(false), subscription: newHTTPClient(true)}
 }
-func (c *Client) CloseIdleConnections() { c.client.CloseIdleConnections() }
+
+func (c *Client) CloseIdleConnections() {
+	c.client.CloseIdleConnections()
+	c.subscription.CloseIdleConnections()
+}
 
 func NormalizeURL(raw string) (string, error) {
 	return normalizeURL(raw, false)
@@ -143,7 +145,7 @@ func normalizeURL(raw string, allowRestrictedSyntax bool) (string, error) {
 		if err != nil || host == "" {
 			return "", ErrInvalidURL
 		}
-		if !allowRestrictedSyntax && restrictedHost(host) {
+		if !allowRestrictedSyntax && (host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal")) {
 			return "", ErrBlocked
 		}
 	}
@@ -196,9 +198,9 @@ func publicIP(ip netip.Addr) bool {
 	}
 	return true
 }
-func resolve(ctx context.Context, lookup resolver, host string) ([]netip.Addr, error) {
+func resolve(ctx context.Context, lookup resolver, host string, subscription bool) ([]netip.Addr, error) {
 	if ip, err := netip.ParseAddr(host); err == nil {
-		if !publicIP(ip) {
+		if !subscription && !publicIP(ip) {
 			return nil, ErrBlocked
 		}
 		return []netip.Addr{ip.Unmap()}, nil
@@ -211,7 +213,7 @@ func resolve(ctx context.Context, lookup resolver, host string) ([]netip.Addr, e
 	// 域名解析得到的 Fake-IP 交给本机代理处理。拨号使用筛出的固定 IP。
 	allowed := make([]netip.Addr, 0, len(ips))
 	for _, ip := range ips {
-		if publicIP(ip) || fakeIPRange.Contains(ip.Unmap()) {
+		if ip.IsValid() && (subscription || publicIP(ip) || fakeIPRange.Contains(ip.Unmap())) {
 			allowed = append(allowed, ip.Unmap())
 		}
 	}
@@ -222,11 +224,10 @@ func resolve(ctx context.Context, lookup resolver, host string) ([]netip.Addr, e
 }
 func (c *Client) Fetch(ctx context.Context, raw string, options Request) (Response, error) {
 	client := c.client
-	if options.RestrictedTargets != nil {
-		client = c.confirmed
-		ctx = context.WithValue(ctx, restrictedTargetsKey{}, options.RestrictedTargets)
+	if options.Subscription {
+		client = c.subscription
 	}
-	target, err := normalizeURL(raw, options.RestrictedTargets != nil)
+	target, err := normalizeURL(raw, options.Subscription)
 	if err != nil {
 		return Response{}, err
 	}

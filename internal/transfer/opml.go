@@ -137,10 +137,10 @@ func parseOPML(ctx context.Context, data []byte) ([]database.ImportOutline, erro
 		parentDepth := folderDepth[item.ParentKey]
 		if raw.url != "" {
 			item.Kind = "feed"
-			canonical, err := netpolicy.NormalizeURL(raw.url)
+			canonical, err := netpolicy.NormalizeURLSyntax(raw.url)
 			if err != nil || len(canonical) > 8192 {
 				item.Status = "invalid"
-				item.Reason = "订阅地址格式、协议或目标不受支持。"
+				item.Reason = "订阅地址格式或协议不受支持。"
 			} else {
 				item.URL = canonical
 				unique[canonical] = true

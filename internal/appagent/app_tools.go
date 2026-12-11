@@ -236,7 +236,7 @@ func Builtins(s Services) *Registry {
 		}
 		return result
 	})
-	Register(r, "feed.discover", "从指定公共网页发现订阅，可分页浏览所有发现结果", true, func(ctx context.Context, input feed.URLRequest) feed.DiscoverResult {
+	Register(r, "feed.discover", "从指定网页或 HTTP(S) 订阅地址发现订阅，可分页浏览所有发现结果", true, func(ctx context.Context, input feed.URLRequest) feed.DiscoverResult {
 		return feed.DiscoverAll(ctx, s.Feed, input)
 	})
 	Register(r, "feed.add", "添加订阅", true, s.Feed.Add)

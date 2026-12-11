@@ -86,6 +86,10 @@ func ResolveURL(raw, base string) string {
 	return resolveURL(raw, base, netpolicy.NormalizeURL)
 }
 
+func resolveSubscriptionURL(raw, base string) string {
+	return resolveURL(raw, base, netpolicy.NormalizeURLSyntax)
+}
+
 func resolveURL(raw, base string, normalize func(string) (string, error)) string {
 	if strings.TrimSpace(raw) == "" {
 		return ""
@@ -188,7 +192,7 @@ func parse(ctx context.Context, data []byte, base string) (*Document, error) {
 	if err != nil || len(parsed.Items) > 10000 {
 		return nil, ErrParse
 	}
-	document := &Document{URL: base, Title: bounded(Text(parsed.Title), 4096), SiteURL: ResolveURL(parsed.Link, base), Description: bounded(Text(parsed.Description), 16384), Items: []Item{}}
+	document := &Document{URL: base, Title: bounded(Text(parsed.Title), 4096), SiteURL: resolveSubscriptionURL(parsed.Link, base), Description: bounded(Text(parsed.Description), 16384), Items: []Item{}}
 	if document.Title == "" {
 		u, _ := url.Parse(base)
 		document.Title = u.Hostname()
@@ -221,7 +225,7 @@ func parse(ctx context.Context, data []byte, base string) (*Document, error) {
 				entryBase = scope.link
 			}
 		}
-		item := Item{GUID: bounded(entry.GUID, 4096), Title: bounded(Text(entry.Title), 4096), URL: ResolveURL(entry.Link, entryBase), Summary: bounded(Text(entry.Description), 16384)}
+		item := Item{GUID: bounded(entry.GUID, 4096), Title: bounded(Text(entry.Title), 4096), URL: resolveSubscriptionURL(entry.Link, entryBase), Summary: bounded(Text(entry.Description), 16384)}
 		if len(entry.GUID) > 4096 {
 			return nil, ErrParse
 		}
@@ -289,11 +293,11 @@ func timestamp(value *time.Time) *int64 {
 }
 
 func Discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string) ([]Candidate, error) {
-	return discover(ctx, fetcher, raw, 32, nil)
+	return discover(ctx, fetcher, raw, 32)
 }
 
-func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit int, approved []string) ([]Candidate, error) {
-	response, err := fetcher.Fetch(ctx, raw, netpolicy.Request{RestrictedTargets: approved, Accept: "application/rss+xml, application/atom+xml, application/feed+json, text/html;q=0.8"})
+func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit int) ([]Candidate, error) {
+	response, err := fetcher.Fetch(ctx, raw, netpolicy.Request{Subscription: true, Accept: "application/rss+xml, application/atom+xml, application/feed+json, text/html;q=0.8"})
 	if err != nil {
 		return nil, err
 	}
@@ -310,13 +314,9 @@ func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit 
 	if err != nil {
 		return nil, ErrNoFeed
 	}
-	normalize := netpolicy.NormalizeURL
-	if approved != nil {
-		normalize = netpolicy.NormalizeURLSyntax
-	}
 	discoveryBase := response.URL
 	if href, ok := doc.Find("base[href]").First().Attr("href"); ok {
-		if resolved := resolveURL(href, response.URL, normalize); resolved != "" {
+		if resolved := resolveSubscriptionURL(href, response.URL); resolved != "" {
 			discoveryBase = resolved
 		}
 	}
@@ -339,7 +339,7 @@ func discover(ctx context.Context, fetcher netpolicy.Fetcher, raw string, limit 
 			return true
 		}
 		href, _ := s.Attr("href")
-		target := resolveURL(href, discoveryBase, normalize)
+		target := resolveSubscriptionURL(href, discoveryBase)
 		if target == "" || seen[target] {
 			return true
 		}

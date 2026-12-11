@@ -116,11 +116,10 @@ type UpdateRequest struct {
 	CategoryIDs           []string `json:"category_ids"`
 }
 type Result struct {
-	ConfirmationTarget string        `json:"confirmation_target,omitempty"`
-	OK                 bool          `json:"ok"`
-	Data               *Feed         `json:"data,omitempty"`
-	Error              *app.AppError `json:"error,omitempty"`
-	RequestID          string        `json:"request_id"`
+	OK        bool          `json:"ok"`
+	Data      *Feed         `json:"data,omitempty"`
+	Error     *app.AppError `json:"error,omitempty"`
+	RequestID string        `json:"request_id"`
 }
 type ListResult struct {
 	OK        bool          `json:"ok"`
@@ -132,11 +131,10 @@ type DiscoverData struct {
 	Candidates []Candidate `json:"candidates"`
 }
 type DiscoverResult struct {
-	ConfirmationTarget string        `json:"confirmation_target,omitempty"`
-	OK                 bool          `json:"ok"`
-	Data               *DiscoverData `json:"data,omitempty"`
-	Error              *app.AppError `json:"error,omitempty"`
-	RequestID          string        `json:"request_id"`
+	OK        bool          `json:"ok"`
+	Data      *DiscoverData `json:"data,omitempty"`
+	Error     *app.AppError `json:"error,omitempty"`
+	RequestID string        `json:"request_id"`
 }
 
 func SafeError(err error) *app.AppError {
@@ -236,39 +234,23 @@ func (s *Service) Get(ctx context.Context, request IDRequest) Result {
 	return out
 }
 func (s *Service) Discover(ctx context.Context, request URLRequest) DiscoverResult {
-	return s.discover(ctx, request, 32, nil)
+	return s.discover(ctx, request, 32)
 }
 
 // DiscoverAll retains every eligible result from the bounded source for tool pagination.
 func DiscoverAll(ctx context.Context, s *Service, request URLRequest) DiscoverResult {
-	return s.discover(ctx, request, 0, nil)
+	return s.discover(ctx, request, 0)
 }
 
-func (s *Service) DiscoverWithConfirmation(ctx context.Context, request URLRequest, approved []string) DiscoverResult {
-	if len(approved) > netpolicy.MaxRestrictedTargets {
-		return DiscoverResult{RequestID: rand.Text(), Error: SafeError(netpolicy.ErrInvalidURL)}
-	}
-	return s.discover(ctx, request, 32, append([]string{}, approved...))
-}
-
-func confirmationTarget(err error) string {
-	var confirmation *netpolicy.ConfirmationRequired
-	if errors.As(err, &confirmation) {
-		return confirmation.Target
-	}
-	return ""
-}
-
-func (s *Service) discover(ctx context.Context, request URLRequest, limit int, approved []string) DiscoverResult {
+func (s *Service) discover(ctx context.Context, request URLRequest, limit int) DiscoverResult {
 	out := DiscoverResult{RequestID: rand.Text()}
 	if s.fetcher == nil {
 		out.Error = SafeError(netpolicy.ErrInvalidURL)
 		return out
 	}
-	candidates, err := discover(ctx, s.fetcher, request.URL, limit, approved)
+	candidates, err := discover(ctx, s.fetcher, request.URL, limit)
 	if err != nil {
 		out.Error = SafeError(err)
-		out.ConfirmationTarget = confirmationTarget(err)
 		return out
 	}
 	out.OK = true
@@ -307,23 +289,12 @@ func ArticleInputs(document *Document) []database.ArticleInput {
 	return items
 }
 func (s *Service) Add(ctx context.Context, request AddRequest) Result {
-	return s.add(ctx, request, nil)
-}
-
-func (s *Service) AddWithConfirmation(ctx context.Context, request AddRequest, approved []string) Result {
-	if len(approved) > netpolicy.MaxRestrictedTargets {
-		return Result{RequestID: rand.Text(), Error: SafeError(netpolicy.ErrInvalidURL)}
-	}
-	return s.add(ctx, request, append([]string{}, approved...))
-}
-
-func (s *Service) add(ctx context.Context, request AddRequest, approved []string) Result {
 	if s.repository == nil || s.fetcher == nil {
 		return Result{RequestID: rand.Text(), Error: SafeError(database.ErrInvalidInput)}
 	}
-	document, response, err := FetchDocument(ctx, s.fetcher, request.URL, netpolicy.Request{RestrictedTargets: approved})
+	document, response, err := FetchDocument(ctx, s.fetcher, request.URL, netpolicy.Request{Subscription: true})
 	if err != nil {
-		result := Result{RequestID: rand.Text(), Error: SafeError(err), ConfirmationTarget: confirmationTarget(err)}
+		result := Result{RequestID: rand.Text(), Error: SafeError(err)}
 		slog.WarnContext(ctx, "添加订阅抓取失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
 		return result
 	}
@@ -357,7 +328,7 @@ func (s *Service) add(ctx context.Context, request AddRequest, approved []string
 		icon = s.favicon(ctx, document.SiteURL, response.URL)
 	}
 	now := s.now().UTC().UnixMilli()
-	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, RestrictedTargets: approved, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
+	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
 		result := Result{RequestID: rand.Text(), Error: DataError(err)}
 		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
@@ -373,17 +344,6 @@ func (s *Service) add(ctx context.Context, request AddRequest, approved []string
 	return s.Get(ctx, IDRequest{ID: id})
 }
 func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
-	return s.update(ctx, request, nil)
-}
-
-func (s *Service) UpdateWithConfirmation(ctx context.Context, request UpdateRequest, approved []string) Result {
-	if len(approved) > netpolicy.MaxRestrictedTargets {
-		return Result{RequestID: rand.Text(), Error: SafeError(netpolicy.ErrInvalidURL)}
-	}
-	return s.update(ctx, request, append([]string{}, approved...))
-}
-
-func (s *Service) update(ctx context.Context, request UpdateRequest, approved []string) Result {
 	if s.repository == nil {
 		return Result{RequestID: rand.Text(), Error: SafeError(database.ErrInvalidInput)}
 	}
@@ -431,13 +391,12 @@ func (s *Service) update(ctx context.Context, request UpdateRequest, approved []
 		if s.fetcher == nil {
 			return Result{RequestID: rand.Text(), Error: SafeError(database.ErrInvalidInput)}
 		}
-		document, response, err := FetchDocument(ctx, s.fetcher, input.URL, netpolicy.Request{RestrictedTargets: approved})
+		document, response, err := FetchDocument(ctx, s.fetcher, input.URL, netpolicy.Request{Subscription: true})
 		if err != nil {
-			result := Result{RequestID: rand.Text(), Error: SafeError(err), ConfirmationTarget: confirmationTarget(err)}
+			result := Result{RequestID: rand.Text(), Error: SafeError(err)}
 			slog.WarnContext(ctx, "编辑订阅时抓取失败", "component", "feed", "feed_id", request.ID, "code", result.Error.Code)
 			return result
 		}
-		input.RestrictedTargets = approved
 		input.SiteURL = document.SiteURL
 		input.Description = document.Description
 		iconBase = response.URL

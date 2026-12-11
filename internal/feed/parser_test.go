@@ -58,7 +58,7 @@ func (f fakeFetch) Fetch(context.Context, string, netpolicy.Request) (netpolicy.
 func TestDiscoveryExplicitCandidates(t *testing.T) {
 	body := `<html><head><link rel="alternate" type="application/rss+xml" href="/rss" title="RSS"><link rel="alternate" type="application/atom+xml" href="atom"><link rel="alternate" type="application/rss+xml" href="http://127.0.0.1/private"><link rel="alternate" type="application/rss+xml" href="/rss"></head></html>`
 	found, err := Discover(context.Background(), fakeFetch{body}, "https://example.org/page")
-	if err != nil || len(found) != 2 || found[0].URL != "https://example.org/rss" {
+	if err != nil || len(found) != 3 || found[0].URL != "https://example.org/rss" || found[2].URL != "http://127.0.0.1/private" {
 		t.Fatalf("发现不正确 %+v %v", found, err)
 	}
 	if _, err := Discover(context.Background(), fakeFetch{"<html>无订阅</html>"}, "https://example.org/page"); !errors.Is(err, ErrNoFeed) {

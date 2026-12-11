@@ -10,25 +10,25 @@ internal/netpolicy.Fetcher.Fetch(ctx,rawURL,Request) 返回 Response{URL,Status,
 
 ## 3. 契约
 
-只允许无 userinfo 的 HTTP(S)，规范化 IDNA、默认端口和 fragment，保留 query。逐条校验 DNS 候选。域名解析返回的 `198.18.0.0/15` 可用于本机代理的 Fake-IP 路由。剔除其他私网与保留地址，剩余为空时拒绝。Dial 只使用筛出的固定 IP，Transport 保留 Host／TLS SNI，禁止环境代理绕过；每次跳转重检，最多 5 跳。跨源不继承条件请求或敏感头。响应最多解压后 10MiB／20 秒，图片调用可收紧；原始字节同样受限，仅支持 identity／gzip。
+只允许无 userinfo 的 HTTP(S)，规范化 IDNA、默认端口和 fragment，保留 query。默认请求逐条校验 DNS 候选。域名解析返回的 `198.18.0.0/15` 可用于本机代理的 Fake-IP 路由。默认请求剔除其他私网与保留地址，剩余为空时拒绝。Dial 只使用解析并校验后的固定 IP，Transport 保留 Host／TLS SNI，禁止环境代理绕过。每次跳转校验 URL，最多 5 跳。跨源不继承条件请求或敏感头。响应最多解压后 10MiB／20 秒，图片调用可收紧；原始字节同样受限，仅支持 identity／gzip。
 
 Parser 仅消费网关字节，禁止 ParseURL；XML／JSON 检查深度、token 数、条目数及指令，拒绝 DTD。HTML 自定义 allowlist 清理，纯文本供现有 Reader，不返回可执行原文；JSON Feed 的 content_text 与 title 不能被误当 HTML。图片只登记候选，不在解析事务发请求。
 
-### 桌面订阅地址确认
+### 订阅抓取
 
-桌面订阅表单的显式确认绑定协议、规范化主机、端口和拨号 IP。查找使用本次批准列表，添加或改地址成功后由迁移 00048 的 `feed_restricted_targets` 表保存给该订阅。刷新按订阅 ID 与 URL 查授权。每跳先解析并把匹配的固定 IP 交给传输，禁用连接复用，混合 DNS 优先公网。没有批准时返回 `ConfirmationRequired`，其提示只包含源和 IP，不带路径或查询。Agent 查找和写入、正文和媒体的网络策略继续使用默认出口。更换订阅地址事务内清理旧授权。
+桌面与 AI 的查找、添加、编辑和刷新订阅走 `netpolicy.Request.Subscription`。该传输允许设备可达的所有 HTTP(S) 地址，采用独立连接池及共享请求并发上限。OPML 预览、订阅元数据与候选 URL 使用 `NormalizeURLSyntax` 保留本机与内网地址。默认网络策略用于正文、网页抓取、图标和媒体。迁移 00048 保留给已升级数据库，运行时不再读取或写入旧订阅授权。
 
 ## 4. 校验与错误矩阵
 
-非法协议／userinfo→ErrInvalidURL；私网／特殊 IP／危险跳转→ErrBlocked；原始或解压超限→ErrTooLarge；未知压缩→ErrEncoding；畸形源／复杂度超限→feed.ErrParse；无发现候选→ErrNoFeed。服务边界映射中文安全错误，不回传含秘密 URL 的原始 url.Error。
+非法协议／userinfo→ErrInvalidURL；默认请求命中私网／特殊 IP 或超过跳转上限→ErrBlocked；原始或解压超限→ErrTooLarge；未知压缩→ErrEncoding；畸形源／复杂度超限→feed.ErrParse；无发现候选→ErrNoFeed。服务边界映射中文安全错误，不回传含秘密 URL 的原始 url.Error。
 
 ## 5. 良好、基础和异常案例
 
-良好：网页两个 alternate 返回两个候选待选择；基础：合法空 Feed 成功；异常：首跳公网、重定向私网必须在目标连接前拒绝。304 由刷新层处理，不交 Parser。
+良好：网页两个 alternate 返回两个候选待选择；基础：合法空 Feed 成功；默认请求中公网跳转到私网应在拨号之前拒绝，订阅请求允许同一跳转。304 由刷新层处理，不交 Parser。
 
 ## 6. 必需测试
 
-httptest 加内部 resolver／dial 注入验证真正拨号目标；混合 DNS 只拨公网、仅有私网时拒绝、公网拨号失败时不能回退到私网、映射 IPv6、重定向、压缩炸弹、原始超限和取消。RSS／Atom／JSON 自制 fixture、坏日期／缺标题、JSON 纯文本与脚本清理；测试不访问真实站点。
+httptest 加内部 resolver／dial 注入验证真正拨号目标；默认请求混合 DNS 只拨公网、仅有私网时拒绝，订阅请求允许私网和回环、映射 IPv6、重定向、压缩炸弹、原始超限和取消。RSS／Atom／JSON 自制 fixture、坏日期／缺标题、JSON 纯文本与脚本清理；测试不访问真实站点。
 
 ## 7. 错误与正确做法
 

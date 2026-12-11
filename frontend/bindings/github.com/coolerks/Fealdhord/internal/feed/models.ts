@@ -35,7 +35,6 @@ export interface DiscoverData {
 }
 
 export interface DiscoverResult {
-    "confirmation_target"?: string;
     "ok": boolean;
     "data"?: DiscoverData | null;
     "error"?: app$0.AppError | null;
@@ -95,7 +94,6 @@ export interface ReorderResult {
 }
 
 export interface Result {
-    "confirmation_target"?: string;
     "ok": boolean;
     "data"?: Feed | null;
     "error"?: app$0.AppError | null;

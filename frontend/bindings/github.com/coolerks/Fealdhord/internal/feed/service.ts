@@ -13,16 +13,8 @@ export function Add(request: $models.AddRequest): $CancellablePromise<$models.Re
     return $Call.ByID(3787425299, request);
 }
 
-export function AddWithConfirmation(request: $models.AddRequest, approved: string[] | null): $CancellablePromise<$models.Result> {
-    return $Call.ByID(663104182, request, approved);
-}
-
 export function Discover(request: $models.URLRequest): $CancellablePromise<$models.DiscoverResult> {
     return $Call.ByID(1412016447, request);
-}
-
-export function DiscoverWithConfirmation(request: $models.URLRequest, approved: string[] | null): $CancellablePromise<$models.DiscoverResult> {
-    return $Call.ByID(2955984042, request, approved);
 }
 
 export function Get(request: $models.IDRequest): $CancellablePromise<$models.Result> {
@@ -54,8 +46,4 @@ export function Restore(request: $models.RevisionRequest): $CancellablePromise<$
 
 export function Update(request: $models.UpdateRequest): $CancellablePromise<$models.Result> {
     return $Call.ByID(2363847089, request);
-}
-
-export function UpdateWithConfirmation(request: $models.UpdateRequest, approved: string[] | null): $CancellablePromise<$models.Result> {
-    return $Call.ByID(3843284, request, approved);
 }

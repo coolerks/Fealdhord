@@ -36,7 +36,7 @@ func xmlSourceBases(data []byte, base string) []sourceBase {
 			scope := stack[len(stack)-1]
 			for _, attr := range node.Attr {
 				if attr.Name.Local == "base" && attr.Name.Space == "http://www.w3.org/XML/1998/namespace" && attr.Value != "" {
-					scope = ResolveURL(attr.Value, scope)
+					scope = resolveSubscriptionURL(attr.Value, scope)
 				}
 			}
 			stack = append(stack, scope)
