@@ -545,24 +545,22 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph,
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph svg { width: 12px; height: 12px; }
 .settings-body [data-slot=field-group] { gap: 16px; }
-.appearance-tab-list {
+.settings-body [data-slot=tabs-list][data-orientation=horizontal] {
   gap: 0;
   padding: 3px;
   border-radius: 10px;
   background: var(--sidebar-hover, var(--muted));
 }
-.appearance-tab-list > [role=tab] {
+.settings-body [data-slot=tabs-list][data-orientation=horizontal] > [role=tab] {
   border-radius: 7px;
   padding-block: 5px;
 }
-.appearance-tab-list .animated-glyph,
-.appearance-tab-list .animated-glyph svg { width: 16px; height: 16px; }
-.appearance-tab-list > [aria-selected=true] {
+.settings-body [data-slot=tabs-list][data-orientation=horizontal] > [aria-selected=true] {
   background: var(--background);
   color: var(--sidebar-foreground);
   box-shadow: var(--shadow-xs);
 }
-.dark .appearance-tab-list > [aria-selected=true] {
+.dark .settings-body [data-slot=tabs-list][data-orientation=horizontal] > [aria-selected=true] {
   background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
 }
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }

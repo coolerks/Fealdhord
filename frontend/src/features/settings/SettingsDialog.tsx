@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { maxArticleShareCount, maxArticleShareSummaryLimit } from '@/features/notifications/article-share-preferences'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
@@ -72,27 +72,9 @@ function ChoiceRow({ name, label, value, choices, onChange, disabled }: ChoiceRo
   return (
     <SettingRow>
       <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
-      <ChoiceTabs disabled={disabled} value={value} onValueChange={next => { if (next) onChange(next) }} aria-labelledby={`${name}-label`}>
+      <ChoiceTabs disabled={disabled} value={value} onValueChange={onChange} aria-labelledby={`${name}-label`}>
         {choices.map(([key, title, icon]) => <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>)}
       </ChoiceTabs>
-    </SettingRow>
-  )
-}
-
-function AppearanceTabsRow({ name, label, value, choices, onChange }: Omit<ChoiceRowProps, 'disabled'>) {
-  return (
-    <SettingRow>
-      <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
-      <Tabs value={value} onValueChange={onChange} activationMode="manual" data-platform={desktopPlatform()}>
-        <TabsList className="appearance-tab-list" aria-labelledby={`${name}-label`}>
-          {choices.map(([key, title, icon]) => (
-            <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>
-          ))}
-        </TabsList>
-        {choices.map(([key, title]) => (
-          <TabsContent key={key} value={key} className="sr-only" tabIndex={-1}>{label}已设为{title}</TabsContent>
-        ))}
-      </Tabs>
     </SettingRow>
   )
 }
@@ -270,16 +252,16 @@ export function SettingsDialog({ sidebar, motionMode }: {
     (preferences.default_theme_density && preferences.default_theme_density !== 'default') ||
     (showWindowMaterialToggle && preferences.window_translucent_material === false)
 
-  const body = <section ref={attachContent} className="settings-body" aria-label={title} />
+  const body = <section ref={attachContent} className="settings-body" data-platform={platform} aria-label={title} />
   const content = createPortal(
     <div className="space-y-6">
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">
           <SettingCard>
-            <AppearanceTabsRow name="theme" label="主题" value={preferences.theme}
+            <ChoiceRow name="theme" label="主题" value={preferences.theme}
               choices={[['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['system', '跟随系统', 'monitor-cog']]}
               onChange={value => set('theme', value)} />
-            <AppearanceTabsRow name="animation" label="动画" value={preferences.animation}
+            <ChoiceRow name="animation" label="动画" value={preferences.animation}
               choices={[['full', '完整', 'sparkles'], ['subtle', '轻微', 'circle-dashed'], ['off', '关闭', 'x']]}
               onChange={value => set('animation', value)} />
             <SettingRow>
