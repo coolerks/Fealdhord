@@ -8,7 +8,7 @@ import type { CategoryInfo } from '@/lib/navigation-api'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_MOVE, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import { AnimatedNumber } from '@/components/animated-number'
-import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Settings, Sparkles, Star } from 'lucide-react'
+import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Sparkles, Star } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
@@ -95,9 +95,6 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
       </div>
     </div>
     {navigation.isError && <Button variant="ghost" onClick={()=>{void navigation.refetch()}}>重试导航</Button>}
-    <footer className="sidebar-footer"><div className="sidebar-bottom">
-      <SemanticButton id="open-settings" icon={Settings} label="打开设置" meaning="settings" onClick={() => showSettings()} />
-    </div></footer>
   </aside>
   function tree(parentID:string,depth:number):ReactNode {
     if(depth>=5) return null

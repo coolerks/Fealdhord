@@ -8,7 +8,7 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import type { CSSProperties, ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from 'motion/react'
-import { Archive, BookOpen, Bot, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Star, Trash2, X } from 'lucide-react'
+import { Archive, BookOpen, Bot, Circle, CircleCheck, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Star, Trash2, X } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { LibraryEmpty } from '@/features/articles/LibraryEmpty'
 import { ApplicationMenu } from './ApplicationMenu'
@@ -556,17 +556,6 @@ export function Shell() {
         else if (value === 'articles') useChatTarget.setState({ target: null })
       }}>
         <div className="sidebar-track">
-          <div className="workspace-tabs" inert={sidebarCollapsed || settingsWorkspace}
-            aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
-            <TabsList aria-label="工作区" className="workspace-tab-list">
-              <TabsTrigger value="articles">
-                <BookOpen aria-hidden="true" className="size-4" />文章
-              </TabsTrigger>
-              <TabsTrigger value="ai">
-                <Bot aria-hidden="true" className="size-4" />AI
-              </TabsTrigger>
-            </TabsList>
-          </div>
           <TabsContent value="articles" asChild forceMount tabIndex={-1}>
             <div className="article-sidebar-host" inert={sidebarCollapsed || chatVisible || settingsWorkspace}
               aria-hidden={sidebarCollapsed || chatVisible || settingsWorkspace || undefined}>
@@ -578,6 +567,20 @@ export function Shell() {
               aria-hidden={sidebarCollapsed || !chatVisible || settingsWorkspace || undefined} hidden={settingsWorkspace} />
           </TabsContent>
           <div ref={setSettingsSidebar} className="settings-sidebar-host" hidden={!settingsWorkspace} />
+          <footer className="workspace-footer" inert={sidebarCollapsed || settingsWorkspace}
+            aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
+            <TabsList aria-label="工作区" className="workspace-tabs workspace-tab-list">
+              <TabsTrigger value="articles">
+                <BookOpen aria-hidden="true" className="size-3.5" />文章
+              </TabsTrigger>
+              <TabsTrigger value="ai">
+                <Bot aria-hidden="true" className="size-3.5" />AI
+              </TabsTrigger>
+            </TabsList>
+            <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
+              label={chatVisible ? 'AI 设置' : '打开设置'} meaning="settings"
+              onClick={() => showSettings(chatVisible ? 'ai' : undefined)} />
+          </footer>
         </div>
       </Tabs>
       {!sidebarCollapsed && <Splitter label="调整侧栏宽度"

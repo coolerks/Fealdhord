@@ -24,7 +24,7 @@ import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
-import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Settings, Square, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
@@ -144,7 +144,7 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
       trigger?.focus({ preventScroll: true })
     })
   }
-  return <motion.main ref={surface} hidden={suspended} className={cn('reading-workspace chat-workspace workspace-mode-chat', suspended && 'settings-obscured')} aria-label="AI 助手工作区"
+  return <motion.main ref={surface} hidden={suspended} className={cn('reading-workspace chat-workspace', suspended && 'settings-obscured')} aria-label="AI 助手工作区"
     inert={!present} aria-hidden={!present || undefined} {...chatTransition(motionMode, active)}>
     <ChatSession target={globalTarget} close={returnToReading} workspace={{ sidebar, collapsed, theme, motionMode, present }} />
   </motion.main>
@@ -1092,7 +1092,7 @@ function ChatSession({ target, close, workspace, inline }: {
 
   const sessionContent = <div className={cn('chat-session reader-html', inline && 'chat-session-inline')} data-code-theme={theme} data-empty={isEmptyWorkspace ? 'true' : undefined}>
     {workspace?.sidebar && createPortal(
-      <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar workspace-mode-chat"
+      <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar"
         aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}
         aria-hidden={workspace.collapsed || !workspace.present || undefined} {...chatTransition(workspace.motionMode, workspace.present)}>
         <div className="sidebar-titlebar" />
@@ -1134,9 +1134,6 @@ function ChatSession({ target, close, workspace, inline }: {
           </div>
         </nav>
         </div>
-        <footer className="sidebar-footer"><div className="sidebar-bottom">
-          <SemanticButton id="open-ai-settings" icon={Settings} meaning="settings" label="AI 设置" onClick={() => showSettings('ai')} />
-        </div></footer>
       </motion.aside>, workspace.sidebar)}
     {workspace?.present && groupEditor && <ConversationGroupDialog groupID={groupEditor.id} onClose={() => setGroupEditor(null)} onSaved={group => {
       setGroupEditor(null)
