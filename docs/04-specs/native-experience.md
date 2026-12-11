@@ -84,7 +84,7 @@ Windows 11 22H2（Build 22621）起，主窗口由 Wails 配置 DWM Acrylic 与�
 
 工作区图标标签用底板显示当前工作区，用细内描边标记键盘焦点。设置页的分段控件基于 shadcn/ui Toggle Group，深色模式下用更亮的底板区分选中项和轨道。
 
-工作区、阅读器、主题预览、图标选择器、运行日志、阅读分布、AI 使用统计、AI 提问与生成式 UI 的内容页签共用 `components/ui/tabs.tsx`。主题偏好、权限选项和数据筛选使用 shadcn/ui Toggle Group。完整动效下，工作区的文章与 AI 图标响应悬停和键盘焦点。
+工作区、阅读器、主题预览、图标选择器、运行日志、阅读分布、AI 使用统计、AI 提问与生成式 UI 的内容页签共用 `components/ui/tabs.tsx`。「外观与浏览」的主题和动画也使用该组件，方向键移动焦点，按 Enter 或空格确认。权限选项和数据筛选使用 shadcn/ui Toggle Group。完整动效下，工作区的文章与 AI 图标响应悬停和键盘焦点。
 
 ## Linux 窗口装饰
 

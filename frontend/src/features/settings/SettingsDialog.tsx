@@ -27,6 +27,7 @@ import { FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { maxArticleShareCount, maxArticleShareSummaryLimit } from '@/features/notifications/article-share-preferences'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
@@ -64,15 +65,35 @@ import { LogSettings } from './LogSettings'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
-function ChoiceRow({ name, label, value, choices, onChange, disabled }: {
+type ChoiceRowProps = {
   name: string; label: string; value: string; choices: [string, string, IconMeaning][]; onChange: (value: string) => void; disabled?: boolean
-}) {
+}
+
+function ChoiceRow({ name, label, value, choices, onChange, disabled }: ChoiceRowProps) {
   return (
     <SettingRow>
       <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
       <SegmentedControl disabled={disabled} value={value} onValueChange={next => { if (next) onChange(next) }} aria-labelledby={`${name}-label`}>
         {choices.map(([key, title, icon]) => <ToggleGroupItem key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</ToggleGroupItem>)}
       </SegmentedControl>
+    </SettingRow>
+  )
+}
+
+function AppearanceTabsRow({ name, label, value, choices, onChange }: Omit<ChoiceRowProps, 'disabled'>) {
+  return (
+    <SettingRow>
+      <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
+      <Tabs value={value} onValueChange={onChange} activationMode="manual">
+        <TabsList aria-labelledby={`${name}-label`}>
+          {choices.map(([key, title, icon]) => (
+            <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>
+          ))}
+        </TabsList>
+        {choices.map(([key, title]) => (
+          <TabsContent key={key} value={key} className="sr-only" tabIndex={-1}>{label}已设为{title}</TabsContent>
+        ))}
+      </Tabs>
     </SettingRow>
   )
 }
@@ -256,10 +277,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">
           <SettingCard>
-            <ChoiceRow name="theme" label="主题" value={preferences.theme}
+            <AppearanceTabsRow name="theme" label="主题" value={preferences.theme}
               choices={[['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['system', '跟随系统', 'monitor-cog']]}
               onChange={value => set('theme', value)} />
-            <ChoiceRow name="animation" label="动画" value={preferences.animation}
+            <AppearanceTabsRow name="animation" label="动画" value={preferences.animation}
               choices={[['full', '完整', 'sparkles'], ['subtle', '轻微', 'circle-dashed'], ['off', '关闭', 'x']]}
               onChange={value => set('animation', value)} />
             <SettingRow>
