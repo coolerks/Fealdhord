@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GripVertical } from 'lucide-react'
@@ -10,9 +12,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useNavigation } from '@/features/categories/use-navigation'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
 import { invalidateRSS, startRefresh } from '@/lib/refresh'
@@ -44,8 +44,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
     <div className="space-y-2.5">
       <Field>
         <FieldLabel id={labelID}>自动标为已读</FieldLabel>
-        <SegmentedControl
-          size="sm"
+        <ChoiceTabs
           aria-labelledby={labelID}
           disabled={disabled}
           value={mode}
@@ -55,10 +54,10 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
             }
           }}
         >
-          <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
-          <ToggleGroupItem value="off"><AnimatedGlyph meaning="x" />关闭</ToggleGroupItem>
-          <ToggleGroupItem value="custom"><AnimatedGlyph meaning="clock" />自定义</ToggleGroupItem>
-        </SegmentedControl>
+          <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
+          <TabsTrigger value="off"><AnimatedGlyph meaning="x" />关闭</TabsTrigger>
+          <TabsTrigger value="custom"><AnimatedGlyph meaning="clock" />自定义</TabsTrigger>
+        </ChoiceTabs>
       </Field>
       {mode === 'custom' && (
         <div className="space-y-2.5 rounded-lg border border-border/80 bg-muted/25 p-3">
@@ -169,6 +168,13 @@ export function FeedSettings() {
     })
   }, [allItems, archived, statusFilter, filter])
 
+  function selectCandidate(value: string) {
+    setCustomIconURL(undefined)
+    setUseDefaultIcon(false)
+    setSelected(value)
+    setTitle(candidates.find(item => item.url === value)?.title ?? '')
+  }
+
   function discover() {
     setCustomIconURL(undefined)
     setUseDefaultIcon(false)
@@ -242,27 +248,31 @@ export function FeedSettings() {
           >
             <Field>
               <FieldLabel id="feed-candidates-label">选择订阅</FieldLabel>
-              <ToggleGroup
-                type="single"
-                variant="outline"
+              <ChoiceTabs
+                orientation="vertical"
                 className="flex w-full flex-col items-stretch gap-1.5"
                 aria-labelledby="feed-candidates-label"
                 value={selected}
                 disabled={busy}
-                onValueChange={value => {
-                  setCustomIconURL(undefined)
-                  setUseDefaultIcon(false)
-                  setSelected(value)
-                  setTitle(candidates.find(item => item.url === value)?.title ?? '')
-                }}
+                onValueChange={selectCandidate}
               >
                 {candidates.map(item => (
-                  <ToggleGroupItem key={item.url} value={item.url} className="feed-candidate h-auto w-full justify-start px-3 py-2">
+                  <TabsTrigger key={item.url} value={item.url} className="feed-candidate h-auto w-full justify-start px-3 py-2"
+                    onMouseDown={event => {
+                      if (event.button !== 0 || event.ctrlKey || selected !== item.url) return
+                      event.preventDefault()
+                      selectCandidate('')
+                    }}
+                    onKeyDown={event => {
+                      if ((event.key !== 'Enter' && event.key !== ' ') || selected !== item.url) return
+                      event.preventDefault()
+                      selectCandidate('')
+                    }}>
                     <span className="font-medium">{item.title || item.type}</span>
                     <small className="text-xs text-muted-foreground">{item.url}</small>
-                  </ToggleGroupItem>
+                  </TabsTrigger>
                 ))}
-              </ToggleGroup>
+              </ChoiceTabs>
             </Field>
             <Field>
               <FieldLabel htmlFor="feed-title">订阅名称</FieldLabel>
@@ -304,14 +314,14 @@ export function FeedSettings() {
       actions={
         <div className="flex flex-wrap items-center gap-3">
           {(hasErrors || statusFilter === 'error') && (
-            <SegmentedControl
+            <ChoiceTabs
               aria-label="筛选订阅状态"
               value={statusFilter}
               onValueChange={value => { if (value === 'all' || value === 'error') setStatusFilter(value) }}
             >
-              <ToggleGroupItem value="all">全部</ToggleGroupItem>
-              <ToggleGroupItem value="error">异常</ToggleGroupItem>
-            </SegmentedControl>
+              <TabsTrigger value="all">全部</TabsTrigger>
+              <TabsTrigger value="error">异常</TabsTrigger>
+            </ChoiceTabs>
           )}
           <div className="flex items-center gap-2">
             <FieldLabel htmlFor="archived-feeds" className="text-xs font-normal text-muted-foreground">显示已归档订阅</FieldLabel>

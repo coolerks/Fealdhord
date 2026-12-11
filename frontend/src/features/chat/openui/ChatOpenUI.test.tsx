@@ -61,7 +61,7 @@ describe('ChatOpenUI & generative UI integration', () => {
       'root = Stack([f])',
       'f = Form("digest_form", [topicField, modeField], "定制简报", undefined, "sliders-horizontal", "确认生成", "请按以下条件生成简报")',
       'topicField = FormField("关键词", TextInput("keyword", "输入主题"))',
-      'modeField = FormField("风格", RadioGroup("style", [{value: "brief", label: "精简要点"}, {value: "deep", label: "深度解读"}]))',
+      'modeField = FormField("风格", SegmentedField("style", [{value: "brief", label: "精简要点"}, {value: "deep", label: "深度解读"}]))',
     ].join('\n')
 
     render(
@@ -72,7 +72,7 @@ describe('ChatOpenUI & generative UI integration', () => {
 
     const input = await screen.findByPlaceholderText('输入主题')
     await userEvent.type(input, 'AI 工程')
-    await userEvent.click(screen.getByRole('radio', { name: /深度解读/ }))
+    await userEvent.click(screen.getByRole('tab', { name: '深度解读' }))
     await userEvent.click(screen.getByRole('button', { name: '确认生成' }))
 
     await waitFor(() => {

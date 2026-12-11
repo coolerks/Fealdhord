@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -18,8 +20,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SettingCard, SettingRow, SettingSection } from '@/features/settings/settings-primitives'
 import { THEME_LIST_QUERY_KEY } from '@/features/themes/ThemeRuntime'
 import { ThemePreviewDialog } from '@/features/themes/ThemePreviewDialog'
@@ -425,15 +425,15 @@ export function ThemeSettingsSection({
 
       {(hasStealthThemes || hasCustomThemes) && (
         <div className="pt-1">
-          <SegmentedControl
+          <ChoiceTabs
             value={activeFilter}
             onValueChange={v => { if (v === 'all' || v === 'style' || v === 'stealth' || v === 'custom') setCategoryFilter(v) }}
           >
-            <ToggleGroupItem value="all">全部</ToggleGroupItem>
-            <ToggleGroupItem value="style">风格流派</ToggleGroupItem>
-            {hasStealthThemes && <ToggleGroupItem value="stealth">办公伪装</ToggleGroupItem>}
-            {hasCustomThemes && <ToggleGroupItem value="custom">自定义</ToggleGroupItem>}
-          </SegmentedControl>
+            <TabsTrigger value="all">全部</TabsTrigger>
+            <TabsTrigger value="style">风格流派</TabsTrigger>
+            {hasStealthThemes && <TabsTrigger value="stealth">办公伪装</TabsTrigger>}
+            {hasCustomThemes && <TabsTrigger value="custom">自定义</TabsTrigger>}
+          </ChoiceTabs>
         </div>
       )}
 
@@ -640,19 +640,19 @@ export function ThemeSettingsSection({
               </div>
               <div className="space-y-1.5">
                 <FieldLabel>适用外观模式</FieldLabel>
-                <SegmentedControl
+                <ChoiceTabs
                   value={cssImport.mode}
                   onValueChange={v => { if (v === 'light' || v === 'dark') setCssImport({ ...cssImport, mode: v }) }}
                 >
-                  <ToggleGroupItem value="light">
+                  <TabsTrigger value="light">
                     <Sun className="size-3.5" />
                     <span>浅色样式（light.css）</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="dark">
+                  </TabsTrigger>
+                  <TabsTrigger value="dark">
                     <Moon className="size-3.5" />
                     <span>深色样式（dark.css）</span>
-                  </ToggleGroupItem>
-                </SegmentedControl>
+                  </TabsTrigger>
+                </ChoiceTabs>
               </div>
               <div className="space-y-1.5">
                 <FieldLabel htmlFor="css-import-author">作者（可选）</FieldLabel>

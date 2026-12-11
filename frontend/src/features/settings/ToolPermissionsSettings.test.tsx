@@ -132,11 +132,11 @@ describe('ToolPermissionsSettings', () => {
 
     await user.click(articleGroup)
     expect(articleGroup).toHaveAttribute('aria-expanded', 'true')
-    const searchControl = screen.getByRole('radiogroup', { name: '搜索文章 调用权限' })
-    await user.click(within(searchControl).getByRole('radio', { name: '审批' }))
+    const searchControl = screen.getByRole('tablist', { name: '搜索文章 调用权限' })
+    await user.click(within(searchControl).getByRole('tab', { name: '审批' }))
 
     await waitFor(() => expect(apiMock.SaveToolPermission).toHaveBeenCalledWith('builtin:article.search', 'ask'))
-    expect(within(searchControl).getByRole('radio', { name: '审批' })).toHaveAttribute('aria-checked', 'true')
+    expect(within(searchControl).getByRole('tab', { name: '审批' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('搜索关键词自动展开匹配分组，并支持按已自定义筛选与清除不可用残留规则', async () => {
@@ -149,16 +149,16 @@ describe('ToolPermissionsSettings', () => {
     expect(screen.queryByText('搜索文章')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '清空搜索' }))
-    const statusFilter = screen.getByRole('radiogroup', { name: '筛选权限状态' })
-    await user.click(within(statusFilter).getByRole('radio', { name: /已自定义 2/ }))
+    const statusFilter = screen.getByRole('tablist', { name: '筛选权限状态' })
+    await user.click(within(statusFilter).getByRole('tab', { name: /已自定义 2/ }))
 
     expect(await screen.findByText('list_positions')).toBeInTheDocument()
     expect(screen.getByText('old_tool')).toBeInTheDocument()
     expect(screen.queryByText('get_quote')).not.toBeInTheDocument()
 
-    const legacyControl = screen.getByRole('radiogroup', { name: 'old_tool 调用权限' })
-    expect(within(legacyControl).getByRole('radio', { name: '放行' })).toBeDisabled()
-    await user.click(within(legacyControl).getByRole('radio', { name: '默认' }))
+    const legacyControl = screen.getByRole('tablist', { name: 'old_tool 调用权限' })
+    expect(within(legacyControl).getByRole('tab', { name: '放行' })).toBeDisabled()
+    await user.click(within(legacyControl).getByRole('tab', { name: '默认' }))
     await waitFor(() => expect(apiMock.SaveToolPermission).toHaveBeenCalledWith('mcp:legacy:1', ''))
   })
 

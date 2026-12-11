@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -5,10 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ModelBrand } from '@/features/settings/ModelMetadata'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
@@ -407,8 +407,7 @@ export function TranslationSettings() {
           </SettingRow>
           <SettingRow>
             <FieldLabel id="auto-translate-scope-label" className="font-normal">后台自动翻译范围</FieldLabel>
-            <SegmentedControl
-              size="sm"
+            <ChoiceTabs
               aria-labelledby="auto-translate-scope-label"
               value={value.autoTranslateScope === 'full' ? 'full' : 'summary'}
               onValueChange={next => {
@@ -417,9 +416,9 @@ export function TranslationSettings() {
                 }
               }}
             >
-              <ToggleGroupItem value="summary"><AnimatedGlyph meaning="book-text" />标题与摘要</ToggleGroupItem>
-              <ToggleGroupItem value="full"><AnimatedGlyph meaning="scan-text" />含全文</ToggleGroupItem>
-            </SegmentedControl>
+              <TabsTrigger value="summary"><AnimatedGlyph meaning="book-text" />标题与摘要</TabsTrigger>
+              <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />含全文</TabsTrigger>
+            </ChoiceTabs>
           </SettingRow>
           <SettingRow>
             <FieldLabel htmlFor="translate-on-open" className="font-normal">打开文章时自动翻译正文</FieldLabel>

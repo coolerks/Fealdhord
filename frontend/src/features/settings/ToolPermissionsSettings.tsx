@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -8,8 +10,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { FieldError } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { builtinToolCategories, getToolMeta } from '@/features/chat/tool-meta'
 import type { BuiltinToolCategory } from '@/features/chat/tool-meta'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from './settings-primitives'
@@ -226,8 +226,7 @@ function ToolGroupCard({
                   </div>
                 </div>
 
-                <SegmentedControl
-                  size="sm"
+                <ChoiceTabs
                   aria-label={`${displayName} 调用权限`}
                   value={value}
                   disabled={rowPending}
@@ -238,7 +237,7 @@ function ToolGroupCard({
                   }}
                 >
                   {permissionSegments.map(segment => (
-                    <ToggleGroupItem
+                    <TabsTrigger
                       key={segment.value}
                       value={segment.value}
                       disabled={rowPending || (segment.value !== 'default' && !tool.available) || (tool.id === 'builtin:shell' && segment.value === 'bypass')}
@@ -250,9 +249,9 @@ function ToolGroupCard({
                       className="h-6 px-2 text-xs"
                     >
                       {segment.label}
-                    </ToggleGroupItem>
+                    </TabsTrigger>
                   ))}
-                </SegmentedControl>
+                </ChoiceTabs>
               </li>
             )
           })}
@@ -426,31 +425,31 @@ export function ToolPermissionsSettings() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 {hasExternal && (
-                  <SegmentedControl
+                  <ChoiceTabs
                     aria-label="筛选工具来源"
                     value={activeSource}
                     onValueChange={next => {
                       if (next === 'all' || next === 'builtin' || next === 'external') setSource(next)
                     }}
                   >
-                    <ToggleGroupItem value="all">全部</ToggleGroupItem>
-                    <ToggleGroupItem value="builtin">内置</ToggleGroupItem>
-                    <ToggleGroupItem value="external">外部</ToggleGroupItem>
-                  </SegmentedControl>
+                    <TabsTrigger value="all">全部</TabsTrigger>
+                    <TabsTrigger value="builtin">内置</TabsTrigger>
+                    <TabsTrigger value="external">外部</TabsTrigger>
+                  </ChoiceTabs>
                 )}
 
-                <SegmentedControl
+                <ChoiceTabs
                   aria-label="筛选权限状态"
                   value={status}
                   onValueChange={next => {
                     if (next === 'all' || next === 'customized') setStatus(next)
                   }}
                 >
-                  <ToggleGroupItem value="all">全部</ToggleGroupItem>
-                  <ToggleGroupItem value="customized">
+                  <TabsTrigger value="all">全部</TabsTrigger>
+                  <TabsTrigger value="customized">
                     已自定义{customizedItems.length > 0 ? ` ${customizedItems.length}` : ''}
-                  </ToggleGroupItem>
-                </SegmentedControl>
+                  </TabsTrigger>
+                </ChoiceTabs>
               </div>
 
               {customizedItems.length > 0 && (

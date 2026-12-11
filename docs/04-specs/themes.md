@@ -210,7 +210,7 @@
      - 缩微三栏布局：侧栏（导航选中态、未读计数、分类图标）+ 文章列表（未读圆点、标题、摘要、时间）+ 阅读器正文（标题、正文、引用块、链接、行内代码、代码块、AI 摘要卡片）；
      - 缩微 AI 聊天片段（用户消息、AI Markdown 回复、折叠思考条、输入框）。
   2. **组件样式预览（shadcn/ui 全家桶）**：
-     - 覆盖 `frontend/src/components/ui/` 实际使用的控件与状态：`Button`（各变体与禁用态）、`Input`、`Textarea`、`SearchableSelect`、`Switch`、`Checkbox`、`Slider`、`SegmentedControl`、`Toggle` / `ToggleGroup`、`Card`、`Popover` / `HoverCard` 表面、`Progress`、`Skeleton`、`Kbd`、`Separator`、`Empty`、`Toast` 样式，以及真实可交互的焦点环（`--ring`）与滚动条。
+     - 覆盖 `frontend/src/components/ui/` 实际使用的控件与状态：`Button`（各变体与禁用态）、`Input`、`Textarea`、`SearchableSelect`、`Switch`、`Checkbox`、`Slider`、`Tabs`（内容页签和分段选择）、`Card`、`Popover` / `HoverCard` 表面、`Progress`、`Skeleton`、`Kbd`、`Separator`、`Empty`、`Toast` 样式，以及真实可交互的焦点环（`--ring`）与滚动条。
   3. **主题介绍（当存在 `README.md` 或 `manifest.readme` 时展示）**：
      - 展示主题高清预览图（若配置了 `previewImages`，随当前浅/深色切换）；
      - 完整渲染主题的 Markdown 介绍文档，并正确解析指向主题包内 `images/` 的相对路径图片。

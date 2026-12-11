@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   FormNameContext,
@@ -26,11 +28,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { OpenUIIcon } from './icon'
 import { OpenUICanSubmit } from './actions'
@@ -520,7 +520,8 @@ export const SegmentedFieldComponent = defineComponent({
     const firstValue = props.options?.[0]?.value ?? ''
     const { value, setValue, streaming } = useFieldBinding<string>(props.name, 'SegmentedField', props.value, firstValue)
     return (
-      <SegmentedControl
+      <ChoiceTabs
+        aria-label={props.name}
         value={value || firstValue}
         disabled={streaming}
         onValueChange={next => {
@@ -528,12 +529,12 @@ export const SegmentedFieldComponent = defineComponent({
         }}
       >
         {(props.options ?? []).map(opt => (
-          <ToggleGroupItem key={opt.value} value={opt.value} className="gap-1.5 px-2.5 text-xs">
+          <TabsTrigger key={opt.value} value={opt.value} className="gap-1.5 px-2.5 text-xs">
             {opt.icon && <OpenUIIcon name={opt.icon} className="size-3.5" />}
             <span>{opt.label}</span>
-          </ToggleGroupItem>
+          </TabsTrigger>
         ))}
-      </SegmentedControl>
+      </ChoiceTabs>
     )
   },
 })

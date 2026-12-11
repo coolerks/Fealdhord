@@ -24,19 +24,19 @@ it('删除最后一个自定义主题后回到全部，重新导入时保留全�
     </TooltipProvider>
   </QueryClientProvider>)
   try {
-    fireEvent.click(await screen.findByRole('radio', { name: '自定义' }))
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: '自定义' }))
     expect(screen.queryByRole('button', { name: '应用主题 默认主题' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '删除主题 用户主题' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '确认删除' }))
 
     expect(await screen.findByRole('button', { name: '应用主题 默认主题' })).toBeInTheDocument()
     expect(deleteTheme).toHaveBeenCalledWith('custom')
-    expect(screen.getByRole('radio', { name: '全部' })).toBeChecked()
-    expect(screen.queryByRole('radio', { name: '自定义' })).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab', { name: '自定义' })).not.toBeInTheDocument()
 
     list.mockResolvedValue([...builtins, custom])
     await act(() => client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY }))
-    expect(screen.getByRole('radio', { name: '全部' })).toBeChecked()
+    expect(screen.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByRole('button', { name: '应用主题 用户主题' })).toBeInTheDocument()
   } finally {
     view.unmount()

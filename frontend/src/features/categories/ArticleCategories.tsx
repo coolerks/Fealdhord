@@ -1,11 +1,11 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import type { ComponentProps } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SettingCard, SettingEmpty, SettingRow, StatusBadge } from '@/features/settings/settings-primitives'
 import { articleQueryKey } from '@/lib/library'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
@@ -64,16 +64,16 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
                       </span>
                       {item.effective && <StatusBadge tone="active">已加入</StatusBadge>}
                     </div>
-                    <SegmentedControl
+                    <ChoiceTabs
                       disabled={mutation.isPending}
                       aria-labelledby={`membership-${item.category_id}`}
                       value={item.manual}
                       onValueChange={state => { if (state) mutation.mutate({ id: item.category_id, state }) }}
                     >
-                      <ToggleGroupItem value="auto"><AnimatedGlyph meaning="refresh" />自动</ToggleGroupItem>
-                      <ToggleGroupItem value="included"><AnimatedGlyph meaning="plus" />加入</ToggleGroupItem>
-                      <ToggleGroupItem value="excluded"><AnimatedGlyph meaning="x" />排除</ToggleGroupItem>
-                    </SegmentedControl>
+                      <TabsTrigger value="auto"><AnimatedGlyph meaning="refresh" />自动</TabsTrigger>
+                      <TabsTrigger value="included"><AnimatedGlyph meaning="plus" />加入</TabsTrigger>
+                      <TabsTrigger value="excluded"><AnimatedGlyph meaning="x" />排除</TabsTrigger>
+                    </ChoiceTabs>
                   </SettingRow>
                 )
               })}

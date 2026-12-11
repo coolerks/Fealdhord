@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useState } from 'react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { CustomIcon, hexColorRegex, parseFeedBuiltinIcon } from '@/components/custom-icon'
@@ -5,8 +7,6 @@ import { ColorPicker } from '@/components/ui/color-picker'
 import { IconPicker } from '@/components/ui/icon-picker'
 import { Input } from '@/components/ui/input'
 import { Field, FieldLabel } from '@/components/ui/field'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
 export function FeedIcon({ data }: { data?: string }) {
@@ -51,24 +51,24 @@ export function FeedIconField({
   const validColor = iconColor && hexColorRegex.test(iconColor) ? iconColor : undefined
   return <Field>
     <FieldLabel id={label}>图标</FieldLabel>
-    <SegmentedControl size="sm" aria-labelledby={label}
+    <ChoiceTabs aria-labelledby={label}
       disabled={disabled} value={mode} onValueChange={value => {
         if (value === 'custom') onCustomURLChange('')
         else if (value) onChange(value === 'default')
       }}>
-      <ToggleGroupItem value="site" disabled={!siteAvailable}>
+      <TabsTrigger value="site" disabled={!siteAvailable}>
         {data ? <FeedIcon data={data} /> : <AnimatedGlyph meaning="external-link" />}网站图标
-      </ToggleGroupItem>
-      <ToggleGroupItem value="default" onClick={() => onChange(true)}>
+      </TabsTrigger>
+      <TabsTrigger value="default" onClick={() => onChange(true)}>
         <span className={cn('inline-flex shrink-0', validColor && 'category-glyph')} style={{ color: validColor }}>
           <CustomIcon value={icon || 'radio-tower'} fallback="radio-tower" />
         </span>
         内置图标
-      </ToggleGroupItem>
-      <ToggleGroupItem value="custom" disabled={!customAllowed}>
+      </TabsTrigger>
+      <TabsTrigger value="custom" disabled={!customAllowed}>
         {customData ? <FeedIcon data={customData} /> : <AnimatedGlyph meaning="settings" />}自定义图标
-      </ToggleGroupItem>
-    </SegmentedControl>
+      </TabsTrigger>
+    </ChoiceTabs>
     {mode === 'default' && onIconChange && (
       <div className="space-y-2.5 pt-1">
         <IconPicker

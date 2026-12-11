@@ -11,7 +11,7 @@
  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
  font-family: var(--font-sans); font-synthesis:none;
  --theme-radius-sm: 4px; --theme-radius-md: 6px; --theme-radius-lg: 8px; --theme-radius-xl: 10px;
- --card-radius: 12px; --nav-radius: 8px; --segmented-radius: 10px; --segmented-item-radius: 8px;
+ --card-radius: 12px; --nav-radius: 8px;
  --card-shadow: none;
  --tabs-selected-background: var(--background);
  --background:#ffffff; --foreground:#202020; --card:#ffffff; --card-foreground:#202020;
@@ -373,7 +373,7 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .toolbar-start { gap: 7px; }
 .toolbar-actions { color: var(--muted-foreground); }
 .view-toolbar { display: flex; align-items: center; gap: 4px; }
-.view-toolbar [data-slot=toggle-group] { flex-shrink: 0; }
+.view-toolbar [data-slot=tabs] { flex-shrink: 0; }
 .search-row { padding: 4px 14px 8px; border-bottom: 1px solid var(--border); animation: reveal-search 160ms var(--ease-standard); }
 @keyframes reveal-search { from { opacity: 0; transform: translateY(-4px); } }
 .library-empty { flex: 1; min-height: 0; gap: 24px; padding: 28px; }
@@ -545,7 +545,26 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph,
 .settings-body button:is([data-size=xs], [data-size=icon-xs]) .animated-glyph svg { width: 12px; height: 12px; }
 .settings-body [data-slot=field-group] { gap: 16px; }
-.settings-body [data-slot=toggle-group] { flex-wrap: wrap; }
+.appearance-tab-list {
+  gap: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--sidebar-hover, var(--muted));
+}
+.appearance-tab-list > [role=tab] {
+  border-radius: 7px;
+  padding-block: 5px;
+}
+.appearance-tab-list .animated-glyph,
+.appearance-tab-list .animated-glyph svg { width: 16px; height: 16px; }
+.appearance-tab-list > [aria-selected=true] {
+  background: var(--background);
+  color: var(--sidebar-foreground);
+  box-shadow: var(--shadow-xs);
+}
+.dark .appearance-tab-list > [aria-selected=true] {
+  background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
+}
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; color: var(--muted-foreground); font-size: 11px; }
 .settings-save p { color: var(--destructive); margin: 0; }
@@ -971,58 +990,10 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 }
 .global-context-menu { z-index: 60; }
 
-[data-slot=segmented-control] {
-  --segmented-selected-background: var(--card);
-  border-radius: var(--segmented-radius, 10px);
-}
-.dark [data-slot=segmented-control] {
-  --segmented-selected-background: color-mix(in srgb, var(--muted) 76%, var(--foreground));
-}
-[data-slot=segmented-control] > [data-slot=toggle-group-item] {
-  position: relative;
-  isolation: isolate;
-  border-radius: var(--segmented-item-radius, 8px);
-  padding-inline: 10px;
-  gap: 6px;
-  color: var(--muted-foreground);
-  transition: color var(--duration-instant) var(--ease-standard), background-color var(--duration-instant) var(--ease-standard), box-shadow var(--duration-instant) var(--ease-standard);
-}
-.segmented-active-surface {
-  display: none;
-}
-html:is(:not([data-color-theme]), [data-color-theme="default"]) .segmented-active-surface {
-  display: block;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--segmented-selected-background);
-  box-shadow: 0 1px 3px rgb(0 0 0 / .14);
-  pointer-events: none;
-}
-html:is(:not([data-color-theme]), [data-color-theme="default"]) [data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on]:has(> .segmented-active-surface) {
-  background: transparent;
-  box-shadow: none;
-}
-[data-slot=segmented-control] .animated-glyph,
-[data-slot=segmented-control] .animated-glyph svg,
-[data-slot=segmented-control] [data-slot=toggle-group-item] > :is(img, svg) {
-  width: 16px;
-  height: 16px;
-}
 .icon-picker-grid :is(.animated-glyph, .animated-glyph svg, svg) {
   width: 18px;
   height: 18px;
 }
-[data-slot=segmented-control] > [data-slot=toggle-group-item]:hover:not(:disabled) {
-  color: var(--foreground);
-}
-[data-slot=segmented-control] > [data-slot=toggle-group-item][data-state=on] {
-  background: var(--segmented-selected-background);
-  color: var(--foreground);
-  box-shadow: 0 1px 3px rgb(0 0 0 / .14);
-}
-
 
 /* ==========================================================================
    默认主题轻定制（仅在默认主题生效，默认值为 default 时零额外样式）
@@ -1037,8 +1008,6 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 2px;
   --card-radius: 2px;
   --nav-radius: 2px;
-  --segmented-radius: 2px;
-  --segmented-item-radius: 1px;
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="sharp"] :is([data-slot=button], [data-slot=input], [data-slot=textarea], [data-slot=select-trigger], [data-slot=dialog-content], [data-slot=popover-content], [data-slot=dropdown-menu-content], [data-slot=context-menu-content], [data-slot=menubar-content]) {
   border-radius: 2px;
@@ -1055,8 +1024,6 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 14px;
   --card-radius: 16px;
   --nav-radius: 12px;
-  --segmented-radius: 14px;
-  --segmented-item-radius: 10px;
 }
 
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="pill"] {
@@ -1067,8 +1034,6 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-rad
   --radius: 16px;
   --card-radius: 18px;
   --nav-radius: 999px;
-  --segmented-radius: 999px;
-  --segmented-item-radius: 999px;
 }
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-radius="pill"] :is([data-slot=button], [data-slot=input], [data-slot=select-trigger], .sidebar-search, .article-quick-actions) {
   border-radius: 999px;

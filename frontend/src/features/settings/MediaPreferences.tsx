@@ -1,11 +1,11 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderOpen, RotateCcw } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldLabel } from '@/components/ui/field'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { notify } from '@/lib/notifications'
 import { rssAPI } from '@/lib/rss-api'
 import { useWorkspace } from '@/stores/workspace'
@@ -79,17 +79,17 @@ export function MediaPreferences() {
       <SettingCard>
         <SettingRow>
           <FieldLabel id="remote-images-label" className="font-normal">远程图片</FieldLabel>
-          <SegmentedControl
+          <ChoiceTabs
             aria-labelledby="remote-images-label"
             value={preferences.remote_images}
             onValueChange={value => { if (value) patch({ remote_images: value }) }}
           >
             {([['always', '总是允许', 'check'], ['subscriptions', '仅活动订阅', 'radio-tower'], ['never', '从不加载', 'x']] as const).map(([value, label, icon]) => (
-              <ToggleGroupItem key={value} value={value}>
+              <TabsTrigger key={value} value={value}>
                 <AnimatedGlyph meaning={icon} />{label}
-              </ToggleGroupItem>
+              </TabsTrigger>
             ))}
-          </SegmentedControl>
+          </ChoiceTabs>
         </SettingRow>
         <SettingRow>
           <FieldLabel htmlFor="web-image-fallback" className="font-normal">从原文页面补充首图</FieldLabel>

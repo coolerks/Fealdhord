@@ -1,3 +1,4 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -5,10 +6,8 @@ import { BookOpen, Clock, ExternalLink, RefreshCw, Repeat2, Sparkles, Trash2, X 
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { notify } from '@/lib/notifications'
 import { libraryAPI } from '@/lib/library-api'
@@ -241,16 +240,16 @@ export function StatsPanel() {
     <div className="space-y-6">
       {/* 顶部时间范围与操作 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl
+        <ChoiceTabs
           aria-label="统计时间范围"
           value={range}
           onValueChange={next => { if (next) setRange(next as RangeKey) }}
         >
-          <ToggleGroupItem value="7d">近 7 天</ToggleGroupItem>
-          <ToggleGroupItem value="30d">近 30 天</ToggleGroupItem>
-          <ToggleGroupItem value="1y">近一年</ToggleGroupItem>
-          <ToggleGroupItem value="all">全部</ToggleGroupItem>
-        </SegmentedControl>
+          <TabsTrigger value="7d">近 7 天</TabsTrigger>
+          <TabsTrigger value="30d">近 30 天</TabsTrigger>
+          <TabsTrigger value="1y">近一年</TabsTrigger>
+          <TabsTrigger value="all">全部</TabsTrigger>
+        </ChoiceTabs>
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
@@ -319,16 +318,16 @@ export function StatsPanel() {
         title="活跃热力图"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl
+            <ChoiceTabs
               aria-label="热力图统计指标"
               value={heatmapTab}
               onValueChange={next => { if (next) setHeatmapTab(next as HeatmapTab) }}
             >
-              <ToggleGroupItem value="duration">阅读时长</ToggleGroupItem>
-              <ToggleGroupItem value="articles_read">阅读文章</ToggleGroupItem>
-              <ToggleGroupItem value="articles_added">新增文章</ToggleGroupItem>
-              <ToggleGroupItem value="ai_calls">AI 使用</ToggleGroupItem>
-            </SegmentedControl>
+              <TabsTrigger value="duration">阅读时长</TabsTrigger>
+              <TabsTrigger value="articles_read">阅读文章</TabsTrigger>
+              <TabsTrigger value="articles_added">新增文章</TabsTrigger>
+              <TabsTrigger value="ai_calls">AI 使用</TabsTrigger>
+            </ChoiceTabs>
             <div className="w-28">
               <SearchableSelect
                 label="热力图年份"

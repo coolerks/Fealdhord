@@ -1,3 +1,4 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
@@ -25,9 +26,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
 import { Kbd } from '@/components/ui/kbd'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { resolveThemeAssetURL, THEME_DETAIL_QUERY_KEY, themesAPI } from '@/lib/themes'
 import { desktopPlatform } from '@/lib/environment'
@@ -203,16 +202,16 @@ export function ThemePreviewDialog({
 
             <div className="flex items-center gap-2 flex-wrap">
               {summary && (
-                <SegmentedControl value={mode} onValueChange={v => { if (v === 'light' || v === 'dark') setMode(v) }}>
-                  <ToggleGroupItem value="light" disabled={!summary.hasLight}>
+                <ChoiceTabs aria-label="预览配色" value={mode} onValueChange={v => { if (v === 'light' || v === 'dark') setMode(v) }}>
+                  <TabsTrigger value="light" disabled={!summary.hasLight}>
                     <Sun className="size-3.5" />
                     <span>浅色</span>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="dark" disabled={!summary.hasDark}>
+                  </TabsTrigger>
+                  <TabsTrigger value="dark" disabled={!summary.hasDark}>
                     <Moon className="size-3.5" />
                     <span>深色</span>
-                  </ToggleGroupItem>
-                </SegmentedControl>
+                  </TabsTrigger>
+                </ChoiceTabs>
               )}
 
               {summary && manifest && (
@@ -521,11 +520,11 @@ export function ThemePreviewDialog({
                         <Button size="sm" disabled>禁用态</Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <ToggleGroup type="single" value={sampleToggle} onValueChange={v => { if (v) setSampleToggle(v) }}>
-                          <ToggleGroupItem value="bilingual">双语</ToggleGroupItem>
-                          <ToggleGroupItem value="translated">译文</ToggleGroupItem>
-                          <ToggleGroupItem value="original">原文</ToggleGroupItem>
-                        </ToggleGroup>
+                        <ChoiceTabs aria-label="示例翻译显示" value={sampleToggle} onValueChange={setSampleToggle}>
+                          <TabsTrigger value="bilingual">双语</TabsTrigger>
+                          <TabsTrigger value="translated">译文</TabsTrigger>
+                          <TabsTrigger value="original">原文</TabsTrigger>
+                        </ChoiceTabs>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                           <span>快捷键</span>
                           <Kbd>⌘</Kbd>

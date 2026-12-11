@@ -41,7 +41,7 @@ it.each([
     await waitFor(() => expect(target.querySelector('style[data-code-theme-scope]')).toHaveTextContent('.reader-html[data-code-theme="github"]'))
     expect(target.querySelector('.reader-html')).toHaveAttribute('data-code-theme', 'github')
 
-    fireEvent.click(screen.getByRole('radio', { name: '深色' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '深色' }))
     await waitFor(() => expect(target.querySelector('.reader-html')).toHaveAttribute('data-code-theme', 'nord'))
     expect(target.querySelector('style[data-code-theme-scope]')).toHaveTextContent('.reader-html[data-code-theme="nord"]')
     expect(document.head.querySelector('style[data-code-theme-scope]')).toBeNull()

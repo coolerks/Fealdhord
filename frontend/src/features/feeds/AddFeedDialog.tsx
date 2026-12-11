@@ -1,3 +1,5 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -6,8 +8,6 @@ import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTi
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { notify } from '@/lib/notifications'
 import { invalidateRSS } from '@/lib/refresh'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
@@ -33,17 +33,16 @@ export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
   return (
     <Field>
       <FieldLabel id={labelID}>自动翻译</FieldLabel>
-      <SegmentedControl
-        size="sm"
+      <ChoiceTabs
         aria-labelledby={labelID}
         disabled={disabled}
         value={value}
         onValueChange={next => { if (next === 'global' || next === 'on' || next === 'off') onChange(next) }}
       >
-        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
-        <ToggleGroupItem value="on"><AnimatedGlyph meaning="languages" />开启</ToggleGroupItem>
-        <ToggleGroupItem value="off"><AnimatedGlyph meaning="x" />关闭</ToggleGroupItem>
-      </SegmentedControl>
+        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
+        <TabsTrigger value="on"><AnimatedGlyph meaning="languages" />开启</TabsTrigger>
+        <TabsTrigger value="off"><AnimatedGlyph meaning="x" />关闭</TabsTrigger>
+      </ChoiceTabs>
     </Field>
   )
 }
@@ -55,17 +54,16 @@ export function FeedReaderOpenModeField({ value, onChange, disabled }: {
   return (
     <Field>
       <FieldLabel id={labelID}>点击文章时</FieldLabel>
-      <SegmentedControl
-        size="sm"
+      <ChoiceTabs
         aria-labelledby={labelID}
         disabled={disabled}
         value={value}
         onValueChange={next => { if (next === 'global' || next === 'full' || next === 'feed') onChange(next) }}
       >
-        <ToggleGroupItem value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</ToggleGroupItem>
-        <ToggleGroupItem value="full"><AnimatedGlyph meaning="scan-text" />阅读模式</ToggleGroupItem>
-        <ToggleGroupItem value="feed"><AnimatedGlyph meaning="book-text" />订阅预览</ToggleGroupItem>
-      </SegmentedControl>
+        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
+        <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />阅读模式</TabsTrigger>
+        <TabsTrigger value="feed"><AnimatedGlyph meaning="book-text" />订阅预览</TabsTrigger>
+      </ChoiceTabs>
     </Field>
   )
 }

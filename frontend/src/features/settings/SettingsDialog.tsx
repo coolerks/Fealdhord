@@ -1,3 +1,4 @@
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { FeedPreferences } from './FeedPreferences'
 import { MediaPreferences } from './MediaPreferences'
 import { StatsPanel } from './StatsPanel'
@@ -26,9 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { maxArticleShareCount, maxArticleShareSummaryLimit } from '@/features/notifications/article-share-preferences'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ToggleGroupItem } from '@/components/ui/toggle-group'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
@@ -73,9 +72,9 @@ function ChoiceRow({ name, label, value, choices, onChange, disabled }: ChoiceRo
   return (
     <SettingRow>
       <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
-      <SegmentedControl disabled={disabled} value={value} onValueChange={next => { if (next) onChange(next) }} aria-labelledby={`${name}-label`}>
-        {choices.map(([key, title, icon]) => <ToggleGroupItem key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</ToggleGroupItem>)}
-      </SegmentedControl>
+      <ChoiceTabs disabled={disabled} value={value} onValueChange={next => { if (next) onChange(next) }} aria-labelledby={`${name}-label`}>
+        {choices.map(([key, title, icon]) => <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>)}
+      </ChoiceTabs>
     </SettingRow>
   )
 }
@@ -84,8 +83,8 @@ function AppearanceTabsRow({ name, label, value, choices, onChange }: Omit<Choic
   return (
     <SettingRow>
       <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
-      <Tabs value={value} onValueChange={onChange} activationMode="manual">
-        <TabsList aria-labelledby={`${name}-label`}>
+      <Tabs value={value} onValueChange={onChange} activationMode="manual" data-platform={desktopPlatform()}>
+        <TabsList className="appearance-tab-list" aria-labelledby={`${name}-label`}>
           {choices.map(([key, title, icon]) => (
             <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>
           ))}

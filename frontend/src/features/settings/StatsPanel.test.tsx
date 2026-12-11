@@ -113,8 +113,8 @@ describe('StatsPanel', () => {
     expect(screen.getByText('技术架构')).toBeInTheDocument()
 
     // 切换热力图 Tab 并点击某一天查看明细
-    fireEvent.click(screen.getByRole('radio', { name: '新增文章' }))
-    fireEvent.click(screen.getByRole('radio', { name: 'AI 使用' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '新增文章' }))
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'AI 使用' }))
     const grid = screen.getByRole('grid', { name: '每日统计热力图' })
     const dayCell = within(grid).getByRole('button', { name: /2026-12-07/ })
     const previousDay = within(grid).getByRole('button', { name: /2026-12-06/ })
