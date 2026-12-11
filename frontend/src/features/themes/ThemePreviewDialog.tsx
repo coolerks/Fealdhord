@@ -215,10 +215,11 @@ export function ThemePreviewDialog({
               )}
 
               {summary && manifest && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {summary.hasLight && summary.hasDark && (
                     <Button
                       size="sm"
+                      className="tab-row-action"
                       onClick={() => onApply(manifest.id, manifest.id)}
                       disabled={activeLightThemeId === manifest.id && activeDarkThemeId === manifest.id}
                     >
@@ -229,6 +230,7 @@ export function ThemePreviewDialog({
                     <Button
                       size="sm"
                       variant="outline"
+                      className="tab-row-action"
                       onClick={() => onApply(manifest.id, '')}
                       disabled={activeLightThemeId === manifest.id}
                     >
@@ -239,6 +241,7 @@ export function ThemePreviewDialog({
                     <Button
                       size="sm"
                       variant="outline"
+                      className="tab-row-action"
                       onClick={() => onApply('', manifest.id)}
                       disabled={activeDarkThemeId === manifest.id}
                     >

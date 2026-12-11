@@ -457,6 +457,7 @@ export function ToolPermissionsSettings() {
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="tab-row-action"
                   disabled={batchSave.isPending}
                   onClick={() => setConfirmResetAll(true)}
                 >

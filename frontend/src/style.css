@@ -202,6 +202,12 @@ html.dark[data-window-material="opaque"]:is(:not([data-color-theme]), [data-colo
   color: var(--sidebar-foreground);
   --wails-draggable: no-drag;
 }
+.workspace-footer .semantic-button,
+.workspace-footer .semantic-button:active {
+  border-width: 2px;
+  background-clip: padding-box;
+  translate: none;
+}
 .workspace-tab-list {
   --tab-inset: 3px;
   --tab-radius: 7px;
@@ -384,6 +390,10 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .toolbar-icon-tabs > [role=tab]:focus-visible {
   outline-offset: -2px;
   --tw-ring-shadow: 0 0 #0000;
+}
+:is(.articles-toolbar, .reader-toolbar) .toolbar-actions [data-size=icon]:active {
+  background-clip: padding-box;
+  translate: none;
 }
 .search-row { padding: 4px 14px 8px; border-bottom: 1px solid var(--border); animation: reveal-search 160ms var(--ease-standard); }
 @keyframes reveal-search { from { opacity: 0; transform: translateY(-4px); } }
@@ -574,6 +584,11 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .dark :is(.settings-body [data-slot=tabs-list][data-orientation=horizontal], .toolbar-icon-tabs) > [aria-selected=true] {
   background: color-mix(in srgb, var(--background) 74%, var(--sidebar-foreground));
 }
+.tab-row-action {
+  height: 2rem;
+  background-clip: border-box;
+}
+.tab-row-action:active { translate: none; }
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; color: var(--muted-foreground); font-size: 11px; }
 .settings-save p { color: var(--destructive); margin: 0; }
@@ -807,16 +822,21 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .nav-selected-surface { position:absolute;inset:0;background:var(--sidebar-row-fill,var(--sidebar-accent));border-radius:var(--nav-radius, 8px);pointer-events:none;z-index:-1; }
 .nav-item { isolation:isolate; }
 /* Keep sidebar interactions on the same material in all three navigation groups. */
-[data-platform=mac] .glass-sidebar button,
-[data-platform=mac] .workspace-footer .semantic-button {
+[data-platform=mac] .glass-sidebar button {
   background: transparent;
+  color: inherit;
+}
+[data-platform=mac] .workspace-footer .semantic-button {
+  background-color: transparent;
   color: inherit;
 }
 @media (hover: hover) {
   [data-platform=mac] .glass-sidebar button:not(:disabled):hover,
-  [data-platform=mac] .workspace-footer .semantic-button:not(:disabled):hover,
   [data-platform=mac] .sidebar-toggle button:hover {
     background: var(--sidebar-hover);
+  }
+  [data-platform=mac] .workspace-footer .semantic-button:not(:disabled):hover {
+    background-color: var(--sidebar-hover);
   }
 }
 [data-platform=mac] .glass-sidebar .nav-item[aria-current=page] {
@@ -826,9 +846,11 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
   font-weight: 600;
 }
 [data-platform=mac] .glass-sidebar button:not(:disabled):active,
-[data-platform=mac] .workspace-footer .semantic-button:not(:disabled):active,
 [data-platform=mac] .sidebar-toggle button:active {
   background: var(--sidebar-press);
+}
+[data-platform=mac] .workspace-footer .semantic-button:not(:disabled):active {
+  background-color: var(--sidebar-press);
 }
 [data-platform=mac] .glass-sidebar .nav-item[aria-current=page]:active {
   --sidebar-row-fill: var(--sidebar-press);

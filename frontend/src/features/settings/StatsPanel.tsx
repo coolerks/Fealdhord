@@ -255,6 +255,7 @@ export function StatsPanel() {
             type="button"
             variant="ghost"
             size="sm"
+            className="tab-row-action"
             disabled={statsQuery.isFetching}
             onClick={() => { void statsQuery.refetch() }}
           >
@@ -264,7 +265,7 @@ export function StatsPanel() {
             type="button"
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-destructive"
+            className="tab-row-action text-muted-foreground hover:text-destructive"
             onClick={() => setConfirmResetOpen(true)}
           >
             <Trash2 className="size-3.5" />重置
