@@ -18,7 +18,7 @@ export function OverviewGoals({ id, config, report, renderItem }: {
     setEdit(undefined)
   }
   const add = () => setEdit({ index: config.goals.length, goal: { text: '', status: 'active' } })
-  return <section className="brief-goals">
+  return <section className="brief-card brief-goals">
     <div className="flex items-center justify-between gap-2">
       <h2 className="brief-heading"><Crosshair/>追踪目标</h2>
       {config.goals.length > 0 && <Button variant="ghost" size="icon-sm" disabled={config.goals.length >= 8}

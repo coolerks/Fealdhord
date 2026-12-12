@@ -202,15 +202,20 @@ export function Shell() {
   const systemReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const mode = effectiveMotion(preferences, systemReduced)
   const overlay = preferences.article_view_mode === 'masonry'
-  const fillReader = overlay && preferences.reader_layout === 'fill'
   const categories = useNavigation().data?.categories
   useOverviewTimer(categories)
   const category = preferences.selected_scope === 'category' ? categories?.find(c => c.id === preferences.selected_scope_id) : undefined
   const tracking = useTracking(s => category ? s.entries[category.id] : undefined)
   const landing = useTracking(s => s.landing)
   const categoryPage = useWorkspace(s => s.categoryPage)
-  const overview = tracking?.enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview'
-  const readerVisible = !overview && preferences.reader_open && Boolean(selected)
+  const overview = Boolean(tracking?.enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview')
+  const [overviewReader, setOverviewReader] = useState<{ categoryID: string; articleID: string } | null>(null)
+  const activeOverviewArticle = overview && category && overviewReader?.categoryID === category.id ? overviewReader.articleID : ''
+  const readerOverlay = overlay || overview
+  const fillReader = readerOverlay && preferences.reader_layout === 'fill'
+  const readerVisible = overview
+    ? Boolean(activeOverviewArticle && preferences.reader_open && selected && selected.id === activeOverviewArticle)
+    : preferences.reader_open && Boolean(selected)
   const [sidebarDraft, setSidebarDraft] = useState<number | null>(null)
   const [listDraft, setListDraft] = useState<number | null>(null)
   const [listLimit, setListLimit] = useState(listMaxWidth)
@@ -246,6 +251,10 @@ export function Shell() {
     if (found) cacheArticle(client, found)
     patch({ selected_article_id: id, reader_open: true })
   }, [client, data, patch])
+  const openFromOverview = useCallback((id: string) => {
+    if (category) setOverviewReader({ categoryID: category.id, articleID: id })
+    open(id)
+  }, [category, open])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
   const selectionKey = JSON.stringify([queryKey, search])
@@ -412,6 +421,7 @@ export function Shell() {
     patch({ scroll_anchors: anchors })
   }, [patch])
   const closeReader = useCallback(() => {
+    setOverviewReader(null)
     patch({ reader_open: false })
     const id = useWorkspace.getState().preferences?.selected_article_id
     requestAnimationFrame(() => {
@@ -511,10 +521,10 @@ export function Shell() {
       const target = event.target
       if (target instanceof Element && target.closest('input,textarea,select,[contenteditable=true],[role=dialog],[role=menu]')) return
       const key = event.key.toLowerCase()
-      if (overview && key !== '/') return
-      if (overview && key === '/') useWorkspace.setState({ categoryPage: 'articles' })
-      if (key === '/') { event.preventDefault(); if (overlay && readerVisible) patch({ reader_open: false }); useWorkspace.setState({ searchOpen: true }); requestAnimationFrame(() => document.getElementById('article-search')?.focus()) }
-      if ((key === 'j' || key === 'k') && articles.length) {
+      if (overview && !readerVisible && key !== '/') return
+      if (overview && key === '/') { setOverviewReader(null); useWorkspace.setState({ categoryPage: 'articles' }) }
+      if (key === '/') { event.preventDefault(); if (readerOverlay && readerVisible) patch({ reader_open: false }); useWorkspace.setState({ searchOpen: true }); requestAnimationFrame(() => document.getElementById('article-search')?.focus()) }
+      if (!overview && (key === 'j' || key === 'k') && articles.length) {
         event.preventDefault()
         const current = articles.findIndex(article => article.id === preferences.selected_article_id)
         const index = Math.max(0, Math.min(articles.length - 1, current < 0 ? 0 : current + (key === 'j' ? 1 : -1)))
@@ -527,7 +537,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [overview, articles, preferences.selected_article_id, open, selected, favorite, read, readerVisible, closeReader, overlay, patch, client, globalChat, showSettings])
+  }, [overview, articles, preferences.selected_article_id, open, selected, favorite, read, readerVisible, closeReader, overlay, readerOverlay, patch, client, globalChat, showSettings])
 
   useEffect(()=>native.onCommand(id=>{
     if(id==='search')findOrSearch()
@@ -543,7 +553,7 @@ export function Shell() {
   const emptySearch = search.trim() !== ''
   const platform = desktopPlatform()
   const customTitleBar = platform === 'windows' || platform === 'linux'
-  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={overlay} navDirection={navTrack.dir} trackingEnabled={!settingsOpen && !chatVisible}
+  const reader = readerVisible && <Reader feedIcon={selectedFeedIcon} feedReaderOpenMode={selectedFeedReaderOpenMode} feedAutoTranslateMode={selectedFeedAutoTranslateMode} article={selected} preferences={preferences} overlay={readerOverlay} navDirection={navTrack.dir} trackingEnabled={!settingsOpen && !chatVisible}
     onClose={closeReader} onFavorite={favorite} onRead={read} onShare={shareArticle} onArchive={article => { void archiveArticle(article) }} onDelete={setDeletingArticle} onAnchor={saveAnchor} />
   useLayoutEffect(() => {
     if (settingsWorkspace && workspace.current) clearSelectionWithin(workspace.current)
@@ -626,7 +636,7 @@ export function Shell() {
       <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
         hidden={settingsWorkspace} inert={chatVisible || settingsWorkspace} aria-hidden={chatVisible || settingsWorkspace || undefined}>
         <div className={cn('reading-workspace-body', !overview && !overlay && preferences.selected_scope !== 'notes' && 'reader-columns')}>
-          {overview && category ? <CategoryOverview key={category.id} category={category} config={tracking} open={open}/> : preferences.selected_scope === 'notes' ? (
+          {overview && category && tracking ? <CategoryOverview key={category.id} category={category} config={tracking} open={openFromOverview} inert={fillReader && readerVisible}/> : preferences.selected_scope === 'notes' ? (
             <Suspense fallback={null}>
               <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
             </Suspense>
@@ -774,9 +784,9 @@ export function Shell() {
               <AnimatePresence initial={false}>{reader && <ReaderTransition className="reader-slot-content" mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
             </div>
           </>}
-          <AnimatePresence initial={false}>{overlay && reader && <ReaderTransition className={cn('reader-overlay', fillReader ? 'reader-fill' : 'reader-drawer')} mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
           <div className="article-view-overlay" aria-hidden="true" ref={articleTransitionHost} />
           </>}
+          <AnimatePresence initial={false}>{readerOverlay && reader && <ReaderTransition className={cn('reader-overlay', fillReader ? 'reader-fill' : 'reader-drawer')} mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
         </div>
         <Suspense fallback={null}>
           <InlineChatPanel containerRef={workspace} motionMode={mode} hidden={chatVisible || settingsWorkspace} />

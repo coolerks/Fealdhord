@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { PublicationChart, Sources, publicationBuckets } from './OverviewEdition'
+import { Story } from './OverviewStory'
 
 const sources = ['2026-12-03', '2026-12-01', '2026-12-01'].map((date, i) => ({
   id: String(i), feed: i === 1 ? '周刊' : '日报', title: '文章' + i, date,
@@ -27,4 +28,21 @@ it('点击日期和来源只展开匹配的原文，空日期禁用', async () =
   await user.click(screen.getByRole('button', { name: '日报 · 2 篇' }))
   await user.click(screen.getByText('文章0'))
   expect(open).toHaveBeenCalledWith('0')
+})
+
+it('单篇来源直接一键打开，多篇同源不显示「等」', async () => {
+  const user = userEvent.setup()
+  const open = vi.fn()
+  render(<>
+    <Story text="单篇动态" refs={[sources[0]]} open={open} busy={false}/>
+    <Story text="同源动态" refs={[sources[0], sources[2]]} open={open} busy={false}/>
+    <Story text="跨源动态" refs={[sources[0], sources[1]]} open={open} busy={false}/>
+  </>)
+  await user.click(screen.getByRole('button', { name: /日报.*文章0/ }))
+  expect(open).toHaveBeenCalledWith('0')
+  const sameFeed = screen.getByRole('button', { name: '日报 · 2 篇文章' })
+  expect(sameFeed).toHaveAttribute('aria-expanded', 'false')
+  await user.click(sameFeed)
+  expect(sameFeed).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: '日报 等 · 2 篇文章' })).toBeInTheDocument()
 })

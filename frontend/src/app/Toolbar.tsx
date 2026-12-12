@@ -52,8 +52,7 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
       label: days > 0 ? `${title}（早于 ${days} 天）` : title,
     })
   }
-  return <><header className="workspace-toolbar articles-toolbar"><div className="articles-heading"><h1>{title}</h1><span>{count} 篇</span></div><div className="toolbar-actions" role="group" aria-label="文章操作">
-    {categoryTabs}
+  return <><header className="workspace-toolbar articles-toolbar"><div className="toolbar-lead"><div className="articles-heading"><h1>{title}</h1><span>{count} 篇</span></div>{categoryTabs}</div><div className="toolbar-actions" role="group" aria-label="文章操作">
     {preferences.selected_scope === 'category' && <SemanticButton icon={Sparkles} meaning="ai" label="分类 AI 助手"
       className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
       data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}

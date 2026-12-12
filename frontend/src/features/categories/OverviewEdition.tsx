@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { EditionLandscape } from './EditionLandscape'
 import { useQuery } from '@tanstack/react-query'
-import { ChartNoAxesColumn, ArrowUpRight, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
+import { ArrowRight, ChartNoAxesColumn, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { libraryAPI } from '@/lib/library-api'
 import { SourceLink } from './OverviewStory'
@@ -24,15 +24,15 @@ function Headline({ source, open, busy }: Actions & { source: OverviewSource }) 
     <div className="edition-label"><Newspaper/>最新发布<span>·</span><span className="truncate">{source.feed}</span></div>
     <h2 className="line-clamp-3 text-xl leading-snug font-semibold text-balance">{source.title || source.feed}</h2>
     {article?.summary && article.summary !== source.title && <p className="mt-2 line-clamp-2 text-sm leading-relaxed">{article.summary}</p>}
-    <Button variant="ghost" size="sm" className="-ml-2 mt-3" onClick={() => open(source.id)} disabled={busy}>阅读原文<ArrowUpRight/></Button>
+    <Button variant="ghost" size="sm" className="-ml-2 mt-3" data-article-trigger={source.id} onClick={() => open(source.id)} disabled={busy}>阅读原文<ArrowRight className="size-3.5"/></Button>
   </>
 }
 
-export function EditionLead({ source, children, ...actions }: Actions & { source: OverviewSource; children?: React.ReactNode }) {
+export function EditionLead({ source, meta, children, ...actions }: Actions & { source: OverviewSource; meta?: string; children?: React.ReactNode }) {
   return <section className="edition-lead">
     <EditionLandscape/>
     <div className="edition-content">
-      {children ? <><h2 className="edition-label"><Sparkles/>本期简报</h2>{children}</>
+      {children ? <><div className="edition-header"><h2 className="edition-label"><Sparkles/>本期简报</h2>{meta && <span className="edition-meta">{meta}</span>}</div>{children}</>
         : <Headline source={source} {...actions}/>}
     </div>
   </section>
@@ -43,15 +43,14 @@ export function ReadingPick({ source, reason, index, images, open, busy }: Pick 
   const [failed, setFailed] = useState('')
   const url = images && article?.cover?.url
   const excerpt = reason || article?.summary
-  return <Button variant="ghost" className="edition-pick" disabled={busy} onClick={() => open(source.id)}>
-    {url && url.startsWith('/media/') && failed !== url && <img src={url} loading="lazy" onError={() => setFailed(url)} alt=""/>}
+  return <Button variant="ghost" className="edition-pick" data-article-trigger={source.id} disabled={busy} onClick={() => open(source.id)}>
+    {url && url.startsWith('/media/') && failed !== url && <span className="edition-cover"><img src={url} loading="lazy" onError={() => setFailed(url)} alt=""/></span>}
     <span className="edition-byline">
       <span className="edition-index">0{index + 1}</span>
       <span className="truncate">{source.feed}</span>
-      <ArrowUpRight className="ml-auto size-3.5 shrink-0"/>
     </span>
-    <span className="line-clamp-3 text-[15px] leading-relaxed font-semibold text-balance wrap-anywhere">{source.title || source.feed}</span>
-    {excerpt && excerpt !== source.title && <span className="line-clamp-2 text-[13px] leading-relaxed font-normal text-muted-foreground wrap-anywhere">{excerpt}</span>}
+    <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-balance wrap-anywhere">{source.title || source.feed}</span>
+    {excerpt && excerpt !== source.title && <span className="line-clamp-3 text-[13px] leading-relaxed font-normal text-muted-foreground wrap-anywhere">{excerpt}</span>}
   </Button>
 }
 
@@ -79,7 +78,7 @@ export function PublicationChart({ sources, ...actions }: Actions & { sources: O
   if (buckets.length < 2) return null
   const peak = Math.max(...buckets.map(b => b.items.length))
   const current = buckets.find(b => b.title === selected)
-  return <section>
+  return <section className="brief-card">
     <h2 className="brief-heading"><ChartNoAxesColumn/>发文分布</h2>
     <div className="mt-3 flex gap-1">
       {buckets.map(({ title, items }) => {
@@ -108,8 +107,8 @@ export function Sources({ sources, ...actions }: Actions & { sources: OverviewSo
     groups.get(feed)?.push(source)
   }
   const rows = Array.from(groups).sort((a, b) => b[1].length - a[1].length)
-  return <section>
-    <h2 className="brief-heading mb-3"><Radio/>来源分布</h2>
+  return <section className="brief-card">
+    <h2 className="brief-heading mb-2"><Radio/>来源分布</h2>
     {rows.slice(0, all ? rows.length : 5).map(([feed, list]) => <div key={feed}>
       <Button variant="ghost" aria-label={feed + ' · ' + list.length + ' 篇'} aria-expanded={expanded === feed}
         className="my-1 h-auto w-full flex-col items-stretch gap-2 px-1.5 py-2 text-[13px] font-normal"

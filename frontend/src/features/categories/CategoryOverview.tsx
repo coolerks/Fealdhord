@@ -3,13 +3,14 @@ import { EditionLead, PublicationChart, ReadingPick, Sources } from './OverviewE
 import { SourceLink, Story } from './OverviewStory'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
-import { BookOpen, Activity, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
+import { Activity, ArrowRight, BookOpen, CalendarDays, FileText, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
-import { toggleInlineChat } from '@/features/chat/chat-scope'
+import { SemanticButton } from '@/components/semantic-button'
+import { toggleInlineChat, useContextAIStatus } from '@/features/chat/chat-scope'
 import { libraryAPI } from '@/lib/library-api'
 import { cacheArticle } from '@/lib/library-query'
 import type { CategoryInfo } from '@/lib/navigation-api'
@@ -33,10 +34,11 @@ const periods = [
   { value: 'custom', label: '自定义日期' },
 ]
 
-export function CategoryOverview({ category, config, open }: {
-  category: CategoryInfo; config: Tracking; open: (id: string) => void
+export function CategoryOverview({ category, config, open, inert = false }: {
+  category: CategoryInfo; config: Tracking; open: (id: string) => void; inert?: boolean
 }) {
   const images = useWorkspace(s => s.preferences?.remote_images !== 'never')
+  const categoryAIStatus = useContextAIStatus('category', category.id)
   const visitKey = 'overview.visit.' + category.id
   const [last] = useState(() => Number(localStorage.getItem(visitKey)))
   useEffect(() => { localStorage.setItem(visitKey, String(Date.now())) }, [visitKey])
@@ -62,7 +64,6 @@ export function CategoryOverview({ category, config, open }: {
       const state = useWorkspace.getState()
       if (state.preferences?.selected_scope !== 'category' || state.preferences.selected_scope_id !== category.id) return
       cacheArticle(client, article)
-      useWorkspace.setState({ categoryPage: 'articles' })
       open(id)
     },
   })
@@ -86,46 +87,53 @@ export function CategoryOverview({ category, config, open }: {
   const remaining = sources.filter(s => (report || s !== sources[0]) && !highlights.some(h => h.source.id === s.id))
   const ready = valid && !query.isError && !!snapshot && sources.length > 0
   const options = last ? [{ value: 'last:' + last, label: '自上次查看以来' }, ...periods] : periods
-  return <section aria-label="分类概览" className="brief flex min-h-0 min-w-0 flex-col">
+  const metaParts = snapshot ? [
+    `${snapshot.more ? '最近 ' : ''}${sources.length} 篇`,
+    feeds.length ? `${feeds.length} 个来源` : '',
+    snapshot.updated ? `${new Date(snapshot.updated).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 更新` : '',
+  ].filter(Boolean) : []
+  const metaText = metaParts.join(' · ')
+  return <section aria-label="分类概览" className="brief flex min-h-0 min-w-0 flex-col" inert={inert || undefined} aria-hidden={inert || undefined}>
     <header className="workspace-toolbar articles-toolbar border-b">
-      <CategoryTabs page="overview"/>
-      <div className="toolbar-actions flex items-center gap-1">
+      <div className="toolbar-lead">
+        <div className="articles-heading">
+          <h1>{category.name}</h1>
+          <span>{snapshot ? `${snapshot.more ? '最近 ' : ''}${sources.length} 篇` : '概览'}</span>
+        </div>
+        <CategoryTabs page="overview"/>
+      </div>
+      <div className="toolbar-actions" role="group" aria-label="概览操作">
         <SearchableSelect label="回顾范围" variant="ghost" className="w-auto gap-2 text-[13px]"
           options={options} value={period} disabled={generate.isPending}
           onValueChange={v => { setPeriod(v); generate.reset() }}/>
-        <Button variant="ghost" size="icon" title="询问分类 AI" aria-label="询问分类 AI" onClick={() => toggleInlineChat(
-          { kind: 'category', id: category.id, label: category.name },
-          report ? [report.summary, ...report.events ?? []].map(i => i.text).join('\n') : undefined
-        )}><Sparkles/></Button>
+        {!!sources.length && <Button size="sm" variant={report ? 'outline' : 'default'} className="h-7 gap-1.5 px-2.5 text-xs"
+          disabled={!valid || generate.isPending}
+          title={snapshot?.added ? `另有 ${snapshot.added} 篇新文章待更新；发送追踪方向、目标及文章标题、来源、日期和摘要至摘要模型` : '发送追踪方向、目标及文章标题、来源、日期和摘要至摘要模型'}
+          onClick={() => generate.mutate()}>
+          {generate.isPending ? <LoaderCircle className="size-3.5 motion-safe:animate-spin"/> : report ? <RefreshCw className="size-3.5"/> : <Sparkles className="size-3.5"/>}
+          <span>{generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}</span>
+          {!!snapshot?.added && !generate.isPending && <span className="brief-added-badge" aria-label={`另有 ${snapshot.added} 篇新文章待更新`}>+{snapshot.added}</span>}
+        </Button>}
+        <SemanticButton icon={Sparkles} meaning="ai" label="分类 AI 助手"
+          className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
+          data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}
+          onClick={() => toggleInlineChat(
+            { kind: 'category', id: category.id, label: category.name },
+            report ? [report.summary, ...report.events ?? []].map(i => i.text).join('\n') : undefined
+          )}/>
       </div>
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="brief-page">
-        {period === 'custom' && <div className="mb-5 flex flex-wrap items-center gap-2">
+        {period === 'custom' && <div className="mb-4 flex flex-wrap items-center gap-2">
           <CalendarDays className="size-4 text-muted-foreground"/>
           <Input aria-label="开始日期" className="w-40" type="date" disabled={generate.isPending} value={since} onChange={e => setSince(e.target.value)}/>
           <span className="text-xs text-muted-foreground">至</span>
           <Input aria-label="结束日期" className="w-40" type="date" disabled={generate.isPending} value={until} onChange={e => setUntil(e.target.value)}/>
         </div>}
-        <div className="brief-title">
-          <div className="min-w-0 flex-1">
-            <h1>{category.name}</h1>
-            {snapshot && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
-              <span>{snapshot.more ? '最近 ' : ''}{sources.length} 篇文章</span>
-              {!!feeds.length && <span>· {feeds.length} 个来源</span>}
-              {!!snapshot.updated && <span>· {new Date(snapshot.updated).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 更新</span>}
-            </div>}
-          </div>
-          {!!sources.length && <Button variant={report ? 'outline' : 'default'} disabled={!valid || generate.isPending}
-            title="发送追踪方向、目标及文章标题、来源、日期和摘要至摘要模型" onClick={() => generate.mutate()}>
-            {generate.isPending ? <LoaderCircle className="motion-safe:animate-spin"/> : report ? <RefreshCw/> : <Sparkles/>}
-            {generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
-          </Button>}
-        </div>
-        {generate.isError && <p role="alert" className="my-3 text-sm text-destructive">生成失败，请检查摘要模型配置、连接和上下文容量后重试。</p>}
-        {jump.isError && <p role="alert">原文暂时无法打开，请刷新后重试。</p>}
-        {!!snapshot?.added && <p className="mt-4 text-sm text-muted-foreground">另有 {snapshot.added} 篇新文章待更新</p>}
-        {ready && <EditionLead source={sources[0]} {...links}>{report && renderItem(report.summary)}</EditionLead>}
+        {generate.isError && <p role="alert" className="mb-3 text-sm text-destructive">生成失败，请检查摘要模型配置、连接和上下文容量后重试。</p>}
+        {jump.isError && <p role="alert" className="mb-3 text-sm text-destructive">原文暂时无法打开，请刷新后重试。</p>}
+        {ready && <EditionLead source={sources[0]} meta={metaText} {...links}>{report && renderItem(report.summary)}</EditionLead>}
         <div className="brief-columns">
           <div className="min-w-0">
             {!valid || query.isError || !snapshot || !sources.length ?
@@ -152,9 +160,13 @@ export function CategoryOverview({ category, config, open }: {
                   </li>)}
                 </ol>
               </section>}
-              {!!remaining.length && <section className="mt-6">
-                <h2 className="brief-heading mb-3">更多文章</h2>
-                <div className="divide-y">{remaining.map(source => <SourceLink key={source.id} source={source} {...links}/>)}</div>
+              {!!remaining.length && <section className="mt-7">
+                <h2 className="brief-heading mb-2.5"><FileText/>更多文章</h2>
+                <div className="divide-y divide-border/50">{remaining.map(source => <SourceLink key={source.id} source={source} layout="row" {...links}/>)}</div>
+                <Button variant="ghost" size="sm" className="-ml-2 mt-2 text-muted-foreground hover:text-foreground"
+                  onClick={() => useWorkspace.setState({ categoryPage: 'articles' })}>
+                  在文章视图中查看全部<ArrowRight className="size-3.5"/>
+                </Button>
               </section>}
             </>}
           </div>

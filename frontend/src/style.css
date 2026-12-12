@@ -372,7 +372,7 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .workspace-toolbar { display: flex; flex: none; min-height: var(--workspace-toolbar-height); padding: 6px 14px; gap: 8px; align-items: center; justify-content: space-between; }
 .workspace-toolbar .toolbar-actions { margin-inline-start: auto; justify-content: safe flex-end; }
 [data-platform=mac] .workspace-toolbar { --wails-draggable: drag; }
-.workspace-toolbar button, .workspace-toolbar input { --wails-draggable: no-drag; }
+.workspace-toolbar button, .workspace-toolbar input, .workspace-toolbar [data-slot=tabs] { --wails-draggable: no-drag; }
 [data-sidebar-collapsed=true] .articles-toolbar { padding-inline-start: var(--collapsed-toolbar-inset); }
 [data-sidebar-collapsed=true] .reader-overlay .reader-toolbar { padding-inline-start: max(14px, calc(var(--collapsed-toolbar-inset) - (100cqi - 100%))); }
 .articles-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -851,6 +851,9 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 /* 内容标题与操作形成同一工具区；窄分栏按可用宽度重排。 */
 .article-pane { container-type:inline-size; }
 
+.toolbar-lead { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 48px; }
+.toolbar-lead .articles-heading { flex: 0 1 auto; }
+.toolbar-lead [data-slot=tabs] { flex: none; }
 .articles-heading { flex: 1 1 48px; overflow: hidden; }
 .articles-heading h1 { overflow:hidden;text-overflow:ellipsis; }
 .nav-section-heading h2 { margin:0;padding:8px;font-size:12px;font-weight:600;color:var(--muted-foreground); }
