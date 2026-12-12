@@ -2,7 +2,7 @@ import { useOverviewTranslation } from '../article-ai/overview-translation'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, Languages, LayoutGrid, List, LoaderCircle } from 'lucide-react'
+import { FileText, Languages, LayoutGrid, List, LoaderCircle, RotateCw } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
@@ -82,27 +82,34 @@ function Entry({
   const url = images && article?.cover?.url
   const titleText = title || source.feed
   const dateText = source.date.slice(5).replace('-', '/')
-  const translateAction = (
-    <div className="relative z-10 flex items-center gap-1.5">
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className="text-muted-foreground"
-        aria-label={'翻译标题和摘要：' + source.title}
-        title="翻译标题和摘要"
-        disabled={translate.isPending}
-        onClick={() => translate.mutate('manual')}
-      >
-        {translate.isPending ? <LoaderCircle className="animate-spin" /> : <Languages />}
-      </Button>
-      {translate.isError && (
-        <span role="alert" className="text-xs text-destructive">
-          翻译失败
-        </span>
-      )}
-      {translate.data?.status === 'skipped_same_lang' && <span className="text-xs text-muted-foreground">同语种</span>}
-    </div>
-  )
+  const actionLabel = translate.isError ? '重试翻译标题和摘要' : '翻译标题和摘要'
+  const translateAction =
+    translate.data?.status === 'skipped_same_lang' ? null : (
+      <div className="relative z-10 flex items-center gap-1.5">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="text-muted-foreground"
+          aria-label={actionLabel + '：' + source.title}
+          title={actionLabel}
+          disabled={translate.isPending}
+          onClick={() => translate.mutate('manual')}
+        >
+          {translate.isPending ? (
+            <LoaderCircle className="animate-spin" />
+          ) : translate.isError ? (
+            <RotateCw />
+          ) : (
+            <Languages />
+          )}
+        </Button>
+        {translate.isError && (
+          <span role="alert" className="text-xs text-destructive">
+            翻译失败
+          </span>
+        )}
+      </div>
+    )
 
   if (cards) {
     return (
@@ -137,7 +144,7 @@ function Entry({
               </span>
             )}
           </button>
-          <div className="-ml-1.5 flex items-center">{translateAction}</div>
+          {translateAction && <div className="-ml-1.5 flex items-center">{translateAction}</div>}
         </article>
       </div>
     )

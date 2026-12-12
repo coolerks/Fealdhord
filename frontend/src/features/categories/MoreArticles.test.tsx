@@ -1,5 +1,5 @@
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { expect, it, vi } from 'vitest'
@@ -87,4 +87,27 @@ it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
     localStorage.removeItem('overview.autoTranslate')
     localStorage.removeItem('overview.more')
   }
+})
+
+it('失败后可重试，确认同语种后列表和瀑布流都隐藏翻译控件', async () => {
+  const user = userEvent.setup()
+  localStorage.removeItem('overview.more')
+  translate.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ status: 'skipped_same_lang' })
+  const source = { id: 'one', title: '原文', date: '2026-12-01', feed: '日报' }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <MoreArticles images={false} sources={[source]} open={vi.fn()} busy={false} />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  await user.click(screen.getByRole('button', { name: /翻译标题和摘要/ }))
+  await user.click(await screen.findByRole('button', { name: /重试翻译/ }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /翻译/ })).toBeNull())
+  expect(screen.queryByText('同语种')).toBeNull()
+  await user.click(screen.getByRole('tab', { name: '瀑布流视图' }))
+  expect(screen.getByText('原文')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /翻译/ })).toBeNull()
+  expect(screen.queryByText('同语种')).toBeNull()
+  localStorage.removeItem('overview.more')
 })
