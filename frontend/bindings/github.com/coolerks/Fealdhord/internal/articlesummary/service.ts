@@ -16,3 +16,7 @@ export function Generate(request: $models.Request): $CancellablePromise<$models.
 export function Get(source: $models.Source): $CancellablePromise<$models.Result> {
     return $Call.ByID(1834298726, source);
 }
+
+export function Overview(r: $models.OverviewRequest): $CancellablePromise<$models.OverviewResult> {
+    return $Call.ByID(1331062313, r);
+}

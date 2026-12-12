@@ -1,3 +1,5 @@
+import { newTracking, useTracking } from './tracking'
+import { CategoryDefault, TrackingFields } from './TrackingFields'
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { GripVertical } from 'lucide-react'
@@ -114,6 +116,7 @@ function buildReorderedCategories(
 export function CategoryManager() {
   const query = useNavigation()
   const client = useQueryClient()
+  const [tracking, setTracking] = useState(newTracking)
   const [draft, setDraft] = useState<CategoryInput | null>(null)
   const [deletion, setDeletion] = useState<CategoryDeletion | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -172,6 +175,7 @@ export function CategoryManager() {
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
           action.reset()
           const rootCount = categories.filter(item => !item.parent_id).length
+          setTracking(newTracking)
           setDraft({ ...empty, sort_position: rootCount })
         }}>
           <AnimatedGlyph meaning="plus" />新建分类
@@ -179,6 +183,7 @@ export function CategoryManager() {
       }
     >
       {action.error && !draft && !deletion && <FieldError>{action.error.message}</FieldError>}
+      <SettingCard><SettingRow><CategoryDefault /></SettingRow></SettingCard>
       <SettingCard>
         {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">正在读取分类…</p>}
         {query.isError && (
@@ -266,7 +271,7 @@ export function CategoryManager() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑分类 ${path}`}
-                      onClick={() => { action.reset(); setDraft({ ...category }) }}>编辑</Button>
+                      onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? { ...newTracking, enabled: false }); setDraft({ ...category }) }}>编辑</Button>
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`删除分类 ${path}`}
                       onClick={() => { action.reset(); action.mutate(async () => setDeletion(await navigationAPI.previewDelete(category.id))) }}>删除</Button>
                   </div>
@@ -287,7 +292,8 @@ export function CategoryManager() {
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
             action.mutate(async () => {
-              await navigationAPI.save(draft)
+              const saved = await navigationAPI.save(draft)
+              useTracking.getState().save(saved.id, tracking)
               setDraft(null)
             })
           }}>
@@ -343,6 +349,7 @@ export function CategoryManager() {
                 <Input id="category-description" disabled={busy} maxLength={2048} value={draft.description}
                   onChange={event => setDraft({ ...draft, description: event.target.value })} />
               </Field>
+              <TrackingFields config={tracking} change={setTracking} busy={busy} />
               {action.error && <FieldError>{action.error.message}</FieldError>}
               </FieldGroup>
             </DialogBody>
@@ -368,6 +375,7 @@ export function CategoryManager() {
         action.mutate(async () => {
           try {
             await navigationAPI.remove(deletion)
+            useTracking.getState().save(deletion.id)
           } catch (error) {
             if (error instanceof APIError && error.code === 'Conflict') {
               setDeletion(await navigationAPI.previewDelete(deletion.id))

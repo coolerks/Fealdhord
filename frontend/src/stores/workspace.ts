@@ -7,6 +7,7 @@ type SettingsPresentation = 'full' | 'dialog'
 
 export type SettingsTab = 'appearance' | 'reader' | 'notifications' | 'feeds' | 'categories' | 'archived-articles' | 'stats' | 'data' | 'ai' | 'archived-chat' | 'archived-groups' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'logs' | 'about'
 type Workspace = {
+  categoryPage?: 'articles' | 'overview'
   preferences: Preferences | null
   revision: number
   version: number
@@ -85,6 +86,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     writer?.enqueue(patch, version)
   },
   selectScope(scope, id = '') {
+    set({ categoryPage: undefined })
     const { preferences, patch } = get()
     const filledReader = preferences?.article_view_mode === 'masonry' && preferences.reader_layout === 'fill'
     patch({ selected_scope: scope, selected_scope_id: id, ...(filledReader && { reader_open: false }) })

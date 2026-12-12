@@ -1,3 +1,7 @@
+import { CategoryOverview, CategoryTabs } from '@/features/categories/CategoryOverview'
+import { useOverviewTimer } from '@/features/categories/overview-data'
+import { landingFor, useTracking } from '@/features/categories/tracking'
+import { useNavigation } from '@/features/categories/use-navigation'
 import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { notify } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
@@ -199,7 +203,14 @@ export function Shell() {
   const mode = effectiveMotion(preferences, systemReduced)
   const overlay = preferences.article_view_mode === 'masonry'
   const fillReader = overlay && preferences.reader_layout === 'fill'
-  const readerVisible = preferences.reader_open && Boolean(selected)
+  const categories = useNavigation().data?.categories
+  useOverviewTimer(categories)
+  const category = preferences.selected_scope === 'category' ? categories?.find(c => c.id === preferences.selected_scope_id) : undefined
+  const tracking = useTracking(s => category ? s.entries[category.id] : undefined)
+  const landing = useTracking(s => s.landing)
+  const categoryPage = useWorkspace(s => s.categoryPage)
+  const overview = tracking?.enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview'
+  const readerVisible = !overview && preferences.reader_open && Boolean(selected)
   const [sidebarDraft, setSidebarDraft] = useState<number | null>(null)
   const [listDraft, setListDraft] = useState<number | null>(null)
   const [listLimit, setListLimit] = useState(listMaxWidth)
@@ -500,6 +511,8 @@ export function Shell() {
       const target = event.target
       if (target instanceof Element && target.closest('input,textarea,select,[contenteditable=true],[role=dialog],[role=menu]')) return
       const key = event.key.toLowerCase()
+      if (overview && key !== '/') return
+      if (overview && key === '/') useWorkspace.setState({ categoryPage: 'articles' })
       if (key === '/') { event.preventDefault(); if (overlay && readerVisible) patch({ reader_open: false }); useWorkspace.setState({ searchOpen: true }); requestAnimationFrame(() => document.getElementById('article-search')?.focus()) }
       if ((key === 'j' || key === 'k') && articles.length) {
         event.preventDefault()
@@ -514,7 +527,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', keyboard)
     return () => window.removeEventListener('keydown', keyboard)
-  }, [articles, preferences.selected_article_id, open, selected, favorite, read, readerVisible, closeReader, overlay, patch, client, globalChat, showSettings])
+  }, [overview, articles, preferences.selected_article_id, open, selected, favorite, read, readerVisible, closeReader, overlay, patch, client, globalChat, showSettings])
 
   useEffect(()=>native.onCommand(id=>{
     if(id==='search')findOrSearch()
@@ -612,14 +625,14 @@ export function Shell() {
         }} />}
       <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
         hidden={settingsWorkspace} inert={chatVisible || settingsWorkspace} aria-hidden={chatVisible || settingsWorkspace || undefined}>
-        <div className={cn('reading-workspace-body', !overlay && preferences.selected_scope !== 'notes' && 'reader-columns')}>
-          {preferences.selected_scope === 'notes' ? (
+        <div className={cn('reading-workspace-body', !overview && !overlay && preferences.selected_scope !== 'notes' && 'reader-columns')}>
+          {overview && category ? <CategoryOverview key={category.id} category={category} config={tracking} open={open}/> : preferences.selected_scope === 'notes' ? (
             <Suspense fallback={null}>
               <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
             </Suspense>
           ) : <>
           <section className="article-pane relative" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
-            <Toolbar count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
+            <Toolbar categoryTabs={tracking?.enabled ? <CategoryTabs page="articles"/> : null} count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
               selectionMode={selectionMode}
               onToggleSelectionMode={() => {

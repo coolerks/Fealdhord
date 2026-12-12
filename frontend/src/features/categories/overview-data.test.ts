@@ -1,0 +1,41 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { newTracking, useTracking, landingFor } from './tracking'
+import { bounds, loadOverview } from './overview-data'
+
+const overview = vi.hoisted(() => vi.fn())
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service', () => ({ Overview: overview }))
+
+const category = { id: 'overview-test', name: '追踪', icon: 'folder', color: '', description: '', parent_id: '', revision: 1, sort_position: 1, unread: 1, total: 1 }
+const first = { id: 'a', title: '一', date: '2026-12-10', feed: '订阅' }
+const next = { ...first, id: 'b', title: '二' }
+
+afterEach(() => {
+  useTracking.getState().save(category.id)
+  overview.mockReset()
+})
+
+it('旧分类或关闭追踪时始终打开文章，单分类优先', () => {
+  expect(landingFor(undefined, 'overview')).toBe('articles')
+  expect(landingFor({ ...newTracking, enabled: false }, 'overview')).toBe('articles')
+  expect(landingFor({ ...newTracking, landing: 'articles' }, 'overview')).toBe('articles')
+  expect(landingFor(newTracking, 'overview')).toBe('overview')
+})
+
+it('自定义回顾保留本地日期，最近一天精确到小时', () => {
+  expect(bounds('2026-11-01/2026-11-30', 0)).toEqual({ since: '2026-11-01', until: '2026-11-30' })
+  expect(bounds('1', 86400000).since).toBe(new Date(0).toISOString())
+})
+
+it('新文章不改变旧引用顺序，移出来源后不再展示旧简报，浏览不请求模型', async () => {
+  useTracking.getState().save(category.id, newTracking)
+  const report = { summary: { text: '摘要', refs: [1] }, events: [], progress: [], picks: [] }
+  overview.mockResolvedValueOnce({ sources: [first], fingerprint: 'a', report })
+    .mockResolvedValueOnce({ sources: [next, first], fingerprint: 'ba' })
+    .mockResolvedValueOnce({ sources: [next], fingerprint: 'b' })
+  await loadOverview(category, newTracking, '7', 'manual')
+  const retained = await loadOverview(category, newTracking, '7', 'read')
+  expect(retained.sources?.[0].id).toBe('a')
+  expect(retained.added).toBe(1)
+  expect((await loadOverview(category, newTracking, '7', 'read')).report).toBeNull()
+  expect(overview.mock.calls.map(([req]) => req.generate)).toEqual([true, false, false])
+})

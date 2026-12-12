@@ -18,7 +18,8 @@ import { runCommand } from '@/lib/commands'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
 
-export function Toolbar({ count, overlay, hasSelection, shareDisabled, onShare, selectionMode = false, onToggleSelectionMode }: {
+export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisabled, onShare, selectionMode = false, onToggleSelectionMode }: {
+  categoryTabs?: React.ReactNode
   count: number; overlay: boolean; hasSelection: boolean
   shareDisabled: boolean; onShare: (trigger: HTMLButtonElement) => void
   selectionMode?: boolean; onToggleSelectionMode?: () => void
@@ -52,6 +53,7 @@ export function Toolbar({ count, overlay, hasSelection, shareDisabled, onShare, 
     })
   }
   return <><header className="workspace-toolbar articles-toolbar"><div className="articles-heading"><h1>{title}</h1><span>{count} 篇</span></div><div className="toolbar-actions" role="group" aria-label="文章操作">
+    {categoryTabs}
     {preferences.selected_scope === 'category' && <SemanticButton icon={Sparkles} meaning="ai" label="分类 AI 助手"
       className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
       data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}

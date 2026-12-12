@@ -103,3 +103,7 @@ AI 摘录译文和机器翻译共用完成缓存的字段有效性检查。缓�
 迁移 51 后第五维使用 gain。新记录通过 scoring_evidence 判断，旧 assessment_dimensions.longevity 保留原义。列表及批量已读必须共享 featuredAdmission 和 scoring_totals。无偏好时忽略第一维并按剩余权重归一化，禁止 100% 相关性。单项质量上限由后端计算，不能接收模型提供的总分或上限。试跑使用相同权重和上限。
 
 DraftPolicy(message,current) 只发送要求和草案，使用精选模型、共享预算及串行门禁，不带文章或反馈。草案必须完整校验五个整数、合计、门槛及文本。AI 工具只能出草案，需审批。ApplyPolicy 原子保存并更新游标代次。测试覆盖追问、生成不写入、非法草案、无偏好、标题党降权和广告排除。
+
+## 分类概览
+
+articlesummary.Service.Overview 复用 QueryArticles 的 category 范围与时间边界，不接受前端拼装的文章正文。generate=false、无成员或输入指纹匹配时禁止调用模型。模型仅返回从 1 开始的来源编号，拒绝越界、重复、无依据的非空进展及目标数量不符的结果。聚合动态与推荐不写文章归属或已读状态。验证见 internal/articlesummary/overview_test.go。

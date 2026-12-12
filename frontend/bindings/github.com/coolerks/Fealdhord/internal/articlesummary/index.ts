@@ -7,6 +7,11 @@ export {
 };
 
 export type {
+    OverviewItem,
+    OverviewReport,
+    OverviewRequest,
+    OverviewResult,
+    OverviewSource,
     Request,
     Result,
     Source

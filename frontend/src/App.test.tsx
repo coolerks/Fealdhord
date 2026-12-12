@@ -1,3 +1,4 @@
+import { newTracking, useTracking } from '@/features/categories/tracking'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -163,6 +164,37 @@ function renderMCPSettings() {
 }
 
 describe('Phase 1 阅读 Shell', () => {
+  it('分类按首页偏好重新进入，手动切换不覆盖偏好', async () => {
+    const user = userEvent.setup()
+    const { client } = setup(true)
+    await screen.findByRole('button', { name: '打开文章：测试文章 0' })
+    act(() => {
+      useTracking.getState().save('track', newTracking)
+      client.setQueryData(['navigation'], {
+        categories: [{ id: 'track', parent_id: '', name: '科技', icon: 'folder', unread: 1 }],
+        feeds: [], totals: { total: 20, unread: 10, favorites: 3 },
+      })
+    })
+    try {
+      const enter = await screen.findByRole('button', { name: '浏览分类 科技' })
+      await user.click(enter)
+      expect(await screen.findByRole('region', { name: '分类概览' })).toBeInTheDocument()
+      await user.click(within(screen.getByRole('tablist', { name: '分类视图' })).getByRole('tab', { name: '文章' }))
+      expect(screen.getByRole('region', { name: '文章浏览' })).toBeInTheDocument()
+      await user.click(enter)
+      expect(within(screen.getByRole('tablist', { name: '分类视图' })).getByRole('tab', { name: '概览' })).toHaveAttribute('aria-selected', 'true')
+      act(() => useTracking.getState().setLanding('articles'))
+      expect(within(screen.getByRole('tablist', { name: '分类视图' })).getByRole('tab', { name: '文章' })).toHaveAttribute('aria-selected', 'true')
+      act(() => useTracking.getState().save('track', { ...newTracking, landing: 'overview' }))
+      expect(within(screen.getByRole('tablist', { name: '分类视图' })).getByRole('tab', { name: '概览' })).toHaveAttribute('aria-selected', 'true')
+    } finally {
+      act(() => {
+        useTracking.getState().save('track')
+        useTracking.getState().setLanding('overview')
+      })
+    }
+  })
+
   it('通过统计日明细打开尚未加载到文章列表的文章', async () => {
     const user = userEvent.setup()
     const day = '2026-12-07'
@@ -225,7 +257,7 @@ describe('Phase 1 阅读 Shell', () => {
     setup(true)
     await user.click(await screen.findByRole('button', { name: '进入选择' }))
     await user.click(await screen.findByRole('checkbox', { name: '选择文章：测试文章 0' }))
-    expect(screen.getByRole('toolbar', { name: '批量选择操作' })).toHaveTextContent('已选 1 篇')
+    expect(screen.getByRole('toolbar', { name: '批量选择操作' })).toHaveTextContent('已选 1')
     const sidebar = within(screen.getByRole('complementary', { name: '主导航' }))
     await user.click(sidebar.getByRole('button', { name: '未读' }))
     await user.click(screen.getByRole('button', { name: '进入选择' }))
@@ -2277,6 +2309,8 @@ describe('Phase 1 阅读 Shell', () => {
     selection.removeAllRanges()
     selection.addRange(range)
     const previousRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects')
+    const previousRect = Object.getOwnPropertyDescriptor(Range.prototype, 'getBoundingClientRect')
+    Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => new DOMRect(10, 40, 70, 40) })
     const previousHitTest = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
     Object.defineProperty(Range.prototype, 'getClientRects', {
       configurable: true, value: () => [new DOMRect(30, 40, 50, 16), new DOMRect(10, 64, 35, 16)],
@@ -2303,6 +2337,8 @@ describe('Phase 1 阅读 Shell', () => {
       selection.removeAllRanges()
       if (previousRects) Object.defineProperty(Range.prototype, 'getClientRects', previousRects)
       else Reflect.deleteProperty(Range.prototype, 'getClientRects')
+      if (previousRect) Object.defineProperty(Range.prototype, 'getBoundingClientRect', previousRect)
+      else Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect')
       if (previousHitTest) Object.defineProperty(document, 'elementFromPoint', previousHitTest)
       else Reflect.deleteProperty(document, 'elementFromPoint')
     }
