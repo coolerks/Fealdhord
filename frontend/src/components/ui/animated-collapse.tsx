@@ -38,7 +38,7 @@ export function AnimatedCollapse({
         {open && (
           <motion.div
             key="collapse-subtle"
-            initial={{ opacity: 0 }}
+            initial={{ opacity: 0.01 }}
             animate={{ opacity: 1, transition: { duration: DURATION_SUBTLE / 1000 } }}
             exit={{ opacity: 0, transition: { duration: (DURATION_SUBTLE * 0.65) / 1000 } }}
             className={className}
@@ -55,7 +55,7 @@ export function AnimatedCollapse({
       {open && (
         <motion.div
           key="collapse-full"
-          initial={{ height: 0, opacity: 0 }}
+          initial={{ height: 0, opacity: 0.01 }}
           animate={{
             height: 'auto',
             opacity: 1,

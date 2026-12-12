@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { MorphingContent, ShakeContainer } from '@/components/ui/morphing-state'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { notify } from '@/lib/notifications'
 import { invalidateRSS } from '@/lib/refresh'
@@ -172,6 +173,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
       }}
     >
       <DialogBody>
+        <ShakeContainer trigger={addMutation.failureCount}>
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="add-feed-dialog-title">订阅名称</FieldLabel>
@@ -241,12 +243,15 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
           />
           {addMutation.error && <FieldError>{addMutation.error.message}</FieldError>}
         </FieldGroup>
+        </ShakeContainer>
       </DialogBody>
       <DialogFooter>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
         <Button type="submit" size="sm" disabled={busy || !trimmedURL}>
-          <AnimatedGlyph meaning="plus" />
-          {busy ? '正在添加…' : '添加订阅'}
+          <MorphingContent stateKey={busy ? 'adding' : 'idle'}>
+            <AnimatedGlyph meaning="plus" />
+            {busy ? '正在添加…' : '添加订阅'}
+          </MorphingContent>
         </Button>
       </DialogFooter>
     </form>

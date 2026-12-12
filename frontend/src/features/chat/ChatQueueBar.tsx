@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Check, CornerDownRight, Paperclip, Pencil, Trash2, X } from 'lucide-react'
+import { AnimatedNumber } from '@/components/animated-number'
+import { AnimatedCollapse } from '@/components/ui/animated-collapse'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -20,8 +22,6 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
 
-  if (items.length === 0) return null
-
   function startEdit(item: QueuedChatMessage) {
     setEditingId(item.id)
     setDraft(item.text)
@@ -36,11 +36,21 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
     setDraft('')
   }
 
-  return <section className="chat-queue-bar" aria-label="待发送队列">
-    <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
-      <span>{failedID ? `排队暂停（${items.length}）` : `排队中（${items.length}）· 当前回复完成后自动发送`}</span>
-    </div>
-    {error && <p role="alert" className="px-1 text-xs text-destructive">{error}</p>}
+  return (
+    <AnimatedCollapse open={items.length > 0}>
+      <section className="chat-queue-bar" aria-label="待发送队列">
+        <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+          <span>
+            {failedID ? (
+              <>排队暂停（<AnimatedNumber value={items.length} />）</>
+            ) : (
+              <>排队中（<AnimatedNumber value={items.length} />）· 当前回复完成后自动发送</>
+            )}
+          </span>
+        </div>
+        <AnimatedCollapse open={Boolean(error)}>
+          {error && <p role="alert" className="px-1 text-xs text-destructive">{error}</p>}
+        </AnimatedCollapse>
     {items.map(item => (
       <div key={item.id} className="chat-queue-item">
         {editingId === item.id ? (
@@ -115,5 +125,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
         )}
       </div>
     ))}
-  </section>
+      </section>
+    </AnimatedCollapse>
+  )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy, GitBranch, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MorphingContent } from '@/components/ui/morphing-state'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
@@ -62,7 +63,9 @@ export function ReplyActions({ message, branchDisabled, onBranch }: {
       <TooltipTrigger asChild>
         <Button type="button" variant="ghost" size="icon-xs" aria-label="复制回复"
           disabled={!message.text} onClick={() => void copy()}>
-          {copied ? <Check /> : <Copy />}
+          <MorphingContent stateKey={copied ? 'copied' : 'copy'}>
+            {copied ? <Check className="text-emerald-600 dark:text-emerald-400" /> : <Copy />}
+          </MorphingContent>
         </Button>
       </TooltipTrigger>
       <TooltipContent>{copied ? '已复制' : '复制'}</TooltipContent>

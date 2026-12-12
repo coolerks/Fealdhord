@@ -23,9 +23,10 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronLeft, ClipboardList, Copy, CornerDownRight, ExternalLink, File as FileIcon, Folder, History, Image as ImageIcon, MessageSquareText, PanelRight, PictureInPicture2, Pin, Plus, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MorphingContent } from '@/components/ui/morphing-state'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { SidebarAction } from '@/components/sidebar-action'
@@ -1524,27 +1525,44 @@ function ChatSession({ target, close, workspace, inline }: {
               : configuration.isError ? <Button type="button" size="sm" variant="ghost" onClick={() => void configuration.refetch()}>重新读取模型</Button>
                 : configuration.isPending ? <span role="status" className="px-2 text-xs text-muted-foreground">正在读取模型…</span>
                   : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>配置模型</Button>}
-            {active
-              ? <>
+            <AnimatePresence initial={false}>
+              {active && (
+                <motion.span
+                  key="busy-send-btn"
+                  initial={{ opacity: 0, scale: 0.85 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.85 }}
+                  transition={{ duration: 0.14, ease: EASE_STANDARD }}
+                  className="inline-flex"
+                >
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="submit" size="icon-sm" variant="secondary" className="rounded-full"
                         aria-label={busySendMode === 'steer' ? '发送引导' : '加入排队'} disabled={!canBusySend}>
-                        {busySendMode === 'steer' ? <CornerDownRight /> : <ArrowUp />}
+                        <MorphingContent stateKey={busySendMode}>
+                          {busySendMode === 'steer' ? <CornerDownRight /> : <ArrowUp />}
+                        </MorphingContent>
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>{busySendMode === 'steer' ? '发送引导（下一轮次接收）' : '加入排队（本次完成后发送）'}</TooltipContent>
                   </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button type="button" size="icon-sm" className="rounded-full" aria-label="停止回复" disabled={cancel.isPending} onClick={() => cancel.mutate(conversationId)}><Square className="size-2.5" fill="currentColor" /></Button>
-                    </TooltipTrigger>
-                    <TooltipContent>停止回复</TooltipContent>
-                  </Tooltip>
-                </>
+                </motion.span>
+              )}
+            </AnimatePresence>
+            {active
+              ? <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button type="button" size="icon-sm" className="rounded-full" aria-label="停止回复" disabled={cancel.isPending} onClick={() => cancel.mutate(conversationId)}>
+                      <MorphingContent stateKey="stop"><Square className="size-2.5" fill="currentColor" /></MorphingContent>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>停止回复</TooltipContent>
+                </Tooltip>
               : <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button type="submit" size="icon-sm" className="rounded-full" aria-label="发送" disabled={!canSend}><ArrowUp /></Button>
+                    <Button type="submit" size="icon-sm" className="rounded-full" aria-label="发送" disabled={!canSend}>
+                      <MorphingContent stateKey="send"><ArrowUp /></MorphingContent>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>发送</TooltipContent>
                 </Tooltip>}

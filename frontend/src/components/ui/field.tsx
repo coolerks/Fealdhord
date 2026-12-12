@@ -1,9 +1,11 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { motion } from "motion/react"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
+import { DURATION_FAST, DURATION_SUBTLE, EASE_STANDARD, useMotionMode } from "@/lib/motion-tokens"
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
@@ -179,6 +181,7 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>
 }) {
+  const motionMode = useMotionMode()
   const content = useMemo(() => {
     if (children) {
       return children
@@ -210,15 +213,32 @@ function FieldError({
     return null
   }
 
+  if (motionMode === "off") {
+    return (
+      <div
+        role="alert"
+        data-slot="field-error"
+        className={cn("text-sm font-normal text-destructive", className)}
+        {...props}
+      >
+        {content}
+      </div>
+    )
+  }
+
+  const isSubtle = motionMode === "subtle"
   return (
-    <div
+    <motion.div
       role="alert"
       data-slot="field-error"
+      initial={isSubtle ? { opacity: 0 } : { opacity: 0, y: -3 }}
+      animate={isSubtle ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      transition={{ duration: (isSubtle ? DURATION_SUBTLE : DURATION_FAST) / 1000, ease: EASE_STANDARD }}
       className={cn("text-sm font-normal text-destructive", className)}
-      {...props}
+      {...(props as React.ComponentProps<typeof motion.div>)}
     >
       {content}
-    </div>
+    </motion.div>
   )
 }
 

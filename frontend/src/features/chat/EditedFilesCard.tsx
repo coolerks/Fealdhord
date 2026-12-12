@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ChevronDown,
   ChevronRight,
   Copy,
   Download,
@@ -11,7 +10,9 @@ import {
 } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
+import { AnimatedCollapse } from '@/components/ui/animated-collapse'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -100,12 +101,16 @@ export function EditedFilesCard({
         <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground">
           已编辑 {files.length} 个文件
         </span>
-        {collapsed
-          ? <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          : <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+        <ChevronRight
+          className={cn(
+            'size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--duration-fast) ease-(--ease-standard)',
+            !collapsed && 'rotate-90',
+          )}
+          aria-hidden="true"
+        />
       </Button>
 
-      {!collapsed && (
+      <AnimatedCollapse open={!collapsed}>
         <div className="chat-edited-files-list">
           {visibleFiles.map(file => (
             <ContextMenu key={file.path}>
@@ -196,7 +201,7 @@ export function EditedFilesCard({
             </button>
           )}
         </div>
-      )}
+      </AnimatedCollapse>
     </div>
   )
 }

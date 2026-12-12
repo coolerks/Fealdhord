@@ -24,6 +24,7 @@ import { isCommand,runCommand } from '@/lib/commands'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
 import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
 import { AnimatedGlyph } from '@/components/animated-glyph'
+import { AnimatedNumber } from '@/components/animated-number'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -37,7 +38,7 @@ import { Reader, ReaderEmpty } from '@/features/reader/Reader'
 import { useWorkspace } from '@/stores/workspace'
 import { desktopPlatform, effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
-import { DURATION_NORMAL, DURATION_NORMAL_EXIT, EASE_EXIT, EASE_EXIT_CSS, EASE_STANDARD, EXIT_RATIO, durationMs } from '@/lib/motion-tokens'
+import { DURATION_FAST_EXIT, DURATION_NORMAL, DURATION_NORMAL_EXIT, DURATION_SUBTLE, EASE_EXIT, EASE_EXIT_CSS, EASE_STANDARD, EXIT_RATIO, SPRING_GENTLE, durationMs } from '@/lib/motion-tokens'
 import { useLibraryQuery } from '@/features/articles/use-library-query'
 import { articleDetailCacheKey, cacheArticle, findCachedArticle, findListCachedArticle, libraryAnchorKey, removeCachedArticle } from '@/lib/library-query'
 import { Sidebar } from './Sidebar'
@@ -663,14 +664,21 @@ export function Shell() {
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
               {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
+            <AnimatePresence>
             {selectionMode && (
-              <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center">
+              <motion.div
+                key="bulk-selection-bar"
+                initial={mode === 'off' ? false : mode === 'subtle' ? { opacity: 0 } : { opacity: 0, y: 14, scale: 0.96 }}
+                animate={mode === 'off' ? { opacity: 1 } : mode === 'subtle' ? { opacity: 1, transition: { duration: DURATION_SUBTLE / 1000 } } : { opacity: 1, y: 0, scale: 1, transition: SPRING_GENTLE }}
+                exit={mode === 'off' ? undefined : mode === 'subtle' ? { opacity: 0, transition: { duration: DURATION_SUBTLE / 1000 } } : { opacity: 0, y: 10, scale: 0.96, transition: { duration: DURATION_FAST_EXIT / 1000, ease: EASE_EXIT } }}
+                className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center"
+              >
                 <div
                   role="toolbar"
                   aria-label="批量选择操作"
                   className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md"
                 >
-                  <span className="shrink-0 pl-1 font-medium tabular-nums">已选 {selectedIDs.size}</span>
+                  <span className="shrink-0 pl-1 font-medium tabular-nums">已选 <AnimatedNumber value={selectedIDs.size} /></span>
                   <AssessmentShortcut ids={Array.from(selectedIDs)} disabled={batchBusy} />
                   <Button
                     type="button"
@@ -778,8 +786,9 @@ export function Shell() {
                     <X className="size-3.5" />
                   </Button>
                 </div>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
             {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}
