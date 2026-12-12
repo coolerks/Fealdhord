@@ -10,7 +10,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
-func parseResult(task string, categories []sqlc.ArticleAICategoriesRow, response *ai.ModelResponse) ([]database.ArticleAIMatch, database.ArticleAIScores, error) {
+func parseResult(task string, categories []sqlc.ArticleAICategoriesRow, response *ai.ModelResponse, dimensions *[]float64) ([]database.ArticleAIMatch, database.ArticleAIScores, error) {
 	var scores database.ArticleAIScores
 	invalid := code("InvalidModelOutput")
 	if response == nil || response.FinishReason != "stop" || len(response.Message.ToolCalls) != 0 {
@@ -27,14 +27,16 @@ func parseResult(task string, categories []sqlc.ArticleAICategoriesRow, response
 	decoder.DisallowUnknownFields()
 	if task == "featured" {
 		var output struct {
-			Importance *float64
-			Relevance  *float64
-			Reason     string
+			Quality, Utility, Longevity *float64
+			Importance                  *float64
+			Relevance                   *float64
+			Reason                      string
 		}
 		if decoder.Decode(&output) != nil || decoder.Decode(new(any)) != io.EOF ||
-			!probability(output.Importance) || !probability(output.Relevance) || len(output.Reason) > 512 {
+			!probability(output.Quality) || !probability(output.Utility) || !probability(output.Longevity) || !probability(output.Importance) || !probability(output.Relevance) || len(output.Reason) > 512 {
 			return nil, scores, invalid
 		}
+		*dimensions = []float64{*output.Relevance, *output.Quality, *output.Utility, *output.Importance, *output.Longevity}
 		return nil, database.ArticleAIScores{Importance: *output.Importance, Relevance: *output.Relevance, Reason: output.Reason}, nil
 	}
 	var output struct {

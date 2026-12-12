@@ -253,6 +253,21 @@ type ArticleTranslationProgress struct {
 	DeltaJson  string `json:"delta_json"`
 }
 
+type AssessmentDimension struct {
+	ArticleID string  `json:"article_id"`
+	Quality   float64 `json:"quality"`
+	Utility   float64 `json:"utility"`
+	Longevity float64 `json:"longevity"`
+}
+
+type AssessmentFeedback struct {
+	ArticleID  string `json:"article_id"`
+	Task       string `json:"task"`
+	CategoryID string `json:"category_id"`
+	Verdict    int64  `json:"verdict"`
+	Updated    int64  `json:"updated"`
+}
+
 type AssessmentItem struct {
 	ID        int64  `json:"id"`
 	Batch     string `json:"batch"`
@@ -263,6 +278,14 @@ type AssessmentItem struct {
 	Code      string `json:"code"`
 	Created   int64  `json:"created"`
 	Updated   int64  `json:"updated"`
+}
+
+type AssessmentPartial struct {
+	ArticleID   string `json:"article_id"`
+	CategoryID  string `json:"category_id"`
+	Profile     string `json:"profile"`
+	ContentHash string `json:"content_hash"`
+	Evaluated   int64  `json:"evaluated"`
 }
 
 type AssessmentPreference struct {
@@ -276,6 +299,25 @@ type AssessmentRule struct {
 	Inclusion  string `json:"inclusion"`
 	Exclusion  string `json:"exclusion"`
 	Strategy   string `json:"strategy"`
+}
+
+type AssessmentTarget struct {
+	Batch      string `json:"batch"`
+	CategoryID string `json:"category_id"`
+}
+
+type AssessmentTotal struct {
+	ArticleID string      `json:"article_id"`
+	Total     interface{} `json:"total"`
+}
+
+type AssessmentWeight struct {
+	ID         int64 `json:"id"`
+	Relevance  int64 `json:"relevance"`
+	Quality    int64 `json:"quality"`
+	Utility    int64 `json:"utility"`
+	Importance int64 `json:"importance"`
+	Longevity  int64 `json:"longevity"`
 }
 
 type Category struct {

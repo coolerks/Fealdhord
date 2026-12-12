@@ -17,16 +17,22 @@ func assessmentScope(f assessment.Filter, profile string) (string, []any, error)
 	if f.Task != "featured" && f.Task != "classification" || f.Offset < 0 || f.From < 0 || f.Until < 0 || len(f.Search) > 1024 {
 		return "", nil, ErrInvalidInput
 	}
-	query := `WITH scope AS (SELECT a.id,a.title,a.sort_at,r.evaluated_at,r.importance,r.relevance,r.reason,CASE WHEN i.state='queued' OR (i.state='failed' AND coalesce(r.evaluated_at,0)<=i.updated) THEN i.code END AS code,
+	if f.Target != "" && f.Task != "classification" {
+		return "", nil, ErrInvalidInput
+	}
+	query := `WITH scope AS (SELECT a.id,a.title,a.sort_at,coalesce(part.evaluated,r.evaluated_at) evaluated_at,r.importance,r.relevance,r.reason,
+ CASE WHEN i.state='queued' OR (i.state='failed' AND coalesce(part.evaluated,r.evaluated_at,0)<=i.updated) THEN i.code END AS code,
  CASE WHEN i.state IN ('running','paused','queued') OR ?<>'' THEN i.state
- WHEN i.state='failed' AND coalesce(r.evaluated_at,0)<=i.updated THEN 'failed'
- WHEN r.article_id IS NULL THEN 'missing'
- WHEN r.profile_key<>? OR r.content_hash<>a.content_hash THEN 'stale' ELSE 'done' END AS status
+ WHEN i.state='failed' AND coalesce(part.evaluated,r.evaluated_at,0)<=i.updated THEN 'failed'
+ WHEN r.article_id IS NULL AND part.article_id IS NULL THEN 'missing'
+ WHEN coalesce(part.profile,r.profile_key)<>? OR coalesce(part.content_hash,r.content_hash)<>a.content_hash THEN 'stale' ELSE 'done' END AS status
  FROM articles a JOIN feeds f ON f.id=a.feed_id
  LEFT JOIN article_ai_results r ON r.article_id=a.id AND r.task=?
- LEFT JOIN assessment_items i ON i.id=(SELECT j.id FROM assessment_items j WHERE j.article_id=a.id AND j.task=? AND (?='' OR j.batch=?) ORDER BY j.id DESC LIMIT 1)
+ LEFT JOIN assessment_partial part ON part.article_id=a.id AND part.category_id=?
+ LEFT JOIN assessment_items i ON i.id=(SELECT j.id FROM assessment_items j LEFT JOIN assessment_targets t ON t.batch=j.batch
+ WHERE j.article_id=a.id AND j.task=? AND (?='' OR j.batch=?) AND (j.state IN ('queued','running','paused') OR coalesce(t.category_id,'')='' OR t.category_id=?) ORDER BY j.id DESC LIMIT 1)
  WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND (?='' OR i.id IS NOT NULL) AND a.sort_at>=?`
-	args := []any{f.Batch, profile, f.Task, f.Task, f.Batch, f.Batch, f.Batch, f.From}
+	args := []any{f.Batch, profile, f.Task, f.Target, f.Task, f.Batch, f.Batch, f.Target, f.Batch, f.From}
 	if len(f.IDs) > 0 {
 		if len(f.IDs) > 5000 {
 			return "", nil, ErrInvalidInput
@@ -123,13 +129,19 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 	if err != nil {
 		return out, "", err
 	}
-	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),coalesce(round(60*importance+40*relevance),0),
- coalesce((SELECT group_concat(c.name,'、') FROM article_categories ac JOIN categories c ON c.id=ac.category_id JOIN effective_article_categories ec ON ec.article_id=ac.article_id AND ec.category_id=ac.category_id WHERE ac.article_id=scope.id AND ac.source='ai' AND ac.confidence>=c.ai_threshold AND ac.state='included'),''),
- CASE WHEN ?='classification' THEN coalesce((SELECT group_concat(c.name||' '||CAST(round(ac.confidence*100) AS INTEGER)||'%'||CASE WHEN ac.confidence<c.ai_threshold THEN '（未达阈值）' ELSE '' END||' '||coalesce(ac.reason,''),char(10)) FROM article_categories ac JOIN categories c ON c.id=ac.category_id WHERE ac.article_id=scope.id AND ac.source='ai'),'') ELSE coalesce(reason,'') END FROM scope WHERE (?='' OR status=?) ORDER BY status='running' DESC,evaluated_at DESC,sort_at DESC,id DESC LIMIT 30 OFFSET ?`, append(args, f.Task, f.State, f.State, f.Offset), func(rows *sql.Rows) error {
+	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),coalesce((SELECT round(100*total) FROM assessment_totals WHERE article_id=scope.id),0),
+ coalesce((SELECT json_array(scope.relevance,quality,utility,scope.importance,longevity) FROM assessment_dimensions WHERE article_id=scope.id AND scope.importance IS NOT NULL),'[]'),
+ coalesce((SELECT verdict FROM assessment_feedback WHERE article_id=scope.id AND task=? AND category_id=?),0),
+ coalesce((SELECT group_concat(c.name,'、') FROM article_categories ac JOIN categories c ON c.id=ac.category_id JOIN effective_article_categories ec ON ec.article_id=ac.article_id AND ec.category_id=ac.category_id WHERE ac.article_id=scope.id AND (?='' OR ac.category_id=?) AND ac.source='ai' AND ac.confidence>=c.ai_threshold AND ac.state='included'),''),
+ CASE WHEN ?='classification' THEN coalesce((SELECT group_concat(c.name||' '||CAST(round(ac.confidence*100) AS INTEGER)||'%'||CASE WHEN ac.confidence<c.ai_threshold THEN '（未达阈值）' ELSE '' END||' '||coalesce(ac.reason,''),char(10)) FROM article_categories ac JOIN categories c ON c.id=ac.category_id WHERE ac.article_id=scope.id AND (?='' OR ac.category_id=?) AND ac.source='ai'),'') ELSE coalesce(reason,'') END FROM scope WHERE (?='' OR status=?) ORDER BY status='running' DESC,evaluated_at DESC,sort_at DESC,id DESC LIMIT 30 OFFSET ?`, append(args, f.Task, f.Target, f.Target, f.Target, f.Task, f.Target, f.Target, f.State, f.State, f.Offset), func(rows *sql.Rows) error {
 		var i assessment.Item
 		var score float64
-		if e := rows.Scan(&i.ID, &i.Title, &i.State, &i.Code, &i.Evaluated, &score, &i.Categories, &i.Reason); e != nil {
+		var dimensions string
+		if e := rows.Scan(&i.ID, &i.Title, &i.State, &i.Code, &i.Evaluated, &score, &dimensions, &i.Feedback, &i.Categories, &i.Reason); e != nil {
 			return e
+		}
+		if err := json.Unmarshal([]byte(dimensions), &i.Dimensions); err != nil {
+			return err
 		}
 		i.Score = int(score)
 		out.Items = append(out.Items, i)
@@ -149,9 +161,9 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 	if err != nil {
 		return out, "", err
 	}
-	err = read(`SELECT batch,min(created),task,count(*),sum(state='done'),sum(state='failed'),sum(state='queued'),sum(state='paused'),sum(state='running') FROM assessment_items WHERE task=? AND batch<>'' GROUP BY batch ORDER BY max(state IN ('running','queued','paused')) DESC,min(created) DESC LIMIT 50`, []any{f.Task}, func(rows *sql.Rows) error {
+	err = read(`SELECT batch,coalesce((SELECT category_id FROM assessment_targets t WHERE t.batch=assessment_items.batch),''),min(created),task,count(*),sum(state='done'),sum(state='failed'),sum(state='queued'),sum(state='paused'),sum(state='running') FROM assessment_items WHERE task=? AND batch<>'' GROUP BY batch ORDER BY max(state IN ('running','queued','paused')) DESC,min(created) DESC LIMIT 50`, []any{f.Task}, func(rows *sql.Rows) error {
 		var b assessment.Batch
-		if e := rows.Scan(&b.ID, &b.Created, &b.Task, &b.Total, &b.Done, &b.Failed, &b.Pending, &b.Paused, &b.Running); e != nil {
+		if e := rows.Scan(&b.ID, &b.Target, &b.Created, &b.Task, &b.Total, &b.Done, &b.Failed, &b.Pending, &b.Paused, &b.Running); e != nil {
 			return e
 		}
 		out.Batches = append(out.Batches, b)
@@ -165,14 +177,37 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 }
 
 func (s *Store) QueueAssessment(ctx context.Context, f assessment.Filter, expected int) (string, error) {
-	if expected <= 0 || f.State != "" && f.State != "missing" && f.State != "stale" && f.State != "failed" && f.State != "done" && f.State != "cancelled" {
-		return "", ErrInvalidInput
-	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	ids, err := s.QueueAssessments(ctx, []assessment.Plan{{Filter: f, Expected: expected}})
 	if err != nil {
 		return "", err
 	}
+	return ids[0], nil
+}
+
+func (s *Store) QueueAssessments(ctx context.Context, plans []assessment.Plan) ([]string, error) {
+	if len(plans) < 1 || len(plans) > 2 || len(plans) == 2 && plans[0].Filter.Task == plans[1].Filter.Task {
+		return nil, ErrInvalidInput
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
 	defer tx.Rollback()
+	var ids []string
+	for _, plan := range plans {
+		id, err := s.queueAssessment(ctx, tx, plan.Filter, plan.Expected)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, tx.Commit()
+}
+
+func (s *Store) queueAssessment(ctx context.Context, tx *sql.Tx, f assessment.Filter, expected int) (string, error) {
+	if expected <= 0 || f.State != "" && f.State != "missing" && f.State != "stale" && f.State != "failed" && f.State != "done" && f.State != "cancelled" {
+		return "", ErrInvalidInput
+	}
 	p, err := loadArticleAISnapshot(ctx, s.queries.WithTx(tx), "", f.Task, false)
 	if err != nil {
 		return "", err
@@ -198,7 +233,22 @@ func (s *Store) QueueAssessment(ctx context.Context, f assessment.Filter, expect
 	if n != int64(expected) {
 		return "", ErrConflict
 	}
-	return id, tx.Commit()
+	if f.Target != "" {
+		found := false
+		for _, c := range p.Categories {
+			if c.ID == f.Target {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return "", ErrInvalidInput
+		}
+		if _, err = tx.ExecContext(ctx, "INSERT INTO assessment_targets VALUES(?,?)", id, f.Target); err != nil {
+			return "", err
+		}
+	}
+	return id, nil
 }
 
 func (s *Store) ControlAssessment(ctx context.Context, batch, action string) error {
@@ -226,6 +276,11 @@ func (s *Store) ControlAssessment(ctx context.Context, batch, action string) err
 func (s *Store) AssessmentRules(ctx context.Context) (assessment.Rules, error) {
 	out := assessment.Rules{Categories: []assessment.Rule{}}
 	var err error
+	out.Weights = make([]int, 5)
+	w := out.Weights
+	if err = s.db.QueryRowContext(ctx, "SELECT relevance,quality,utility,importance,longevity FROM assessment_weights WHERE id=1").Scan(&w[0], &w[1], &w[2], &w[3], &w[4]); err != nil {
+		return out, err
+	}
 	out.Preference, err = s.queries.ReadingPreference(ctx)
 	if err != nil {
 		return out, err
@@ -310,4 +365,62 @@ func (s *Store) ClaimAssessment(ctx context.Context, w ArticleAIWork, task strin
 func (s *Store) FinishAssessment(ctx context.Context, id int64, state, code string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE assessment_items SET state=?,code=?,updated=? WHERE id=? AND state='running'", state, code, time.Now().UnixMilli(), id)
 	return err
+}
+
+func (s *Store) SaveWeights(ctx context.Context, w []int) error {
+	total := 0
+	for _, x := range w {
+		if x < 0 || x > 100 {
+			return ErrInvalidInput
+		}
+		total += x
+	}
+	if len(w) != 5 || total != 100 {
+		return ErrInvalidInput
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "UPDATE assessment_weights SET relevance=?,quality=?,utility=?,importance=?,longevity=? WHERE id=1", w[0], w[1], w[2], w[3], w[4]); err != nil {
+		return err
+	}
+	if err = s.queries.WithTx(tx).IncrementSearchGeneration(ctx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Store) SaveFeedback(ctx context.Context, article, category string, v int) error {
+	if v < -1 || v > 1 {
+		return ErrInvalidInput
+	}
+	task := "featured"
+	if category != "" {
+		task = "classification"
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = s.queries.WithTx(tx).ArticleAIInput(ctx, article); err != nil {
+		return ErrNotFound
+	}
+	if category != "" {
+		var exists int
+		if err = tx.QueryRowContext(ctx, "SELECT 1 FROM categories WHERE id=?", category).Scan(&exists); err != nil {
+			return ErrNotFound
+		}
+	}
+	if v == 0 {
+		_, err = tx.ExecContext(ctx, "DELETE FROM assessment_feedback WHERE article_id=? AND task=? AND category_id=?", article, task, category)
+	} else {
+		_, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO assessment_feedback VALUES(?,?,?,?,?)", article, task, category, v, time.Now().UnixMilli())
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }

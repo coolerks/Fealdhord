@@ -101,6 +101,74 @@ func (q *Queries) ArticleAIInput(ctx context.Context, id string) (ArticleAIInput
 	return i, err
 }
 
+const assessmentExamples = `-- name: AssessmentExamples :many
+SELECT substr(a.title,1,120) AS title,b.verdict,b.category_id FROM assessment_feedback b
+JOIN articles a ON a.id=b.article_id JOIN feeds f ON f.id=a.feed_id
+WHERE b.task=? AND f.archived_at IS NULL AND a.archived_at IS NULL
+ORDER BY b.updated DESC,b.article_id,b.category_id LIMIT 6
+`
+
+type AssessmentExamplesRow struct {
+	Title      string `json:"title"`
+	Verdict    int64  `json:"verdict"`
+	CategoryID string `json:"category_id"`
+}
+
+func (q *Queries) AssessmentExamples(ctx context.Context, task string) ([]AssessmentExamplesRow, error) {
+	rows, err := q.db.QueryContext(ctx, assessmentExamples, task)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AssessmentExamplesRow
+	for rows.Next() {
+		var i AssessmentExamplesRow
+		if err := rows.Scan(&i.Title, &i.Verdict, &i.CategoryID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const clearAssessmentDimensions = `-- name: ClearAssessmentDimensions :exec
+DELETE FROM assessment_dimensions WHERE article_id=?
+`
+
+func (q *Queries) ClearAssessmentDimensions(ctx context.Context, articleID string) error {
+	_, err := q.db.ExecContext(ctx, clearAssessmentDimensions, articleID)
+	return err
+}
+
+const clearPartialAssessments = `-- name: ClearPartialAssessments :exec
+DELETE FROM assessment_partial WHERE article_id=?
+`
+
+func (q *Queries) ClearPartialAssessments(ctx context.Context, articleID string) error {
+	_, err := q.db.ExecContext(ctx, clearPartialAssessments, articleID)
+	return err
+}
+
+const clearSingleMembership = `-- name: ClearSingleMembership :exec
+DELETE FROM article_categories WHERE source='ai' AND article_id=? AND category_id=?
+`
+
+type ClearSingleMembershipParams struct {
+	ArticleID  string `json:"article_id"`
+	CategoryID string `json:"category_id"`
+}
+
+func (q *Queries) ClearSingleMembership(ctx context.Context, arg ClearSingleMembershipParams) error {
+	_, err := q.db.ExecContext(ctx, clearSingleMembership, arg.ArticleID, arg.CategoryID)
+	return err
+}
+
 const completeAssessment = `-- name: CompleteAssessment :exec
 UPDATE assessment_items SET state='done',code='',updated=? WHERE article_id=? AND task=? AND state='running'
 `
@@ -288,6 +356,29 @@ func (q *Queries) RecordArticleAIDefer(ctx context.Context, arg RecordArticleAID
 	return err
 }
 
+const recordPartialAssessment = `-- name: RecordPartialAssessment :exec
+INSERT OR REPLACE INTO assessment_partial(article_id,category_id,profile,content_hash,evaluated) VALUES(?,?,?,?,?)
+`
+
+type RecordPartialAssessmentParams struct {
+	ArticleID   string `json:"article_id"`
+	CategoryID  string `json:"category_id"`
+	Profile     string `json:"profile"`
+	ContentHash string `json:"content_hash"`
+	Evaluated   int64  `json:"evaluated"`
+}
+
+func (q *Queries) RecordPartialAssessment(ctx context.Context, arg RecordPartialAssessmentParams) error {
+	_, err := q.db.ExecContext(ctx, recordPartialAssessment,
+		arg.ArticleID,
+		arg.CategoryID,
+		arg.Profile,
+		arg.ContentHash,
+		arg.Evaluated,
+	)
+	return err
+}
+
 const reserveArticleAIAttempt = `-- name: ReserveArticleAIAttempt :execrows
 INSERT INTO article_ai_attempts(id,started_at,estimated_tokens)
 SELECT ?,?,?3
@@ -442,6 +533,27 @@ func (q *Queries) SaveArticleAISettings(ctx context.Context, arg SaveArticleAISe
 		&i.TranslationEngine,
 	)
 	return i, err
+}
+
+const saveAssessmentDimensions = `-- name: SaveAssessmentDimensions :exec
+INSERT OR REPLACE INTO assessment_dimensions(article_id,quality,utility,longevity) VALUES(?,?,?,?)
+`
+
+type SaveAssessmentDimensionsParams struct {
+	ArticleID string  `json:"article_id"`
+	Quality   float64 `json:"quality"`
+	Utility   float64 `json:"utility"`
+	Longevity float64 `json:"longevity"`
+}
+
+func (q *Queries) SaveAssessmentDimensions(ctx context.Context, arg SaveAssessmentDimensionsParams) error {
+	_, err := q.db.ExecContext(ctx, saveAssessmentDimensions,
+		arg.ArticleID,
+		arg.Quality,
+		arg.Utility,
+		arg.Longevity,
+	)
+	return err
 }
 
 const setArticleAITranslationEngine = `-- name: SetArticleAITranslationEngine :one

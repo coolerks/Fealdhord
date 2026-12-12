@@ -2,6 +2,7 @@
 package assessment
 
 type Filter struct {
+	Target   string   `json:"target,omitempty"`
 	IDs      []string `json:"ids,omitempty"`
 	Task     string   `json:"task"`
 	From     int64    `json:"from"`
@@ -16,16 +17,19 @@ type Filter struct {
 	Offset   int      `json:"offset"`
 }
 type Item struct {
-	ID         string `json:"id"`
-	Title      string `json:"title"`
-	State      string `json:"state"`
-	Code       string `json:"code"`
-	Evaluated  int64  `json:"evaluated"`
-	Score      int    `json:"score"`
-	Categories string `json:"categories"`
-	Reason     string `json:"reason"`
+	Dimensions []float64 `json:"dimensions,omitempty"`
+	Feedback   int       `json:"feedback,omitempty"`
+	ID         string    `json:"id"`
+	Title      string    `json:"title"`
+	State      string    `json:"state"`
+	Code       string    `json:"code"`
+	Evaluated  int64     `json:"evaluated"`
+	Score      int       `json:"score"`
+	Categories string    `json:"categories"`
+	Reason     string    `json:"reason"`
 }
 type Batch struct {
+	Target  string `json:"target,omitempty"`
 	ID      string `json:"id"`
 	Created int64  `json:"created"`
 	Task    string `json:"task"`
@@ -56,6 +60,12 @@ type Rule struct {
 	Threshold float64 `json:"threshold"`
 }
 type Rules struct {
+	Weights    []int  `json:"weights,omitempty"`
 	Preference string `json:"preference"`
 	Categories []Rule `json:"categories"`
+}
+
+type Plan struct {
+	Filter   Filter `json:"filter"`
+	Expected int    `json:"expected"`
 }

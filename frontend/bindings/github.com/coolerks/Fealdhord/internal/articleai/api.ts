@@ -47,6 +47,10 @@ export function QueueAssessment(f: assessment$0.Filter, expected: number): $Canc
     return $Call.ByID(3168913844, f, expected);
 }
 
+export function QueueAssessments(plans: assessment$0.Plan[] | null): $CancellablePromise<string[] | null> {
+    return $Call.ByID(510698565, plans);
+}
+
 export function Save(input: $models.Settings): $CancellablePromise<$models.Settings> {
     return $Call.ByID(862206746, input);
 }
@@ -55,10 +59,22 @@ export function SaveAssessmentRule(r: assessment$0.Rule): $CancellablePromise<vo
     return $Call.ByID(722739678, r);
 }
 
+export function SaveFeedback(article: string, category: string, verdict: number): $CancellablePromise<void> {
+    return $Call.ByID(556480001, article, category, verdict);
+}
+
+export function SaveWeights(weights: number[] | null): $CancellablePromise<void> {
+    return $Call.ByID(530367747, weights);
+}
+
 export function SetTranslationMethod(engine: string, modelID: string, revision: number): $CancellablePromise<$models.Settings> {
     return $Call.ByID(2190947957, engine, modelID, revision);
 }
 
 export function Settings(): $CancellablePromise<$models.Settings> {
     return $Call.ByID(2984739842);
+}
+
+export function TrialAssessment(id: string, task: string, target: string): $CancellablePromise<$models.Result> {
+    return $Call.ByID(3952469207, id, task, target);
 }

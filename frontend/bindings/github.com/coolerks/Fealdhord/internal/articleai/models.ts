@@ -18,6 +18,7 @@ export interface Request {
 }
 
 export interface Result {
+    "dimensions"?: number[] | null;
     "cached": boolean;
     "matches": database$0.ArticleAIMatch[] | null;
     "scores": database$0.ArticleAIScores;

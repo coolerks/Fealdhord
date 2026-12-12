@@ -6,6 +6,7 @@ export type {
     Filter,
     Item,
     Overview,
+    Plan,
     Rule,
     Rules
 } from "./models.js";

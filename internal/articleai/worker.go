@@ -94,7 +94,7 @@ func (s *Service) runBackground(ctx context.Context, now time.Time) {
 			}
 			continue
 		}
-		_, err = s.runEvaluation(ctx, Request{ArticleID: work.ArticleID, Task: task, force: work.ItemID != 0, profile: work.Profile}, work.ProviderID)
+		_, err = s.runEvaluation(ctx, Request{ArticleID: work.ArticleID, Task: task, target: work.Target, force: work.ItemID != 0, profile: work.Profile}, work.ProviderID)
 		state, reason := "done", ""
 		if err != nil {
 			state, reason = "failed", "StorageError"

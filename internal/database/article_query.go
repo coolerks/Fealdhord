@@ -56,6 +56,7 @@ func parseArticleTimeBound(raw string, endOfDay bool) (int64, bool, error) {
 	}
 	return 0, false, ErrInvalidInput
 }
+
 type QueryPage struct {
 	Items                  []sqlc.ListArticlesRow
 	Featured               map[string]FeaturedAssessment
@@ -277,7 +278,8 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
  JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
  JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
  JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision `
-		score = "-(0.6*ar.importance+0.4*ar.relevance)"
+		join += " JOIN assessment_totals atot ON atot.article_id=a.id "
+		score = "-atot.total"
 	}
 	order := "a.sort_at DESC,a.id DESC"
 	if query.Sort == "published_asc" {

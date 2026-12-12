@@ -83,3 +83,24 @@ UPDATE assessment_items SET state='done',code='',updated=? WHERE article_id=? AN
 
 -- name: LegacyAssessmentCategories :many
 SELECT id,name,description FROM categories ORDER BY id LIMIT 129;
+
+-- name: SaveAssessmentDimensions :exec
+INSERT OR REPLACE INTO assessment_dimensions(article_id,quality,utility,longevity) VALUES(?,?,?,?);
+
+-- name: ClearAssessmentDimensions :exec
+DELETE FROM assessment_dimensions WHERE article_id=?;
+
+-- name: ClearSingleMembership :exec
+DELETE FROM article_categories WHERE source='ai' AND article_id=? AND category_id=?;
+
+-- name: RecordPartialAssessment :exec
+INSERT OR REPLACE INTO assessment_partial(article_id,category_id,profile,content_hash,evaluated) VALUES(?,?,?,?,?);
+
+-- name: ClearPartialAssessments :exec
+DELETE FROM assessment_partial WHERE article_id=?;
+
+-- name: AssessmentExamples :many
+SELECT substr(a.title,1,120) AS title,b.verdict,b.category_id FROM assessment_feedback b
+JOIN articles a ON a.id=b.article_id JOIN feeds f ON f.id=a.feed_id
+WHERE b.task=? AND f.archived_at IS NULL AND a.archived_at IS NULL
+ORDER BY b.updated DESC,b.article_id,b.category_id LIMIT 6;

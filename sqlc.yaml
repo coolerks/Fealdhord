@@ -47,6 +47,7 @@ sql:
       - migrations/00046_article_ai_usage.sql
       - migrations/00048_feed_restricted_targets.sql
       - migrations/00049_article_assessments.sql
+      - migrations/00050_assessment_details.sql
     queries: internal/database/queries
     gen:
       go:

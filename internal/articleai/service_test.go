@@ -149,9 +149,9 @@ func TestArticleAIWorkflow(t *testing.T) {
 		}
 		if payload.Categories == nil {
 			if payload.Title == "First" {
-				return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"high"}`), nil
+				return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.9,"reason":"high"}`), nil
 			}
-			return textResponse(`{"importance":0.7,"relevance":0.6,"reason":"threshold"}`), nil
+			return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.7,"relevance":0.6,"reason":"threshold"}`), nil
 		}
 		return textResponse(`{"categories":[{"id":"` + category + `","confidence":0.9,"reason":"match"}]}`), nil
 	})}, nil)
@@ -373,7 +373,7 @@ func TestArticleAIRejectsArchivedInputsBeforeAndAfterModel(t *testing.T) {
 						return nil, err
 					}
 				}
-				return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"解释"}`), nil
+				return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.9,"reason":"解释"}`), nil
 			})
 			store, service, id := setupArticleAIReview(t, modelsByTask{"featured": model}, "测试正文")
 			article = id
@@ -409,7 +409,7 @@ func TestArticleAIBudgetUsageAndFeatureProfile(t *testing.T) {
 	calls := 0
 	model := mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
 		calls++
-		response := textResponse(`{"importance":0.9,"relevance":0.9,"reason":"解释"}`)
+		response := textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.9,"reason":"解释"}`)
 		if calls == 1 {
 			response = textResponse(`{}`)
 		}
@@ -497,7 +497,7 @@ func TestArticleAIFallsBackWhenGatewayRejectsOutputSchema(t *testing.T) {
 			t.Fatal("重试应改用文本 JSON")
 		}
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(
-			`{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"importance\":0.9,\"relevance\":0.9,\"reason\":\"测试评分\"}"}]}]}`))}, nil
+			`{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"quality\":0.9,\"utility\":0.8,\"longevity\":0.9,\"importance\":0.9,\"relevance\":0.9,\"reason\":\"测试评分\"}"}]}]}`))}, nil
 	})}
 	adapter, err := ai.NewResponses("https://example.test/v1", "", client)
 	if err != nil {
@@ -522,7 +522,7 @@ func TestArticleAIRetriesTransientModelErrorsOnce(t *testing.T) {
 		if calls == 1 {
 			return nil, &ai.ModelError{Code: "ProviderConnectionError"}
 		}
-		return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"重试成功"}`), nil
+		return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.9,"reason":"重试成功"}`), nil
 	})
 	_, service, article := setupArticleAIReview(t, modelsByTask{"featured": adapter}, "测试正文")
 	result, err := service.Evaluate(t.Context(), Request{Task: "featured", ArticleID: article})
@@ -540,7 +540,7 @@ func TestArticleAIProviderBackoffDoesNotBlockFeatured(t *testing.T) {
 		}),
 		"featured": mockModel(func(context.Context, *ai.ModelRequest) (*ai.ModelResponse, error) {
 			featuredCalls++
-			return textResponse(`{"importance":0.9,"relevance":0.9,"reason":"独立供应商"}`), nil
+			return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.9,"reason":"独立供应商"}`), nil
 		}),
 	}
 	_, service, _ := setupArticleAIReview(t, models, "测试正文")

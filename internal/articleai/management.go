@@ -63,3 +63,49 @@ func (a *API) SaveAssessmentRule(ctx context.Context, r assessment.Rule) error {
 	}
 	return publicError(err)
 }
+
+func (a *API) SaveWeights(ctx context.Context, weights []int) error {
+	if a.service == nil {
+		return code("StorageError")
+	}
+	err := a.service.store.SaveWeights(ctx, weights)
+	if err == nil {
+		slog.InfoContext(ctx, "调整精选评分权重", "component", "articleai")
+		if a.service.changed != nil {
+			a.service.changed()
+		}
+	}
+	return publicError(err)
+}
+
+func (a *API) SaveFeedback(ctx context.Context, article, category string, verdict int) error {
+	if a.service == nil {
+		return code("StorageError")
+	}
+	err := a.service.store.SaveFeedback(ctx, article, category, verdict)
+	if err == nil {
+		slog.InfoContext(ctx, "更新评估反馈", "component", "articleai", "article_id", article, "category_id", category)
+		if a.service.changed != nil {
+			a.service.changed()
+		}
+	}
+	return publicError(err)
+}
+
+func (a *API) QueueAssessments(ctx context.Context, plans []assessment.Plan) ([]string, error) {
+	if a.service == nil {
+		return nil, code("StorageError")
+	}
+	ids, err := a.service.store.QueueAssessments(ctx, plans)
+	if err == nil {
+		slog.InfoContext(ctx, "创建联合评估", "component", "articleai", "batches", ids)
+	}
+	return ids, publicError(err)
+}
+
+func (a *API) TrialAssessment(ctx context.Context, id, task, target string) (Result, error) {
+	if a.service == nil {
+		return Result{}, code("StorageError")
+	}
+	return a.service.Evaluate(ctx, Request{ArticleID: id, Task: task, Preview: true, target: target})
+}

@@ -222,3 +222,5 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 articleai.API 的 AssessmentOverview(Filter) 返回指定用途的状态分布、每页 30 篇的结果、近期手动批次和滚动小时预算用量。时间为毫秒，左闭右开。QueueAssessment(Filter, expected) 按 missing、stale、failed 或空值（强制重评）创建批次，数量不符回滚。ControlAssessment 支持 pause、resume、cancel。AssessmentRules 读取规则，SaveAssessmentRule 保存单项，空 ID 时 inclusion 是个人阅读偏好。手动执行需要启用对应用途并配置模型。
 
 Filter.ids 可选，传入时与其他范围条件取交集，最多 5000 个 ID。已完成和已取消状态分别使用 done 和 cancelled 限定重评。批次结果展示同篇当前最近成功值，不保存每版评分快照。
+
+迁移 50 后，Filter.target 是分类判断目标，区别于筛选现有成员的 category。QueueAssessments(Plan[]) 支持最多两个不同用途的原子入队。TrialAssessment(id,task,target) 只试跑。SaveWeights 接收相关性、质量、实用、重要、长期五项整数权重。SaveFeedback(article,category,verdict) 中空分类表示精选，1、-1、0 分别为正例、反例、撤回。

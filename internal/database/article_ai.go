@@ -22,6 +22,9 @@ var (
 )
 
 type ArticleAISnapshot struct {
+	Target           string
+	Dimensions       []float64
+	Examples         []sqlc.AssessmentExamplesRow
 	Preference       string
 	Article          sqlc.ArticleAIInputRow
 	Settings         sqlc.ArticleAiSetting
@@ -169,6 +172,12 @@ func loadAssessmentSnapshot(ctx context.Context, q *sqlc.Queries, id, task strin
 			return out, err
 		}
 	}
+	if !legacy && id != "" {
+		out.Examples, err = q.AssessmentExamples(ctx, task)
+		if err != nil {
+			return out, err
+		}
+	}
 	out.ProfileKey = articleAIProfileKey(out)
 	if id == "" {
 		return out, nil
@@ -304,10 +313,25 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 			return err
 		}
 		if snapshot.Task == "classification" {
-			if err := q.DeleteArticleAIMemberships(ctx, snapshot.Article.ID); err != nil {
-				return err
+			if snapshot.Target != "" {
+				if err := q.ClearSingleMembership(ctx, sqlc.ClearSingleMembershipParams{ArticleID: snapshot.Article.ID, CategoryID: snapshot.Target}); err != nil {
+					return err
+				}
+				if err := q.RecordPartialAssessment(ctx, sqlc.RecordPartialAssessmentParams{ArticleID: snapshot.Article.ID, CategoryID: snapshot.Target, ContentHash: snapshot.Article.ContentHash, Profile: snapshot.ProfileKey, Evaluated: now.UnixMilli()}); err != nil {
+					return err
+				}
+			} else {
+				if err := q.ClearPartialAssessments(ctx, snapshot.Article.ID); err != nil {
+					return err
+				}
+				if err := q.DeleteArticleAIMemberships(ctx, snapshot.Article.ID); err != nil {
+					return err
+				}
 			}
 			for _, match := range matches {
+				if snapshot.Target != "" && match.ID != snapshot.Target {
+					return ErrInvalidInput
+				}
 				err := q.AddArticleAIMembership(ctx, sqlc.AddArticleAIMembershipParams{
 					ArticleID: snapshot.Article.ID, CategoryID: match.ID, Confidence: sql.NullFloat64{Float64: match.Confidence, Valid: true},
 					Reason: sql.NullString{String: match.Reason, Valid: true}, ModelRef: sql.NullString{String: snapshot.ModelID, Valid: true},
@@ -318,26 +342,35 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 				}
 			}
 		}
-		if err := q.SaveArticleAIResult(ctx, sqlc.SaveArticleAIResultParams{
-			ArticleID: snapshot.Article.ID, Task: snapshot.Task, InputKey: snapshot.Key, ProfileKey: snapshot.ProfileKey, ContentHash: snapshot.Article.ContentHash,
-			ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision, ProviderRevision: snapshot.ProviderRevision, SettingsRevision: snapshot.Settings.ProfileRevision,
-			Importance: scores.Importance, Relevance: scores.Relevance, Reason: scores.Reason, InputTokens: input, OutputTokens: output, EvaluatedAt: now.UnixMilli(),
-		}); err != nil {
-			return err
+		if snapshot.Task == "featured" {
+			if d := snapshot.Dimensions; len(d) == 5 {
+				if err := q.SaveAssessmentDimensions(ctx, sqlc.SaveAssessmentDimensionsParams{ArticleID: snapshot.Article.ID, Quality: d[1], Utility: d[2], Longevity: d[4]}); err != nil {
+					return err
+				}
+			} else if err := q.ClearAssessmentDimensions(ctx, snapshot.Article.ID); err != nil {
+				return err
+			}
+		}
+		if snapshot.Target == "" {
+			if err := q.SaveArticleAIResult(ctx, sqlc.SaveArticleAIResultParams{
+				ArticleID: snapshot.Article.ID, Task: snapshot.Task, InputKey: snapshot.Key, ProfileKey: snapshot.ProfileKey, ContentHash: snapshot.Article.ContentHash,
+				ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision, ProviderRevision: snapshot.ProviderRevision, SettingsRevision: snapshot.Settings.ProfileRevision,
+				Importance: scores.Importance, Relevance: scores.Relevance, Reason: scores.Reason, InputTokens: input, OutputTokens: output, EvaluatedAt: now.UnixMilli(),
+			}); err != nil {
+				return err
+			}
 		}
 		if err := q.CompleteAssessment(ctx, sqlc.CompleteAssessmentParams{ArticleID: snapshot.Article.ID, Task: snapshot.Task, Updated: now.UnixMilli()}); err != nil {
 			return err
 		}
-		if snapshot.Task == "featured" {
-			return q.IncrementSearchGeneration(ctx)
-		}
-		return nil
+		return q.IncrementSearchGeneration(ctx)
 	})
 }
 
 const ArticleAIWindow = 7 * 24 * time.Hour
 
 type ArticleAIWork struct {
+	Target     string
 	ItemID     int64
 	Profile    string
 	ArticleID  string
@@ -359,7 +392,7 @@ func (s *Store) NextArticleAI(ctx context.Context, task string, cutoff, now time
 	if task == "classification" && len(profile.Categories) == 0 {
 		return work, nil
 	}
-	err = tx.QueryRowContext(ctx, "SELECT id,article_id,profile FROM assessment_items WHERE state='queued' AND task=? ORDER BY id LIMIT 1", task).Scan(&work.ItemID, &work.ArticleID, &work.Profile)
+	err = tx.QueryRowContext(ctx, "SELECT id,article_id,profile,coalesce(t.category_id,'') FROM assessment_items i LEFT JOIN assessment_targets t ON t.batch=i.batch WHERE state='queued' AND task=? ORDER BY id LIMIT 1", task).Scan(&work.ItemID, &work.ArticleID, &work.Profile, &work.Target)
 	if err == nil {
 		return work, nil
 	}

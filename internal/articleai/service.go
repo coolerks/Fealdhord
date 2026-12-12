@@ -58,6 +58,7 @@ type SummarySettings struct {
 }
 
 type Request struct {
+	target    string
 	force     bool
 	profile   string
 	ArticleID string `json:"articleId"`
@@ -66,9 +67,10 @@ type Request struct {
 }
 
 type Result struct {
-	Cached  bool                      `json:"cached"`
-	Matches []database.ArticleAIMatch `json:"matches"`
-	Scores  database.ArticleAIScores  `json:"scores"`
+	Dimensions []float64                 `json:"dimensions,omitempty"`
+	Cached     bool                      `json:"cached"`
+	Matches    []database.ArticleAIMatch `json:"matches"`
+	Scores     database.ArticleAIScores  `json:"scores"`
 }
 
 func publicSettings(row sqlc.ArticleAiSetting) Settings {
@@ -234,6 +236,21 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 			return out, publicError(err)
 		}
 	}
+	if request.target != "" {
+		if request.Task != "classification" {
+			return out, code("ValidationError")
+		}
+		for _, c := range snapshot.Categories {
+			if c.ID == request.target {
+				snapshot.Target = c.ID
+				snapshot.Categories = []sqlc.ArticleAICategoriesRow{c}
+				break
+			}
+		}
+		if snapshot.Target == "" {
+			return out, code("Conflict")
+		}
+	}
 	if request.Task == "classification" && len(snapshot.Categories) == 0 {
 		return out, code("NoCategories")
 	}
@@ -253,7 +270,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	var input, output sql.NullInt64
 	input.Valid, output.Valid = true, true
 	for _, group := range groups {
-		matches, scores, usage, err := s.evaluateGroup(ctx, request.Preview, snapshot, adapter, group)
+		matches, scores, usage, err := s.evaluateGroup(ctx, request.Preview, snapshot, adapter, group, &out.Dimensions)
 		if err != nil {
 			slog.WarnContext(ctx, "文章 AI 评估失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "preview", request.Preview, "error", err, "duration_ms", time.Since(startedAt).Milliseconds())
 			return out, err
@@ -272,6 +289,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 		}
 	}
 	if !request.Preview {
+		snapshot.Dimensions = out.Dimensions
 		if err := s.store.CommitArticleAI(ctx, snapshot, out.Scores, out.Matches, input, output, time.Now()); err != nil {
 			slog.ErrorContext(ctx, "提交文章 AI 评估结果失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "error", err)
 			return out, publicError(err)
@@ -284,7 +302,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	return out, nil
 }
 
-func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, group evaluationGroup) ([]database.ArticleAIMatch, database.ArticleAIScores, *ai.Usage, error) {
+func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, group evaluationGroup, dimensions *[]float64) ([]database.ArticleAIMatch, database.ArticleAIScores, *ai.Usage, error) {
 	var scores database.ArticleAIScores
 	req := group.request
 	for attempt := 0; attempt < 2; attempt++ {
@@ -310,7 +328,7 @@ func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot data
 				continue
 			}
 		}
-		matches, parsed, err := parseResult(snapshot.Task, group.categories, response)
+		matches, parsed, err := parseResult(snapshot.Task, group.categories, response, dimensions)
 		if err == nil {
 			return matches, parsed, response.Usage, nil
 		}
