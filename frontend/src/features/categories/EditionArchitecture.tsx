@@ -34,25 +34,34 @@ function Lake() {
   )
 }
 
-function Pine({ x, y }: { x: number; y: number }) {
+function Grove({ y, color = '#405e56' }: { y: number; color?: string }) {
   return (
-    <g transform={'translate(' + x + ' ' + y + ')'}>
-      <path d="M-12 0Q8 -29 -4 -58L-36 -71 -3 -64 11 -94 4 -56 32 -68 0 -48Q15 -20 3 0Z" />
-      {[
-        [14, -91, 30],
-        [-23, -71, 32],
-        [28, -65, 24],
-        [-8, -47, 24],
-      ].map(([a, b, r]) => (
-        <g key={a}>
-          <ellipse cx={a} cy={b} rx={r} ry="7" fill="#254c48" />
-          <ellipse cx={a - 6} cy={b - 5} rx={r * 0.69} ry="8" fill="#426957" />
-        </g>
+    <g fill={color} transform={`translate(0 ${y})`}>
+      {row(19).map((i) => (
+        <path
+          key={i}
+          transform={`translate(${i * 20 - 50} 0) scale(1 ${0.34 + ((i * 37) % 19) / 21})`}
+          d="M-24 0v-16q-8 -6 2 -10q-4 -10 7 -9q-2 -9 8 -8q7 -13 15 -2q14 -3 12 10q12 5 3 13L26 0Z"
+        />
       ))}
     </g>
   )
 }
-
+function Ripples({ x, y, w, color }: { x: number; y: number; w: number; color: string }) {
+  return (
+    <g fill={color} opacity=".38">
+      {row(12).map((i) => (
+        <rect
+          key={i}
+          x={x + ((i * 17) % 23)}
+          y={y + 3.5 * i}
+          height={3 - i * 0.17}
+          width={w - i * 3 - ((i * 13) % 26)}
+        />
+      ))}
+    </g>
+  )
+}
 // 檐口以中轴为原点，屋面、瓦垄和檐下彩画分别绘制。
 const ochre = '#dd8c23'
 const jade = '#227568'
@@ -160,22 +169,6 @@ function Finial({ x = 158, y }: { x?: number; y: number }) {
   )
 }
 
-function Willow() {
-  return (
-    <g fill="none" stroke="#517a43">
-      <path strokeWidth="6" d="M297 0Q265 26 199 15" />
-      {row(12).map((i) => (
-        <path
-          key={i}
-          strokeWidth="2.4"
-          strokeDasharray="8 2"
-          d={`M${209 + i * 7} 16q5 26 -18 ${21 + ((i * 37) % 65)}`}
-        />
-      ))}
-    </g>
-  )
-}
-
 function Trees({ y = 172, color = '#235752' }: { y?: number; color?: string }) {
   return (
     <g fill={color}>
@@ -226,111 +219,188 @@ export const architecture = [
   ),
   plate(
     '蓬莱阁',
-    '#5e96af',
-    '#f1d8ac',
+    '#87afc6',
+    '#fee7bf',
     <>
+      <path fill="#678ca0" opacity=".56" d="M-200 132Q-18 105 56 125L121 143H-200Z" />
       <Lake />
-      <path opacity=".25" d="M-120 147L-4 99 50 126 107 147Z" />
-      <path fill="#845443" d="M10 207L55 179 65 153 100 129 217 111 310 100V213Z" />
-      <path fill="#bf8156" d="M65 153L124 131 89 180 102 154 58 187ZM140 134L198 127 134 202 151 161 107 193Z" />
-      <path fill="#e7d8b9" d="M60 121L314 96V112L60 141Z" />
-      <g transform="translate(0 -10)">
-        <Bays x={174} y={69} w={92} h={30} panes="#4c3332" />
-        <Rail x={174} y={87} w={116} />
-        <Bays x={174} y={102} w={112} h={23} panes="#e7b890" />
-        <Eaves x={174} y={101} w={154} h={11} top={45} color="#44525a" edge="#7c8987" />
-        <Eaves x={174} y={67} w={139} h={26} top={31} color="#394c57" edge="#798584" />
-        <rect x="157" y="70" width="34" height="13" fill="#2d2e29" />
-        <path stroke={gold} strokeWidth="5" strokeDasharray="5 4" d="M163 76H188" />
-      </g>
-      <g transform="translate(39 78) scale(.65)">
-        <Pine x={76} y={100} />
-      </g>
+      <path fill="#754c40" d="M-20 217L31 179 48 175 67 139 110 122 279 107 330 201Z" />
       <path
-        fill="none"
-        stroke={paper}
-        strokeWidth="3"
-        d="M-50 182Q-14 166 5 185Q37 155 62 186M-30 201Q62 190 108 201"
+        fill="#b56847"
+        d="M39 179L67 135 300 107V163L276 160 260 181 222 174 206 185 174 182 145 198 101 184 84 189 73 176Z"
       />
-      <path stroke={ink} fill="none" strokeWidth="1.6" d="M42 52q6 -2 10 4q3 -7 10 -6M68 37q5 -1 8 4q4 -7 9 -5" />
+      <path
+        fill="#df9663"
+        d="M48 168L64 140 118 122 95 148 71 151 61 165ZM121 132L175 118 164 135 141 142 105 171ZM199 126L269 115 224 130 216 145 179 151Z"
+      />
+      <path
+        fill="#804735"
+        d="M57 180L95 160 117 143 101 165 85 169 86 181ZM134 192L155 161 185 149 170 161 166 174ZM202 185L235 144 258 139 234 154 229 175Z"
+      />
+      <path
+        fill="#4f5039"
+        d="M60 143Q70 125 82 131Q97 121 113 128L142 122 161 127 122 130 93 140ZM182 126Q195 111 216 119Q238 100 258 117L302 110V127L252 121Z"
+      />
+      <path stroke={paper} strokeWidth="3" fill="none" d="M-28 184q19 -10 41 0q16 -18 31 -5l26 2M-13 193h68m12 0h23" />
+      <g transform="translate(121 0)">
+        <Grove y={119} color="#56684c" />
+      </g>
+      <path fill="#f5e3bd" d="M63 107L129 95H313V121L125 126 63 142Z" />
+      <path fill="#a89378" d="M63 107L129 95V126L63 142Z" />
+      {row(20).map((i) => (
+        <path
+          key={i}
+          fill={i < 6 ? '#a89378' : '#f5e3bd'}
+          d={`M${63 + i * 12} ${Math.max(88, 101 - i * 2.2)}h8v10h-8Z`}
+        />
+      ))}
+      <g transform="translate(2 0)">
+        <path fill="#EEE1BD" d="M92 63H211V99H92Z" />
+        <Bays x={151} y={68} w={101} h={31} panes="#432d29" n={7} />
+        <path fill="#402f29" d="M102 42H201V68H102Z" />
+        {row(7).map((i) => (
+          <path key={i} stroke="#bf4f30" strokeWidth="4" d={`M${103 + 16 * i} 43v23`} />
+        ))}
+        <Rail x={151} y={61} w={121} />
+        <Eaves x={151} y={78} w={161} h={10} top={56} color="#3f4a50" edge="#8f9890" flare={8} />
+        <Eaves x={151} y={43} w={155} h={24} top={39} color="#38454d" edge="#87918b" flare={9} />
+        <path fill="#202f36" stroke="#e4b971" d="M134 47h34v14h-34Z" />
+        <text x="151" y="58" fontSize="10" textAnchor="middle" fill="#efc77b" fontFamily="serif">
+          閣萊蓬
+        </text>
+      </g>
+      <Bays x={260} y={83} w={53} h={22} panes="#462f29" />
+      <Eaves x={260} y={83} w={88} h={18} top={21} color={tile} edge="#919284" flare={7} />
+      <path stroke="#384957" strokeWidth="1.5" fill="none" d="M8 65q6 -1 11 5q4 -9 13 -9M32 51q5 0 8 4q3 -6 9 -6" />
     </>,
   ),
   plate(
     '故宫角楼',
-    '#849bad',
-    '#ffdec5',
+    '#869db7',
+    '#ffdfbb',
     <>
       <Lake />
-      <path fill="#ac4130" d="M-130 124L156 105 314 122V145L156 171 -130 145Z" />
-      <path fill="#722c2c" d="M156 108L314 122V145L156 171Z" />
-      <path fill="none" stroke={paper} strokeWidth="6" d="M-80 120L155 103 320 120" />
-      <Bays y={85} w={139} h={40} n={9} panes="#452d2d" />
-      <Bays y={51} w={92} h={46} panes="#503735" />
-      <Eaves y={92} w={216} h={19} top={42} flare={16} />
-      <Eaves y={72} w={168} h={18} top={28} flare={13} />
-      <Eaves y={49} w={119} h={27} top={16} />
+      <Grove y={131} color="#555358" />
+      <g transform="translate(161 0)">
+        {[-1, 1].map((side) => (
+          <g key={side} transform={`scale(${side} 1) skewY(-5)`}>
+            <path fill={side === 1 ? '#753538' : '#b3513e'} d="M0 122H260V168H0Z" />
+            <path fill={side === 1 ? '#55484b' : '#806862'} d="M0 152H260V170H0Z" />
+            {row(4).map((i) => (
+              <path key={i} stroke="#3e3541" opacity=".42" d={`M0 ${153 + i * 4}h260`} />
+            ))}
+            <path fill="#d0b69a" d="M0 118H260V126H0Z" />
+            <path fill="#453c42" d="M0 123H260V126H0Z" />
+            {row(15).map((i) => (
+              <path key={i} fill="#c5a98a" d={`M${i * 15} 112h10v9h-10Z`} />
+            ))}
+            <Bays x={31} y={82} w={62} h={36} panes="#492833" />
+            <path fill="#20494c" d="M0 93H66V98H0Z" />
+          </g>
+        ))}
+      </g>
+      <Bays x={161} y={41} w={74} h={44} panes="#553031" />
+      <Eaves x={161} y={45} w={116} h={22} top={12} flare={12} />
+      <Finial x={161} y={23} />
+      <Eaves x={161} y={70} w={167} h={19} top={31} flare={15} />
       {[-1, 1].map((side) => (
         <g key={side}>
-          <Eaves x={158 + side * 48} y={78} w={68} h={17} top={13} flare={7} />
-          <Eaves x={158 + side * 59} y={98} w={79} h={16} top={12} flare={8} />
-          <path fill="#733630" stroke={gold} strokeWidth="3" d={`M158 46l${side * 20} 12H158Z`} />
+          <Eaves x={161 + side * 55} y={88} w={98} h={18} top={15} flare={15} />
+          <Eaves x={161 + side * 39} y={66} w={59} h={15} top={10} flare={9} />
         </g>
       ))}
-      <Eaves y={103} w={104} h={23} top={12} />
-      <Finial y={22} />
-      <path fill="#9f4433" opacity=".39" d="M12 160L155 174 293 150 155 198Z" />
-      {row(54).map((i) => (
-        <circle key={i} fill="#fff" cx={(i * 113) % 310} cy={(i * i * 7) % 171} r={0.8 + (i % 3) * 0.5} />
-      ))}
+      <path fill="#723539" stroke={gold} strokeWidth="3" d="M134 70L161 45 188 70Z" />
+      <path stroke="#f2af51" strokeWidth="2" fill="none" d="M146 67L161 53 176 67ZM156 64l5 -5 5 5Z" />
+      <Eaves x={161} y={94} w={110} h={25} top={24} flare={13} />
+      <Ripples x={44} y={172} w={231} color="#934b42" />
     </>,
   ),
   plate(
     '天坛祈年殿',
-    '#438ad3',
-    '#cef0f3',
+    '#629ec5',
+    '#fbe2c6',
     <>
-      <Trees y={155} />
-      <path fill="#235752" d="M-20 162H314V179H-20Z" />
-      <Bays y={100} w={142} h={46} n={9} panes="#3c2642" />
-      {[0, 1, 2].map((i) => {
-        const y = 55 + i * 26,
-          w = 55 + i * 17,
-          h = i ? 21 : 37
+      <Grove y={164} color="#284744" />
+      {row(3).map((i) => {
+        const w = 123 - i * 16,
+          y = 169 - i * 13
         return (
           <g key={i} transform={`translate(158 ${y})`}>
-            <ellipse cy={6} rx={w - 8} ry={10} fill="#084965" />
-            <path
-              fill="#174d93"
-              stroke="#0e326a"
-              strokeWidth="1.6"
-              d={`M${-w} 0Q${-w * 0.5} -7 0 ${-h}Q${w * 0.5} -7 ${w} 0Q0 13 ${-w} 0`}
-            />
-            {row(19).map((j) => (
+            <ellipse rx={w} ry="13" fill="#a09c99" />
+            <ellipse cy="-5" rx={w} ry="13" fill="#ece2cd" />
+            {row(33).map((j) => (
               <path
                 key={j}
-                fill="none"
-                stroke="#70abc5"
-                strokeWidth=".75"
-                d={`M0 ${-h}Q${((j - 9) * w) / 21} -7 ${((j - 9) * w) / 10} ${6 - Math.abs(j - 9) * 0.6}`}
+                stroke="#fff6df"
+                strokeWidth="2.4"
+                d={`M${w * Math.cos((j * Math.PI) / 32)} ${13 * Math.sin((j * Math.PI) / 32) - 15}v12`}
               />
             ))}
-            <path fill="none" stroke="#4fa6a1" strokeWidth="4" d={`M${-w + 5} 3Q0 15 ${w - 5} 3`} />
-            <path fill="none" stroke={gold} strokeWidth="1.7" d={`M${-w} 0Q0 13 ${w} 0`} />
+            <path stroke="#fff6df" strokeWidth="2" fill="none" d={`M${-w} -11a${w} 13 0 0 0 ${2 * w} 0`} />
           </g>
         )
       })}
-      <Finial y={20} />
-      <rect x="147" y="67" width="22" height="28" fill="#163358" stroke={gold} strokeWidth="2" />
-      <path stroke={gold} strokeWidth="6" strokeDasharray="4 3" d="M158 72V92" />
-      {row(3).map((i) => (
-        <g key={i} transform={`translate(158 ${146 + 15 * i}) scale(${1 + i * 0.21} 1)`}>
-          <rect x="-94" y="0" width="188" height="14" fill="#b8c3ca" />
-          <Rail x={0} w={190} y={-6} color="#fffaf0" />
+      <path fill="#972d24" d="M93 100H223V139Q158 152 93 139Z" />
+      {row(13).map((i) => (
+        <g
+          key={i}
+          transform={`translate(${158 + 61 * Math.sin((i - 6) * 0.22)} ${113 + 5 * Math.cos((i - 6) * 0.22)}) scale(${Math.cos((i - 6) * 0.22)} 1)`}
+        >
+          <rect width="10" x="-5" height="24" fill="#53232a" stroke="#cf4930" />
+          <path stroke="#db9357" strokeWidth=".7" d="M-4 6h8M-4 16h8M0 6v10" />
         </g>
       ))}
-      <path fill="#fffaf2" d="M141 143H175L202 193H114Z" />
-      {row(9).map((i) => (
-        <path key={i} stroke="#9cabba" strokeWidth="2" d={`M${147 - 2 * i} ${149 + 5 * i}h${22 + 4 * i}`} />
+      {[2, 1, 0].map((i) => {
+        const w = 51 + i * 16,
+          t = i ? w - 23 : 0,
+          h = i ? 14 : 29
+        return (
+          <g key={i} transform={`translate(158 ${49 + 26 * i})`}>
+            <path fill="#103a52" d={`M${-w} 0h${2 * w}l-10 6v12Q0 32 ${10 - w} 18V6Z`} />
+            <path stroke="#4da7a1" strokeWidth="4" fill="none" d={`M${9 - w} 11Q0 25 ${w - 9} 11`} />
+            <path
+              stroke="#ffce73"
+              strokeWidth="2.5"
+              strokeDasharray="2 4"
+              fill="none"
+              d={`M${9 - w} 11Q0 25 ${w - 9} 11`}
+            />
+            <path
+              fill="#154885"
+              d={`M${-w} 0Q${-t - 12} -6 ${-t} ${-h}H${t}Q${t + 12} -6 ${w} 0A${w} 9 0 0 1 ${-w} 0`}
+            />
+            {row(45).map((j) => {
+              const a = ((j - 22) * Math.PI) / 44,
+                k = Math.sin(a),
+                c = Math.cos(a)
+              return (
+                <path
+                  key={j}
+                  fill="none"
+                  stroke={j < 19 ? '#649dd2' : '#3369a6'}
+                  strokeWidth="1"
+                  d={`M${t * k} ${-h + (i ? 7 * c : 0)}Q${(t + 12) * k} ${-6 + 12 * c} ${w * k} ${9 * c}`}
+                />
+              )
+            })}
+            <path stroke="#83bad4" fill="none" strokeWidth="2" d={`M${-w} 0a${w} 9 0 0 0 ${2 * w} 0`} />
+          </g>
+        )
+      })}
+      <Finial y={21} />
+      <rect x="150" y="60" width="16" height="34" fill="#152e61" stroke={gold} strokeWidth="1.5" />
+      <text fontSize="9" x="158" y="70" textAnchor="middle" fill={gold}>
+        祈
+        <tspan x="158" dy="10">
+          年
+        </tspan>
+        <tspan x="158" dy="10">
+          殿
+        </tspan>
+      </text>
+      <path fill="#c1b7ad" stroke="#fff5dc" strokeWidth="3" d="M142 147H174L196 188H120Z" />
+      {row(11).map((i) => (
+        <path key={i} stroke="#fef6e7" strokeWidth="1.7" d={`M${142 - 2 * i} ${148 + i * 3.8}h${32 + i * 4}`} />
       ))}
     </>,
   ),
@@ -366,37 +436,46 @@ export const architecture = [
   ),
   plate(
     '颐和园清晏舫',
-    '#8bcfc4',
-    '#f6e8ba',
+    '#9bcacb',
+    '#ffedce',
     <>
       <Mist />
-      <Trees y={110} />
+      <Grove y={146} color="#577466" />
       <Lake />
-      <g fill="#fff4da" stroke="#70878a" strokeWidth="1.3">
-        {[57, 97].map((y, i) => (
-          <g key={y} transform={`translate(${i ? 76 : 91} ${y})`}>
-            <rect width={i ? 165 : 135} height="39" />
+      <Ripples x={42} y={154} w={225} color="#fff6df" />
+      <g stroke="#887e71" strokeWidth="1" fill="#fff5dc">
+        {[0, 1].map((i) => (
+          <g key={i} transform={`translate(${i ? 81 : 104} ${i ? 88 : 43})`}>
+            <rect width={i ? 165 : 135} height="46" fill="#cabfa9" />
             {row(i ? 11 : 9).map((j) => (
               <g key={j} transform={`translate(${j * 15} 0)`}>
-                <path fill={['#78aaa8', '#c38c70', '#6290a2'][j % 3]} d="M2 32V13a5.5 6 0 0 1 11 0V32Z" />
-                <path stroke="#ffefcc" d="M2 14H13M7.5 7V32" />
+                <path fill="#44555b" d="M1 40V15a6.5 8 0 0 1 13 0V40Z" />
+                <path fill={['#7fa3b1', '#ab7965', '#7c9b91'][j % 3]} d="M3 37V16a4.5 6 0 0 1 9 0V37Z" />
+                <path stroke="#e2ce99" d="M2 18h11M7.5 10V37M2 29h11" />
+                <path d="M-2 7H2V39H-2ZM-3 5H3V10H-3Z" />
+                <path d="M-1 -5V-14H1V-5M4 -5V-12H6V-5M9 -5V-12H11V-5" />
               </g>
             ))}
-            <path d={`M-5 0v-5h${i ? 175 : 145}v5Z`} />
+            <path d={`M-5 -5h${i ? 175 : 145}l-3 9H-2Z`} />
+            <path stroke="#fff5dc" strokeWidth="3" d={`M-4 -13h${i ? 173 : 143}`} />
           </g>
         ))}
-        <Rail y={44} w={141} color="#fff6d8" />
-        <Rail y={85} w={170} color="#fff6d8" />
-        <path d="M28 115Q55 134 98 131H260L250 150H64Q43 149 28 115Z" />
-        <path fill="#b2c4bd" d="M43 133Q61 142 122 139H255L249 150H66Z" />
-        <path d="M132 149a27 27 0 0 1 54 0Z" />
-        <path fill="#879c93" d="M137 149a22 22 0 0 1 44 0Z" />
-        {row(11).map((i) => (
-          <path key={i} stroke="#fff3da" strokeWidth="2" transform={`rotate(${i * 18} 159 149)`} d="M137 149H159" />
+        <path d="M21 98Q45 128 110 126H269L258 152H76Q36 149 21 98Z" />
+        <path fill="#ada795" d="M33 119Q60 142 102 139H265L258 151H77Q49 149 33 119Z" />
+        <path fill="none" stroke="#ffefd2" strokeWidth="3" d="M44 134Q62 145 102 145H260" />
+        <path d="M135 151a36 36 0 0 1 72 0Z" />
+        <path fill="#687b77" d="M140 151a31 31 0 0 1 62 0Z" />
+        {row(15).map((i) => (
+          <path
+            key={i}
+            stroke="#fff0d1"
+            strokeWidth="2.5"
+            transform={`rotate(${(i * 180) / 14} 171 151)`}
+            d="M140 151H171"
+          />
         ))}
+        <path d="M160 151a11 11 0 0 1 22 0Z" />
       </g>
-      <path opacity=".26" fill="#fff8da" d="M62 154H254L217 162 242 167H77L115 160Z" />
-      <Willow />
     </>,
   ),
   plate(
@@ -432,76 +511,119 @@ export const architecture = [
   ),
   plate(
     '拙政园见山楼',
-    '#bdd2c5',
-    '#fbedd2',
+    '#c1c8bb',
+    '#f9dfbb',
     <>
       <Mist />
-      <Trees y={112} />
+      <Grove y={142} color="#696f4b" />
       <Lake />
-      <path fill="#fff6db" d="M80 70H208V142H80Z" />
-      <Bays x={145} y={73} w={111} h={28} frame={tile} panes="#d6c6a6" />
-      <Rail x={145} y={95} w={125} color="#573c34" />
-      <Eaves x={145} y={70} w={167} h={27} top={36} color={tile} edge="#637378" />
-      <Bays x={145} y={110} w={108} h={32} frame="#58382c" panes="#bdcbc0" />
-      <Eaves x={145} y={109} w={156} h={10} top={50} color={tile} edge="#687475" />
-      <g transform="translate(203 89) skewY(23)">
-        <Bays x={44} y={0} w={88} h={31} frame={tile} panes="#ebdfca" />
-        <path d="M-6 2L4 -9H95V2Z" fill={tile} />
+      <Ripples x={68} y={152} w={148} color="#393c39" />
+      <path fill="#f7ecd6" d="M0 139V105L97 94 217 105V146Z" />
+      <path fill="#323637" d="M-20 110L103 86V94L-20 116Z" />
+      <g transform="translate(178 80) skewY(19)">
+        <path fill="#f3e8d1" d="M0 0H119V27L0 68Z" />
+        {row(6).map((i) => (
+          <circle key={i} cx={11 + 20 * i} cy="18" r="7" fill="#515449" stroke="#b6b098" strokeWidth="2" />
+        ))}
+        <path fill="#2c3131" d="M0 0V-11H119V1Z" />
       </g>
-      <path d="M15 161L54 108 67 120 83 88 94 137 119 146 170 141 216 144 243 123 287 151 280 158Z" />
-      <path fill="#83958c" d="M49 145L83 88 70 132 87 121 81 143ZM219 151L243 123 237 147Z" />
-      <Pine x={44} y={151} />
-      <Willow />
-      {row(9).map((i) => (
-        <g key={i} transform={`translate(${34 + i * 28} ${169 + ((i * 23) % 19)})`}>
-          <ellipse rx="16" ry="4" fill={jade} />
-          {i % 3 === 1 && <path fill="#ef948a" d="M0 0Q-8 -2 -9 -11L-3 -8 0 -15 4 -8 9 -11Q8 -2 0 0" />}
+      <g transform="translate(77 51) skewY(5)">
+        {[0, 1].map((i) => (
+          <g key={i} transform={`translate(0 ${i * 41})`}>
+            <rect width="110" height="40" fill="#f6ead1" />
+            <Bays x={55} y={1} w={98} h={35} n={8} frame="#392e29" panes="#b5b7a2" />
+            <Rail x={55} y={31} w={113} color="#392f28" />
+          </g>
+        ))}
+      </g>
+      <path fill="#e9d6b7" d="M187 60L221 48V130L187 143Z" />
+      <path fill="#3b332d" d="M192 67L215 59V85L192 94ZM192 108L215 100V129L192 137Z" />
+      <path fill="#222e34" d="M48 73Q62 89 92 82L182 90Q213 86 235 69L225 91 189 104 65 93Z" />
+      <path fill="#45494a" d="M51 37Q87 52 103 23L197 31 225 58 187 65 61 53Z" />
+      {row(27).map((i) => (
+        <path key={i} stroke="#787971" d={`M${102 + i * 3.5} ${23 + i * 0.3}l${i * 1.1 - 29} 29`} />
+      ))}
+      <path
+        fill="#1e282b"
+        d="M50 36Q66 51 93 51L181 59Q212 59 238 35L225 57 186 69 63 55ZM95 15L104 21 193 28 204 21 198 33 101 25Z"
+      />
+      <path
+        fill="#4f5350"
+        d="M5 151L21 127 37 130 57 100 63 123 77 119 95 141 196 144 215 128 231 134 245 116 278 151Z"
+      />
+      <path fill="#919281" d="M21 127L37 130 57 100 44 139 29 144 38 135ZM216 129L230 134 245 116 240 142Z" />
+      {[25, 44, 64, 199, 231, 256].map((x, i) => (
+        <g key={x} transform={`translate(${x} ${178 + (i % 3) * 7})`}>
+          <path stroke="#596849" d="M0 0q4 -10 2 -17" />
+          <ellipse rx="18" ry="4" fill="#66794f" />
+          {i % 2 === 0 && <path fill="#e08f89" d="M2 -13Q-6 -15 -6 -23L0 -20 3 -28 6 -20 11 -24Q9 -14 2 -13" />}
         </g>
       ))}
     </>,
   ),
   plate(
     '扬州五亭桥',
-    '#91bfcd',
-    '#ffdfa2',
+    '#86b6c2',
+    '#ffedc0',
     <>
       <Mist />
-      <Trees y={110} />
+      <Grove y={142} color="#657859" />
       <Lake />
       {[
-        [85, 84, 57],
-        [231, 84, 57],
-        [158, 61, 83],
-        [58, 102, 65],
-        [258, 102, 65],
+        [93, 80, 59],
+        [223, 80, 59],
+        [158, 58, 81],
+        [61, 96, 76],
+        [255, 96, 76],
       ].map(([x, y, w]) => (
         <g key={x}>
-          <path stroke={red} strokeWidth="5" d={`M${x - w * 0.29} ${y}v38M${x + w * 0.29} ${y}v38M${x} ${y}v38`} />
-          <Finial x={x} y={y - 24} />
-          <Eaves x={x} y={y} w={w} h={24} flare={7} />
+          {[-0.31, -0.13, 0.13, 0.31].map((k) => (
+            <path key={k} stroke={Math.abs(k) > 0.2 ? red : '#7e352d'} strokeWidth="4" d={`M${x + w * k} ${y}v36`} />
+          ))}
+          <path stroke="#30504b" strokeWidth="5" d={`M${x - w * 0.36} ${y + 6}h${w * 0.72}`} />
+          <Finial x={x} y={y - w * 0.32} />
+          <Eaves x={x} y={y} w={w} h={w * 0.32} flare={10} />
         </g>
       ))}
       <path
-        fill="#b7a996"
-        stroke="#776d65"
-        strokeWidth="3"
-        d="M8 132L158 94 308 132V153H292a15 18 0 0 0 -30 0H249a22 27 0 0 0 -44 0H194a36 42 0 0 0 -72 0H111a22 27 0 0 0 -44 0H54a15 18 0 0 0 -30 0H8Z"
+        fill="#938674"
+        d="M-20 140L158 92 318 138V156H280a14 21 0 0 0 -28 0H240a17 29 0 0 0 -34 0H194a34 43 0 0 0 -68 0H112a17 29 0 0 0 -34 0H66a14 21 0 0 0 -28 0H-20Z"
       />
-      <path stroke="#fff1cd" strokeWidth="5" fill="none" d="M8 130L158 92 308 130" />
-      {row(23).map((i) => (
-        <path key={i} stroke="#fff1cd" strokeWidth="3" d={`M${15 + 13 * i} ${83 + Math.abs(i - 11) * 3.3}v10`} />
-      ))}
       <path
-        fill="none"
-        stroke={ink}
-        opacity=".4"
-        strokeWidth="9"
-        strokeDasharray="3 2"
-        d="M116 155Q158 213 200 155M64 155Q87 186 112 155M205 155Q228 186 251 155"
+        fill="#d5c7aa"
+        d="M-20 140L158 92 318 138V156H280a18 25 0 0 0 -36 0H240a21 34 0 0 0 -42 0H194a39 49 0 0 0 -78 0H112a21 34 0 0 0 -42 0H66a18 25 0 0 0 -36 0H-20Z"
       />
-      <g transform="translate(274 -5) scale(-.8 .65)">
-        <Willow />
-      </g>
+      {row(6).map((i) => (
+        <path
+          key={i}
+          opacity=".38"
+          stroke="#937d60"
+          d={`M${-10 + i * 32} ${153 - i * 9}h${44 - i * 5}m${280 - i * 60} 0h36`}
+        />
+      ))}
+      <path fill="none" stroke="#64544b" strokeWidth="4" d="M0 136L127 98H189L312 136" />
+      <path fill="none" stroke="#fff1d0" strokeWidth="3" d="M0 125L127 87H189L312 125M0 133L127 95H189L312 133" />
+      {row(27).map((i) => (
+        <path
+          key={i}
+          stroke="#fff0cc"
+          strokeWidth="3"
+          d={`M${2 + i * 12} ${83 + Math.max(0, Math.abs(i - 13) * 12 - 31) * 0.3}v13`}
+        />
+      ))}
+      {[19, 61, 107, 182, 233, 272].map((x) => (
+        <g key={x}>
+          {row(7).map((i) => (
+            <path
+              key={i}
+              stroke="#676052"
+              opacity=".52"
+              strokeWidth="2"
+              d={`M${x + ((i * 7) % 9)} ${157 + i * 4}h${20 - i * 2}`}
+            />
+          ))}
+        </g>
+      ))}
     </>,
   ),
   plate(
