@@ -155,6 +155,15 @@ func (q *Queries) ClearPartialAssessments(ctx context.Context, articleID string)
 	return err
 }
 
+const clearScoringEvidence = `-- name: ClearScoringEvidence :exec
+DELETE FROM scoring_evidence WHERE article_id=?
+`
+
+func (q *Queries) ClearScoringEvidence(ctx context.Context, articleID string) error {
+	_, err := q.db.ExecContext(ctx, clearScoringEvidence, articleID)
+	return err
+}
+
 const clearSingleMembership = `-- name: ClearSingleMembership :exec
 DELETE FROM article_categories WHERE source='ai' AND article_id=? AND category_id=?
 `
@@ -552,6 +561,37 @@ func (q *Queries) SaveAssessmentDimensions(ctx context.Context, arg SaveAssessme
 		arg.Quality,
 		arg.Utility,
 		arg.Longevity,
+	)
+	return err
+}
+
+const saveScoringEvidence = `-- name: SaveScoringEvidence :exec
+INSERT OR REPLACE INTO scoring_evidence(article_id,quality,utility,gain,personalized,kind,sufficiency,flag,ceiling) VALUES(?,?,?,?,?,?,?,?,?)
+`
+
+type SaveScoringEvidenceParams struct {
+	ArticleID    string  `json:"article_id"`
+	Quality      float64 `json:"quality"`
+	Utility      float64 `json:"utility"`
+	Gain         float64 `json:"gain"`
+	Personalized int64   `json:"personalized"`
+	Kind         string  `json:"kind"`
+	Sufficiency  string  `json:"sufficiency"`
+	Flag         string  `json:"flag"`
+	Ceiling      int64   `json:"ceiling"`
+}
+
+func (q *Queries) SaveScoringEvidence(ctx context.Context, arg SaveScoringEvidenceParams) error {
+	_, err := q.db.ExecContext(ctx, saveScoringEvidence,
+		arg.ArticleID,
+		arg.Quality,
+		arg.Utility,
+		arg.Gain,
+		arg.Personalized,
+		arg.Kind,
+		arg.Sufficiency,
+		arg.Flag,
+		arg.Ceiling,
 	)
 	return err
 }

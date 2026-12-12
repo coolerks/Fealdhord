@@ -3,12 +3,23 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as assessment$0 from "../assessment/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as database$0 from "../database/models.js";
 
 export interface FeaturedStatus {
     "state": string;
     "code"?: string;
     "retryAt"?: number;
+}
+
+/**
+ * 草案无写权限，只有桌面明确执行 ApplyPolicy 才修改配置。
+ */
+export interface Proposal {
+    "policy": assessment$0.Policy;
+    "reason": string;
 }
 
 export interface Request {
@@ -18,6 +29,7 @@ export interface Request {
 }
 
 export interface Result {
+    "evidence"?: assessment$0.Evidence | null;
     "dimensions"?: number[] | null;
     "cached": boolean;
     "matches": database$0.ArticleAIMatch[] | null;

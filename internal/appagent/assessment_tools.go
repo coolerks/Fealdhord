@@ -47,6 +47,24 @@ func registerAssessmentTools(r *Registry, api *articleai.API) {
 			return map[string]any{"counts": out.Counts, "blocked": out.Blocked, "retryAt": out.RetryAt, "requests": out.Requests, "tokens": out.Tokens}
 		}
 	}
+	type policyRequest struct {
+		Message string             `json:"message" jsonschema:"required"`
+		Current *assessment.Policy `json:"current,omitempty"`
+	}
+	Register(r, "article_ai.draft_policy", "根据用户对精选评分的自然语言要求生成可编辑方案，不保存或重评。message 为本次要求，current 可传上一版方案以继续修改。将要求与草案发送给精选模型并消耗预算。权重依次为相关性、质量、实用与启发、重要性、信息增量。", true, func(ctx context.Context, in policyRequest) any {
+		if api == nil {
+			return failure("StorageError")
+		}
+		p := assessment.Policy{Weights: []int{15, 30, 20, 10, 25}, MinimumScore: 75, MinimumQuality: 60}
+		if in.Current != nil {
+			p = *in.Current
+		}
+		draft, err := api.DraftPolicy(ctx, in.Message, p)
+		if err != nil {
+			return failure(err.Error())
+		}
+		return draft
+	})
 	const scope = "task 为 featured 或 classification。from、until 使用毫秒时间戳，feed 限定订阅，category 筛选已有分类，target 仅更新指定分类，ids 限定文章。"
 	registerPlanningTool(r, "article_ai.get_overview", "查看评估覆盖率、暂停原因和小时用量。"+scope, func(ctx context.Context, f assessment.Filter) any { return read(ctx, f, "overview") })
 	registerPlanningTool(r, "article_ai.list_assessments", "查询评估结果，state 可为 missing/queued/running/done/stale/failed/paused，offset 每次递增 30。"+scope, func(ctx context.Context, f assessment.Filter) any { return read(ctx, f, "items") })

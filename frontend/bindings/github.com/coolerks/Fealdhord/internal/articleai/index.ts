@@ -8,6 +8,7 @@ export {
 
 export type {
     FeaturedStatus,
+    Proposal,
     Request,
     Result,
     Settings,

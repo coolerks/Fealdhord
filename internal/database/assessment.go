@@ -129,16 +129,20 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 	if err != nil {
 		return out, "", err
 	}
-	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),CASE WHEN scope.importance IS NULL THEN 0 ELSE coalesce((SELECT round(100*total) FROM assessment_totals WHERE article_id=scope.id),0) END,
- coalesce((SELECT json_array(scope.relevance,quality,utility,scope.importance,longevity) FROM assessment_dimensions WHERE article_id=scope.id AND scope.importance IS NOT NULL),'[]'),
+	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),CASE WHEN scope.importance IS NULL THEN 0 ELSE coalesce((SELECT round(100*total) FROM scoring_totals WHERE article_id=scope.id),0) END,
+ coalesce((SELECT json_object('kind',kind,'sufficiency',sufficiency,'flag',flag,'ceiling',ceiling) FROM scoring_evidence WHERE article_id=scope.id AND scope.importance IS NOT NULL),'null'),
+ coalesce((SELECT json_array(scope.relevance,quality,utility,scope.importance,gain) FROM scoring_evidence WHERE article_id=scope.id AND scope.importance IS NOT NULL),(SELECT json_array(scope.relevance,quality,utility,scope.importance,longevity) FROM assessment_dimensions WHERE article_id=scope.id AND scope.importance IS NOT NULL),'[]'),
  coalesce((SELECT verdict FROM assessment_feedback WHERE article_id=scope.id AND task=? AND category_id=?),0),
  coalesce((SELECT group_concat(c.name,'、') FROM article_categories ac JOIN categories c ON c.id=ac.category_id JOIN effective_article_categories ec ON ec.article_id=ac.article_id AND ec.category_id=ac.category_id WHERE ac.article_id=scope.id AND (?='' OR ac.category_id=?) AND ac.source='ai' AND ac.confidence>=c.ai_threshold AND ac.state='included'),''),
  CASE WHEN ?='classification' THEN coalesce((SELECT group_concat(c.name||' '||CAST(round(ac.confidence*100) AS INTEGER)||'%'||CASE WHEN ac.confidence<c.ai_threshold THEN '（未达阈值）' ELSE '' END||' '||coalesce(ac.reason,''),char(10)) FROM article_categories ac JOIN categories c ON c.id=ac.category_id WHERE ac.article_id=scope.id AND (?='' OR ac.category_id=?) AND ac.source='ai'),'') ELSE coalesce(reason,'') END FROM scope WHERE (?='' OR status=?) ORDER BY status='running' DESC,evaluated_at DESC,sort_at DESC,id DESC LIMIT 30 OFFSET ?`, append(args, f.Task, f.Target, f.Target, f.Target, f.Task, f.Target, f.Target, f.State, f.State, f.Offset), func(rows *sql.Rows) error {
 		var i assessment.Item
 		var score float64
-		var dimensions string
-		if e := rows.Scan(&i.ID, &i.Title, &i.State, &i.Code, &i.Evaluated, &score, &dimensions, &i.Feedback, &i.Categories, &i.Reason); e != nil {
+		var evidence, dimensions string
+		if e := rows.Scan(&i.ID, &i.Title, &i.State, &i.Code, &i.Evaluated, &score, &evidence, &dimensions, &i.Feedback, &i.Categories, &i.Reason); e != nil {
 			return e
+		}
+		if err := json.Unmarshal([]byte(evidence), &i.Evidence); err != nil {
+			return err
 		}
 		if err := json.Unmarshal([]byte(dimensions), &i.Dimensions); err != nil {
 			return err
@@ -285,7 +289,7 @@ func (s *Store) AssessmentRules(ctx context.Context) (assessment.Rules, error) {
 	var err error
 	out.Weights = make([]int, 5)
 	w := out.Weights
-	if err = s.db.QueryRowContext(ctx, "SELECT relevance,quality,utility,importance,longevity FROM assessment_weights WHERE id=1").Scan(&w[0], &w[1], &w[2], &w[3], &w[4]); err != nil {
+	if err = s.db.QueryRowContext(ctx, "SELECT relevance,quality,utility,importance,gain,minimum_score,minimum_quality FROM scoring_policy WHERE id=1").Scan(&w[0], &w[1], &w[2], &w[3], &w[4], &out.MinimumScore, &out.MinimumQuality); err != nil {
 		return out, err
 	}
 	out.Preference, err = s.queries.ReadingPreference(ctx)
@@ -382,7 +386,7 @@ func (s *Store) SaveWeights(ctx context.Context, w []int) error {
 		}
 		total += x
 	}
-	if len(w) != 5 || total != 100 {
+	if len(w) != 5 || total != 100 || w[0] == 100 {
 		return ErrInvalidInput
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -390,7 +394,7 @@ func (s *Store) SaveWeights(ctx context.Context, w []int) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, "UPDATE assessment_weights SET relevance=?,quality=?,utility=?,importance=?,longevity=? WHERE id=1", w[0], w[1], w[2], w[3], w[4]); err != nil {
+	if _, err = tx.ExecContext(ctx, "UPDATE scoring_policy SET relevance=?,quality=?,utility=?,importance=?,gain=? WHERE id=1", w[0], w[1], w[2], w[3], w[4]); err != nil {
 		return err
 	}
 	if err = s.queries.WithTx(tx).IncrementSearchGeneration(ctx); err != nil {
@@ -427,6 +431,34 @@ func (s *Store) SaveFeedback(ctx context.Context, article, category string, v in
 		_, err = tx.ExecContext(ctx, "INSERT OR REPLACE INTO assessment_feedback VALUES(?,?,?,?,?)", article, task, category, v, time.Now().UnixMilli())
 	}
 	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// 新版使用百分制综合分和质量门槛，历史记录继续沿用当时的双阈值。
+const featuredAdmission = `((atot.modern=0 AND ar.importance>=? AND ar.relevance>=?) OR
+ (atot.modern=1 AND atot.sufficiency='充分' AND atot.flag NOT IN ('广告','垃圾','明确排除')
+ AND round(atot.total*100)>=atot.minimum_score AND round(atot.quality*100)>=atot.minimum_quality))`
+
+func (s *Store) SavePolicy(ctx context.Context, p assessment.Policy) error {
+	p.Preference = strings.TrimSpace(p.Preference)
+	if !p.Valid() {
+		return ErrInvalidInput
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	w := p.Weights
+	if _, err = tx.ExecContext(ctx, "UPDATE scoring_policy SET relevance=?,quality=?,utility=?,importance=?,gain=?,minimum_score=?,minimum_quality=? WHERE id=1", w[0], w[1], w[2], w[3], w[4], p.MinimumScore, p.MinimumQuality); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE assessment_preferences SET prompt=? WHERE id=1", p.Preference); err != nil {
+		return err
+	}
+	if err = s.queries.WithTx(tx).IncrementSearchGeneration(ctx); err != nil {
 		return err
 	}
 	return tx.Commit()

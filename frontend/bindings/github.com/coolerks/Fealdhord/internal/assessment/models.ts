@@ -14,6 +14,13 @@ export interface Batch {
     "running": number;
 }
 
+export interface Evidence {
+    "kind": string;
+    "sufficiency": string;
+    "flag": string;
+    "ceiling": number;
+}
+
 export interface Filter {
     "target"?: string;
     "ids"?: string[] | null;
@@ -31,6 +38,7 @@ export interface Filter {
 }
 
 export interface Item {
+    "evidence"?: Evidence | null;
     "dimensions"?: number[] | null;
     "feedback"?: number;
     "id": string;
@@ -59,6 +67,16 @@ export interface Plan {
     "expected": number;
 }
 
+/**
+ * Policy 的权重顺序固定为相关性、质量、实用与启发、重要性、信息增量。
+ */
+export interface Policy {
+    "preference": string;
+    "weights": number[] | null;
+    "minimumScore": number;
+    "minimumQuality": number;
+}
+
 export interface Rule {
     "id": string;
     "name": string;
@@ -70,6 +88,8 @@ export interface Rule {
 }
 
 export interface Rules {
+    "minimumScore": number;
+    "minimumQuality": number;
     "weights"?: number[] | null;
     "preference": string;
     "categories": Rule[] | null;

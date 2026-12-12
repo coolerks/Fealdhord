@@ -104,3 +104,9 @@ SELECT substr(a.title,1,120) AS title,b.verdict,b.category_id FROM assessment_fe
 JOIN articles a ON a.id=b.article_id JOIN feeds f ON f.id=a.feed_id
 WHERE b.task=? AND f.archived_at IS NULL AND a.archived_at IS NULL
 ORDER BY b.updated DESC,b.article_id,b.category_id LIMIT 6;
+
+-- name: SaveScoringEvidence :exec
+INSERT OR REPLACE INTO scoring_evidence(article_id,quality,utility,gain,personalized,kind,sufficiency,flag,ceiling) VALUES(?,?,?,?,?,?,?,?,?);
+
+-- name: ClearScoringEvidence :exec
+DELETE FROM scoring_evidence WHERE article_id=?;

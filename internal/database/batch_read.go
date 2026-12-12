@@ -86,11 +86,11 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 			return nil, err
 		}
 		since := time.Now().Add(-ArticleAIWindow).UnixMilli()
-		join += ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
+		join += ` JOIN scoring_totals atot ON atot.article_id=a.id JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
  JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
  JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
  JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision `
-		conditions = append(conditions, "a.sort_at>=?", "ar.profile_key=?", "ar.importance>=?", "ar.relevance>=?")
+		conditions = append(conditions, "a.sort_at>=?", "ar.profile_key=?", featuredAdmission)
 		args = append(args, since, profile.ProfileKey, profile.Settings.MinimumImportance, profile.Settings.MinimumRelevance)
 	}
 

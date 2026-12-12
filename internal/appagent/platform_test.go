@@ -36,8 +36,8 @@ import (
 func TestBuiltinToolsHaveDistinctWireNames(t *testing.T) {
 	r := Builtins(Services{})
 	tools := r.ChatTools("check")
-	if len(tools) != 67 {
-		t.Fatalf("expected 67 tools, got %d", len(tools))
+	if len(tools) != 68 {
+		t.Fatalf("expected 68 tools, got %d", len(tools))
 	}
 	names := map[string]bool{}
 	for _, tool := range tools {

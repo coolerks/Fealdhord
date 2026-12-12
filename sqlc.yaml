@@ -48,6 +48,7 @@ sql:
       - migrations/00048_feed_restricted_targets.sql
       - migrations/00049_article_assessments.sql
       - migrations/00050_assessment_details.sql
+      - migrations/00051_scoring_presets.sql
     queries: internal/database/queries
     gen:
       go:

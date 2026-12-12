@@ -3,10 +3,12 @@
 
 export type {
     Batch,
+    Evidence,
     Filter,
     Item,
     Overview,
     Plan,
+    Policy,
     Rule,
     Rules
 } from "./models.js";

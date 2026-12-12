@@ -27,3 +27,5 @@ Resources：`fealdhord://article/{id}`、`fealdhord://feed/{id}`、`fealdhord://
 ## 文章评估管理
 
 服务端可按工具授权开放 article_ai_get_overview、article_ai_list_assessments、article_ai_get_assessment、article_ai_list_jobs、article_ai_preview_job、article_ai_create_job 和 article_ai_control_job。仅适用于未限定数据范围的授权，订阅和分类受限客户端不可见。前五项只读，后两项沿用外部审批。参数和续读见[工具契约](../05-api/tool-contract.md)。
+
+article_ai_draft_policy 只能为未限定数据范围的客户端单独授权，调用沿用审批，使用精选模型生成方案，无配置写权限。

@@ -24,7 +24,7 @@ func TestAssessmentManagement(t *testing.T) {
 			if !strings.Contains(req.System, "关注 Go") {
 				t.Fatal(req.System)
 			}
-			return textResponse(`{"quality":0.9,"utility":0.8,"longevity":0.9,"importance":0.9,"relevance":0.8,"reason":"技术实践"}`), nil
+			return textResponse(`{"quality":0.9,"utility":0.8,"kind":"实践","sufficiency":"充分","flag":"无","gain":0.9,"importance":0.9,"relevance":0.8,"reason":"技术实践"}`), nil
 		}),
 	}
 	store, s, article := setupArticleAIReview(t, models, "正文")
@@ -68,7 +68,7 @@ func TestAssessmentManagement(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.runBackground(ctx, time.Now())
-	if o := check("done"); o.Items[0].Score != 85 || o.Batches[0].Done != 1 {
+	if o := check("done"); o.Items[0].Score != 87 || o.Batches[0].Done != 1 {
 		t.Fatal(o)
 	}
 	f.State = ""
@@ -123,7 +123,7 @@ func TestJointAssessmentAndLocalWeights(t *testing.T) {
 		}),
 		"featured": mockModel(func(_ context.Context, r *ai.ModelRequest) (*ai.ModelResponse, error) {
 			sawExample = strings.Contains(r.Messages[0].Content[0].Text, "examples")
-			return textResponse(`{"quality":0.6,"utility":0.5,"longevity":0.9,"relevance":0.95,"importance":0.8,"reason":"技术"}`), nil
+			return textResponse(`{"quality":0.6,"utility":0.5,"kind":"实践","sufficiency":"充分","flag":"无","gain":0.9,"relevance":0.95,"importance":0.8,"reason":"技术"}`), nil
 		}),
 	}
 	store, s, id := setupArticleAIReview(t, models, "原文")
@@ -171,14 +171,14 @@ func TestJointAssessmentAndLocalWeights(t *testing.T) {
 	if err = api.SaveWeights(ctx, []int{100, 1, 0, 0, 0}); err == nil {
 		t.Fatal("拒绝错误总权重")
 	}
-	if err = api.SaveWeights(ctx, []int{100, 0, 0, 0, 0}); err != nil {
+	if err = api.SaveWeights(ctx, []int{0, 100, 0, 0, 0}); err != nil {
 		t.Fatal(err)
 	}
 	if err = api.SaveFeedback(ctx, id, "", 1); err != nil {
 		t.Fatal(err)
 	}
 	o, err := api.AssessmentOverview(ctx, assessment.Filter{Task: "featured"})
-	if err != nil || o.Counts["done"] != 1 || o.Items[0].Score != 95 || len(o.Items[0].Dimensions) != 5 || o.Items[0].Feedback != 1 {
+	if err != nil || o.Counts["done"] != 1 || o.Items[0].Score != 60 || len(o.Items[0].Dimensions) != 5 || o.Items[0].Feedback != 1 {
 		t.Fatal(o, err)
 	}
 	if _, err = api.TrialAssessment(ctx, id, "featured", ""); err != nil || !sawExample {

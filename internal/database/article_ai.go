@@ -10,6 +10,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/assessment"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
@@ -22,6 +23,7 @@ var (
 )
 
 type ArticleAISnapshot struct {
+	Evidence         *assessment.Evidence
 	Target           string
 	Dimensions       []float64
 	Examples         []sqlc.AssessmentExamplesRow
@@ -343,7 +345,25 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 			}
 		}
 		if snapshot.Task == "featured" {
-			if d := snapshot.Dimensions; len(d) == 5 {
+			if err := q.ClearScoringEvidence(ctx, snapshot.Article.ID); err != nil {
+				return err
+			}
+			if d, e := snapshot.Dimensions, snapshot.Evidence; e != nil {
+				ceiling, ok := e.Limit()
+				if !ok || len(d) != 5 {
+					return ErrInvalidInput
+				}
+				personalized := int64(0)
+				if snapshot.Preference != "" {
+					personalized = 1
+				}
+				if err := q.SaveScoringEvidence(ctx, sqlc.SaveScoringEvidenceParams{ArticleID: snapshot.Article.ID, Quality: d[1], Utility: d[2], Gain: d[4], Personalized: personalized, Kind: e.Kind, Sufficiency: e.Sufficiency, Flag: e.Flag, Ceiling: int64(ceiling)}); err != nil {
+					return err
+				}
+				if err := q.ClearAssessmentDimensions(ctx, snapshot.Article.ID); err != nil {
+					return err
+				}
+			} else if len(d) == 5 {
 				if err := q.SaveAssessmentDimensions(ctx, sqlc.SaveAssessmentDimensionsParams{ArticleID: snapshot.Article.ID, Quality: d[1], Utility: d[2], Longevity: d[4]}); err != nil {
 					return err
 				}

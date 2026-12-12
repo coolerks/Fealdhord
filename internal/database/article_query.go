@@ -247,7 +247,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		args = append(args, untilMS)
 	}
 	if featured {
-		conditions = append(conditions, "a.sort_at>=?", "ar.profile_key=?", "ar.importance>=?", "ar.relevance>=?")
+		conditions = append(conditions, "a.sort_at>=?", "ar.profile_key=?", featuredAdmission)
 		args = append(args, cursor.Since, featureProfile, featureSettings.MinimumImportance, featureSettings.MinimumRelevance)
 	}
 	if query.Scope.Kind == "unread" || query.Read == "unread" {
@@ -278,7 +278,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
  JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
  JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
  JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision `
-		join += " JOIN assessment_totals atot ON atot.article_id=a.id "
+		join += " JOIN scoring_totals atot ON atot.article_id=a.id "
 		score = "-atot.total"
 	}
 	order := "a.sort_at DESC,a.id DESC"

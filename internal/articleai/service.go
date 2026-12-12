@@ -12,6 +12,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
+	"github.com/coolerks/Fealdhord/internal/assessment"
 	"github.com/coolerks/Fealdhord/internal/database"
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
@@ -67,6 +68,7 @@ type Request struct {
 }
 
 type Result struct {
+	Evidence   *assessment.Evidence      `json:"evidence,omitempty"`
 	Dimensions []float64                 `json:"dimensions,omitempty"`
 	Cached     bool                      `json:"cached"`
 	Matches    []database.ArticleAIMatch `json:"matches"`
@@ -290,7 +292,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	var input, output sql.NullInt64
 	input.Valid, output.Valid = true, true
 	for _, group := range groups {
-		matches, scores, usage, err := s.evaluateGroup(ctx, request.Preview, snapshot, adapter, group, &out.Dimensions)
+		matches, scores, usage, err := s.evaluateGroup(ctx, request.Preview, snapshot, adapter, group, &out)
 		if err != nil {
 			slog.WarnContext(ctx, "文章 AI 评估失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "preview", request.Preview, "error", err, "duration_ms", time.Since(startedAt).Milliseconds())
 			return out, err
@@ -309,6 +311,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 		}
 	}
 	if !request.Preview {
+		snapshot.Evidence = out.Evidence
 		snapshot.Dimensions = out.Dimensions
 		if err := s.store.CommitArticleAI(ctx, snapshot, out.Scores, out.Matches, input, output, time.Now()); err != nil {
 			slog.ErrorContext(ctx, "提交文章 AI 评估结果失败", "component", "articleai", "article_id", request.ArticleID, "task", request.Task, "error", err)
@@ -322,7 +325,7 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	return out, nil
 }
 
-func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, group evaluationGroup, dimensions *[]float64) ([]database.ArticleAIMatch, database.ArticleAIScores, *ai.Usage, error) {
+func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot database.ArticleAISnapshot, adapter ai.Model, group evaluationGroup, result *Result) ([]database.ArticleAIMatch, database.ArticleAIScores, *ai.Usage, error) {
 	var scores database.ArticleAIScores
 	req := group.request
 	for attempt := 0; attempt < 2; attempt++ {
@@ -348,7 +351,7 @@ func (s *Service) evaluateGroup(ctx context.Context, preview bool, snapshot data
 				continue
 			}
 		}
-		matches, parsed, err := parseResult(snapshot.Task, group.categories, response, dimensions)
+		matches, parsed, err := parseResult(snapshot.Task, group.categories, response, result)
 		if err == nil {
 			return matches, parsed, response.Usage, nil
 		}

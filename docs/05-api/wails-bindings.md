@@ -226,3 +226,7 @@ Filter.ids 可选，传入时与其他范围条件取交集，最多 5000 个 ID
 迁移 50 后，Filter.target 是分类判断目标，区别于筛选现有成员的 category。QueueAssessments(Plan[]) 支持最多两个不同用途的原子入队。TrialAssessment(id,task,target) 只试跑。SaveWeights 接收相关性、质量、实用、重要、长期五项整数权重。SaveFeedback(article,category,verdict) 中空分类表示精选，1、-1、0 分别为正例、反例、撤回。
 
 联合任务返回各用途的批次 ID，单用途可继续使用 QueueAssessment。ControlAssessment 在没有可变更的明细时返回 Conflict。单篇正式调用也受同一文章与用途的活跃项唯一约束。
+
+### 精选方案
+
+DraftPolicy(message,current) 仅发送要求和当前草案，使用精选模型和滚动预算，返回 policy 与 reason，不存储或触发评估。ApplyPolicy 原子保存偏好、五项权重和 minimumScore、minimumQuality，并使精选游标过期。五个权重须为非负整数、合计 100 且相关性小于 100。门槛为 0 至 100 的整数。新评分 Evidence 包含 kind、sufficiency、flag 和本地计算的 ceiling。旧记录无 Evidence。

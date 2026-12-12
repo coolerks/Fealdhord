@@ -39,6 +39,7 @@ const groups = {
   updateReadState: { summary: '更新了阅读状态', runningSummary: '更新阅读状态中', icon: 'check-check', priority: 30, category: 'articles' },
   updateFavorites: { summary: '更新了文章收藏', runningSummary: '更新文章收藏中', icon: 'bookmark', priority: 32, category: 'articles' },
   updateArticleCategories: { summary: '调整了文章分类', runningSummary: '调整文章分类中', icon: 'folder-tree', priority: 35, category: 'articles' },
+  draftScoring: { summary: '生成了精选草案', runningSummary: '生成精选草案中', icon: 'sparkles', priority: 39, category: 'articles' },
   viewAssessments: { summary: '查看了文章评估', runningSummary: '查看文章评估中', icon: 'sparkles', priority: 39, category: 'articles' },
   manageAssessments: { summary: '更新了评估任务', runningSummary: '更新评估任务中', icon: 'sparkles', priority: 40, category: 'articles' },
   viewFeaturedAssessment: { summary: '查看了精选评分', runningSummary: '查看精选评分中', icon: 'sparkles', priority: 39, category: 'articles' },
@@ -115,6 +116,7 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   'article.remove_category': { label: '将文章移出分类', group: groups.updateArticleCategories },
   'category.article_memberships': { label: '查看文章分类关系', group: groups.updateArticleCategories },
   // 文章 AI
+  'article_ai.draft_policy': { label: '生成精选方案', group: groups.draftScoring },
   'article_ai.get_overview': { label: '查看评估概览', group: groups.viewAssessments },
   'article_ai.list_assessments': { label: '列出评估结果', group: groups.viewAssessments },
   'article_ai.get_assessment': { label: '读取文章评估', group: groups.viewAssessments },

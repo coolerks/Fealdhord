@@ -610,6 +610,40 @@ type ScheduledTask struct {
 	NextAt        int64  `json:"next_at"`
 }
 
+type ScoringEvidence struct {
+	ArticleID    string  `json:"article_id"`
+	Quality      float64 `json:"quality"`
+	Utility      float64 `json:"utility"`
+	Gain         float64 `json:"gain"`
+	Personalized int64   `json:"personalized"`
+	Kind         string  `json:"kind"`
+	Sufficiency  string  `json:"sufficiency"`
+	Flag         string  `json:"flag"`
+	Ceiling      int64   `json:"ceiling"`
+}
+
+type ScoringPolicy struct {
+	ID             int64 `json:"id"`
+	Relevance      int64 `json:"relevance"`
+	Quality        int64 `json:"quality"`
+	Utility        int64 `json:"utility"`
+	Importance     int64 `json:"importance"`
+	Gain           int64 `json:"gain"`
+	MinimumScore   int64 `json:"minimum_score"`
+	MinimumQuality int64 `json:"minimum_quality"`
+}
+
+type ScoringTotal struct {
+	ArticleID      string          `json:"article_id"`
+	Modern         bool            `json:"modern"`
+	Quality        sql.NullFloat64 `json:"quality"`
+	Sufficiency    sql.NullString  `json:"sufficiency"`
+	Flag           sql.NullString  `json:"flag"`
+	MinimumScore   int64           `json:"minimum_score"`
+	MinimumQuality int64           `json:"minimum_quality"`
+	Total          interface{}     `json:"total"`
+}
+
 type SearchState struct {
 	ID         int64 `json:"id"`
 	Generation int64 `json:"generation"`

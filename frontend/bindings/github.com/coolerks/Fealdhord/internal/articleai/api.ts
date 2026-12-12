@@ -16,6 +16,10 @@ import * as database$0 from "../database/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function ApplyPolicy(p: assessment$0.Policy): $CancellablePromise<void> {
+    return $Call.ByID(2852703163, p);
+}
+
 export function AssessmentOverview(f: assessment$0.Filter): $CancellablePromise<assessment$0.Overview> {
     return $Call.ByID(2883087034, f);
 }
@@ -26,6 +30,10 @@ export function AssessmentRules(): $CancellablePromise<assessment$0.Rules> {
 
 export function ControlAssessment(batch: string, action: string): $CancellablePromise<void> {
     return $Call.ByID(2697591330, batch, action);
+}
+
+export function DraftPolicy(message: string, current: assessment$0.Policy): $CancellablePromise<$models.Proposal> {
+    return $Call.ByID(902147804, message, current);
 }
 
 export function Evaluate(input: $models.Request): $CancellablePromise<$models.Result> {

@@ -180,7 +180,7 @@ func TestEveryBuiltinHasAReviewedResultPath(t *testing.T) {
 		category.article_memberships category.add_feed category.remove_feed
 		view.list view.get_counts
 		app.get_settings app.update_reading_settings app.get_refresh_settings app.update_refresh_settings app.get_version app.get_diagnostics
-		article_ai.get_overview article_ai.list_assessments article_ai.get_assessment article_ai.preview_job article_ai.list_jobs article_ai.create_job article_ai.control_job
+		article_ai.draft_policy article_ai.get_overview article_ai.list_assessments article_ai.get_assessment article_ai.preview_job article_ai.list_jobs article_ai.create_job article_ai.control_job
 		article_ai.preview article_ai.evaluate article_ai.get_featured_assessment opml.preview_import opml.import opml.export
 		notification.channel.list notification.rule.list notification.send
 		schedule.list schedule.get schedule.create schedule.update schedule.pause schedule.resume schedule.delete AskUserQuestion ConfirmPlan`)
