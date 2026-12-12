@@ -903,13 +903,14 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .nav-tree-row:has(.nav-item[aria-current=page]) {
   background: var(--sidebar-selection, var(--secondary));
 }
-.glass-sidebar .nav-tree-row > button[data-slot=button][data-variant] {
+.nav-tree-row:has(> button:not(:disabled):active) {
+  background: var(--sidebar-press, var(--accent));
+}
+/* ContextMenuTrigger asChild 会覆盖按钮的 data-slot，按 data-variant 清除子按钮底色，由整行统一绘制悬停、选中与按压态。 */
+.glass-sidebar .nav-tree-row > button[data-variant],
+[data-platform] .glass-sidebar .nav-tree-row > button[data-variant]:is(:hover, :active, [aria-current=page], [data-variant]) {
   background: transparent;
 }
-[data-platform=windows] .glass-sidebar .nav-tree-row > button[data-slot=button][data-variant] {
-  background: transparent;
-}
-[data-platform=windows] .nav-tree-row:has(> button:active) { background: var(--sidebar-press); }
 .nav-tree-row .nav-tree-disclosure { grid-column: 1; width: 100%; }
 .nav-tree-row .nav-tree-disclosure > span { transition: rotate var(--duration-fast) var(--ease-standard); }
 .nav-tree-row .nav-tree-disclosure svg { width: 14px; height: 14px; }

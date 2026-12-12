@@ -19,7 +19,8 @@
   border-radius: var(--nav-radius, 8px);
 }
 
-.glass-sidebar.chat-sidebar .chat-sidebar-row > button[data-slot=button][data-variant] {
+.glass-sidebar.chat-sidebar .chat-sidebar-row > button[data-variant],
+[data-platform] .glass-sidebar.chat-sidebar .chat-sidebar-row > button[data-variant]:is(:hover, :active, [aria-current=page], [data-variant]) {
   background: transparent;
 }
 
