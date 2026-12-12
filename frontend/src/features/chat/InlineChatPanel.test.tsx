@@ -20,6 +20,7 @@ import {
   contextKey,
   markConversationRunning,
   openChat,
+  askOverviewAI,
   registerContextConversations,
   requestChatFind,
   useChatTarget,
@@ -129,6 +130,17 @@ describe('inline chat status and selection toolbar', () => {
       contextConversationMap: {},
       completedContexts: {},
     })
+  })
+
+  it('概览追问在匹配的内嵌会话发送一次，并携带简报引用', async () => {
+    chatAPI.CreateWithContext.mockResolvedValueOnce({ id: 'overview-chat', title: '追问' })
+    openPanel()
+    act(() => askOverviewAI(articleContext, '有什么变化？', '本期简报与引用'))
+    await waitFor(() => expect(chatAPI.Send).toHaveBeenCalledWith(expect.objectContaining({
+      conversationId: 'overview-chat', text: '有什么变化？', selection: '本期简报与引用',
+    })))
+    expect(chatAPI.Send).toHaveBeenCalledTimes(1)
+    expect(useChatTarget.getState().pendingPrompt).toBeNull()
   })
 
   it.each(['立即发送', '引导', '排队'])('生成式回发（%s）独立于编辑中的草稿、图片和引用', async mode => {

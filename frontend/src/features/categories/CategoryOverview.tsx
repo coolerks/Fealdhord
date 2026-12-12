@@ -1,8 +1,11 @@
+import { BriefLayout } from './BriefLayout'
+import { ActiveFilters, Questions, ReadingStatus, RecentNotes, Topics } from './BriefTools'
+import { recommend, selectSources, type Selection, type Dimension } from './brief-selection'
 import './category-overview.css'
 import { EditionLead, PublicationChart, ReadingPick, Sources } from './OverviewEdition'
 import { MoreArticles } from './MoreArticles'
 import { Story } from './OverviewStory'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Activity, ArrowRight, BookOpen, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -36,7 +39,12 @@ export function CategoryTabs({ page, feed = false }: { page: Landing; feed?: boo
 }
 
 const contentRanges = [
-  { value: 'smart', label: '智能近期', group: '按内容', description: '优先最近 7 天；文章不足 5 篇时自动补齐最新 20 篇' },
+  {
+    value: 'smart',
+    label: '智能近期',
+    group: '按内容',
+    description: '优先最近 7 天；文章不足 5 篇时自动补齐最新 20 篇',
+  },
   { value: 'unread', label: '仅未读', group: '按内容', description: '汇总最新未读文章（最多 40 篇）' },
   { value: 'latest:20', label: '最新 20 篇', group: '按内容' },
   { value: 'latest:40', label: '最新 40 篇', group: '按内容' },
@@ -74,6 +82,9 @@ export function CategoryOverview({
 }) {
   const feed = category.id.startsWith('feed:')
   const global = useTracking((s) => s.global)
+  const layout = config.layout ?? global.layout ?? {}
+  const [selection, setSelection] = useState<{ version: string; filters: Selection }>({ version: '', filters: {} })
+  const clear = () => setSelection({ version: '', filters: {} })
   const images = useWorkspace((s) => s.preferences?.remote_images !== 'never')
   const categoryAIStatus = useContextAIStatus('category', category.id)
   const visitKey = 'overview.visit.' + category.id
@@ -109,7 +120,7 @@ export function CategoryOverview({
     },
   })
   const jump = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, note }: { id: string; note?: string }) => {
       const article = await libraryAPI.article(id)
       const state = useWorkspace.getState()
       if (
@@ -118,6 +129,7 @@ export function CategoryOverview({
       )
         return
       cacheArticle(client, article)
+      useWorkspace.setState({ overviewNote: note ? { article: id, id: note } : undefined })
       open(id)
     },
   })
@@ -127,12 +139,40 @@ export function CategoryOverview({
   function references(item: OverviewItem) {
     return (item.refs ?? []).flatMap((i) => sources[i - 1] ?? [])
   }
-  const links = { open: jump.mutate, busy: jump.isPending }
+  const version = JSON.stringify([range, snapshot?.fingerprint, snapshot?.updated, snapshot?.added])
+  const filters = version === selection.version ? selection.filters : {}
+  const mainColumn = useRef<HTMLDivElement>(null)
+  const filtered = Object.keys(filters).length > 0
+  const select = (key: Dimension, label: string, items?: typeof sources) => {
+    const next = { ...filters }
+    if (next[key]?.label === label) delete next[key]
+    else {
+      const dates = key === 'date' ? items?.map((s) => s.date).sort() : undefined
+      const scope = dates?.length
+        ? sources.filter((s) => s.date >= dates[0] && s.date <= dates[dates.length - 1])
+        : items
+      next[key] = { label, ids: scope?.map((s) => s.id) }
+    }
+    setSelection({ version, filters: next })
+    requestAnimationFrame(() => {
+      const target = mainColumn.current?.firstElementChild
+      const pane = mainColumn.current?.closest('.brief-page')?.parentElement
+      if (target && pane) {
+        const rect = target.getBoundingClientRect()
+        const viewport = pane.getBoundingClientRect()
+        if (rect.top < viewport.top || rect.top > viewport.bottom - 90) target.scrollIntoView?.({ block: 'start' })
+      }
+    })
+  }
+  const reading = snapshot?.reading
+  const visible = selectSources(sources, reading, filters)
+  const links = { open: (id: string) => jump.mutate({ id }), busy: jump.isPending }
   function renderItem(item: OverviewItem) {
     const refs = references(item)
     return <Story key={refs.map((s) => s.id).join()} text={item.text} refs={refs} {...links} />
   }
   const events = (report?.events ?? [])
+    .filter((item) => references(item).some((s) => visible.includes(s)))
     .map((item) => ({
       item,
       date:
@@ -143,13 +183,10 @@ export function CategoryOverview({
     }))
     .sort((a, b) => b.date.localeCompare(a.date))
   const feeds = [...new Set(sources.map((s) => s.feed))]
-  const picks = (report?.picks ?? []).flatMap((item) =>
-    references(item).map((source) => ({ source, reason: item.text })),
-  )
-  const highlights = picks.length
-    ? picks
-    : sources.slice(report ? 0 : 1, report ? 3 : 4).map((source) => ({ source, reason: '' }))
-  const remaining = sources.filter((s) => (report || s !== sources[0]) && !highlights.some((h) => h.source.id === s.id))
+  const picks = report?.picks ?? []
+  const candidates = visible.filter((s) => report || filtered || s !== sources[0] || reading?.[s.id]?.score != null)
+  const highlights = recommend(candidates, reading, picks, sources, layout.count ?? 3)
+  const remaining = candidates.filter((s) => !highlights.some((h) => h.source.id === s.id))
   const ready = valid && !query.isError && !!snapshot && sources.length > 0
   const options = [
     ...contentRanges,
@@ -197,7 +234,8 @@ export function CategoryOverview({
             <Button
               size="sm"
               variant={report ? 'outline' : 'default'}
-              className="h-7 gap-1.5 px-2.5 text-xs"
+              className="brief-generate h-7 gap-1.5 px-2.5 text-xs"
+              aria-label={generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
               disabled={!valid || generate.isPending}
               title={
                 snapshot?.added
@@ -221,6 +259,7 @@ export function CategoryOverview({
               )}
             </Button>
           )}
+          <BriefLayout id={category.id} config={config} clear={clear} />
           {!feed && (
             <SemanticButton
               icon={Sparkles}
@@ -273,7 +312,8 @@ export function CategoryOverview({
             </p>
           )}
           {ready && (
-            <EditionLead key={range + ":" + snapshot.updated}
+            <EditionLead
+              key={range + ':' + snapshot.updated}
               candidates={
                 images && effective(config, global, feed).cover === 'article'
                   ? report
@@ -288,8 +328,11 @@ export function CategoryOverview({
               {report && renderItem(report.summary)}
             </EditionLead>
           )}
+          {ready && layout.topics !== false && (
+            <Topics topics={report?.topics ?? []} filters={filters} select={select} refs={references} />
+          )}
           <div className="brief-columns">
-            <div className="min-w-0">
+            <div ref={mainColumn} className="min-w-0">
               {!valid || query.isError || !snapshot || !sources.length ? (
                 <div
                   role={query.isError ? 'alert' : 'status'}
@@ -324,18 +367,24 @@ export function CategoryOverview({
                 </div>
               ) : (
                 <>
+                  {filtered && <ActiveFilters filters={filters} select={select} clear={clear} total={visible.length} />}
+                  {filtered && !visible.length && (
+                    <p className="py-8 text-center text-sm text-muted-foreground">没有同时符合这些条件的文章</p>
+                  )}
                   {!!highlights.length && (
                     <section className="edition-reading">
                       <h2 className="brief-heading mb-4">
                         <BookOpen />
-                        {picks.length ? '值得阅读' : '近期文章'}
+                        {picks.length || highlights.some((h) => h.score != null) ? '值得阅读' : '近期文章'}
                       </h2>
                       <div className="edition-grid">
-                        {highlights.map(({ source, reason }, index) => (
+                        {highlights.map(({ source, reason, score }, index) => (
                           <ReadingPick
                             key={source.id + index}
                             source={source}
                             reason={reason}
+                            score={score}
+                            read={reading?.[source.id]?.read}
                             images={images}
                             index={index}
                             {...links}
@@ -343,6 +392,18 @@ export function CategoryOverview({
                         ))}
                       </div>
                     </section>
+                  )}
+                  {layout.questions !== false && report && (
+                    <Questions
+                      name={category.name}
+                      id={category.id}
+                      items={report.questions ?? []}
+                      reading={reading}
+                      summary={report.summary.text}
+                      goals={config.goals.filter((g) => g.status === 'active').map((g) => g.text)}
+                      refs={references}
+                      visible={visible}
+                    />
                   )}
                   {events.length > 0 && (
                     <section>
@@ -380,9 +441,52 @@ export function CategoryOverview({
               )}
             </div>
             <aside className="brief-side">
-              <OverviewGoals id={category.id} config={config} report={report} renderItem={renderItem} />
-              {ready && <PublicationChart key={range} sources={sources} {...links} />}
-              {ready && <Sources sources={sources} {...links} />}
+              {ready && layout.reading !== false && (
+                <ReadingStatus
+                  filters={filters}
+                  select={select}
+                  reading={reading}
+                  visible={visible}
+                  sources={sources}
+                />
+              )}
+              <OverviewGoals
+                id={category.id}
+                config={config}
+                report={report}
+                renderItem={renderItem}
+                filter={(label, item) => select('goal', label, references(item))}
+              />
+              {layout.notes !== false && (
+                <RecentNotes
+                  busy={jump.isPending}
+                  notes={snapshot?.notes ?? []}
+                  open={(note) => jump.mutate({ id: note.article, note: note.id })}
+                />
+              )}
+              {ready && layout.charts !== false && (
+                <PublicationChart
+                  key={range}
+                  selectedLabel={filters.date?.label}
+                  onFilter={(label, items) => select('date', label, items)}
+                  sources={selectSources(sources, reading, { ...filters, date: undefined })}
+                  {...links}
+                />
+              )}
+              {ready && layout.charts !== false && !feed && (
+                <Sources
+                  selectedLabel={filters.feed?.label}
+                  onFilter={(label) =>
+                    select(
+                      'feed',
+                      label,
+                      sources.filter((s) => (s.feed || '未知来源') === label),
+                    )
+                  }
+                  sources={selectSources(sources, reading, { ...filters, feed: undefined })}
+                  {...links}
+                />
+              )}
             </aside>
           </div>
         </div>

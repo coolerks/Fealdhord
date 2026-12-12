@@ -274,11 +274,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		}
 	}
 	if featured {
-		join += ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
- JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
- JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
- JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision `
-		join += " JOIN scoring_totals atot ON atot.article_id=a.id "
+		join += featuredJoins
 		score = "-atot.total"
 	}
 	order := "a.sort_at DESC,a.id DESC"
@@ -367,3 +363,8 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	}
 	return out, tx.Commit()
 }
+
+const featuredJoins = ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash
+ JOIN model_assignments ma ON ma.task_type='featured' AND ma.model_id=ar.model_id
+ JOIN ai_models am ON am.id=ma.model_id AND am.enabled=1 AND am.revision=ar.model_revision
+ JOIN ai_providers ap ON ap.id=am.provider_id AND ap.enabled=1 AND ap.revision=ar.provider_revision ` + " JOIN scoring_totals atot ON atot.article_id=a.id "

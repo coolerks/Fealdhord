@@ -13,7 +13,7 @@ export type ChatTarget = Scope & {
   conversationId?: string
 }
 
-export type PendingPrompt = { id: number; text: string }
+export type PendingPrompt = { id: number; text: string; inlineKey?: string; evidence?: string }
 export type PendingQuote = { id: number; text: string; target: 'inline' | 'global' }
 export type ChatFindTarget = 'inline' | 'global'
 type ChatFindRequest = { id: number; query: string; target: ChatFindTarget }
@@ -72,6 +72,7 @@ export function openChat(target: ChatTarget) {
     delete nextCompleted[key]
     return {
       inlineOpen: true,
+      pendingPrompt: state.pendingPrompt?.inlineKey ? null : state.pendingPrompt,
       inlineContext: { kind: target.kind as 'article' | 'category', id: target.id, label: target.label },
       chatFindRequest: state.inlineOpen && state.inlineContext?.kind === target.kind && state.inlineContext.id === target.id
         ? state.chatFindRequest : clearInlineFind(state.chatFindRequest),
@@ -95,7 +96,7 @@ export function toggleInlineChat(context: InlineChatContext, selection?: string)
 }
 
 export function closeInlineChat() {
-  useChatTarget.setState(state => ({ inlineOpen: false, chatFindRequest: clearInlineFind(state.chatFindRequest) }))
+  useChatTarget.setState(state => ({ inlineOpen: false, pendingPrompt: state.pendingPrompt?.inlineKey ? null : state.pendingPrompt, chatFindRequest: clearInlineFind(state.chatFindRequest) }))
 }
 
 export function syncInlineContext(context: InlineChatContext | null) {
@@ -160,6 +161,11 @@ export function requestChatFind(target: ChatFindTarget, query = '') {
 
 export function dismissChatFind(id: number) {
   useChatTarget.setState(state => state.chatFindRequest?.id === id ? { chatFindRequest: null } : state)
+}
+
+export function askOverviewAI(context: InlineChatContext, text: string, evidence: string) {
+  openChat(context)
+  useChatTarget.setState({ pendingPrompt: { id: nextPromptId++, text, inlineKey: contextKey(context.kind, context.id), evidence: Array.from(evidence).slice(0, 5400).join('') } })
 }
 
 export function askGlobalAI(text: string) {

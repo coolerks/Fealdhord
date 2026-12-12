@@ -6,7 +6,26 @@ export interface OverviewItem {
     "refs": number[] | null;
 }
 
+export interface OverviewNote {
+    "id": string;
+    "article": string;
+    "title": string;
+    "quote": string;
+    "note": string;
+    "color": string;
+}
+
+export interface OverviewReading {
+    "excerpt"?: string;
+    "read": boolean;
+    "favorite": boolean;
+    "score"?: number | null;
+    "reason"?: string;
+}
+
 export interface OverviewReport {
+    "topics"?: OverviewItem[] | null;
+    "questions"?: OverviewItem[] | null;
     "summary": OverviewItem;
     "events": OverviewItem[] | null;
     "progress": OverviewItem[] | null;
@@ -26,6 +45,8 @@ export interface OverviewRequest {
 }
 
 export interface OverviewResult {
+    "reading"?: { [_ in string]?: OverviewReading } | null;
+    "notes"?: OverviewNote[] | null;
     "sources": OverviewSource[] | null;
     "more": boolean;
     "fingerprint": string;

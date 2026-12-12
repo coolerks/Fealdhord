@@ -8,6 +8,8 @@ export {
 
 export type {
     OverviewItem,
+    OverviewNote,
+    OverviewReading,
     OverviewReport,
     OverviewRequest,
     OverviewResult,

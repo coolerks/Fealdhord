@@ -1,3 +1,4 @@
+import { LayoutFields } from './BriefLayout'
 import { useId } from 'react'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -99,6 +100,10 @@ export function CategoryDefault() {
         <FieldLabel htmlFor="overview-notify">目标有新进展时在应用内提醒</FieldLabel>
         <Switch id="overview-notify" checked={g.notify} onCheckedChange={(notify) => update({ notify })} />
       </SettingRow>
+      <div className="px-3.5 py-3">
+        <h3 className="mb-3 font-medium">默认概览布局</h3>
+        <LayoutFields layout={g.layout} change={(layout) => update({ layout })} />
+      </div>
       <p className="px-3.5 py-2 text-xs leading-relaxed text-muted-foreground">
         分类和订阅共用头图、更新频率与提醒。定时更新会将每个启用追踪的范围最近 7 天内最多 40
         篇文章的标题、来源、日期、摘要、追踪方向和目标发送给概览模型。可在「服务与模型 → 用途分配」中选择模型。

@@ -43,13 +43,15 @@ it('新文章不改变旧引用顺序，移出来源后不再展示旧简报，�
   useTracking.getState().save(category.id, newTracking)
   const report = { summary: { text: '摘要', refs: [1] }, events: [], progress: [], picks: [] }
   overview
-    .mockResolvedValueOnce({ sources: [first], fingerprint: 'a', report })
+    .mockResolvedValueOnce({ sources: [first], fingerprint: 'a', report,notes:[{note:'私密批注'}],reading:{a:{read:true}} })
     .mockResolvedValueOnce({ sources: [next, first], fingerprint: 'ba' })
     .mockResolvedValueOnce({ sources: [next], fingerprint: 'b' })
   await loadOverview(category, newTracking, '7', 'manual')
   const retained = await loadOverview(category, newTracking, '7', 'read')
   expect(retained.sources?.[0].id).toBe('a')
   expect(retained.added).toBe(1)
+  expect(retained.sources?.[1].id).toBe('b')
+  expect(localStorage.getItem('overview.v1.'+category.id+'.7')).not.toContain('私密批注')
   expect((await loadOverview(category, newTracking, '7', 'read')).report).toBeNull()
   expect(overview.mock.calls.map(([req]) => req.generate)).toEqual([true, false, false])
 })

@@ -339,10 +339,10 @@ function ChatSession({ target, close, workspace, inline }: {
   const inlinePlan = useInlinePlan(conversationId, !tasksOpen && (!workspace || workspace.present), active)
   const theme = useReaderCodeTheme((workspace?.theme ?? inline?.theme) ?? 'app', Boolean(rich && messages.data?.some(message => message.role === 'assistant')))
   const send = useMutation({
-    mutationFn: async (override?: { text: string; newConversation: boolean; fromOpenUI?: boolean }) => {
+    mutationFn: async (override?: { text: string; newConversation: boolean; fromOpenUI?: boolean; evidence?: string }) => {
       const messageText = override?.text ?? draft
-      const messageSelection = override ? '' : selection
-      const sendAttachments = override?.fromOpenUI ? [] : prepareSendAttachments(attachments)
+      const messageSelection = override ? (override.evidence ?? '') : selection
+      const sendAttachments = override?.fromOpenUI || override?.evidence ? [] : prepareSendAttachments(attachments)
       const sendSkills = override?.newConversation || override?.fromOpenUI ? [] : selectedSkills
       let id = override?.newConversation ? '' : conversationId
       let createdConversation: Conversation | null = null
@@ -711,19 +711,21 @@ function ChatSession({ target, close, workspace, inline }: {
   }
   const openNewConversation = useEffectEvent(newConversation)
   const pendingPrompt = useChatTarget(state => state.pendingPrompt)
-  const submitPendingPrompt = useEffectEvent((text: string) => {
+  const submitPendingPrompt = useEffectEvent((text: string, evidence?: string) => {
     choose('')
     if (modelReady && !invalidEffort) {
-      send.mutate({ text, newConversation: true })
+      send.mutate({ text, newConversation: true, evidence })
     } else {
+      if (evidence) setSelection(evidence)
       setDraft(text)
     }
   })
   useEffect(() => {
-    if (!workspace?.present || !pendingPrompt || configuration.isPending) return
+    if (!pendingPrompt || configuration.isPending || useChatTarget.getState().pendingPrompt?.id !== pendingPrompt.id) return
+    if (pendingPrompt.inlineKey ? pendingPrompt.inlineKey !== inlineCtxKey : !workspace?.present) return
     useChatTarget.setState(current => (current.pendingPrompt?.id === pendingPrompt.id ? { pendingPrompt: null } : current))
-    submitPendingPrompt(pendingPrompt.text)
-  }, [workspace, pendingPrompt, configuration.isPending])
+    submitPendingPrompt(pendingPrompt.text, pendingPrompt.evidence)
+  }, [workspace, inlineCtxKey, pendingPrompt, configuration.isPending])
   useEffect(() => {
     if (!inWorkspace) return
     function onKeyDown(event: KeyboardEvent) {

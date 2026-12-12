@@ -40,11 +40,14 @@ func TestOverviewUsesEffectiveMembersAndSkipsUnchanged(t *testing.T) {
 	if err = store.SetMembership(ctx, source.ArticleID, id, "manual", "included", nil); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = store.CreateHighlight(ctx, database.HighlightInput{ArticleID: source.ArticleID, Exact: "本地划线", Note: "私人笔记"}); err != nil {
+		t.Fatal(err)
+	}
 	calls := 0
 	service := New(store, testResolver{testModel(func(_ context.Context, r *ai.ModelRequest) (*ai.ModelResponse, error) {
 		calls++
 		input := r.Messages[0].Content[0].Text
-		if !strings.Contains(input, "测试摘录") || strings.Contains(input, "不可发送") {
+		if !strings.Contains(input, "测试摘录") || strings.Contains(input, "不可发送") || strings.Contains(input, "私人笔记") || strings.Contains(input, "本地划线") {
 			t.Fatal("输入范围不正确")
 		}
 		return overviewOutput(`{"summary":{"text":"概览","refs":[1]},"progress":[{"text":"","refs":[]}]}`), nil
@@ -54,9 +57,16 @@ func TestOverviewUsesEffectiveMembersAndSkipsUnchanged(t *testing.T) {
 	if err != nil || len(data.Sources) != 1 || calls != 0 {
 		t.Fatal(data, err)
 	}
+	if len(data.Notes) != 1 || data.Notes[0].Note != "私人笔记" || data.Reading[source.ArticleID].Read {
+		t.Fatal(data)
+	}
+	if err = store.SetRead(ctx, source.ArticleID, true); err != nil {
+		t.Fatal(err)
+	}
+	before := data.Fingerprint
 	req.Generate = true
 	data, err = service.Overview(ctx, req)
-	if err != nil || data.Report == nil || calls != 1 {
+	if err != nil || data.Report == nil || calls != 1 || data.Fingerprint != before || !data.Reading[source.ArticleID].Read {
 		t.Fatal(data, err)
 	}
 	req.Previous = data.Fingerprint
@@ -67,7 +77,7 @@ func TestOverviewUsesEffectiveMembersAndSkipsUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, err = service.Overview(ctx, req)
-	if err != nil || len(data.Sources) != 0 || calls != 1 {
+	if err != nil || len(data.Sources) != 0 || len(data.Notes) != 0 || calls != 1 {
 		t.Fatal(data, err)
 	}
 }
@@ -127,5 +137,12 @@ func TestOverviewSmartUnreadAndLatestModes(t *testing.T) {
 	// 非法 mode 应返回校验错误。
 	if _, err = service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "invalid"}); err == nil {
 		t.Fatal("expected ValidationError for unknown mode")
+	}
+}
+
+func TestOverviewOptionalEvidence(t *testing.T) {
+	report, err := decodeOverview(overviewOutput(`{"summary":{"text":"有变化","refs":[1]},"topics":[{"text":"主题","refs":[1]},{"text":"主题","refs":[1]},{"text":"越界","refs":[2]}],"questions":[{"text":"问题","refs":[]},{"text":"如何使用？","refs":[1]}]}`), 1, 0)
+	if err != nil || len(report.Topics) != 1 || len(report.Questions) != 1 || report.Questions[0].Text != "如何使用？" {
+		t.Fatal(report, err)
 	}
 }

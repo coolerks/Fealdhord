@@ -1,3 +1,4 @@
+import type { Layout } from './BriefLayout'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -5,6 +6,7 @@ export type Landing = 'overview' | 'articles'
 export type Goal = { text: string; status: 'active' | 'paused' | 'done' }
 export type Cover = 'article' | 'builtin'
 export type Defaults = {
+  layout?: Layout
   enabled: boolean
   hours: number
   notify: boolean
@@ -21,6 +23,7 @@ export const defaults: Defaults = {
   feedEnabled: true,
 }
 export type Tracking = {
+  layout?: Layout
   cover?: Cover | 'inherit'
   enabled: boolean | 'inherit'
   landing: Landing | 'inherit'
@@ -78,7 +81,19 @@ export const useTracking = create<TrackingState>()(
           if (config) entries[id] = config
           else {
             delete entries[id]
-            for (const range of ['smart', 'unread', 'latest:20', 'latest:40', '1', '3', '7', '30', '90', 'last', 'custom']) {
+            for (const range of [
+              'smart',
+              'unread',
+              'latest:20',
+              'latest:40',
+              '1',
+              '3',
+              '7',
+              '30',
+              '90',
+              'last',
+              'custom',
+            ]) {
               localStorage.removeItem('overview.v1.' + id + '.' + range)
             }
             localStorage.removeItem('overview.visit.' + id)

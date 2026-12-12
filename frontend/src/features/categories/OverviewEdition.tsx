@@ -8,7 +8,8 @@ import { SourceLink } from './OverviewStory'
 import type { OverviewSource } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
 type Actions = { open: (id: string) => void; busy: boolean }
-type Pick = { source: OverviewSource; reason?: string }
+type ChartActions = Actions & { selectedLabel?: string; onFilter?: (label: string, items: OverviewSource[]) => void }
+type Pick = { score?: number | null; read?: boolean; source: OverviewSource; reason?: string }
 
 function usePreviewQuery(source: OverviewSource) {
   return useQuery({
@@ -139,6 +140,8 @@ export function EditionLead({
 export function ReadingPick({
   source,
   reason,
+  score,
+  read,
   index,
   images,
   open,
@@ -152,6 +155,7 @@ export function ReadingPick({
     <Button
       variant="ghost"
       className="edition-pick"
+      data-read={read || undefined}
       data-article-trigger={source.id}
       disabled={busy}
       onClick={() => open(source.id)}
@@ -162,7 +166,14 @@ export function ReadingPick({
         </span>
       )}
       <span className="edition-byline">
-        <span className="edition-index">0{index + 1}</span>
+        {score != null ? (
+          <span className="brief-score" aria-label={'精选评分 ' + score}>
+            ★ {score}
+          </span>
+        ) : (
+          <span className="edition-index">0{index + 1}</span>
+        )}
+        {read && <span className="text-xs">已读</span>}
         <span className="truncate">{source.feed}</span>
       </span>
       <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-balance wrap-anywhere">
@@ -201,7 +212,12 @@ export function publicationBuckets(sources: OverviewSource[]) {
   })
 }
 
-export function PublicationChart({ sources, ...actions }: Actions & { sources: OverviewSource[] }) {
+export function PublicationChart({
+  sources,
+  onFilter,
+  selectedLabel,
+  ...actions
+}: ChartActions & { sources: OverviewSource[] }) {
   const [selected, setSelected] = useState('')
   const buckets = publicationBuckets(sources)
   if (buckets.length < 2) return null
@@ -224,8 +240,9 @@ export function PublicationChart({ sources, ...actions }: Actions & { sources: O
               title={label}
               aria-label={label}
               disabled={!items.length}
-              aria-expanded={selected === title}
-              onClick={() => setSelected(selected === title ? '' : title)}
+              aria-pressed={onFilter ? selectedLabel === title : undefined}
+              aria-expanded={onFilter ? undefined : selected === title}
+              onClick={() => (onFilter ? onFilter(title, items) : setSelected(selected === title ? '' : title))}
             >
               <span className="text-[11px] tabular-nums">{items.length || ''}</span>
               <span style={{ height: Math.max(2, (items.length / peak) * 48) }} />
@@ -248,7 +265,12 @@ export function PublicationChart({ sources, ...actions }: Actions & { sources: O
   )
 }
 
-export function Sources({ sources, ...actions }: Actions & { sources: OverviewSource[] }) {
+export function Sources({
+  sources,
+  onFilter,
+  selectedLabel,
+  ...actions
+}: ChartActions & { sources: OverviewSource[] }) {
   const [expanded, setExpanded] = useState<string>()
   const [all, setAll] = useState(false)
   const groups = new Map<string, OverviewSource[]>()
@@ -269,14 +291,15 @@ export function Sources({ sources, ...actions }: Actions & { sources: OverviewSo
           <Button
             variant="ghost"
             aria-label={feed + ' · ' + list.length + ' 篇'}
-            aria-expanded={expanded === feed}
+            aria-pressed={onFilter ? selectedLabel === feed : undefined}
+            aria-expanded={onFilter ? undefined : expanded === feed}
             className="my-1 h-auto w-full flex-col items-stretch gap-2 px-1.5 py-2 text-[13px] font-normal"
-            onClick={() => setExpanded(expanded === feed ? undefined : feed)}
+            onClick={() => (onFilter ? onFilter(feed, list) : setExpanded(expanded === feed ? undefined : feed))}
           >
             <span className="flex items-center gap-2">
               <span className="truncate">{feed}</span>
               <span className="ml-auto text-muted-foreground tabular-nums">{list.length}</span>
-              <ChevronDown className={expanded === feed ? 'size-3 rotate-180' : 'size-3'} />
+              {!onFilter && <ChevronDown className={expanded === feed ? 'size-3 rotate-180' : 'size-3'} />}
             </span>
             <span className="h-1 rounded-full bg-muted">
               <span

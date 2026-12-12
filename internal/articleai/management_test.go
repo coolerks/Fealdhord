@@ -191,3 +191,23 @@ func TestJointAssessmentAndLocalWeights(t *testing.T) {
 		t.Fatal("撤回反馈", err)
 	}
 }
+
+func TestOverviewScoresAreScoped(t *testing.T) {
+	ctx := t.Context()
+	store, s, id := setupArticleAIReview(t, modelsByTask{"classification": mockModel(func(_ context.Context, _ *ai.ModelRequest) (*ai.ModelResponse, error) {
+		return textResponse(`{"categories":[]}`), nil
+	}), "featured": mockModel(func(_ context.Context, _ *ai.ModelRequest) (*ai.ModelResponse, error) {
+		return textResponse(`{"quality":0.99,"utility":0.99,"kind":"实践","sufficiency":"充分","flag":"无","gain":0.99,"relevance":0.99,"importance":0.99,"reason":"专题推荐"}`), nil
+	})}, "原文")
+	api := NewAPI(s)
+	if _, err := api.QueueAssessments(ctx, []assessment.Plan{{Filter: assessment.Filter{Task: "featured", State: "missing"}, Expected: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	s.runBackground(ctx, time.Now())
+	if scores, err := store.OverviewScores(ctx, []string{id}); err != nil || scores[id].Score != 99 || scores[id].Reason != "专题推荐" {
+		t.Fatal(scores, err)
+	}
+	if scores, err := store.OverviewScores(ctx, []string{"unrelated"}); err != nil || len(scores) != 0 {
+		t.Fatal(scores, err)
+	}
+}

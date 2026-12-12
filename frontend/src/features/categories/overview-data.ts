@@ -67,7 +67,12 @@ export function requestRange(range: string, now: number) {
   if (range === 'unread') return { mode: 'unread', limit: 40, since: '', until: '' }
   if (range.startsWith('latest:')) {
     const parsed = Number(range.slice(7))
-    return { mode: 'latest', limit: Number.isFinite(parsed) && parsed > 0 ? Math.min(40, Math.floor(parsed)) : 20, since: '', until: '' }
+    return {
+      mode: 'latest',
+      limit: Number.isFinite(parsed) && parsed > 0 ? Math.min(40, Math.floor(parsed)) : 20,
+      since: '',
+      until: '',
+    }
   }
   return { mode: '', ...bounds(range, now) }
 }
@@ -113,7 +118,17 @@ export function loadOverview(category: Topic, config: Tracking, range: string, m
           result.sources?.some((s) => s.id === old.id && s.title === old.title && s.date === old.date),
         )
       ) {
-        return { ...cached, added: result.sources.length - cached.sources.length }
+        return {
+          ...cached,
+          sources: [
+            ...cached.sources,
+            ...result.sources.filter((item) => !cached.sources?.some((old) => old.id === item.id)),
+          ],
+          more: result.more,
+          reading: result.reading,
+          notes: result.notes,
+          added: result.sources.length - cached.sources.length,
+        }
       }
       const snapshot: Snapshot = {
         context,
@@ -122,12 +137,9 @@ export function loadOverview(category: Topic, config: Tracking, range: string, m
         updated: result.report ? now : same ? (cached?.updated ?? 0) : 0,
         checked: request.generate ? now : (cached?.checked ?? 0),
       }
-      if (
-        request.generate &&
-        (useTracking.getState().entries[category.id] ?? newTracking) === config
-      ) {
+      if (request.generate && (useTracking.getState().entries[category.id] ?? newTracking) === config) {
         try {
-          localStorage.setItem(key, JSON.stringify(snapshot))
+          localStorage.setItem(key, JSON.stringify({ ...snapshot, reading: undefined, notes: undefined }))
         } catch {
           toast.add({ title: '概览缓存空间不足', type: 'error' })
         }

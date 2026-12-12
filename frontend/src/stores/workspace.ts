@@ -7,6 +7,7 @@ type SettingsPresentation = 'full' | 'dialog'
 
 export type SettingsTab = 'appearance' | 'reader' | 'notifications' | 'feeds' | 'categories' | 'archived-articles' | 'stats' | 'data' | 'ai' | 'archived-chat' | 'archived-groups' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'logs' | 'about'
 type Workspace = {
+  overviewNote?: { article: string; id: string }
   categoryPage?: 'articles' | 'overview'
   preferences: Preferences | null
   revision: number

@@ -145,9 +145,25 @@ export function ReaderHighlights({
 
   const highlights = useMemo(() => query.data ?? [], [query.data])
 
+  const focusNote = useWorkspace(state => state.overviewNote)
+  useEffect(() => {
+    if (!focusNote || focusNote.article !== articleId || !query.data) return
+    const frame = requestAnimationFrame(() => {
+      if (useWorkspace.getState().overviewNote !== focusNote) return
+      const range = rangeMapRef.current.find(entry => entry.item.id === focusNote.id)?.range
+      const block = highlights.find(item => item.id === focusNote.id)?.block_id
+      const target = range?.startContainer.parentElement ?? (block && containerRef.current?.querySelector<HTMLElement>(`[data-tr-block="${CSS.escape(block)}"]`))
+      if (target) target.scrollIntoView({block:'center'})
+      else void notify('原文已打开，暂时无法定位这条高亮')
+      useWorkspace.setState({ overviewNote: undefined })
+    })
+    return () => cancelAnimationFrame(frame)
+  },[articleId,focusNote,query.data,containerRef,highlights,htmlKey])
+
   const invalidate = useCallback(() => {
     void client.invalidateQueries({ queryKey: articleHighlightsKey(articleId) })
     void client.invalidateQueries({ queryKey: allHighlightsKey })
+    void client.invalidateQueries({queryKey:['category-overview']})
   }, [articleId, client])
 
   const openEditPopover = useCallback((items: HighlightItem[], anchorRect: AnchorRect, initialIndex = 0) => {
