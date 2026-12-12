@@ -1,13 +1,20 @@
 <div align="center">
   <img src="build/appicon.png" width="96" height="96" alt="折栈应用图标">
   <h1>折栈 · Fealdhord</h1>
+  <p>
+    <a href="https://github.com/coolerks/Fealdhord/releases"><img src="https://img.shields.io/github/v/release/coolerks/Fealdhord?include_prereleases&amp;label=版本&amp;color=5865F2&amp;logo=github" alt="最新版本（含预发布版）"></a>
+    <a href="#下载与安装"><img src="https://img.shields.io/badge/平台-macOS%20%7C%20Windows%20%7C%20Linux-475569" alt="支持 macOS、Windows 和 Linux"></a>
+    <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.26 及以上"></a>
+    <a href="#从源码运行"><img src="https://img.shields.io/badge/Wails-3-DF5620?logo=wails&amp;logoColor=white" alt="Wails 3"></a>
+    <a href="frontend/package.json"><img src="https://img.shields.io/badge/React-19-087EA4?logo=react&amp;logoColor=white" alt="React 19"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/许可-MIT-16865A" alt="MIT 许可证"></a>
+  </p>
   <p>本地优先的桌面 RSS 阅读器，支持文章整理、AI 精选与对话。</p>
   <p>
     <a href="https://github.com/coolerks/Fealdhord/releases"><strong>下载折栈</strong></a> ·
     <a href="#快速上手">快速上手</a> ·
     <a href="#从源码运行">从源码运行</a> ·
-    <a href="docs/README.md">项目文档</a> ·
-    <a href="LICENSE">MIT 许可</a>
+    <a href="docs/README.md">项目文档</a>
   </p>
 </div>
 
