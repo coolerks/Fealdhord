@@ -53,6 +53,9 @@ func (s *Service) Start(ctx context.Context) func() {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
+		if err := s.store.RecoverAssessments(ctx); err != nil {
+			slog.ErrorContext(ctx, "恢复评估队列失败", "component", "articleai", "error", err)
+		}
 		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
 		for {
@@ -84,7 +87,35 @@ func (s *Service) runBackground(ctx context.Context, now time.Time) {
 			continue
 		}
 
-		_, err = s.runEvaluation(ctx, Request{ArticleID: work.ArticleID, Task: task}, work.ProviderID)
+		id, claimErr := s.store.ClaimAssessment(ctx, work, task)
+		if claimErr != nil {
+			if !errors.Is(claimErr, database.ErrConflict) {
+				slog.ErrorContext(ctx, "领取评估失败", "component", "articleai", "error", claimErr)
+			}
+			continue
+		}
+		_, err = s.runEvaluation(ctx, Request{ArticleID: work.ArticleID, Task: task, force: work.ItemID != 0, profile: work.Profile}, work.ProviderID)
+		state, reason := "done", ""
+		if err != nil {
+			state, reason = "failed", "StorageError"
+			var cause *ai.ModelError
+			if errors.As(err, &cause) {
+				reason = cause.Code
+			}
+			switch reason {
+			case "Busy", "BudgetExceeded", "RateLimitError", "AuthenticationError", "CredentialError", "Cancelled", "Disabled":
+				state = "queued"
+				if work.ItemID == 0 {
+					state = "cancelled"
+				}
+			}
+			if ctx.Err() != nil && work.ItemID != 0 {
+				state = "queued"
+			}
+		}
+		if e := s.store.FinishAssessment(context.WithoutCancel(ctx), id, state, reason); e != nil {
+			slog.ErrorContext(ctx, "保存评估进度失败", "component", "articleai", "error", e)
+		}
 		var failure *ai.ModelError
 		if !errors.As(err, &failure) {
 			continue

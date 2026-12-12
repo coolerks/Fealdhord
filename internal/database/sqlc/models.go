@@ -253,6 +253,31 @@ type ArticleTranslationProgress struct {
 	DeltaJson  string `json:"delta_json"`
 }
 
+type AssessmentItem struct {
+	ID        int64  `json:"id"`
+	Batch     string `json:"batch"`
+	ArticleID string `json:"article_id"`
+	Task      string `json:"task"`
+	Profile   string `json:"profile"`
+	State     string `json:"state"`
+	Code      string `json:"code"`
+	Created   int64  `json:"created"`
+	Updated   int64  `json:"updated"`
+}
+
+type AssessmentPreference struct {
+	ID     int64  `json:"id"`
+	Prompt string `json:"prompt"`
+}
+
+type AssessmentRule struct {
+	CategoryID string `json:"category_id"`
+	Enabled    int64  `json:"enabled"`
+	Inclusion  string `json:"inclusion"`
+	Exclusion  string `json:"exclusion"`
+	Strategy   string `json:"strategy"`
+}
+
 type Category struct {
 	ID             string         `json:"id"`
 	ParentID       sql.NullString `json:"parent_id"`

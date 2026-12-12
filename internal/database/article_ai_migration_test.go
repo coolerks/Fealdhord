@@ -45,7 +45,7 @@ func TestArticleAIUpgradeRetainsValidProfilesAndExistingUsage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, task := range []string{"classification", "featured"} {
-		snapshot, err := old.ArticleAISnapshot(ctx, id, task, false)
+		snapshot, err := loadAssessmentSnapshot(ctx, old.queries, id, task, false, true)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -22,6 +22,7 @@ var (
 )
 
 type ArticleAISnapshot struct {
+	Preference       string
 	Article          sqlc.ArticleAIInputRow
 	Settings         sqlc.ArticleAiSetting
 	Categories       []sqlc.ArticleAICategoriesRow
@@ -118,6 +119,10 @@ func (s *Store) SetTranslationMethod(ctx context.Context, engine, modelID string
 }
 
 func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string, preview bool) (ArticleAISnapshot, error) {
+	return loadAssessmentSnapshot(ctx, q, id, task, preview, false)
+}
+
+func loadAssessmentSnapshot(ctx context.Context, q *sqlc.Queries, id, task string, preview, legacy bool) (ArticleAISnapshot, error) {
 	out := ArticleAISnapshot{Task: task}
 	if task != "classification" && task != "featured" {
 		return out, ErrInvalidInput
@@ -140,12 +145,28 @@ func loadArticleAISnapshot(ctx context.Context, q *sqlc.Queries, id, task string
 	out.ModelID, out.ModelRevision = assignment.AiModel.ID, assignment.AiModel.Revision
 	out.ProviderID, out.ProviderRevision = assignment.AiProvider.ID, assignment.AiProvider.Revision
 	if task == "classification" {
-		out.Categories, err = q.ArticleAICategories(ctx)
+		if legacy {
+			rows, e := q.LegacyAssessmentCategories(ctx)
+			if e != nil {
+				return out, e
+			}
+			for _, r := range rows {
+				out.Categories = append(out.Categories, sqlc.ArticleAICategoriesRow(r))
+			}
+		} else {
+			out.Categories, err = q.ArticleAICategories(ctx)
+		}
 		if err != nil {
 			return out, err
 		}
 		if len(out.Categories) > 128 {
 			return out, ErrArticleAICategories
+		}
+	}
+	if !legacy && task == "featured" {
+		out.Preference, err = q.ReadingPreference(ctx)
+		if err != nil {
+			return out, err
 		}
 	}
 	out.ProfileKey = articleAIProfileKey(out)
@@ -176,7 +197,7 @@ func articleAIProfileKey(snapshot ArticleAISnapshot) string {
 		Prompt           string
 		Categories       []sqlc.ArticleAICategoriesRow
 	}{
-		Task: snapshot.Task, ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision,
+		Prompt: snapshot.Preference, Task: snapshot.Task, ModelID: snapshot.ModelID, ModelRevision: snapshot.ModelRevision,
 		ProviderID: snapshot.ProviderID, ProviderRevision: snapshot.ProviderRevision,
 	}
 	if snapshot.Task == "classification" {
@@ -304,6 +325,9 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 		}); err != nil {
 			return err
 		}
+		if err := q.CompleteAssessment(ctx, sqlc.CompleteAssessmentParams{ArticleID: snapshot.Article.ID, Task: snapshot.Task, Updated: now.UnixMilli()}); err != nil {
+			return err
+		}
 		if snapshot.Task == "featured" {
 			return q.IncrementSearchGeneration(ctx)
 		}
@@ -314,6 +338,8 @@ func (s *Store) CommitArticleAI(ctx context.Context, snapshot ArticleAISnapshot,
 const ArticleAIWindow = 7 * 24 * time.Hour
 
 type ArticleAIWork struct {
+	ItemID     int64
+	Profile    string
 	ArticleID  string
 	ProviderID string
 	ReadyAt    time.Time
@@ -333,13 +359,22 @@ func (s *Store) NextArticleAI(ctx context.Context, task string, cutoff, now time
 	if task == "classification" && len(profile.Categories) == 0 {
 		return work, nil
 	}
+	err = tx.QueryRowContext(ctx, "SELECT id,article_id,profile FROM assessment_items WHERE state='queued' AND task=? ORDER BY id LIMIT 1", task).Scan(&work.ItemID, &work.ArticleID, &work.Profile)
+	if err == nil {
+		return work, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return work, err
+	}
+	work.Profile = profile.ProfileKey
 	var deferred sql.NullInt64
 	err = tx.QueryRowContext(ctx, `SELECT a.id, d.until_at FROM articles a JOIN feeds f ON f.id=a.feed_id
 LEFT JOIN article_ai_deferrals d ON d.article_id=a.id AND d.task=? AND d.until_at>?
 WHERE f.archived_at IS NULL AND a.archived_at IS NULL AND a.sort_at>=?
+AND NOT EXISTS(SELECT 1 FROM assessment_items i WHERE i.article_id=a.id AND i.task=? AND i.state IN ('queued','running','paused'))
 AND NOT EXISTS(SELECT 1 FROM article_ai_results r WHERE r.article_id=a.id AND r.task=? AND r.content_hash=a.content_hash AND r.profile_key=?)
 ORDER BY d.until_at IS NOT NULL,d.until_at,a.sort_at DESC,a.id DESC LIMIT 1`,
-		task, now.UnixMilli(), cutoff.UnixMilli(), task, profile.ProfileKey).Scan(&work.ArticleID, &deferred)
+		task, now.UnixMilli(), cutoff.UnixMilli(), task, task, profile.ProfileKey).Scan(&work.ArticleID, &deferred)
 	if errors.Is(err, sql.ErrNoRows) {
 		return work, nil
 	}

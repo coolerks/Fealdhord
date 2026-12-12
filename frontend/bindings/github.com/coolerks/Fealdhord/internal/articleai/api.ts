@@ -7,11 +7,26 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as assessment$0 from "../assessment/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as database$0 from "../database/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
+
+export function AssessmentOverview(f: assessment$0.Filter): $CancellablePromise<assessment$0.Overview> {
+    return $Call.ByID(2883087034, f);
+}
+
+export function AssessmentRules(): $CancellablePromise<assessment$0.Rules> {
+    return $Call.ByID(2582421120);
+}
+
+export function ControlAssessment(batch: string, action: string): $CancellablePromise<void> {
+    return $Call.ByID(2697591330, batch, action);
+}
 
 export function Evaluate(input: $models.Request): $CancellablePromise<$models.Result> {
     return $Call.ByID(4056633248, input);
@@ -28,8 +43,16 @@ export function FeaturedStatus(): $CancellablePromise<$models.FeaturedStatus> {
     return $Call.ByID(2138574303);
 }
 
+export function QueueAssessment(f: assessment$0.Filter, expected: number): $CancellablePromise<string> {
+    return $Call.ByID(3168913844, f, expected);
+}
+
 export function Save(input: $models.Settings): $CancellablePromise<$models.Settings> {
     return $Call.ByID(862206746, input);
+}
+
+export function SaveAssessmentRule(r: assessment$0.Rule): $CancellablePromise<void> {
+    return $Call.ByID(722739678, r);
 }
 
 export function SetTranslationMethod(engine: string, modelID: string, revision: number): $CancellablePromise<$models.Settings> {

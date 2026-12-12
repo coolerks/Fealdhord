@@ -39,7 +39,9 @@ func (q *Queries) AddArticleAIMembership(ctx context.Context, arg AddArticleAIMe
 }
 
 const articleAICategories = `-- name: ArticleAICategories :many
-SELECT id,name,description FROM categories ORDER BY id LIMIT 129
+SELECT c.id,c.name,CAST(c.description || CASE WHEN r.category_id IS NULL THEN '' ELSE
+ char(10)||'strategy: '||r.strategy||char(10)||'include: '||r.inclusion||char(10)||'exclude: '||r.exclusion END AS TEXT) AS description
+FROM categories c LEFT JOIN assessment_rules r ON r.category_id=c.id WHERE coalesce(r.enabled,1)=1 ORDER BY c.id LIMIT 129
 `
 
 type ArticleAICategoriesRow struct {
@@ -97,6 +99,21 @@ func (q *Queries) ArticleAIInput(ctx context.Context, id string) (ArticleAIInput
 		&i.Body,
 	)
 	return i, err
+}
+
+const completeAssessment = `-- name: CompleteAssessment :exec
+UPDATE assessment_items SET state='done',code='',updated=? WHERE article_id=? AND task=? AND state='running'
+`
+
+type CompleteAssessmentParams struct {
+	Updated   int64  `json:"updated"`
+	ArticleID string `json:"article_id"`
+	Task      string `json:"task"`
+}
+
+func (q *Queries) CompleteAssessment(ctx context.Context, arg CompleteAssessmentParams) error {
+	_, err := q.db.ExecContext(ctx, completeAssessment, arg.Updated, arg.ArticleID, arg.Task)
+	return err
 }
 
 const deleteArticleAIMemberships = `-- name: DeleteArticleAIMemberships :exec
@@ -202,6 +219,39 @@ func (q *Queries) IncrementSearchGeneration(ctx context.Context) error {
 	return err
 }
 
+const legacyAssessmentCategories = `-- name: LegacyAssessmentCategories :many
+SELECT id,name,description FROM categories ORDER BY id LIMIT 129
+`
+
+type LegacyAssessmentCategoriesRow struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+func (q *Queries) LegacyAssessmentCategories(ctx context.Context) ([]LegacyAssessmentCategoriesRow, error) {
+	rows, err := q.db.QueryContext(ctx, legacyAssessmentCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LegacyAssessmentCategoriesRow
+	for rows.Next() {
+		var i LegacyAssessmentCategoriesRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Description); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pruneArticleAIAttempts = `-- name: PruneArticleAIAttempts :exec
 DELETE FROM article_ai_attempts WHERE started_at<=?
 `
@@ -209,6 +259,17 @@ DELETE FROM article_ai_attempts WHERE started_at<=?
 func (q *Queries) PruneArticleAIAttempts(ctx context.Context, startedAt int64) error {
 	_, err := q.db.ExecContext(ctx, pruneArticleAIAttempts, startedAt)
 	return err
+}
+
+const readingPreference = `-- name: ReadingPreference :one
+SELECT prompt FROM assessment_preferences WHERE id=1
+`
+
+func (q *Queries) ReadingPreference(ctx context.Context) (string, error) {
+	row := q.db.QueryRowContext(ctx, readingPreference)
+	var prompt string
+	err := row.Scan(&prompt)
+	return prompt, err
 }
 
 const recordArticleAIDefer = `-- name: RecordArticleAIDefer :exec

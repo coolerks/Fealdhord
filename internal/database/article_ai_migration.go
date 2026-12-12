@@ -14,7 +14,7 @@ import (
 // 迁移 47 将仍适用的旧结果提升到独立用途的缓存键。
 func migrateArticleAIProfiles(ctx context.Context, tx *sql.Tx) error {
 	for _, task := range []string{"classification", "featured"} {
-		snapshot, err := loadArticleAISnapshot(ctx, sqlc.New(tx), "", task, true)
+		snapshot, err := loadAssessmentSnapshot(ctx, sqlc.New(tx), "", task, true, true)
 		if errors.Is(err, ErrArticleAIModel) || errors.Is(err, ErrArticleAICategories) {
 			continue
 		}

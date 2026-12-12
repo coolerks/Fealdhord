@@ -30,9 +30,6 @@ SELECT a.id, a.content_hash, substr(a.title,1,512) AS title, substr(a.summary,1,
 FROM articles a JOIN feeds f ON f.id=a.feed_id
 WHERE a.id=? AND f.archived_at IS NULL AND a.archived_at IS NULL;
 
--- name: ArticleAICategories :many
-SELECT id,name,description FROM categories ORDER BY id LIMIT 129;
-
 -- name: GetArticleAIResult :one
 SELECT * FROM article_ai_results WHERE article_id=? AND task=?;
 
@@ -72,3 +69,17 @@ INSERT INTO article_ai_usage(id, task, model_id, started_at) VALUES(?,?,?,?);
 
 -- name: FinishArticleAIUsage :exec
 UPDATE article_ai_usage SET finished_at=?, input_tokens=?, output_tokens=? WHERE id=?;
+
+-- name: ArticleAICategories :many
+SELECT c.id,c.name,CAST(c.description || CASE WHEN r.category_id IS NULL THEN '' ELSE
+ char(10)||'strategy: '||r.strategy||char(10)||'include: '||r.inclusion||char(10)||'exclude: '||r.exclusion END AS TEXT) AS description
+FROM categories c LEFT JOIN assessment_rules r ON r.category_id=c.id WHERE coalesce(r.enabled,1)=1 ORDER BY c.id LIMIT 129;
+
+-- name: ReadingPreference :one
+SELECT prompt FROM assessment_preferences WHERE id=1;
+
+-- name: CompleteAssessment :exec
+UPDATE assessment_items SET state='done',code='',updated=? WHERE article_id=? AND task=? AND state='running';
+
+-- name: LegacyAssessmentCategories :many
+SELECT id,name,description FROM categories ORDER BY id LIMIT 129;

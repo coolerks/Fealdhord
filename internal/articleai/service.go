@@ -58,6 +58,8 @@ type SummarySettings struct {
 }
 
 type Request struct {
+	force     bool
+	profile   string
 	ArticleID string `json:"articleId"`
 	Task      string `json:"task"`
 	Preview   bool   `json:"preview"`
@@ -223,7 +225,10 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	if expectedProvider != "" && snapshot.ProviderID != expectedProvider {
 		return out, code("Conflict")
 	}
-	if !request.Preview {
+	if request.profile != "" && request.profile != snapshot.ProfileKey {
+		return out, code("Conflict")
+	}
+	if !request.Preview && !request.force {
 		out.Cached, err = s.store.ArticleAICached(ctx, snapshot)
 		if out.Cached || err != nil {
 			return out, publicError(err)

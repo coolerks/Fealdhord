@@ -216,3 +216,7 @@ transfer.API 的 Choose 返回 token／name／cancelled；Preview 返回 preview
 `Chat.Send` 的 `allowArticleReads` 默认 false。启用时，范围为请求显式选择的文章。文章关联会话未传入 `articleIds` 时，范围为该会话关联的文章。缺少可授权的文章时返回校验错误。授权仅用于本轮。
 
 模型目录通过 `aiconfig.API.FetchModels(providerID)` 查询。返回服务当前响应中去重后的 `{id, displayName}`，保存仍使用既有模型写入接口。密钥由后端从已保存的服务配置读取，列表查询有 15 秒总时限并拒绝重定向。
+
+### 文章评估管理
+
+articleai.API 的 AssessmentOverview(Filter) 返回指定用途的状态分布、每页 30 篇的结果、近期手动批次和滚动小时预算用量。时间为毫秒，左闭右开。QueueAssessment(Filter, expected) 按 missing、stale、failed 或空值（强制重评）创建批次，数量不符回滚。ControlAssessment 支持 pause、resume、cancel。AssessmentRules 读取规则，SaveAssessmentRule 保存单项，空 ID 时 inclusion 是个人阅读偏好。手动执行需要启用对应用途并配置模型。
