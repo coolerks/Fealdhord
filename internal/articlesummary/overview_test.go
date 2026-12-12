@@ -92,3 +92,40 @@ func TestFeedOverviewRetry(t *testing.T) {
 		}
 	}
 }
+
+func TestOverviewSmartUnreadAndLatestModes(t *testing.T) {
+	_, store, input, source := summaryFixture(t, "body", true)
+	ctx := t.Context()
+	service := New(store, nil, nil)
+	scopeID := "feed:" + input.FeedID
+
+	// 空的近期时间窗下，smart 模式自动回退拉取更早的最新文章。
+	smart, err := service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "smart", Since: "2099-01-01", Until: "2099-01-08", Limit: 20})
+	if err != nil || len(smart.Sources) != 1 || smart.Sources[0].ID != source.ArticleID {
+		t.Fatalf("expected smart fallback to include older article, got %+v err=%v", smart, err)
+	}
+
+	// latest 模式不要求 Since/Until。
+	latest, err := service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "latest", Limit: 1})
+	if err != nil || len(latest.Sources) != 1 {
+		t.Fatalf("expected latest mode to return 1 article, got %+v err=%v", latest, err)
+	}
+
+	// unread 模式仅返回未读文章。
+	unread, err := service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "unread"})
+	if err != nil || len(unread.Sources) != 1 {
+		t.Fatalf("expected unread mode to return 1 unread article, got %+v err=%v", unread, err)
+	}
+	if err = store.SetRead(ctx, source.ArticleID, true); err != nil {
+		t.Fatal(err)
+	}
+	unreadAfter, err := service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "unread"})
+	if err != nil || len(unreadAfter.Sources) != 0 {
+		t.Fatalf("expected unread mode to exclude read article, got %+v err=%v", unreadAfter, err)
+	}
+
+	// 非法 mode 应返回校验错误。
+	if _, err = service.Overview(ctx, OverviewRequest{Category: scopeID, Mode: "invalid"}); err == nil {
+		t.Fatal("expected ValidationError for unknown mode")
+	}
+}

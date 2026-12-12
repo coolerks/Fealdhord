@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 type Option = {
   value: string
   label: string
+  group?: string
   accessibleLabel?: string
   description?: string
   keywords?: readonly string[]
@@ -76,7 +77,7 @@ function SelectOption({ option, checked, announceSelection, onSelect, submenu, e
 
 const panel = 'z-50 w-max rounded-xl border bg-popover p-1 shadow-md'
 
-function SelectList({ label, options, multiple, input, onExpand, onBack, children, alwaysShowSearch }: {
+function SelectList({ label, options, multiple, input, onExpand, onBack, children, alwaysShowSearch, grouped }: {
   label: string
   options: Option[]
   multiple?: boolean
@@ -85,6 +86,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
   onBack?: () => void
   children: ReactNode
   alwaysShowSearch?: boolean
+  grouped?: boolean
 }) {
   const [search, setSearch] = useState('')
   const showSearch = alwaysShowSearch || options.length >= 10 || search.length > 0
@@ -101,7 +103,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
       showSearch ? 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]'
         : 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-0.625rem))]')}>
       <CommandEmpty>没有匹配项</CommandEmpty>
-      <CommandGroup className="p-0">{children}</CommandGroup>
+      {grouped ? children : <CommandGroup className="p-0">{children}</CommandGroup>}
     </CommandList>
   </Command>
 }
@@ -200,23 +202,39 @@ export function SearchableSelect({
           }
         }}>
         <SelectList label={label} options={options} multiple={multiple} input={input} alwaysShowSearch={alwaysShowSearch}
-          onExpand={submenus && expand}>
-          {options.map(option => <SelectOption key={option.value} option={option} checked={checked(option.value)}
-            portalContainer={portalContainer}
-            announceSelection={multiple || announceSelection} submenu={submenus?.[option.value]}
-            expanded={expanded?.value === option.value || undefined}
-            anchor={submenus?.[option.value] ? element => {
-              if (element) anchors.current.set(option.value, element)
-              else anchors.current.delete(option.value)
-            } : undefined}
-            onSelect={() => {
-              if (submenus?.[option.value]) {
-                expand(option.value)
-                return
-              }
-              onValueChange(option.value)
-              if (!multiple) changeOpen(false)
-            }} />)}
+          onExpand={submenus && expand} grouped={options.some(option => Boolean(option.group))}>
+          {(() => {
+            const renderOption = (option: Option) => <SelectOption key={option.value} option={option} checked={checked(option.value)}
+              portalContainer={portalContainer}
+              announceSelection={multiple || announceSelection} submenu={submenus?.[option.value]}
+              expanded={expanded?.value === option.value || undefined}
+              anchor={submenus?.[option.value] ? element => {
+                if (element) anchors.current.set(option.value, element)
+                else anchors.current.delete(option.value)
+              } : undefined}
+              onSelect={() => {
+                if (submenus?.[option.value]) {
+                  expand(option.value)
+                  return
+                }
+                onValueChange(option.value)
+                if (!multiple) changeOpen(false)
+              }} />
+            if (!options.some(option => Boolean(option.group))) return options.map(renderOption)
+            const groups: { name: string; items: Option[] }[] = []
+            for (const option of options) {
+              const name = option.group ?? ''
+              const existing = groups.find(group => group.name === name)
+              if (existing) existing.items.push(option)
+              else groups.push({ name, items: [option] })
+            }
+            return groups.map(group => (
+              <CommandGroup key={group.name} heading={group.name || undefined}
+                className="p-0 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground first:[&_[cmdk-group-heading]]:pt-1">
+                {group.items.map(renderOption)}
+              </CommandGroup>
+            ))
+          })()}
         </SelectList>
         {expanded && submenu && content && <Popover.Root key={expanded.value} open onOpenChange={next => { if (!next) setExpanded(null) }}>
           <Popover.Anchor virtualRef={{ current: expanded.anchor }} />

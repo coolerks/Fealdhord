@@ -18,7 +18,7 @@ import type { Topic } from './overview-data'
 import { effective, useTracking } from './tracking'
 import { useWorkspace } from '@/stores/workspace'
 import type { Tracking, Landing } from './tracking'
-import { loadOverview, overviewKey } from './overview-data'
+import { loadOverview, overviewKey, savedOverviewRange, saveOverviewRange } from './overview-data'
 import { OverviewGoals } from './OverviewGoals'
 import type { OverviewItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
@@ -35,13 +35,31 @@ export function CategoryTabs({ page, feed = false }: { page: Landing; feed?: boo
   )
 }
 
-const periods = [
-  { value: '1', label: '最近 24 小时' },
-  { value: '3', label: '最近 3 天' },
-  { value: '7', label: '最近 7 天' },
-  { value: '30', label: '最近 30 天' },
-  { value: 'custom', label: '自定义日期' },
+const contentRanges = [
+  { value: 'smart', label: '智能近期', group: '按内容', description: '优先最近 7 天；文章不足 5 篇时自动补齐最新 20 篇' },
+  { value: 'unread', label: '仅未读', group: '按内容', description: '汇总最新未读文章（最多 40 篇）' },
+  { value: 'latest:20', label: '最新 20 篇', group: '按内容' },
+  { value: 'latest:40', label: '最新 40 篇', group: '按内容' },
 ]
+
+const timeRanges = [
+  { value: '1', label: '最近 24 小时', group: '按时间' },
+  { value: '3', label: '最近 3 天', group: '按时间' },
+  { value: '7', label: '最近 7 天', group: '按时间' },
+  { value: '30', label: '最近 30 天', group: '按时间' },
+  { value: '90', label: '最近 90 天', group: '按时间' },
+  { value: 'custom', label: '自定义日期', group: '按时间' },
+]
+
+function formatDateSpan(dates: string[]) {
+  const validDates = dates.filter(Boolean).sort()
+  if (!validDates.length) return ''
+  const first = validDates[0]
+  const last = validDates[validDates.length - 1]
+  const sameYear = first.slice(0, 4) === last.slice(0, 4)
+  const fmt = (d: string) => (sameYear ? d.slice(5) : d).replaceAll('-', '/')
+  return first === last ? fmt(first) : `${fmt(first)}–${fmt(last)}`
+}
 
 export function CategoryOverview({
   category,
@@ -63,7 +81,12 @@ export function CategoryOverview({
   useEffect(() => {
     localStorage.setItem(visitKey, String(Date.now()))
   }, [visitKey])
-  const [period, setPeriod] = useState('7')
+  const [period, setPeriod] = useState(() => savedOverviewRange(category.id))
+  const choosePeriod = (next: string) => {
+    setPeriod(next)
+    saveOverviewRange(category.id, next)
+    generate.reset()
+  }
   const [since, setSince] = useState('')
   const [until, setUntil] = useState('')
   const range = period === 'custom' ? since + '/' + until : period
@@ -128,10 +151,16 @@ export function CategoryOverview({
     : sources.slice(report ? 0 : 1, report ? 3 : 4).map((source) => ({ source, reason: '' }))
   const remaining = sources.filter((s) => (report || s !== sources[0]) && !highlights.some((h) => h.source.id === s.id))
   const ready = valid && !query.isError && !!snapshot && sources.length > 0
-  const options = last ? [{ value: 'last:' + last, label: '自上次查看以来' }, ...periods] : periods
+  const options = [
+    ...contentRanges,
+    ...(last ? [{ value: 'last:' + last, label: '自上次查看以来', group: '按时间' }] : []),
+    ...timeRanges,
+  ]
+  const span = formatDateSpan(sources.map((s) => s.date))
   const metaParts = snapshot
     ? [
         `${snapshot.more ? '最近 ' : ''}${sources.length} 篇`,
+        span,
         feeds.length ? `${feeds.length} 个来源` : '',
         snapshot.updated
           ? `${new Date(snapshot.updated).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 更新`
@@ -150,7 +179,7 @@ export function CategoryOverview({
         <div className="toolbar-lead">
           <div className="articles-heading">
             <h1>{category.name}</h1>
-            <span>{snapshot ? `${snapshot.more ? '最近 ' : ''}${sources.length} 篇` : '概览'}</span>
+            <span>{snapshot ? `本期 ${sources.length} 篇` : '概览'}</span>
           </div>
           <CategoryTabs feed={feed} page="overview" />
         </div>
@@ -162,10 +191,7 @@ export function CategoryOverview({
             options={options}
             value={period}
             disabled={generate.isPending}
-            onValueChange={(v) => {
-              setPeriod(v)
-              generate.reset()
-            }}
+            onValueChange={choosePeriod}
           />
           {!!sources.length && (
             <Button
@@ -280,15 +306,19 @@ export function CategoryOverview({
                       ? '无法读取文章'
                       : !snapshot
                         ? '正在读取…'
-                        : '这段时间没有文章'}
+                        : period === 'unread'
+                          ? '当前没有未读文章'
+                          : period === 'smart' || period.startsWith('latest:')
+                            ? '当前暂无文章'
+                            : '这段时间没有文章'}
                   {query.isError && (
                     <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
                       重新加载
                     </Button>
                   )}
-                  {valid && snapshot && !sources.length && period !== '30' && (
-                    <Button variant="outline" size="sm" onClick={() => setPeriod('30')}>
-                      查看最近 30 天
+                  {valid && snapshot && !sources.length && period !== 'smart' && (
+                    <Button variant="outline" size="sm" onClick={() => choosePeriod('smart')}>
+                      查看智能近期
                     </Button>
                   )}
                 </div>

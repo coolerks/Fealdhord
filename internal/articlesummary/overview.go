@@ -17,6 +17,8 @@ type OverviewRequest struct {
 	Category  string   `json:"category"`
 	Since     string   `json:"since"`
 	Until     string   `json:"until"`
+	Mode      string   `json:"mode,omitempty"`
+	Limit     int      `json:"limit,omitempty"`
 	Direction string   `json:"direction"`
 	Goals     []string `json:"goals"`
 	Previous  string   `json:"previous"`
@@ -109,8 +111,23 @@ func decodeOverview(response *ai.ModelResponse, n, goals int) (*OverviewReport, 
 	return &report, nil
 }
 
+const (
+	overviewMaxLimit           = 40
+	overviewDefaultLatestLimit = 20
+	overviewSmartMinArticles   = 5
+)
+
 func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result OverviewResult, err error) {
-	if r.Category == "" || len(r.Direction) > 4096 || len(r.Goals) > 8 || r.Since == "" || r.Until == "" {
+	if r.Category == "" || len(r.Direction) > 4096 || len(r.Goals) > 8 || r.Limit < 0 || r.Limit > overviewMaxLimit {
+		return result, failure("ValidationError")
+	}
+	switch r.Mode {
+	case "", "smart":
+		if r.Since == "" || r.Until == "" {
+			return result, failure("ValidationError")
+		}
+	case "unread", "latest":
+	default:
 		return result, failure("ValidationError")
 	}
 	for _, goal := range r.Goals {
@@ -125,7 +142,37 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 		}
 		scope = database.ArticleScope{Kind: "feed", ID: id}
 	}
-	page, e := s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Since: r.Since, Until: r.Until, Limit: 40})
+	var page database.QueryPage
+	var e error
+	switch r.Mode {
+	case "smart":
+		page, e = s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Since: r.Since, Until: r.Until, Limit: overviewMaxLimit})
+		if e == nil && len(page.Items) < overviewSmartMinArticles {
+			fallbackLimit := r.Limit
+			if fallbackLimit == 0 {
+				fallbackLimit = overviewDefaultLatestLimit
+			}
+			page, e = s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Limit: fallbackLimit})
+		}
+	case "unread":
+		limit := r.Limit
+		if limit == 0 {
+			limit = overviewMaxLimit
+		}
+		page, e = s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Read: "unread", Limit: limit})
+	case "latest":
+		limit := r.Limit
+		if limit == 0 {
+			limit = overviewDefaultLatestLimit
+		}
+		page, e = s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Limit: limit})
+	default:
+		limit := r.Limit
+		if limit == 0 {
+			limit = overviewMaxLimit
+		}
+		page, e = s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Since: r.Since, Until: r.Until, Limit: limit})
+	}
 	if e != nil {
 		return result, publicError(e)
 	}
@@ -147,10 +194,10 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 	started := time.Now()
 	defer func() {
 		if err != nil {
-			slog.WarnContext(ctx, "概览生成失败", "component", "overview", "scope_id", r.Category, "code", publicError(err).Error())
+			slog.WarnContext(ctx, "概览生成失败", "component", "overview", "scope_id", r.Category, "mode", r.Mode, "code", publicError(err).Error())
 			return
 		}
-		slog.InfoContext(ctx, "概览生成完成", "component", "overview", "scope_id", r.Category, "count", len(articles), "duration_ms", time.Since(started).Milliseconds())
+		slog.InfoContext(ctx, "概览生成完成", "component", "overview", "scope_id", r.Category, "mode", r.Mode, "count", len(articles), "duration_ms", time.Since(started).Milliseconds())
 	}()
 	ctx, cancel := context.WithTimeout(ctx, summaryAttemptLimit)
 	defer cancel()

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { defaults, effective, newTracking, useTracking, landingFor } from './tracking'
-import { bounds, loadOverview } from './overview-data'
+import { bounds, loadOverview, requestRange, savedOverviewRange, saveOverviewRange } from './overview-data'
 
 const overview = vi.hoisted(() => vi.fn())
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service', () => ({
@@ -75,4 +75,20 @@ it('无显式配置的订阅也保存概览且不覆盖同名分类', async () =
   } finally {
     useTracking.getState().save(feed.id)
   }
+})
+
+it('智能近期、仅未读与最新篇数构造正确请求，并按分类记忆范围', () => {
+  const now = Date.parse('2026-12-12T00:00:00Z')
+  expect(requestRange('smart', now)).toMatchObject({ mode: 'smart', limit: 20, until: '2026-12-12T00:00:00.000Z' })
+  expect(requestRange('unread', now)).toEqual({ mode: 'unread', limit: 40, since: '', until: '' })
+  expect(requestRange('latest:20', now)).toEqual({ mode: 'latest', limit: 20, since: '', until: '' })
+  expect(requestRange('7', now)).toMatchObject({ mode: '', until: '2026-12-12T00:00:00.000Z' })
+
+  expect(savedOverviewRange(category.id)).toBe('smart')
+  saveOverviewRange(category.id, 'unread')
+  expect(savedOverviewRange(category.id)).toBe('unread')
+  saveOverviewRange(category.id, 'last:12345')
+  expect(savedOverviewRange(category.id)).toBe('unread')
+  useTracking.getState().save(category.id)
+  expect(savedOverviewRange(category.id)).toBe('smart')
 })

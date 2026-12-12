@@ -8,9 +8,49 @@ import { effective, newTracking, useTracking, type Tracking } from './tracking'
 
 export type Topic = Pick<CategoryInfo, 'id' | 'name' | 'description' | 'revision'>
 const hour = 3600000
+export const defaultOverviewRange = 'smart'
+export const overviewCacheSlots = [
+  'smart',
+  'unread',
+  'latest:20',
+  'latest:40',
+  '1',
+  '3',
+  '7',
+  '30',
+  '90',
+  'last',
+  'custom',
+] as const
+const persistentRanges = new Set(['smart', 'unread', 'latest:20', 'latest:40', '1', '3', '7', '30', '90'])
 export type Snapshot = OverviewResult & { updated: number; checked: number; context: string; added?: number }
 export const overviewKey = (id: string) => ['category-overview', id]
 const pending = new Map<string, Promise<Snapshot>>()
+
+export function cacheSlot(range: string) {
+  if (range.startsWith('last:')) return 'last'
+  if (range.includes('/')) return 'custom'
+  return range
+}
+
+export function savedOverviewRange(id: string) {
+  try {
+    const value = localStorage.getItem('overview.range.' + id)
+    if (value && persistentRanges.has(value)) return value
+  } catch {
+    // 忽略存储读取异常并回退默认范围
+  }
+  return defaultOverviewRange
+}
+
+export function saveOverviewRange(id: string, range: string) {
+  if (!persistentRanges.has(range)) return
+  try {
+    localStorage.setItem('overview.range.' + id, range)
+  } catch {
+    // 忽略存储写入异常
+  }
+}
 
 export function bounds(range: string, now: number) {
   if (range.startsWith('last:'))
@@ -22,6 +62,16 @@ export function bounds(range: string, now: number) {
   return { since: new Date(now - Number(range) * 24 * hour).toISOString(), until: new Date(now).toISOString() }
 }
 
+export function requestRange(range: string, now: number) {
+  if (range === 'smart') return { mode: 'smart', limit: 20, ...bounds('7', now) }
+  if (range === 'unread') return { mode: 'unread', limit: 40, since: '', until: '' }
+  if (range.startsWith('latest:')) {
+    const parsed = Number(range.slice(7))
+    return { mode: 'latest', limit: Number.isFinite(parsed) && parsed > 0 ? Math.min(40, Math.floor(parsed)) : 20, since: '', until: '' }
+  }
+  return { mode: '', ...bounds(range, now) }
+}
+
 function stored(key: string): Snapshot | undefined {
   try {
     return JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined
@@ -31,13 +81,12 @@ function stored(key: string): Snapshot | undefined {
 }
 
 export function loadOverview(category: Topic, config: Tracking, range: string, mode: 'read' | 'auto' | 'manual') {
-  const key =
-    'overview.v1.' + category.id + '.' + (range.startsWith('last:') ? 'last' : range.includes('/') ? 'custom' : range)
+  const key = 'overview.v1.' + category.id + '.' + cacheSlot(range)
   const previous = stored(key)
   const now = Date.now()
   const request = {
     category: category.id,
-    ...bounds(range, now),
+    ...requestRange(range, now),
     direction: config.direction.trim() || (category.name + ' ' + category.description).slice(0, 1000),
     goals: config.goals.filter((g) => g.status === 'active').map((g) => g.text),
     previous: mode === 'manual' ? '' : previous?.report ? previous.fingerprint : '',
@@ -120,12 +169,13 @@ export function useOverviewTimer(categories: Topic[] | null | undefined) {
         const resolved = effective(config, global, category.id.startsWith('feed:'))
         if (stopped) break
         if (!resolved.enabled || !resolved.hours) continue
-        const key = 'overview.v1.' + category.id + '.7'
+        const range = savedOverviewRange(category.id)
+        const key = 'overview.v1.' + category.id + '.' + cacheSlot(range)
         const attempted = Number(sessionStorage.getItem(key)) || 0
         if (Date.now() - Math.max(attempted, stored(key)?.checked ?? 0) < resolved.hours * hour) continue
         sessionStorage.setItem(key, String(Date.now()))
         try {
-          await loadOverview(category, config, '7', 'auto')
+          await loadOverview(category, config, range, 'auto')
           void client.invalidateQueries({ queryKey: overviewKey(category.id) })
         } catch {
           toast.add({ title: category.name + ' · 概览更新失败，请检查概览模型', type: 'error' })

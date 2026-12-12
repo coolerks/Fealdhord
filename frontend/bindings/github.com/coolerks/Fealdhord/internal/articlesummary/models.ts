@@ -17,6 +17,8 @@ export interface OverviewRequest {
     "category": string;
     "since": string;
     "until": string;
+    "mode"?: string;
+    "limit"?: number;
     "direction": string;
     "goals": string[] | null;
     "previous": string;

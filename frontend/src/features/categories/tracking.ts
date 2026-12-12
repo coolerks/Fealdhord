@@ -78,13 +78,17 @@ export const useTracking = create<TrackingState>()(
           if (config) entries[id] = config
           else {
             delete entries[id]
-            for (const range of ['1', '3', '7', '30', 'last', 'custom']) {
+            for (const range of ['smart', 'unread', 'latest:20', 'latest:40', '1', '3', '7', '30', '90', 'last', 'custom']) {
               localStorage.removeItem('overview.v1.' + id + '.' + range)
             }
             localStorage.removeItem('overview.visit.' + id)
+            localStorage.removeItem('overview.range.' + id)
           }
-          if (!config || config.hours !== state.entries[id]?.hours)
-            sessionStorage.removeItem('overview.v1.' + id + '.7')
+          if (!config || config.hours !== state.entries[id]?.hours) {
+            for (const range of ['smart', 'unread', 'latest:20', 'latest:40', '1', '3', '7', '30', '90']) {
+              sessionStorage.removeItem('overview.v1.' + id + '.' + range)
+            }
+          }
           return { entries }
         }),
     }),
