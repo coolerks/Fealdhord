@@ -301,6 +301,7 @@ func Builtins(s Services) *Registry {
 		prefs := result.Data.Preferences
 		return map[string]any{"theme": prefs.Theme, "reader_font_size": prefs.ReaderFontSize, "reader_layout": prefs.ReaderLayout, "revision": result.Data.Revision}
 	})
+	registerAssessmentTools(r, s.ArticleAI)
 	for _, preview := range []bool{true, false} {
 		name := "article_ai.evaluate"
 		if preview {

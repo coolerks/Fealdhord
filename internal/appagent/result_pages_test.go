@@ -171,6 +171,7 @@ func TestFeedDiscoverHasNoThirtyTwoCandidateCutoff(t *testing.T) {
 func TestEveryBuiltinHasAReviewedResultPath(t *testing.T) {
 	reviewed := strings.Fields(`
 		article.get article.extract article.list article.search article.get_metadata
+		article.stats reading.stats reading.day_detail storage.scan article.list_archived article.archive article.restore highlight.update highlight.delete
 		article.mark_read article.mark_query_read article.mark_unread article.favorite article.unfavorite article.add_category article.remove_category
 		highlight.list highlight.create web.fetch article.save_url
 		feed.list feed.get feed.discover feed.add feed.update feed.remove feed.restore
@@ -179,6 +180,7 @@ func TestEveryBuiltinHasAReviewedResultPath(t *testing.T) {
 		category.article_memberships category.add_feed category.remove_feed
 		view.list view.get_counts
 		app.get_settings app.update_reading_settings app.get_refresh_settings app.update_refresh_settings app.get_version app.get_diagnostics
+		article_ai.get_overview article_ai.list_assessments article_ai.get_assessment article_ai.preview_job article_ai.list_jobs article_ai.create_job article_ai.control_job
 		article_ai.preview article_ai.evaluate article_ai.get_featured_assessment opml.preview_import opml.import opml.export
 		notification.channel.list notification.rule.list notification.send
 		schedule.list schedule.get schedule.create schedule.update schedule.pause schedule.resume schedule.delete AskUserQuestion ConfirmPlan`)

@@ -75,3 +75,9 @@ it('内置与外部工具均提供进行中摘要，且下划线与点号命名�
     icon: 'layers',
   })
 })
+
+it('评估管理工具兼容内置和 MCP 名称', () => {
+  expect(getToolMeta('article_ai.preview_job').label).toBe('预估评估范围')
+  expect(getToolMeta('article_ai_create_job').label).toBe('创建评估任务')
+  expect(getToolMeta('article_ai_control_job').label).toBe('管理评估任务')
+})

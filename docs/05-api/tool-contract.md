@@ -95,3 +95,9 @@ Permission 表示静态风险声明；动态目标和数量由 Executor 在执�
 `theme.save` 接收 `id`、`name`、`light_css` / `dark_css` 及可选的 `light_code_theme`、`dark_code_theme`、`description`、`url`、`author` 和 `readme`。更新现有主题时传入需要保留的模式及原有简介和主页，作者留空可保留原值。CSS 校验或发布失败时返回错误，旧主题继续可用。应用后加载的样式引用现有主题目录中的图片及字体。
 
 成功保存后的 `warnings` 可提供不透明十六进制配色的对比度提示，包含文字所在区域和浅色或深色模式。
+
+### 文章 AI 评估管理
+
+- 只读工具 article_ai.get_overview、list_assessments、get_assessment、list_jobs、preview_job 允许计划阶段调用。均使用 article_ai 命名空间。查询用途 task 为 featured 或 classification，文章分页 offset 每次递增 30，批次最多 50 个。
+- article_ai.preview_job 输入 filter 与 mode。mode 必须明确选择 missing、stale、failed、force，filter.state 留空。返回 expected 篇数，不消耗模型额度。article_ai.create_job 额外传入 expected，数量变化返回 Conflict。article_ai.control_job 使用 batch 和 action（pause、resume、cancel）。创建和控制遵守写工具权限，禁止计划阶段执行。
+- 上述工具使用通用 JSON 结果暂存与 result_cursor 续读，续读不重复执行。既有 article.stats、reading.stats、reading.day_detail、storage.scan、article.list_archived 也使用通用结果续读，归档列表保留业务分页。article.archive、article.restore、highlight.update、highlight.delete 的后续页复用首次审批后写入结果。

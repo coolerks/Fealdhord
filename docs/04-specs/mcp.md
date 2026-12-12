@@ -23,3 +23,7 @@ Resources：`fealdhord://article/{id}`、`fealdhord://feed/{id}`、`fealdhord://
 ## 全局聊天按需连接
 
 聊天将可用的已保存连接名称、稳定 ID 和已知工具名称提供给模型。模型通过 `load_mcp(id)` 按需连接，随后可在本轮使用新发现的工具。连接使用原配置与凭据，沿用既有的技能、计划模式及工具权限。意外断开可重新连接。手动断开会暂停自动连接，重新在设置连接即可恢复。外部调用结果未知时保留原状态，后续连接不会自动重复执行。
+
+## 文章评估管理
+
+服务端可按工具授权开放 article_ai_get_overview、article_ai_list_assessments、article_ai_get_assessment、article_ai_list_jobs、article_ai_preview_job、article_ai_create_job 和 article_ai_control_job。仅适用于未限定数据范围的授权，订阅和分类受限客户端不可见。前五项只读，后两项沿用外部审批。参数和续读见[工具契约](../05-api/tool-contract.md)。
