@@ -30,7 +30,7 @@
 .brief-heading { display: flex; gap: 8px; align-items: center; font-size: 16px; font-weight: 600; line-height: 24px; }
 .brief-heading svg { width: 17px; height: 17px; stroke-width: 1.7; }
 .brief-copy { font-size: 15px; line-height: 1.8; }
-.brief-side { position: sticky; top: 20px; align-self: start; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.brief-side { align-self: start; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .brief-side .brief-heading { font-size: 14px; }
 .brief-side .brief-copy { font-size: 13px; color: color-mix(in srgb, var(--muted-foreground) 74%, var(--foreground)); }
 .brief-card {
@@ -52,7 +52,6 @@
 @container (max-width: 759px) {
   .brief-columns { display: flex; flex-direction: column; gap: 0; }
   .brief-columns > div, .brief-side { display: contents; }
-  .brief-side { position: static; }
   .brief-goals { order: -1; margin-bottom: 20px; }
 
   .brief-side > section + section { margin-top: 16px; }
@@ -267,7 +266,6 @@
 .brief-side [aria-pressed=true] {color:var(--brief-ink); background:color-mix(in srgb,var(--brief-ink) 9%, transparent);}
 .edition-bar[aria-pressed=true] > span:last-child {background:var(--brief-ink);}
 @container (min-width:760px) {
-  .brief-side {max-height:calc(100vh - var(--workspace-toolbar-height,56px) - 44px); overflow:auto; scrollbar-width:thin;}
   .edition-grid:has(> :only-child) {grid-template-columns:minmax(0,1fr);}
   .edition-grid > .edition-pick:only-child .edition-cover {max-height:185px;}
 }
