@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
+import { EditionLandscape } from './EditionLandscape'
 import { useQuery } from '@tanstack/react-query'
 import { ChartNoAxesColumn, ArrowUpRight, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -8,32 +9,6 @@ import type { OverviewSource } from '../../../bindings/github.com/coolerks/Feald
 
 type Actions = { open: (id: string) => void; busy: boolean }
 type Pick = { source: OverviewSource; reason?: string }
-
-// 装饰图与报道内容分离，使用主题颜色，不请求外部图片。
-function Landscape() {
-  const id = useId()
-  return <svg aria-hidden="true" className="edition-landscape" viewBox="0 0 540 220" preserveAspectRatio="xMaxYMax slice">
-    <defs>
-      <linearGradient id={id + 'sky'} x2="0" y2="1">
-        <stop stopColor="var(--sky)"/><stop offset=".63" stopColor="var(--horizon)"/>
-      </linearGradient>
-      <filter id={id + 'grain'}><feTurbulence baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
-    </defs>
-    <path fill={'url(#' + id + 'sky)'} d="M0 0H540V220H0Z"/>
-    <circle cx="410" cy="83" r="36" fill="var(--sun)"/>
-    <g fill="var(--ridge)">
-      <path opacity=".22" d="M0 138L78 110 117 119 168 90 179 96 211 84 225 89 253 74 268 80 274 77 322 100 370 110 447 91 474 97 540 65V220H0Z"/>
-      <path opacity=".33" d="M0 124L130 90 167 117 198 108 245 123 271 119 330 141 356 127 390 128 421 112 444 106 478 83 490 87 540 69V220H0Z"/>
-      <path opacity=".48" d="M0 90L83 114 124 110 170 131 211 124 255 135 270 134 303 146 353 157 373 176 540 197V220H0Z"/>
-      <path opacity=".66" d="M186 220L302 185 323 170 363 159 383 145 427 134 449 122 460 123 502 104 526 101 540 95V220Z"/>
-      <path d="M0 143Q144 135 226 176L258 181 314 202 372 219 417 220H0ZM327 220L396 193 409 184 452 177 479 161 512 155 540 140V220Z"/>
-    </g>
-    <g fill="none" stroke="var(--ridge)" strokeWidth="1.4" strokeLinecap="round">
-      <path d="M309 57q5 -1 8 3 2 -5 7 -6M335 44q3 0 5 2 2 -3 5 -4M342 68q3 -1 6 2 1 -3 4 -4"/>
-    </g>
-    <path filter={'url(#' + id + 'grain)'} opacity=".19" d="M0 0H540V220H0Z"/>
-  </svg>
-}
 
 function usePreview(source: OverviewSource) {
   return useQuery({
@@ -55,7 +30,7 @@ function Headline({ source, open, busy }: Actions & { source: OverviewSource }) 
 
 export function EditionLead({ source, children, ...actions }: Actions & { source: OverviewSource; children?: React.ReactNode }) {
   return <section className="edition-lead">
-    <Landscape/>
+    <EditionLandscape/>
     <div className="edition-content">
       {children ? <><h2 className="edition-label"><Sparkles/>本期简报</h2>{children}</>
         : <Headline source={source} {...actions}/>}
