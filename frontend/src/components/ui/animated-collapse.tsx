@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { DURATION_NORMAL_EXIT, DURATION_SUBTLE, EASE_EXIT, SPRING_COLLAPSE, useMotionMode } from '@/lib/motion-tokens'
-import { cn } from '@/lib/utils'
 
 type AnimatedCollapseProps = {
   open: boolean
@@ -55,7 +54,7 @@ export function AnimatedCollapse({
       {open && (
         <motion.div
           key="collapse-full"
-          initial={{ height: 0, opacity: 0.01 }}
+          initial={{ height: 0, opacity: 0.01, overflow: 'hidden' }}
           animate={{
             height: 'auto',
             opacity: 1,
@@ -63,16 +62,18 @@ export function AnimatedCollapse({
               height: SPRING_COLLAPSE,
               opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
             },
+            transitionEnd: { overflow: 'visible' },
           }}
           exit={{
             height: 0,
             opacity: 0,
+            overflow: 'hidden',
             transition: {
               height: { duration: DURATION_NORMAL_EXIT / 1000, ease: EASE_EXIT },
               opacity: { duration: 0.1, ease: EASE_EXIT },
             },
           }}
-          className={cn('overflow-hidden', className)}
+          className={className}
         >
           <motion.div
             initial={{ y: -4 }}
