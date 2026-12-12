@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FileText, Languages, LoaderCircle } from 'lucide-react'
+import { FileText, Languages, LayoutGrid, List, LoaderCircle } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
@@ -130,6 +131,7 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
           更多文章
         </h2>
         <ChoiceTabs
+          className="toolbar-icon-tabs"
           aria-label="更多文章布局"
           value={cards ? 'cards' : 'list'}
           onValueChange={(v) => {
@@ -138,8 +140,12 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
             localStorage.setItem('overview.more', v)
           }}
         >
-          <TabsTrigger value="list">列表</TabsTrigger>
-          <TabsTrigger value="cards">瀑布流</TabsTrigger>
+          <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
+            <AnimatedGlyph icon={List} meaning="list" />
+          </TabsTrigger>
+          <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
+            <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
+          </TabsTrigger>
         </ChoiceTabs>
       </div>
       <div className={cards ? 'columns-[220px] gap-3' : 'divide-y divide-border/50'}>

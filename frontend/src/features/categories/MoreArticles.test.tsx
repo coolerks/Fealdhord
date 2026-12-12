@@ -27,7 +27,7 @@ it('更多文章按需翻译标题和摘要，切换 Tab 保留译文且整卡�
   expect(await screen.findByText('译文')).toBeInTheDocument()
   expect(translate).toHaveBeenCalledWith({ articleId: 'one', targetLang: 'ja', sourceMode: 'summary', force: false })
   expect(open).not.toHaveBeenCalled()
-  await user.click(screen.getByRole('tab', { name: '瀑布流' }))
+  await user.click(screen.getByRole('tab', { name: '瀑布流视图' }))
   expect(screen.getByText('译文摘要')).toBeInTheDocument()
   await user.click(screen.getByText('译文摘要'))
   expect(open).toHaveBeenCalledWith('one')
