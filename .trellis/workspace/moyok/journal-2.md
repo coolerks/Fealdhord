@@ -357,3 +357,26 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 92: 精选预设与 AI 对话方案
+<!-- trellis-session: v=2 fp=0c13570f1cdea31b -->
+
+**Date**: 2026-12-12
+**Task**: 精选预设与 AI 对话方案
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+四套预设、增量评分和对话修订已交付。全仓 Go 测试、前端构建、相关 lint 与 100 项前端测试通过。未实机或真实模型验收。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `ba9c5cc` | feat: 接入信息增量评分、质量门槛和可修订的精选方案生成 |
+| `7cda425` | feat: 提供四套精选预设与可预览、追问和应用的 AI 方案 |
+
+### Status
+
+[OK] **Completed**

@@ -13,3 +13,5 @@
 2026-11-06：[Phase 4 基础阅读器](../../.trellis/tasks/archive/2026-11/11-05-phase4-reader/task.json)及四个子任务完成并归档。查询c1a3960、分类a034025、阅读47e695a、OPML af5589e；调试签名构建修复6cf26d3。Go全包test／vet与相关race、前端20文件80项／类型／lint、SQLC／绑定、production构建和macOS调试签名通过；[验收](../09-research/phase4-validation.md)列出未测范围。无E2E或自动推送。
 
 2026-12-12：[文章 AI 评估管理](../../.trellis/tasks/archive/2026-12/12-12-article-ai-management/implement.md) 完成。设置、阅读入口与 Agent 工具共用评估队列，支持联合评估、单分类更新、五维精选、批量试跑及反馈。
+
+2026-12-12：[精选预设与 AI 规则草案](../../.trellis/tasks/archive/2026-12/12-12-scoring-presets/implement.md) 完成四套预设、质量门槛、信息增量和对话生成方案。

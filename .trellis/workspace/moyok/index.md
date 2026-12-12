@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-2.md`
-- **Total Sessions**: 91
+- **Total Sessions**: 92
 - **Last Active**: 2026-12-12
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-2.md` | ~359 | Active |
+| `journal-2.md` | ~382 | Active |
 | `journal-1.md` | ~1986 | Archived |
 <!-- @@@/auto:active-documents -->
 
@@ -30,6 +30,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 92 | 2026-12-12 | 精选预设与 AI 对话方案 | `ba9c5cc`, `7cda425` | `codex/interface-clarity` |
 | 91 | 2026-12-12 | 文章 AI 评估管理与个性化 | `1efb9b6`, `7dae134`, `915f34f`, `8ccb37b`, `d493db8` | `codex/interface-clarity` |
 | 90 | 2026-12-11 | 统一手动和 AI 订阅地址规则 | `696c8c8` | `codex/interface-clarity` |
 | 89 | 2026-12-11 | 受限 RSS 订阅地址二次确认 | `b034f86` | `codex/interface-clarity` |
