@@ -618,7 +618,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 @media (hover:none) { .article-quick-actions { position: relative; opacity: 1; pointer-events: auto; right: auto; bottom: auto; margin: 6px; } .article-row .article-quick-actions { margin-left: auto; } }
 @container (max-width: 520px) { .reader-drawer { width: 100%; } }
 html[data-motion=off] *, html[data-motion=off] *::before, html[data-motion=off] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-html[data-motion=subtle] .semantic-button svg, html[data-motion=subtle] .nav-item svg, html[data-motion=subtle] .article-cover img, html[data-motion=subtle] .article-card { transform: none !important; animation: none !important; }
+html[data-motion=subtle] .semantic-button svg, html[data-motion=subtle] .nav-item svg, html[data-motion=subtle] .article-cover img, html[data-motion=subtle] .article-card, html[data-motion=subtle] [data-slot=button] { transform: none !important; animation: none !important; }
 html[data-motion=subtle] :is([data-slot=dialog-content], [data-slot=dialog-overlay], [data-slot=dropdown-menu-content], [data-slot=dropdown-menu-sub-content], [data-slot=context-menu-content], [data-slot=context-menu-sub-content], [data-slot=hover-card-content], [data-slot=tooltip-content], .search-row, .reader-find-bar, .selection-toolbar, .ui-skeleton) { animation: none !important; }
 
 html[data-motion=subtle] *, html[data-motion=subtle] *::before, html[data-motion=subtle] *::after { transition-duration: 100ms !important; animation-duration: 100ms !important; }

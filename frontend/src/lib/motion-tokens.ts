@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import type { effectiveMotion } from './environment'
 
 export type MotionMode = ReturnType<typeof effectiveMotion>
@@ -23,6 +24,12 @@ export const EASE_MOVE_CSS = 'cubic-bezier(.65,0,.35,1)'
 
 export const SPRING_SNAPPY = { type: 'spring' as const, stiffness: 420, damping: 35 }
 export const SPRING_POP = { type: 'spring' as const, stiffness: 460, damping: 28 }
+/** Tab 滑块与选中框：高刚度克制阻尼，干脆落位且几乎无过冲 */
+export const SPRING_INDICATOR = { type: 'spring' as const, stiffness: 500, damping: 38, mass: 0.8 }
+/** 手风琴、折叠卡片与错误提示条：平滑撑开可中断 */
+export const SPRING_COLLAPSE = { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.9 }
+/** 浮动操作条、Toast 与卡片微动：柔和有分量 */
+export const SPRING_GENTLE = { type: 'spring' as const, stiffness: 320, damping: 30, mass: 0.9 }
 
 export const SHIFT_SM = 4
 export const SHIFT_MD = 8
@@ -32,6 +39,30 @@ export function readMotionMode(): MotionMode {
   const raw = document.documentElement.dataset.motion
   if (raw === 'off' || raw === 'subtle' || raw === 'full') return raw
   return 'full'
+}
+
+const motionListeners = new Set<() => void>()
+let motionObserver: MutationObserver | null = null
+
+function subscribeMotionMode(listener: () => void): () => void {
+  motionListeners.add(listener)
+  if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined' && !motionObserver) {
+    motionObserver = new MutationObserver(() => {
+      motionListeners.forEach(fn => fn())
+    })
+    motionObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-motion'] })
+  }
+  return () => {
+    motionListeners.delete(listener)
+    if (motionListeners.size === 0 && motionObserver) {
+      motionObserver.disconnect()
+      motionObserver = null
+    }
+  }
+}
+
+export function useMotionMode(): MotionMode {
+  return useSyncExternalStore(subscribeMotionMode, readMotionMode, () => 'full')
 }
 
 export function durationMs(mode: MotionMode, fullMs: number, exit = false): number {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, CodeXml, Copy } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { MorphingContent } from '@/components/ui/morphing-state'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 
@@ -33,7 +34,9 @@ export function CodeToolbar({ text, language }: { text: string; language?: strin
     <span className="reader-code-language"><CodeXml aria-hidden="true" />{language || '纯文本'}</span>
     <Button variant="ghost" size="icon-xs" className="reader-code-copy" aria-label="复制代码" title={copied ? '已复制' : '复制代码'}
       onClick={event => { event.stopPropagation(); void copy() }}>
-      {copied ? <Check aria-hidden="true" /> : <AnimatedGlyph icon={Copy} meaning="copy" />}
+      <MorphingContent stateKey={copied ? 'copied' : 'copy'}>
+        {copied ? <Check aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" /> : <AnimatedGlyph icon={Copy} meaning="copy" />}
+      </MorphingContent>
     </Button>
     <span className="sr-only" role="status">{copied ? '代码已复制' : ''}</span>
   </>
