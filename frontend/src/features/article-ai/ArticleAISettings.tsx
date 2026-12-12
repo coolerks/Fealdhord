@@ -13,6 +13,7 @@ import { SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } fr
 import { libraryAPI } from '@/lib/library-api'
 import { Evaluate } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import type { Result, Settings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
+import { AssessmentPanel } from './AssessmentPanel'
 import { articleAIErrorMessage, useArticleAISettings, useArticleAISettingsQueue } from './settings-query'
 
 const defaultSummary = { onOpen: false, hanLimit: 600, englishLimit: 350 }
@@ -186,6 +187,7 @@ export function ArticleAISettings() {
 
   return <div className="space-y-6">
     <div className="space-y-6">
+      <AssessmentPanel requests={value.requestsPerHour} tokens={value.tokensPerHour} />
       <SettingSection title="自动评估">
         <SettingCard>
           <SettingRow>

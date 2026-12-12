@@ -14,6 +14,7 @@ export interface Batch {
 }
 
 export interface Filter {
+    "ids"?: string[] | null;
     "task": string;
     "from": number;
     "until": number;

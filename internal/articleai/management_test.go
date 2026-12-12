@@ -2,11 +2,12 @@ package articleai
 
 import (
 	"context"
-	"github.com/coolerks/Fealdhord/internal/ai"
-	"github.com/coolerks/Fealdhord/internal/assessment"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/coolerks/Fealdhord/internal/ai"
+	"github.com/coolerks/Fealdhord/internal/assessment"
 )
 
 func TestAssessmentManagement(t *testing.T) {
@@ -24,7 +25,7 @@ func TestAssessmentManagement(t *testing.T) {
 			return textResponse(`{"importance":0.9,"relevance":0.8,"reason":"技术实践"}`), nil
 		}),
 	}
-	store, s, _ := setupArticleAIReview(t, models, "正文")
+	store, s, article := setupArticleAIReview(t, models, "正文")
 	api := NewAPI(s)
 	if err := api.SaveAssessmentRule(ctx, assessment.Rule{Inclusion: "关注 Go"}); err != nil {
 		t.Fatal(err)
@@ -39,6 +40,11 @@ func TestAssessmentManagement(t *testing.T) {
 		}
 		return o
 	}
+	f.IDs = []string{"not-selected"}
+	if _, err := api.QueueAssessment(ctx, f, 1); err == nil {
+		t.Fatal("选择范围外的文章不应入队")
+	}
+	f.IDs = []string{article}
 	check("missing")
 	if _, err := api.QueueAssessment(ctx, f, 2); err == nil {
 		t.Fatal("预估变化应回滚")
@@ -75,6 +81,10 @@ func TestAssessmentManagement(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("stale")
+	s.runBackground(ctx, time.Now())
+	if calls != 2 {
+		t.Fatal("修改偏好不应自动重评旧文章")
+	}
 	f.Task = "classification"
 	check("done")
 	rules, err := api.AssessmentRules(ctx)

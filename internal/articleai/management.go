@@ -2,9 +2,10 @@ package articleai
 
 import (
 	"context"
-	"github.com/coolerks/Fealdhord/internal/assessment"
 	"log/slog"
 	"time"
+
+	"github.com/coolerks/Fealdhord/internal/assessment"
 )
 
 func (a *API) AssessmentOverview(ctx context.Context, f assessment.Filter) (assessment.Overview, error) {
@@ -29,6 +30,7 @@ func (a *API) QueueAssessment(ctx context.Context, f assessment.Filter, expected
 	}
 	return id, publicError(err)
 }
+
 func (a *API) ControlAssessment(ctx context.Context, batch, action string) error {
 	if a.service == nil {
 		return code("StorageError")
@@ -39,6 +41,7 @@ func (a *API) ControlAssessment(ctx context.Context, batch, action string) error
 	}
 	return publicError(err)
 }
+
 func (a *API) AssessmentRules(ctx context.Context) (assessment.Rules, error) {
 	if a.service == nil {
 		return assessment.Rules{}, code("StorageError")
@@ -46,6 +49,7 @@ func (a *API) AssessmentRules(ctx context.Context) (assessment.Rules, error) {
 	out, err := a.service.store.AssessmentRules(ctx)
 	return out, publicError(err)
 }
+
 func (a *API) SaveAssessmentRule(ctx context.Context, r assessment.Rule) error {
 	if a.service == nil {
 		return code("StorageError")

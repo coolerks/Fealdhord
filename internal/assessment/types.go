@@ -2,17 +2,18 @@
 package assessment
 
 type Filter struct {
-	Task     string `json:"task"`
-	From     int64  `json:"from"`
-	Until    int64  `json:"until"`
-	Feed     string `json:"feed"`
-	Search   string `json:"search"`
-	Reading  string `json:"reading"`
-	Favorite bool   `json:"favorite"`
-	Category string `json:"category"`
-	Batch    string `json:"batch"`
-	State    string `json:"state"`
-	Offset   int    `json:"offset"`
+	IDs      []string `json:"ids,omitempty"`
+	Task     string   `json:"task"`
+	From     int64    `json:"from"`
+	Until    int64    `json:"until"`
+	Feed     string   `json:"feed"`
+	Search   string   `json:"search"`
+	Reading  string   `json:"reading"`
+	Favorite bool     `json:"favorite"`
+	Category string   `json:"category"`
+	Batch    string   `json:"batch"`
+	State    string   `json:"state"`
+	Offset   int      `json:"offset"`
 }
 type Item struct {
 	ID         string `json:"id"`

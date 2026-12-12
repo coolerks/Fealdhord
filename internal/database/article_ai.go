@@ -372,9 +372,9 @@ func (s *Store) NextArticleAI(ctx context.Context, task string, cutoff, now time
 LEFT JOIN article_ai_deferrals d ON d.article_id=a.id AND d.task=? AND d.until_at>?
 WHERE f.archived_at IS NULL AND a.archived_at IS NULL AND a.sort_at>=?
 AND NOT EXISTS(SELECT 1 FROM assessment_items i WHERE i.article_id=a.id AND i.task=? AND i.state IN ('queued','running','paused'))
-AND NOT EXISTS(SELECT 1 FROM article_ai_results r WHERE r.article_id=a.id AND r.task=? AND r.content_hash=a.content_hash AND r.profile_key=?)
+AND NOT EXISTS(SELECT 1 FROM article_ai_results r WHERE r.article_id=a.id AND r.task=? AND r.content_hash=a.content_hash)
 ORDER BY d.until_at IS NOT NULL,d.until_at,a.sort_at DESC,a.id DESC LIMIT 1`,
-		task, now.UnixMilli(), cutoff.UnixMilli(), task, task, profile.ProfileKey).Scan(&work.ArticleID, &deferred)
+		task, now.UnixMilli(), cutoff.UnixMilli(), task, task).Scan(&work.ArticleID, &deferred)
 	if errors.Is(err, sql.ErrNoRows) {
 		return work, nil
 	}

@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
-	"github.com/coolerks/Fealdhord/internal/assessment"
 	"strings"
 	"time"
+
+	"github.com/coolerks/Fealdhord/internal/assessment"
 )
 
 // 预览、分页和入队共用候选范围。批次查询按创建时固定的明细显示执行状态。
@@ -15,8 +17,9 @@ func assessmentScope(f assessment.Filter, profile string) (string, []any, error)
 	if f.Task != "featured" && f.Task != "classification" || f.Offset < 0 || f.From < 0 || f.Until < 0 || len(f.Search) > 1024 {
 		return "", nil, ErrInvalidInput
 	}
-	query := `WITH scope AS (SELECT a.id,a.title,a.sort_at,r.evaluated_at,r.importance,r.relevance,r.reason,i.code,
- CASE WHEN i.state IN ('running','paused','queued','failed') OR ?<>'' THEN i.state
+	query := `WITH scope AS (SELECT a.id,a.title,a.sort_at,r.evaluated_at,r.importance,r.relevance,r.reason,CASE WHEN i.state='queued' OR (i.state='failed' AND coalesce(r.evaluated_at,0)<=i.updated) THEN i.code END AS code,
+ CASE WHEN i.state IN ('running','paused','queued') OR ?<>'' THEN i.state
+ WHEN i.state='failed' AND coalesce(r.evaluated_at,0)<=i.updated THEN 'failed'
  WHEN r.article_id IS NULL THEN 'missing'
  WHEN r.profile_key<>? OR r.content_hash<>a.content_hash THEN 'stale' ELSE 'done' END AS status
  FROM articles a JOIN feeds f ON f.id=a.feed_id
@@ -24,6 +27,22 @@ func assessmentScope(f assessment.Filter, profile string) (string, []any, error)
  LEFT JOIN assessment_items i ON i.id=(SELECT j.id FROM assessment_items j WHERE j.article_id=a.id AND j.task=? AND (?='' OR j.batch=?) ORDER BY j.id DESC LIMIT 1)
  WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND (?='' OR i.id IS NOT NULL) AND a.sort_at>=?`
 	args := []any{f.Batch, profile, f.Task, f.Task, f.Batch, f.Batch, f.Batch, f.From}
+	if len(f.IDs) > 0 {
+		if len(f.IDs) > 5000 {
+			return "", nil, ErrInvalidInput
+		}
+		for _, id := range f.IDs {
+			if len(id) > 128 || id == "" {
+				return "", nil, ErrInvalidInput
+			}
+		}
+		data, err := json.Marshal(f.IDs)
+		if err != nil {
+			return "", nil, err
+		}
+		query += " AND a.id IN (SELECT value FROM json_each(?))"
+		args = append(args, string(data))
+	}
 	if f.Until > 0 {
 		query += " AND a.sort_at<?"
 		args = append(args, f.Until)
@@ -106,7 +125,7 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 	}
 	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),coalesce(round(60*importance+40*relevance),0),
  coalesce((SELECT group_concat(c.name,'、') FROM article_categories ac JOIN categories c ON c.id=ac.category_id JOIN effective_article_categories ec ON ec.article_id=ac.article_id AND ec.category_id=ac.category_id WHERE ac.article_id=scope.id AND ac.source='ai' AND ac.confidence>=c.ai_threshold AND ac.state='included'),''),
- coalesce(reason,'') FROM scope WHERE (?='' OR status=?) ORDER BY status='running' DESC,evaluated_at DESC,sort_at DESC,id DESC LIMIT 30 OFFSET ?`, append(args, f.State, f.State, f.Offset), func(rows *sql.Rows) error {
+ CASE WHEN ?='classification' THEN coalesce((SELECT group_concat(c.name||' '||CAST(round(ac.confidence*100) AS INTEGER)||'%'||CASE WHEN ac.confidence<c.ai_threshold THEN '（未达阈值）' ELSE '' END||' '||coalesce(ac.reason,''),char(10)) FROM article_categories ac JOIN categories c ON c.id=ac.category_id WHERE ac.article_id=scope.id AND ac.source='ai'),'') ELSE coalesce(reason,'') END FROM scope WHERE (?='' OR status=?) ORDER BY status='running' DESC,evaluated_at DESC,sort_at DESC,id DESC LIMIT 30 OFFSET ?`, append(args, f.Task, f.State, f.State, f.Offset), func(rows *sql.Rows) error {
 		var i assessment.Item
 		var score float64
 		if e := rows.Scan(&i.ID, &i.Title, &i.State, &i.Code, &i.Evaluated, &score, &i.Categories, &i.Reason); e != nil {
@@ -146,7 +165,7 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 }
 
 func (s *Store) QueueAssessment(ctx context.Context, f assessment.Filter, expected int) (string, error) {
-	if expected <= 0 || f.State != "" && f.State != "missing" && f.State != "stale" && f.State != "failed" {
+	if expected <= 0 || f.State != "" && f.State != "missing" && f.State != "stale" && f.State != "failed" && f.State != "done" && f.State != "cancelled" {
 		return "", ErrInvalidInput
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
