@@ -97,3 +97,9 @@ AI 摘录译文和机器翻译共用完成缓存的字段有效性检查。缓�
 - Filter.category 筛选文章，Filter.target 限定实际发送与写入的单个启用分类，空匹配仅清该分类的 AI 来源。局部记录不代表全量完成。人工决定和订阅来源不被重评覆盖。
 - dimensions 按相关性、质量、实用、重要、长期排列，五项严格校验 0..1。权重总和必须为 100。调整权重仅改变 assessment_totals 结果并使排序游标过期。旧双维结果保留。反馈例子用于下一次请求，禁止使全库评分失效。
 - 回归入口为 internal/articleai/management_test.go 和 frontend/src/features/article-ai/AssessmentPanel.test.tsx，覆盖联合回滚、局部无匹配、权重、反馈、暂停和勾选边界。
+
+## 精选方案版本及对话草案
+
+迁移 51 后第五维使用 gain。新记录通过 scoring_evidence 判断，旧 assessment_dimensions.longevity 保留原义。列表及批量已读必须共享 featuredAdmission 和 scoring_totals。无偏好时忽略第一维并按剩余权重归一化，禁止 100% 相关性。单项质量上限由后端计算，不能接收模型提供的总分或上限。试跑使用相同权重和上限。
+
+DraftPolicy(message,current) 只发送要求和草案，使用精选模型、共享预算及串行门禁，不带文章或反馈。草案必须完整校验五个整数、合计、门槛及文本。AI 工具只能出草案，需审批。ApplyPolicy 原子保存并更新游标代次。测试覆盖追问、生成不写入、非法草案、无偏好、标题党降权和广告排除。

@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AssessmentPanel } from './AssessmentPanel'
 
-const api = vi.hoisted(() => ({ queue: vi.fn(), save: vi.fn(), joint: vi.fn(), weights: vi.fn(), feedback: vi.fn(), trial: vi.fn() }))
+const api = vi.hoisted(() => ({ queue: vi.fn(), save: vi.fn(), joint: vi.fn(), apply: vi.fn(), draft: vi.fn(), feedback: vi.fn(), trial: vi.fn() }))
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api', () => ({
   AssessmentOverview: async (filter: { ids?: string[] }) => ({
     counts: filter.ids?.length ? { done: 1 } : { missing: 4, done: 2, running: 1 },
@@ -13,7 +13,7 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
     batches: [], feeds: {}, blocked: '', requests: 12, tokens: 1024,
   }),
   AssessmentRules: async () => ({ preference: '关注 Go', categories: [] }),
-  QueueAssessments: api.joint, SaveWeights: api.weights, SaveFeedback: api.feedback, TrialAssessment: api.trial,
+  QueueAssessments: api.joint, ApplyPolicy: api.apply, DraftPolicy: api.draft, SaveFeedback: api.feedback, TrialAssessment: api.trial,
   ControlAssessment: vi.fn(), QueueAssessment: api.queue, SaveAssessmentRule: api.save,
 }))
 
@@ -77,11 +77,40 @@ it('批量试跑显示前后分数，不创建正式任务', async () => {
 
 it('五维权重必须合计为一百分', async () => {
   const user = mount()
-  await user.click(screen.getByRole('button', { name: '精选权重' }))
+  await user.click(screen.getByRole('button', { name: '精选方案' }))
   const input = await screen.findByRole('spinbutton', { name: /个人相关性/ })
   await user.clear(input)
-  expect(screen.getByRole('button', { name: '保存权重' })).toBeDisabled()
-  await user.click(screen.getByRole('button', { name: '恢复默认' }))
-  await user.click(screen.getByRole('button', { name: '保存权重' }))
-  await waitFor(() => expect(api.weights).toHaveBeenCalledWith([35, 25, 20, 10, 10]))
+  expect(screen.getByRole('button', { name: '应用方案' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: '恢复默认权重与门槛' }))
+  await user.click(screen.getByRole('button', { name: '应用方案' }))
+  await waitFor(() => expect(api.apply).toHaveBeenCalledWith({ preference: '关注 Go', weights: [15, 30, 20, 10, 25], minimumScore: 75, minimumQuality: 60 }))
+})
+
+it('AI 草案可连续修订，确认前不改规则', async () => {
+  api.apply.mockClear()
+  const policy = { preference: '优先研究', weights: [10, 35, 20, 5, 30], minimumScore: 78, minimumQuality: 62 }
+  api.draft.mockResolvedValueOnce({ policy, reason: '突出证据' }).mockResolvedValueOnce({ policy: { ...policy, minimumScore: 82 }, reason: '精选更少' })
+  const user = mount()
+  await user.click(await screen.findByRole('button', { name: '精选方案' }))
+  const input = await screen.findByLabelText('告诉 AI 你的阅读需求')
+  await user.type(input, '多看研究')
+  await user.click(screen.getByRole('button', { name: 'AI 生成方案' }))
+  expect(await screen.findByText('突出证据')).toBeVisible()
+  await user.type(input, '再严格点')
+  await user.click(screen.getByRole('button', { name: '继续修改' }))
+  expect(await screen.findByText('精选更少')).toBeVisible()
+  expect(api.draft).toHaveBeenLastCalledWith('再严格点', policy)
+  expect(api.apply).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: '应用方案' }))
+  await waitFor(() => expect(api.apply).toHaveBeenCalledWith({ ...policy, minimumScore: 82 }))
+})
+
+it('选择兴趣优先预设保留原有偏好', async () => {
+  api.apply.mockClear()
+  const user = mount()
+  await user.click(await screen.findByRole('button', { name: '精选方案' }))
+  await user.click(await screen.findByRole('button', { name: '评分预设' }))
+  await user.click(await screen.findByText('兴趣优先'))
+  await user.click(screen.getByRole('button', { name: '应用方案' }))
+  await waitFor(() => expect(api.apply).toHaveBeenCalledWith(expect.objectContaining({ preference: '关注 Go', weights: [40, 20, 15, 10, 15] })))
 })

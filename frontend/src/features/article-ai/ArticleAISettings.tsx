@@ -29,8 +29,8 @@ const budgetSettings = [
 ] as const
 
 const thresholdSettings = [
-  { key: 'minimumImportance', label: '精选最低重要性' },
-  { key: 'minimumRelevance', label: '精选最低相关性' },
+  { key: 'minimumImportance', label: '旧版评分最低重要性' },
+  { key: 'minimumRelevance', label: '旧版评分最低相关性' },
 ] as const
 
 function parseBoundedInt(raw: string, min: number, max: number) {
@@ -410,7 +410,7 @@ export function ArticleAISettings() {
                   <p>当前文章已评估。</p>
                 ) : task === 'featured' ? (
                   <>
-                    <ScoreDetails values={result.dimensions} />
+                    <ScoreDetails values={result.dimensions} evidence={result.evidence} />
                     {result.scores.reason && <p className="text-xs text-muted-foreground">{result.scores.reason}</p>}
                   </>
                 ) : result.matches?.length ? (

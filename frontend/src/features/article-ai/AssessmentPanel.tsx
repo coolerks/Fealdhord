@@ -14,7 +14,8 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { SettingCard, SettingSection } from '@/features/settings/settings-primitives'
 import { AssessmentOverview, AssessmentRules, ControlAssessment, QueueAssessment, QueueAssessments, SaveAssessmentRule } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import type { Filter, Rule } from '../../../bindings/github.com/coolerks/Fealdhord/internal/assessment/models'
-import { Feedback, ScoreDetails, TrialDialog, WeightsEditor } from './AssessmentTools'
+import { ScoringEditor } from './ScoringEditor'
+import { Feedback, ScoreDetails, TrialDialog } from './AssessmentTools'
 import { articleAIErrorMessage } from './settings-query'
 
 const states: Record<string, string> = {
@@ -132,7 +133,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
     setDetails(true)
   }
   return <SettingSection title="评估概览" actions={<>
-    <Button variant="outline" size="sm" onClick={() => setDialog('weights')}>精选权重</Button>
+    <Button variant="outline" size="sm" onClick={() => setDialog('weights')}>精选方案</Button>
     <Button variant="outline" size="sm" onClick={() => setDialog('rules')}>评估规则</Button>
   </>}>
     <SettingCard className="text-[13px]">
@@ -191,7 +192,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
               <span className="flex-1 break-all">{item.title || '无标题'}</span><span className="shrink-0">{states[item.state]}</span></div>
             {item.evaluated > 0 && <p className="text-xs text-muted-foreground">{item.state !== 'done' && '上次成功 · '}{time(item.evaluated)} · {filter.task === 'featured' ? item.score + ' 分 ' + item.reason : item.categories || '无生效 AI 分类'}</p>}
             {filter.task === 'classification' && item.reason && <p className="whitespace-pre-line text-xs text-muted-foreground">{item.reason}</p>}
-            {filter.task === 'featured' && <ScoreDetails values={item.dimensions} />}
+            {filter.task === 'featured' && <ScoreDetails values={item.dimensions} evidence={item.evidence} />}
             {(filter.task === 'featured' || filter.target) && <Feedback key={item.id + filter.task + filter.target} item={item} target={filter.target ?? ''} />}
             {item.code && <p className="text-xs text-destructive">{articleAIErrorMessage(new Error(item.code))} ({item.code})</p>}
           </div>)}
@@ -214,7 +215,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
     <Dialog open={dialog === 'trial' || dialog === 'weights'} onOpenChange={open => { if (!open) setDialog('') }}>
       {!rules.data ? <DialogContent aria-describedby={undefined}><DialogTitle>{rules.isError ? '规则读取失败' : '正在读取规则'}</DialogTitle></DialogContent> :
         dialog === 'trial' ? <TrialDialog filter={{ ...filter, ids: ids.length ? ids : fixed }} rules={rules.data} available={ids.length || visible} /> :
-          <WeightsEditor rules={rules.data} close={() => setDialog('')} />}
+          <ScoringEditor rules={rules.data} close={() => setDialog('')} />}
     </Dialog>
     <Dialog open={dialog === 'rules'} onOpenChange={open => { if (!open) setDialog('') }}>
       {rules.data ? <RulesEditor preference={rules.data.preference} rules={rules.data.categories ?? []} close={() => setDialog('')} /> :
