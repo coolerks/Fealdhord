@@ -167,14 +167,18 @@ export function ReadingPick({
       )}
       <span className="edition-byline">
         {score != null ? (
-          <span className="brief-score" aria-label={'精选评分 ' + score}>
+          <span className="brief-score shrink-0" aria-label={'精选评分 ' + score}>
             ★ {score}
           </span>
         ) : (
           <span className="edition-index">0{index + 1}</span>
         )}
-        {read && <span className="text-xs">已读</span>}
-        <span className="truncate">{source.feed}</span>
+        <span className="min-w-0 truncate">{source.feed}</span>
+        {read && (
+          <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+            已读
+          </span>
+        )}
       </span>
       <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-balance wrap-anywhere">
         {source.title || source.feed}
