@@ -1,6 +1,6 @@
 # 当前状态
 
-- 完成全应用物理连贯性与零跳变布局动效升级（P0–P2）：1）新增 `SPRING_INDICATOR` / `SPRING_COLLAPSE` / `SPRING_GENTLE` 与 `useMotionMode()`，`Tabs` / `ChoiceTabs` 接入隔离 `layoutId` 弹簧滑动指示器，`AnimatedNumber` 升级为按位独立 WAAPI 滚动并保留 `sr-only` 完整可读文本，`Button` 增加按压微缩反馈，新增 `AnimatedCollapse`、`MorphingContent` 与 `ShakeContainer` 原语并接入代码块复制按钮；2）AI 对话思考过程、工具调用详情与已编辑文件卡片接入平滑折叠与旋转箭头，多工具完成态聚合为叠放图标摘要，发送/停止与回复复制按钮接入形变过渡，待发送队列与文章批量选择浮条平滑浮现并联动滚轮计数，`FieldError` 全应用平滑展开且添加订阅失败支持横向轻抖动；3）统计页核心指标卡接入滚轮数字联动，刷新状态条与 `Progress` 平滑插值，文章封面图加载就绪渐显。所有动效均遵循 `full / subtle / off` 三档降级。见[动效系统](../02-design/motion-system.md)。
+- 完成全应用物理连贯性与零跳变布局动效升级（P0–P2）：1）新增 `SPRING_INDICATOR` / `SPRING_COLLAPSE` / `SPRING_GENTLE` 与 `useMotionMode()`，`Tabs` / `ChoiceTabs` 接入隔离 `layoutId` 弹簧滑动指示器，`AnimatedNumber` 升级为按位独立 WAAPI 滚动并保留 `sr-only` 完整可读文本，`Button` 增加按压微缩反馈，新增 `AnimatedCollapse`、`MorphingContent` 与 `ShakeContainer` 原语并接入代码块复制按钮；2）AI 对话思考过程、工具调用详情与已编辑文件卡片接入平滑折叠与旋转箭头，发送/停止与回复复制按钮接入形变过渡，待发送队列与文章批量选择浮条平滑浮现并联动滚轮计数，`FieldError` 全应用平滑展开且添加订阅失败支持横向轻抖动；3）统计页核心指标卡接入滚轮数字联动，刷新状态条与 `Progress` 平滑插值，文章封面图加载就绪渐显。所有动效均遵循 `full / subtle / off` 三档降级。见[动效系统](../02-design/motion-system.md)。
 
 - 分类与订阅概览已隔离内部层叠顺序，避免「更多文章」翻译按钮覆盖阅读器。确认同语种后隐藏翻译控件，失败时可重试。
 

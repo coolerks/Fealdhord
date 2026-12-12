@@ -205,10 +205,6 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
       ? { text: '正在思考', icon: 'sparkles' as const }
       : summarizeToolActivity(toolNames)
 
-  const uniqueToolIcons = !inProgress && allTools.length > 1
-    ? Array.from(new Set(allTools.map(tool => getToolMeta(tool.name).icon))).slice(0, 3)
-    : []
-
   return <div className="text-sm text-muted-foreground">
     <Button type="button" variant="ghost" size="sm"
       className="-ml-2 h-7 max-w-full gap-1.5 border-0 px-2 text-xs font-normal text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground hover:aria-expanded:bg-muted hover:aria-expanded:text-foreground dark:hover:aria-expanded:bg-muted/50"
@@ -216,20 +212,7 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
         if (open) clearCollapsedSelection(panelRef.current)
         setToggle({ running, open: !open })
       }}>
-      {uniqueToolIcons.length > 1 ? (
-        <span className="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
-          {uniqueToolIcons.map(iconName => (
-            <span
-              key={iconName}
-              className="inline-flex size-4.5 items-center justify-center rounded-full border border-border/80 bg-background ring-1 ring-background"
-            >
-              <AnimatedGlyph meaning={iconName} className="chat-activity-glyph size-2.5 [&_svg]:size-2.5" />
-            </span>
-          ))}
-        </span>
-      ) : (
-        <AnimatedGlyph meaning={activity.icon} className="chat-activity-glyph shrink-0" />
-      )}
+      <AnimatedGlyph meaning={activity.icon} className="chat-activity-glyph shrink-0" />
       <span className={cn('truncate', inProgress && 'chat-thinking-label')} role={inProgress ? 'status' : undefined}>{activity.text}</span>
       <ChevronRight
         data-icon="inline-end"
