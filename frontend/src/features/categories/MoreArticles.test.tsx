@@ -7,7 +7,9 @@ import { MoreArticles } from './MoreArticles'
 
 const translate = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/translation-api', () => ({ translationAPI: { translate } }))
-vi.mock('@/lib/library-api', () => ({ libraryAPI: { article: async () => ({ summary: '原摘要' }) } }))
+vi.mock('@/lib/library-api', () => ({
+  libraryAPI: { article: async (id: string) => ({ feedID: id, translatedTitle: '已有标题', summary: '原摘要' }) },
+}))
 vi.mock('../article-ai/settings-query', () => ({
   useArticleAISettings: () => ({ data: { translationTargetLang: 'ja' } }),
 }))
@@ -19,8 +21,10 @@ it('更多文章按需翻译标题和摘要，切换 Tab 保留译文且整卡�
   const source = { id: 'one', title: 'original', date: '2026-12-01', feed: '日报' }
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <TooltipProvider><MoreArticles images={false} sources={[source]} open={open} busy={false} />
-    </TooltipProvider></QueryClientProvider>,
+      <TooltipProvider>
+        <MoreArticles images={false} sources={[source]} open={open} busy={false} />
+      </TooltipProvider>
+    </QueryClientProvider>,
   )
   expect(translate).not.toHaveBeenCalled()
   await user.click(screen.getByRole('button', { name: /翻译标题和摘要/ }))
@@ -31,4 +35,55 @@ it('更多文章按需翻译标题和摘要，切换 Tab 保留译文且整卡�
   expect(screen.getByText('译文摘要')).toBeInTheDocument()
   await user.click(screen.getByText('译文摘要'))
   expect(open).toHaveBeenCalledWith('one')
+})
+
+vi.mock('@/lib/rss-api', () => ({
+  feedsQueryKey: ['rss', 'feeds'],
+  rssAPI: {
+    list: async () => ({
+      items: [
+        { id: 'one', auto_translate_mode: 'global' },
+        { id: 'two', auto_translate_mode: 'off' },
+      ],
+    }),
+  },
+}))
+it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
+  translate.mockClear().mockResolvedValue({ translatedTitle: '译文', translatedSummary: '补译摘要' })
+  localStorage.setItem('overview.more', 'cards')
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      cb: (entries: { isIntersecting: boolean }[]) => void
+      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+        this.cb = cb
+      }
+      observe() {
+        this.cb([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    },
+  )
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TooltipProvider>
+          <MoreArticles
+            images={false}
+            busy={false}
+            open={vi.fn()}
+            sources={['one', 'two'].map((id) => ({ id, title: id, date: '2026-12-01', feed: id }))}
+          />
+        </TooltipProvider>
+      </QueryClientProvider>,
+    )
+    await userEvent.click(screen.getByRole('switch', { name: '自动翻译更多文章' }))
+    expect(await screen.findByText('补译摘要')).toBeInTheDocument()
+    expect(translate).toHaveBeenCalledTimes(1)
+    expect(translate).toHaveBeenCalledWith(expect.objectContaining({ articleId: 'one', sourceMode: 'summary' }))
+  } finally {
+    vi.unstubAllGlobals()
+    localStorage.removeItem('overview.autoTranslate')
+    localStorage.removeItem('overview.more')
+  }
 })

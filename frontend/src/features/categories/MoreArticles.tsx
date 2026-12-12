@@ -1,5 +1,7 @@
-import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Switch } from '@/components/ui/switch'
+import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Languages, LayoutGrid, List, LoaderCircle } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -21,13 +23,18 @@ function Entry({
   open,
   busy,
   lang,
-}: Props & { source: OverviewSource; cards: boolean; lang: string }) {
+  modes,
+}: Props & { source: OverviewSource; cards: boolean; lang: string; modes?: Map<string, string | undefined> }) {
   const article = usePreview(source)
   const show = useWorkspace((s) => s.preferences?.list_show_translated)
   const [failed, setFailed] = useState('')
   const client = useQueryClient()
+  const anchor = useRef<HTMLDivElement>(null)
+  const allowed = useRef(false)
   const translate = useMutation({
-    mutationFn: async () => {
+    scope: { id: 'overview-translation' },
+    mutationFn: async (trigger: 'manual' | 'auto') => {
+      if (trigger === 'auto' && !allowed.current) return
       const result = await translationAPI.translate({
         articleId: source.id,
         targetLang: lang,
@@ -37,13 +44,41 @@ function Entry({
       if (!result.translatedTitle && result.status !== 'skipped_same_lang') throw Error()
       return result
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (!result) return
       void client.invalidateQueries({ queryKey: ['brief-preview', source.id] })
       void client.invalidateQueries({ queryKey: articleQueryKey })
     },
   })
-  const title = translate.data?.translatedTitle || (show && article?.translatedTitle) || source.title
-  const summary = translate.data?.translatedSummary || (show && article?.translatedSummary) || article?.summary
+  const mode = article?.feedID ? modes?.get(article.feedID) : undefined
+  const automatic = mode !== undefined && mode !== 'off'
+  useEffect(() => {
+    allowed.current = automatic
+    return () => {
+      allowed.current = false
+    }
+  }, [automatic])
+  const missing = article && (!article.translatedTitle || (cards && !!article.summary && !article.translatedSummary))
+  const { mutate, isIdle } = translate
+  useEffect(() => {
+    if (!automatic || !missing || !isIdle || !anchor.current || typeof IntersectionObserver === 'undefined') return
+    let active = true
+    const observer = new IntersectionObserver(([entry]) => {
+      if (active && entry?.isIntersecting) {
+        active = false
+        observer.disconnect()
+        mutate('auto')
+      }
+    })
+    observer.observe(anchor.current)
+    return () => {
+      active = false
+      observer.disconnect()
+    }
+  }, [automatic, missing, isIdle, mutate, cards])
+  const display = show || automatic
+  const title = translate.data?.translatedTitle || (display && article?.translatedTitle) || source.title
+  const summary = translate.data?.translatedSummary || (display && article?.translatedSummary) || article?.summary
   const url = images && article?.cover?.url
   const titleText = title || source.feed
   const dateText = source.date.slice(5).replace('-', '/')
@@ -56,7 +91,7 @@ function Entry({
         aria-label={'翻译标题和摘要：' + source.title}
         title="翻译标题和摘要"
         disabled={translate.isPending}
-        onClick={() => translate.mutate()}
+        onClick={() => translate.mutate('manual')}
       >
         {translate.isPending ? <LoaderCircle className="animate-spin" /> : <Languages />}
       </Button>
@@ -65,15 +100,13 @@ function Entry({
           翻译失败
         </span>
       )}
-      {translate.data?.status === 'skipped_same_lang' && (
-        <span className="text-xs text-muted-foreground">同语种</span>
-      )}
+      {translate.data?.status === 'skipped_same_lang' && <span className="text-xs text-muted-foreground">同语种</span>}
     </div>
   )
 
   if (cards) {
     return (
-      <div className="inline-block w-full break-inside-avoid pb-3 align-top">
+      <div ref={anchor} className="inline-block w-full break-inside-avoid pb-3 align-top">
         <article className="relative flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:border-foreground/15 hover:bg-muted/50 has-[[data-article-trigger]:focus-visible]:ring-2 has-[[data-article-trigger]:focus-visible]:ring-ring/50">
           {url && url.startsWith('/media/') && url !== failed && (
             <img
@@ -111,7 +144,7 @@ function Entry({
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div ref={anchor} className="flex min-w-0 items-center gap-2">
       <div className="min-w-0 flex-1">
         <SourceLink source={{ ...source, title }} layout="row" open={open} busy={busy} />
       </div>
@@ -122,35 +155,55 @@ function Entry({
 
 export function MoreArticles({ sources, ...props }: Props & { sources: OverviewSource[] }) {
   const [cards, setCards] = useState(() => localStorage.getItem('overview.more') === 'cards')
-  const lang = useArticleAISettings().data?.translationTargetLang || 'zh-CN'
+  const [auto, setAuto] = useState(() => localStorage.getItem('overview.autoTranslate') === 'true')
+  const settings = useArticleAISettings().data
+  const { data: feeds } = useQuery({ queryKey: feedsQueryKey, queryFn: rssAPI.list, enabled: auto, retry: false })
+  const modes =
+    auto && settings && feeds
+      ? new Map(feeds.items?.map((feed) => [feed.id, feed.auto_translate_mode || 'global']))
+      : undefined
+  const lang = settings?.translationTargetLang || 'zh-CN'
   return (
     <>
-      <div className="mb-2.5 flex items-center justify-between gap-2">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h2 className="brief-heading">
           <FileText />
           更多文章
         </h2>
-        <ChoiceTabs
-          className="toolbar-icon-tabs"
-          aria-label="更多文章布局"
-          value={cards ? 'cards' : 'list'}
-          onValueChange={(v) => {
-            if (v !== 'list' && v !== 'cards') return
-            setCards(v === 'cards')
-            localStorage.setItem('overview.more', v)
-          }}
-        >
-          <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
-            <AnimatedGlyph icon={List} meaning="list" />
-          </TabsTrigger>
-          <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
-            <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
-          </TabsTrigger>
-        </ChoiceTabs>
+        <div className="ml-auto flex items-center gap-3">
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            自动翻译
+            <Switch
+              aria-label="自动翻译更多文章"
+              checked={auto}
+              onCheckedChange={(value) => {
+                localStorage.setItem('overview.autoTranslate', String(value))
+                setAuto(value)
+              }}
+            />
+          </label>
+          <ChoiceTabs
+            className="toolbar-icon-tabs"
+            aria-label="更多文章布局"
+            value={cards ? 'cards' : 'list'}
+            onValueChange={(v) => {
+              if (v !== 'list' && v !== 'cards') return
+              setCards(v === 'cards')
+              localStorage.setItem('overview.more', v)
+            }}
+          >
+            <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
+              <AnimatedGlyph icon={List} meaning="list" />
+            </TabsTrigger>
+            <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
+              <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
+            </TabsTrigger>
+          </ChoiceTabs>
+        </div>
       </div>
       <div className={cards ? 'columns-[220px] gap-3' : 'divide-y divide-border/50'}>
         {sources.map((source) => (
-          <Entry key={source.id + lang} lang={lang} source={source} cards={cards} {...props} />
+          <Entry modes={modes} key={source.id + lang} lang={lang} source={source} cards={cards} {...props} />
         ))}
       </div>
     </>
