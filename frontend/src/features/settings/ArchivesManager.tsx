@@ -1,0 +1,39 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useWorkspace } from '@/stores/workspace'
+import type { ArchivesTab } from '@/stores/workspace'
+import { ArchivedArticles } from './ArchivedArticles'
+import { ArchivedConversations } from './ArchivedConversations'
+import { ArchivedGroups } from './ArchivedGroups'
+
+function isArchivesTab(value: string): value is ArchivesTab {
+  return value === 'articles' || value === 'conversations' || value === 'groups'
+}
+
+export function ArchivesManager() {
+  const activeTab = useWorkspace(state => state.archivesTab)
+
+  return (
+    <Tabs
+      value={activeTab}
+      onValueChange={value => {
+        if (isArchivesTab(value)) useWorkspace.setState({ archivesTab: value })
+      }}
+      className="space-y-4"
+    >
+      <TabsList aria-label="归档分类">
+        <TabsTrigger value="articles">文章</TabsTrigger>
+        <TabsTrigger value="conversations">会话</TabsTrigger>
+        <TabsTrigger value="groups">分组</TabsTrigger>
+      </TabsList>
+      <TabsContent value="articles" className="mt-0">
+        {activeTab === 'articles' && <ArchivedArticles />}
+      </TabsContent>
+      <TabsContent value="conversations" className="mt-0">
+        {activeTab === 'conversations' && <ArchivedConversations />}
+      </TabsContent>
+      <TabsContent value="groups" className="mt-0">
+        {activeTab === 'groups' && <ArchivedGroups />}
+      </TabsContent>
+    </Tabs>
+  )
+}

@@ -391,7 +391,7 @@ export function Shell() {
     invalidateRSS(client)
     void client.invalidateQueries({ queryKey: archivedArticlesKey })
     void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-    void notify('文章已归档，可在设置 → 已归档文章中恢复')
+    void notify('文章已归档，可在设置 → 归档管理中恢复')
   }, [client, mode, patch])
   const confirmDeleteArticle = useCallback(async () => {
     if (!deletingArticle || deletingArticleBusy) return
@@ -834,7 +834,7 @@ export function Shell() {
         open={Boolean(batchConfirm)}
         title={batchConfirm ? (batchConfirm.action === 'archive' ? `归档所选 ${batchConfirm.ids.length} 篇文章？` : `永久删除所选 ${batchConfirm.ids.length} 篇文章？`) : ''}
         description={batchConfirm?.action === 'archive'
-          ? '归档后可在设置的「已归档文章」中恢复。关联的 AI 会话将变为只读。'
+          ? '归档后可在设置的「归档管理」中恢复。关联的 AI 会话将变为只读。'
           : '永久删除后无法恢复，刷新订阅时也不会再次拉取这些文章。关联的 AI 会话将变为只读。'}
         confirmLabel={batchConfirm?.action === 'archive' ? '确认归档' : '确认永久删除'}
         destructive={batchConfirm?.action === 'delete'}

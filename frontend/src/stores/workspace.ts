@@ -5,7 +5,9 @@ import { PreferenceWriter } from '@/lib/preference-writer'
 
 type SettingsPresentation = 'full' | 'dialog'
 
-export type SettingsTab = 'appearance' | 'reader' | 'notifications' | 'feeds' | 'categories' | 'archived-articles' | 'stats' | 'data' | 'ai' | 'archived-chat' | 'archived-groups' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'logs' | 'about'
+export type ArchivesTab = 'articles' | 'conversations' | 'groups'
+export type SettingsTab = 'general' | 'appearance' | 'notifications' | 'reader' | 'feeds' | 'categories' | 'ai' | 'chat' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'data' | 'archives' | 'stats' | 'logs' | 'about'
+export type SettingsTabTarget = SettingsTab | 'archived-articles' | 'archived-chat' | 'archived-groups'
 type Workspace = {
   overviewNote?: { article: string; id: string }
   categoryPage?: 'articles' | 'overview'
@@ -24,6 +26,7 @@ type Workspace = {
   readerFindRequest: { articleID: string; query: string } | null
   activeArticleQueryKey:readonly unknown[]|null
   settingsTab: SettingsTab
+  archivesTab: ArchivesTab
   settingsOpen: boolean
   settingsPresentation: SettingsPresentation
   paletteOpen: boolean
@@ -39,7 +42,7 @@ type Workspace = {
   initialize: (snapshot: Snapshot) => void
   synchronizePreferences: () => Promise<void>
   retrySave: () => void
-  showSettings: (tab?: SettingsTab) => void
+  showSettings: (tab?: SettingsTabTarget) => void
   closeSettings: () => void
   openSaveURL: (url?: string) => void
   closeSaveURL: () => void
@@ -57,7 +60,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'appearance', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -96,15 +99,20 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     const { preferences, version } = get()
     if (preferences) { set({ saveError: null, saveStatus: 'saving' }); writer?.enqueue({}, version) }
   },
-  showSettings(tab = 'appearance') {
+  showSettings(tab = 'general') {
+    const resolved: { settingsTab: SettingsTab; archivesTab?: ArchivesTab } =
+      tab === 'archived-articles' ? { settingsTab: 'archives', archivesTab: 'articles' } :
+      tab === 'archived-chat' ? { settingsTab: 'archives', archivesTab: 'conversations' } :
+      tab === 'archived-groups' ? { settingsTab: 'archives', archivesTab: 'groups' } :
+      { settingsTab: tab }
     if (get().settingsOpen) {
-      set({ settingsTab: tab })
+      set(resolved)
       return
     }
     const active = document.activeElement
     settingsFocusReturn = active instanceof HTMLElement && active !== document.body ? active : null
     const settingsPresentation = get().preferences?.settings_open_mode === 'dialog' ? 'dialog' : 'full'
-    set({ settingsOpen: true, settingsTab: tab, settingsPresentation })
+    set({ settingsOpen: true, settingsPresentation, ...resolved })
   },
   closeSettings() {
     set({ settingsOpen: false })

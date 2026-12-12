@@ -67,7 +67,7 @@ export function ConversationConfirmation({ action, item, busy, error, onClose, o
 }) {
   const archive = action === 'archive'
   return <ConfirmDialog open={Boolean(item)} title={item ? `${archive ? '归档' : '删除'}“${item.title}”？` : ''}
-    description={archive ? '归档后可在设置的「已归档会话」中恢复。' : '会话及其中的消息将永久删除。'}
+    description={archive ? '归档后可在设置的「归档管理」中恢复。' : '会话及其中的消息将永久删除。'}
     confirmLabel={archive ? '确认归档' : '确认删除'} destructive={!archive} busy={busy} error={error}
     onOpenChange={open => { if (!open) onClose() }} onConfirm={onConfirm} />
 }

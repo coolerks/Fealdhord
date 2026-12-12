@@ -20,7 +20,7 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { motion } from 'motion/react'
 import { DURATION_FAST, EASE_STANDARD_CSS, SHIFT_SM, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import {
-  Archive, Bell, Blocks, Bot, ChartSpline, Database, FolderTree, Info, Languages, Maximize, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Database, FolderTree, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -37,14 +37,13 @@ import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
 import { Button } from '@/components/ui/button'
 import { AISettings } from './AISettings'
-import { ArchivedConversations } from './ArchivedConversations'
-import { ArchivedArticles } from './ArchivedArticles'
+import { ArchivesManager } from './ArchivesManager'
+import { ChatWorkspaceDirSetting } from './ChatWorkspaceDirSetting'
 import { StorageManager } from './StorageManager'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import { invalidateRSS } from '@/lib/refresh'
 import { notify } from '@/lib/notifications'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArchivedGroups } from './ArchivedGroups'
 import { ReaderFontSelect } from './ReaderFontSelect'
 import { approvalModes, approvalPresentations } from '@/features/chat/approval-options'
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
@@ -100,39 +99,39 @@ type SectionGroup = { label: string; items: SectionEntry[] }
 
 const sectionGroups: SectionGroup[] = [
   {
-    label: '通用',
+    label: '常规',
     items: [
-      { id: 'appearance', title: '外观与浏览', icon: Palette, meaning: 'palette' },
-      { id: 'reader', title: '阅读排版', icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
+      { id: 'general', title: '通用', icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
+      { id: 'appearance', title: '外观与主题', icon: Palette, meaning: 'palette' },
       { id: 'notifications', title: '通知', icon: Bell, meaning: 'bell' },
     ],
   },
   {
-    label: '内容与数据',
+    label: '阅读与内容',
     items: [
+      { id: 'reader', title: '浏览与阅读', icon: BookOpen, meaning: 'book-text' },
       { id: 'feeds', title: '订阅', icon: Rss, meaning: 'radio-tower' },
       { id: 'categories', title: '分类', icon: FolderTree, meaning: 'folder-tree' },
-      { id: 'archived-articles', title: '已归档文章', icon: Archive, meaning: 'box' },
-      { id: 'stats', title: '统计', icon: ChartSpline, meaning: 'chart-spline' },
-      { id: 'data', title: '媒体与数据', icon: Database, meaning: 'database-backup' },
     ],
   },
   {
     label: 'AI 与扩展',
     items: [
       { id: 'ai', title: '服务与模型', icon: Sparkles, meaning: 'ai' },
-      { id: 'archived-chat', title: '已归档会话', icon: Archive, meaning: 'box' },
-      { id: 'archived-groups', title: '已归档分组', icon: FolderTree, meaning: 'folder-tree' },
+      { id: 'chat', title: 'AI 助手', icon: MessageSquare, meaning: 'message-square' },
       { id: 'article-ai', title: '文章 AI', icon: Bot, meaning: 'bot' },
       { id: 'translation', title: '翻译', icon: Languages, meaning: 'languages' },
-      { id: 'tool-permissions', title: '工具权限', icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
+      { id: 'tool-permissions', title: '权限与终端', icon: ShieldCheck, meaning: 'shield-check' },
       { id: 'mcp', title: 'MCP', icon: Plug, meaning: 'webhook' },
       { id: 'skills', title: 'Skills', icon: Blocks, meaning: 'blocks' },
     ],
   },
   {
-    label: '系统',
+    label: '数据与系统',
     items: [
+      { id: 'data', title: '数据与存储', icon: Database, meaning: 'database-backup' },
+      { id: 'archives', title: '归档管理', icon: Archive, meaning: 'box' },
+      { id: 'stats', title: '统计', icon: ChartSpline, meaning: 'chart-spline' },
       { id: 'logs', title: '日志', icon: ScrollText, meaning: 'file-text' },
       { id: 'about', title: '关于', icon: Info, meaning: 'circle-help' },
     ],
@@ -255,6 +254,28 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const body = <section ref={attachContent} className="settings-body" data-platform={platform} aria-label={title} />
   const content = createPortal(
     <div className="space-y-6">
+      {tab === 'general' && <>
+        <SettingSection title="窗口与交互">
+          <SettingCard>
+            <ChoiceRow name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
+              choices={[['full', '全屏', 'maximize'], ['dialog', '对话框', 'layers']]}
+              onChange={value => set('settings_open_mode', value)} />
+            <ChoiceRow name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
+              choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
+              onChange={value => set('quit_on_window_close', value === 'quit')} />
+            <SettingRow>
+              <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">划词悬浮工具栏</FieldLabel>
+              <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
+                onCheckedChange={value => set('selection_toolbar_enabled', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">窗口聚焦时检测剪贴板链接</FieldLabel>
+              <Switch id="clipboard-watch-enabled" checked={Boolean(preferences.clipboard_watch_enabled)}
+                onCheckedChange={value => set('clipboard_watch_enabled', value)} />
+            </SettingRow>
+          </SettingCard>
+        </SettingSection>
+      </>}
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">
           <SettingCard>
@@ -399,14 +420,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
             ...(darkId && { dark_theme_id: darkId }),
           })}
         />
-        <SettingSection title="窗口与浏览">
+      </>}
+      {tab === 'reader' && <>
+        <SettingSection title="列表与瀑布流">
           <SettingCard>
-            <ChoiceRow name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
-              choices={[['full', '全屏', 'maximize'], ['dialog', '对话框', 'layers']]}
-              onChange={value => set('settings_open_mode', value)} />
-            <ChoiceRow name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
-              choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
-              onChange={value => set('quit_on_window_close', value === 'quit')} />
             <ChoiceRow name="view" label="默认文章视图" value={preferences.article_view_mode}
               choices={[['list', '列表', 'list'], ['masonry', '瀑布流', 'grid']]}
               onChange={value => set('article_view_mode', value)} />
@@ -421,21 +438,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="list-show-translated" checked={preferences.list_show_translated}
                 onCheckedChange={value => set('list_show_translated', value)} />
             </SettingRow>
-            <SettingRow>
-              <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">划词悬浮工具栏</FieldLabel>
-              <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
-                onCheckedChange={value => set('selection_toolbar_enabled', value)} />
-            </SettingRow>
-            <SettingRow>
-              <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">窗口聚焦时检测剪贴板链接</FieldLabel>
-              <Switch id="clipboard-watch-enabled" checked={Boolean(preferences.clipboard_watch_enabled)}
-                onCheckedChange={value => set('clipboard_watch_enabled', value)} />
-            </SettingRow>
           </SettingCard>
         </SettingSection>
-        <AutoReadSettingsSection preferences={preferences} onPatch={set} />
-      </>}
-      {tab === 'reader' && <>
         <SettingSection title="阅读方式与排版">
           <SettingCard>
             <ChoiceRow name="reader-open-mode" label="点击文章时" value={preferences.reader_open_mode}
@@ -454,6 +458,23 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onChange={value => set('reader_font_family', value)}
               />
             </SettingRow>
+            <RangeRow name="font-size" label="正文字号" value={preferences.reader_font_size} min={14} max={24} unit="px"
+              onChange={value => set('reader_font_size', value)} />
+            <RangeRow name="line-height" label="行高" value={preferences.reader_line_height} min={1.4} max={2} step={.1}
+              onChange={value => set('reader_line_height', value)} />
+            <RangeRow name="reader-width" label="正文宽度" value={preferences.reader_width} min={680} max={760} step={20} unit="px"
+              onChange={value => set('reader_width', value)} />
+            <SettingRow>
+              <FieldLabel htmlFor="reader-code-theme" className="font-normal">代码块主题</FieldLabel>
+              <SearchableSelect id="reader-code-theme" label="代码块主题" className="min-w-44"
+                options={codeThemeOptions}
+                value={availableCodeTheme(preferences.reader_code_theme)}
+                onValueChange={value => set('reader_code_theme', value)} />
+            </SettingRow>
+          </SettingCard>
+        </SettingSection>
+        <SettingSection title="阅读交互与已读">
+          <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="article-copy-format" className="font-normal">默认复制格式</FieldLabel>
               <SearchableSelect
@@ -470,19 +491,6 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onValueChange={value => set('article_copy_format', value)}
               />
             </SettingRow>
-            <RangeRow name="font-size" label="正文字号" value={preferences.reader_font_size} min={14} max={24} unit="px"
-              onChange={value => set('reader_font_size', value)} />
-            <RangeRow name="line-height" label="行高" value={preferences.reader_line_height} min={1.4} max={2} step={.1}
-              onChange={value => set('reader_line_height', value)} />
-            <RangeRow name="reader-width" label="正文宽度" value={preferences.reader_width} min={680} max={760} step={20} unit="px"
-              onChange={value => set('reader_width', value)} />
-            <SettingRow>
-              <FieldLabel htmlFor="reader-code-theme" className="font-normal">代码块主题</FieldLabel>
-              <SearchableSelect id="reader-code-theme" label="代码块主题" className="min-w-44"
-                options={codeThemeOptions}
-                value={availableCodeTheme(preferences.reader_code_theme)}
-                onValueChange={value => set('reader_code_theme', value)} />
-            </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="highlight-hover-note" className="font-normal">悬停高亮显示批注</FieldLabel>
               <Switch id="highlight-hover-note" checked={preferences.highlight_hover_note_enabled ?? true}
@@ -495,6 +503,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
+        <AutoReadSettingsSection preferences={preferences} onPatch={set} />
         <SettingSection title="目录与工具栏">
           <SettingCard>
             <ChoiceRow name="reader-outline" label="文章目录" value={preferences.reader_outline}
@@ -554,8 +563,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
         <TransferPanel />
       </>}
       {tab === 'categories' && <CategoryManager />}
-      {tab === 'ai' && <>
-        <AISettings />
+      {tab === 'ai' && <AISettings />}
+      {tab === 'chat' && <>
         <SettingSection title="聊天显示">
           <SettingCard>
             <SettingRow>
@@ -599,13 +608,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onCheckedChange={value => set('chat_generative_ui_enabled', value)}
               />
             </SettingRow>
-            <SettingRow>
-              <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>
-              <SearchableSelect id="chat-max-retries" label="失败自动重试次数" className="min-w-44"
-                options={chatRetryOptions}
-                value={String(preferences.chat_max_retries ?? 5)}
-                onValueChange={value => set('chat_max_retries', Number(value))} />
-            </SettingRow>
+          </SettingCard>
+        </SettingSection>
+        <SettingSection title="对话与运行">
+          <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="chat-busy-send-mode" className="font-normal">执行中发送消息方式</FieldLabel>
               <SearchableSelect id="chat-busy-send-mode" label="执行中发送消息方式" className="min-w-44"
@@ -632,10 +638,13 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onValueChange={value => set('chat_copy_format', value)}
               />
             </SettingRow>
-          </SettingCard>
-        </SettingSection>
-        <SettingSection title="聊天运行限制">
-          <SettingCard>
+            <SettingRow>
+              <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>
+              <SearchableSelect id="chat-max-retries" label="失败自动重试次数" className="min-w-44"
+                options={chatRetryOptions}
+                value={String(preferences.chat_max_retries ?? 5)}
+                onValueChange={value => set('chat_max_retries', Number(value))} />
+            </SettingRow>
             <IntegerPreference id="chat-max-model-rounds" label="模型轮次上限"
               value={preferences.chat_max_model_rounds ?? 200} max={Number.MAX_SAFE_INTEGER}
               onChange={value => set('chat_max_model_rounds', value)} />
@@ -644,6 +653,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
               onChange={value => set('chat_max_tool_calls', value)} />
           </SettingCard>
         </SettingSection>
+        <ChatWorkspaceDirSetting />
+      </>}
+      {tab === 'article-ai' && <ArticleAISettings />}
+      {tab === 'translation' && <TranslationSettings />}
+      {tab === 'tool-permissions' && <>
         <SettingSection title="工具审批">
           <SettingCard>
             <SettingRow>
@@ -658,30 +672,13 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 options={approvalModes} value={preferences.chat_approval_mode}
                 onValueChange={value => set('chat_approval_mode', value)} />
             </SettingRow>
-            {preferences.chat_approval_mode === 'custom' && (
-              <SettingRow>
-                <span className="text-[13px]">自定义规则</span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => useWorkspace.setState({ settingsTab: 'tool-permissions' })}
-                >
-                  管理权限
-                </Button>
-              </SettingRow>
-            )}
           </SettingCard>
         </SettingSection>
+        <ToolPermissionsSettings />
       </>}
-      {tab === 'article-ai' && <ArticleAISettings />}
-      {tab === 'translation' && <TranslationSettings />}
-      {tab === 'tool-permissions' && <ToolPermissionsSettings />}
       {tab === 'mcp' && <MCPSettings />}
-      {tab === 'archived-articles' && <ArchivedArticles />}
+      {tab === 'archives' && <ArchivesManager />}
       {tab === 'stats' && <StatsPanel />}
-      {tab === 'archived-chat' && <ArchivedConversations />}
-      {tab === 'archived-groups' && <ArchivedGroups />}
       {tab === 'skills' && <SkillsSettings />}
       {tab === 'logs' && <LogSettings />}
       {tab === 'about' && <AboutPanel developerMode={preferences.developer_mode}

@@ -42,6 +42,7 @@ const chat = vi.hoisted(() => ({
   Groups: vi.fn(), GroupConversations: vi.fn(), CreateInGroup: vi.fn(), SaveGroup: vi.fn(), PickGroupFolders: vi.fn(), SetGroupArchived: vi.fn(), ArchivedGroups: vi.fn(),
   PickAttachments: vi.fn(), InspectClipboardFiles: vi.fn(), SaveMermaidImage: vi.fn(), Steer: vi.fn(),
   ContextStatus: vi.fn(), GenerateContextSummary: vi.fn(), SaveContext: vi.fn(), Rename: vi.fn(), SetPinned: vi.fn(), SetArchived: vi.fn(), Archived: vi.fn(), Delete: vi.fn(),
+  DefaultWorkspaceDir: vi.fn(), OpenDefaultWorkspaceDir: vi.fn(), PickDefaultWorkspaceDir: vi.fn(),
 }))
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/chat/api', () => chat)
 const listAIConfiguration = vi.hoisted(() => vi.fn())
@@ -116,6 +117,9 @@ beforeEach(() => {
   chat.InspectClipboardFiles.mockReset().mockResolvedValue([])
   chat.SaveMermaidImage.mockReset().mockResolvedValue(true)
   chat.Steer.mockReset().mockResolvedValue(undefined)
+  chat.DefaultWorkspaceDir.mockReset().mockResolvedValue('~/.Fealdhord/会话文件')
+  chat.OpenDefaultWorkspaceDir.mockReset().mockResolvedValue(undefined)
+  chat.PickDefaultWorkspaceDir.mockReset().mockResolvedValue('')
   pendingActions.mockResolvedValue([])
   decideAction.mockResolvedValue(true)
   toolPermissions.ToolPermissions.mockResolvedValue([])
@@ -145,7 +149,7 @@ beforeEach(() => {
   host.isWindows.mockReturnValue(false)
   host.isLinux.mockReturnValue(false)
   geometry = installGeometry()
-  useWorkspace.setState({ preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved', search: '', sort: 'newest',readFilter:'all',favoriteFilter:'all', readerFindRequest: null, settingsOpen: false, settingsTab: 'appearance', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen:false,diagnosticsOpen:false,commandError:null })
+  useWorkspace.setState({ preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved', search: '', sort: 'newest',readFilter:'all',favoriteFilter:'all', readerFindRequest: null, settingsOpen: false, settingsTab: 'general', archivesTab: 'articles', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen:false,diagnosticsOpen:false,commandError:null })
   reader.get.mockResolvedValue({article_id:'a-0',html:'',text:'',mode:'feed',has_cached:false,has_original:false})
   api.get.mockResolvedValue({ preferences: preferencesFixture(), revision: 0 })
   api.update.mockImplementation(async (preferences, revision) => ({ preferences, revision: revision + 1 }))
@@ -362,7 +366,8 @@ describe('Phase 1 阅读 Shell', () => {
     expect(chat.SetArchived).toHaveBeenCalledWith(entry.id, true)
     const openArchived = async () => {
       await user.click(screen.getByRole('button', { name: 'AI 设置' }))
-      await user.click(await screen.findByRole('button', { name: '已归档会话' }))
+      await user.click(await screen.findByRole('button', { name: '归档管理' }))
+      await user.click(await screen.findByRole('tab', { name: '会话' }))
     }
     await openArchived()
     await user.click(await screen.findByRole('button', { name: '恢复 周末阅读' }))
@@ -537,12 +542,11 @@ describe('Phase 1 阅读 Shell', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: '服务与模型' }))
+    await user.click(await screen.findByRole('button', { name: '权限与终端' }))
     await user.click(await screen.findByRole('button', { name: '默认审批方式' }))
     await user.click(screen.getByRole('option', { name: '自定义权限' }))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith(expect.objectContaining({ chat_approval_mode: 'custom' }), expect.any(Number)))
 
-    await user.click(await screen.findByRole('button', { name: '管理权限' }))
     const builtinSection = within(await screen.findByRole('region', { name: '内置工具' }))
     const articleGroup = await builtinSection.findByRole('button', { name: /^文章/ })
     await user.click(articleGroup)
@@ -835,7 +839,8 @@ describe('Phase 1 阅读 Shell', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: '工作' })).not.toBeInTheDocument())
     expect(chat.SetGroupArchived).toHaveBeenCalledWith('work', true)
     await user.click(screen.getByRole('button', { name: 'AI 设置' }))
-    await user.click(await screen.findByRole('button', { name: '已归档分组' }))
+    await user.click(await screen.findByRole('button', { name: '归档管理' }))
+    await user.click(await screen.findByRole('tab', { name: '分组' }))
     await user.click(await screen.findByRole('button', { name: '恢复分组 工作' }))
     expect(await screen.findByText('暂无已归档分组')).toBeInTheDocument()
     expect(chat.SetGroupArchived).toHaveBeenLastCalledWith('work', false)
@@ -1414,6 +1419,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(screen.getByRole('button', { name: '复制代码' }))
     expect(host.copy).toHaveBeenCalledExactlyOnceWith('const value = "<tag>";')
     await user.click(screen.getByRole('button', { name: 'AI 设置' }))
+    await user.click(await screen.findByRole('button', { name: 'AI 助手' }))
     await user.click(await screen.findByRole('button', { name: '聊天代码块主题' }))
     await user.type(screen.getByRole('combobox'), 'github-dark')
     await user.click(screen.getByRole('option', { name: 'Github Dark' }))
@@ -1491,6 +1497,7 @@ describe('Phase 1 阅读 Shell', () => {
     const trigger = await screen.findByRole('button', { name: '打开设置' })
     await userEvent.click(trigger)
     await screen.findByRole('dialog', { name: '设置' })
+    await userEvent.click(screen.getByRole('button', { name: '外观与主题' }))
     const themeTabs = within(screen.getByRole('tablist', { name: '主题' }))
     await userEvent.click(themeTabs.getByRole('tab', { name: '深色' }))
     expect(themeTabs.getByRole('tab', { name: '深色', selected: true })).toBeInTheDocument()
@@ -1527,7 +1534,7 @@ describe('Phase 1 阅读 Shell', () => {
   it('阅读排版滑块具备名称，并按原步长响应方向键', async () => {
     setup()
     await userEvent.click(await screen.findByRole('button', { name: '打开设置' }))
-    await userEvent.click(screen.getByRole('button', { name: '阅读排版' }))
+    await userEvent.click(screen.getByRole('button', { name: '浏览与阅读' }))
     for (const [label, previous, next] of [
       ['正文字号', '17', '18'], ['行高', '1.7', '1.8'], ['正文宽度', '720', '740'],
     ]) {
@@ -1542,7 +1549,7 @@ describe('Phase 1 阅读 Shell', () => {
     const user = userEvent.setup()
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(screen.getByRole('button', { name: '阅读排版' }))
+    await user.click(screen.getByRole('button', { name: '浏览与阅读' }))
     const wheel = within(screen.getByRole('tablist', { name: '看图时滚动鼠标' }))
     const outline = within(screen.getByRole('tablist', { name: '文章目录' }))
     const backdropClose = screen.getByRole('switch', { name: '点击空白处退出看图' })
@@ -1561,7 +1568,7 @@ describe('Phase 1 阅读 Shell', () => {
     const user = userEvent.setup()
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(screen.getByRole('button', { name: '阅读排版' }))
+    await user.click(screen.getByRole('button', { name: '浏览与阅读' }))
     const theme = screen.getByRole('button', { name: '代码块主题' })
     expect(theme).toHaveTextContent('跟随应用')
     await user.click(theme)

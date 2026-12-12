@@ -1332,7 +1332,7 @@ function ChatSession({ target, close, workspace, inline }: {
             ? ` · 已达到${message.details.limit.kind === 'model_rounds' ? '模型轮次' : '工具调用'}上限（${message.details.limit.value}${message.details.limit.kind === 'model_rounds' ? ' 轮' : ' 次'}），已保留部分回复。`
             : errorLabels[message.errorCode] && ` · ${errorLabels[message.errorCode]}`}
           {rich && message.details?.limit && <Button type="button" size="xs" variant="link"
-            onClick={() => showSettings('ai')}>在设置中修改上限</Button>}
+            onClick={() => showSettings('chat')}>在设置中修改上限</Button>}
           {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && ` · 已自动重试 ${message.details?.work?.retryCount} 次`}
         </p>}
         {message.role === 'assistant' && message.status !== 'running' && <ReplyActions message={message} branchDisabled={branch.isPending || send.isPending || isReadOnlyConversation}

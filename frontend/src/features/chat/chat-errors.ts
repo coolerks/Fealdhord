@@ -18,7 +18,7 @@ export const errorLabels: Record<string, string> = {
   AgentLimitExceeded: '已达到本轮处理上限，已保留部分回复。',
   ToolNotAllowed: '模型请求了未授权的工具。',
   ChatApprovalRunChanged: '当前回复已切换，请重新选择审批方式。',
-  ToolPermissionsUnavailable: '无法读取自定义工具权限，请检查「设置 → 工具权限」。',
+  ToolPermissionsUnavailable: '无法读取自定义工具权限，请检查「设置 → 权限与终端」。',
   ToolCallConflict: '模型重复使用了工具调用编号。',
   ResponseLimit: '回复超过长度限制，已保留部分内容。',
   IncompleteResponse: '服务提前结束，已保留部分内容。',
