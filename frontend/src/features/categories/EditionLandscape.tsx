@@ -1,4 +1,5 @@
-import { abstract, brush, creatures, curious, nature, studies } from './EditionArt'
+import { architecture } from './EditionArchitecture'
+import { abstract, brush, pelican, creatures, curious, nature, studies } from './EditionArt'
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,7 @@ function Balloon({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) 
 type Scene = { name: string; tint: string; glow: string; art: ReactNode }
 
 // 540 × 220 画布，主体落在右半边，为简报文字留出渐隐区。
-export const scenes: Scene[] = [
+const collection: Scene[] = [
   brush[0],
   creatures[0],
   abstract[0],
@@ -183,7 +184,7 @@ export const scenes: Scene[] = [
   },
   nature[2],
   creatures[2],
-  brush[3],
+  pelican,
   studies[3],
   {
     name: '浮空之旅',
@@ -220,6 +221,12 @@ export const scenes: Scene[] = [
     ),
   },
 ]
+
+// 每三幅原有插画穿插一幅古建筑，避免连续出现同类题材。
+export const scenes = collection.flatMap((scene, i) => {
+  const building = architecture[Math.floor(i / 3)]
+  return i % 3 === 2 && building ? [scene, building] : [scene]
+})
 
 const storageKey = 'fealdhord.overview.next-scene'
 

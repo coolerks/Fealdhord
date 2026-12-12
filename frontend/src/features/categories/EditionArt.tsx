@@ -6,7 +6,7 @@ const repeat = (count: number, draw: (i: number) => ReactNode) =>
   Array.from({ length: count }, (_, i) => <g key={i}>{draw(i)}</g>)
 
 // 在 300 × 200 的局部画布上构图，细节留在右侧安全区。
-function plate(name: string, tint: string, glow: string, drawing: ReactNode) {
+export function plate(name: string, tint: string, glow: string, drawing: ReactNode) {
   return { name, tint, glow, art: <g transform="translate(247 14)">{drawing}</g> }
 }
 
@@ -145,22 +145,54 @@ export const brush = [
       <path fill="#397769" d="M259 157L294 132A49 49 0 1 1 266 110ZM46 28L68 54A38 38 0 1 1 85 27Z" />
     </>,
   ),
-  plate(
-    '白鹤亮翅',
-    '#8a9eae',
-    '#e7d6b7',
-    <>
-      <path fill="none" stroke={ink} strokeWidth="2" d="M193 114L290 157M194 120L287 164" />
-      <path d="M165 103Q162 44 270 16L234 39 268 34 219 55 261 49 194 84 234 74 196 113Z" />
-      <path fill="#fbf6e5" d="M50 91Q72 76 104 97Q114 108 133 94Q157 73 207 113Q172 145 129 115Q86 78 50 91" />
-      <path fill="#fbf6e5" d="M126 96Q120 31 38 19Q98 61 83 100L156 111Q161 81 201 67Q146 51 126 96Z" />
-      <path d="M22 93L58 85Q85 78 111 106Q77 88 51 93ZM154 119Q197 117 239 187L205 164 218 190 182 155 189 179 157 151 162 175 130 125Z" />
-      <path fill="#cf4437" d="M53 85Q64 74 76 84Z" />
-      <circle cx="59" cy="87" r="2" fill={paper} />
-      <Seal />
-    </>,
-  ),
 ]
+
+export const pelican = plate(
+  '鹈鹕骑车',
+  '#72bbce',
+  '#f7bf87',
+  <>
+    <ellipse cx="152" cy="180" rx="124" ry="6" opacity=".16" />
+    <path fill="none" stroke={paper} strokeLinecap="round" strokeWidth="3" d="M18 104H62M33 113H49M18 64H41M40 90H72" />
+    {[85, 218].map((x) => (
+      <g key={x} transform={'translate(' + x + ' 143)'}>
+        <circle r="36" stroke="#273c50" strokeWidth="6" fill="none" />
+        <circle r="32" stroke="#f8efd7" strokeWidth="2" fill="none" />
+        {repeat(8, (i) => (
+          <path d="M0 -31V31" stroke="#436473" opacity=".64" transform={'rotate(' + i * 22.5 + ')'} />
+        ))}
+        <circle r="5" fill="#253946" />
+      </g>
+    ))}
+    <g strokeLinejoin="round" strokeLinecap="round" fill="none">
+      <path
+        d="M85 143L123 99 147 144H85L123 99 198 103 147 144 118 89M218 143L195 93"
+        stroke="#be392a"
+        strokeWidth="5"
+      />
+      <path d="M195 94L188 80 206 76M106 94H132" stroke="#223645" strokeWidth="6" />
+      <path d="M130 83L174 102 167 124H183" stroke="#c87925" strokeWidth="7" />
+      <circle cx="147" cy="144" r="11" stroke="#273c50" strokeWidth="4" />
+      <path d="M163 125L132 161M121 161H144" stroke="#273c50" strokeWidth="4" />
+    </g>
+    <path
+      fill="#fff9e6"
+      stroke="#589098" strokeWidth="1.8"
+      d="M121 94Q100 93 70 61Q101 57 120 59Q147 57 141 35C134 2 191 0 189 39L169 52Q179 94 121 94Z"
+    />
+    <path fill="#f9a030" d="M171 32Q211 30 274 53C260 82 194 68 171 43Z" />
+    <path fill="#ffd067" d="M170 31Q214 29 274 53L171 43Z" />
+    <path fill="none" stroke="#aa5329" strokeWidth="2" d="M174 43L272 53" />
+    <circle cx="166" cy="30" r="6" fill="#1d3442" />
+    <circle cx="168" cy="28" r="2" fill="white" />
+    <path fill="#237884" d="M137 24Q141 -3 179 10L182 17 202 21Z" />
+    <path fill="#d54331" d="M142 51L169 56 170 64 140 60Q78 23 42 52L56 35 39 30Q92 12 142 51" />
+    <path fill="#a6c4c5" d="M144 66Q163 55 193 77L203 76Q190 97 144 78Z" />
+    <path fill="#56818b" d="M131 67L69 58 91 72 80 74Q100 94 131 67Z" />
+    <path fill="none" stroke="#e58a25" strokeWidth="7" strokeLinecap="round" d="M132 92L151 116 126 151 144 156" />
+    <path fill="#ee9b24" d="M126 143L149 155 122 157Z" />
+  </>,
+)
 
 export const nature = [
   plate(
