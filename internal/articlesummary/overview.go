@@ -118,7 +118,14 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 			return result, failure("ValidationError")
 		}
 	}
-	page, e := s.store.QueryArticles(ctx, database.ArticleQuery{Scope: database.ArticleScope{Kind: "category", ID: r.Category}, Since: r.Since, Until: r.Until, Limit: 40})
+	scope := database.ArticleScope{Kind: "category", ID: r.Category}
+	if id, ok := strings.CutPrefix(r.Category, "feed:"); ok {
+		if id == "" {
+			return result, failure("ValidationError")
+		}
+		scope = database.ArticleScope{Kind: "feed", ID: id}
+	}
+	page, e := s.store.QueryArticles(ctx, database.ArticleQuery{Scope: scope, Since: r.Since, Until: r.Until, Limit: 40})
 	if e != nil {
 		return result, publicError(e)
 	}
@@ -140,10 +147,10 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 	started := time.Now()
 	defer func() {
 		if err != nil {
-			slog.WarnContext(ctx, "分类概览生成失败", "component", "overview", "category_id", r.Category, "code", publicError(err).Error())
+			slog.WarnContext(ctx, "概览生成失败", "component", "overview", "scope_id", r.Category, "code", publicError(err).Error())
 			return
 		}
-		slog.InfoContext(ctx, "分类概览生成完成", "component", "overview", "category_id", r.Category, "count", len(articles), "duration_ms", time.Since(started).Milliseconds())
+		slog.InfoContext(ctx, "概览生成完成", "component", "overview", "scope_id", r.Category, "count", len(articles), "duration_ms", time.Since(started).Milliseconds())
 	}()
 	ctx, cancel := context.WithTimeout(ctx, summaryAttemptLimit)
 	defer cancel()
@@ -156,7 +163,7 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 	if s.resolver == nil {
 		return result, failure("ConfigurationError")
 	}
-	cfg, model, e := s.resolver.Resolve(ctx, "summary")
+	cfg, model, e := s.resolver.Resolve(ctx, "overview")
 	if e != nil {
 		return result, publicError(e)
 	}
@@ -166,13 +173,29 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 	budget := ai.ContextBudget(cfg.Metadata)
 	output := min(3000, budget.OutputReserve)
 	req := ai.ModelRequest{Model: cfg.Name, Budget: budget, System: overviewPrompt, MaxOutputTokens: &output, Messages: []ai.Message{{Role: "user", Content: []ai.ContentBlock{{Type: "text", Text: string(input)}}}}}
-	if e = ai.FitForModel(ctx, model, &req); e != nil {
-		return result, publicError(e)
+	for attempt := 1; attempt <= 3; attempt++ {
+		if ctx.Err() != nil {
+			return result, publicError(ctx.Err())
+		}
+		if attempt > 1 {
+			slog.WarnContext(ctx, "概览输出校验失败，正在重试", "component", "overview", "scope_id", r.Category, "attempt", attempt, "code", "InvalidModelOutput")
+			req.System = overviewPrompt + fmt.Sprintf("\n上次输出未通过校验。只返回完整 JSON，引用编号必须在 1 到 %d 之间且不重复，progress 必须有 %d 项。", len(articles), len(r.Goals))
+		}
+		if e = ai.FitForModel(ctx, model, &req); e != nil {
+			return result, publicError(e)
+		}
+		response, e := model.Generate(ctx, &req)
+		if e != nil {
+			err = publicError(e)
+			if err.Error() == "InvalidModelOutput" {
+				continue
+			}
+			return result, err
+		}
+		result.Report, err = decodeOverview(response, len(articles), len(r.Goals))
+		if err == nil {
+			break
+		}
 	}
-	response, e := model.Generate(ctx, &req)
-	if e != nil {
-		return result, publicError(e)
-	}
-	result.Report, err = decodeOverview(response, len(articles), len(r.Goals))
 	return result, err
 }

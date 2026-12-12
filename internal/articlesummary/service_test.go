@@ -30,7 +30,7 @@ func (testModel) Stream(context.Context, *ai.ModelRequest) (<-chan ai.ModelEvent
 type testResolver struct{ model ai.Model }
 
 func (r testResolver) Resolve(_ context.Context, task string) (aiconfig.Model, ai.Model, error) {
-	if task != "summary" {
+	if task != "summary" && task != "overview" {
 		return aiconfig.Model{}, nil, failure("ConfigurationError")
 	}
 	return aiconfig.Model{ID: "test", Name: "test-model"}, r.model, nil

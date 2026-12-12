@@ -318,7 +318,7 @@ func (s *Service) DeleteModel(ctx context.Context, id string, revision int64) er
 
 func (s *Service) Assign(ctx context.Context, task, modelID string) error {
 	switch task {
-	case "chat", "classification", "summary", "translation", "featured":
+	case "chat", "classification", "summary", "translation", "featured", "overview":
 	default:
 		return configError("ValidationError")
 	}
@@ -355,6 +355,20 @@ func (s *Service) AssignedModel(ctx context.Context, task string) (Model, error)
 }
 
 func (s *Service) Resolve(ctx context.Context, task string) (Model, ai.Model, error) {
+	if task == "overview" {
+		// 只有未分配时才沿用摘要模型，已停用的分配仍应报错。
+		assignments, err := s.db.ListModelAssignments(ctx)
+		if err != nil {
+			return Model{}, nil, storageError(err)
+		}
+		task = "summary"
+		for _, item := range assignments {
+			if item.TaskType == "overview" {
+				task = "overview"
+				break
+			}
+		}
+	}
 	return s.resolve(ctx, task, "", 0, 0)
 }
 

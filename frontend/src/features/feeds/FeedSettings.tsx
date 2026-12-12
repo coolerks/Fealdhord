@@ -1,3 +1,5 @@
+import { TrackingFields } from '../categories/TrackingFields'
+import { newTracking, useTracking } from '../categories/tracking'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useMemo, useRef, useState } from 'react'
@@ -127,6 +129,7 @@ export function FeedSettings() {
   const [customIconURL, setCustomIconURL] = useState<string>()
   const [readerOpenMode, setReaderOpenMode] = useState<FeedReaderOpenMode>('global')
   const [autoTranslateMode, setAutoTranslateMode] = useState<FeedAutoTranslateMode>('global')
+  const [tracking, setTracking] = useState(newTracking)
   const [editing, setEditing] = useState<UpdateRequest | null>(null)
   const [dragFeedId, setDragFeedId] = useState<string | null>(null)
   const [dropFeed, setDropFeed] = useState<{ id: string; position: 'before' | 'after' } | null>(null)
@@ -454,6 +457,7 @@ export function FeedSettings() {
                         </Button>
                         <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑 ${feed.title}`} onClick={() => {
                           action.reset()
+                          setTracking(useTracking.getState().entries['feed:' + feed.id] ?? newTracking)
                           setInitialCategories(feed.category_ids ?? [])
                           const builtinIcon = parseFeedBuiltinIcon(feed.icon_data)
                           setEditing({
@@ -508,6 +512,7 @@ export function FeedSettings() {
                     : editing,
                   editController.current.signal,
                 )
+                useTracking.getState().save('feed:' + editing.id, tracking)
                 setEditing(null)
               } catch (error) {
                 invalidateRSS(client)
@@ -574,6 +579,7 @@ export function FeedSettings() {
                 </Field>
               )}
               {action.error && <FieldError>{action.error.message}</FieldError>}
+              <TrackingFields feed config={tracking} change={setTracking} busy={busy}/>
               </FieldGroup>
             </DialogBody>
             <DialogFooter>

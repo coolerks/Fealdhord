@@ -27,7 +27,7 @@ const protocols = [
 const protocolLabels = Object.fromEntries(protocols)
 
 const tasks = [
-  ['chat', '聊天'], ['classification', '分类'], ['summary', '摘要'],
+  ['chat', '聊天'], ['classification', '分类'], ['summary', '摘要'], ['overview', '概览'],
   ['translation', '翻译'], ['featured', '精选'],
 ] as const
 
@@ -237,12 +237,12 @@ export function AISettings() {
                   mutation.mutate(() => api.Assign(task, value === 'unassigned' ? '' : value))
                 }}
                 options={[
-                  { value: 'unassigned', label: '未分配' },
+                  { value: 'unassigned', label: task === 'overview' ? '跟随摘要模型' : '未分配' },
                   ...(inactive ? [{ value: selected, label: `${models.find(item => item.id === selected)?.displayName ?? '模型'}（已停用）`, disabled: true }] : []),
                   ...activeModels.map(item => ({
                     value: item.id,
                     label: `${item.displayName} · ${providers.find(service => service.id === item.providerId)?.name ?? ''}`,
-                    keywords: [item.name],
+                    keywords: [item.name, item.id],
                     graphic: <ModelBrand brand={item.metadata?.brand} override={item.metadata?.brandOverride} />,
                   })),
                 ]}

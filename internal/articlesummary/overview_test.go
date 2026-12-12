@@ -71,3 +71,24 @@ func TestOverviewUsesEffectiveMembersAndSkipsUnchanged(t *testing.T) {
 		t.Fatal(data, err)
 	}
 }
+
+func TestFeedOverviewRetry(t *testing.T) {
+	_, store, input, _ := summaryFixture(t, "body", true)
+	for _, success := range []bool{true, false} {
+		calls := 0
+		service := New(store, testResolver{testModel(func(_ context.Context, r *ai.ModelRequest) (*ai.ModelResponse, error) {
+			calls++
+			if !success && calls == 1 {
+				return nil, failure("InvalidModelOutput")
+			}
+			if success && calls == 2 {
+				return overviewOutput(`{"summary":{"text":"ok","refs":[1]}}`), nil
+			}
+			return overviewOutput(`{"summary":{"text":"bad","refs":[2]}}`), nil
+		})}, nil)
+		data, err := service.Overview(t.Context(), OverviewRequest{Category: "feed:" + input.FeedID, Since: "2000-01-01", Until: "2099-01-01", Generate: true})
+		if success && (err != nil || calls != 2 || data.Report == nil) || !success && (err == nil || calls != 3 || data.Report != nil) {
+			t.Fatal(data, err, calls)
+		}
+	}
+}

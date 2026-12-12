@@ -164,6 +164,19 @@ function renderMCPSettings() {
 }
 
 describe('Phase 1 阅读 Shell', () => {
+  it('单订阅可切换概览，重新进入遵循订阅默认页', async () => {
+    const user = userEvent.setup()
+    const {client}=setup(true)
+    await screen.findByRole('button',{name:'打开文章：测试文章 0'})
+    act(()=>{client.setQueryData(['navigation'],{categories:[],feeds:[{id:'only',title:'订阅一',unread:1}],totals:{total:20,unread:10,favorites:3}})})
+    const enter=await screen.findByRole('button',{name:'浏览订阅 订阅一'})
+    await user.click(enter)
+    await user.click(within(screen.getByRole('tablist',{name:'订阅视图'})).getByRole('tab',{name:'概览'}))
+    expect(await screen.findByRole('region',{name:'订阅概览'})).toBeInTheDocument()
+    await user.click(enter)
+    expect(screen.getByRole('region',{name:'文章浏览'})).toBeInTheDocument()
+  })
+
   it('分类按首页偏好重新进入，手动切换不覆盖偏好', async () => {
     const user = userEvent.setup()
     const { client } = setup(true)
@@ -1748,6 +1761,10 @@ describe('Phase 1 阅读 Shell', () => {
 
     const destination = within(screen.getByRole('complementary', { name: '主导航' })).getByRole('button', { name: button })
     await user.click(destination)
+    if (kind === 'category') {
+      expect(await screen.findByRole('region', { name: '分类概览' })).toBeInTheDocument()
+      await user.click(within(screen.getByRole('tablist', { name: '分类视图' })).getByRole('tab', { name: '文章' }))
+    }
     const browse = screen.getByRole('region', { name: '文章浏览' })
     expect(within(browse).getByRole('heading', { name: heading })).toBeInTheDocument()
     expect(await within(browse).findByRole('button', { name: '打开文章：目标范围的文章' })).toBeInTheDocument()

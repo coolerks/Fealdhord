@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { EditionLandscape } from './EditionLandscape'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ChartNoAxesColumn, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
+import { Images, ArrowRight, ChartNoAxesColumn, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { libraryAPI } from '@/lib/library-api'
 import { SourceLink } from './OverviewStory'
@@ -10,65 +10,194 @@ import type { OverviewSource } from '../../../bindings/github.com/coolerks/Feald
 type Actions = { open: (id: string) => void; busy: boolean }
 type Pick = { source: OverviewSource; reason?: string }
 
-function usePreview(source: OverviewSource) {
+function usePreviewQuery(source: OverviewSource) {
   return useQuery({
     queryKey: ['brief-preview', source.id, source.title],
     queryFn: () => libraryAPI.article(source.id),
-    staleTime: 60000, retry: false, gcTime: 60000,
-  }).data
+    staleTime: 60000,
+    retry: false,
+    gcTime: 60000,
+  })
+}
+
+export function usePreview(source: OverviewSource) {
+  return usePreviewQuery(source).data
 }
 
 function Headline({ source, open, busy }: Actions & { source: OverviewSource }) {
   const article = usePreview(source)
-  return <>
-    <div className="edition-label"><Newspaper/>最新发布<span>·</span><span className="truncate">{source.feed}</span></div>
-    <h2 className="line-clamp-3 text-xl leading-snug font-semibold text-balance">{source.title || source.feed}</h2>
-    {article?.summary && article.summary !== source.title && <p className="mt-2 line-clamp-2 text-sm leading-relaxed">{article.summary}</p>}
-    <Button variant="ghost" size="sm" className="-ml-2 mt-3" data-article-trigger={source.id} onClick={() => open(source.id)} disabled={busy}>阅读原文<ArrowRight className="size-3.5"/></Button>
-  </>
+  return (
+    <>
+      <div className="edition-label">
+        <Newspaper />
+        最新发布<span>·</span>
+        <span className="truncate">{source.feed}</span>
+      </div>
+      <h2 className="line-clamp-3 text-xl leading-snug font-semibold text-balance">{source.title || source.feed}</h2>
+      {article?.summary && article.summary !== source.title && (
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed">{article.summary}</p>
+      )}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-2 mt-3"
+        data-article-trigger={source.id}
+        onClick={() => open(source.id)}
+        disabled={busy}
+      >
+        阅读原文
+        <ArrowRight className="size-3.5" />
+      </Button>
+    </>
+  )
 }
 
-export function EditionLead({ source, meta, children, ...actions }: Actions & { source: OverviewSource; meta?: string; children?: React.ReactNode }) {
-  return <section className="edition-lead">
-    <EditionLandscape/>
-    <div className="edition-content">
-      {children ? <><div className="edition-header"><h2 className="edition-label"><Sparkles/>本期简报</h2>{meta && <span className="edition-meta">{meta}</span>}</div>{children}</>
-        : <Headline source={source} {...actions}/>}
-    </div>
-  </section>
+function ArticleCover({ candidates }: { candidates: OverviewSource[] }) {
+  const [order] = useState(() => {
+    const deck = [...candidates]
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[deck[i], deck[j]] = [deck[j], deck[i]]
+    }
+    return deck
+  })
+  const [index, setIndex] = useState(0)
+  const [failed, setFailed] = useState<string[]>([])
+  const choices = order.filter((s) => !failed.includes(s.id))
+  const source = choices[index % choices.length]
+  if (!source) return <EditionLandscape />
+  return (
+    <CoverCandidate
+      key={source.id}
+      source={source}
+      reject={() => setFailed((ids) => [...ids, source.id])}
+      next={choices.length > 1 ? () => setIndex((i) => i + 1) : undefined}
+    />
+  )
 }
 
-export function ReadingPick({ source, reason, index, images, open, busy }: Pick & Actions & { index: number; images: boolean }) {
+function CoverCandidate({ source, reject, next }: { source: OverviewSource; reject: () => void; next?: () => void }) {
+  const query = usePreviewQuery(source)
+  const url = query.data?.cover?.url
+  useEffect(() => {
+    if (!query.isPending && !url?.startsWith('/media/')) reject()
+  }, [query.isPending, url, reject])
+  if (!url?.startsWith('/media/')) return null
+  return (
+    <>
+      <img className="edition-landscape edition-photo" src={url} alt="" onError={reject} />
+      {next && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="edition-switch"
+          aria-label="切换文章首图"
+          title="切换文章首图"
+          onClick={next}
+        >
+          <Images />
+        </Button>
+      )}
+    </>
+  )
+}
+
+export function EditionLead({
+  candidates = [],
+  source,
+  meta,
+  children,
+  ...actions
+}: Actions & { source: OverviewSource; candidates?: OverviewSource[]; meta?: string; children?: React.ReactNode }) {
+  return (
+    <section className="edition-lead">
+      {candidates.length ? (
+        <ArticleCover key={JSON.stringify(candidates.map((s) => s.id))} candidates={candidates} />
+      ) : (
+        <EditionLandscape />
+      )}
+      <div className="edition-content">
+        {children ? (
+          <>
+            <div className="edition-header">
+              <h2 className="edition-label">
+                <Sparkles />
+                本期简报
+              </h2>
+              {meta && <span className="edition-meta">{meta}</span>}
+            </div>
+            {children}
+          </>
+        ) : (
+          <Headline source={source} {...actions} />
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function ReadingPick({
+  source,
+  reason,
+  index,
+  images,
+  open,
+  busy,
+}: Pick & Actions & { index: number; images: boolean }) {
   const article = usePreview(source)
   const [failed, setFailed] = useState('')
   const url = images && article?.cover?.url
   const excerpt = reason || article?.summary
-  return <Button variant="ghost" className="edition-pick" data-article-trigger={source.id} disabled={busy} onClick={() => open(source.id)}>
-    {url && url.startsWith('/media/') && failed !== url && <span className="edition-cover"><img src={url} loading="lazy" onError={() => setFailed(url)} alt=""/></span>}
-    <span className="edition-byline">
-      <span className="edition-index">0{index + 1}</span>
-      <span className="truncate">{source.feed}</span>
-    </span>
-    <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-balance wrap-anywhere">{source.title || source.feed}</span>
-    {excerpt && excerpt !== source.title && <span className="line-clamp-3 text-[13px] leading-relaxed font-normal text-muted-foreground wrap-anywhere">{excerpt}</span>}
-  </Button>
+  return (
+    <Button
+      variant="ghost"
+      className="edition-pick"
+      data-article-trigger={source.id}
+      disabled={busy}
+      onClick={() => open(source.id)}
+    >
+      {url && url.startsWith('/media/') && failed !== url && (
+        <span className="edition-cover">
+          <img src={url} loading="lazy" onError={() => setFailed(url)} alt="" />
+        </span>
+      )}
+      <span className="edition-byline">
+        <span className="edition-index">0{index + 1}</span>
+        <span className="truncate">{source.feed}</span>
+      </span>
+      <span className="line-clamp-2 text-[14px] leading-snug font-semibold text-balance wrap-anywhere">
+        {source.title || source.feed}
+      </span>
+      {excerpt && excerpt !== source.title && (
+        <span className="line-clamp-3 text-[13px] leading-relaxed font-normal text-muted-foreground wrap-anywhere">
+          {excerpt}
+        </span>
+      )}
+    </Button>
+  )
 }
 
 const dayMs = 86_400_000
 
 // 只展示本期样本覆盖的日期，长区间按相同天数合并，避免把未采集的日期显示成零。
 export function publicationBuckets(sources: OverviewSource[]) {
-  const dated = sources.map(source => ({ source, time: Date.parse(source.date) })).filter(row => Number.isFinite(row.time))
+  const dated = sources
+    .map((source) => ({ source, time: Date.parse(source.date) }))
+    .filter((row) => Number.isFinite(row.time))
   if (!dated.length) return []
-  const first = Math.min(...dated.map(row => row.time))
-  const days = 1 + (Math.max(...dated.map(row => row.time)) - first) / dayMs
+  const first = Math.min(...dated.map((row) => row.time))
+  const days = 1 + (Math.max(...dated.map((row) => row.time)) - first) / dayMs
   const step = Math.ceil(days / 14)
   const label = (day: number) => new Date(first + day * dayMs).toISOString().slice(5, 10).replace('-', '/')
   return Array.from({ length: Math.ceil(days / step) }, (_, index) => {
     const start = index * step
     const end = Math.min(start + step, days) - 1
     const items = dated.filter(({ time }) => time >= first + start * dayMs && time <= first + end * dayMs)
-    return { label: label(start), title: start === end ? label(start) : label(start) + '–' + label(end), items: items.map(i => i.source) }
+    return {
+      label: label(start),
+      title: start === end ? label(start) : label(start) + '–' + label(end),
+      items: items.map((i) => i.source),
+    }
   })
 }
 
@@ -76,25 +205,47 @@ export function PublicationChart({ sources, ...actions }: Actions & { sources: O
   const [selected, setSelected] = useState('')
   const buckets = publicationBuckets(sources)
   if (buckets.length < 2) return null
-  const peak = Math.max(...buckets.map(b => b.items.length))
-  const current = buckets.find(b => b.title === selected)
-  return <section className="brief-card">
-    <h2 className="brief-heading"><ChartNoAxesColumn/>发文分布</h2>
-    <div className="mt-3 flex gap-1">
-      {buckets.map(({ title, items }) => {
-        const label = title + ' · ' + items.length + ' 篇'
-        return <Button key={title} variant="ghost" className="edition-bar" title={label} aria-label={label}
-          disabled={!items.length} aria-expanded={selected === title} onClick={() => setSelected(selected === title ? '' : title)}>
-          <span className="text-[11px] tabular-nums">{items.length || ''}</span>
-          <span style={{ height: Math.max(2, items.length / peak * 48) }}/>
-        </Button>
-      })}
-    </div>
-    <div className="mt-1 flex justify-between text-[11px] text-muted-foreground tabular-nums">
-      <span>{buckets[0].label}</span><span>{buckets.at(-1)?.title.split('–').at(-1)}</span>
-    </div>
-    {current && <div className="mt-3 divide-y">{current.items.map(source => <SourceLink key={source.id} source={source} {...actions}/>)}</div>}
-  </section>
+  const peak = Math.max(...buckets.map((b) => b.items.length))
+  const current = buckets.find((b) => b.title === selected)
+  return (
+    <section className="brief-card">
+      <h2 className="brief-heading">
+        <ChartNoAxesColumn />
+        发文分布
+      </h2>
+      <div className="mt-3 flex gap-1">
+        {buckets.map(({ title, items }) => {
+          const label = title + ' · ' + items.length + ' 篇'
+          return (
+            <Button
+              key={title}
+              variant="ghost"
+              className="edition-bar"
+              title={label}
+              aria-label={label}
+              disabled={!items.length}
+              aria-expanded={selected === title}
+              onClick={() => setSelected(selected === title ? '' : title)}
+            >
+              <span className="text-[11px] tabular-nums">{items.length || ''}</span>
+              <span style={{ height: Math.max(2, (items.length / peak) * 48) }} />
+            </Button>
+          )
+        })}
+      </div>
+      <div className="mt-1 flex justify-between text-[11px] text-muted-foreground tabular-nums">
+        <span>{buckets[0].label}</span>
+        <span>{buckets.at(-1)?.title.split('–').at(-1)}</span>
+      </div>
+      {current && (
+        <div className="mt-3 divide-y">
+          {current.items.map((source) => (
+            <SourceLink key={source.id} source={source} {...actions} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
 }
 
 export function Sources({ sources, ...actions }: Actions & { sources: OverviewSource[] }) {
@@ -107,23 +258,41 @@ export function Sources({ sources, ...actions }: Actions & { sources: OverviewSo
     groups.get(feed)?.push(source)
   }
   const rows = Array.from(groups).sort((a, b) => b[1].length - a[1].length)
-  return <section className="brief-card">
-    <h2 className="brief-heading mb-2"><Radio/>来源分布</h2>
-    {rows.slice(0, all ? rows.length : 5).map(([feed, list]) => <div key={feed}>
-      <Button variant="ghost" aria-label={feed + ' · ' + list.length + ' 篇'} aria-expanded={expanded === feed}
-        className="my-1 h-auto w-full flex-col items-stretch gap-2 px-1.5 py-2 text-[13px] font-normal"
-        onClick={() => setExpanded(expanded === feed ? undefined : feed)}>
-        <span className="flex items-center gap-2">
-          <span className="truncate">{feed}</span>
-          <span className="ml-auto text-muted-foreground tabular-nums">{list.length}</span>
-          <ChevronDown className={expanded === feed ? 'size-3 rotate-180' : 'size-3'}/>
-        </span>
-        <span className="h-1 rounded-full bg-muted">
-          <span className="block h-full rounded-full bg-[var(--brief-ink)] opacity-60" style={{ width: list.length / sources.length * 100 + '%' }}/>
-        </span>
-      </Button>
-      {expanded === feed && list.map(source => <SourceLink key={source.id} source={source} {...actions}/>)}
-    </div>)}
-    {rows.length > 5 && <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? '收起' : '全部 ' + rows.length + ' 个来源'}</Button>}
-  </section>
+  return (
+    <section className="brief-card">
+      <h2 className="brief-heading mb-2">
+        <Radio />
+        来源分布
+      </h2>
+      {rows.slice(0, all ? rows.length : 5).map(([feed, list]) => (
+        <div key={feed}>
+          <Button
+            variant="ghost"
+            aria-label={feed + ' · ' + list.length + ' 篇'}
+            aria-expanded={expanded === feed}
+            className="my-1 h-auto w-full flex-col items-stretch gap-2 px-1.5 py-2 text-[13px] font-normal"
+            onClick={() => setExpanded(expanded === feed ? undefined : feed)}
+          >
+            <span className="flex items-center gap-2">
+              <span className="truncate">{feed}</span>
+              <span className="ml-auto text-muted-foreground tabular-nums">{list.length}</span>
+              <ChevronDown className={expanded === feed ? 'size-3 rotate-180' : 'size-3'} />
+            </span>
+            <span className="h-1 rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-[var(--brief-ink)] opacity-60"
+                style={{ width: (list.length / sources.length) * 100 + '%' }}
+              />
+            </span>
+          </Button>
+          {expanded === feed && list.map((source) => <SourceLink key={source.id} source={source} {...actions} />)}
+        </div>
+      ))}
+      {rows.length > 5 && (
+        <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>
+          {all ? '收起' : '全部 ' + rows.length + ' 个来源'}
+        </Button>
+      )}
+    </section>
+  )
 }

@@ -63,6 +63,14 @@ func TestProviderLifecycle(t *testing.T) {
 	if err := service.Assign(ctx, "chat", model.ID); err != nil {
 		t.Fatal(err)
 	}
+	for _, task := range []string{"summary", "overview"} {
+		if err := service.Assign(ctx, task, model.ID); err != nil {
+			t.Fatal(err)
+		}
+		if got, _, err := service.Resolve(ctx, "overview"); err != nil || got.ID != model.ID {
+			t.Fatal(got.ID, err)
+		}
+	}
 	_, adapter, err := service.Resolve(ctx, "chat")
 	if err != nil || adapter == nil {
 		t.Fatalf("resolve = %v", err)

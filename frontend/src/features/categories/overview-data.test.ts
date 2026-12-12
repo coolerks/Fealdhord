@@ -1,11 +1,24 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { newTracking, useTracking, landingFor } from './tracking'
+import { defaults, effective, newTracking, useTracking, landingFor } from './tracking'
 import { bounds, loadOverview } from './overview-data'
 
 const overview = vi.hoisted(() => vi.fn())
-vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service', () => ({ Overview: overview }))
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service', () => ({
+  Overview: overview,
+}))
 
-const category = { id: 'overview-test', name: '追踪', icon: 'folder', color: '', description: '', parent_id: '', revision: 1, sort_position: 1, unread: 1, total: 1 }
+const category = {
+  id: 'overview-test',
+  name: '追踪',
+  icon: 'folder',
+  color: '',
+  description: '',
+  parent_id: '',
+  revision: 1,
+  sort_position: 1,
+  unread: 1,
+  total: 1,
+}
 const first = { id: 'a', title: '一', date: '2026-12-10', feed: '订阅' }
 const next = { ...first, id: 'b', title: '二' }
 
@@ -29,7 +42,8 @@ it('自定义回顾保留本地日期，最近一天精确到小时', () => {
 it('新文章不改变旧引用顺序，移出来源后不再展示旧简报，浏览不请求模型', async () => {
   useTracking.getState().save(category.id, newTracking)
   const report = { summary: { text: '摘要', refs: [1] }, events: [], progress: [], picks: [] }
-  overview.mockResolvedValueOnce({ sources: [first], fingerprint: 'a', report })
+  overview
+    .mockResolvedValueOnce({ sources: [first], fingerprint: 'a', report })
     .mockResolvedValueOnce({ sources: [next, first], fingerprint: 'ba' })
     .mockResolvedValueOnce({ sources: [next], fingerprint: 'b' })
   await loadOverview(category, newTracking, '7', 'manual')
@@ -38,4 +52,27 @@ it('新文章不改变旧引用顺序，移出来源后不再展示旧简报，�
   expect(retained.added).toBe(1)
   expect((await loadOverview(category, newTracking, '7', 'read')).report).toBeNull()
   expect(overview.mock.calls.map(([req]) => req.generate)).toEqual([true, false, false])
+})
+
+it('无配置的 AI 分类动态跟随全局，手动关闭、手动更新和内置图优先', () => {
+  const global = { ...defaults, enabled: false, hours: 6, notify: true }
+  expect(effective(undefined, global)).toMatchObject({ enabled: false, hours: 6, notify: true, cover: 'article' })
+  expect(effective(undefined, global, true).enabled).toBe(true)
+  expect(effective({ ...newTracking, enabled: true, hours: 0, notify: false, cover: 'builtin' }, global)).toMatchObject(
+    { enabled: true, hours: 0, notify: false, cover: 'builtin' },
+  )
+  expect(effective({ ...newTracking, enabled: false }, defaults).enabled).toBe(false)
+})
+
+it('无显式配置的订阅也保存概览且不覆盖同名分类', async () => {
+  const feed = { ...category, id: 'feed:' + category.id }
+  overview.mockResolvedValue({ fingerprint: 'a', sources: [first], report: { summary: { text: '简报', refs: [1] } } })
+  try {
+    await loadOverview(feed, newTracking, '7', 'manual')
+    expect(overview).toHaveBeenCalledWith(expect.objectContaining({ category: feed.id }))
+    expect(localStorage.getItem('overview.v1.' + feed.id + '.7')).toContain('简报')
+    expect(localStorage.getItem('overview.v1.' + category.id + '.7')).toBeNull()
+  } finally {
+    useTracking.getState().save(feed.id)
+  }
 })

@@ -32,7 +32,7 @@
 | --- | --- |
 | ai_providers | id，name，protocol CHECK 三种，base_url，credential_ref，enabled，options_json，revision，created_at，updated_at |
 | ai_models | id，provider_id FK，model，display_name，capabilities_json，overrides_json，enabled，created_at，updated_at；UNIQUE(provider_id,model) |
-| model_assignments | task_type PK，model_id FK；chat/classification/summary/translation/featured |
+| model_assignments | task_type PK，model_id FK；chat/classification/summary/translation/featured/overview。迁移 00052 保留旧分配，未分配 overview 时沿用 summary，停用的显式分配报配置错误 |
 | classification_results | article_id，content_hash，category_set_hash，provider_revision，model_ref，options_hash，classification_version，result_json，created_at；上述缓存键唯一 |
 | article_scores | article_id + scoring_profile_hash 复合 PK，importance，relevance，model_ref，created_at |
 | conversations / messages | conversation id、scope_type、scope_id；message id、conversation_id、role、content_json、adapter_state_ref nullable、created_at |

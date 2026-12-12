@@ -169,6 +169,7 @@ export function CategoryManager() {
   }
 
   return <div className="space-y-6">
+    <SettingSection title="分类与订阅概览"><SettingCard><CategoryDefault /></SettingCard></SettingSection>
     <SettingSection
       title="分类"
       actions={
@@ -183,7 +184,6 @@ export function CategoryManager() {
       }
     >
       {action.error && !draft && !deletion && <FieldError>{action.error.message}</FieldError>}
-      <SettingCard><SettingRow><CategoryDefault /></SettingRow></SettingCard>
       <SettingCard>
         {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">正在读取分类…</p>}
         {query.isError && (
@@ -271,7 +271,7 @@ export function CategoryManager() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑分类 ${path}`}
-                      onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? { ...newTracking, enabled: false }); setDraft({ ...category }) }}>编辑</Button>
+                      onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? newTracking); setDraft({ ...category }) }}>编辑</Button>
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`删除分类 ${path}`}
                       onClick={() => { action.reset(); action.mutate(async () => setDeletion(await navigationAPI.previewDelete(category.id))) }}>删除</Button>
                   </div>

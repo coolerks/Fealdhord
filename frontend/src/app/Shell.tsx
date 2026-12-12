@@ -1,6 +1,6 @@
 import { CategoryOverview, CategoryTabs } from '@/features/categories/CategoryOverview'
 import { useOverviewTimer } from '@/features/categories/overview-data'
-import { landingFor, useTracking } from '@/features/categories/tracking'
+import { effective, newTracking, landingFor, useTracking } from '@/features/categories/tracking'
 import { useNavigation } from '@/features/categories/use-navigation'
 import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { notify } from '@/lib/notifications'
@@ -202,13 +202,22 @@ export function Shell() {
   const systemReduced = useMediaQuery('(prefers-reduced-motion: reduce)')
   const mode = effectiveMotion(preferences, systemReduced)
   const overlay = preferences.article_view_mode === 'masonry'
-  const categories = useNavigation().data?.categories
-  useOverviewTimer(categories)
-  const category = preferences.selected_scope === 'category' ? categories?.find(c => c.id === preferences.selected_scope_id) : undefined
-  const tracking = useTracking(s => category ? s.entries[category.id] : undefined)
-  const landing = useTracking(s => s.landing)
+  const navigation = useNavigation().data
+  const topics = useMemo(() => [
+    ...(navigation?.categories ?? []),
+    ...(navigation?.feeds ?? []).map(feed => ({ id: 'feed:' + feed.id, name: feed.title, description: '', revision: 0 })),
+  ], [navigation])
+  useOverviewTimer(topics)
+  const feedScope = preferences.selected_scope === 'feed'
+  const topicId = feedScope ? 'feed:' + preferences.selected_scope_id
+    : preferences.selected_scope === 'category' ? preferences.selected_scope_id : ''
+  const category = topics.find(topic => topic.id === topicId)
+  const tracking = useTracking(s => s.entries[topicId] ?? newTracking)
+  const global = useTracking(s => s.global)
+  const enabled = !!category && effective(tracking, global, feedScope).enabled
+  const landing = useTracking(s => feedScope ? s.global.feedLanding : s.landing)
   const categoryPage = useWorkspace(s => s.categoryPage)
-  const overview = Boolean(tracking?.enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview')
+  const overview = Boolean(enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview')
   const [overviewReader, setOverviewReader] = useState<{ categoryID: string; articleID: string } | null>(null)
   const activeOverviewArticle = overview && category && overviewReader?.categoryID === category.id ? overviewReader.articleID : ''
   const readerOverlay = overlay || overview
@@ -642,7 +651,7 @@ export function Shell() {
             </Suspense>
           ) : <>
           <section className="article-pane relative" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
-            <Toolbar categoryTabs={tracking?.enabled ? <CategoryTabs page="articles"/> : null} count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
+            <Toolbar categoryTabs={enabled ? <CategoryTabs feed={feedScope} page="articles"/> : null} count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
               selectionMode={selectionMode}
               onToggleSelectionMode={() => {
