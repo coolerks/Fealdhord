@@ -49,3 +49,10 @@ MOTION-02：Full／Subtle／Off 和系统优先级生效，滚动不反复播放
 ## 用户反馈后的实现修订
 
 用户明确要求内部结构的灵动效果；仅 SVG 整体跳动不符合验收。现引入 lucide-animated／Motion 源码，父按钮完整命中区 Hover／Focus／Press 触发，按 Grid／Read／Book／Search／Settings 等不同语义运动；保留 MIT 许可。动作可中断且空闲卸载实例，Subtle／Off 不挂载图标播放器。实现与本机验证边界见[原生体验](../04-specs/native-experience.md)。
+
+## 空间连贯性与零跳变布局原语（2026-12-12）
+
+- **统一弹簧与响应式模式**：`frontend/src/lib/motion-tokens.ts` 新增 `SPRING_INDICATOR`、`SPRING_COLLAPSE`、`SPRING_GENTLE` 与 `useMotionMode()`，确保所有组件实时遵循 `full / subtle / off`。
+- **横向 Tabs 滑动指示器**：`Tabs` / `ChoiceTabs` 自动以独立 `useId()` 隔离的 `layoutId` 弹簧滑块跟随选中项，兼容全部内置与自定义主题变量；自定义滑块（如侧栏工作区切换）通过 `indicator={false}` 关闭重复滑块。
+- **按位独立滚动数字**：`AnimatedNumber` 按数字位独立做 WAAPI 上下滚动并保留 `sr-only` 完整语义文本，应用于未读计数、批量选中数、刷新进度与统计核心指标卡。
+- **平滑折叠与多态微交互**：新增 `AnimatedCollapse`（`height: 0 -> auto` 可中断弹簧展开）与 `MorphingContent` / `ShakeContainer`，覆盖 AI 思考/工具详情折叠与图标聚合、已编辑文件卡片、待发送队列、批量操作浮条、表单错误提示（`FieldError` + 失败抖动）、复制与发送/停止按钮形变，以及文章封面图加载渐显与进度条平滑插值。

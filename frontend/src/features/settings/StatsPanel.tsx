@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Clock, ExternalLink, RefreshCw, Repeat2, Sparkles, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AnimatedNumber } from '@/components/animated-number'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -288,28 +289,30 @@ export function StatsPanel() {
           icon={<Clock className="size-3.5" />}
           label="总阅读时长"
           loading={statsQuery.isPending}
-          value={formatDuration(data?.overview.total_reading_seconds ?? 0)}
+          value={<AnimatedNumber value={data?.overview.total_reading_seconds ?? 0} format={formatDuration} />}
           sub={`日均 ${formatDuration(data?.overview.daily_average_seconds ?? 0)}`}
         />
         <MetricCard
           icon={<BookOpen className="size-3.5" />}
           label="有效阅读文章"
           loading={statsQuery.isPending}
-          value={`${data?.overview.articles_read ?? 0} 篇`}
+          value={<AnimatedNumber value={data?.overview.articles_read ?? 0} format={v => `${v} 篇`} />}
           sub={`连续 ${data?.overview.current_streak_days ?? 0} 天 · 最长 ${data?.overview.longest_streak_days ?? 0} 天`}
         />
         <MetricCard
           icon={<Repeat2 className="size-3.5" />}
           label="重复阅读"
           loading={statsQuery.isPending}
-          value={`${data?.overview.reread_count ?? 0} 次`}
+          value={<AnimatedNumber value={data?.overview.reread_count ?? 0} format={v => `${v} 次`} />}
           sub={`${data?.overview.reread_articles ?? 0} 篇文章被回看`}
         />
         <MetricCard
           icon={<Sparkles className="size-3.5" />}
           label="AI 用量"
           loading={statsQuery.isPending}
-          value={totalTokens > 0 ? `${formatCompactNumber(totalTokens)} tok` : `${data?.ai.total_calls ?? 0} 次`}
+          value={totalTokens > 0
+            ? <AnimatedNumber value={totalTokens} format={v => `${formatCompactNumber(v)} tok`} />
+            : <AnimatedNumber value={data?.ai.total_calls ?? 0} format={v => `${v} 次`} />}
           sub={`${data?.ai.total_calls ?? 0} 次调用 · ${data?.ai.tool_calls ?? 0} 次工具`}
         />
       </div>
@@ -725,7 +728,7 @@ function MetricCard({
 }: {
   icon: React.ReactNode
   label: string
-  value: string
+  value: React.ReactNode
   sub: string
   loading: boolean
 }) {

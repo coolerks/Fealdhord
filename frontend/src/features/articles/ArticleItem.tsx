@@ -22,14 +22,35 @@ const articleDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day
 
 export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, index=0, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare }: Props) {
   const [failedURL, setFailedURL] = useState('')
+  const [loadedURL, setLoadedURL] = useState('')
   const imageHeight = coverHeight(article, width, imageMode)
-  const showCover = imagesAllowed && imageHeight > 0 && article.cover?.url !== failedURL
+  const coverURL = article.cover?.url ?? ''
+  const showCover = imagesAllowed && imageHeight > 0 && coverURL !== failedURL
+  const coverReady = !coverURL || loadedURL === coverURL
   const displayTitle = showTranslated && article.translatedTitle && !article.titleMatches?.length ? article.translatedTitle : article.title
   const displaySummary = showTranslated && article.translatedSummary ? article.translatedSummary : article.summary
   const batchSelected = selectionMode && checked
   const cover = showCover && article.cover && (
     <div className="article-cover" style={mode === 'masonry' ? { height: imageHeight } : undefined}>
-      <img src={article.cover.url} width={article.cover.width} height={article.cover.height} alt={article.cover.alt ?? ''} loading="lazy" decoding="async" onError={() => setFailedURL(article.cover?.url ?? '')} />
+      <img
+        src={article.cover.url}
+        width={article.cover.width}
+        height={article.cover.height}
+        alt={article.cover.alt ?? ''}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          'transition-[opacity,transform,filter] duration-(--duration-normal) ease-(--ease-standard)',
+          !coverReady && 'opacity-0 scale-[1.015] blur-[2px]',
+        )}
+        ref={node => {
+          if (node?.complete && node.naturalWidth > 0 && loadedURL !== coverURL) {
+            setLoadedURL(coverURL)
+          }
+        }}
+        onLoad={() => setLoadedURL(coverURL)}
+        onError={() => setFailedURL(coverURL)}
+      />
     </div>
   )
   const time = new Date(article.publishedAt)

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { DURATION_FAST, DURATION_SUBTLE, EASE_STANDARD_CSS, useMotionMode, type MotionMode } from '@/lib/motion-tokens'
 import { cn } from '@/lib/utils'
 
@@ -48,7 +48,7 @@ type AnimatedNumberProps = {
  * 按位独立滚动数字（Per-digit Rolling Number）：
  * - 使用 tabular-nums 保证数字等宽零跳动
  * - 仅对发生变化的数位按增减方向上下滚入，未变化数位保持静止
- * - 不残留退出节点，确保 textContent 始终与展示值一致
+ * - 连续非数字字符保持纯文本输出，不残留退出节点，确保 textContent 始终精确一致
  */
 export function AnimatedNumber({ value, format, className }: AnimatedNumberProps) {
   const motionMode = useMotionMode()
@@ -66,23 +66,29 @@ export function AnimatedNumber({ value, format, className }: AnimatedNumberProps
     return <span className={cn('tabular-nums', className)}>{formatted}</span>
   }
 
-  const chars = Array.from(formatted)
+  const parts = formatted.split(/(\d+)/)
 
   return (
-    <span className={cn('inline-flex items-baseline tabular-nums', className)} aria-label={formatted}>
-      {chars.map((char, index) => {
-        // 从右向左编号，确保 9 -> 10 时个位对齐、高位自然出现
-        const slotKey = `pos-${chars.length - 1 - index}`
-        const isDigit = char >= '0' && char <= '9'
-        if (!isDigit) {
+    <span className={cn('inline-flex items-baseline whitespace-pre tabular-nums', className)}>
+      <span className="sr-only">{formatted}</span>
+      <span aria-hidden="true" className="inline-flex items-baseline whitespace-pre">
+        {parts.map((part, partIndex) => {
+          if (!part) return null
+          if (!/^\d+$/.test(part)) {
+            return <Fragment key={`text-${partIndex}`}>{part}</Fragment>
+          }
+          const digits = Array.from(part)
           return (
-            <span key={`${slotKey}-sep-${char}`} className="inline-block">
-              {char}
-            </span>
+            <Fragment key={`num-${partIndex}`}>
+              {digits.map((char, digitIndex) => {
+                // 每个数字段内部从右向左编号，确保 9 -> 10 时个位对齐、高位自然出现
+                const slotKey = `num-${partIndex}-pos-${digits.length - 1 - digitIndex}`
+                return <DigitSlot key={slotKey} char={char} dir={dir} motionMode={motionMode} />
+              })}
+            </Fragment>
           )
-        }
-        return <DigitSlot key={slotKey} char={char} dir={dir} motionMode={motionMode} />
-      })}
+        })}
+      </span>
     </span>
   )
 }

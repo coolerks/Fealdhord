@@ -59,16 +59,15 @@ describe('P0 动效基础原语', () => {
   })
 
   it('AnimatedNumber 支持按位渲染、格式化与数值更新', () => {
-    const { container, rerender } = render(<AnimatedNumber value={16} format={v => `${v} 篇`} />)
-    expect(container.textContent).toBe('16 篇')
-    expect(screen.getByLabelText('16 篇')).toBeInTheDocument()
+    const { rerender } = render(<AnimatedNumber value={16} format={v => `${v} 篇`} />)
+    expect(screen.getByText('16 篇')).toBeInTheDocument()
 
     rerender(<AnimatedNumber value={125} format={v => `${v} 篇`} />)
-    expect(container.textContent).toBe('125 篇')
+    expect(screen.getByText('125 篇')).toBeInTheDocument()
 
     document.documentElement.dataset.motion = 'off'
     rerender(<AnimatedNumber value={9} />)
-    expect(container.textContent).toBe('9')
+    expect(screen.getByText('9')).toBeInTheDocument()
   })
 
   it('AnimatedCollapse 根据 open 控制内容显示并兼容 off 模式', () => {

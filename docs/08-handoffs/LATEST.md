@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-12 完成全应用物理连贯性与零跳变布局动效升级（P0 底座原语、P1 AI 对话/批量浮条/表单反馈、P2 统计指标联动/刷新进度/封面图渐显）。前端类型检查、修改文件 ESLint、生产构建及 7 组定向测试（含 `motion-primitives`、`ReplyProgress`、`EditedFilesCard`、`ChatQueueBar`、`InlineChatPanel`、`RefreshStatus`、`ArticleItem`、`StatsPanel`）全部通过；未启动原生桌面窗口复测。
+
 2026-12-12 概览「更多文章」在翻译返回 skipped_same_lang 后隐藏按钮与提示，失败时显示重试按钮。MoreArticles 组件测试 3 项通过，未做原生窗口复测。
 
 2026-12-12 修复概览翻译控件覆盖正文的问题。概览根节点新增 isolate，保留卡片内按钮层级。前端类型检查、组件 ESLint、生产构建及 4 项相关测试通过，未做原生窗口复测。
