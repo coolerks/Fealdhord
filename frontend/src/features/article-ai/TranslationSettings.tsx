@@ -1,3 +1,4 @@
+import { setOverviewTranslation, useOverviewTranslation } from './overview-translation'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { useEffect, useRef, useState } from 'react'
@@ -55,6 +56,7 @@ function providerEditionLabel(id: string, edition?: string) {
 }
 
 export function TranslationSettings() {
+  const overviewTranslation = useOverviewTranslation()
   const cache = useQueryClient()
   const settings = useArticleAISettings()
   const { value, currentValue, unmountedRef, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
@@ -419,6 +421,10 @@ export function TranslationSettings() {
               <TabsTrigger value="summary"><AnimatedGlyph meaning="book-text" />标题与摘要</TabsTrigger>
               <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />含全文</TabsTrigger>
             </ChoiceTabs>
+          </SettingRow>
+          <SettingRow>
+            <FieldLabel htmlFor="overview-translate" className="font-normal">自动翻译概览中的「更多文章」</FieldLabel>
+            <Switch id="overview-translate" checked={overviewTranslation} onCheckedChange={setOverviewTranslation} />
           </SettingRow>
           <SettingRow>
             <FieldLabel htmlFor="translate-on-open" className="font-normal">打开文章时自动翻译正文</FieldLabel>

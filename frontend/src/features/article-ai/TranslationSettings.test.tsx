@@ -162,6 +162,12 @@ it('仅翻译提示词在输入框下方显示放弃更改和保存按钮，其�
   render(<StrictMode><QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider></StrictMode>)
 
   const promptInput = await screen.findByLabelText('翻译提示词')
+  const overview = screen.getByRole('switch', { name: '自动翻译概览中的「更多文章」' })
+  await user.click(overview)
+  expect(localStorage.getItem('overview.autoTranslate')).toBe('true')
+  await user.click(overview)
+  expect(localStorage.getItem('overview.autoTranslate')).toBe('false')
+  localStorage.removeItem('overview.autoTranslate')
   const translateOnOpen = screen.getByRole('switch', { name: '打开文章时自动翻译正文' })
   expect(screen.queryByRole('button', { name: '放弃更改' })).toBeNull()
   expect(screen.queryByRole('button', { name: '保存' })).toBeNull()

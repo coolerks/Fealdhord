@@ -1,4 +1,4 @@
-import { Switch } from '@/components/ui/switch'
+import { useOverviewTranslation } from '../article-ai/overview-translation'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -155,7 +155,7 @@ function Entry({
 
 export function MoreArticles({ sources, ...props }: Props & { sources: OverviewSource[] }) {
   const [cards, setCards] = useState(() => localStorage.getItem('overview.more') === 'cards')
-  const [auto, setAuto] = useState(() => localStorage.getItem('overview.autoTranslate') === 'true')
+  const auto = useOverviewTranslation()
   const settings = useArticleAISettings().data
   const { data: feeds } = useQuery({ queryKey: feedsQueryKey, queryFn: rssAPI.list, enabled: auto, retry: false })
   const modes =
@@ -170,36 +170,23 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
           <FileText />
           更多文章
         </h2>
-        <div className="ml-auto flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            自动翻译
-            <Switch
-              aria-label="自动翻译更多文章"
-              checked={auto}
-              onCheckedChange={(value) => {
-                localStorage.setItem('overview.autoTranslate', String(value))
-                setAuto(value)
-              }}
-            />
-          </label>
-          <ChoiceTabs
-            className="toolbar-icon-tabs"
-            aria-label="更多文章布局"
-            value={cards ? 'cards' : 'list'}
-            onValueChange={(v) => {
-              if (v !== 'list' && v !== 'cards') return
-              setCards(v === 'cards')
-              localStorage.setItem('overview.more', v)
-            }}
-          >
-            <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
-              <AnimatedGlyph icon={List} meaning="list" />
-            </TabsTrigger>
-            <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
-              <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
-            </TabsTrigger>
-          </ChoiceTabs>
-        </div>
+        <ChoiceTabs
+          className="toolbar-icon-tabs"
+          aria-label="更多文章布局"
+          value={cards ? 'cards' : 'list'}
+          onValueChange={(v) => {
+            if (v !== 'list' && v !== 'cards') return
+            setCards(v === 'cards')
+            localStorage.setItem('overview.more', v)
+          }}
+        >
+          <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
+            <AnimatedGlyph icon={List} meaning="list" />
+          </TabsTrigger>
+          <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
+            <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
+          </TabsTrigger>
+        </ChoiceTabs>
       </div>
       <div className={cards ? 'columns-[220px] gap-3' : 'divide-y divide-border/50'}>
         {sources.map((source) => (

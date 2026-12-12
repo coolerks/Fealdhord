@@ -51,6 +51,7 @@ vi.mock('@/lib/rss-api', () => ({
 it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
   translate.mockClear().mockResolvedValue({ translatedTitle: '译文', translatedSummary: '补译摘要' })
   localStorage.setItem('overview.more', 'cards')
+  localStorage.setItem('overview.autoTranslate', 'true')
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -77,7 +78,7 @@ it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
         </TooltipProvider>
       </QueryClientProvider>,
     )
-    await userEvent.click(screen.getByRole('switch', { name: '自动翻译更多文章' }))
+    expect(screen.queryByRole('switch')).toBeNull()
     expect(await screen.findByText('补译摘要')).toBeInTheDocument()
     expect(translate).toHaveBeenCalledTimes(1)
     expect(translate).toHaveBeenCalledWith(expect.objectContaining({ articleId: 'one', sourceMode: 'summary' }))
