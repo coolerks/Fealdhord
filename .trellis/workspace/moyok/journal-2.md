@@ -380,3 +380,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 93: 分类专题追踪与动态概览
+<!-- trellis-session: v=2 fp=b81abdc9f63f0e58 -->
+
+**Date**: 2026-12-12
+**Task**: 分类专题追踪与动态概览
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+完成分类首页两级偏好、时间回顾、目标及摘要生成。前端 99 项和 Go 摘要测试通过，真实模型和原生窗口未测。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `91543c3` | feat: 为分类增加 AI 追踪概览、时间回顾与两级首页偏好 |
+
+### Status
+
+[OK] **Completed**
