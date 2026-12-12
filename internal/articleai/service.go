@@ -217,7 +217,7 @@ func (s *Service) runEvaluation(ctx context.Context, request Request, expectedPr
 	return s.evaluate(ctx, request, expectedProvider)
 }
 
-func (s *Service) evaluate(ctx context.Context, request Request, expectedProvider string) (Result, error) {
+func (s *Service) evaluate(ctx context.Context, request Request, expectedProvider string) (result Result, evalErr error) {
 	startedAt := time.Now()
 	out := Result{Matches: []database.ArticleAIMatch{}}
 	snapshot, err := s.store.ArticleAISnapshot(ctx, request.ArticleID, request.Task, request.Preview)
@@ -253,6 +253,26 @@ func (s *Service) evaluate(ctx context.Context, request Request, expectedProvide
 	}
 	if request.Task == "classification" && len(snapshot.Categories) == 0 {
 		return out, code("NoCategories")
+	}
+	// 直接调用（阅读器、桌面单篇和 Agent）也进入进度视图，试跑不改正式状态。
+	if !request.Preview && expectedProvider == "" {
+		id, claimErr := s.store.ClaimAssessment(ctx, database.ArticleAIWork{ArticleID: request.ArticleID, Profile: snapshot.ProfileKey}, request.Task)
+		if claimErr != nil {
+			return out, publicError(claimErr)
+		}
+		defer func() {
+			if evalErr == nil {
+				return
+			}
+			reason := "StorageError"
+			var failure *ai.ModelError
+			if errors.As(evalErr, &failure) {
+				reason = failure.Code
+			}
+			if e := s.store.FinishAssessment(context.WithoutCancel(ctx), id, "failed", reason); e != nil {
+				slog.ErrorContext(ctx, "保存单篇评估进度失败", "component", "articleai", "article_id", request.ArticleID, "error", e)
+			}
+		}()
 	}
 	model, adapter, err := s.resolver.ResolveArticleModel(ctx, request.Task, snapshot.ModelID, snapshot.ModelRevision, snapshot.ProviderRevision)
 	if err != nil {

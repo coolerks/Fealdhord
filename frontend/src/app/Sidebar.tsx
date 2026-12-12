@@ -1,3 +1,4 @@
+import { AssessmentDialog } from '@/features/article-ai/AssessmentShortcut'
 import { SidebarAction } from '@/components/sidebar-action'
 import { useMemo,useState } from 'react'
 import type { ReactNode } from 'react'
@@ -33,6 +34,7 @@ function Section({ title, onAdd,children }: { title: string; onAdd: () => void;c
   return <section className="nav-section"><div className="nav-section-heading"><h2>{title}</h2><SemanticButton icon={Plus} label={`管理${title}`} meaning="add" onClick={onAdd} /></div>{children}</section>
 }
 export function Sidebar({ motionMode, inChat = false, suspended = false }: { motionMode: 'full' | 'subtle' | 'off'; inChat?: boolean; suspended?: boolean }) {
+  const [assessmentFeed, setAssessmentFeed] = useState('')
   const client = useQueryClient()
   const navigation=useNavigation()
   const [organizeScrolled, setOrganizeScrolled] = useState(false)
@@ -84,6 +86,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
                   </Button>
                 </ContextMenuTrigger>
                 <ContextMenuContent aria-label={`${feed.title}操作`} className="action-menu">
+                  <ContextMenuItem onSelect={() => setAssessmentFeed(feed.id)}><Sparkles />文章 AI 评估</ContextMenuItem>
                   <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>
                     <CircleCheck />全部标为已读
                   </ContextMenuItem>
@@ -94,6 +97,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
         </Section>
       </div>
     </div>
+    {assessmentFeed && <AssessmentDialog feed={assessmentFeed} close={() => setAssessmentFeed('')} />}
     {navigation.isError && <Button variant="ghost" onClick={()=>{void navigation.refetch()}}>重试导航</Button>}
   </aside>
   function tree(parentID:string,depth:number):ReactNode {

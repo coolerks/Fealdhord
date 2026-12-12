@@ -1,3 +1,4 @@
+import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { memo, useState } from 'react'
 import { Bookmark, CalendarDays, Circle, CircleCheck, Send, Sparkles, Star } from 'lucide-react'
@@ -122,6 +123,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
     </div>
     {mode === 'list' && cover}
     {!selectionMode && <div className="article-quick-actions">
+      <AssessmentShortcut ids={[article.id]} />
       {onShare && <SemanticButton icon={Send} meaning="send" label="发送到" onClick={event => onShare(article, event.currentTarget)} />}
       <SemanticButton icon={article.isFavorite ? Star : Bookmark} meaning="favorite" active={article.isFavorite} label={article.isFavorite ? '取消收藏' : '收藏文章'} onClick={() => onFavorite(article.id)} />
       <SemanticButton icon={article.isRead ? Circle : CircleCheck} meaning={article.isRead?"unread":"read"} label={article.isRead ? '标记未读' : '标记已读'} onClick={() => onRead(article.id)} />

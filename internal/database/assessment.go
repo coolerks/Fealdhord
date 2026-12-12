@@ -129,7 +129,7 @@ func (s *Store) AssessmentOverview(ctx context.Context, f assessment.Filter) (as
 	if err != nil {
 		return out, "", err
 	}
-	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),coalesce((SELECT round(100*total) FROM assessment_totals WHERE article_id=scope.id),0),
+	err = read(q+`SELECT id,title,status,coalesce(code,''),coalesce(evaluated_at,0),CASE WHEN scope.importance IS NULL THEN 0 ELSE coalesce((SELECT round(100*total) FROM assessment_totals WHERE article_id=scope.id),0) END,
  coalesce((SELECT json_array(scope.relevance,quality,utility,scope.importance,longevity) FROM assessment_dimensions WHERE article_id=scope.id AND scope.importance IS NOT NULL),'[]'),
  coalesce((SELECT verdict FROM assessment_feedback WHERE article_id=scope.id AND task=? AND category_id=?),0),
  coalesce((SELECT group_concat(c.name,'、') FROM article_categories ac JOIN categories c ON c.id=ac.category_id JOIN effective_article_categories ec ON ec.article_id=ac.article_id AND ec.category_id=ac.category_id WHERE ac.article_id=scope.id AND (?='' OR ac.category_id=?) AND ac.source='ai' AND ac.confidence>=c.ai_threshold AND ac.state='included'),''),
@@ -269,7 +269,14 @@ func (s *Store) ControlAssessment(ctx context.Context, batch, action string) err
 	default:
 		return ErrInvalidInput
 	}
-	_, err := s.db.ExecContext(ctx, "UPDATE assessment_items SET state=?,updated=? WHERE batch=? AND "+where, to, time.Now().UnixMilli(), batch)
+	result, err := s.db.ExecContext(ctx, "UPDATE assessment_items SET state=?,updated=? WHERE batch=? AND "+where, to, time.Now().UnixMilli(), batch)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err == nil && n == 0 {
+		return ErrConflict
+	}
 	return err
 }
 

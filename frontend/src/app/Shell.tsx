@@ -1,3 +1,4 @@
+import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { notify } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
 import { useScheduledNotices } from './use-scheduled-notices'
@@ -638,6 +639,7 @@ export function Shell() {
                   className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md"
                 >
                   <span className="shrink-0 pl-1 font-medium tabular-nums">已选 {selectedIDs.size}</span>
+                  <AssessmentShortcut ids={Array.from(selectedIDs)} disabled={batchBusy} />
                   <Button
                     type="button"
                     size="xs"

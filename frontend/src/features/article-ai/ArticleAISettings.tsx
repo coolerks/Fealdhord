@@ -11,8 +11,9 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
 import { libraryAPI } from '@/lib/library-api'
-import { Evaluate } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
+import { Evaluate, AssessmentRules } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import type { Result, Settings } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/models'
+import { ScoreDetails } from './AssessmentTools'
 import { AssessmentPanel } from './AssessmentPanel'
 import { articleAIErrorMessage, useArticleAISettings, useArticleAISettingsQueue } from './settings-query'
 
@@ -54,6 +55,9 @@ export function ArticleAISettings() {
   const pendingCommitsRef = useRef<Partial<Record<AutoDraftFieldKey, () => void>>>({})
   const latestFieldSave = useRef<Partial<Record<AutoDraftFieldKey, symbol>>>({})
 
+  const trialRules = useQuery({
+    queryKey: ['article-ai', 'assessment', 'rules'], queryFn: () => AssessmentRules(), enabled: sampleOpen, retry: false,
+  })
   const samples = useQuery({
     queryKey: ['article-ai', 'samples'],
     queryFn: ({ signal }) => libraryAPI.list({ scope: { kind: 'all' }, sort: 'published_desc', limit: 20 }, signal),
@@ -406,10 +410,7 @@ export function ArticleAISettings() {
                   <p>当前文章已评估。</p>
                 ) : task === 'featured' ? (
                   <>
-                    <div className="flex flex-wrap gap-2">
-                      <StatusBadge tone="active">重要性 {result.scores.importance.toFixed(2)}</StatusBadge>
-                      <StatusBadge tone="active">相关性 {result.scores.relevance.toFixed(2)}</StatusBadge>
-                    </div>
+                    <ScoreDetails values={result.dimensions} />
                     {result.scores.reason && <p className="text-xs text-muted-foreground">{result.scores.reason}</p>}
                   </>
                 ) : result.matches?.length ? (
@@ -417,6 +418,7 @@ export function ArticleAISettings() {
                     {result.matches.map(item => (
                       <li key={item.id} className="flex flex-wrap items-baseline gap-2">
                         <StatusBadge tone="active">{item.name} · {Math.round(item.confidence * 100)}%</StatusBadge>
+                        {item.confidence < (trialRules.data?.categories?.find(c => c.id === item.id)?.threshold ?? 0) && <span>未达阈值</span>}
                         {item.reason && <span className="text-xs text-muted-foreground">{item.reason}</span>}
                       </li>
                     ))}

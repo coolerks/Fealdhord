@@ -1,3 +1,4 @@
+import { AssessmentDialog } from '@/features/article-ai/AssessmentShortcut'
 import { useRef, useState } from 'react'
 import { Archive, Download, Trash2 } from 'lucide-react'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -126,6 +127,7 @@ export function ReaderToolbarActions({
   onRefresh, onFavorite, onRead, onOriginal, onShare, onExport, onArchive, onDelete, readSelection, aiStatus = 'idle', onAI,
 }: Props) {
   const aiPinned = pinned.includes('ai')
+  const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
   const categoryTrigger = useRef<HTMLButtonElement>(null)
@@ -308,12 +310,16 @@ export function ReaderToolbarActions({
         </>}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem onSelect={() => { afterMenuClose.current = () => setAssessmentOpen(true) }}>
+            <AnimatedGlyph meaning="ai" />文章 AI 评估
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { afterMenuClose.current = () => showSettings('reader') }}>
             <AnimatedGlyph meaning="settings" />工具栏设置…
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+    {assessmentOpen && <AssessmentDialog ids={[articleID]} close={() => { setAssessmentOpen(false); moreTrigger.current?.focus() }} />}
     {categoriesOpen && <ArticleCategories articleID={articleID} open={categoriesOpen} onOpenChange={setCategoriesOpen}
       onCloseAutoFocus={event => {
         event.preventDefault()

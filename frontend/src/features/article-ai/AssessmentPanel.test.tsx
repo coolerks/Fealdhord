@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AssessmentPanel } from './AssessmentPanel'
 
-const api = vi.hoisted(() => ({ queue: vi.fn(), save: vi.fn() }))
+const api = vi.hoisted(() => ({ queue: vi.fn(), save: vi.fn(), joint: vi.fn(), weights: vi.fn(), feedback: vi.fn(), trial: vi.fn() }))
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api', () => ({
   AssessmentOverview: async (filter: { ids?: string[] }) => ({
     counts: filter.ids?.length ? { done: 1 } : { missing: 4, done: 2, running: 1 },
@@ -13,6 +13,7 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
     batches: [], feeds: {}, blocked: '', requests: 12, tokens: 1024,
   }),
   AssessmentRules: async () => ({ preference: '关注 Go', categories: [] }),
+  QueueAssessments: api.joint, SaveWeights: api.weights, SaveFeedback: api.feedback, TrialAssessment: api.trial,
   ControlAssessment: vi.fn(), QueueAssessment: api.queue, SaveAssessmentRule: api.save,
 }))
 
@@ -50,4 +51,37 @@ it('勾选后仅提交选中的文章 ID', async () => {
   await user.click(screen.getByRole('button', { name: '评估勾选的 1 篇' }))
   await user.click(await screen.findByRole('button', { name: '开始评估 1 篇' }))
   await waitFor(() => expect(api.queue).toHaveBeenCalledWith(expect.objectContaining({ ids: ['a'] }), 1))
+})
+
+it('联合补全按用途独立提交并保持同一文章范围', async () => {
+  const user = mount()
+  await user.click(await screen.findByRole('button', { name: '发起评估' }))
+  await user.click(await screen.findByRole('checkbox', { name: '同时执行自动分类' }))
+  await user.click(await screen.findByRole('button', { name: '开始评估 8 项' }))
+  await waitFor(() => expect(api.joint).toHaveBeenCalledWith([
+    { filter: expect.objectContaining({ task: 'featured', state: 'missing' }), expected: 4 },
+    { filter: expect.objectContaining({ task: 'classification', state: 'missing' }), expected: 4 },
+  ]))
+})
+
+it('批量试跑显示前后分数，不创建正式任务', async () => {
+  api.queue.mockClear()
+  api.trial.mockResolvedValue({ dimensions: [1, 1, 1, 1, 1], scores: { reason: '技术详实' } })
+  const user = mount()
+  await screen.findByRole('button', { name: '已完成 2' })
+  await user.click(screen.getByRole('button', { name: '批量试跑' }))
+  await user.click(await screen.findByRole('button', { name: '试跑 7 篇' }))
+  expect(await screen.findByText('86 分 → 100 分')).toBeVisible()
+  expect(api.queue).not.toHaveBeenCalled()
+})
+
+it('五维权重必须合计为一百分', async () => {
+  const user = mount()
+  await user.click(screen.getByRole('button', { name: '精选权重' }))
+  const input = await screen.findByRole('spinbutton', { name: /个人相关性/ })
+  await user.clear(input)
+  expect(screen.getByRole('button', { name: '保存权重' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: '恢复默认' }))
+  await user.click(screen.getByRole('button', { name: '保存权重' }))
+  await waitFor(() => expect(api.weights).toHaveBeenCalledWith([35, 25, 20, 10, 10]))
 })

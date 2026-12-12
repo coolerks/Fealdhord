@@ -224,3 +224,5 @@ articleai.API 的 AssessmentOverview(Filter) 返回指定用途的状态分布�
 Filter.ids 可选，传入时与其他范围条件取交集，最多 5000 个 ID。已完成和已取消状态分别使用 done 和 cancelled 限定重评。批次结果展示同篇当前最近成功值，不保存每版评分快照。
 
 迁移 50 后，Filter.target 是分类判断目标，区别于筛选现有成员的 category。QueueAssessments(Plan[]) 支持最多两个不同用途的原子入队。TrialAssessment(id,task,target) 只试跑。SaveWeights 接收相关性、质量、实用、重要、长期五项整数权重。SaveFeedback(article,category,verdict) 中空分类表示精选，1、-1、0 分别为正例、反例、撤回。
+
+联合任务返回各用途的批次 ID，单用途可继续使用 QueueAssessment。ControlAssessment 在没有可变更的明细时返回 Conflict。单篇正式调用也受同一文章与用途的活跃项唯一约束。
