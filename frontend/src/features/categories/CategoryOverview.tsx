@@ -1,8 +1,9 @@
 import './category-overview.css'
+import { EditionLead, PublicationChart, ReadingPick, Sources } from './OverviewEdition'
 import { SourceLink, Story } from './OverviewStory'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
-import { BookOpen, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
+import { BookOpen, Activity, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -35,6 +36,7 @@ const periods = [
 export function CategoryOverview({ category, config, open }: {
   category: CategoryInfo; config: Tracking; open: (id: string) => void
 }) {
+  const images = useWorkspace(s => s.preferences?.remote_images !== 'never')
   const visitKey = 'overview.visit.' + category.id
   const [last] = useState(() => Number(localStorage.getItem(visitKey)))
   useEffect(() => { localStorage.setItem(visitKey, String(Date.now())) }, [visitKey])
@@ -79,6 +81,10 @@ export function CategoryOverview({ category, config, open }: {
     item, date: references(item).map(s => s.date).sort().at(-1) ?? '',
   })).sort((a, b) => b.date.localeCompare(a.date))
   const feeds = [...new Set(sources.map(s => s.feed))]
+  const picks = (report?.picks ?? []).flatMap(item => references(item).map(source => ({ source, reason: item.text })))
+  const highlights = picks.length ? picks : sources.slice(report ? 0 : 1, report ? 3 : 4).map(source => ({ source, reason: '' }))
+  const remaining = sources.filter(s => (report || s !== sources[0]) && !highlights.some(h => h.source.id === s.id))
+  const ready = valid && !query.isError && !!snapshot && sources.length > 0
   const options = last ? [{ value: 'last:' + last, label: '自上次查看以来' }, ...periods] : periods
   return <section aria-label="分类概览" className="brief flex min-h-0 min-w-0 flex-col">
     <header className="workspace-toolbar articles-toolbar border-b">
@@ -119,6 +125,7 @@ export function CategoryOverview({ category, config, open }: {
         {generate.isError && <p role="alert" className="my-3 text-sm text-destructive">生成失败，请检查摘要模型配置、连接和上下文容量后重试。</p>}
         {jump.isError && <p role="alert">原文暂时无法打开，请刷新后重试。</p>}
         {!!snapshot?.added && <p className="mt-4 text-sm text-muted-foreground">另有 {snapshot.added} 篇新文章待更新</p>}
+        {ready && <EditionLead source={sources[0]} {...links}>{report && renderItem(report.summary)}</EditionLead>}
         <div className="brief-columns">
           <div className="min-w-0">
             {!valid || query.isError || !snapshot || !sources.length ?
@@ -129,41 +136,32 @@ export function CategoryOverview({ category, config, open }: {
                 {valid && snapshot && !sources.length && period !== '30' && <Button variant="outline" size="sm" onClick={() => setPeriod('30')}>查看最近 30 天</Button>}
               </div>
             : <>
-              {report && <section className="brief-lead">
-                <h2 className="brief-heading"><Sparkles/>近期概览</h2>
-                {renderItem(report.summary)}
+              {!!highlights.length && <section className="edition-reading">
+                <h2 className="brief-heading mb-4"><BookOpen/>{picks.length ? '值得阅读' : '近期文章'}</h2>
+                <div className="edition-grid">
+                  {highlights.map(({ source, reason }, index) =>
+                    <ReadingPick key={source.id + index} source={source} reason={reason} images={images} index={index} {...links}/>)}
+                </div>
               </section>}
-              {events.length ? <section>
-                <h2 className="brief-heading">重要动态</h2>
+              {events.length > 0 && <section>
+                <h2 className="brief-heading"><Activity/>重要动态</h2>
                 <ol className="mt-5">
                   {events.map(({ item, date }, i) => <li className="brief-event" key={i}>
                     <time dateTime={date}>{events[i - 1]?.date !== date && date.slice(5).replace('-', '/')}</time>
                     {renderItem(item)}
                   </li>)}
                 </ol>
-              </section> : <section>
-                <h2 className="brief-heading mb-3">最新文章</h2>
-                <div className="divide-y">{sources.map(source => <SourceLink key={source.id} source={source} {...links}/>)}</div>
+              </section>}
+              {!!remaining.length && <section className="mt-6">
+                <h2 className="brief-heading mb-3">更多文章</h2>
+                <div className="divide-y">{remaining.map(source => <SourceLink key={source.id} source={source} {...links}/>)}</div>
               </section>}
             </>}
           </div>
           <aside className="brief-side">
             <OverviewGoals id={category.id} config={config} report={report} renderItem={renderItem}/>
-            {report?.picks?.length ? <section>
-              <h2 className="brief-heading mb-3"><BookOpen/>值得阅读</h2>
-              <div className="divide-y">{report.picks.map((item, i) => references(item).map(source =>
-                <SourceLink key={i} source={source} reason={item.text} {...links}/>))}</div>
-            </section> : feeds.length > 1 && <section>
-              <h2 className="brief-heading mb-5">主要来源</h2>
-              {feeds.map(feed => ({ feed, count: sources.filter(s => s.feed === feed).length }))
-                .sort((a, b) => b.count - a.count).slice(0, 5).map(({ feed, count }) =>
-                  <div key={feed} className="mb-4">
-                    <div className="mb-1.5 flex justify-between gap-3 text-[13px]">
-                      <span className="truncate">{feed}</span><span className="text-muted-foreground tabular-nums">{count}</span>
-                    </div>
-                    <div className="h-1 rounded-full bg-muted"><div className="h-full rounded-full bg-foreground/50" style={{ width: count / sources.length * 100 + '%' }}/></div>
-                  </div>)}
-            </section>}
+            {ready && <PublicationChart key={range} sources={sources} {...links}/>}
+            {ready && <Sources sources={sources} {...links}/>}
           </aside>
         </div>
       </div>
