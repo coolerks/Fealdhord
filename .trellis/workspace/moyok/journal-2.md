@@ -331,3 +331,29 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 91: 文章 AI 评估管理与个性化
+<!-- trellis-session: v=2 fp=5fe8ff59a0cd2445 -->
+
+**Date**: 2026-12-12
+**Task**: 文章 AI 评估管理与个性化
+**Branch**: `codex/interface-clarity`
+
+### Summary
+
+完成五维评分、分类规则、范围任务、批量试跑、反馈以及 Agent 和 MCP 管理。全仓 Go 测试、前端构建、相关 lint 和 98 个组件测试通过。未调用真实模型或运行原生 UI。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `1efb9b6` | feat: 持久化文章评估队列并接入阅读偏好和分类规则 |
+| `7dae134` | feat: 在文章 AI 设置追踪进度、选择范围重评并编辑偏好与分类规则 |
+| `915f34f` | feat: 支持五维精选、单分类更新、联合评估和反馈样本 |
+| `8ccb37b` | feat: 在阅读和设置中联合评估、调整权重、试跑对比和反馈 |
+| `d493db8` | feat: 为 Agent 与 MCP 提供评估查询、预估和任务管理工具 |
+
+### Status
+
+[OK] **Completed**
