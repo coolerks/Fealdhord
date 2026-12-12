@@ -1,6 +1,8 @@
+import './category-overview.css'
+import { SourceLink, Story } from './OverviewStory'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { BookOpen, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -68,73 +70,102 @@ export function CategoryOverview({ category, config, open }: {
   function references(item: OverviewItem) {
     return (item.refs ?? []).flatMap(i => sources[i - 1] ?? [])
   }
+  const links = { open: jump.mutate, busy: jump.isPending }
   function renderItem(item: OverviewItem) {
     const refs = references(item)
-    return <div className="space-y-1">
-      <p className="text-[15px] leading-7 whitespace-pre-line wrap-anywhere">{item.text}</p>
-      {refs.length > 0 && <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer py-1">{refs.length} 篇来源</summary>
-        {refs.map(s => sourceButton(s))}
-      </details>}
-    </div>
+    return <Story key={refs.map(s => s.id).join()} text={item.text} refs={refs} {...links}/>
   }
-  function sourceButton(s: typeof sources[number]) {
-    return <Button key={s.id} variant="link" disabled={jump.isPending} onClick={() => jump.mutate(s.id)}
-      className="h-auto w-full justify-start gap-2 px-0 text-left">
-      <span className="truncate">{s.title || s.feed}</span><span className="shrink-0 text-xs text-muted-foreground">{s.date}</span>
-    </Button>
-  }
-  return <section aria-label="分类概览" className="flex min-h-0 min-w-0 flex-col">
+  const events = (report?.events ?? []).map(item => ({
+    item, date: references(item).map(s => s.date).sort().at(-1) ?? '',
+  })).sort((a, b) => b.date.localeCompare(a.date))
+  const feeds = [...new Set(sources.map(s => s.feed))]
+  const options = last ? [{ value: 'last:' + last, label: '自上次查看以来' }, ...periods] : periods
+  return <section aria-label="分类概览" className="brief flex min-h-0 min-w-0 flex-col">
     <header className="workspace-toolbar articles-toolbar border-b">
-      <div className="articles-heading"><h1>{category.name}</h1></div>
       <CategoryTabs page="overview"/>
-      <Button variant="ghost" size="icon" aria-label="询问分类 AI" onClick={() => toggleInlineChat(
-        { kind: 'category', id: category.id, label: category.name },
-        report ? [report.summary, ...report.events ?? []].map(i => i.text).join('\n') : undefined
-      )}><Sparkles/></Button>
+      <div className="toolbar-actions flex items-center gap-1">
+        <SearchableSelect label="回顾范围" variant="ghost" className="w-auto gap-2 text-[13px]"
+          options={options} value={period} disabled={generate.isPending}
+          onValueChange={v => { setPeriod(v); generate.reset() }}/>
+        <Button variant="ghost" size="icon" title="询问分类 AI" aria-label="询问分类 AI" onClick={() => toggleInlineChat(
+          { kind: 'category', id: category.id, label: category.name },
+          report ? [report.summary, ...report.events ?? []].map(i => i.text).join('\n') : undefined
+        )}><Sparkles/></Button>
+      </div>
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-7 px-6 py-7 pb-20">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchableSelect label="回顾范围" className="w-36" options={last ? [{ value: 'last:' + last, label: '自上次查看以来' }, ...periods] : periods} value={period} disabled={generate.isPending}
-            onValueChange={v => { setPeriod(v); generate.reset() }}/>
-          {period === 'custom' && <>
-            <Input aria-label="开始日期" className="w-40" type="date" disabled={generate.isPending} value={since} onChange={e => setSince(e.target.value)}/>
-            <Input aria-label="结束日期" className="w-40" type="date" disabled={generate.isPending} value={until} onChange={e => setUntil(e.target.value)}/>
-          </>}
-          <Button size="sm" variant="outline" className="ml-auto" disabled={!valid || generate.isPending || !sources.length}
+      <div className="brief-page">
+        {period === 'custom' && <div className="mb-5 flex flex-wrap items-center gap-2">
+          <CalendarDays className="size-4 text-muted-foreground"/>
+          <Input aria-label="开始日期" className="w-40" type="date" disabled={generate.isPending} value={since} onChange={e => setSince(e.target.value)}/>
+          <span className="text-xs text-muted-foreground">至</span>
+          <Input aria-label="结束日期" className="w-40" type="date" disabled={generate.isPending} value={until} onChange={e => setUntil(e.target.value)}/>
+        </div>}
+        <div className="brief-title">
+          <div className="min-w-0 flex-1">
+            <h1>{category.name}</h1>
+            {snapshot && <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground tabular-nums">
+              <span>{snapshot.more ? '最近 ' : ''}{sources.length} 篇文章</span>
+              {!!feeds.length && <span>· {feeds.length} 个来源</span>}
+              {!!snapshot.updated && <span>· {new Date(snapshot.updated).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 更新</span>}
+            </div>}
+          </div>
+          {!!sources.length && <Button variant={report ? 'outline' : 'default'} disabled={!valid || generate.isPending}
             title="发送追踪方向、目标及文章标题、来源、日期和摘要至摘要模型" onClick={() => generate.mutate()}>
+            {generate.isPending ? <LoaderCircle className="motion-safe:animate-spin"/> : report ? <RefreshCw/> : <Sparkles/>}
             {generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
-          </Button>
+          </Button>}
         </div>
-        {!valid ? <p>请选择有效的起止日期</p> : query.isError ? <p role="alert">无法读取分类文章</p>
-          : !snapshot ? <p role="status">正在读取…</p> : !sources.length ? <p>这段时间没有文章</p>
-          : <section className="space-y-3">
-            <div className="flex items-baseline gap-3">
-              <h2 className="font-semibold">近期概览</h2>
-              <span className="text-xs text-muted-foreground">{snapshot.more ? '最近 ' : ''}{sources.length} 篇
-                {snapshot.updated > 0 && ' · 更新于 ' + new Date(snapshot.updated).toLocaleString()}</span>
-            </div>
-            {!!snapshot.added && <p className="text-sm text-muted-foreground">另有 {snapshot.added} 篇新文章待更新</p>}
-            {report ? renderItem(report.summary) : sources.slice(0, 5).map(sourceButton)}
-          </section>}
-        {generate.isError && <p role="alert" className="text-sm text-destructive">生成失败，请检查摘要模型配置、连接和上下文容量后重试。</p>}
+        {generate.isError && <p role="alert" className="my-3 text-sm text-destructive">生成失败，请检查摘要模型配置、连接和上下文容量后重试。</p>}
         {jump.isError && <p role="alert">原文暂时无法打开，请刷新后重试。</p>}
-        <div className="border-t pt-5">
-          <OverviewGoals id={category.id} config={config} report={report} renderItem={renderItem}/>
+        {!!snapshot?.added && <p className="mt-4 text-sm text-muted-foreground">另有 {snapshot.added} 篇新文章待更新</p>}
+        <div className="brief-columns">
+          <div className="min-w-0">
+            {!valid || query.isError || !snapshot || !sources.length ?
+              <div role={query.isError ? 'alert' : 'status'} className="flex flex-col items-center gap-3 py-14 text-sm text-muted-foreground">
+                {query.isPending && valid ? <LoaderCircle className="motion-safe:animate-spin"/> : <Inbox className="size-8" strokeWidth={1.4}/>}
+                {!valid ? '请选择有效的起止日期' : query.isError ? '无法读取分类文章' : !snapshot ? '正在读取…' : '这段时间没有文章'}
+                {query.isError && <Button variant="outline" size="sm" onClick={() => void query.refetch()}>重新加载</Button>}
+                {valid && snapshot && !sources.length && period !== '30' && <Button variant="outline" size="sm" onClick={() => setPeriod('30')}>查看最近 30 天</Button>}
+              </div>
+            : <>
+              {report && <section className="brief-lead">
+                <h2 className="brief-heading"><Sparkles/>近期概览</h2>
+                {renderItem(report.summary)}
+              </section>}
+              {events.length ? <section>
+                <h2 className="brief-heading">重要动态</h2>
+                <ol className="mt-5">
+                  {events.map(({ item, date }, i) => <li className="brief-event" key={i}>
+                    <time dateTime={date}>{events[i - 1]?.date !== date && date.slice(5).replace('-', '/')}</time>
+                    {renderItem(item)}
+                  </li>)}
+                </ol>
+              </section> : <section>
+                <h2 className="brief-heading mb-3">最新文章</h2>
+                <div className="divide-y">{sources.map(source => <SourceLink key={source.id} source={source} {...links}/>)}</div>
+              </section>}
+            </>}
+          </div>
+          <aside className="brief-side">
+            <OverviewGoals id={category.id} config={config} report={report} renderItem={renderItem}/>
+            {report?.picks?.length ? <section>
+              <h2 className="brief-heading mb-3"><BookOpen/>值得阅读</h2>
+              <div className="divide-y">{report.picks.map((item, i) => references(item).map(source =>
+                <SourceLink key={i} source={source} reason={item.text} {...links}/>))}</div>
+            </section> : feeds.length > 1 && <section>
+              <h2 className="brief-heading mb-5">主要来源</h2>
+              {feeds.map(feed => ({ feed, count: sources.filter(s => s.feed === feed).length }))
+                .sort((a, b) => b.count - a.count).slice(0, 5).map(({ feed, count }) =>
+                  <div key={feed} className="mb-4">
+                    <div className="mb-1.5 flex justify-between gap-3 text-[13px]">
+                      <span className="truncate">{feed}</span><span className="text-muted-foreground tabular-nums">{count}</span>
+                    </div>
+                    <div className="h-1 rounded-full bg-muted"><div className="h-full rounded-full bg-foreground/50" style={{ width: count / sources.length * 100 + '%' }}/></div>
+                  </div>)}
+            </section>}
+          </aside>
         </div>
-        {!!report?.events?.length && <section className="space-y-5 border-t pt-6">
-          <h2 className="font-semibold">重要动态</h2>
-          {report.events.map((item, i) => <div key={i} className="border-l-2 pl-4">
-            <time className="text-xs text-muted-foreground">{references(item).map(s => s.date).sort().at(-1)}</time>
-            {renderItem(item)}
-          </div>)}
-        </section>}
-        {!!report?.picks?.length && <section className="space-y-3 border-t pt-6">
-          <h2 className="font-semibold">值得阅读</h2>
-          {report.picks.map((item, i) => <div key={i}>{references(item).map(sourceButton)}
-            <p className="text-sm text-muted-foreground">{item.text}</p></div>)}
-        </section>}
       </div>
     </div>
   </section>

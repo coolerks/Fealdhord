@@ -1,3 +1,4 @@
+import { CircleCheck, CirclePause, Crosshair, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
@@ -16,23 +17,32 @@ export function OverviewGoals({ id, config, report, renderItem }: {
     useTracking.getState().save(id, { ...config, goals })
     setEdit(undefined)
   }
-  return <section>
-    <div className="flex items-center justify-between">
-      <h2 className="font-semibold">追踪目标</h2>
-      <Button variant="ghost" size="sm" disabled={config.goals.length >= 8}
-        onClick={() => setEdit({ index: config.goals.length, goal: { text: '', status: 'active' } })}>添加目标</Button>
+  const add = () => setEdit({ index: config.goals.length, goal: { text: '', status: 'active' } })
+  return <section className="brief-goals">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="brief-heading"><Crosshair/>追踪目标</h2>
+      {config.goals.length > 0 && <Button variant="ghost" size="icon-sm" disabled={config.goals.length >= 8}
+        aria-label="添加目标" title="添加目标" onClick={add}><Plus/></Button>}
     </div>
-    {config.goals.map((goal, index) => {
-      const progress = report?.progress?.[active.indexOf(goal)]
-      return <div key={index} className="mt-3">
-        <div className="flex items-center gap-3">
-          <strong className="flex-1 text-sm font-medium wrap-anywhere">{goal.text}</strong>
-          <span className="text-xs text-muted-foreground">{statuses.find(s => s.value === goal.status)?.label}</span>
-          <Button size="sm" variant="ghost" onClick={() => setEdit({ index, goal })}>编辑</Button>
+    {!config.goals.length && <Button className="mt-4 w-full border-dashed bg-transparent shadow-none" variant="outline" onClick={add}>
+      <Plus/>添加目标
+    </Button>}
+    <div className="divide-y">
+      {config.goals.map((goal, index) => {
+        const progress = report?.progress?.[active.indexOf(goal)]
+        const Status = goal.status === 'done' ? CircleCheck : goal.status === 'paused' ? CirclePause : null
+        return <div key={index} className="pt-3 pb-4 last:pb-0">
+          <Button variant="ghost" className="-mx-2 h-auto w-[calc(100%+1rem)] items-start justify-between gap-2 px-2 py-1.5 text-left whitespace-normal"
+            aria-label={'编辑目标 ' + goal.text} onClick={() => setEdit({ index, goal })}>
+            <span className="min-w-0 leading-relaxed wrap-anywhere">{goal.text}</span>
+            <Pencil className="mt-1 size-3.5 text-muted-foreground"/>
+          </Button>
+          {Status ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Status className="size-3.5"/>{statuses.find(s => s.value === goal.status)?.label}</span>
+            : progress?.text ? renderItem(progress)
+              : <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="brief-dot"/>{progress ? '本期暂无新进展' : '追踪中'}</span>}
         </div>
-        {progress && (progress.text ? renderItem(progress) : <p className="text-sm text-muted-foreground">本期暂无新进展</p>)}
-      </div>
-    })}
+      })}
+    </div>
     <Dialog open={!!edit} onOpenChange={v => { if (!v) setEdit(undefined) }}>
       {edit && <DialogContent aria-describedby={undefined}>
         <DialogHeader><DialogTitle>追踪目标</DialogTitle></DialogHeader>
