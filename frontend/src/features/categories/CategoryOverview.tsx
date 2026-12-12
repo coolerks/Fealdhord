@@ -208,7 +208,7 @@ export function CategoryOverview({
   return (
     <section
       aria-label={feed ? '订阅概览' : '分类概览'}
-      className="brief flex min-h-0 min-w-0 flex-col"
+      className="brief isolate flex min-h-0 min-w-0 flex-col"
       inert={inert || undefined}
       aria-hidden={inert || undefined}
     >
