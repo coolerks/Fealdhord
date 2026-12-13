@@ -13,16 +13,12 @@ import {
   RareGemsModule,
   ReadingPaceModule,
   ReadLaterModule,
+  TodayCover,
+  todayCoverSrc,
   TodayNotesModule,
   TopicsModule,
 } from '../TodayModules'
-import { formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
-
-function coverSrc(article: ArticleItem, showImages: boolean): string | undefined {
-  if (!showImages) return undefined
-  if (article.cover_cache_key) return `/media/${encodeURIComponent(article.cover_cache_key)}`
-  return article.cover_url || undefined
-}
+import { formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 export function FocusView(props: TodayViewSharedProps) {
   const { snapshot, visibleModules } = props
@@ -44,7 +40,7 @@ export function FocusView(props: TodayViewSharedProps) {
   const completedCount = queue.length - remaining.length
   const progressPct = queue.length > 0 ? Math.round((completedCount / queue.length) * 100) : 100
   const current = remaining[cursor % Math.max(1, remaining.length)]
-  const cover = current ? coverSrc(current, props.showImages) : undefined
+  const cover = current ? todayCoverSrc(current, props.showImages) : undefined
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -80,11 +76,7 @@ export function FocusView(props: TodayViewSharedProps) {
 
           {current ? (
             <article className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
-              {cover && (
-                <div className="aspect-[21/8] w-full overflow-hidden bg-muted">
-                  <img src={cover} alt="" className="size-full object-cover" />
-                </div>
-              )}
+              <TodayCover src={cover} aspectClass="aspect-[21/8]" />
               <div className="space-y-3 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">

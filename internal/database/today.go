@@ -146,7 +146,7 @@ func (s *Store) ListTodayArticles(ctx context.Context, startMs, endMs int64, exc
 		JOIN feeds f ON f.id = a.feed_id
 		LEFT JOIN reading_states rs ON rs.article_id = a.id
 		LEFT JOIN favorites fav ON fav.article_id = a.id
-		LEFT JOIN article_media m ON m.article_id = a.id
+		LEFT JOIN article_media m ON m.article_id = a.id AND m.status = 'ready'
 		LEFT JOIN reader_contents rc ON rc.article_id = a.id
 		WHERE ` + strings.Join(clauses, " AND ") + `
 		ORDER BY a.sort_at DESC, a.id DESC
@@ -467,7 +467,7 @@ func (s *Store) ListReadLaterQueue(ctx context.Context, limit int) ([]TodayArtic
 		JOIN feeds f ON f.id = a.feed_id
 		LEFT JOIN reading_states rs ON rs.article_id = a.id
 		LEFT JOIN favorites fav ON fav.article_id = a.id
-		LEFT JOIN article_media m ON m.article_id = a.id
+		LEFT JOIN article_media m ON m.article_id = a.id AND m.status = 'ready'
 		LEFT JOIN reader_contents rc ON rc.article_id = a.id
 		WHERE a.archived_at IS NULL AND f.archived_at IS NULL
 		  AND f.system_kind = ?

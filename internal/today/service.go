@@ -251,6 +251,10 @@ func estimateReadMinutes(charCount int) (int, string) {
 
 func toArticleItem(row database.TodayArticleRow) ArticleItem {
 	mins, bucket := estimateReadMinutes(row.CharCount)
+	coverURL := ""
+	if strings.HasPrefix(row.CoverURL, "/media/") {
+		coverURL = row.CoverURL
+	}
 	return ArticleItem{
 		ID:            row.ID,
 		FeedID:        row.FeedID,
@@ -260,7 +264,7 @@ func toArticleItem(row database.TodayArticleRow) ArticleItem {
 		URL:           row.URL,
 		Author:        row.Author,
 		Summary:       clipRunes(strings.TrimSpace(row.Summary), 240),
-		CoverURL:      row.CoverURL,
+		CoverURL:      coverURL,
 		CoverCacheKey: row.CoverCacheKey,
 		CategoryID:    row.CategoryID,
 		CategoryName:  row.CategoryName,

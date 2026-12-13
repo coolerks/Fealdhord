@@ -11,23 +11,19 @@ import {
   RareGemsModule,
   ReadingPaceModule,
   ReadLaterModule,
+  TodayCover,
+  todayCoverSrc,
   TodayNotesModule,
   TopicsModule,
 } from '../TodayModules'
-import { formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
-
-function coverSrc(article: ArticleItem, showImages: boolean): string | undefined {
-  if (!showImages) return undefined
-  if (article.cover_cache_key) return `/media/${encodeURIComponent(article.cover_cache_key)}`
-  return article.cover_url || undefined
-}
+import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 export function EditorialView(props: TodayViewSharedProps) {
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
   const lead = snapshot.picks[0]
   const secondary = snapshot.picks.slice(1)
-  const leadCover = lead ? coverSrc(lead, props.showImages) : undefined
+  const leadCover = lead ? todayCoverSrc(lead, props.showImages) : undefined
 
   return (
     <div className="mx-auto max-w-[1160px] space-y-6">
@@ -70,15 +66,11 @@ export function EditorialView(props: TodayViewSharedProps) {
                 show('briefing') ? 'lg:col-span-7' : 'lg:col-span-12',
               )}
             >
-              {leadCover && (
-                <div className="aspect-[16/9] w-full overflow-hidden bg-muted">
-                  <img
-                    src={leadCover}
-                    alt=""
-                    className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
-                </div>
-              )}
+              <TodayCover
+                src={leadCover}
+                aspectClass="aspect-[16/9]"
+                imgClass="transition-transform duration-500 group-hover:scale-[1.02]"
+              />
               <div className="flex flex-1 flex-col gap-2.5 p-5">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 font-medium text-primary">

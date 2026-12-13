@@ -36,10 +36,26 @@ import type {
 import type { TodayOnThisDayItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
 import { formatDuration, formatTimeShort, type SnapshotResult, type TopicCluster } from './today-types'
 
-function coverSrc(article: ArticleItem, showImages: boolean): string | undefined {
+export function todayCoverSrc(article: ArticleItem, showImages: boolean): string | undefined {
   if (!showImages) return undefined
-  if (article.cover_cache_key) return `/media/${encodeURIComponent(article.cover_cache_key)}`
-  return article.cover_url || undefined
+  if (article.cover_url && article.cover_url.startsWith('/media/')) return article.cover_url
+  return undefined
+}
+
+export function TodayCover({ src, aspectClass, imgClass }: { src?: string; aspectClass: string; imgClass?: string }) {
+  const [failedSrc, setFailedSrc] = useState('')
+  if (!src || failedSrc === src) return null
+  return (
+    <div className={cn('w-full overflow-hidden bg-muted', aspectClass)}>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setFailedSrc(src)}
+        className={cn('size-full object-cover', imgClass)}
+      />
+    </div>
+  )
 }
 
 function ScorePill({ score }: { score?: number | null }) {
@@ -298,7 +314,7 @@ export function PicksModule({
           )}
         >
           {picks.map(article => {
-            const cover = coverSrc(article, showImages)
+            const cover = todayCoverSrc(article, showImages)
             return (
               <article
                 key={article.id}
@@ -316,16 +332,11 @@ export function PicksModule({
                   article.is_read && 'opacity-70',
                 )}
               >
-                {cover && (
-                  <div className="aspect-[16/8] w-full overflow-hidden bg-muted">
-                    <img
-                      src={cover}
-                      alt=""
-                      loading="lazy"
-                      className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  </div>
-                )}
+                <TodayCover
+                  src={cover}
+                  aspectClass="aspect-[16/8]"
+                  imgClass="transition-transform duration-300 group-hover:scale-[1.02]"
+                />
                 <div className="flex flex-1 flex-col gap-1.5 p-3">
                   <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <div className="flex min-w-0 items-center gap-1.5">
