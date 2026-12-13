@@ -1,6 +1,6 @@
 import { useOverviewTranslation } from '../article-ai/overview-translation'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, Languages, LayoutGrid, List, LoaderCircle, RotateCw } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -160,8 +160,22 @@ function Entry({
   )
 }
 
+function findScrollContainer(element: HTMLElement | null): HTMLElement | null {
+  let current = element?.parentElement ?? null
+  while (current) {
+    const { overflowY } = getComputedStyle(current)
+    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
+      return current
+    }
+    current = current.parentElement
+  }
+  return null
+}
+
 export function MoreArticles({ sources, ...props }: Props & { sources: OverviewSource[] }) {
   const [cards, setCards] = useState(() => localStorage.getItem('overview.more') === 'cards')
+  const headerRef = useRef<HTMLDivElement>(null)
+  const pendingAnchor = useRef<{ pane: HTMLElement; top: number } | null>(null)
   const auto = useOverviewTranslation()
   const settings = useArticleAISettings().data
   const { data: feeds } = useQuery({ queryKey: feedsQueryKey, queryFn: rssAPI.list, enabled: auto, retry: false })
@@ -170,9 +184,41 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
       ? new Map(feeds.items?.map((feed) => [feed.id, feed.auto_translate_mode || 'global']))
       : undefined
   const lang = settings?.translationTargetLang || 'zh-CN'
+
+  useLayoutEffect(() => {
+    const anchor = pendingAnchor.current
+    if (!anchor) return
+    const restore = () => {
+      const header = headerRef.current
+      if (!header || !anchor.pane.isConnected) return
+      const delta = header.getBoundingClientRect().top - anchor.top
+      if (Math.abs(delta) > 0.5) {
+        anchor.pane.scrollTop += delta
+      }
+    }
+    restore()
+    let frame = 0
+    const finish = () => {
+      if (pendingAnchor.current === anchor) pendingAnchor.current = null
+    }
+    const cancel = () => {
+      cancelAnimationFrame(frame)
+      finish()
+    }
+    frame = requestAnimationFrame(() => {
+      restore()
+      finish()
+    })
+    anchor.pane.addEventListener('wheel', cancel, { passive: true, once: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      anchor.pane.removeEventListener('wheel', cancel)
+    }
+  }, [cards])
+
   return (
     <>
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div ref={headerRef} className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h2 className="brief-heading">
           <FileText />
           更多文章
@@ -183,7 +229,14 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
           value={cards ? 'cards' : 'list'}
           onValueChange={(v) => {
             if (v !== 'list' && v !== 'cards') return
-            setCards(v === 'cards')
+            const next = v === 'cards'
+            if (next !== cards && headerRef.current) {
+              const pane = findScrollContainer(headerRef.current)
+              if (pane) {
+                pendingAnchor.current = { pane, top: headerRef.current.getBoundingClientRect().top }
+              }
+            }
+            setCards(next)
             localStorage.setItem('overview.more', v)
           }}
         >
@@ -195,7 +248,7 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
           </TabsTrigger>
         </ChoiceTabs>
       </div>
-      <div className={cards ? 'columns-[220px] gap-3' : 'divide-y divide-border/50'}>
+      <div className={cards ? 'columns-[220px] gap-3 [overflow-anchor:none]' : 'divide-y divide-border/50 [overflow-anchor:none]'}>
         {sources.map((source) => (
           <Entry modes={modes} key={source.id + lang} lang={lang} source={source} cards={cards} {...props} />
         ))}

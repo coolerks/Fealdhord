@@ -111,3 +111,42 @@ it('失败后可重试，确认同语种后列表和瀑布流都隐藏翻译控�
   expect(screen.queryByText('同语种')).toBeNull()
   localStorage.removeItem('overview.more')
 })
+
+it('切换列表与瀑布流时禁用内部滚动锚定并保持标题视口位置不变', async () => {
+  const user = userEvent.setup()
+  localStorage.removeItem('overview.more')
+  const source = { id: 'one', title: '原文', date: '2026-12-01', feed: '日报' }
+  const { container } = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <div data-testid="overview-scroll" style={{ overflowY: 'auto', height: 500 }}>
+          <MoreArticles images={false} sources={[source]} open={vi.fn()} busy={false} />
+        </div>
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  const scroller = screen.getByTestId('overview-scroll')
+  scroller.scrollTop = 1560
+  const heading = screen.getByRole('heading', { name: '更多文章' })
+  const headerRow = heading.parentElement!
+  const listBox = headerRow.nextElementSibling!
+  expect(listBox.className).toContain('[overflow-anchor:none]')
+
+  // 模拟切换为瀑布流后，浏览器重排/锚定意外把 scrollTop 向上偏移了 440px
+  let shifted = false
+  vi.spyOn(headerRow, 'getBoundingClientRect').mockImplementation(() => {
+    const isCards = headerRow.nextElementSibling?.className.includes('columns-') ?? false
+    if (isCards && !shifted) {
+      shifted = true
+      scroller.scrollTop = 1120
+    }
+    const top = 72 + (1560 - scroller.scrollTop)
+    return new DOMRect(0, top, 500, 32)
+  })
+
+  await user.click(screen.getByRole('tab', { name: '瀑布流视图' }))
+
+  expect(scroller.scrollTop).toBe(1560)
+  expect(container.querySelector('.columns-\\[220px\\]')?.className).toContain('[overflow-anchor:none]')
+  localStorage.removeItem('overview.more')
+})
