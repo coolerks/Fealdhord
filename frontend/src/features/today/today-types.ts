@@ -54,10 +54,10 @@ export interface TodayModuleMeta {
 }
 
 export const TODAY_STYLES: { id: TodayStyle; label: string; description: string }[] = [
-  { id: 'bento', label: '工作台', description: '模块化 Bento 网格，一屏掌控全局' },
-  { id: 'editorial', label: '报刊', description: '头版大头条与多栏编排，出版物仪式感' },
-  { id: 'digest', label: '简报', description: '单栏居中克制留白，线性顺滑阅读' },
-  { id: 'focus', label: '聚焦', description: '逐篇处理今日精选，有明确终点感' },
+  { id: 'bento', label: '工作台', description: '克制高效的信息面板，一屏掌控全局' },
+  { id: 'editorial', label: '报刊', description: '传统印刷报纸多栏排版，头版与社论仪式感' },
+  { id: 'digest', label: '杂志', description: '封面故事、卷首语与目录画册，当代刊物阅读感' },
+  { id: 'focus', label: '聚焦', description: '全视口上下滑刷单篇沉浸流，低摩擦专注阅读' },
 ]
 
 export const TODAY_MODULES: TodayModuleMeta[] = [
