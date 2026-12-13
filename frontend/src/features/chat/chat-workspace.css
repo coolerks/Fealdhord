@@ -908,6 +908,7 @@ html[data-motion=off] .chat-rail-tick {
 
 /* 嵌入式文章 / 分类 AI 面板 */
 .inline-chat-panel {
+  --inline-chat-header-height: 40px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -935,6 +936,7 @@ html[data-motion=off] .chat-rail-tick {
 }
 
 .inline-chat-docked {
+  --inline-chat-header-height: var(--workspace-toolbar-height, 50px);
   flex: none;
   width: var(--inline-chat-width, 420px);
   height: 100%;
@@ -975,11 +977,20 @@ html[data-motion=off] .chat-rail-tick {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 40px;
+  height: var(--inline-chat-header-height, 40px);
   padding: 0 8px 0 10px;
   border-bottom: 1px solid var(--border);
   background: color-mix(in srgb, var(--background) 96%, var(--muted));
   flex-shrink: 0;
+}
+
+[data-platform=mac] .inline-chat-docked .inline-chat-header {
+  --wails-draggable: drag;
+}
+
+.inline-chat-docked .inline-chat-header button,
+.inline-chat-docked .inline-chat-header input {
+  --wails-draggable: no-drag;
 }
 
 .chat-session-inline {
@@ -1017,7 +1028,7 @@ html[data-motion=off] .chat-rail-tick {
 
 .inline-chat-drawer-backdrop {
   position: absolute;
-  inset: 40px 0 0 0;
+  inset: var(--inline-chat-header-height, 40px) 0 0 0;
   background: color-mix(in srgb, var(--background) 55%, transparent);
   backdrop-filter: blur(2px);
   z-index: 20;
