@@ -71,6 +71,7 @@
   isolation: isolate;
   overflow: hidden;
   background: var(--paper);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
   border-radius: calc(var(--card-radius) + 3px);
 }
 .dark .edition-lead {
