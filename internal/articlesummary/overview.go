@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -253,9 +254,14 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 		return result, nil
 	}
 	started := time.Now()
+	var lastHTTPStatus int
 	defer func() {
 		if err != nil {
-			slog.WarnContext(ctx, "概览生成失败", "component", "overview", "scope_id", r.Category, "mode", r.Mode, "code", publicError(err).Error())
+			attrs := []any{"component", "overview", "scope_id", r.Category, "mode", r.Mode, "code", publicError(err).Error()}
+			if lastHTTPStatus > 0 {
+				attrs = append(attrs, "http_status", lastHTTPStatus)
+			}
+			slog.WarnContext(ctx, "概览生成失败", attrs...)
 			return
 		}
 		slog.InfoContext(ctx, "概览生成完成", "component", "overview", "scope_id", r.Category, "mode", r.Mode, "count", len(articles), "duration_ms", time.Since(started).Milliseconds())
@@ -285,7 +291,7 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 		if ctx.Err() != nil {
 			return result, publicError(ctx.Err())
 		}
-		if attempt > 1 {
+		if attempt > 1 && err != nil && err.Error() == "InvalidModelOutput" {
 			slog.WarnContext(ctx, "概览输出校验失败，正在重试", "component", "overview", "scope_id", r.Category, "attempt", attempt, "code", "InvalidModelOutput")
 			req.System = overviewPrompt + fmt.Sprintf("\n上次输出未通过校验。只返回完整 JSON，引用编号必须在 1 到 %d 之间且不重复，progress 必须有 %d 项。", len(articles), len(r.Goals))
 		}
@@ -294,9 +300,31 @@ func (s *Service) Overview(ctx context.Context, r OverviewRequest) (result Overv
 		}
 		response, e := model.Generate(ctx, &req)
 		if e != nil {
+			var modelErr *ai.ModelError
+			if errors.As(e, &modelErr) {
+				lastHTTPStatus = modelErr.HTTPStatus()
+			}
 			err = publicError(e)
 			if err.Error() == "InvalidModelOutput" {
 				continue
+			}
+			if retryable, retryAfter := ai.IsRetryableError(e); retryable && attempt < 3 {
+				delay := retryAfter
+				if delay <= 0 {
+					delay = time.Duration(attempt) * time.Second
+				}
+				if delay > 10*time.Second {
+					delay = 10 * time.Second
+				}
+				slog.WarnContext(ctx, "概览模型请求瞬时失败，准备重试",
+					"component", "overview", "scope_id", r.Category, "attempt", attempt,
+					"code", err.Error(), "http_status", lastHTTPStatus, "retry_after_ms", delay.Milliseconds())
+				select {
+				case <-time.After(delay):
+					continue
+				case <-ctx.Done():
+					return result, publicError(ctx.Err())
+				}
 			}
 			return result, err
 		}

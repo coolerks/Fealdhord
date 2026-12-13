@@ -114,6 +114,13 @@ type ModelError struct {
 
 func (e *ModelError) Error() string { return e.Code }
 
+func (e *ModelError) HTTPStatus() int {
+	if e == nil {
+		return 0
+	}
+	return e.httpStatus
+}
+
 // Retryable reports whether a transient network, stream, timeout, rate-limit, or 5xx server error can be retried.
 func (e *ModelError) Retryable() bool {
 	if e == nil {

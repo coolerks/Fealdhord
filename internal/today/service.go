@@ -975,8 +975,10 @@ func (s *Service) GenerateBriefing(ctx context.Context, req BriefingRequest) (Br
 
 	var report *BriefingReport
 	var lastErr error
-	for attempt := 1; attempt <= 2; attempt++ {
-		if attempt > 1 {
+	var lastHTTPStatus int
+	invalidFormat := false
+	for attempt := 1; attempt <= 3; attempt++ {
+		if attempt > 1 && invalidFormat {
 			modelReq.System = todayBriefingPrompt + fmt.Sprintf("\n上次输出未通过校验，请严格返回合法 JSON，引用编号必须在 1 到 %d 之间且不重复。", limit)
 		}
 		if err := ai.FitForModel(ctx, model, &modelReq); err != nil {
@@ -985,17 +987,45 @@ func (s *Service) GenerateBriefing(ctx context.Context, req BriefingRequest) (Br
 		}
 		resp, err := model.Generate(ctx, &modelReq)
 		if err != nil {
+			var modelErr *ai.ModelError
+			if errors.As(err, &modelErr) {
+				lastHTTPStatus = modelErr.HTTPStatus()
+			}
 			lastErr = err
+			invalidFormat = false
+			if retryable, retryAfter := ai.IsRetryableError(err); retryable && attempt < 3 {
+				delay := retryAfter
+				if delay <= 0 {
+					delay = time.Duration(attempt) * time.Second
+				}
+				if delay > 10*time.Second {
+					delay = 10 * time.Second
+				}
+				slog.WarnContext(ctx, "Today 简报模型请求瞬时失败，准备重试",
+					"component", "today", "date", dateKey, "attempt", attempt,
+					"http_status", lastHTTPStatus, "retry_after_ms", delay.Milliseconds(), "error", err)
+				select {
+				case <-time.After(delay):
+					continue
+				case <-ctx.Done():
+					lastErr = ctx.Err()
+				}
+			}
 			break
 		}
 		report, lastErr = decodeBriefing(resp, limit)
 		if lastErr == nil {
 			break
 		}
+		invalidFormat = true
 		slog.WarnContext(ctx, "Today 简报输出校验失败，正在重试", "component", "today", "date", dateKey, "attempt", attempt, "error", lastErr)
 	}
 	if lastErr != nil || report == nil {
-		slog.WarnContext(ctx, "Today 简报生成失败", "component", "today", "date", dateKey, "duration_ms", time.Since(started).Milliseconds(), "error", lastErr)
+		attrs := []any{"component", "today", "date", dateKey, "duration_ms", time.Since(started).Milliseconds(), "error", lastErr}
+		if lastHTTPStatus > 0 {
+			attrs = append(attrs, "http_status", lastHTTPStatus)
+		}
+		slog.WarnContext(ctx, "Today 简报生成失败", attrs...)
 		return BriefingData{}, fmt.Errorf("今日简报生成失败：%w", lastErr)
 	}
 
