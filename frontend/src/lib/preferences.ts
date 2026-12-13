@@ -14,6 +14,12 @@ function normalizeSnapshot(snapshot: NativeSnapshot): Snapshot {
       light_theme_id: preferences.light_theme_id || 'default',
       dark_theme_id: preferences.dark_theme_id || 'default',
       reader_toolbar_pinned: preferences.reader_toolbar_pinned ?? ['refresh', 'favorite', 'translate', 'summary', 'ai'],
+      today_style: preferences.today_style || 'bento',
+      today_hidden_modules: preferences.today_hidden_modules ?? [],
+      today_briefing_refresh_hours: preferences.today_briefing_refresh_hours ?? 0,
+      today_excluded_categories: preferences.today_excluded_categories ?? [],
+      today_excluded_feeds: preferences.today_excluded_feeds ?? [],
+      default_startup_scope: preferences.default_startup_scope ?? '',
     },
   }
 }

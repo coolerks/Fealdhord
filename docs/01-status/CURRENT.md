@@ -1,5 +1,7 @@
 # 当前状态
 
+- 新增「Today（今天）」跨全库每日阅读台与多风格视图（迁移 `00053_today_briefings.sql`）：1）后端新增 `internal/today` 聚合服务与 `internal/database/today.go`，支持今日 0 点→最近 24 小时→空态最近活跃日多级兜底、无 AI 规则精选/低频宝藏源上新/跨源同题聚合/阅读节奏与 7 天打卡/稍后读清库存/历史上的今天/当日高亮批注/订阅更新雷达/完整文章快扫，以及渐进增强的 AI 今日简报（复用概览/摘要模型，缓存入 `today_briefings`，支持按小时自动定时刷新与页面手动刷新）和 Markdown 日报导出；2）前端新增 `TodayView` 与 4 套可一键实时切换的风格（Bento 工作台 `bento`、报刊头版 `editorial`、极简简报 `digest`、聚焦清流 `focus`），右上角提供「自定义模块」开关（默认全部展示，可自由隐藏）与排除分类/订阅源过滤，支持日历打点回溯任意历史日期，侧栏顶部新增「今天」入口并在「设置 → 浏览与阅读」支持设置默认启动视图、默认风格与简报刷新频率，阅读器打开方式完全遵循当前抽屉/全屏偏好；3）同步将 `DailyDigestCard`、`TopicClusterCard`、`ReadingPaceCard`、`OnThisDayCard`、`RareGemCard` 注册为生成式 UI（OpenUI）领域组件并重新生成 `internal/chat/openui_prompt.txt`。
+
 - 完成全应用物理连贯性与零跳变布局动效升级（P0–P2）：1）新增 `SPRING_INDICATOR` / `SPRING_COLLAPSE` / `SPRING_GENTLE` 与 `useMotionMode()`，`Tabs` / `ChoiceTabs` 接入隔离 `layoutId` 弹簧滑动指示器，`AnimatedNumber` 升级为按位独立 WAAPI 滚动并保留 `sr-only` 完整可读文本，`Button` 增加按压微缩反馈，新增 `AnimatedCollapse`、`MorphingContent` 与 `ShakeContainer` 原语并接入代码块复制按钮；2）AI 对话思考过程、工具调用详情与已编辑文件卡片接入平滑折叠与旋转箭头，发送/停止与回复复制按钮接入形变过渡，待发送队列与文章批量选择浮条平滑浮现并联动滚轮计数，`FieldError` 全应用平滑展开且添加订阅失败支持横向轻抖动；3）统计页核心指标卡接入滚轮数字联动，刷新状态条与 `Progress` 平滑插值，文章封面图加载就绪渐显。所有动效均遵循 `full / subtle / off` 三档降级。见[动效系统](../02-design/motion-system.md)。
 
 - 分类与订阅概览已隔离内部层叠顺序，避免「更多文章」翻译按钮覆盖阅读器。确认同语种后隐藏翻译控件，失败时可重试。

@@ -55,6 +55,7 @@ const SettingsDialog = lazy(() => import('@/features/settings/SettingsDialog').t
 const CommandPalette = lazy(() => import('./CommandPalette').then(module => ({ default: module.CommandPalette })))
 const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleShareDialog').then(module => ({ default: module.ArticleShareDialog })))
 const NotesView = lazy(() => import('@/features/notes/NotesView').then(module => ({ default: module.NotesView })))
+const TodayView = lazy(() => import('@/features/today/TodayView').then(module => ({ default: module.TodayView })))
 const SaveURLDialog = lazy(() => import('@/features/articles/SaveURLDialog').then(module => ({ default: module.SaveURLDialog })))
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
@@ -219,13 +220,18 @@ export function Shell() {
   const landing = useTracking(s => feedScope ? s.global.feedLanding : s.landing)
   const categoryPage = useWorkspace(s => s.categoryPage)
   const overview = Boolean(enabled && (categoryPage ?? landingFor(tracking, landing)) === 'overview')
+  const todayScope = preferences.selected_scope === 'today'
   const [overviewReader, setOverviewReader] = useState<{ categoryID: string; articleID: string } | null>(null)
+  const [todayReaderArticle, setTodayReaderArticle] = useState('')
   const activeOverviewArticle = overview && category && overviewReader?.categoryID === category.id ? overviewReader.articleID : ''
-  const readerOverlay = overlay || overview
+  const activeTodayArticle = todayScope ? todayReaderArticle : ''
+  const readerOverlay = overlay || overview || todayScope
   const fillReader = readerOverlay && preferences.reader_layout === 'fill'
   const readerVisible = overview
     ? Boolean(activeOverviewArticle && preferences.reader_open && selected && selected.id === activeOverviewArticle)
-    : preferences.reader_open && Boolean(selected)
+    : todayScope
+      ? Boolean(activeTodayArticle && preferences.reader_open && selected && selected.id === activeTodayArticle)
+      : preferences.reader_open && Boolean(selected)
   const [sidebarDraft, setSidebarDraft] = useState<number | null>(null)
   const [listDraft, setListDraft] = useState<number | null>(null)
   const [listLimit, setListLimit] = useState(listMaxWidth)
@@ -265,6 +271,10 @@ export function Shell() {
     if (category) setOverviewReader({ categoryID: category.id, articleID: id })
     open(id)
   }, [category, open])
+  const openFromToday = useCallback((id: string) => {
+    setTodayReaderArticle(id)
+    open(id)
+  }, [open])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
   const selectionKey = JSON.stringify([queryKey, search])
@@ -432,6 +442,7 @@ export function Shell() {
   }, [patch])
   const closeReader = useCallback(() => {
     setOverviewReader(null)
+    setTodayReaderArticle('')
     patch({ reader_open: false })
     const id = useWorkspace.getState().preferences?.selected_article_id
     requestAnimationFrame(() => {
@@ -645,8 +656,12 @@ export function Shell() {
         }} />}
       <main ref={workspace} className={cn('reading-workspace workspace-mode-reading', chatVisible && 'chat-obscured', settingsWorkspace && 'settings-obscured')}
         hidden={settingsWorkspace} inert={chatVisible || settingsWorkspace} aria-hidden={chatVisible || settingsWorkspace || undefined}>
-        <div className={cn('reading-workspace-body', !overview && !overlay && preferences.selected_scope !== 'notes' && 'reader-columns')}>
-          {overview && category && tracking ? <CategoryOverview key={category.id} category={category} config={tracking} open={openFromOverview} inert={fillReader && readerVisible}/> : preferences.selected_scope === 'notes' ? (
+        <div className={cn('reading-workspace-body', !overview && !overlay && !todayScope && preferences.selected_scope !== 'notes' && 'reader-columns')}>
+          {overview && category && tracking ? <CategoryOverview key={category.id} category={category} config={tracking} open={openFromOverview} inert={fillReader && readerVisible}/> : todayScope ? (
+            <Suspense fallback={null}>
+              <TodayView openArticle={openFromToday} inert={fillReader && readerVisible} />
+            </Suspense>
+          ) : preferences.selected_scope === 'notes' ? (
             <Suspense fallback={null}>
               <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
             </Suspense>

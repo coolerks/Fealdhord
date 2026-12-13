@@ -7,9 +7,14 @@ export type {
     AIUsageStats,
     ArticleAIMatch,
     ArticleAIScores,
+    ArticleCategoryStat,
     ArticleCleanupPreview,
+    ArticleDailyStat,
+    ArticleFeedStat,
     ArticleQuery,
     ArticleScope,
+    ArticleStatsQuery,
+    ArticleStatsSnapshot,
     CategoryDeletion,
     CategoryInfo,
     CategoryInput,
@@ -31,5 +36,10 @@ export type {
     ReadingOverview,
     ReadingStatsSnapshot,
     RereadArticleStat,
-    StorageTimeBucket
+    StorageTimeBucket,
+    TodayDayMark,
+    TodayFailedFeedRow,
+    TodayFeedActivityRow,
+    TodayOnThisDayItem,
+    TodayWeekDay
 } from "./models.js";

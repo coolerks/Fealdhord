@@ -32,6 +32,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
 import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
+import { BRIEFING_REFRESH_OPTIONS, TODAY_STYLES } from '@/features/today/today-types'
 import { ThemeSettingsSection } from '@/features/themes/ThemeSettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -422,6 +423,37 @@ export function SettingsDialog({ sidebar, motionMode }: {
         />
       </>}
       {tab === 'reader' && <>
+        <SettingSection title="启动与 Today">
+          <SettingCard>
+            <SettingRow>
+              <FieldLabel htmlFor="default-startup-scope" className="font-normal">启动默认视图</FieldLabel>
+              <SearchableSelect id="default-startup-scope" label="启动默认视图" className="min-w-44"
+                value={preferences.default_startup_scope || ''}
+                options={[
+                  { value: '', label: '恢复上次打开位置' },
+                  { value: 'today', label: '今天（Today）' },
+                  { value: 'all', label: '全部文章' },
+                  { value: 'unread', label: '未读' },
+                  { value: 'featured', label: '精选' },
+                ]}
+                onValueChange={value => set('default_startup_scope', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="today-style" className="font-normal">Today 默认风格</FieldLabel>
+              <SearchableSelect id="today-style" label="Today 默认风格" className="min-w-44"
+                value={preferences.today_style || 'bento'}
+                options={TODAY_STYLES.map(s => ({ value: s.id, label: s.label, description: s.description }))}
+                onValueChange={value => set('today_style', value)} />
+            </SettingRow>
+            <SettingRow>
+              <FieldLabel htmlFor="today-briefing-refresh" className="font-normal">Today 简报自动刷新</FieldLabel>
+              <SearchableSelect id="today-briefing-refresh" label="Today 简报自动刷新" className="min-w-44"
+                value={String(preferences.today_briefing_refresh_hours ?? 0)}
+                options={BRIEFING_REFRESH_OPTIONS}
+                onValueChange={value => set('today_briefing_refresh_hours', Number(value) || 0)} />
+            </SettingRow>
+          </SettingCard>
+        </SettingSection>
         <SettingSection title="列表与瀑布流">
           <SettingCard>
             <ChoiceRow name="view" label="默认文章视图" value={preferences.article_view_mode}

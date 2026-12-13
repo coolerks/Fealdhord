@@ -88,6 +88,12 @@ export interface Preferences {
     "default_theme_surface": string;
     "default_theme_nav_style": string;
     "default_theme_density": string;
+    "default_startup_scope": string;
+    "today_style": string;
+    "today_hidden_modules": string[] | null;
+    "today_briefing_refresh_hours": number;
+    "today_excluded_categories": string[] | null;
+    "today_excluded_feeds": string[] | null;
 }
 
 export interface Result {

@@ -31,6 +31,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/refresh"
 	"github.com/coolerks/Fealdhord/internal/settings"
 	"github.com/coolerks/Fealdhord/internal/theme"
+	"github.com/coolerks/Fealdhord/internal/today"
 	"github.com/coolerks/Fealdhord/internal/transfer"
 	"github.com/coolerks/Fealdhord/internal/translation"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -282,6 +283,18 @@ func main() {
 		return desktop.Dialog.SaveFileWithOptions(opts).PromptForSingleSelection()
 	}, client)
 	navigationService := navigation.NewService(navigationRepository, changed)
+	todayService := today.New(toolStore, aiConfig)
+	todayService.SetSaveHook(func(ctx context.Context, filename string) (string, error) {
+		if mainWindow == nil || ctx.Err() != nil {
+			return "", context.Canceled
+		}
+		return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+			Title:    "导出今日日报",
+			Filename: filename,
+			Filters:  []application.FileFilter{{DisplayName: "Markdown 文件", Pattern: "*.md"}},
+			Window:   mainWindow,
+		}).PromptForSingleSelection()
+	})
 	transferAPI := transfer.NewAPI(transferService)
 	articleAIAPI := articleai.NewAPI(articleAIService)
 	var translationService *translation.Service
@@ -456,6 +469,7 @@ func main() {
 		})),
 		application.NewService(desktopintegration.NewNotifier()),
 		application.NewService(readerService),
+		application.NewService(todayService),
 		application.NewService(aiconfig.NewAPI(aiConfig)),
 		application.NewService(chat.NewAPIWithHooks(chatService, chat.DesktopHooks{
 			PickFiles: func(ctx context.Context) ([]string, error) {

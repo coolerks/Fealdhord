@@ -16,7 +16,7 @@ export function useLibraryQuery() {
   const request=useMemo<ArticleQuery>(()=>({scope:{kind:scope,...(scope==='feed'||scope==='category'?{id:scopeID}:{})},search:term,read:readFilter,favorite:favoriteFilter==='all'?undefined:favoriteFilter==='favorites',sort:sort==='oldest'?'published_asc':sort==='relevance'&&term?'relevance':'published_desc',limit:50}),[scope,scopeID,term,sort,readFilter,favoriteFilter])
   const key=useMemo(()=>libraryKey(request),[request])
   const result=useInfiniteQuery({queryKey:key,initialPageParam:undefined as string|undefined,
-    enabled: scope !== 'notes',
+    enabled: scope !== 'notes' && scope !== 'today',
     queryFn:({pageParam,signal})=>libraryAPI.list({...request,cursor:pageParam},signal),
     getNextPageParam:page=>page.nextCursor || undefined,staleTime:30000,retry:false})
   const client=useQueryClient()

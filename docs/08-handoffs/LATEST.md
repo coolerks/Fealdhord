@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-13 新增「Today（今天）」跨全库每日阅读台与多风格视图（迁移 `00053_today_briefings.sql`、后端 `internal/today`、前端 4 套风格 `bento / editorial / digest / focus`、10 个可自定义显隐模块、日历回溯与历史上的今天、按小时自动/手动刷新 AI 简报、来源排除过滤、Markdown 导出及 5 个 OpenUI 领域组件注册）。Go 竞态测试（`internal/today`、`internal/settings`）、`go vet ./...`、`go build ./...`、Wails TypeScript 绑定生成、OpenUI 提示词生成、前端类型检查、ESLint、19 项定向测试（`TodayView`、`ChatOpenUI`、`Sidebar`）与生产构建通过；`internal/database` 中依赖本地回环端口的 `httptest` 用例、真实模型与原生桌面窗口待实机复测。
+
 2026-12-12 完成全应用物理连贯性与零跳变布局动效升级（P0 底座原语、P1 AI 对话/批量浮条/表单反馈、P2 统计指标联动/刷新进度/封面图渐显）。前端类型检查、修改文件 ESLint、生产构建及 7 组定向测试（含 `motion-primitives`、`ReplyProgress`、`EditedFilesCard`、`ChatQueueBar`、`InlineChatPanel`、`RefreshStatus`、`ArticleItem`、`StatsPanel`）全部通过；未启动原生桌面窗口复测。
 
 2026-12-12 概览「更多文章」在翻译返回 skipped_same_lang 后隐藏按钮与提示，失败时显示重试按钮。MoreArticles 组件测试 3 项通过，未做原生窗口复测。

@@ -71,7 +71,11 @@ export const useWorkspace = create<Workspace>((set, get) => ({
       },
     )
     writer = current
-    set({ preferences: snapshot.preferences, revision: snapshot.revision, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved' })
+    const startupScope = snapshot.preferences.default_startup_scope
+    const initialPreferences = startupScope
+      ? { ...snapshot.preferences, selected_scope: startupScope, selected_scope_id: '', reader_open: false }
+      : snapshot.preferences
+    set({ preferences: initialPreferences, revision: snapshot.revision, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved' })
   },
   async synchronizePreferences() {
     const current = writer

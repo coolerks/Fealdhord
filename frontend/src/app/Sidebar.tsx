@@ -9,7 +9,7 @@ import type { CategoryInfo } from '@/lib/navigation-api'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_MOVE, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import { AnimatedNumber } from '@/components/animated-number'
-import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Sparkles, Star } from 'lucide-react'
+import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Sparkles, Star, Sun } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 
 export const scopes = [
+  { id: 'today', title: '今天', short: '今天', icon: Sun },
   { id: 'all', title: '全部文章', short: '全部', icon: LibraryBig },
   { id: 'featured', title: '精选', short: '精选', icon: Sparkles },
   { id: 'unread', title: '未读', short: '未读', icon: Circle },

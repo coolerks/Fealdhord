@@ -45,11 +45,30 @@ export interface ArticleAIScores {
     "reason": string;
 }
 
+export interface ArticleCategoryStat {
+    "category_id": string;
+    "name": string;
+    "count": number;
+}
+
 export interface ArticleCleanupPreview {
     "count": number;
     "estimated_bytes": number;
     "sample_titles": string[] | null;
     "preview_token": string;
+}
+
+export interface ArticleDailyStat {
+    "date": string;
+    "count": number;
+    "unread": number;
+}
+
+export interface ArticleFeedStat {
+    "feed_id": string;
+    "feed_title": string;
+    "count": number;
+    "unread": number;
 }
 
 export interface ArticleQuery {
@@ -67,6 +86,32 @@ export interface ArticleQuery {
 export interface ArticleScope {
     "kind": string;
     "id"?: string;
+}
+
+export interface ArticleStatsQuery {
+    "scope"?: ArticleScope;
+    "days"?: number | null;
+    "since"?: string;
+    "until"?: string;
+    "top_feeds"?: number;
+}
+
+export interface ArticleStatsSnapshot {
+    "scope": ArticleScope;
+    "range_days": number;
+    "since"?: string;
+    "until"?: string;
+    "timezone": string;
+    "total": number;
+    "unread": number;
+    "favorites": number;
+    "in_range": number;
+    "in_range_read": number;
+    "oldest_at"?: string;
+    "newest_at"?: string;
+    "daily": ArticleDailyStat[] | null;
+    "by_feed": ArticleFeedStat[] | null;
+    "by_category": ArticleCategoryStat[] | null;
 }
 
 export interface CategoryDeletion {
@@ -262,4 +307,51 @@ export interface StorageTimeBucket {
     "label": string;
     "count": number;
     "bytes": number;
+}
+
+export interface TodayDayMark {
+    "date_key": string;
+    "article_count": number;
+    "read_seconds": number;
+    "note_count": number;
+}
+
+export interface TodayFailedFeedRow {
+    "feed_id": string;
+    "title": string;
+    "icon": string;
+    "error_count": number;
+    "last_error": string;
+}
+
+export interface TodayFeedActivityRow {
+    "feed_id": string;
+    "title": string;
+    "icon": string;
+    "article_count": number;
+    "unread_count": number;
+}
+
+export interface TodayOnThisDayItem {
+    /**
+     * "favorite" | "highlight" | "article"
+     */
+    "kind": string;
+    "period_label": string;
+    "date_key": string;
+    "article_id": string;
+    "title": string;
+    "feed_title": string;
+    "quote"?: string;
+    "note"?: string;
+    "color"?: string;
+    "highlight_id"?: string;
+}
+
+export interface TodayWeekDay {
+    "date_key": string;
+    "label": string;
+    "reading_seconds": number;
+    "articles_read": number;
+    "active": boolean;
 }

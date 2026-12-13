@@ -80,6 +80,11 @@ ScoreBreakdown(title?: string, totalScore: number, maxScore?: number, verdict?: 
 BriefingCard(title: string, period?: string, summary?: string, highlights: string[], stats?: {label: string, value: string | number}[], children?: any[]) — Daily/weekly reading briefing header card with period, coverage counts, key takeaways, and optional nested items.
 WorkspaceFileCard(path: string, name?: string, description?: string, badge?: string) — Workspace artifact file card with Material file icon and click-to-preview in the workspace panel.
 StatsRow(items: {label: string, value: string | number, unit?: string, icon?: string, delta?: string}[]) — Compact responsive row of reading or AI usage statistics.
+DailyDigestCard(date: string, summary: string, highlights?: string[], topics?: string[], followUpPrompt?: string) — Fealdhord Today daily digest card showing date, overall summary, key highlights, topic tags, and optional follow-up prompt.
+TopicClusterCard(topic: string, summary?: string, articles: {title: string, articleId?: string, feedName?: string, url?: string}[]) — Cross-source topic cluster card grouping multiple articles covering the same event or theme.
+ReadingPaceCard(readCount: number, totalCount?: number, readingMinutes: number, streakDays: number, weekDays?: {label: string, minutes: number, active?: boolean}[]) — Reading pace and weekly streak card showing read count, total duration, streak days, and 7-day bars.
+OnThisDayCard(title?: string, items: {periodLabel: string, title: string, articleId?: string, feedName?: string, quote?: string}[]) — On This Day memory card resurfacing past favorites, highlights, or articles from prior years/months.
+RareGemCard(title: string, feedName: string, frequencyNote: string, articleId?: string, summary?: string) — Rarely-updated high-value feed update card highlighting infrequent sources that published today.
 
 ## Action — Button Behavior
 

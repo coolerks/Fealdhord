@@ -7,6 +7,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as database$0 from "../database/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function ApplyAutoRead(request: $models.AutoReadRequest): $CancellablePromise<$models.BatchActionResult> {
@@ -73,6 +77,13 @@ export function Get(request: $models.IDRequest): $CancellablePromise<$models.Det
  */
 export function GetArticleMetadata(request: $models.IDRequest): $CancellablePromise<$models.ArticleMetadataResult> {
     return $Call.ByID(93524192, request);
+}
+
+/**
+ * GetArticleStats 返回文章库的按日更新频次、订阅源与分类分布统计。
+ */
+export function GetArticleStats(req: database$0.ArticleStatsQuery): $CancellablePromise<$models.ArticleStatsResponse> {
+    return $Call.ByID(3643194636, req);
 }
 
 /**

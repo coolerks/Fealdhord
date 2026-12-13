@@ -93,6 +93,13 @@ export interface ArticleMetadataResult {
     "request_id": string;
 }
 
+export interface ArticleStatsResponse {
+    "ok": boolean;
+    "data"?: database$0.ArticleStatsSnapshot | null;
+    "error"?: app$0.AppError | null;
+    "request_id": string;
+}
+
 export interface AutoReadRequest {
     "enabled": boolean;
     "days": number;

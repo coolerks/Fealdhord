@@ -35,7 +35,7 @@ export const openuiLibrary = createLibrary({
     },
     {
       name: 'Fealdhord Domain',
-      components: ['ArticleCard', 'ArticleList', 'FeedCard', 'FeedSubscribeCard', 'FeedSubscribeList', 'HighlightCard', 'ScoreBreakdown', 'BriefingCard', 'WorkspaceFileCard', 'StatsRow'],
+      components: ['ArticleCard', 'ArticleList', 'FeedCard', 'FeedSubscribeCard', 'FeedSubscribeList', 'HighlightCard', 'ScoreBreakdown', 'BriefingCard', 'WorkspaceFileCard', 'StatsRow', 'DailyDigestCard', 'TopicClusterCard', 'ReadingPaceCard', 'OnThisDayCard', 'RareGemCard'],
     },
   ],
 })

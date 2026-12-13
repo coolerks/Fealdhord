@@ -1,6 +1,6 @@
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { useQuery } from '@tanstack/react-query'
-import { Bookmark, Check, Clock, ExternalLink, FileText, FolderOpen, Plus, Rss, Sparkles, Star } from 'lucide-react'
+import { Bookmark, CalendarClock, Check, Clock, ExternalLink, FileText, Flame, FolderOpen, Gem, Layers, Plus, Rss, Sparkles, Star } from 'lucide-react'
 import { z } from 'zod/v4'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
@@ -741,6 +741,298 @@ export const FeedSubscribeListComponent = defineComponent({
   },
 })
 
+export const DailyDigestCardComponent = defineComponent({
+  name: 'DailyDigestCard',
+  description: 'Fealdhord Today daily digest card showing date, overall summary, key highlights, topic tags, and optional follow-up prompt.',
+  props: z.object({
+    date: z.string().describe('Date string such as 2026-12-13'),
+    summary: z.string().describe('Core overview summary for the day'),
+    highlights: z.array(z.string()).optional().describe('Key bullet highlights'),
+    topics: z.array(z.string()).optional().describe('Short topic hashtags'),
+    followUpPrompt: z.string().optional().describe('Optional follow-up question button sent back to assistant'),
+  }),
+  component: function DailyDigestCardView({ props }) {
+    const triggerAction = useTriggerAction()
+    return (
+      <section className="min-w-0 rounded-xl border border-primary/25 bg-card p-4">
+        <header className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" />
+            <h4 className="text-[13px] font-semibold text-foreground">今日简报</h4>
+          </div>
+          <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            {props.date}
+          </span>
+        </header>
+        <p className="text-[13px] leading-relaxed text-foreground/95">{props.summary}</p>
+        {props.highlights && props.highlights.length > 0 && (
+          <ul className="mt-2.5 space-y-1.5 border-t border-border/50 pt-2.5">
+            {props.highlights.slice(0, 6).map((item, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-xs leading-relaxed text-foreground/90">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/70" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {props.topics && props.topics.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {props.topics.slice(0, 6).map(topic => (
+              <span key={topic} className="rounded-full border border-border/75 bg-muted/60 px-2 py-0.5 text-[11px] text-foreground">
+                # {topic}
+              </span>
+            ))}
+          </div>
+        )}
+        {props.followUpPrompt && (
+          <div className="mt-3 border-t border-border/50 pt-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 text-xs"
+              onClick={() => triggerAction(props.followUpPrompt!, undefined, { type: 'continue_conversation', params: { message: props.followUpPrompt! } })}
+            >
+              <Sparkles className="size-3" />
+              {props.followUpPrompt}
+            </Button>
+          </div>
+        )}
+      </section>
+    )
+  },
+})
+
+export const TopicClusterCardComponent = defineComponent({
+  name: 'TopicClusterCard',
+  description: 'Cross-source topic cluster card grouping multiple articles covering the same event or theme.',
+  props: z.object({
+    topic: z.string(),
+    summary: z.string().optional(),
+    articles: z.array(
+      z.object({
+        title: z.string(),
+        articleId: z.string().optional(),
+        feedName: z.string().optional(),
+        url: z.string().optional(),
+      }),
+    ),
+  }),
+  component: function TopicClusterCardView({ props }) {
+    const triggerAction = useTriggerAction()
+    const items = props.articles ?? []
+    return (
+      <section className="min-w-0 rounded-xl border border-border/75 bg-card p-3.5">
+        <header className="mb-2 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Layers className="size-4 shrink-0 text-primary" />
+            <h4 className="truncate text-[13px] font-semibold text-foreground">{props.topic}</h4>
+          </div>
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground tabular-nums">
+            {items.length} 篇
+          </span>
+        </header>
+        {props.summary && <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">{props.summary}</p>}
+        <div className="space-y-1.5">
+          {items.map((a, idx) => {
+            const clickable = Boolean(a.articleId || a.url)
+            return (
+              <button
+                key={`${a.articleId ?? a.title}-${idx}`}
+                type="button"
+                disabled={!clickable}
+                onClick={() => {
+                  if (a.articleId) {
+                    triggerAction(a.title, undefined, {
+                      steps: [{ type: 'custom_action', name: 'OpenArticle', params: { articleId: a.articleId, title: a.title } }],
+                    })
+                  } else if (a.url) {
+                    triggerAction(a.title, undefined, { type: 'open_url', params: { url: a.url } })
+                  }
+                }}
+                className={cn(
+                  'group flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs',
+                  clickable && 'cursor-pointer hover:bg-muted/50 hover:text-primary',
+                )}
+              >
+                <span className="line-clamp-1 flex-1 text-foreground/95 group-hover:text-primary">{a.title}</span>
+                {a.feedName && <span className="max-w-28 shrink-0 truncate text-[11px] text-muted-foreground">{a.feedName}</span>}
+              </button>
+            )
+          })}
+        </div>
+      </section>
+    )
+  },
+})
+
+export const ReadingPaceCardComponent = defineComponent({
+  name: 'ReadingPaceCard',
+  description: 'Reading pace and weekly streak card showing read count, total duration, streak days, and 7-day bars.',
+  props: z.object({
+    readCount: z.number(),
+    totalCount: z.number().optional(),
+    readingMinutes: z.number(),
+    streakDays: z.number(),
+    weekDays: z
+      .array(
+        z.object({
+          label: z.string(),
+          minutes: z.number(),
+          active: z.boolean().optional(),
+        }),
+      )
+      .optional(),
+  }),
+  component: function ReadingPaceCardView({ props }) {
+    const pct = props.totalCount && props.totalCount > 0 ? Math.min(100, Math.round((props.readCount / props.totalCount) * 100)) : 100
+    const days = props.weekDays ?? []
+    const maxMin = Math.max(5, ...days.map(d => d.minutes))
+    return (
+      <section className="min-w-0 space-y-3 rounded-xl border border-border/75 bg-card p-3.5">
+        <header className="flex items-center gap-2">
+          <Flame className="size-4 text-primary" />
+          <h4 className="text-[13px] font-semibold text-foreground">阅读节奏</h4>
+        </header>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-lg bg-muted/45 p-2">
+            <div className="text-[11px] text-muted-foreground">已读</div>
+            <div className="text-base font-semibold tabular-nums text-foreground">
+              {props.readCount}
+              {props.totalCount != null && <span className="text-xs font-normal text-muted-foreground">/{props.totalCount}</span>}
+            </div>
+          </div>
+          <div className="rounded-lg bg-muted/45 p-2">
+            <div className="text-[11px] text-muted-foreground">时长</div>
+            <div className="text-base font-semibold tabular-nums text-foreground">{props.readingMinutes}m</div>
+          </div>
+          <div className="rounded-lg bg-muted/45 p-2">
+            <div className="text-[11px] text-muted-foreground">连续</div>
+            <div className="text-base font-semibold tabular-nums text-foreground">{props.streakDays} 天</div>
+          </div>
+        </div>
+        {props.totalCount != null && <Progress value={pct} className="h-1.5" />}
+        {days.length > 0 && (
+          <div className="grid grid-cols-7 gap-1.5">
+            {days.slice(0, 7).map((d, idx) => {
+              const h = d.minutes > 0 ? Math.max(18, Math.round((d.minutes / maxMin) * 100)) : 8
+              return (
+                <div key={`${d.label}-${idx}`} className="flex flex-col items-center gap-1">
+                  <div className="flex h-9 w-full items-end justify-center rounded bg-muted/40 p-1">
+                    <div className={cn('w-full rounded-sm', d.active || d.minutes > 0 ? 'bg-primary' : 'bg-muted-foreground/20')} style={{ height: `${h}%` }} />
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">{d.label}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+    )
+  },
+})
+
+export const OnThisDayCardComponent = defineComponent({
+  name: 'OnThisDayCard',
+  description: 'On This Day memory card resurfacing past favorites, highlights, or articles from prior years/months.',
+  props: z.object({
+    title: z.string().optional(),
+    items: z.array(
+      z.object({
+        periodLabel: z.string().describe('e.g. 1 年前今天 / 上月今天'),
+        title: z.string(),
+        articleId: z.string().optional(),
+        feedName: z.string().optional(),
+        quote: z.string().optional(),
+      }),
+    ),
+  }),
+  component: function OnThisDayCardView({ props }) {
+    const triggerAction = useTriggerAction()
+    const items = props.items ?? []
+    return (
+      <section className="min-w-0 rounded-xl border border-border/75 bg-card p-3.5">
+        <header className="mb-2.5 flex items-center gap-2">
+          <CalendarClock className="size-4 text-primary" />
+          <h4 className="text-[13px] font-semibold text-foreground">{props.title || '历史上的今天'}</h4>
+        </header>
+        <div className="space-y-2">
+          {items.map((item, idx) => (
+            <button
+              key={`${item.articleId ?? item.title}-${idx}`}
+              type="button"
+              disabled={!item.articleId}
+              onClick={() => {
+                if (item.articleId) {
+                  triggerAction(item.title, undefined, {
+                    steps: [{ type: 'custom_action', name: 'OpenArticle', params: { articleId: item.articleId, title: item.title } }],
+                  })
+                }
+              }}
+              className={cn(
+                'flex w-full flex-col gap-1 rounded-lg border border-border/60 bg-background/60 p-2.5 text-left',
+                item.articleId && 'cursor-pointer hover:border-primary/40 hover:bg-muted/40',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{item.periodLabel}</span>
+                {item.feedName && <span className="truncate text-muted-foreground">{item.feedName}</span>}
+              </div>
+              <div className="line-clamp-1 text-xs font-medium text-foreground">{item.title}</div>
+              {item.quote && <blockquote className="line-clamp-2 border-l-2 border-primary/50 pl-2 text-[11px] text-muted-foreground">{item.quote}</blockquote>}
+            </button>
+          ))}
+        </div>
+      </section>
+    )
+  },
+})
+
+export const RareGemCardComponent = defineComponent({
+  name: 'RareGemCard',
+  description: 'Rarely-updated high-value feed update card highlighting infrequent sources that published today.',
+  props: z.object({
+    title: z.string(),
+    feedName: z.string(),
+    frequencyNote: z.string().describe('e.g. 近 30 天首次更新'),
+    articleId: z.string().optional(),
+    summary: z.string().optional(),
+  }),
+  component: function RareGemCardView({ props }) {
+    const triggerAction = useTriggerAction()
+    const interactive = Boolean(props.articleId)
+    return (
+      <button
+        type="button"
+        disabled={!interactive}
+        onClick={() => {
+          if (props.articleId) {
+            triggerAction(props.title, undefined, {
+              steps: [{ type: 'custom_action', name: 'OpenArticle', params: { articleId: props.articleId, title: props.title } }],
+            })
+          }
+        }}
+        className={cn(
+          'flex w-full items-start gap-2.5 rounded-xl border border-border/75 bg-card p-3 text-left',
+          interactive && 'cursor-pointer transition-colors hover:border-primary/40 hover:bg-muted/35',
+        )}
+      >
+        <Gem className="mt-0.5 size-4 shrink-0 text-amber-500" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-xs font-medium text-muted-foreground">{props.feedName}</span>
+            <span className="shrink-0 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+              {props.frequencyNote}
+            </span>
+          </div>
+          <div className="mt-0.5 line-clamp-2 text-[13px] font-medium text-foreground">{props.title}</div>
+          {props.summary && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{props.summary}</p>}
+        </div>
+      </button>
+    )
+  },
+})
+
 export const domainComponents = [
   ArticleCardComponent,
   ArticleListComponent,
@@ -752,4 +1044,9 @@ export const domainComponents = [
   BriefingCardComponent,
   WorkspaceFileCardComponent,
   StatsRowComponent,
+  DailyDigestCardComponent,
+  TopicClusterCardComponent,
+  ReadingPaceCardComponent,
+  OnThisDayCardComponent,
+  RareGemCardComponent,
 ]

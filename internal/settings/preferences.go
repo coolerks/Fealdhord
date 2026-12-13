@@ -100,6 +100,12 @@ type Preferences struct {
 	DefaultThemeSurface         string                  `json:"default_theme_surface"`
 	DefaultThemeNavStyle        string                  `json:"default_theme_nav_style"`
 	DefaultThemeDensity         string                  `json:"default_theme_density"`
+	DefaultStartupScope         string                  `json:"default_startup_scope"`
+	TodayStyle                  string                  `json:"today_style"`
+	TodayHiddenModules          []string                `json:"today_hidden_modules"`
+	TodayBriefingRefreshHours   int                     `json:"today_briefing_refresh_hours"`
+	TodayExcludedCategories     []string                `json:"today_excluded_categories"`
+	TodayExcludedFeeds          []string                `json:"today_excluded_feeds"`
 }
 
 const (
@@ -130,6 +136,12 @@ func Defaults() Preferences {
 		DefaultThemeSurface:       "default",
 		DefaultThemeNavStyle:      "default",
 		DefaultThemeDensity:       "default",
+		DefaultStartupScope:       "",
+		TodayStyle:                "bento",
+		TodayHiddenModules:        []string{},
+		TodayBriefingRefreshHours: 0,
+		TodayExcludedCategories:   []string{},
+		TodayExcludedFeeds:        []string{},
 		ArticleCopyFormat: "default", ChatCopyFormat: "default",
 	}
 }
@@ -191,6 +203,34 @@ func validWorkspaceDir(dir string) bool {
 		return true
 	}
 	return len(dir) <= 1024 && utf8.ValidString(dir) && !strings.ContainsRune(dir, 0) && filepath.IsAbs(dir)
+}
+
+func validTodayModules(modules []string) bool {
+	if len(modules) > 16 {
+		return false
+	}
+	seen := make(map[string]bool, len(modules))
+	for _, m := range modules {
+		if seen[m] || !oneOf(m, "briefing", "picks", "rare_gems", "topics", "reading_pace", "read_later", "on_this_day", "today_notes", "feed_pulse", "article_stream") {
+			return false
+		}
+		seen[m] = true
+	}
+	return true
+}
+
+func validIDList(ids []string, maxLen int) bool {
+	if len(ids) > maxLen {
+		return false
+	}
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if id == "" || len(id) > 128 || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
 }
 
 func (p Preferences) Validate() error {
@@ -292,8 +332,23 @@ func (p Preferences) Validate() error {
 		math.IsNaN(p.ReaderLineHeight) || p.ReaderLineHeight < 1.4 || p.ReaderLineHeight > 2 {
 		return errors.New("布局或阅读尺寸超出允许范围。")
 	}
-	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "notes", "feed", "category") || ((p.SelectedScope == "feed" || p.SelectedScope == "category") && p.SelectedScopeID == "") || len(p.SelectedScopeID) > 256 || len(p.SelectedArticleID) > 256 || len(p.ScrollAnchors) > 32 {
+	if !oneOf(p.SelectedScope, "today", "all", "unread", "favorites", "featured", "notes", "feed", "category") || ((p.SelectedScope == "feed" || p.SelectedScope == "category") && p.SelectedScopeID == "") || len(p.SelectedScopeID) > 256 || len(p.SelectedArticleID) > 256 || len(p.ScrollAnchors) > 32 {
 		return errors.New("视图恢复设置无效。")
+	}
+	if !oneOf(p.DefaultStartupScope, "", "today", "all", "unread", "featured") {
+		return errors.New("默认启动视图选项无效。")
+	}
+	if !oneOf(p.TodayStyle, "bento", "editorial", "digest", "focus") {
+		return errors.New("Today 视图风格选项无效。")
+	}
+	if !validTodayModules(p.TodayHiddenModules) {
+		return errors.New("Today 隐藏模块配置无效。")
+	}
+	if p.TodayBriefingRefreshHours < 0 || p.TodayBriefingRefreshHours > 168 {
+		return errors.New("Today 简报自动刷新频率须为 0 至 168 小时。")
+	}
+	if !validIDList(p.TodayExcludedCategories, 200) || !validIDList(p.TodayExcludedFeeds, 500) {
+		return errors.New("Today 排除来源配置无效。")
 	}
 	for key, anchor := range p.ScrollAnchors {
 		if len(key) > 512 || len(anchor.ArticleID) > 256 || math.IsNaN(anchor.Offset) || math.IsInf(anchor.Offset, 0) || math.Abs(anchor.Offset) > 10_000_000 {
@@ -463,8 +518,26 @@ func (p *Preferences) normalize() {
 	if math.IsNaN(p.ReaderLineHeight) || p.ReaderLineHeight < 1.4 || p.ReaderLineHeight > 2 {
 		p.ReaderLineHeight = d.ReaderLineHeight
 	}
-	if !oneOf(p.SelectedScope, "all", "unread", "favorites", "featured", "notes", "feed", "category") {
+	if !oneOf(p.SelectedScope, "today", "all", "unread", "favorites", "featured", "notes", "feed", "category") {
 		p.SelectedScope = d.SelectedScope
+	}
+	if !oneOf(p.DefaultStartupScope, "", "today", "all", "unread", "featured") {
+		p.DefaultStartupScope = d.DefaultStartupScope
+	}
+	if !oneOf(p.TodayStyle, "bento", "editorial", "digest", "focus") {
+		p.TodayStyle = d.TodayStyle
+	}
+	if p.TodayHiddenModules == nil || !validTodayModules(p.TodayHiddenModules) {
+		p.TodayHiddenModules = []string{}
+	}
+	if p.TodayBriefingRefreshHours < 0 || p.TodayBriefingRefreshHours > 168 {
+		p.TodayBriefingRefreshHours = d.TodayBriefingRefreshHours
+	}
+	if p.TodayExcludedCategories == nil || !validIDList(p.TodayExcludedCategories, 200) {
+		p.TodayExcludedCategories = []string{}
+	}
+	if p.TodayExcludedFeeds == nil || !validIDList(p.TodayExcludedFeeds, 500) {
+		p.TodayExcludedFeeds = []string{}
 	}
 	if len(p.SelectedArticleID) > 256 {
 		p.SelectedArticleID = ""

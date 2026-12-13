@@ -18,6 +18,7 @@ export type {
     ArticleCleanupRequest,
     ArticleIDsRequest,
     ArticleMetadataResult,
+    ArticleStatsResponse,
     AutoReadRequest,
     BatchActionData,
     BatchActionResult,
