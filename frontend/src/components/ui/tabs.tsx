@@ -49,6 +49,9 @@ function Tabs({
 function TabsList({
   className,
   indicator = true,
+  onPointerDownCapture,
+  onKeyDownCapture,
+  onBlur,
   ...props
 }: ComponentProps<typeof TabsPrimitive.List> & { indicator?: boolean }) {
   return (
@@ -56,9 +59,23 @@ function TabsList({
       <TabsPrimitive.List
         data-slot="tabs-list"
         className={cn(
-          'inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg bg-muted p-1 data-[orientation=horizontal]:gap-0 data-[orientation=horizontal]:rounded-(--segmented-radius) data-[orientation=horizontal]:bg-(--sidebar-hover,var(--tabs-list-background)) data-[orientation=horizontal]:p-[3px]',
+          'group/tabs-list inline-flex w-fit max-w-full flex-wrap items-center gap-1 rounded-lg bg-muted p-1 data-[orientation=horizontal]:gap-0 data-[orientation=horizontal]:rounded-(--segmented-radius) data-[orientation=horizontal]:bg-(--sidebar-hover,var(--tabs-list-background)) data-[orientation=horizontal]:p-[3px]',
           className,
         )}
+        onPointerDownCapture={event => {
+          event.currentTarget.dataset.pointerFocus = ''
+          onPointerDownCapture?.(event)
+        }}
+        onKeyDownCapture={event => {
+          delete event.currentTarget.dataset.pointerFocus
+          onKeyDownCapture?.(event)
+        }}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            delete event.currentTarget.dataset.pointerFocus
+          }
+          onBlur?.(event)
+        }}
         {...props}
       />
     </TabsListIndicatorContext.Provider>
@@ -91,7 +108,7 @@ function TabsTrigger({
       value={value}
       asChild={asChild}
       className={cn(
-        'relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-(--segmented-item-radius) px-2.5 py-[5px] text-xs font-medium text-muted-foreground transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[orientation=vertical]:rounded-md aria-selected:text-sidebar-foreground [&_svg]:size-4',
+        'relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-(--segmented-item-radius) px-2.5 py-[5px] text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none group-not-data-[pointer-focus]/tabs-list:focus-visible:ring-2 group-not-data-[pointer-focus]/tabs-list:focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[orientation=vertical]:rounded-md aria-selected:text-sidebar-foreground [&_svg]:size-4',
         !useSlidingIndicator && 'aria-selected:bg-(--tabs-selected-background) aria-selected:shadow-xs',
         className,
       )}
