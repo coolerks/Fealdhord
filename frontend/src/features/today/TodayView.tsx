@@ -377,8 +377,8 @@ export function TodayView({
         </div>
       </header>
 
-      {/* 主滚动内容区 */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      {/* 主滚动内容区（聚焦模式独占全视口，不出现外层滚动条） */}
+      <div className={style === 'focus' ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto px-5 py-5'}>
         {snapshotQuery.isLoading ? (
           <div className="mx-auto max-w-[1320px] space-y-4">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
