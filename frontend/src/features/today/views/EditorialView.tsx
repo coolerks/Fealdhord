@@ -1,55 +1,128 @@
-import { Check, Clock, Star } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, CheckCheck, Clock, LoaderCircle, MessageSquareText, RefreshCw, Shuffle, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
-import {
-  ArticleStreamModule,
-  BriefingModule,
-  EmptyDateBanner,
-  FeedPulseModule,
-  OnThisDayModule,
-  RareGemsModule,
-  ReadingPaceModule,
-  ReadLaterModule,
-  TodayCover,
-  todayCoverSrc,
-  TodayNotesModule,
-  TopicsModule,
-} from '../TodayModules'
+import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
 import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
+/**
+ * 报刊头版风（Editorial）：
+ * 彻底摒弃现代圆角白卡片，采用传统印刷报纸的多栏分割线、报耳、粗细双横线、大号衬线标题与专栏排版。
+ */
 export function EditorialView(props: TodayViewSharedProps) {
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
+
+  const [streamOnlyUnread, setStreamOnlyUnread] = useState(false)
   const lead = snapshot.picks[0]
-  const secondary = snapshot.picks.slice(1)
+  const sideBriefs = snapshot.picks.slice(1, 5)
   const leadCover = lead ? todayCoverSrc(lead, props.showImages) : undefined
+  const report = snapshot.briefing?.report
+  const sources = snapshot.briefing?.sources ?? []
+
+  const streamArticles = useMemo(
+    () => (streamOnlyUnread ? snapshot.articles.filter(a => !a.is_read) : snapshot.articles),
+    [snapshot.articles, streamOnlyUnread],
+  )
+  const unreadIds = useMemo(() => streamArticles.filter(a => !a.is_read).map(a => a.id), [streamArticles])
 
   return (
-    <div className="mx-auto max-w-[1160px] space-y-6">
-      {/* 报刊刊头 */}
-      <header className="border-y-2 border-foreground/80 py-4 text-center">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-          <span>FEALDHORD DAILY</span>
-          <span className="tabular-nums">{snapshot.date_key} · {snapshot.weekday}</span>
-          <span className="tabular-nums">
-            今日 {snapshot.stats.total_articles} 篇 · 未读 {snapshot.stats.unread_articles} · 已读 {formatDuration(snapshot.stats.reading_seconds)}
-          </span>
+    <div className="mx-auto max-w-[1200px] pb-12 text-foreground">
+      {/* 印刷报头：左右报耳 + 居中超大衬线刊名 + 粗细双线 */}
+      <header className="mb-6">
+        <div className="grid grid-cols-1 items-center gap-3 border-t-2 border-foreground/85 pt-3 pb-4 md:grid-cols-12">
+          <div className="hidden border border-foreground/25 px-3 py-2 text-[11px] leading-relaxed md:col-span-3 md:block">
+            <div className="font-semibold tracking-wider text-foreground/80">今日阅读</div>
+            <div className="tabular-nums text-muted-foreground">
+              已读 {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds)}
+            </div>
+            <div className="tabular-nums text-muted-foreground">连续阅读第 {snapshot.stats.streak_days} 天</div>
+          </div>
+
+          <div className="text-center md:col-span-6">
+            <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
+              FEALDHORD DAILY EDITION
+            </div>
+            <h1 className="mt-1 font-serif text-4xl font-black tracking-tight text-foreground sm:text-5xl">
+              折栈日报
+            </h1>
+          </div>
+
+          <div className="hidden border border-foreground/25 px-3 py-2 text-right text-[11px] leading-relaxed md:col-span-3 md:block">
+            <div className="font-semibold tracking-wider text-foreground/80">出版日期</div>
+            <div className="tabular-nums text-muted-foreground">{snapshot.date_key}</div>
+            <div className="text-muted-foreground">{snapshot.weekday} · {snapshot.is_today ? '今日版' : '历史典藏版'}</div>
+          </div>
         </div>
-        <h1 className="mt-2 font-serif text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          折栈日报
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-foreground/30 py-1.5 text-[11px] text-muted-foreground">
+          <span className="tabular-nums">{snapshot.date_key} · {snapshot.weekday}</span>
+          <span>今日收录 {snapshot.stats.total_articles} 篇 · 尚余未读 {snapshot.stats.unread_articles} 篇</span>
+          <button type="button" className="underline-offset-4 hover:text-foreground hover:underline" onClick={props.onOpenStats}>
+            查看完整阅读统计 →
+          </button>
+        </div>
       </header>
 
-      <EmptyDateBanner
-        snapshot={snapshot}
-        onSelectDate={props.onSelectDate}
-        onRefreshFeeds={props.onRefreshFeeds}
-      />
+      <div className="mb-6">
+        <EmptyDateBanner
+          snapshot={snapshot}
+          onSelectDate={props.onSelectDate}
+          onRefreshFeeds={props.onRefreshFeeds}
+        />
+      </div>
 
-      {/* 头版：主头条 + 右侧社论与次头条 */}
+      {/* 第一版：三栏经典报纸头版（左：要闻编号导读 | 中：头版主文 | 右：今日社论） */}
       {(show('picks') || show('briefing')) && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="grid grid-cols-1 gap-6 border-b-2 border-foreground/80 pb-8 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-foreground/15">
+          {/* 左栏：要闻导读 */}
+          {show('picks') && sideBriefs.length > 0 && (
+            <aside className="space-y-4 lg:col-span-3 lg:pr-5">
+              <div className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest text-foreground/80">
+                头版要闻
+              </div>
+              <div className="divide-y divide-foreground/10">
+                {sideBriefs.map((article, idx) => (
+                  <article
+                    key={article.id}
+                    onClick={() => props.onOpenArticle(article.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        props.onOpenArticle(article.id)
+                      }
+                    }}
+                    className={cn('group cursor-pointer py-3 first:pt-1', article.is_read && 'opacity-60')}
+                  >
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-serif text-lg font-bold leading-none text-foreground/35 tabular-nums">
+                        0{idx + 2}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-serif text-[15px] font-bold leading-snug text-foreground group-hover:text-primary">
+                          {article.title}
+                        </h3>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <span className="truncate">{article.feed_title}</span>
+                          <span>·</span>
+                          <span className="tabular-nums">{article.read_minutes} 分钟</span>
+                        </div>
+                        {(article.pick_reason || article.summary) && (
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                            {article.pick_reason || article.summary}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </aside>
+          )}
+
+          {/* 中栏：头版主头条 */}
           {show('picks') && lead && (
             <article
               onClick={() => props.onOpenArticle(lead.id)}
@@ -62,164 +135,389 @@ export function EditorialView(props: TodayViewSharedProps) {
                 }
               }}
               className={cn(
-                'group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/80 bg-card transition-colors hover:border-primary/45',
-                show('briefing') ? 'lg:col-span-7' : 'lg:col-span-12',
+                'group cursor-pointer lg:px-6',
+                sideBriefs.length > 0 && show('briefing')
+                  ? 'lg:col-span-5'
+                  : show('briefing')
+                    ? 'lg:col-span-8 lg:pl-0'
+                    : sideBriefs.length > 0
+                      ? 'lg:col-span-9 lg:pr-0'
+                      : 'lg:col-span-12 lg:px-0',
               )}
             >
-              <TodayCover
-                src={leadCover}
-                aspectClass="aspect-[16/9]"
-                imgClass="transition-transform duration-500 group-hover:scale-[1.02]"
-              />
-              <div className="flex flex-1 flex-col gap-2.5 p-5">
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                    <FeedIcon data={lead.feed_icon} />
-                    {lead.feed_title}
-                    {lead.category_name ? ` · ${lead.category_name}` : ''}
-                  </span>
-                  <span className="inline-flex items-center gap-1 tabular-nums">
-                    <Clock className="size-3.5" />
-                    {lead.read_minutes} 分钟 · {formatTimeShort(lead.sort_at)}
-                  </span>
-                </div>
-                <h2 className="font-serif text-2xl font-bold leading-snug text-foreground group-hover:text-primary">
-                  {lead.title}
-                </h2>
-                {(lead.pick_reason || lead.summary) && (
-                  <p className="line-clamp-4 text-sm leading-relaxed text-muted-foreground">
-                    {lead.summary || lead.pick_reason}
-                  </p>
-                )}
-                <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-3">
-                  <span className="text-xs text-primary/90">{lead.pick_reason || '头版焦点'}</span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      aria-label={lead.is_favorite ? '取消收藏' : '收藏'}
-                      onClick={e => {
-                        e.stopPropagation()
-                        props.onToggleFavorite(lead)
-                      }}
-                    >
-                      <Star className={cn('size-3.5', lead.is_favorite && 'fill-amber-400 text-amber-500')} />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      aria-label={lead.is_read ? '标为未读' : '标为已读'}
-                      onClick={e => {
-                        e.stopPropagation()
-                        props.onToggleRead(lead)
-                      }}
-                    >
-                      <Check className={cn('size-3.5', lead.is_read && 'text-emerald-500')} />
-                    </Button>
-                  </div>
+              <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span className="font-semibold text-primary">头版头条 · {lead.category_name || '精选'}</span>
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Clock className="size-3" />
+                  {lead.read_minutes} 分钟 · {formatTimeShort(lead.sort_at)}
+                </span>
+              </div>
+
+              <h2 className="font-serif text-3xl font-black leading-[1.2] tracking-tight text-foreground group-hover:text-primary">
+                {lead.title}
+              </h2>
+
+              <div className="mt-2.5 flex items-center justify-between border-y border-foreground/15 py-1.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
+                  <FeedIcon data={lead.feed_icon} />
+                  {lead.feed_title}
+                  {lead.author ? ` / 文 · ${lead.author}` : ''}
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6"
+                    aria-label={lead.is_favorite ? '取消收藏' : '收藏'}
+                    onClick={e => {
+                      e.stopPropagation()
+                      props.onToggleFavorite(lead)
+                    }}
+                  >
+                    <Star className={cn('size-3.5', lead.is_favorite && 'fill-amber-400 text-amber-500')} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6"
+                    aria-label={lead.is_read ? '标为未读' : '标为已读'}
+                    onClick={e => {
+                      e.stopPropagation()
+                      props.onToggleRead(lead)
+                    }}
+                  >
+                    <Check className={cn('size-3.5', lead.is_read && 'text-emerald-500')} />
+                  </Button>
                 </div>
               </div>
+
+              {leadCover && (
+                <div className="my-4 border border-foreground/15">
+                  <TodayCover src={leadCover} aspectClass="aspect-[16/10]" imgClass="transition-transform duration-500 group-hover:scale-[1.02]" />
+                </div>
+              )}
+
+              {(lead.summary || lead.pick_reason) && (
+                <p className="mt-3 font-serif text-[15px] leading-[1.8] text-foreground/85 first-letter:float-left first-letter:mr-2 first-letter:font-serif first-letter:text-4xl first-letter:font-bold first-letter:leading-none">
+                  {lead.summary || lead.pick_reason}
+                </p>
+              )}
             </article>
           )}
 
+          {/* 右栏：今日社论（AI 简报，纯报纸专栏排版） */}
           {show('briefing') && (
-            <div className={cn('flex flex-col gap-4', show('picks') && lead ? 'lg:col-span-5' : 'lg:col-span-12')}>
-              <BriefingModule
-                variant="editorial"
-                briefing={snapshot.briefing}
-                aiAvailable={snapshot.ai_available}
-                hasArticles={snapshot.articles.length > 0}
-                pending={props.briefingPending}
-                error={props.briefingError}
-                onGenerate={props.onGenerateBriefing}
-                onOpenArticle={id => props.onOpenArticle(id)}
-                onAskAI={props.onAskAI}
-                className="flex-1"
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 次头条横栏 */}
-      {show('picks') && secondary.length > 0 && (
-        <section className="border-t border-border/80 pt-5">
-          <h3 className="mb-3 font-serif text-base font-bold tracking-wide text-foreground">要闻导读</h3>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {secondary.map(article => (
-              <article
-                key={article.id}
-                onClick={() => props.onOpenArticle(article.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    props.onOpenArticle(article.id)
-                  }
-                }}
-                className={cn(
-                  'group cursor-pointer border-l-2 border-border/80 pl-3.5 transition-colors hover:border-primary',
-                  article.is_read && 'opacity-65',
-                )}
-              >
-                <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="truncate font-medium">{article.feed_title}</span>
-                  <span>·</span>
-                  <span className="tabular-nums">{article.read_minutes}m</span>
+            <aside
+              className={cn(
+                'space-y-4 lg:pl-5',
+                show('picks') && lead ? 'lg:col-span-4' : 'lg:col-span-12 lg:pl-0',
+              )}
+            >
+              <div className="flex items-center justify-between border-b border-foreground/40 pb-1">
+                <span className="font-serif text-xs font-bold uppercase tracking-widest text-foreground/80">今日社论</span>
+                <div className="flex items-center gap-1">
+                  {snapshot.articles.length > 0 && (
+                    <Button variant="ghost" size="sm" className="h-6 gap-1 px-1.5 text-[11px]" onClick={() => props.onAskAI()}>
+                      <MessageSquareText className="size-3" />
+                      追问
+                    </Button>
+                  )}
+                  {snapshot.ai_available && snapshot.articles.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={props.briefingPending}
+                      className="h-6 gap-1 px-1.5 text-[11px]"
+                      onClick={() => props.onGenerateBriefing(Boolean(report))}
+                    >
+                      {props.briefingPending ? <LoaderCircle className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+                      {report ? '重编' : '编发'}
+                    </Button>
+                  )}
                 </div>
-                <h4 className="mt-1 line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-foreground group-hover:text-primary">
-                  {article.title}
-                </h4>
-                {(article.pick_reason || article.summary) && (
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                    {article.pick_reason || article.summary}
+              </div>
+
+              {props.briefingError && (
+                <div className="border-l-2 border-destructive pl-2.5 text-xs text-destructive">{props.briefingError}</div>
+              )}
+
+              {report ? (
+                <div className="space-y-4">
+                  <p className="font-serif text-[14.5px] leading-[1.75] text-foreground/95">
+                    {report.summary.text}
                   </p>
-                )}
-              </article>
-            ))}
-          </div>
+
+                  {report.highlights && report.highlights.length > 0 && (
+                    <ol className="space-y-2.5 border-t border-foreground/15 pt-3">
+                      {report.highlights.map((h, idx) => {
+                        const firstRef = h.refs?.[0] ? sources[h.refs[0] - 1] : undefined
+                        return (
+                          <li key={idx} className="text-xs leading-relaxed text-foreground/90">
+                            <span className="mr-1.5 font-mono font-bold text-foreground/50">{idx + 1}.</span>
+                            <span>{h.text}</span>
+                            {firstRef && (
+                              <button
+                                type="button"
+                                onClick={() => props.onOpenArticle(firstRef.id)}
+                                className="ml-1.5 text-[11px] text-primary underline-offset-2 hover:underline"
+                              >
+                                [{firstRef.feed}]
+                              </button>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+
+                  {report.topics && report.topics.length > 0 && (
+                    <div className="border-t border-foreground/15 pt-3">
+                      <div className="mb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">本期关键词</div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-foreground/85">
+                        {report.topics.map((t, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              const ref = t.refs?.[0] ? sources[t.refs[0] - 1] : undefined
+                              if (ref) props.onOpenArticle(ref.id)
+                            }}
+                            className="hover:text-primary"
+                          >
+                            #{t.text}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="font-serif text-xs leading-relaxed text-muted-foreground">
+                  {snapshot.ai_available && snapshot.articles.length > 0
+                    ? '社论栏尚未编发，点击右上角「编发」生成今日总览。'
+                    : '未配置 AI 模型时，头版与各专栏仍基于规则自动编排。'}
+                </p>
+              )}
+            </aside>
+          )}
         </section>
       )}
 
-      {/* 专栏区：低频宝藏 + 热点聚合 + 阅读节奏 */}
-      {(show('rare_gems') || show('topics') || show('reading_pace')) && (
-        <div className="grid grid-cols-1 gap-4 border-t border-border/70 pt-5 lg:grid-cols-3">
-          {show('rare_gems') && <RareGemsModule gems={snapshot.rare_gems} onOpenArticle={id => props.onOpenArticle(id)} />}
-          {show('topics') && <TopicsModule topics={snapshot.topics} onOpenArticle={id => props.onOpenArticle(id)} />}
-          {show('reading_pace') && <ReadingPaceModule stats={snapshot.stats} onOpenStats={props.onOpenStats} />}
-        </div>
+      {/* 第二版：专栏与副刊（低频拾珠 | 同题追踪 | 旧闻剪报） */}
+      {(show('rare_gems') || show('topics') || show('on_this_day')) && (
+        <section className="grid grid-cols-1 gap-6 border-b border-foreground/30 py-7 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-foreground/15">
+          {show('rare_gems') && (
+            <div className="space-y-3 lg:pr-5">
+              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                拾珠 · 低频源上新
+              </h3>
+              {snapshot.rare_gems.length === 0 ? (
+                <p className="text-xs text-muted-foreground">今日暂无低频订阅源发刊。</p>
+              ) : (
+                <div className="divide-y divide-foreground/10">
+                  {snapshot.rare_gems.map(gem => (
+                    <button
+                      key={gem.article.id}
+                      type="button"
+                      onClick={() => props.onOpenArticle(gem.article.id)}
+                      className="group block w-full py-2.5 text-left first:pt-0"
+                    >
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span>{gem.article.feed_title}</span>
+                        <span className="italic">{gem.frequency_note}</span>
+                      </div>
+                      <div className="mt-0.5 font-serif text-sm font-semibold text-foreground group-hover:text-primary">
+                        {gem.article.title}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {show('topics') && (
+            <div className="space-y-3 lg:px-5">
+              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                专题 · 同题报道
+              </h3>
+              {snapshot.topics.length === 0 ? (
+                <p className="text-xs text-muted-foreground">今日暂无多家同题报道。</p>
+              ) : (
+                <div className="space-y-3.5">
+                  {snapshot.topics.map(cluster => (
+                    <div key={cluster.id}>
+                      <div className="font-serif text-sm font-bold text-foreground">{cluster.title}</div>
+                      <ul className="mt-1 space-y-1">
+                        {cluster.articles.map(a => (
+                          <li key={a.id}>
+                            <button
+                              type="button"
+                              onClick={() => props.onOpenArticle(a.id)}
+                              className="line-clamp-1 text-left text-xs text-muted-foreground hover:text-primary"
+                            >
+                              — {a.title}（{a.feed_title}）
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {show('on_this_day') && (
+            <div className="space-y-3 lg:pl-5">
+              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                副刊 · 历史上的今天
+              </h3>
+              {snapshot.on_this_day.length === 0 ? (
+                <p className="text-xs text-muted-foreground">暂无往期同日典藏。</p>
+              ) : (
+                <div className="space-y-3">
+                  {snapshot.on_this_day.map((item, idx) => (
+                    <button
+                      key={`${item.article_id}-${idx}`}
+                      type="button"
+                      onClick={() => props.onOpenArticle(item.article_id, item.highlight_id || undefined)}
+                      className="group block w-full border border-dashed border-foreground/25 p-3 text-left transition-colors hover:border-foreground/50"
+                    >
+                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {item.period_label} · {item.date_key}
+                      </div>
+                      <div className="mt-0.5 font-serif text-sm font-semibold text-foreground group-hover:text-primary">
+                        {item.title}
+                      </div>
+                      {item.quote && <p className="mt-1 line-clamp-2 font-serif text-xs italic text-muted-foreground">“{item.quote}”</p>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       )}
 
-      {/* 简讯与副刊 */}
-      <div className="grid grid-cols-1 gap-4 border-t border-border/70 pt-5 lg:grid-cols-12">
+      {/* 第三版：全览简讯索引 + 案头摘录与稍后读 */}
+      <section className="grid grid-cols-1 gap-6 pt-7 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-foreground/15">
         {show('article_stream') && (
-          <ArticleStreamModule
-            articles={snapshot.articles}
-            onOpenArticle={id => props.onOpenArticle(id)}
-            onToggleRead={props.onToggleRead}
-            onToggleFavorite={props.onToggleFavorite}
-            onMarkAllRead={props.onMarkAllRead}
-            className="lg:col-span-8"
-          />
+          <div className={cn('space-y-3', show('read_later') || show('today_notes') || show('feed_pulse') ? 'lg:col-span-8 lg:pr-6' : 'lg:col-span-12')}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground/40 pb-1.5">
+              <h3 className="font-serif text-xs font-bold uppercase tracking-widest">全览简讯（{streamArticles.length}）</h3>
+              <div className="flex items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setStreamOnlyUnread(v => !v)}
+                  className={cn('transition-colors', streamOnlyUnread ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground')}
+                >
+                  {streamOnlyUnread ? '显示全部' : '仅看未读'}
+                </button>
+                {unreadIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => props.onMarkAllRead(unreadIds, `今日简讯 ${unreadIds.length} 篇`)}
+                    className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <CheckCheck className="size-3.5" />
+                    全部已读
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {streamArticles.length === 0 ? (
+              <p className="py-6 text-xs text-muted-foreground">当前没有文章。</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-2">
+                {streamArticles.map(article => (
+                  <button
+                    key={article.id}
+                    type="button"
+                    onClick={() => props.onOpenArticle(article.id)}
+                    className={cn(
+                      'group flex items-baseline justify-between gap-2 border-b border-foreground/10 pb-2 text-left',
+                      article.is_read && 'opacity-55',
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-1 font-serif text-[13.5px] font-medium text-foreground group-hover:text-primary">
+                        {article.title}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-muted-foreground">
+                        {article.feed_title} · {article.read_minutes}m · {formatTimeShort(article.sort_at)}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         )}
-        <div className={cn('space-y-4', show('article_stream') ? 'lg:col-span-4' : 'lg:col-span-12')}>
-          {show('on_this_day') && <OnThisDayModule items={snapshot.on_this_day} onOpenArticle={props.onOpenArticle} />}
-          {show('read_later') && (
-            <ReadLaterModule
-              items={snapshot.read_later}
-              total={snapshot.read_later_total}
-              onOpenArticle={id => props.onOpenArticle(id)}
-              onNextBatch={props.onNextReadLater}
-              onOpenSaveURL={props.onOpenSaveURL}
-            />
-          )}
-          {show('today_notes') && <TodayNotesModule notes={snapshot.today_notes} onOpenArticle={props.onOpenArticle} />}
-          {show('feed_pulse') && <FeedPulseModule pulse={snapshot.feed_pulse} onRetryFeed={props.onRetryFeed} />}
-        </div>
-      </div>
+
+        {(show('read_later') || show('today_notes') || show('feed_pulse')) && (
+          <aside className={cn('space-y-6 lg:pl-6', show('article_stream') ? 'lg:col-span-4' : 'lg:col-span-12 lg:pl-0')}>
+            {show('read_later') && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between border-b border-foreground/40 pb-1">
+                  <h3 className="font-serif text-xs font-bold uppercase tracking-widest">稍后读清单</h3>
+                  {snapshot.read_later_total > snapshot.read_later.length && (
+                    <button type="button" onClick={props.onNextReadLater} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                      <Shuffle className="size-3" />换一批
+                    </button>
+                  )}
+                </div>
+                {snapshot.read_later.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">稍后读已清空。</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {snapshot.read_later.map(item => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => props.onOpenArticle(item.id)} className="line-clamp-1 text-left font-serif text-xs text-foreground/90 hover:text-primary">
+                          ▪ {item.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {show('today_notes') && (
+              <div className="space-y-2">
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">案头摘录</h3>
+                {snapshot.today_notes.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">当日暂无批注摘录。</p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {snapshot.today_notes.map(note => (
+                      <button key={note.id} type="button" onClick={() => props.onOpenArticle(note.article_id, note.id)} className="block w-full border-l-2 border-foreground/35 pl-2.5 text-left hover:border-primary">
+                        <div className="line-clamp-2 font-serif text-xs italic text-foreground/90">“{note.quote}”</div>
+                        <div className="mt-0.5 truncate text-[10px] text-muted-foreground">—— {note.article_title}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {show('feed_pulse') && snapshot.feed_pulse.active_feeds.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">今日发刊榜</h3>
+                <div className="space-y-1 text-xs">
+                  {snapshot.feed_pulse.active_feeds.map(f => (
+                    <div key={f.feed_id} className="flex items-center justify-between text-muted-foreground">
+                      <span className="truncate text-foreground/85">{f.title}</span>
+                      <span className="font-mono text-[11px] tabular-nums">{f.article_count} 篇</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
+        )}
+      </section>
     </div>
   )
 }
