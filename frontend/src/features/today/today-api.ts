@@ -4,6 +4,8 @@ import * as TodayService from '../../../bindings/github.com/coolerks/Fealdhord/i
 import type {
   BriefingData,
   BriefingRequest,
+  EarlierRequest,
+  EarlierResult,
   SnapshotRequest,
   SnapshotResult as RawSnapshotResult,
 } from '../../../bindings/github.com/coolerks/Fealdhord/internal/today/models'
@@ -40,6 +42,13 @@ export function todaySnapshotKey(dateKey: string, excludedCategories: string[], 
 export const todayAPI = {
   async snapshot(req: SnapshotRequest): Promise<SnapshotResult> {
     return normalizeSnapshot(await TodayService.Snapshot(req))
+  },
+  async earlierArticles(req: EarlierRequest): Promise<EarlierResult> {
+    const res = await TodayService.EarlierArticles(req)
+    return {
+      ...res,
+      items: res.items ?? [],
+    }
   },
   async generateBriefing(req: BriefingRequest): Promise<BriefingData> {
     return TodayService.GenerateBriefing(req)

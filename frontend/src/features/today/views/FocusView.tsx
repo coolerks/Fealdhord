@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   BookOpen,
@@ -7,7 +8,9 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Languages,
   Layers,
+  LoaderCircle,
   RotateCcw,
   Sparkles,
   Star,
@@ -16,9 +19,14 @@ import {
 import { AnimatedNumber } from '@/components/animated-number'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useArticleAISettings } from '@/features/article-ai/settings-query'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
+import { articleQueryKey } from '@/lib/library'
 import { EASE_EXIT, EASE_STANDARD, SPRING_GENTLE, useMotionMode } from '@/lib/motion-tokens'
+import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
+import { translationAPI } from '@/lib/translation-api'
 import { cn } from '@/lib/utils'
+import { useWorkspace } from '@/stores/workspace'
 import {
   BriefingModule,
   EmptyDateBanner,
@@ -32,30 +40,89 @@ import {
   TodayNotesModule,
   TopicsModule,
 } from '../TodayModules'
-import { formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
+import { todayAPI, todayQueryRoot } from '../today-api'
+import {
+  displayArticleSummary,
+  displayArticleTitle,
+  formatDuration,
+  formatRelativeDayLabel,
+  formatTimeShort,
+  type ArticleItem,
+  type TodayViewSharedProps,
+} from '../today-types'
 
 type PanelKey = 'briefing' | 'gems' | 'topics' | 'read_later' | 'on_this_day' | 'notes' | 'pace' | 'pulse'
 
 interface FocusCardItem {
   article: ArticleItem
-  tier: 'pick' | 'stream'
+  tier: 'pick' | 'stream' | 'earlier'
+}
+
+interface LocalTranslation {
+  title?: string
+  summary?: string
+  status: 'loading' | 'done' | 'skipped' | 'error'
 }
 
 /**
  * 聚焦沉浸流（Focus Feed）：
- * 借鉴短视频“一屏一条、低摩擦上下滑刷、即时正反馈、沉浸无干扰”的心流机制，
- * 转化为属于深度文字阅读的沉浸舞台：
- * - 精选在前 + 今日其余文章无缝衔接成一条连续流
- * - 滚轮/触控板防抖上下滑切篇，支持 ↑/↓/J/K/Enter/D/F 快捷操作
- * - 标已读后轻快上滑切入下一篇并联动今日已读滚轮计数
- * - 右侧极简操作栏 + 角落按需呼出辅助模块浮层，主舞台 100% 纯净
+ * - 一屏一文、全视口沉浸画布，滚轮/触控板防抖上下滑刷，支持 ↑/↓/J/K/Enter/D/F/T 快捷操控
+ * - 今天的精选与新文刷完后，无缝自动加载更早的文章继续刷（标注昨天/日期），不断档
+ * - 自动翻译当前屏与下一屏的标题和摘要，支持随时一键切换原文/译文
  */
 export function FocusView(props: TodayViewSharedProps) {
   const { snapshot, visibleModules, onOpenArticle, onToggleRead, onToggleFavorite } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
   const motionMode = useMotionMode()
+  const client = useQueryClient()
 
-  // 构建连续流畅队列：精选必读排最前，后面无缝接今日其余文章（去重）
+  const preferences = useWorkspace(s => s.preferences)
+  const showTranslatedPref = preferences?.list_show_translated ?? true
+  const excludedCategories = useMemo(() => preferences?.today_excluded_categories ?? [], [preferences?.today_excluded_categories])
+  const excludedFeeds = useMemo(() => preferences?.today_excluded_feeds ?? [], [preferences?.today_excluded_feeds])
+
+  const aiSettings = useArticleAISettings().data
+  const targetLang = aiSettings?.translationTargetLang || 'zh-CN'
+
+  const { data: feedModes } = useQuery({
+    queryKey: feedsQueryKey,
+    queryFn: rssAPI.list,
+    retry: false,
+    select: page => new Map(page.items?.map(f => [f.id, f.auto_translate_mode])),
+  })
+
+  const [onlyUnread, setOnlyUnread] = useState(true)
+  const [showTranslated, setShowTranslated] = useState(showTranslatedPref)
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set())
+  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({ index: 0, dir: 1 })
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [activePanel, setActivePanel] = useState<PanelKey>('briefing')
+
+  // 往期文章无缝续刷状态（切换日期或切换仅未读时重置）
+  const streamKey = `${snapshot.date_key}:${onlyUnread}`
+  const [earlierState, setEarlierState] = useState<{
+    key: string
+    items: ArticleItem[]
+    hasMore: boolean
+    nextBefore: number
+    loading: boolean
+  }>({ key: streamKey, items: [], hasMore: true, nextBefore: 0, loading: false })
+
+  const activeEarlier = earlierState.key === streamKey
+    ? earlierState
+    : { key: streamKey, items: [], hasMore: true, nextBefore: 0, loading: false }
+
+  const loadingEarlierRef = useRef(false)
+
+  // 本地实时翻译缓存（自动翻译当前屏与下一屏标题+摘要）
+  const [translations, setTranslations] = useState<Record<string, LocalTranslation>>({})
+  const translatingRef = useRef<Set<string>>(new Set())
+
+  const wheelLockUntilRef = useRef(0)
+  const wheelAccumRef = useRef(0)
+  const wheelResetTimerRef = useRef<number | null>(null)
+
+  // 构建连续流：今日精选 -> 今日其余 -> 往期文章（去重）
   const fullStream = useMemo<FocusCardItem[]>(() => {
     const seen = new Set<string>()
     const list: FocusCardItem[] = []
@@ -71,18 +138,14 @@ export function FocusView(props: TodayViewSharedProps) {
         list.push({ article: a, tier: 'stream' })
       }
     }
+    for (const e of activeEarlier.items) {
+      if (!seen.has(e.id)) {
+        seen.add(e.id)
+        list.push({ article: e, tier: 'earlier' })
+      }
+    }
     return list
-  }, [snapshot.picks, snapshot.articles])
-
-  const [onlyUnread, setOnlyUnread] = useState(true)
-  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => new Set())
-  const [nav, setNav] = useState<{ index: number; dir: 1 | -1 }>({ index: 0, dir: 1 })
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [activePanel, setActivePanel] = useState<PanelKey>('briefing')
-
-  const wheelLockUntilRef = useRef(0)
-  const wheelAccumRef = useRef(0)
-  const wheelResetTimerRef = useRef<number | null>(null)
+  }, [snapshot.picks, snapshot.articles, activeEarlier.items])
 
   const feed = useMemo(() => {
     if (!onlyUnread) return fullStream
@@ -92,6 +155,121 @@ export function FocusView(props: TodayViewSharedProps) {
   const safeIndex = feed.length > 0 ? Math.min(nav.index, feed.length - 1) : 0
   const currentItem = feed[safeIndex]
   const nextItem = feed[safeIndex + 1]
+
+  // 计算拉取往期文章的时间边界（当前日期最早一篇之前，或当前日期 0 点之前）
+  const initialBeforeSortAt = useMemo(() => {
+    let minSort = 0
+    for (const a of snapshot.articles) {
+      if (a.sort_at > 0 && (minSort === 0 || a.sort_at < minSort)) {
+        minSort = a.sort_at
+      }
+    }
+    if (minSort > 0) return minSort
+    const [y, m, d] = snapshot.date_key.split('-').map(Number)
+    return new Date(y || new Date().getFullYear(), (m || 1) - 1, d || 1, 0, 0, 0, 0).getTime()
+  }, [snapshot.articles, snapshot.date_key])
+
+  const loadMoreEarlier = useCallback(async () => {
+    if (loadingEarlierRef.current || !activeEarlier.hasMore) return
+    loadingEarlierRef.current = true
+    const before = activeEarlier.nextBefore > 0 ? activeEarlier.nextBefore : initialBeforeSortAt
+    setEarlierState(prev => ({
+      ...(prev.key === streamKey ? prev : { key: streamKey, items: [], hasMore: true, nextBefore: 0 }),
+      loading: true,
+    }))
+    try {
+      const res = await todayAPI.earlierArticles({
+        before_sort_at: before,
+        only_unread: onlyUnread,
+        excluded_categories: excludedCategories,
+        excluded_feeds: excludedFeeds,
+        limit: 20,
+      })
+      const nextItems = res.items ?? []
+      setEarlierState(prev => {
+        const base = prev.key === streamKey ? prev.items : []
+        const seen = new Set(base.map(i => i.id))
+        const merged = [...base, ...nextItems.filter(i => !seen.has(i.id))]
+        return {
+          key: streamKey,
+          items: merged,
+          hasMore: res.has_more && nextItems.length > 0,
+          nextBefore: res.next_before_sort_at || before,
+          loading: false,
+        }
+      })
+    } catch {
+      setEarlierState(prev => ({
+        ...(prev.key === streamKey ? prev : { key: streamKey, items: [], hasMore: false, nextBefore: 0 }),
+        hasMore: false,
+        loading: false,
+      }))
+    } finally {
+      loadingEarlierRef.current = false
+    }
+  }, [activeEarlier.hasMore, activeEarlier.nextBefore, excludedCategories, excludedFeeds, initialBeforeSortAt, onlyUnread, streamKey])
+
+  // 当刷到流末尾（还剩 <= 2 篇）或今天未读为空时，自动无缝续拉往期文章
+  useEffect(() => {
+    if (!activeEarlier.hasMore || activeEarlier.loading) return
+    if (feed.length === 0 || safeIndex >= feed.length - 2) {
+      void loadMoreEarlier()
+    }
+  }, [activeEarlier.hasMore, activeEarlier.loading, feed.length, loadMoreEarlier, safeIndex])
+
+  // 自动翻译单篇文章标题与摘要（支持手动强制重试）
+  const translateOne = useCallback(
+    async (article: ArticleItem, manual = false) => {
+      if (translatingRef.current.has(article.id)) return
+      if (!manual) {
+        const feedMode = feedModes?.get(article.feed_id)
+        if (feedMode === 'off') return
+        if (article.translation_status === 'skipped_same_lang') return
+        if (article.translated_title && (!article.summary || article.translated_summary)) return
+        const existing = translations[article.id]
+        if (existing && (existing.status === 'done' || existing.status === 'skipped' || existing.status === 'error')) return
+      }
+
+      translatingRef.current.add(article.id)
+      setTranslations(prev => ({ ...prev, [article.id]: { ...prev[article.id], status: 'loading' } }))
+      try {
+        const res = await translationAPI.translate({
+          articleId: article.id,
+          targetLang,
+          sourceMode: 'summary',
+          force: manual,
+        })
+        if (res.status === 'skipped_same_lang') {
+          setTranslations(prev => ({ ...prev, [article.id]: { status: 'skipped' } }))
+        } else if (res.translatedTitle || res.translatedSummary) {
+          setTranslations(prev => ({
+            ...prev,
+            [article.id]: {
+              title: res.translatedTitle || undefined,
+              summary: res.translatedSummary || undefined,
+              status: 'done',
+            },
+          }))
+          void client.invalidateQueries({ queryKey: articleQueryKey })
+          void client.invalidateQueries({ queryKey: todayQueryRoot })
+        } else {
+          setTranslations(prev => ({ ...prev, [article.id]: { status: 'error' } }))
+        }
+      } catch {
+        setTranslations(prev => ({ ...prev, [article.id]: { status: 'error' } }))
+      } finally {
+        translatingRef.current.delete(article.id)
+      }
+    },
+    [client, feedModes, targetLang, translations],
+  )
+
+  // 自动翻译当前屏与下一屏（提前预译下一篇，滑过去秒出中文）
+  useEffect(() => {
+    if (!showTranslated) return
+    if (currentItem) void translateOne(currentItem.article, false)
+    if (nextItem) void translateOne(nextItem.article, false)
+  }, [currentItem, nextItem, showTranslated, translateOne])
 
   const goStep = useCallback(
     (delta: 1 | -1) => {
@@ -125,7 +303,7 @@ export function FocusView(props: TodayViewSharedProps) {
     [goStep, onToggleRead, onlyUnread],
   )
 
-  // 键盘沉浸操控：↑/↓ 或 J/K 上下滑刷，Enter/Space 阅读全文，D 标已读并切下一篇，F 收藏
+  // 键盘沉浸操控：↑/↓ 或 J/K 上下滑刷，Enter/Space 阅读全文，D 标已读并切下一篇，F 收藏，T 切换译文/原文
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || drawerOpen) return
@@ -149,17 +327,19 @@ export function FocusView(props: TodayViewSharedProps) {
       } else if (k === 'f') {
         e.preventDefault()
         onToggleFavorite(currentItem.article)
+      } else if (k === 't') {
+        e.preventDefault()
+        setShowTranslated(v => !v)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [currentItem, drawerOpen, goStep, markReadAndAdvance, onOpenArticle, onToggleFavorite])
 
-  // 触控板 / 滚轮防抖上下切篇（防止 macOS 惯性连跳）
+  // 触控板 / 滚轮防抖上下切篇
   const handleWheel = useCallback(
     (e: React.WheelEvent<HTMLDivElement>) => {
       if (drawerOpen || feed.length <= 1) return
-      // 若鼠标在卡片内可滚动摘要区且尚未滚到底/顶，不抢占滚动
       const scrollable = (e.target as HTMLElement | null)?.closest('[data-focus-scroll]')
       if (scrollable && scrollable.scrollHeight > scrollable.clientHeight + 4) {
         const atTop = scrollable.scrollTop <= 1
@@ -186,7 +366,18 @@ export function FocusView(props: TodayViewSharedProps) {
     [drawerOpen, feed.length, goStep],
   )
 
-  const totalCount = fullStream.length
+  const resolveTitle = (article: ArticleItem) => {
+    const local = translations[article.id]
+    if (showTranslated && local?.title) return local.title
+    return displayArticleTitle(article, showTranslated)
+  }
+
+  const resolveSummary = (article: ArticleItem) => {
+    const local = translations[article.id]
+    if (showTranslated && local?.summary) return local.summary
+    return displayArticleSummary(article, showTranslated)
+  }
+
   const progressPct = feed.length > 0 ? Math.round(((safeIndex + 1) / feed.length) * 100) : 100
 
   const panelTabs: { key: PanelKey; label: string; enabled: boolean }[] = [
@@ -222,6 +413,9 @@ export function FocusView(props: TodayViewSharedProps) {
           : { opacity: 0, y: dir > 0 ? -48 : 48, scale: 0.98, transition: { duration: 0.18, ease: EASE_EXIT } },
   }
 
+  const currentTranslation = currentItem ? translations[currentItem.article.id] : undefined
+  const isTranslatingCurrent = currentTranslation?.status === 'loading'
+
   return (
     <div
       className="relative flex h-full w-full flex-col overflow-hidden bg-background select-none"
@@ -235,20 +429,39 @@ export function FocusView(props: TodayViewSharedProps) {
         />
       </div>
 
-      {/* 顶部轻浮信息带：极少元素，不抢主舞台焦点 */}
+      {/* 顶部轻浮信息带 */}
       <div className="flex shrink-0 items-center justify-between gap-3 px-6 pt-3 pb-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-3 tabular-nums">
           <span>
-            已读 <strong className="font-semibold text-foreground"><AnimatedNumber value={snapshot.stats.read_articles} /></strong> / {snapshot.stats.total_articles}
+            今日已读 <strong className="font-semibold text-foreground"><AnimatedNumber value={snapshot.stats.read_articles} /></strong> / {snapshot.stats.total_articles}
           </span>
           {feed.length > 0 && (
             <span className="text-muted-foreground/80">
-              当前第 {safeIndex + 1} / {feed.length} 篇
+              第 {safeIndex + 1} / {feed.length}{activeEarlier.hasMore ? '+' : ''} 篇
+              {currentItem?.tier === 'earlier' ? ` · 往期（${formatRelativeDayLabel(currentItem.article.sort_at)}）` : ''}
+            </span>
+          )}
+          {activeEarlier.loading && (
+            <span className="inline-flex items-center gap-1 text-muted-foreground">
+              <LoaderCircle className="size-3 animate-spin" />
+              加载往期
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowTranslated(v => !v)}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors',
+              showTranslated ? 'bg-muted/80 font-medium text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            {isTranslatingCurrent ? <LoaderCircle className="size-3 animate-spin" /> : <Languages className="size-3" />}
+            {showTranslated ? '自动译文' : '仅原文'}
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -257,7 +470,7 @@ export function FocusView(props: TodayViewSharedProps) {
             }}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            {onlyUnread ? '仅刷未读' : `全部 ${totalCount} 篇`}
+            {onlyUnread ? '仅刷未读' : '包含已读'}
           </button>
 
           {availablePanels.length > 0 && (
@@ -281,16 +494,8 @@ export function FocusView(props: TodayViewSharedProps) {
 
       {/* 全视口沉浸舞台 */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-6 py-4">
-        {snapshot.window_mode === 'empty' ? (
-          <div className="w-full max-w-xl">
-            <EmptyDateBanner
-              snapshot={snapshot}
-              onSelectDate={props.onSelectDate}
-              onRefreshFeeds={props.onRefreshFeeds}
-            />
-          </div>
-        ) : currentItem ? (
-          <div className="flex h-full max-h-[640px] w-full max-w-[780px] items-center gap-5">
+        {currentItem ? (
+          <div className="flex h-full max-h-[650px] w-full max-w-[780px] items-center gap-5">
             {/* 中央单篇沉浸画布 */}
             <div className="relative flex h-full min-w-0 flex-1 flex-col justify-center">
               <AnimatePresence mode="wait" custom={nav.dir} initial={false}>
@@ -303,7 +508,6 @@ export function FocusView(props: TodayViewSharedProps) {
                   exit="exit"
                   className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
                 >
-                  {/* 封面图（上图下文清晰分界） */}
                   {(() => {
                     const cover = todayCoverSrc(currentItem.article, props.showImages)
                     if (!cover) return null
@@ -317,7 +521,6 @@ export function FocusView(props: TodayViewSharedProps) {
                     )
                   })()}
 
-                  {/* 核心内容钩子区 */}
                   <div
                     data-focus-scroll
                     className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto p-6 sm:p-8 select-text"
@@ -329,8 +532,11 @@ export function FocusView(props: TodayViewSharedProps) {
                         {currentItem.article.category_name && <span>· {currentItem.article.category_name}</span>}
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-2 tabular-nums">
-                        {currentItem.tier === 'pick' && (
-                          <span className="font-medium text-primary">精选</span>
+                        {currentItem.tier === 'pick' && <span className="font-medium text-primary">今日精选</span>}
+                        {currentItem.tier === 'earlier' && (
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground/80">
+                            {formatRelativeDayLabel(currentItem.article.sort_at)}
+                          </span>
                         )}
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-3.5" />
@@ -340,12 +546,17 @@ export function FocusView(props: TodayViewSharedProps) {
                       </span>
                     </div>
 
-                    <h2
-                      onClick={() => onOpenArticle(currentItem.article.id)}
-                      className="cursor-pointer text-2xl font-bold leading-[1.3] tracking-tight text-foreground transition-colors hover:text-primary sm:text-[28px]"
-                    >
-                      {currentItem.article.title}
-                    </h2>
+                    <div className="space-y-1">
+                      <h2
+                        onClick={() => onOpenArticle(currentItem.article.id)}
+                        className="cursor-pointer text-2xl font-bold leading-[1.3] tracking-tight text-foreground transition-colors hover:text-primary sm:text-[28px]"
+                      >
+                        {resolveTitle(currentItem.article)}
+                      </h2>
+                      {showTranslated && resolveTitle(currentItem.article) !== currentItem.article.title && (
+                        <div className="text-xs text-muted-foreground/80">{currentItem.article.title}</div>
+                      )}
+                    </div>
 
                     {currentItem.article.pick_reason && (
                       <div className="border-l-2 border-primary/70 pl-3 text-xs font-medium text-foreground/80">
@@ -353,9 +564,9 @@ export function FocusView(props: TodayViewSharedProps) {
                       </div>
                     )}
 
-                    {currentItem.article.summary && (
+                    {resolveSummary(currentItem.article) && (
                       <p className="text-[15px] leading-[1.75] text-muted-foreground">
-                        {currentItem.article.summary}
+                        {resolveSummary(currentItem.article)}
                       </p>
                     )}
 
@@ -378,23 +589,33 @@ export function FocusView(props: TodayViewSharedProps) {
                         </Button>
                       </div>
 
-                      {nextItem && (
+                      {nextItem ? (
                         <button
                           type="button"
                           onClick={() => goStep(1)}
                           className="group hidden max-w-[260px] items-center gap-1.5 text-right text-xs text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
                         >
-                          <span className="truncate">下一篇：{nextItem.article.title}</span>
+                          <span className="truncate">下一篇：{resolveTitle(nextItem.article)}</span>
                           <ChevronDown className="size-3.5 shrink-0 transition-transform group-hover:translate-y-0.5" />
                         </button>
-                      )}
+                      ) : activeEarlier.hasMore ? (
+                        <button
+                          type="button"
+                          disabled={activeEarlier.loading}
+                          onClick={() => void loadMoreEarlier()}
+                          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          {activeEarlier.loading ? <LoaderCircle className="size-3.5 animate-spin" /> : <ChevronDown className="size-3.5" />}
+                          继续加载之前的文章
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                 </motion.article>
               </AnimatePresence>
             </div>
 
-            {/* 右侧极简竖向操作栏（滚刷节奏落点） */}
+            {/* 右侧极简竖向操作栏 */}
             <aside className="hidden shrink-0 flex-col items-center gap-2 sm:flex" aria-label="聚焦快捷操作">
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -448,9 +669,45 @@ export function FocusView(props: TodayViewSharedProps) {
                     variant="outline"
                     size="icon"
                     className="size-10 rounded-full"
-                    disabled={safeIndex >= feed.length - 1}
+                    aria-label="切换译文或重新翻译"
+                    onClick={() => {
+                      if (!showTranslated) {
+                        setShowTranslated(true)
+                        void translateOne(currentItem.article, false)
+                      } else if (currentTranslation?.status === 'error') {
+                        void translateOne(currentItem.article, true)
+                      } else {
+                        setShowTranslated(false)
+                      }
+                    }}
+                  >
+                    {isTranslatingCurrent ? (
+                      <LoaderCircle className="size-4 animate-spin" />
+                    ) : (
+                      <Languages className={cn('size-4', showTranslated && 'text-primary')} />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="left">
+                  {showTranslated ? '切换原文 (T)' : '显示译文 (T)'}
+                </TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="size-10 rounded-full"
+                    disabled={safeIndex >= feed.length - 1 && !activeEarlier.hasMore}
                     aria-label="下一篇"
-                    onClick={() => goStep(1)}
+                    onClick={() => {
+                      if (safeIndex >= feed.length - 1 && activeEarlier.hasMore) {
+                        void loadMoreEarlier()
+                      } else {
+                        goStep(1)
+                      }
+                    }}
                   >
                     <ChevronDown className="size-4" />
                   </Button>
@@ -459,12 +716,24 @@ export function FocusView(props: TodayViewSharedProps) {
               </Tooltip>
             </aside>
           </div>
+        ) : activeEarlier.loading ? (
+          <div className="flex flex-col items-center gap-3 text-xs text-muted-foreground">
+            <LoaderCircle className="size-6 animate-spin text-primary" />
+            <span>正在为你衔接更早的文章…</span>
+          </div>
+        ) : snapshot.window_mode === 'empty' && activeEarlier.items.length === 0 ? (
+          <div className="w-full max-w-xl">
+            <EmptyDateBanner
+              snapshot={snapshot}
+              onSelectDate={props.onSelectDate}
+              onRefreshFeeds={props.onRefreshFeeds}
+            />
+          </div>
         ) : (
-          /* 全部刷完的克制终屏 */
           <div className="flex max-w-md flex-col items-center gap-4 text-center">
             <CheckCircle2 className="size-10 text-emerald-500" />
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold text-foreground">今日未读已全部刷完</h2>
+              <h2 className="text-xl font-semibold text-foreground">全部未读已刷完</h2>
               <p className="text-sm text-muted-foreground tabular-nums">
                 今天专注阅读 {formatDuration(snapshot.stats.reading_seconds)} · 连续打卡第 {snapshot.stats.streak_days} 天
               </p>
@@ -481,7 +750,7 @@ export function FocusView(props: TodayViewSharedProps) {
                 }}
               >
                 <RotateCcw className="size-3.5" />
-                重温今日全部（{totalCount} 篇）
+                重温今日与往期（包含已读）
               </Button>
               {availablePanels.length > 0 && (
                 <Button
@@ -511,11 +780,13 @@ export function FocusView(props: TodayViewSharedProps) {
           <span>·</span>
           <span>D 已读并下一篇</span>
           <span>·</span>
+          <span>T 原/译文</span>
+          <span>·</span>
           <span>F 收藏</span>
         </footer>
       )}
 
-      {/* 右侧按需呼出的辅助模块抽屉（平时完全隐藏，不破坏沉浸感） */}
+      {/* 右侧按需呼出的辅助模块抽屉 */}
       <AnimatePresence>
         {drawerOpen && (
           <>

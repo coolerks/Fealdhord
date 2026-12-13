@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   CalendarDays,
@@ -15,7 +15,10 @@ import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useArticleAISettings } from '@/features/article-ai/settings-query'
 import { askGlobalAI } from '@/features/chat/chat-scope'
+import { articleQueryKey } from '@/lib/library'
+import { translationAPI } from '@/lib/translation-api'
 import { batchSetReadWithUndo } from '@/lib/batch-read'
 import { runCommand } from '@/lib/commands'
 import { libraryAPI } from '@/lib/library-api'
@@ -73,6 +76,9 @@ export function TodayView({
   const hiddenModules = useMemo(() => preferences.today_hidden_modules ?? [], [preferences.today_hidden_modules])
   const refreshHours = preferences.today_briefing_refresh_hours ?? 0
   const showImages = preferences.remote_images !== 'never'
+  const showTranslated = preferences.list_show_translated
+  const targetLang = useArticleAISettings().data?.translationTargetLang || 'zh-CN'
+  const autoTranslatedRef = useRef<Set<string>>(new Set())
 
   const visibleModules = useMemo(() => {
     const hidden = new Set(hiddenModules)
@@ -204,9 +210,63 @@ export function TodayView({
     void runCommand('refresh', client)
   }, [client])
 
-  const sharedProps: TodayViewSharedProps | null = snapshotQuery.data
+  // 工作台/报刊/简报开启译文显示时，后台温和补译今日必读标题与摘要
+  useEffect(() => {
+    if (!showTranslated || style === 'focus' || !snapshotQuery.data) return
+    const candidates = snapshotQuery.data.picks.filter(
+      a =>
+        a.translation_status !== 'skipped_same_lang' &&
+        (!a.translated_title || (Boolean(a.summary) && !a.translated_summary)) &&
+        !autoTranslatedRef.current.has(a.id),
+    )
+    if (candidates.length === 0) return
+    let cancelled = false
+    void (async () => {
+      for (const art of candidates.slice(0, 6)) {
+        if (cancelled) break
+        autoTranslatedRef.current.add(art.id)
+        try {
+          const res = await translationAPI.translate({
+            articleId: art.id,
+            targetLang,
+            sourceMode: 'summary',
+            force: false,
+          })
+          if (!cancelled && (res.translatedTitle || res.translatedSummary)) {
+            void client.invalidateQueries({ queryKey: todayQueryRoot })
+            void client.invalidateQueries({ queryKey: articleQueryKey })
+          }
+        } catch {
+          // 后台自动补译失败静默跳过，不打断浏览
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [client, showTranslated, snapshotQuery.data, style, targetLang])
+
+  const localizedSnapshot = useMemo(() => {
+    const snap = snapshotQuery.data
+    if (!snap || !showTranslated || style === 'focus') return snap
+    const mapArticle = (a: ArticleItem): ArticleItem => ({
+      ...a,
+      title: a.translated_title || a.title,
+      summary: a.translated_summary || a.summary,
+    })
+    return {
+      ...snap,
+      picks: snap.picks.map(mapArticle),
+      articles: snap.articles.map(mapArticle),
+      read_later: snap.read_later.map(mapArticle),
+      rare_gems: snap.rare_gems.map(g => ({ ...g, article: mapArticle(g.article) })),
+      topics: snap.topics.map(t => ({ ...t, articles: t.articles.map(mapArticle) })),
+    }
+  }, [showTranslated, snapshotQuery.data, style])
+
+  const sharedProps: TodayViewSharedProps | null = localizedSnapshot
     ? {
-        snapshot: snapshotQuery.data,
+        snapshot: localizedSnapshot,
         visibleModules,
         onOpenArticle: (id, highlightId) => {
           void handleOpenArticle(id, highlightId)

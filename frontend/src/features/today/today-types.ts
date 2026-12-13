@@ -100,6 +100,32 @@ export function formatTimeShort(ms: number): string {
   return `${hh}:${mm}`
 }
 
+export function formatRelativeDayLabel(ms: number): string {
+  if (!ms) return ''
+  const target = new Date(ms)
+  const now = new Date()
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const targetStart = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime()
+  const diffDays = Math.round((todayStart - targetStart) / 86_400_000)
+  if (diffDays === 0) return '今天'
+  if (diffDays === 1) return '昨天'
+  if (diffDays === 2) return '前天'
+  if (target.getFullYear() === now.getFullYear()) {
+    return `${target.getMonth() + 1}月${target.getDate()}日`
+  }
+  return `${target.getFullYear()}/${target.getMonth() + 1}/${target.getDate()}`
+}
+
+export function displayArticleTitle(article: ArticleItem, showTranslated: boolean): string {
+  if (showTranslated && article.translated_title) return article.translated_title
+  return article.title
+}
+
+export function displayArticleSummary(article: ArticleItem, showTranslated: boolean): string {
+  if (showTranslated && article.translated_summary) return article.translated_summary
+  return article.summary || ''
+}
+
 export function formatDateKey(date: Date): string {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')

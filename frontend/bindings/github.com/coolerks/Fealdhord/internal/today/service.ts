@@ -9,6 +9,10 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+export function EarlierArticles(req: $models.EarlierRequest): $CancellablePromise<$models.EarlierResult> {
+    return $Call.ByID(3466576188, req);
+}
+
 export function ExportMarkdown(filename: string, content: string): $CancellablePromise<string> {
     return $Call.ByID(61478506, filename, content);
 }

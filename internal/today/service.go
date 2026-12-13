@@ -115,9 +115,26 @@ type ArticleItem struct {
 	IsFavorite    bool   `json:"is_favorite"`
 	ReadMinutes   int    `json:"read_minutes"`
 	LengthBucket  string `json:"length_bucket"` // "quick" | "medium" | "deep"
-	Score         *int   `json:"score,omitempty"`
-	ScoreReason   string `json:"score_reason,omitempty"`
-	PickReason    string `json:"pick_reason,omitempty"`
+	Score             *int   `json:"score,omitempty"`
+	ScoreReason       string `json:"score_reason,omitempty"`
+	PickReason        string `json:"pick_reason,omitempty"`
+	TranslatedTitle   string `json:"translated_title,omitempty"`
+	TranslatedSummary string `json:"translated_summary,omitempty"`
+	TranslationStatus string `json:"translation_status,omitempty"`
+}
+
+type EarlierRequest struct {
+	BeforeSortAt       int64    `json:"before_sort_at"`
+	OnlyUnread         bool     `json:"only_unread"`
+	ExcludedCategories []string `json:"excluded_categories,omitempty"`
+	ExcludedFeeds      []string `json:"excluded_feeds,omitempty"`
+	Limit              int      `json:"limit,omitempty"`
+}
+
+type EarlierResult struct {
+	Items            []ArticleItem `json:"items"`
+	HasMore          bool          `json:"has_more"`
+	NextBeforeSortAt int64         `json:"next_before_sort_at"`
 }
 
 type RareGemItem struct {
@@ -275,9 +292,48 @@ func toArticleItem(row database.TodayArticleRow) ArticleItem {
 		IsFavorite:    row.IsFavorite,
 		ReadMinutes:   mins,
 		LengthBucket:  bucket,
-		Score:         row.Score,
-		ScoreReason:   clipRunes(strings.TrimSpace(row.ScoreReason), 120),
+		Score:             row.Score,
+		ScoreReason:       clipRunes(strings.TrimSpace(row.ScoreReason), 120),
+		TranslatedTitle:   strings.TrimSpace(row.TranslatedTitle),
+		TranslatedSummary: clipRunes(strings.TrimSpace(row.TranslatedSummary), 260),
+		TranslationStatus: row.TranslationStatus,
 	}
+}
+
+func (s *Service) EarlierArticles(ctx context.Context, req EarlierRequest) (EarlierResult, error) {
+	if s.store == nil {
+		return EarlierResult{}, errors.New("本地数据库尚未就绪。")
+	}
+	before := req.BeforeSortAt
+	if before <= 0 {
+		now := s.nowFunc().In(time.Local)
+		before = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local).UnixMilli()
+	}
+	limit := req.Limit
+	if limit <= 0 || limit > 50 {
+		limit = 20
+	}
+	rows, err := s.store.ListEarlierArticles(ctx, before, req.OnlyUnread, req.ExcludedCategories, req.ExcludedFeeds, limit+1)
+	if err != nil {
+		slog.ErrorContext(ctx, "读取往期文章失败", "component", "today", "error", err)
+		return EarlierResult{}, err
+	}
+	hasMore := len(rows) > limit
+	if hasMore {
+		rows = rows[:limit]
+	}
+	items := make([]ArticleItem, 0, len(rows))
+	var nextBefore int64
+	for _, r := range rows {
+		items = append(items, toArticleItem(r))
+		nextBefore = r.SortAt
+	}
+	slog.DebugContext(ctx, "读取往期文章完成", "component", "today", "count", len(items), "has_more", hasMore)
+	return EarlierResult{
+		Items:            items,
+		HasMore:          hasMore,
+		NextBeforeSortAt: nextBefore,
+	}, nil
 }
 
 func clipRunes(text string, limit int) string {

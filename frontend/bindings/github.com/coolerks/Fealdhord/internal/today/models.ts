@@ -32,6 +32,9 @@ export interface ArticleItem {
     "score"?: number | null;
     "score_reason"?: string;
     "pick_reason"?: string;
+    "translated_title"?: string;
+    "translated_summary"?: string;
+    "translation_status"?: string;
 }
 
 export interface BriefingData {
@@ -68,6 +71,20 @@ export interface BriefingSource {
     "title": string;
     "feed": string;
     "date": string;
+}
+
+export interface EarlierRequest {
+    "before_sort_at": number;
+    "only_unread": boolean;
+    "excluded_categories"?: string[] | null;
+    "excluded_feeds"?: string[] | null;
+    "limit"?: number;
+}
+
+export interface EarlierResult {
+    "items": ArticleItem[] | null;
+    "has_more": boolean;
+    "next_before_sort_at": number;
 }
 
 export interface FeedPulse {

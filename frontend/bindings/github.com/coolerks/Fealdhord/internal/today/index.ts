@@ -13,6 +13,8 @@ export type {
     BriefingReport,
     BriefingRequest,
     BriefingSource,
+    EarlierRequest,
+    EarlierResult,
     FeedPulse,
     NoteItem,
     OverviewStats,

@@ -28,9 +28,12 @@ type TodayArticleRow struct {
 	PublishedAt   int64
 	IsRead        bool
 	IsFavorite    bool
-	CharCount     int
-	Score         *int
-	ScoreReason   string
+	CharCount         int
+	Score             *int
+	ScoreReason       string
+	TranslatedTitle   string
+	TranslatedSummary string
+	TranslationStatus string
 }
 
 type TodayDayMark struct {
@@ -107,10 +110,20 @@ func appendExclusionClauses(clauses []string, args []any, excludedCategories, ex
 	return clauses, args
 }
 
+func (s *Store) translationTargetLang(ctx context.Context) string {
+	var lang string
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(translation_target_lang, 'zh-CN') FROM article_ai_settings WHERE id = 1`).Scan(&lang)
+	if err != nil || strings.TrimSpace(lang) == "" {
+		return "zh-CN"
+	}
+	return strings.TrimSpace(lang)
+}
+
 func (s *Store) ListTodayArticles(ctx context.Context, startMs, endMs int64, excludedCategories, excludedFeeds []string, limit int) ([]TodayArticleRow, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 80
 	}
+	targetLang := s.translationTargetLang(ctx)
 	clauses := []string{
 		"a.archived_at IS NULL",
 		"f.archived_at IS NULL",
@@ -118,10 +131,35 @@ func (s *Store) ListTodayArticles(ctx context.Context, startMs, endMs int64, exc
 		"a.sort_at >= ?",
 		"a.sort_at <= ?",
 	}
-	args := []any{SystemKindReadLater, startMs, endMs}
+	args := []any{targetLang, SystemKindReadLater, startMs, endMs}
 	clauses, args = appendExclusionClauses(clauses, args, excludedCategories, excludedFeeds)
 	args = append(args, limit)
 
+	return s.queryTodayArticleRows(ctx, clauses, args)
+}
+
+func (s *Store) ListEarlierArticles(ctx context.Context, beforeSortAt int64, onlyUnread bool, excludedCategories, excludedFeeds []string, limit int) ([]TodayArticleRow, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	targetLang := s.translationTargetLang(ctx)
+	clauses := []string{
+		"a.archived_at IS NULL",
+		"f.archived_at IS NULL",
+		"COALESCE(f.system_kind, '') != ?",
+		"a.sort_at < ?",
+	}
+	args := []any{targetLang, SystemKindReadLater, beforeSortAt}
+	if onlyUnread {
+		clauses = append(clauses, "COALESCE(rs.is_read, 0) = 0")
+	}
+	clauses, args = appendExclusionClauses(clauses, args, excludedCategories, excludedFeeds)
+	args = append(args, limit)
+
+	return s.queryTodayArticleRows(ctx, clauses, args)
+}
+
+func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, args []any) ([]TodayArticleRow, error) {
 	query := `
 		SELECT
 			a.id,
@@ -141,13 +179,17 @@ func (s *Store) ListTodayArticles(ctx context.Context, startMs, endMs int64, exc
 			COALESCE(a.published_at, a.sort_at),
 			CASE WHEN COALESCE(rs.is_read, 0) = 1 THEN 1 ELSE 0 END,
 			CASE WHEN fav.article_id IS NOT NULL THEN 1 ELSE 0 END,
-			MAX(length(COALESCE(rc.content_text, '')), length(a.content_text), length(a.summary))
+			MAX(length(COALESCE(rc.content_text, '')), length(a.content_text), length(a.summary)),
+			COALESCE(tr.translated_title, ''),
+			COALESCE(tr.translated_summary, ''),
+			COALESCE(tr.status, '')
 		FROM articles a
 		JOIN feeds f ON f.id = a.feed_id
 		LEFT JOIN reading_states rs ON rs.article_id = a.id
 		LEFT JOIN favorites fav ON fav.article_id = a.id
 		LEFT JOIN article_media m ON m.article_id = a.id AND m.status = 'ready'
 		LEFT JOIN reader_contents rc ON rc.article_id = a.id
+		LEFT JOIN article_translations tr ON tr.article_id = a.id AND tr.target_lang = ? AND tr.source_mode = 'summary'
 		WHERE ` + strings.Join(clauses, " AND ") + `
 		ORDER BY a.sort_at DESC, a.id DESC
 		LIMIT ?`
@@ -169,6 +211,7 @@ func (s *Store) ListTodayArticles(ctx context.Context, startMs, endMs int64, exc
 			&row.CoverURL, &row.CoverCacheKey,
 			&row.CategoryID, &row.CategoryName, &row.CategoryColor,
 			&row.SortAt, &row.PublishedAt, &isRead, &isFav, &row.CharCount,
+			&row.TranslatedTitle, &row.TranslatedSummary, &row.TranslationStatus,
 		); err != nil {
 			return nil, err
 		}
