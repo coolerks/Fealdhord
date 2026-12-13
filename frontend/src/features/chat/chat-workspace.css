@@ -929,10 +929,20 @@ html[data-motion=off] .chat-rail-tick {
 }
 
 .inline-chat-docked-shell {
+  position: relative;
   display: flex;
   flex: none;
   height: 100%;
   overflow: hidden;
+}
+
+.inline-chat-docked-shell > .splitter {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  min-width: 0;
+  z-index: 30;
 }
 
 .inline-chat-docked {

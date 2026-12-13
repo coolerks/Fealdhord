@@ -153,7 +153,7 @@ export function InlineChatPanel({
       key="inline-chat-docked"
       className="inline-chat-docked-shell"
       initial={animatePanel ? { width: 0, opacity: 0 } : false}
-      animate={{ width: dockedWidth + 4, opacity: 1, transition: !animatePanel || isResizingDocked ? { duration: 0 } : { duration: DURATION_NORMAL / 1000, ease: EASE_STANDARD } }}
+      animate={{ width: dockedWidth, opacity: 1, transition: !animatePanel || isResizingDocked ? { duration: 0 } : { duration: DURATION_NORMAL / 1000, ease: EASE_STANDARD } }}
       exit={animatePanel ? { width: 0, opacity: 0, transition: { duration: DURATION_NORMAL_EXIT / 1000, ease: EASE_EXIT } } : undefined}
     >
       <Splitter
