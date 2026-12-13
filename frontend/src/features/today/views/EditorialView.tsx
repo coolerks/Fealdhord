@@ -303,17 +303,26 @@ export function EditorialView(props: TodayViewSharedProps) {
         </section>
       )}
 
-      {/* 第二版：专栏与副刊（低频拾珠 | 同题追踪 | 旧闻剪报） */}
-      {(show('rare_gems') || show('topics') || show('on_this_day')) && (
-        <section className="grid grid-cols-1 gap-6 border-b border-foreground/30 py-7 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-foreground/15">
-          {show('rare_gems') && (
-            <div className="space-y-3 lg:pr-5">
-              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                拾珠 · 低频源上新
-              </h3>
-              {snapshot.rare_gems.length === 0 ? (
-                <p className="text-xs text-muted-foreground">今日暂无低频订阅源发刊。</p>
-              ) : (
+      {/* 第二版：专栏与副刊（按有内容的栏目自适应列数，低频拾珠仅在有更新时出现，避免留白） */}
+      {(() => {
+        const showRareCol = show('rare_gems') && snapshot.rare_gems.length > 0
+        const showTopicsCol = show('topics') && snapshot.topics.length > 0
+        const showHistoryCol = show('on_this_day') && snapshot.on_this_day.length > 0
+        const cols = [showRareCol, showTopicsCol, showHistoryCol].filter(Boolean).length
+        if (cols === 0) return null
+        return (
+          <section
+            className={cn(
+              'grid grid-cols-1 gap-6 border-b border-foreground/30 py-7 lg:gap-0 lg:divide-x lg:divide-foreground/15',
+              cols === 2 && 'lg:grid-cols-2',
+              cols === 3 && 'lg:grid-cols-3',
+            )}
+          >
+            {showRareCol && (
+              <div className={cn('space-y-3', cols > 1 && 'lg:pr-6')}>
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                  拾珠 · 低频源上新
+                </h3>
                 <div className="divide-y divide-foreground/10">
                   {snapshot.rare_gems.map(gem => (
                     <button
@@ -332,18 +341,21 @@ export function EditorialView(props: TodayViewSharedProps) {
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {show('topics') && (
-            <div className="space-y-3 lg:px-5">
-              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                专题 · 同题报道
-              </h3>
-              {snapshot.topics.length === 0 ? (
-                <p className="text-xs text-muted-foreground">今日暂无多家同题报道。</p>
-              ) : (
+            {showTopicsCol && (
+              <div
+                className={cn(
+                  'space-y-3',
+                  showRareCol && showHistoryCol && 'lg:px-6',
+                  showRareCol && !showHistoryCol && 'lg:pl-6',
+                  !showRareCol && showHistoryCol && 'lg:pr-6',
+                )}
+              >
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                  专题 · 同题报道
+                </h3>
                 <div className="space-y-3.5">
                   {snapshot.topics.map(cluster => (
                     <div key={cluster.id}>
@@ -364,18 +376,14 @@ export function EditorialView(props: TodayViewSharedProps) {
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {show('on_this_day') && (
-            <div className="space-y-3 lg:pl-5">
-              <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                副刊 · 历史上的今天
-              </h3>
-              {snapshot.on_this_day.length === 0 ? (
-                <p className="text-xs text-muted-foreground">暂无往期同日典藏。</p>
-              ) : (
+            {showHistoryCol && (
+              <div className={cn('space-y-3', (showRareCol || showTopicsCol) && 'lg:pl-6')}>
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
+                  副刊 · 历史上的今天
+                </h3>
                 <div className="space-y-3">
                   {snapshot.on_this_day.map((item, idx) => (
                     <button
@@ -394,11 +402,11 @@ export function EditorialView(props: TodayViewSharedProps) {
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-        </section>
-      )}
+              </div>
+            )}
+          </section>
+        )
+      })()}
 
       {/* 第三版：全览简讯索引 + 案头摘录与稍后读 */}
       <section className="grid grid-cols-1 gap-6 pt-7 lg:grid-cols-12 lg:gap-0 lg:divide-x lg:divide-foreground/15">
