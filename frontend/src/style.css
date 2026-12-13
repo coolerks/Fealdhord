@@ -970,6 +970,7 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .workspace-toolbar .toolbar-actions::-webkit-scrollbar { display: none; }
 .workspace-toolbar .toolbar-actions > * { flex-shrink: 0; }
 .reader-toolbar .reader-toolbar-actions { overflow: visible; }
+.articles-toolbar[data-toolbar-tier] .toolbar-actions { flex: 0 0 auto; overflow: visible; }
 .reader-toolbar .reader-pinned-actions {
   display: flex;
   align-items: center;
