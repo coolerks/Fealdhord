@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useArticleAISettings } from '@/features/article-ai/settings-query'
 import { askGlobalAI } from '@/features/chat/chat-scope'
 import { articleQueryKey } from '@/lib/library'
@@ -386,9 +386,11 @@ export function TodayView({
             onValueChange={v => patch({ today_style: v as TodayStyle })}
           >
             {TODAY_STYLES.map(s => (
-              <TabsTrigger key={s.id} value={s.id} title={s.description}>
-                {s.label}
-              </TabsTrigger>
+              <SimpleTooltip key={s.id} content={s.description}>
+                <TabsTrigger value={s.id}>
+                  {s.label}
+                </TabsTrigger>
+              </SimpleTooltip>
             ))}
           </ChoiceTabs>
 

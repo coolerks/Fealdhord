@@ -52,19 +52,18 @@ it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
   translate.mockClear().mockResolvedValue({ translatedTitle: '译文', translatedSummary: '补译摘要' })
   localStorage.setItem('overview.more', 'cards')
   localStorage.setItem('overview.autoTranslate', 'true')
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      cb: (entries: { isIntersecting: boolean }[]) => void
-      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-        this.cb = cb
-      }
-      observe() {
-        this.cb([{ isIntersecting: true }])
-      }
-      disconnect() {}
-    },
-  )
+  const originalIntersectionObserver = globalThis.IntersectionObserver
+  globalThis.IntersectionObserver = class {
+    cb: (entries: { isIntersecting: boolean }[]) => void
+    constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+      this.cb = cb
+    }
+    observe() {
+      this.cb([{ isIntersecting: true }])
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver
   try {
     render(
       <QueryClientProvider client={new QueryClient()}>
@@ -83,7 +82,7 @@ it('开启后仅补译可见卡片，尊重订阅关闭设置', async () => {
     expect(translate).toHaveBeenCalledTimes(1)
     expect(translate).toHaveBeenCalledWith(expect.objectContaining({ articleId: 'one', sourceMode: 'summary' }))
   } finally {
-    vi.unstubAllGlobals()
+    globalThis.IntersectionObserver = originalIntersectionObserver
     localStorage.removeItem('overview.autoTranslate')
     localStorage.removeItem('overview.more')
   }

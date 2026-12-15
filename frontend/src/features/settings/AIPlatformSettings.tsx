@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -69,24 +70,25 @@ function toolOption(name: string, tool?: Tool) {
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <Button
-      type="button"
-      size="icon-sm"
-      variant="ghost"
-      aria-label={label}
-      title={label}
-      onClick={() => {
-        void native.copy(value).then(() => {
-          setCopied(true)
-          void notify('已复制到剪贴板')
-          window.setTimeout(() => setCopied(false), 1600)
-        }).catch(() => {
-          void notify('复制失败', undefined, true)
-        })
-      }}
-    >
-      <AnimatedGlyph meaning={copied ? 'check' : 'copy'} />
-    </Button>
+    <SimpleTooltip content={copied ? '已复制' : label}>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        aria-label={label}
+        onClick={() => {
+          void native.copy(value).then(() => {
+            setCopied(true)
+            void notify('已复制到剪贴板')
+            window.setTimeout(() => setCopied(false), 1600)
+          }).catch(() => {
+            void notify('复制失败', undefined, true)
+          })
+        }}
+      >
+        <AnimatedGlyph meaning={copied ? 'check' : 'copy'} />
+      </Button>
+    </SimpleTooltip>
   )
 }
 

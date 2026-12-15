@@ -1,5 +1,6 @@
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useEffect, useRef, useState } from 'react'
 import { toggleInlineChat, useContextAIStatus } from '@/features/chat/chat-scope'
 import { ArrowDownWideNarrow, CheckSquare, CircleCheck, LayoutGrid, List, PanelRightClose, PanelRightOpen, RefreshCw, Search, Send, SlidersHorizontal, Sparkles, X } from 'lucide-react'
@@ -169,35 +170,40 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
               aria-label="文章视图"
               onValueChange={value => { if (value === 'list' || value === 'masonry') patch({ article_view_mode: value }) }}
             >
-              <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
-                <AnimatedGlyph icon={List} meaning="list" />
-              </TabsTrigger>
-              <TabsTrigger value="masonry" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
-                <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
-              </TabsTrigger>
+              <SimpleTooltip content="列表视图">
+                <TabsTrigger value="list" aria-label="列表视图" className="meaning-list">
+                  <AnimatedGlyph icon={List} meaning="list" />
+                </TabsTrigger>
+              </SimpleTooltip>
+              <SimpleTooltip content="瀑布流视图">
+                <TabsTrigger value="masonry" aria-label="瀑布流视图" className="meaning-grid">
+                  <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
+                </TabsTrigger>
+              </SimpleTooltip>
             </ChoiceTabs>
           )}
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                ref={menuTriggerRef}
-                variant="ghost"
-                size="icon"
-                aria-label="筛选与更多选项"
-                title="筛选与更多选项"
-                className={cn(
-                  'relative',
-                  (hasActiveFilter || selectionInMenuActive) && 'text-primary',
-                  aiStatusInMenu && 'ai-status-trigger',
-                )}
-                data-ai-status={aiStatusInMenu ? categoryAIStatus : undefined}
-              >
-                <AnimatedGlyph icon={SlidersHorizontal} meaning="sliders-horizontal" />
-                {(hasActiveFilter || selectionInMenuActive) && !aiStatusInMenu && (
-                  <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
-                )}
-              </Button>
-            </DropdownMenuTrigger>
+            <SimpleTooltip content="筛选与更多选项">
+              <DropdownMenuTrigger asChild>
+                <Button
+                  ref={menuTriggerRef}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="筛选与更多选项"
+                  className={cn(
+                    'relative',
+                    (hasActiveFilter || selectionInMenuActive) && 'text-primary',
+                    aiStatusInMenu && 'ai-status-trigger',
+                  )}
+                  data-ai-status={aiStatusInMenu ? categoryAIStatus : undefined}
+                >
+                  <AnimatedGlyph icon={SlidersHorizontal} meaning="sliders-horizontal" />
+                  {(hasActiveFilter || selectionInMenuActive) && !aiStatusInMenu && (
+                    <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+            </SimpleTooltip>
             <DropdownMenuContent align="end" className="min-w-48">
               {!showViewTabs && (
                 <>

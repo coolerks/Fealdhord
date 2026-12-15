@@ -31,7 +31,7 @@ it('侧栏计数来自全库，展开分类和选择订阅保存正确 scope ID'
  expect(screen.queryByRole('button',{name:'浏览分类 技术 / Go'})).not.toBeInTheDocument()
  expect(useWorkspace.getState().preferences?.selected_scope_id).toBe('child')
  const feed = screen.getByRole('button', { name: `浏览订阅 ${feedTitle}` })
- expect(within(feed).getByTitle(feedTitle)).toHaveClass('nav-node-label')
+ expect(within(feed).getByText(feedTitle)).toHaveClass('nav-node-label')
  expect(within(feed).getByText('1419')).toBeInTheDocument()
  await userEvent.click(feed)
  expect(useWorkspace.getState().preferences).toEqual(expect.objectContaining({selected_scope:'feed',selected_scope_id:'feed'}))

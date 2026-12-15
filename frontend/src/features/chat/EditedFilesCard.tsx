@@ -12,6 +12,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { AnimatedCollapse } from '@/components/ui/animated-collapse'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
   ContextMenu,
@@ -116,48 +117,51 @@ export function EditedFilesCard({
             <ContextMenu key={file.path}>
               <ContextMenuTrigger asChild>
                 <div className="chat-edited-file-row group/file">
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left"
-                    title={file.path}
-                    onClick={() => onOpenFile?.(file.path)}
-                  >
-                    <FileTypeIcon name={file.name} className="size-3.5 shrink-0" />
-                    {file.dir && (
-                      <span className="max-w-[40%] min-w-0 shrink truncate text-xs text-muted-foreground">
-                        {file.dir}
+                  <SimpleTooltip content={file.path}>
+                    <button
+                      type="button"
+                      className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-left"
+                      onClick={() => onOpenFile?.(file.path)}
+                    >
+                      <FileTypeIcon name={file.name} className="size-3.5 shrink-0" />
+                      {file.dir && (
+                        <span className="max-w-[40%] min-w-0 shrink truncate text-xs text-muted-foreground">
+                          {file.dir}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+                        {file.name}
                       </span>
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-                      {file.name}
-                    </span>
-                  </button>
+                    </button>
+                  </SimpleTooltip>
                   <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/file:opacity-100 focus-within:opacity-100">
                     {onOpenExternalFile && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-6"
-                        aria-label={`用默认应用打开 ${file.name}`}
-                        title="用默认应用打开"
-                        onClick={() => onOpenExternalFile(file.path)}
-                      >
-                        <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
-                      </Button>
+                      <SimpleTooltip content="用默认应用打开">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-6"
+                          aria-label={`用默认应用打开 ${file.name}`}
+                          onClick={() => onOpenExternalFile(file.path)}
+                        >
+                          <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
+                        </Button>
+                      </SimpleTooltip>
                     )}
                     {onRevealFile && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="size-6"
-                        aria-label={`在文件管理器中显示 ${file.name}`}
-                        title="在文件管理器中显示"
-                        onClick={() => onRevealFile(file.path)}
-                      >
-                        <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
-                      </Button>
+                      <SimpleTooltip content="在文件管理器中显示">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-6"
+                          aria-label={`在文件管理器中显示 ${file.name}`}
+                          onClick={() => onRevealFile(file.path)}
+                        >
+                          <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
+                        </Button>
+                      </SimpleTooltip>
                     )}
                   </div>
                 </div>

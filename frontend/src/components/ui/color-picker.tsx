@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Popover } from 'radix-ui'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export const hexColorPattern = /^#([a-f0-9]{6}|[a-f0-9]{8})$/i
@@ -181,20 +182,20 @@ export function ColorPicker({
       {presets.map(preset => {
         const active = validColor.toLowerCase() === preset.value.toLowerCase()
         return (
-          <button
-            key={preset.value}
-            type="button"
-            disabled={disabled}
-            aria-label={preset.label}
-            aria-pressed={active}
-            title={preset.label}
-            onClick={() => { syncFromValue(preset.value); onChange(preset.value) }}
-            className={cn(
-              'size-6 rounded-full border border-border transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50',
-              active && 'ring-2 ring-ring ring-offset-2 ring-offset-popover',
-            )}
-            style={{ backgroundColor: preset.value }}
-          />
+          <SimpleTooltip key={preset.value} content={preset.label}>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label={preset.label}
+              aria-pressed={active}
+              onClick={() => { syncFromValue(preset.value); onChange(preset.value) }}
+              className={cn(
+                'size-6 rounded-full border border-border transition-transform focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:opacity-50',
+                active && 'ring-2 ring-ring ring-offset-2 ring-offset-popover',
+              )}
+              style={{ backgroundColor: preset.value }}
+            />
+          </SimpleTooltip>
         )
       })}
       <Popover.Root open={open && !disabled} onOpenChange={next => {

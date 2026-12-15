@@ -70,7 +70,7 @@
   button { cursor: pointer; font: inherit; }
   button:disabled { cursor: default; }
   button, input, [tabindex] { -webkit-tap-highlight-color: transparent; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   @media not all and (forced-colors: active) {
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar,

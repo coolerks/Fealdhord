@@ -2,6 +2,7 @@ import { AssessmentDialog } from '@/features/article-ai/AssessmentShortcut'
 import { useRef, useState } from 'react'
 import { Archive, Download, Trash2 } from 'lucide-react'
 import { TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { ReaderFindPresentation } from '@/components/command-presentation'
@@ -191,9 +192,9 @@ export function ReaderToolbarActions({
       {pinnedOptions.map(({ value, label, icon, meaning }) => {
         if (value === 'view') {
           return <TabsList key={value} className="toolbar-icon-tabs" aria-label={label}>
-            {readerViews.map(mode => <TabsTrigger key={mode.value} value={mode.value} aria-label={mode.label} title={mode.label}>
+            {readerViews.map(mode => <SimpleTooltip key={mode.value} content={mode.label}><TabsTrigger value={mode.value} aria-label={mode.label}>
               <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />
-            </TabsTrigger>)}
+            </TabsTrigger></SimpleTooltip>)}
           </TabsList>
         }
         if (value === 'translate' && translation) {
@@ -226,15 +227,17 @@ export function ReaderToolbarActions({
       })}
     </div>
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button ref={moreTrigger} variant="ghost" size="icon" aria-label="更多" title="更多"
-          className={!aiPinned && aiStatus !== 'idle' ? 'ai-status-trigger' : undefined}
-          data-ai-status={!aiPinned && aiStatus !== 'idle' ? aiStatus : undefined}
-          onPointerDown={() => { selection.current = readSelection() }}
-          onKeyDown={event => { if (['Enter', ' ', 'ArrowDown'].includes(event.key)) selection.current = readSelection() }}>
-          <AnimatedGlyph meaning="ellipsis" />
-        </Button>
-      </DropdownMenuTrigger>
+      <SimpleTooltip content="更多">
+        <DropdownMenuTrigger asChild>
+          <Button ref={moreTrigger} variant="ghost" size="icon" aria-label="更多"
+            className={!aiPinned && aiStatus !== 'idle' ? 'ai-status-trigger' : undefined}
+            data-ai-status={!aiPinned && aiStatus !== 'idle' ? aiStatus : undefined}
+            onPointerDown={() => { selection.current = readSelection() }}
+            onKeyDown={event => { if (['Enter', ' ', 'ArrowDown'].includes(event.key)) selection.current = readSelection() }}>
+            <AnimatedGlyph meaning="ellipsis" />
+          </Button>
+        </DropdownMenuTrigger>
+      </SimpleTooltip>
       <DropdownMenuContent align="end" onCloseAutoFocus={event => runAfterMenuClose(event, moreTrigger.current)}>
         <DropdownMenuGroup>
           {overflowOptions.map(({ value, icon, meaning, label }) => {

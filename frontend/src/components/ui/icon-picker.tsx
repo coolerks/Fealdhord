@@ -8,6 +8,7 @@ import type { AnimatedIconName } from '@/components/icon-catalog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 const animatedMeta: Partial<Record<AnimatedIconName, string>> = {
@@ -277,23 +278,23 @@ export function IconPicker({
                     {filteredAnimated.slice(0, limit).map(item => {
                       const selected = activeAnimated === item.name
                       return (
-                        <button
-                          key={item.name}
-                          type="button"
-                          title={`${item.title} (${item.name})`}
-                          aria-label={`${item.title} (${item.name})`}
-                          aria-pressed={selected}
-                          onClick={() => {
-                            onChange(item.name)
-                            setOpen(false)
-                          }}
-                          className={cn(
-                            'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                            selected && 'border-ring bg-accent text-accent-foreground',
-                          )}
-                        >
-                          <AnimatedGlyph meaning={item.name} className="size-4 [&_svg]:size-4" />
-                        </button>
+                        <SimpleTooltip key={item.name} content={`${item.title} (${item.name})`}>
+                          <button
+                            type="button"
+                            aria-label={`${item.title} (${item.name})`}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              onChange(item.name)
+                              setOpen(false)
+                            }}
+                            className={cn(
+                              'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                              selected && 'border-ring bg-accent text-accent-foreground',
+                            )}
+                          >
+                            <AnimatedGlyph meaning={item.name} className="size-4 [&_svg]:size-4" />
+                          </button>
+                        </SimpleTooltip>
                       )
                     })}
                   </div>
@@ -308,23 +309,23 @@ export function IconPicker({
                     const IconComponent = lucideRegistry[item.name]
                     const selected = value === item.value
                     return (
-                      <button
-                        key={item.name}
-                        type="button"
-                        title={item.kebab}
-                        aria-label={item.kebab}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          onChange(item.value)
-                          setOpen(false)
-                        }}
-                        className={cn(
-                          'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                          selected && 'border-ring bg-accent text-accent-foreground',
-                        )}
-                      >
-                        <IconComponent className="size-4" strokeWidth={1.7} aria-hidden="true" />
-                      </button>
+                      <SimpleTooltip key={item.name} content={item.kebab}>
+                        <button
+                          type="button"
+                          aria-label={item.kebab}
+                          aria-pressed={selected}
+                          onClick={() => {
+                            onChange(item.value)
+                            setOpen(false)
+                          }}
+                          className={cn(
+                            'flex h-10 items-center justify-center rounded-lg border border-transparent text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                            selected && 'border-ring bg-accent text-accent-foreground',
+                          )}
+                        >
+                          <IconComponent className="size-4" strokeWidth={1.7} aria-hidden="true" />
+                        </button>
+                      </SimpleTooltip>
                     )
                   })}
                 </div>

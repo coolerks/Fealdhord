@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Eraser, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { notify } from '@/lib/notifications'
 import { requestReaderFind } from '@/lib/reader-find'
 import { captureSelectionAnchor } from '@/features/reader/highlight-anchor'
@@ -223,26 +224,36 @@ export function SelectionToolbar() {
       {popup.source.kind === 'reader' && (
         <>
           <span className="selection-toolbar-sep" aria-hidden="true" />
-          <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="高亮" title="高亮" onClick={() => handleHighlight('highlight')}>
-            <Highlighter className="size-3 shrink-0" aria-hidden="true" />
-          </button>
-          <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="批注" title="批注" onClick={() => handleHighlight('annotate')}>
-            <MessageSquarePlus className="size-3 shrink-0" aria-hidden="true" />
-          </button>
-          {popup.overlappingHighlightIds.length > 0 && (
-            <button type="button" className="selection-toolbar-btn selection-toolbar-icon text-destructive" aria-label="取消高亮" title="取消高亮" onClick={handleRemoveHighlight}>
-              <Eraser className="size-3 shrink-0" aria-hidden="true" />
+          <SimpleTooltip content="高亮">
+            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="高亮" onClick={() => handleHighlight('highlight')}>
+              <Highlighter className="size-3 shrink-0" aria-hidden="true" />
             </button>
+          </SimpleTooltip>
+          <SimpleTooltip content="批注">
+            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="批注" onClick={() => handleHighlight('annotate')}>
+              <MessageSquarePlus className="size-3 shrink-0" aria-hidden="true" />
+            </button>
+          </SimpleTooltip>
+          {popup.overlappingHighlightIds.length > 0 && (
+            <SimpleTooltip content="取消高亮">
+              <button type="button" className="selection-toolbar-btn selection-toolbar-icon text-destructive" aria-label="取消高亮" onClick={handleRemoveHighlight}>
+                <Eraser className="size-3 shrink-0" aria-hidden="true" />
+              </button>
+            </SimpleTooltip>
           )}
         </>
       )}
       <span className="selection-toolbar-sep" aria-hidden="true" />
-      <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="复制" title="复制" onClick={handleCopy}>
-        <Copy className="size-3 shrink-0" aria-hidden="true" />
-      </button>
-      <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="查找" title="查找" onClick={handleFind}>
-        <Search className="size-3 shrink-0" aria-hidden="true" />
-      </button>
+      <SimpleTooltip content="复制">
+        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="复制" onClick={handleCopy}>
+          <Copy className="size-3 shrink-0" aria-hidden="true" />
+        </button>
+      </SimpleTooltip>
+      <SimpleTooltip content="查找">
+        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="查找" onClick={handleFind}>
+          <Search className="size-3 shrink-0" aria-hidden="true" />
+        </button>
+      </SimpleTooltip>
     </div>,
     document.body,
   )

@@ -3,7 +3,7 @@ import { Check, Copy, GitBranch, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MorphingContent } from '@/components/ui/morphing-state'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
@@ -100,6 +100,6 @@ export function ReplyActions({ message, branchDisabled, onBranch }: {
         </dl>
       </DialogContent>
     </Dialog>
-    {timeLabel && <time className="ml-1.5 text-xs tabular-nums text-muted-foreground/80" title={timeTitle}>{timeLabel}</time>}
+    {timeLabel && <SimpleTooltip content={timeTitle}><time className="ml-1.5 text-xs tabular-nums text-muted-foreground/80">{timeLabel}</time></SimpleTooltip>}
   </div>
 }

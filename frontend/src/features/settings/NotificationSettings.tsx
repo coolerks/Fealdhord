@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -95,32 +96,33 @@ function CopyableKbd({ value }: { value: string }) {
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => { if (timer.current !== undefined) window.clearTimeout(timer.current) }, [])
   return (
-    <button
-      type="button"
-      title={`点击复制 ${value}`}
-      aria-label={`复制 ${value}`}
-      className="mx-0.5 inline-flex align-baseline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      onClick={() => {
-        void native.copy(value).then(() => {
-          setCopied(true)
-          void notify(`已复制 ${value}`)
-          if (timer.current !== undefined) window.clearTimeout(timer.current)
-          timer.current = window.setTimeout(() => setCopied(false), 1400)
-        }).catch(() => {
-          void notify('复制失败', undefined, true)
-        })
-      }}
-    >
-      <Kbd
-        className={
-          copied
-            ? 'border-emerald-500/50 bg-emerald-500/12 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300'
-            : 'border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground transition-colors hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400'
-        }
+    <SimpleTooltip content={copied ? '已复制' : `点击复制 ${value}`}>
+      <button
+        type="button"
+        aria-label={`复制 ${value}`}
+        className="mx-0.5 inline-flex align-baseline rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        onClick={() => {
+          void native.copy(value).then(() => {
+            setCopied(true)
+            void notify(`已复制 ${value}`)
+            if (timer.current !== undefined) window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(() => setCopied(false), 1400)
+          }).catch(() => {
+            void notify('复制失败', undefined, true)
+          })
+        }}
       >
-        {value}
-      </Kbd>
-    </button>
+        <Kbd
+          className={
+            copied
+              ? 'border-emerald-500/50 bg-emerald-500/12 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300'
+              : 'border-border bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground transition-colors hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400'
+          }
+        >
+          {value}
+        </Kbd>
+      </button>
+    </SimpleTooltip>
   )
 }
 function renderHighlightedSteps(text: string) {

@@ -1,6 +1,7 @@
 import { Download, MoreHorizontal } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,11 +58,13 @@ export function ChatToolbarActions({
 
       {overflowOptions.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="更多会话操作" title="更多">
-              <MoreHorizontal className="size-4" aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
+          <SimpleTooltip content="更多">
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="更多会话操作">
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+          </SimpleTooltip>
           <DropdownMenuContent align="end" className="action-menu">
             {regularOverflow.map(({ value, label, icon, meaning }) => (
               <DropdownMenuItem

@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogContent, DialogBody, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
@@ -49,11 +50,13 @@ export function BriefLayout({ id, config, clear }: { id: string; config: Trackin
   }
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="icon-sm" title="概览布局" aria-label="概览布局">
-          <SlidersHorizontal />
-        </Button>
-      </DialogTrigger>
+      <SimpleTooltip content="概览布局">
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label="概览布局">
+            <SlidersHorizontal />
+          </Button>
+        </DialogTrigger>
+      </SimpleTooltip>
       <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>概览布局</DialogTitle>

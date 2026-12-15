@@ -28,7 +28,7 @@ import { AnimatedNumber } from '@/components/animated-number'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Splitter } from '@/components/splitter'
 import { ArticleCollection } from '@/features/articles/ArticleCollection'
 import { maxArticleShareCount } from '@/features/notifications/article-share-preferences'
@@ -709,97 +709,104 @@ export function Shell() {
                     {allLoadedSelected ? '取消全选' : '全选'}
                   </Button>
                   <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
-                  <Button
-                    type="button"
-                    size={overlay ? 'xs' : 'icon-xs'}
-                    variant="ghost"
-                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                    aria-label="标为已读"
-                    title="标为已读"
-                    disabled={batchBusy || selectedIDs.size === 0}
-                    onClick={() => { void runBatchRead(true) }}
-                  >
-                    <CircleCheck className="size-3.5" />{overlay && <span>已读</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    size={overlay ? 'xs' : 'icon-xs'}
-                    variant="ghost"
-                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                    aria-label="标为未读"
-                    title="标为未读"
-                    disabled={batchBusy || selectedIDs.size === 0}
-                    onClick={() => { void runBatchRead(false) }}
-                  >
-                    <Circle className="size-3.5" />{overlay && <span>未读</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    size={overlay ? 'xs' : 'icon-xs'}
-                    variant="ghost"
-                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                    aria-label="收藏"
-                    title="收藏"
-                    disabled={batchBusy || selectedIDs.size === 0}
-                    onClick={() => { void runBatchFavorite(true) }}
-                  >
-                    <Star className="size-3.5" />{overlay && <span>收藏</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    size={overlay ? 'xs' : 'icon-xs'}
-                    variant="ghost"
-                    className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                    aria-label="归档"
-                    title="归档"
-                    disabled={batchBusy || selectedIDs.size === 0}
-                    onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}
-                  >
-                    <Archive className="size-3.5" />{overlay && <span>归档</span>}
-                  </Button>
-                  <Button
-                    type="button"
-                    size={overlay ? 'xs' : 'icon-xs'}
-                    variant="ghost"
-                    className={cn('text-destructive hover:bg-destructive/10 hover:text-destructive', overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full')}
-                    aria-label="永久删除"
-                    title="永久删除"
-                    disabled={batchBusy || selectedIDs.size === 0}
-                    onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}
-                  >
-                    <Trash2 className="size-3.5" />{overlay && <span>删除</span>}
-                  </Button>
+                  <SimpleTooltip content="标为已读">
+                    <Button
+                      type="button"
+                      size={overlay ? 'xs' : 'icon-xs'}
+                      variant="ghost"
+                      className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                      aria-label="标为已读"
+                      disabled={batchBusy || selectedIDs.size === 0}
+                      onClick={() => { void runBatchRead(true) }}
+                    >
+                      <CircleCheck className="size-3.5" />{overlay && <span>已读</span>}
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="标为未读">
+                    <Button
+                      type="button"
+                      size={overlay ? 'xs' : 'icon-xs'}
+                      variant="ghost"
+                      className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                      aria-label="标为未读"
+                      disabled={batchBusy || selectedIDs.size === 0}
+                      onClick={() => { void runBatchRead(false) }}
+                    >
+                      <Circle className="size-3.5" />{overlay && <span>未读</span>}
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="收藏">
+                    <Button
+                      type="button"
+                      size={overlay ? 'xs' : 'icon-xs'}
+                      variant="ghost"
+                      className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                      aria-label="收藏"
+                      disabled={batchBusy || selectedIDs.size === 0}
+                      onClick={() => { void runBatchFavorite(true) }}
+                    >
+                      <Star className="size-3.5" />{overlay && <span>收藏</span>}
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="归档">
+                    <Button
+                      type="button"
+                      size={overlay ? 'xs' : 'icon-xs'}
+                      variant="ghost"
+                      className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
+                      aria-label="归档"
+                      disabled={batchBusy || selectedIDs.size === 0}
+                      onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}
+                    >
+                      <Archive className="size-3.5" />{overlay && <span>归档</span>}
+                    </Button>
+                  </SimpleTooltip>
+                  <SimpleTooltip content="永久删除">
+                    <Button
+                      type="button"
+                      size={overlay ? 'xs' : 'icon-xs'}
+                      variant="ghost"
+                      className={cn('text-destructive hover:bg-destructive/10 hover:text-destructive', overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full')}
+                      aria-label="永久删除"
+                      disabled={batchBusy || selectedIDs.size === 0}
+                      onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}
+                    >
+                      <Trash2 className="size-3.5" />{overlay && <span>删除</span>}
+                    </Button>
+                  </SimpleTooltip>
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        className="size-6 rounded-full"
-                        aria-label="更多批量操作"
-                        title="更多批量操作"
-                        disabled={batchBusy || selectedIDs.size === 0}
-                      >
-                        <MoreHorizontal className="size-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
+                    <SimpleTooltip content="更多批量操作">
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          size="icon-xs"
+                          variant="ghost"
+                          className="size-6 rounded-full"
+                          aria-label="更多批量操作"
+                          disabled={batchBusy || selectedIDs.size === 0}
+                        >
+                          <MoreHorizontal className="size-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                    </SimpleTooltip>
                     <DropdownMenuContent align="end" side="top" sideOffset={8}>
                       <DropdownMenuItem onSelect={() => { void runBatchFavorite(false) }}>取消收藏所选文章</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    className="size-6 rounded-full"
-                    aria-label="退出选择模式"
-                    title="退出选择模式 (Esc)"
-                    disabled={batchBusy}
-                    onClick={exitSelectionMode}
-                  >
-                    <X className="size-3.5" />
-                  </Button>
+                  <SimpleTooltip content="退出选择模式 (Esc)">
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      className="size-6 rounded-full"
+                      aria-label="退出选择模式"
+                      disabled={batchBusy}
+                      onClick={exitSelectionMode}
+                    >
+                      <X className="size-3.5" />
+                    </Button>
+                  </SimpleTooltip>
                 </div>
               </motion.div>
             )}

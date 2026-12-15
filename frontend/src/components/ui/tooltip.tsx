@@ -2,25 +2,34 @@ import * as React from "react"
 import { cn } from "cn"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
+const TooltipProviderPresenceContext = React.createContext(false)
+
 function TooltipProvider({
   delayDuration = 0,
   skipDelayDuration = 300,
+  children,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      skipDelayDuration={skipDelayDuration}
-      {...props}
-    />
+    <TooltipProviderPresenceContext.Provider value={true}>
+      <TooltipPrimitive.Provider
+        data-slot="tooltip-provider"
+        delayDuration={delayDuration}
+        skipDelayDuration={skipDelayDuration}
+        {...props}
+      >
+        {children}
+      </TooltipPrimitive.Provider>
+    </TooltipProviderPresenceContext.Provider>
   )
 }
 
 function Tooltip({
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  const hasProvider = React.useContext(TooltipProviderPresenceContext)
+  const root = <TooltipPrimitive.Root data-slot="tooltip" {...props} />
+  return hasProvider ? root : <TooltipProvider>{root}</TooltipProvider>
 }
 
 function TooltipTrigger({
@@ -54,4 +63,37 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }
+function SimpleTooltip({
+  content,
+  children,
+  side,
+  align,
+  sideOffset,
+  className,
+  disabled,
+}: {
+  content?: React.ReactNode
+  children: React.ReactElement
+  side?: React.ComponentProps<typeof TooltipPrimitive.Content>["side"]
+  align?: React.ComponentProps<typeof TooltipPrimitive.Content>["align"]
+  sideOffset?: number
+  className?: string
+  disabled?: boolean
+}) {
+  if (disabled || content == null || content === "") return children
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className={className}
+      >
+        {content}
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+export { SimpleTooltip, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }

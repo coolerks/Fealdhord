@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { Activity, ArrowRight, BookOpen, CalendarDays, Inbox, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
@@ -231,33 +232,36 @@ export function CategoryOverview({
             onValueChange={choosePeriod}
           />
           {!!sources.length && (
-            <Button
-              size="sm"
-              variant={report ? 'outline' : 'default'}
-              className="brief-generate h-7 gap-1.5 px-2.5 text-xs"
-              aria-label={generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
-              disabled={!valid || generate.isPending}
-              title={
+            <SimpleTooltip
+              content={
                 snapshot?.added
                   ? `另有 ${snapshot.added} 篇新文章待更新；发送追踪方向、目标及文章标题、来源、日期和摘要至概览模型`
                   : '发送追踪方向、目标及文章标题、来源、日期和摘要至概览模型'
               }
-              onClick={() => generate.mutate()}
             >
-              {generate.isPending ? (
-                <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
-              ) : report ? (
-                <RefreshCw className="size-3.5" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              <span>{generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}</span>
-              {!!snapshot?.added && !generate.isPending && (
-                <span className="brief-added-badge" aria-label={`另有 ${snapshot.added} 篇新文章待更新`}>
-                  +{snapshot.added}
-                </span>
-              )}
-            </Button>
+              <Button
+                size="sm"
+                variant={report ? 'outline' : 'default'}
+                className="brief-generate h-7 gap-1.5 px-2.5 text-xs"
+                aria-label={generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
+                disabled={!valid || generate.isPending}
+                onClick={() => generate.mutate()}
+              >
+                {generate.isPending ? (
+                  <LoaderCircle className="size-3.5 motion-safe:animate-spin" />
+                ) : report ? (
+                  <RefreshCw className="size-3.5" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                <span>{generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}</span>
+                {!!snapshot?.added && !generate.isPending && (
+                  <span className="brief-added-badge" aria-label={`另有 ${snapshot.added} 篇新文章待更新`}>
+                    +{snapshot.added}
+                  </span>
+                )}
+              </Button>
+            </SimpleTooltip>
           )}
           <BriefLayout id={category.id} config={config} clear={clear} />
           {!feed && (

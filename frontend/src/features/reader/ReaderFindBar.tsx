@@ -208,7 +208,7 @@ export function ReaderFindBar({
             onClose()
           }
         }}
-        className="h-7 w-48 border-0 bg-transparent px-2 text-xs shadow-none focus-visible:ring-0"
+        className="h-7 w-48 border-0 bg-transparent px-2 text-xs shadow-none focus-visible:outline-none focus-visible:ring-0"
       />
       {trimmed && (
         <span

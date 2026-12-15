@@ -6,6 +6,7 @@ import type { Article } from '@/lib/library'
 import { SemanticButton } from '@/components/semantic-button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { coverHeight } from './layout'
 import { cn } from '@/lib/utils'
@@ -131,14 +132,16 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
           <time dateTime={article.publishedAt || undefined}><CalendarDays aria-hidden="true"/>{label}</time>
         </span>
       </div>
-      <button type="button" className="article-title" data-article-trigger={article.id} title={displayTitle !== article.title ? article.title : undefined} aria-label={`打开文章：${displayTitle}`} aria-description={article.isRead ? '已读' : '未读'} aria-current={selected || undefined} onClick={event => {
-        if (selectionMode) {
-          event.stopPropagation()
-          onToggleSelect?.(article.id, event.shiftKey)
-          return
-        }
-        onOpen(article.id)
-      }}>{article.titleMatches?.length ? article.titleMatches.reduce<React.ReactNode[]>((parts,range,index)=>{const previous=article.titleMatches?.[index-1]?.end ?? 0;parts.push(article.title.slice(previous,range.start),<mark key={index}>{article.title.slice(range.start,range.end)}</mark>);if(index===(article.titleMatches?.length ?? 0)-1)parts.push(article.title.slice(range.end));return parts},[]) : displayTitle}</button>
+      <SimpleTooltip content={displayTitle !== article.title ? article.title : undefined}>
+        <button type="button" className="article-title" data-article-trigger={article.id} aria-label={`打开文章：${displayTitle}`} aria-description={article.isRead ? '已读' : '未读'} aria-current={selected || undefined} onClick={event => {
+          if (selectionMode) {
+            event.stopPropagation()
+            onToggleSelect?.(article.id, event.shiftKey)
+            return
+          }
+          onOpen(article.id)
+        }}>{article.titleMatches?.length ? article.titleMatches.reduce<React.ReactNode[]>((parts,range,index)=>{const previous=article.titleMatches?.[index-1]?.end ?? 0;parts.push(article.title.slice(previous,range.start),<mark key={index}>{article.title.slice(range.start,range.end)}</mark>);if(index===(article.titleMatches?.length ?? 0)-1)parts.push(article.title.slice(range.end));return parts},[]) : displayTitle}</button>
+      </SimpleTooltip>
       {displaySummary && <p className="article-summary">{displaySummary}</p>}
       <div className="article-flags">{article.isFavorite && <span role="img" aria-label="已收藏" className="favorite-indicator"><AnimatedGlyph icon={Star} meaning="favorite"/></span>}{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
     </div>

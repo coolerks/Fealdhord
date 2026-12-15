@@ -29,6 +29,7 @@ beforeEach(() => {
         resizeCallback = cb
       }
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   )

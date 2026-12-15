@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderOpen, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { FieldError } from '@/components/ui/field'
 import { notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
@@ -59,33 +60,35 @@ export function ChatWorkspaceDirSetting() {
             >
               选择目录
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={openWorkspaceDir.isPending}
-              onClick={() => openWorkspaceDir.mutate()}
-              aria-label="打开默认会话文件目录"
-              title="打开目录"
-            >
-              <FolderOpen className="size-3.5" aria-hidden="true" />
-              打开
-            </Button>
-            {customWorkspaceDir && (
+            <SimpleTooltip content="打开目录">
               <Button
                 type="button"
                 size="sm"
-                variant="ghost"
-                onClick={() => {
-                  patch({ chat_default_workspace_dir: '' })
-                  void client.invalidateQueries({ queryKey: defaultWorkspaceDirQueryKey })
-                }}
-                aria-label="恢复默认会话文件目录"
-                title="恢复默认"
+                variant="outline"
+                disabled={openWorkspaceDir.isPending}
+                onClick={() => openWorkspaceDir.mutate()}
+                aria-label="打开默认会话文件目录"
               >
-                <RotateCcw className="size-3.5" aria-hidden="true" />
-                恢复默认
+                <FolderOpen className="size-3.5" aria-hidden="true" />
+                打开
               </Button>
+            </SimpleTooltip>
+            {customWorkspaceDir && (
+              <SimpleTooltip content="恢复默认">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    patch({ chat_default_workspace_dir: '' })
+                    void client.invalidateQueries({ queryKey: defaultWorkspaceDirQueryKey })
+                  }}
+                  aria-label="恢复默认会话文件目录"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  恢复默认
+                </Button>
+              </SimpleTooltip>
             )}
           </div>
         </SettingRow>

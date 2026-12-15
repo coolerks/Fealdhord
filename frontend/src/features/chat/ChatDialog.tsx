@@ -18,7 +18,7 @@ import type { FilePreviewTarget } from './ChatWorkspacePanel'
 import { Splitter } from '@/components/splitter'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SimpleTooltip, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { ClipboardEvent, CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -1020,9 +1020,11 @@ function ChatSession({ target, close, workspace, inline }: {
         <ConversationMenu item={item} active={item.id === conversationId && active} busy={send.isPending || manageConversation.isPending}
           onAction={openConversationAction}>
           <Button type="button" data-navigation={item.id} variant={current ? 'secondary' : 'ghost'} className={cn('nav-item', current && 'is-current')}
-            title={item.title} aria-description={item.pinned ? '已置顶' : undefined} aria-current={current ? 'page' : undefined} disabled={send.isPending}
+            aria-description={item.pinned ? '已置顶' : undefined} aria-current={current ? 'page' : undefined} disabled={send.isPending}
             onClick={() => choose(item.id, item.groupId)}>
-            <span className="nav-node-label">{item.title}</span>
+            <SimpleTooltip content={item.title} side="right">
+              <span className="nav-node-label">{item.title}</span>
+            </SimpleTooltip>
             {item.pinned && <Pin className="ml-auto" aria-hidden="true" />}
           </Button>
         </ConversationMenu>
@@ -1128,8 +1130,10 @@ function ChatSession({ target, close, workspace, inline }: {
           onScroll={event => setConversationsScrolled(event.currentTarget.scrollTop > 0)}>
           <div className="chat-sidebar-row">
             <GroupDisclosure label="分组" open={!closed.groups} controls="chat-groups" onToggle={() => toggle('groups')} />
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="新建分组" title="新建分组"
-              onClick={() => setGroupEditor({})}><Plus aria-hidden="true" /></Button>
+            <SimpleTooltip content="新建分组">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="新建分组"
+                onClick={() => setGroupEditor({})}><Plus aria-hidden="true" /></Button>
+            </SimpleTooltip>
           </div>
           <ul id="chat-groups" hidden={closed.groups} inert={closed.groups}>
             {!closed.groups && groupItems.map((group, index) => <li key={group.id}>
@@ -1312,18 +1316,20 @@ function ChatSession({ target, close, workspace, inline }: {
               {message.attachments && message.attachments.length > 0 && <div className="chat-user-attachments">
                 {message.attachments.map((att, idx) => att.kind === 'image' && att.preview
                   ? <img key={`${att.name}-${idx}`} src={att.preview} alt={att.name} className="chat-user-image" />
-                  : <span key={`${att.path ?? att.name}-${idx}`} className="chat-chip max-w-64 pr-2" title={att.path || att.name}>
-                      {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                      <span className="truncate">{att.name}</span>
-                    </span>)}
+                  : <SimpleTooltip key={`${att.path ?? att.name}-${idx}`} content={att.path || att.name}>
+                      <span className="chat-chip max-w-64 pr-2">
+                        {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                        <span className="truncate">{att.name}</span>
+                      </span>
+                    </SimpleTooltip>)}
               </div>}
               {message.text && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
               <div className="chat-user-meta">
-                {formatMessageTime(message.createdAt) && <time className="text-xs tabular-nums text-muted-foreground/80" title={formatMessageTimeTitle(message.createdAt)}>
+                {formatMessageTime(message.createdAt) && <SimpleTooltip content={formatMessageTimeTitle(message.createdAt)}><time className="text-xs tabular-nums text-muted-foreground/80">
                   {formatMessageTime(message.createdAt)}
-                </time>}
+                </time></SimpleTooltip>}
                 {(message.text || message.quoteText) && <UserCopyButton text={message.text || message.quoteText || ''} />}
               </div>
             </div>
@@ -1409,7 +1415,7 @@ function ChatSession({ target, close, workspace, inline }: {
         {hasComposerChips && <div className="chat-composer-chips">
           {selection.trim() && <div className="chat-chip max-w-full border-border/80 bg-muted/60">
             <MessageSquareText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <span className="truncate" title={selection}>{selection.replace(/\s+/g, ' ').trim()}</span>
+            <SimpleTooltip content={selection}><span className="truncate">{selection.replace(/\s+/g, ' ').trim()}</span></SimpleTooltip>
             <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label="移除引用" disabled={send.isPending}
               onClick={() => setSelection('')}><X /></Button>
           </div>}
@@ -1431,7 +1437,7 @@ function ChatSession({ target, close, workspace, inline }: {
                 : item.kind === 'image'
                   ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                   : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
-            <span className="truncate" title={item.path || item.name}>{item.name}</span>
+            <SimpleTooltip content={item.path || item.name}><span className="truncate">{item.name}</span></SimpleTooltip>
             <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={`移除 ${item.name}`} disabled={send.isPending}
               onClick={() => setAttachments(current => current.filter(entry => entry.id !== item.id))}><X /></Button>
           </div>)}
@@ -1571,7 +1577,7 @@ function ChatSession({ target, close, workspace, inline }: {
       </form>}
       {workspace && !conversationId && draftGroup && <div className="chat-group-context" role="group" aria-label="新对话分组">
         {selectedGroup && <GroupIcon group={selectedGroup} />}
-        <span className="min-w-0 flex-1 truncate" title={selectedGroup?.name}>{selectedGroup?.name ?? '分组已不可用'}</span>
+        <SimpleTooltip content={selectedGroup?.name}><span className="min-w-0 flex-1 truncate">{selectedGroup?.name ?? '分组已不可用'}</span></SimpleTooltip>
         <Button type="button" variant="ghost" size="icon-xs" aria-label="取消新对话的分组" disabled={send.isPending}
           onClick={() => { setDraftGroup(''); composer.current?.focus({ preventScroll: true }) }}><X /></Button>
       </div>}

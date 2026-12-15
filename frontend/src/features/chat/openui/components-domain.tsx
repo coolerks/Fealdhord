@@ -4,6 +4,7 @@ import { Bookmark, CalendarClock, Check, Clock, ExternalLink, FileText, Flame, F
 import { z } from 'zod/v4'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Progress } from '@/components/ui/progress'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
@@ -656,18 +657,19 @@ export const FeedSubscribeCardComponent = defineComponent({
               <span>已订阅</span>
             </span>
           ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              disabled={!safeUrl}
-              aria-label={`添加订阅 ${props.title}`}
-              title="添加订阅"
-              onClick={handleAdd}
-              className="rounded-lg hover:border-primary/50 hover:bg-primary/8 hover:text-primary"
-            >
-              <Plus className="size-4" />
-            </Button>
+            <SimpleTooltip content="添加订阅">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-sm"
+                disabled={!safeUrl}
+                aria-label={`添加订阅 ${props.title}`}
+                onClick={handleAdd}
+                className="rounded-lg hover:border-primary/50 hover:bg-primary/8 hover:text-primary"
+              >
+                <Plus className="size-4" />
+              </Button>
+            </SimpleTooltip>
           )}
         </div>
       </div>

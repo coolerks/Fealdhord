@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
 export type ModelMenuOption = {
@@ -159,7 +159,6 @@ export function ChatModelMenu({
   selectedEffortLabel,
   defaultEffortValue,
   showProviderInTrigger = false,
-  showTooltip = false,
   disabled,
   onSelectModel,
   onSelectEffort,
@@ -192,7 +191,6 @@ export function ChatModelMenu({
       variant="ghost"
       size="sm"
       aria-label="聊天模型"
-      title={showTooltip ? undefined : tooltipText}
       className="chat-model chat-toolbar-select max-w-full justify-between gap-1.5 font-normal"
       disabled={disabled}
     >
@@ -210,16 +208,9 @@ export function ChatModelMenu({
 
   return (
     <Popover.Root>
-      {showTooltip ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
-          </TooltipTrigger>
-          <TooltipContent>{tooltipText}</TooltipContent>
-        </Tooltip>
-      ) : (
+      <SimpleTooltip content={tooltipText}>
         <Popover.Trigger asChild>{triggerButton}</Popover.Trigger>
-      )}
+      </SimpleTooltip>
       <Popover.Portal>
         <Popover.Content
           role="dialog"

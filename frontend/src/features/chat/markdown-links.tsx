@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Components } from 'react-markdown'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 
@@ -48,22 +49,23 @@ function MarkdownAnchor({ href, children }: { href?: string; children?: React.Re
   if (isLocalFileHref(href)) {
     const targetName = localLinkFileName(href)
     return (
-      <a
-        href={href}
-        className="chat-file-link"
-        title={targetName.replace(/^file:\/\//i, '')}
-        onClick={event => {
-          event.preventDefault()
-          if (onOpenFileLink) {
-            onOpenFileLink(href)
-          } else {
-            void notify('请在全局对话中打开本地文件链接', undefined, true)
-          }
-        }}
-      >
-        <FileTypeIcon name={targetName} className="chat-file-link-icon" />
-        <span>{children}</span>
-      </a>
+      <SimpleTooltip content={targetName.replace(/^file:\/\//i, '')}>
+        <a
+          href={href}
+          className="chat-file-link"
+          onClick={event => {
+            event.preventDefault()
+            if (onOpenFileLink) {
+              onOpenFileLink(href)
+            } else {
+              void notify('请在全局对话中打开本地文件链接', undefined, true)
+            }
+          }}
+        >
+          <FileTypeIcon name={targetName} className="chat-file-link-icon" />
+          <span>{children}</span>
+        </a>
+      </SimpleTooltip>
     )
   }
 

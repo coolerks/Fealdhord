@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import type { TodayDayMark } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
@@ -93,45 +94,44 @@ export function TodayCalendarDialog({
               const hasArticles = (mark?.article_count ?? 0) > 0
               const hasReading = (mark?.read_seconds ?? 0) > 0
               const hasNotes = (mark?.note_count ?? 0) > 0
+              const dayTitle = mark
+                ? `${cell.dateKey}：${mark.article_count} 篇文章${hasNotes ? ` · ${mark.note_count} 条笔记` : ''}`
+                : cell.dateKey
               return (
-                <button
-                  key={cell.dateKey}
-                  type="button"
-                  disabled={isFuture}
-                  onClick={() => {
-                    onSelectDate(cell.dateKey)
-                    onOpenChange(false)
-                  }}
-                  title={
-                    mark
-                      ? `${cell.dateKey}：${mark.article_count} 篇文章${hasNotes ? ` · ${mark.note_count} 条笔记` : ''}`
-                      : cell.dateKey
-                  }
-                  className={cn(
-                    'relative flex h-10 flex-col items-center justify-center rounded-lg text-xs transition-colors',
-                    isSelected
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : isToday
-                        ? 'border border-primary/50 bg-primary/10 font-medium text-primary hover:bg-primary/15'
-                        : 'hover:bg-muted text-foreground',
-                    isFuture && 'cursor-not-allowed opacity-35 hover:bg-transparent',
-                  )}
-                >
-                  <span className="tabular-nums">{cell.day}</span>
-                  {(hasArticles || hasReading || hasNotes) && (
-                    <span className="mt-0.5 flex items-center gap-0.5">
-                      {hasArticles && (
-                        <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground' : 'bg-primary')} />
-                      )}
-                      {hasReading && (
-                        <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground/80' : 'bg-emerald-500')} />
-                      )}
-                      {hasNotes && (
-                        <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground/80' : 'bg-amber-500')} />
-                      )}
-                    </span>
-                  )}
-                </button>
+                <SimpleTooltip key={cell.dateKey} content={dayTitle}>
+                  <button
+                    type="button"
+                    disabled={isFuture}
+                    onClick={() => {
+                      onSelectDate(cell.dateKey)
+                      onOpenChange(false)
+                    }}
+                    className={cn(
+                      'relative flex h-10 flex-col items-center justify-center rounded-lg text-xs transition-colors',
+                      isSelected
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : isToday
+                          ? 'border border-primary/50 bg-primary/10 font-medium text-primary hover:bg-primary/15'
+                          : 'hover:bg-muted text-foreground',
+                      isFuture && 'cursor-not-allowed opacity-35 hover:bg-transparent',
+                    )}
+                  >
+                    <span className="tabular-nums">{cell.day}</span>
+                    {(hasArticles || hasReading || hasNotes) && (
+                      <span className="mt-0.5 flex items-center gap-0.5">
+                        {hasArticles && (
+                          <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground' : 'bg-primary')} />
+                        )}
+                        {hasReading && (
+                          <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground/80' : 'bg-emerald-500')} />
+                        )}
+                        {hasNotes && (
+                          <span className={cn('size-1 rounded-full', isSelected ? 'bg-primary-foreground/80' : 'bg-amber-500')} />
+                        )}
+                      </span>
+                    )}
+                  </button>
+                </SimpleTooltip>
               )
             })}
           </div>

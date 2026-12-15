@@ -1,6 +1,7 @@
 import { CircleCheck, CirclePause, Crosshair, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -42,16 +43,17 @@ export function OverviewGoals({
           <Crosshair />
           追踪目标
         </h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled={config.goals.length >= 8}
-          aria-label="添加目标"
-          title="添加目标"
-          onClick={add}
-        >
-          <Plus />
-        </Button>
+        <SimpleTooltip content="添加目标">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={config.goals.length >= 8}
+            aria-label="添加目标"
+            onClick={add}
+          >
+            <Plus />
+          </Button>
+        </SimpleTooltip>
       </div>
       <div className="divide-y">
         {config.goals.map((goal, index) => {

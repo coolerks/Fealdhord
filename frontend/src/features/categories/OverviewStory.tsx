@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { ChevronDown, Files, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import type { OverviewSource } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
 type Links = { open: (id: string) => void; busy: boolean }
@@ -68,24 +69,25 @@ export function Story({ text, refs, open, busy }: Links & { text: string; refs: 
     <div className="min-w-0">
       <p className="brief-copy whitespace-pre-line wrap-anywhere">{text}</p>
       {refs.length === 1 && (
-        <Button
-          size="xs"
-          variant="ghost"
-          data-article-trigger={refs[0].id}
-          disabled={busy}
-          className="brief-reference -ml-1.5 mt-1.5 max-w-full gap-1.5 px-1.5 font-normal text-muted-foreground hover:text-foreground"
-          title={refs[0].title || refs[0].feed}
-          onClick={() => open(refs[0].id)}
-        >
-          <FileText className="size-3.5 shrink-0" />
-          <span className="max-w-[45%] truncate">{refs[0].feed}</span>{' '}
-          {refs[0].title && (
-            <span className="truncate opacity-80">
-              <span className="brief-separator">· </span>
-              {refs[0].title}
-            </span>
-          )}
-        </Button>
+        <SimpleTooltip content={refs[0].title || refs[0].feed}>
+          <Button
+            size="xs"
+            variant="ghost"
+            data-article-trigger={refs[0].id}
+            disabled={busy}
+            className="brief-reference -ml-1.5 mt-1.5 max-w-full gap-1.5 px-1.5 font-normal text-muted-foreground hover:text-foreground"
+            onClick={() => open(refs[0].id)}
+          >
+            <FileText className="size-3.5 shrink-0" />
+            <span className="max-w-[45%] truncate">{refs[0].feed}</span>{' '}
+            {refs[0].title && (
+              <span className="truncate opacity-80">
+                <span className="brief-separator">· </span>
+                {refs[0].title}
+              </span>
+            )}
+          </Button>
+        </SimpleTooltip>
       )}
       {refs.length > 1 && (
         <>

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 
 type SummaryBlock =
@@ -134,17 +135,18 @@ export function ReaderSummary({
               <ChevronDown className="reader-summary-chevron" aria-hidden="true" />
             </button>
             {!collapsed && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="reader-summary-copy"
-                aria-label={copied ? '摘要已复制' : '复制摘要'}
-                title={copied ? '已复制' : '复制摘要'}
-                onClick={copySummary}
-              >
-                <AnimatedGlyph meaning={copied ? 'check' : 'copy'} />
-              </Button>
+              <SimpleTooltip content={copied ? '已复制' : '复制摘要'}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="reader-summary-copy"
+                  aria-label={copied ? '摘要已复制' : '复制摘要'}
+                  onClick={copySummary}
+                >
+                  <AnimatedGlyph meaning={copied ? 'check' : 'copy'} />
+                </Button>
+              </SimpleTooltip>
             )}
             {copied && <span className="sr-only" role="status">摘要已复制</span>}
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Eraser, MessageSquareText, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Textarea } from '@/components/ui/textarea'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Popover } from 'radix-ui'
@@ -736,29 +737,30 @@ export function ReaderHighlights({
           <div className="flex items-center justify-between gap-2 border-b border-border/60 px-3 py-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {allColorOptions.map(item => (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-label={`选择颜色 ${item.label}`}
-                  title={item.label}
-                  style={{ backgroundColor: item.value }}
-                  className={`size-5 rounded-full border transition-transform ${colorDraft.toLowerCase() === item.value.toLowerCase() ? 'scale-110 ring-2 ring-ring ring-offset-1' : 'border-foreground/15 hover:scale-105'}`}
-                  onClick={() => setColorDraft(item.value)}
-                />
+                <SimpleTooltip key={item.value} content={item.label}>
+                  <button
+                    type="button"
+                    aria-label={`选择颜色 ${item.label}`}
+                    style={{ backgroundColor: item.value }}
+                    className={`size-5 rounded-full border transition-transform ${colorDraft.toLowerCase() === item.value.toLowerCase() ? 'scale-110 ring-2 ring-ring ring-offset-1' : 'border-foreground/15 hover:scale-105'}`}
+                    onClick={() => setColorDraft(item.value)}
+                  />
+                </SimpleTooltip>
               ))}
               <Popover.Root open={addingColor} onOpenChange={setAddingColor}>
-                <Popover.Trigger asChild>
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="outline"
-                    className="size-5 rounded-full"
-                    aria-label="添加自定义颜色"
-                    title="添加自定义颜色"
-                  >
-                    <Plus className="size-3" />
-                  </Button>
-                </Popover.Trigger>
+                <SimpleTooltip content="添加自定义颜色">
+                  <Popover.Trigger asChild>
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="outline"
+                      className="size-5 rounded-full"
+                      aria-label="添加自定义颜色"
+                    >
+                      <Plus className="size-3" />
+                    </Button>
+                  </Popover.Trigger>
+                </SimpleTooltip>
                 <Popover.Portal>
                   <Popover.Content
                     data-slot="popover-content"
@@ -779,19 +781,20 @@ export function ReaderHighlights({
               </Popover.Root>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost"
-                aria-label="询问 AI"
-                title="询问 AI"
-                onClick={() => {
-                  const text = activeEditItem?.exact ?? (popover.kind === 'create' ? popover.draftAnchor.exact : '')
-                  sendQuoteToChat(text, { target: 'inline', context: { kind: 'article', id: articleId, label: articleTitle } })
-                }}
-              >
-                <Sparkles className="size-3.5" />
-              </Button>
+              <SimpleTooltip content="询问 AI">
+                <Button
+                  type="button"
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="询问 AI"
+                  onClick={() => {
+                    const text = activeEditItem?.exact ?? (popover.kind === 'create' ? popover.draftAnchor.exact : '')
+                    sendQuoteToChat(text, { target: 'inline', context: { kind: 'article', id: articleId, label: articleTitle } })
+                  }}
+                >
+                  <Sparkles className="size-3.5" />
+                </Button>
+              </SimpleTooltip>
             </div>
           </div>
 
@@ -878,29 +881,31 @@ export function ReaderHighlights({
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5 opacity-80 group-hover:opacity-100">
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      className="size-5"
-                      aria-label="编辑批注"
-                      title="编辑批注"
-                      onClick={() => openEditPopover(hoverNote.items, hoverNote.anchorRect, idx)}
-                    >
-                      <Pencil className="size-3" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      className="size-5 text-destructive hover:text-destructive"
-                      aria-label="取消高亮"
-                      title="取消高亮"
-                      disabled={busy}
-                      onClick={() => deleteManyMutation.mutate([item.id])}
-                    >
-                      <Trash2 className="size-3" />
-                    </Button>
+                    <SimpleTooltip content="编辑批注">
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        className="size-5"
+                        aria-label="编辑批注"
+                        onClick={() => openEditPopover(hoverNote.items, hoverNote.anchorRect, idx)}
+                      >
+                        <Pencil className="size-3" />
+                      </Button>
+                    </SimpleTooltip>
+                    <SimpleTooltip content="取消高亮">
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        className="size-5 text-destructive hover:text-destructive"
+                        aria-label="取消高亮"
+                        disabled={busy}
+                        onClick={() => deleteManyMutation.mutate([item.id])}
+                      >
+                        <Trash2 className="size-3" />
+                      </Button>
+                    </SimpleTooltip>
                   </div>
                 </div>
                 <p

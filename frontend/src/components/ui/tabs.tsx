@@ -108,7 +108,7 @@ function TabsTrigger({
       value={value}
       asChild={asChild}
       className={cn(
-        'relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-(--segmented-item-radius) px-2.5 py-[5px] text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none group-not-data-[pointer-focus]/tabs-list:focus-visible:ring-2 group-not-data-[pointer-focus]/tabs-list:focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[orientation=vertical]:rounded-md aria-selected:text-sidebar-foreground [&_svg]:size-4',
+        'relative inline-flex min-w-0 items-center justify-center gap-1.5 rounded-(--segmented-item-radius) px-2.5 py-[5px] text-xs font-medium text-muted-foreground outline-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:outline-none group-not-data-[pointer-focus]/tabs-list:focus-visible:outline-2 group-not-data-[pointer-focus]/tabs-list:focus-visible:-outline-offset-2 group-not-data-[pointer-focus]/tabs-list:focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[orientation=vertical]:rounded-md aria-selected:text-sidebar-foreground [&_svg]:size-4',
         !useSlidingIndicator && 'aria-selected:bg-(--tabs-selected-background) aria-selected:shadow-xs',
         className,
       )}
@@ -137,7 +137,7 @@ function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitiv
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn('min-w-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring', className)}
+      className={cn('min-w-0 rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring', className)}
       {...props}
     />
   )

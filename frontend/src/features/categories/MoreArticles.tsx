@@ -7,6 +7,7 @@ import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useWorkspace } from '@/stores/workspace'
 import { articleQueryKey } from '@/lib/library'
 import { translationAPI } from '@/lib/translation-api'
@@ -86,23 +87,24 @@ function Entry({
   const translateAction =
     translate.data?.status === 'skipped_same_lang' ? null : (
       <div className="relative z-10 flex items-center gap-1.5">
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="text-muted-foreground"
-          aria-label={actionLabel + '：' + source.title}
-          title={actionLabel}
-          disabled={translate.isPending}
-          onClick={() => translate.mutate('manual')}
-        >
-          {translate.isPending ? (
-            <LoaderCircle className="animate-spin" />
-          ) : translate.isError ? (
-            <RotateCw />
-          ) : (
-            <Languages />
-          )}
-        </Button>
+        <SimpleTooltip content={actionLabel}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-label={actionLabel + '：' + source.title}
+            disabled={translate.isPending}
+            onClick={() => translate.mutate('manual')}
+          >
+            {translate.isPending ? (
+              <LoaderCircle className="animate-spin" />
+            ) : translate.isError ? (
+              <RotateCw />
+            ) : (
+              <Languages />
+            )}
+          </Button>
+        </SimpleTooltip>
         {translate.isError && (
           <span role="alert" className="text-xs text-destructive">
             翻译失败
@@ -240,12 +242,16 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
             localStorage.setItem('overview.more', v)
           }}
         >
-          <TabsTrigger value="list" aria-label="列表视图" title="列表视图" className="meaning-list">
-            <AnimatedGlyph icon={List} meaning="list" />
-          </TabsTrigger>
-          <TabsTrigger value="cards" aria-label="瀑布流视图" title="瀑布流视图" className="meaning-grid">
-            <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
-          </TabsTrigger>
+          <SimpleTooltip content="列表视图">
+            <TabsTrigger value="list" aria-label="列表视图" className="meaning-list">
+              <AnimatedGlyph icon={List} meaning="list" />
+            </TabsTrigger>
+          </SimpleTooltip>
+          <SimpleTooltip content="瀑布流视图">
+            <TabsTrigger value="cards" aria-label="瀑布流视图" className="meaning-grid">
+              <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
+            </TabsTrigger>
+          </SimpleTooltip>
         </ChoiceTabs>
       </div>
       <div className={cards ? 'columns-[220px] gap-3 [overflow-anchor:none]' : 'divide-y divide-border/50 [overflow-anchor:none]'}>

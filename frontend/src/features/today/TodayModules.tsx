@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { AnimatedNumber } from '@/components/animated-number'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Progress } from '@/components/ui/progress'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
@@ -136,15 +137,15 @@ export function BriefingModule({
     return (
       <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 align-middle">
         {refs.map((src, i) => (
-          <button
-            key={`${src.id}-${i}`}
-            type="button"
-            onClick={() => onOpenArticle(src.id)}
-            title={`${src.feed} · ${src.title}`}
-            className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20"
-          >
-            {src.feed || '原文'}
-          </button>
+          <SimpleTooltip key={`${src.id}-${i}`} content={`${src.feed} · ${src.title}`}>
+            <button
+              type="button"
+              onClick={() => onOpenArticle(src.id)}
+              className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20"
+            >
+              {src.feed || '原文'}
+            </button>
+          </SimpleTooltip>
         ))}
       </span>
     )
@@ -565,19 +566,20 @@ export function ReadingPaceModule({
             {stats.week_days.map(day => {
               const heightPct = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
               return (
-                <div
+                <SimpleTooltip
                   key={day.date_key}
-                  className="flex flex-col items-center gap-1"
-                  title={`${day.date_key}：${formatDuration(day.reading_seconds)} · ${day.articles_read} 篇`}
+                  content={`${day.date_key}：${formatDuration(day.reading_seconds)} · ${day.articles_read} 篇`}
                 >
-                  <div className="flex h-10 w-full items-end justify-center rounded-md bg-muted/40 p-1">
-                    <div
-                      className={cn('w-full rounded-sm transition-all', day.active ? 'bg-primary' : 'bg-muted-foreground/20')}
-                      style={{ height: `${heightPct}%` }}
-                    />
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="flex h-10 w-full items-end justify-center rounded-md bg-muted/40 p-1">
+                      <div
+                        className={cn('w-full rounded-sm transition-all', day.active ? 'bg-primary' : 'bg-muted-foreground/20')}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] text-muted-foreground">{day.label}</span>
                   </div>
-                  <span className="text-[10px] text-muted-foreground">{day.label}</span>
-                </div>
+                </SimpleTooltip>
               )
             })}
           </div>

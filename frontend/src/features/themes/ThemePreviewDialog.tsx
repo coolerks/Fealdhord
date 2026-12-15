@@ -1,4 +1,5 @@
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
@@ -187,15 +188,16 @@ export function ThemePreviewDialog({
                 {manifest?.author && <span>作者：{manifest.author}</span>}
                 {manifest?.description && <span className="truncate max-w-[420px]">{manifest.description}</span>}
                 {manifest?.url && (
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-primary hover:underline"
-                    onClick={() => handleOpenURL(manifest.url!)}
-                    title={manifest.url}
-                  >
-                    <span>主页链接</span>
-                    <ExternalLink className="size-3" />
-                  </button>
+                  <SimpleTooltip content={manifest.url}>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                      onClick={() => handleOpenURL(manifest.url!)}
+                    >
+                      <span>主页链接</span>
+                      <ExternalLink className="size-3" />
+                    </button>
+                  </SimpleTooltip>
                 )}
               </div>
             </div>

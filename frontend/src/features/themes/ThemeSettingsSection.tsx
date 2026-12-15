@@ -1,5 +1,6 @@
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -502,21 +503,24 @@ export function ThemeSettingsSection({
                         <span className="text-[10px] px-1 py-0.2 rounded bg-muted text-muted-foreground flex-none">AI</span>
                       )}
                       {manifest.url && (
-                        <button
-                          type="button"
-                          className="text-muted-foreground hover:text-primary p-0.5 rounded"
-                          onClick={() => handleOpenURL(manifest.url!)}
-                          title={manifest.url}
-                          aria-label={`打开 ${manifest.name} 主页`}
-                        >
-                          <ExternalLink className="size-3" />
-                        </button>
+                        <SimpleTooltip content={manifest.url}>
+                          <button
+                            type="button"
+                            className="text-muted-foreground hover:text-primary p-0.5 rounded"
+                            onClick={() => handleOpenURL(manifest.url!)}
+                            aria-label={`打开 ${manifest.name} 主页`}
+                          >
+                            <ExternalLink className="size-3" />
+                          </button>
+                        </SimpleTooltip>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 text-muted-foreground flex-none" title="支持的明暗模式">
-                      {item.hasLight && <Sun className="size-3" />}
-                      {item.hasDark && <Moon className="size-3" />}
-                    </div>
+                    <SimpleTooltip content="支持的明暗模式">
+                      <div className="flex items-center gap-1 text-muted-foreground flex-none">
+                        {item.hasLight && <Sun className="size-3" />}
+                        {item.hasDark && <Moon className="size-3" />}
+                      </div>
+                    </SimpleTooltip>
                   </div>
                   {manifest.description && (
                     <p className="text-[11px] text-muted-foreground line-clamp-2 leading-snug">
@@ -549,27 +553,29 @@ export function ThemeSettingsSection({
                     )}
                   </div>
                   <div className="flex items-center gap-0.5">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-7"
-                      onClick={() => handleExport(item)}
-                      aria-label={`导出主题 ${manifest.name}`}
-                      title="导出主题包"
-                    >
-                      <Download className="size-3.5" />
-                    </Button>
-                    {!item.builtin && (
+                    <SimpleTooltip content="导出主题包">
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="size-7 text-destructive hover:text-destructive"
-                        onClick={() => setDeleteTarget(item)}
-                        aria-label={`删除主题 ${manifest.name}`}
-                        title="删除主题"
+                        className="size-7"
+                        onClick={() => handleExport(item)}
+                        aria-label={`导出主题 ${manifest.name}`}
                       >
-                        <Trash2 className="size-3.5" />
+                        <Download className="size-3.5" />
                       </Button>
+                    </SimpleTooltip>
+                    {!item.builtin && (
+                      <SimpleTooltip content="删除主题">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="size-7 text-destructive hover:text-destructive"
+                          onClick={() => setDeleteTarget(item)}
+                          aria-label={`删除主题 ${manifest.name}`}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </SimpleTooltip>
                     )}
                   </div>
                 </div>

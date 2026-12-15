@@ -3,6 +3,7 @@ import { abstract, brush, pelican, creatures, curious, nature, studies } from '.
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 
 const light = 'var(--sun)'
 const ink = 'var(--ridge)'
@@ -276,19 +277,21 @@ export function EditionLandscape() {
         <g fill={ink}>{scene.art}</g>
         <path filter={'url(#' + id + 'grain)'} opacity=".17" d="M0 0H540V220H0Z" />
       </svg>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className="edition-switch"
-        aria-label="切换插画"
-        title={scene.name + ' · ' + (index + 1) + '/' + scenes.length + ' · 切换插画'}
-        onClick={() => setIndex(next)}
-      >
-        <Images />
-        <span className="sr-only" aria-live="polite">
-          {scene.name}
-        </span>
-      </Button>
+      <SimpleTooltip content={scene.name + ' · ' + (index + 1) + '/' + scenes.length + ' · 切换插画'}>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="edition-switch"
+          aria-label="切换插画"
+          aria-description={scene.name + ' · ' + (index + 1) + '/' + scenes.length}
+          onClick={() => setIndex(next)}
+        >
+          <Images />
+          <span className="sr-only" aria-live="polite">
+            {scene.name}
+          </span>
+        </Button>
+      </SimpleTooltip>
     </>
   )
 }

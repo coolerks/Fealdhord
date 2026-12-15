@@ -3,6 +3,7 @@ import { EditionLandscape } from './EditionLandscape'
 import { useQuery } from '@tanstack/react-query'
 import { Images, ArrowRight, ChartNoAxesColumn, ChevronDown, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { libraryAPI } from '@/lib/library-api'
 import { SourceLink } from './OverviewStory'
 import type { OverviewSource } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
@@ -88,16 +89,17 @@ function CoverCandidate({ source, reject, next }: { source: OverviewSource; reje
     <>
       <img className="edition-landscape edition-photo" src={url} alt="" onError={reject} />
       {next && (
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="edition-switch"
-          aria-label="切换文章首图"
-          title="切换文章首图"
-          onClick={next}
-        >
-          <Images />
-        </Button>
+        <SimpleTooltip content="切换文章首图">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            className="edition-switch"
+            aria-label="切换文章首图"
+            onClick={next}
+          >
+            <Images />
+          </Button>
+        </SimpleTooltip>
       )}
     </>
   )
@@ -237,20 +239,20 @@ export function PublicationChart({
         {buckets.map(({ title, items }) => {
           const label = title + ' · ' + items.length + ' 篇'
           return (
-            <Button
-              key={title}
-              variant="ghost"
-              className="edition-bar"
-              title={label}
-              aria-label={label}
-              disabled={!items.length}
-              aria-pressed={onFilter ? selectedLabel === title : undefined}
-              aria-expanded={onFilter ? undefined : selected === title}
-              onClick={() => (onFilter ? onFilter(title, items) : setSelected(selected === title ? '' : title))}
-            >
-              <span className="text-[11px] tabular-nums">{items.length || ''}</span>
-              <span style={{ height: Math.max(2, (items.length / peak) * 48) }} />
-            </Button>
+            <SimpleTooltip key={title} content={label}>
+              <Button
+                variant="ghost"
+                className="edition-bar"
+                aria-label={label}
+                disabled={!items.length}
+                aria-pressed={onFilter ? selectedLabel === title : undefined}
+                aria-expanded={onFilter ? undefined : selected === title}
+                onClick={() => (onFilter ? onFilter(title, items) : setSelected(selected === title ? '' : title))}
+              >
+                <span className="text-[11px] tabular-nums">{items.length || ''}</span>
+                <span style={{ height: Math.max(2, (items.length / peak) * 48) }} />
+              </Button>
+            </SimpleTooltip>
           )
         })}
       </div>

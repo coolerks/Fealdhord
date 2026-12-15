@@ -14,6 +14,7 @@ import {
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -342,26 +343,28 @@ export function ChatWorkspacePanel({
           <header className="chat-workspace-panel-header">
             <span className="truncate text-sm font-medium text-foreground">工作区文件</span>
             <div className="flex shrink-0 items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="刷新文件列表"
-                title="刷新"
-                onClick={refreshExpanded}
-              >
-                <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5 [&_svg]:size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="关闭文件面板"
-                title="关闭"
-                onClick={onClose}
-              >
-                <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
-              </Button>
+              <SimpleTooltip content="刷新">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="刷新文件列表"
+                  onClick={refreshExpanded}
+                >
+                  <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5 [&_svg]:size-3.5" />
+                </Button>
+              </SimpleTooltip>
+              <SimpleTooltip content="关闭">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="关闭文件面板"
+                  onClick={onClose}
+                >
+                  <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
+                </Button>
+              </SimpleTooltip>
             </div>
           </header>
           <div className="chat-workspace-panel-body">
@@ -431,20 +434,21 @@ function RootBranch({
   return (
     <div className="chat-tree-root">
       <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <button
-            type="button"
-            className="chat-tree-row chat-tree-root-row"
-            aria-expanded={isOpen}
-            title={root.path}
-            onClick={() => onToggleDir(root.index, '')}
-          >
-            <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
-            <FileTypeIcon name={root.name} isDir open={isOpen} className="size-4" />
-            <span className="min-w-0 flex-1 truncate font-medium">{root.name}</span>
-            {root.unavailable && <span className="shrink-0 text-[11px] text-destructive">不可用</span>}
-          </button>
-        </ContextMenuTrigger>
+        <SimpleTooltip content={root.path}>
+          <ContextMenuTrigger asChild>
+            <button
+              type="button"
+              className="chat-tree-row chat-tree-root-row"
+              aria-expanded={isOpen}
+              onClick={() => onToggleDir(root.index, '')}
+            >
+              <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+              <FileTypeIcon name={root.name} isDir open={isOpen} className="size-4" />
+              <span className="min-w-0 flex-1 truncate font-medium">{root.name}</span>
+              {root.unavailable && <span className="shrink-0 text-[11px] text-destructive">不可用</span>}
+            </button>
+          </ContextMenuTrigger>
+        </SimpleTooltip>
         <ContextMenuContent className="action-menu">
           <ContextMenuItem disabled={!root.exists} onSelect={() => onOpenExternal(root.path)}>
             <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开文件夹
@@ -538,27 +542,28 @@ function TreeChildren({
         return (
           <div key={entry.relPath}>
             <ContextMenu>
-              <ContextMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="chat-tree-row"
-                  style={{ paddingInlineStart: `${indentPx}px` }}
-                  aria-expanded={entry.isDir ? isOpen : undefined}
-                  title={entry.path}
-                  onClick={() => {
-                    if (entry.isDir) onToggleDir(rootIndex, entry.relPath)
-                    else onSelectFile(entry.path)
-                  }}
-                >
-                  {entry.isDir ? (
-                    <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
-                  ) : (
-                    <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <FileTypeIcon name={entry.name} isDir={entry.isDir} open={isOpen} className="size-4" />
-                  <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-                </button>
-              </ContextMenuTrigger>
+              <SimpleTooltip content={entry.path}>
+                <ContextMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="chat-tree-row"
+                    style={{ paddingInlineStart: `${indentPx}px` }}
+                    aria-expanded={entry.isDir ? isOpen : undefined}
+                    onClick={() => {
+                      if (entry.isDir) onToggleDir(rootIndex, entry.relPath)
+                      else onSelectFile(entry.path)
+                    }}
+                  >
+                    {entry.isDir ? (
+                      <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
+                    ) : (
+                      <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <FileTypeIcon name={entry.name} isDir={entry.isDir} open={isOpen} className="size-4" />
+                    <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                  </button>
+                </ContextMenuTrigger>
+              </SimpleTooltip>
               <ContextMenuContent className="action-menu">
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSelectFile(entry.path)}>
@@ -733,20 +738,23 @@ function WorkspaceFileViewer({
     <>
       <header className="chat-workspace-panel-header">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="返回文件树"
-            title="返回文件树"
-            onClick={onBack}
-          >
-            <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5 [&_svg]:size-3.5" />
-          </Button>
+          <SimpleTooltip content="返回文件树">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="返回文件树"
+              onClick={onBack}
+            >
+              <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5 [&_svg]:size-3.5" />
+            </Button>
+          </SimpleTooltip>
           <FileTypeIcon name={displayName} className="size-4" />
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={target.path}>
-            {displayName}
-          </span>
+          <SimpleTooltip content={target.path}>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {displayName}
+            </span>
+          </SimpleTooltip>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           {preview?.kind === 'markdown' && (
@@ -761,57 +769,62 @@ function WorkspaceFileViewer({
             </Button>
           )}
           {preview && preview.content && (
+            <SimpleTooltip content="复制内容">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="复制文件内容"
+                onClick={() => void copyText(preview.content ?? '', '文件内容')}
+              >
+                <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5 [&_svg]:size-3.5" />
+              </Button>
+            </SimpleTooltip>
+          )}
+          <SimpleTooltip content="用默认应用打开">
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="复制文件内容"
-              title="复制内容"
-              onClick={() => void copyText(preview.content ?? '', '文件内容')}
+              aria-label="用默认应用打开"
+              onClick={() => onOpenExternal(target.path)}
             >
-              <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5 [&_svg]:size-3.5" />
+              <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="用默认应用打开"
-            title="用默认应用打开"
-            onClick={() => onOpenExternal(target.path)}
-          >
-            <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="在文件管理器中显示"
-            title="在文件管理器中显示"
-            onClick={() => onReveal(target.path)}
-          >
-            <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="另存为"
-            title="另存为"
-            onClick={() => onSaveAs(target.path)}
-          >
-            <AnimatedGlyph icon={Download} meaning="download" className="size-3.5 [&_svg]:size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="关闭文件面板"
-            title="关闭"
-            onClick={onClose}
-          >
-            <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
-          </Button>
+          </SimpleTooltip>
+          <SimpleTooltip content="在文件管理器中显示">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="在文件管理器中显示"
+              onClick={() => onReveal(target.path)}
+            >
+              <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
+            </Button>
+          </SimpleTooltip>
+          <SimpleTooltip content="另存为">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="另存为"
+              onClick={() => onSaveAs(target.path)}
+            >
+              <AnimatedGlyph icon={Download} meaning="download" className="size-3.5 [&_svg]:size-3.5" />
+            </Button>
+          </SimpleTooltip>
+          <SimpleTooltip content="关闭">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="关闭文件面板"
+              onClick={onClose}
+            >
+              <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
+            </Button>
+          </SimpleTooltip>
         </div>
       </header>
 

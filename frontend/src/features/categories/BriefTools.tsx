@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, BookOpenCheck, CheckCheck, Highlighter, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { batchSetReadWithUndo } from '@/lib/batch-read'
 import { askOverviewAI } from '../chat/chat-scope'
 import type {
@@ -34,16 +35,17 @@ export function ReadingStatus({
           <BookOpenCheck />
           我的阅读
         </h2>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled={mark.isPending || !unread.length}
-          title={label}
-          aria-label={label}
-          onClick={() => mark.mutate(unread.map((s) => s.id))}
-        >
-          <CheckCheck />
-        </Button>
+        <SimpleTooltip content={label}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={mark.isPending || !unread.length}
+            aria-label={label}
+            onClick={() => mark.mutate(unread.map((s) => s.id))}
+          >
+            <CheckCheck />
+          </Button>
+        </SimpleTooltip>
       </div>
       <div className="mt-3 flex justify-between text-xs tabular-nums">
         <span>
@@ -184,34 +186,34 @@ export function Questions({
         深入了解
       </h2>
       {choices.map((q) => (
-        <Button
-          key={q.text}
-          variant="ghost"
-          title="在内嵌 AI 中追问"
-          onClick={() => {
-            const relevant = refs(q).filter((s) => visible.includes(s))
-            const isFeed = id.startsWith('feed:')
-            const context = isFeed
-              ? { kind: 'article' as const, id: relevant[0].id, label: relevant[0].title }
-              : { kind: 'category' as const, id, label: name }
-            const evidence = [
-              `${isFeed ? '订阅源' : '分类'}：${name}`,
-              summary,
-              ...goals.map((g) => '追踪目标 · ' + g),
-              ...relevant.map((s) => {
-                const excerpt = reading?.[s.id]?.excerpt?.trim()
-                const head = `${s.date} · ${s.feed} · ${s.title}（article_id: ${s.id}）`
-                return excerpt ? `${head}\n${excerpt}` : head
-              }),
-            ]
-              .filter(Boolean)
-              .join('\n')
-            askOverviewAI(context, q.text, evidence)
-          }}
-        >
-          <ArrowUpRight />
-          {q.text}
-        </Button>
+        <SimpleTooltip key={q.text} content="在内嵌 AI 中追问">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              const relevant = refs(q).filter((s) => visible.includes(s))
+              const isFeed = id.startsWith('feed:')
+              const context = isFeed
+                ? { kind: 'article' as const, id: relevant[0].id, label: relevant[0].title }
+                : { kind: 'category' as const, id, label: name }
+              const evidence = [
+                `${isFeed ? '订阅源' : '分类'}：${name}`,
+                summary,
+                ...goals.map((g) => '追踪目标 · ' + g),
+                ...relevant.map((s) => {
+                  const excerpt = reading?.[s.id]?.excerpt?.trim()
+                  const head = `${s.date} · ${s.feed} · ${s.title}（article_id: ${s.id}）`
+                  return excerpt ? `${head}\n${excerpt}` : head
+                }),
+              ]
+                .filter(Boolean)
+                .join('\n')
+              askOverviewAI(context, q.text, evidence)
+            }}
+          >
+            <ArrowUpRight />
+            {q.text}
+          </Button>
+        </SimpleTooltip>
       ))}
     </section>
   )

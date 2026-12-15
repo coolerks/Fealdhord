@@ -18,6 +18,7 @@ import { native } from '@/lib/native'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { SemanticButton } from '@/components/semantic-button'
 import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
@@ -77,15 +78,17 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
             {navigation.data?.feeds?.map(feed => {
               const active = preferences.selected_scope === 'feed' && preferences.selected_scope_id === feed.id
               return <ContextMenu key={feed.id}>
-                <ContextMenuTrigger asChild>
-                  <Button data-navigation={feed.id} variant={active ? 'secondary' : 'ghost'}
-                    className="nav-item" aria-current={active ? 'page' : undefined}
-                    aria-label={`浏览订阅 ${feed.title}`} onClick={() => selectScope('feed', feed.id)}>
-                    <FeedIcon data={preferences.remote_images === 'never' ? (parseFeedBuiltinIcon(feed.icon_data) ? feed.icon_data : undefined) : feed.icon_data} />
-                    <span className="nav-node-label" title={feed.title}>{feed.title}</span>
-                    {feed.unread > 0 && <AnimatedNumber value={feed.unread} className="nav-count" />}
-                  </Button>
-                </ContextMenuTrigger>
+                <SimpleTooltip content={feed.title} side="right">
+                  <ContextMenuTrigger asChild>
+                    <Button data-navigation={feed.id} variant={active ? 'secondary' : 'ghost'}
+                      className="nav-item" aria-current={active ? 'page' : undefined}
+                      aria-label={`浏览订阅 ${feed.title}`} onClick={() => selectScope('feed', feed.id)}>
+                      <FeedIcon data={preferences.remote_images === 'never' ? (parseFeedBuiltinIcon(feed.icon_data) ? feed.icon_data : undefined) : feed.icon_data} />
+                      <span className="nav-node-label">{feed.title}</span>
+                      {feed.unread > 0 && <AnimatedNumber value={feed.unread} className="nav-count" />}
+                    </Button>
+                  </ContextMenuTrigger>
+                </SimpleTooltip>
                 <ContextMenuContent aria-label={`${feed.title}操作`} className="action-menu">
                   <ContextMenuItem onSelect={() => setAssessmentFeed(feed.id)}><Sparkles />文章 AI 评估</ContextMenuItem>
                   <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>

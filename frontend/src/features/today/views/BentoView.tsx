@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -896,12 +897,14 @@ export function BentoView(props: TodayViewSharedProps) {
                     {snapshot.stats.week_days.map(day => {
                       const h = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
                       return (
-                        <div key={day.date_key} className="flex flex-col items-center gap-1" title={`${day.date_key} · ${formatDuration(day.reading_seconds)}`}>
-                          <div className="flex h-10 w-full items-end justify-center">
-                            <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />
+                        <SimpleTooltip key={day.date_key} content={`${day.date_key} · ${formatDuration(day.reading_seconds)}`}>
+                          <div className="flex flex-col items-center gap-1">
+                            <div className="flex h-10 w-full items-end justify-center">
+                              <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />
+                            </div>
+                            <span className="text-[10px] text-muted-foreground">{day.label.replace('周', '')}</span>
                           </div>
-                          <span className="text-[10px] text-muted-foreground">{day.label.replace('周', '')}</span>
-                        </div>
+                        </SimpleTooltip>
                       )
                     })}
                   </div>

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { AudioLines, Bot, FileText, Film, Image, TextCursor } from 'lucide-react'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { BrandIcon } from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
 import type { Metadata } from '../../../bindings/github.com/coolerks/Fealdhord/internal/ai/models'
 
@@ -43,7 +44,9 @@ export function ModelDetails({ metadata, providerName }: { metadata?: Metadata; 
       {outputPrice != null && <><dt className="text-muted-foreground">输出</dt><dd className="text-right tabular-nums">{price.format(outputPrice)}</dd></>}
     </>}
     {metadata?.source && <><dt className="text-muted-foreground">信息来源</dt>
-      <dd className="text-right" title={metadata.updatedAt ? new Date(metadata.updatedAt).toLocaleString() : undefined}>{metadata.source}</dd>
+      <SimpleTooltip content={metadata.updatedAt ? new Date(metadata.updatedAt).toLocaleString() : undefined}>
+        <dd className="text-right">{metadata.source}</dd>
+      </SimpleTooltip>
     </>}
   </dl>
 }

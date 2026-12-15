@@ -2,6 +2,7 @@ import { Switch } from '@/components/ui/switch'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { chatContextKey } from './useChatMessages'
@@ -124,10 +125,12 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
         </>}
         </DialogBody>
         {state.data && id && <DialogFooter className="flex-wrap">
-          <Button variant="outline" disabled={disabled || save.isPending || summarize.isPending || !state.data.history}
-            title="将会话历史发给当前模型，可能产生费用" onClick={() => summarize.mutate(++summaryRequest.current)}>
-            {summarize.isPending ? '正在整理…' : '用当前模型生成摘要'}
-          </Button>
+          <SimpleTooltip content="将会话历史发给当前模型，可能产生费用">
+            <Button variant="outline" disabled={disabled || save.isPending || summarize.isPending || !state.data.history}
+              onClick={() => summarize.mutate(++summaryRequest.current)}>
+              {summarize.isPending ? '正在整理…' : '用当前模型生成摘要'}
+            </Button>
+          </SimpleTooltip>
           {state.data.contextAfter > 0 && <Button variant="outline" disabled={disabled || save.isPending} onClick={() => save.mutate(true)}>恢复历史上下文</Button>}
           <Button variant="destructive" disabled={disabled || save.isPending || summarize.isPending} onClick={() => save.mutate(false)}>从这里重置上下文</Button>
         </DialogFooter>}

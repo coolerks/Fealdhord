@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Database, Eye, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -269,12 +270,12 @@ export function StorageManager() {
                   if (totalBytes <= 0 || seg.bytes <= 0) return null
                   const ratio = (seg.bytes / totalBytes) * 100
                   return (
-                    <div
-                      key={seg.key}
-                      className={cn('h-full transition-all first:rounded-l-full last:rounded-r-full', seg.color)}
-                      style={{ width: `${ratio}%`, minWidth: '4px' }}
-                      title={`${seg.label}：${formatBytes(seg.bytes)}`}
-                    />
+                    <SimpleTooltip key={seg.key} content={`${seg.label}：${formatBytes(seg.bytes)}`}>
+                      <div
+                        className={cn('h-full transition-all first:rounded-l-full last:rounded-r-full', seg.color)}
+                        style={{ width: `${ratio}%`, minWidth: '4px' }}
+                      />
+                    </SimpleTooltip>
                   )
                 })}
               </div>
