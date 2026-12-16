@@ -1,0 +1,50 @@
+name: fealdhord
+arch: ${NFPM_ARCH}
+platform: linux
+version: ${NFPM_VERSION}
+section: net
+priority: optional
+maintainer: Fealdhord <noreply@fealdhord.local>
+description: 折栈 Fealdhord — 本地优先的 AI 驱动 RSS 阅读工作台
+homepage: https://fealdhord.vercel.app
+license: MIT
+contents:
+  - src: ${NFPM_BINARY}
+    dst: /usr/bin/Fealdhord
+    file_info:
+      mode: 0755
+  - src: build/linux/Fealdhord.desktop
+    dst: /usr/share/applications/io.fealdhord.desktop
+    file_info:
+      mode: 0644
+  - src: bin/icons/hicolor/48x48/apps/io.fealdhord.png
+    dst: /usr/share/icons/hicolor/48x48/apps/io.fealdhord.png
+    file_info:
+      mode: 0644
+  - src: bin/icons/hicolor/256x256/apps/io.fealdhord.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.fealdhord.png
+    file_info:
+      mode: 0644
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.39)
+      - libfontconfig1
+      - libgtk-4-1
+      - libwebkitgtk-6.0-4
+      - libx11-6
+      - hicolor-icon-theme
+  rpm:
+    depends:
+      - gtk4
+      - webkitgtk6.0
+      - fontconfig
+      - libX11
+      - hicolor-icon-theme
+  archlinux:
+    depends:
+      - gtk4
+      - webkitgtk-6.0
+      - fontconfig
+      - libx11
+      - hicolor-icon-theme

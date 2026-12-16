@@ -16,41 +16,61 @@ jobs:
   build:
     name: 构建 ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: windows-amd64
-            runner: ubuntu-24.04
-          - target: linux-amd64
-            runner: ubuntu-24.04
-          - target: macos-universal
+            arch: amd64
+            runner: windows-latest
+          - target: windows-arm64
+            arch: arm64
+            runner: windows-latest
+          - target: macos-arm64
+            arch: arm64
             runner: macos-15
+          - target: macos-amd64
+            arch: amd64
+            runner: macos-15
+          - target: macos-universal
+            arch: universal
+            runner: macos-15
+          - target: linux-amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
     env:
       VERSION: ${{ github.ref_name }}
+      APP_PKG: github.com/coolerks/Fealdhord/internal/app
     steps:
       - uses: actions/checkout@v4
+
       - name: 校验版本标签
         shell: bash
         run: |
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24.19.0'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: 安装 Linux WebView 构建依赖
+
+      - name: 安装 Linux 构建与打包依赖
         if: runner.os == 'Linux'
+        shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
-      - name: 安装 Linux 图标打包工具
-        if: matrix.target == 'linux-amd64'
-        run: sudo apt-get install -y imagemagick
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev imagemagick gettext-base libfuse2
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.2
+
       - name: 生成绑定并构建前端
         shell: bash
         run: |
@@ -59,51 +79,121 @@ jobs:
           "$(go env GOPATH)/bin/wails3" task bindings
           npm --prefix frontend run build
           mkdir -p bin/release
-      - name: 交叉编译并打包 Windows x64
-        if: matrix.target == 'windows-amd64'
+
+      - name: 构建并打包 Windows (${{ matrix.arch }})
+        if: runner.os == 'Windows'
+        shell: bash
         run: |
           wails="$(go env GOPATH)/bin/wails3"
           "$wails" task icons:windows
-          "$wails" generate syso -arch amd64 -icon bin/icons/Fealdhord.ico \
-            -manifest build/windows/Fealdhord.exe.manifest -out rsrc_windows_amd64.syso
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags production,devtools -trimpath \
-            -ldflags="-X github.com/coolerks/Fealdhord/internal/app.version=${VERSION#v} -s -w -H windowsgui" -o bin/Fealdhord.exe .
-          zip -j "bin/release/Fealdhord-${VERSION}-windows-amd64.zip" bin/Fealdhord.exe
-      - name: 打包 Linux x64
-        if: matrix.target == 'linux-amd64'
-        run: |
-          root=bin/deb
-          install -d "$root/DEBIAN" "$root/usr/bin"
-          CGO_ENABLED=1 go build -tags production,devtools -trimpath -ldflags="-X github.com/coolerks/Fealdhord/internal/app.version=${VERSION#v} -s -w" -o "$root/usr/bin/Fealdhord" .
-          install -Dm644 build/linux/Fealdhord.desktop "$root/usr/share/applications/io.fealdhord.desktop"
-          for size in 48 256; do
-            icons="$root/usr/share/icons/hicolor/${size}x${size}/apps"
-            install -d "$icons"
-            convert build/appicon.png -resize "${size}x${size}" "PNG32:$icons/io.fealdhord.png"
-          done
-          cat > "$root/DEBIAN/control" <<CONTROL
-          Package: fealdhord
-          Version: ${VERSION#v}
-          Architecture: amd64
-          Maintainer: Fealdhord
-          Depends: libc6 (>= 2.39), libfontconfig1, libgtk-4-1, libwebkitgtk-6.0-4, libx11-6, hicolor-icon-theme
-          Description: Fealdhord RSS 阅读器
-          CONTROL
-          dpkg-deb --root-owner-group --build "$root" "bin/release/Fealdhord-${VERSION}-linux-amd64.deb"
-      - name: 编译并打包 macOS 通用应用
-        if: matrix.target == 'macos-universal'
+          arch="${{ matrix.arch }}"
+          "$wails" generate syso -arch "$arch" -icon bin/icons/Fealdhord.ico \
+            -manifest build/windows/Fealdhord.exe.manifest -out "rsrc_windows_${arch}.syso"
+
+          # 1. 免安装版（portable）
+          GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -tags production,devtools -trimpath \
+            -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=portable -s -w -H windowsgui" \
+            -o "bin/Fealdhord-${arch}-portable.exe" .
+          cp "bin/Fealdhord-${arch}-portable.exe" "bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.exe"
+          powershell -NoProfile -Command "Compress-Archive -Path 'bin/Fealdhord-${arch}-portable.exe' -DestinationPath 'bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.zip' -Force"
+
+          # 2. NSIS Setup.exe（installer）
+          GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -tags production,devtools -trimpath \
+            -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=installer -s -w -H windowsgui" \
+            -o "bin/Fealdhord-${arch}-installer.exe" .
+          makensis \
+            -DVERSION="${VERSION#v}" \
+            -DARCH="${arch}" \
+            -DEXE_PATH="$(cygpath -w "$(pwd)/bin/Fealdhord-${arch}-installer.exe")" \
+            -DICON_PATH="$(cygpath -w "$(pwd)/bin/icons/Fealdhord.ico")" \
+            -DOUT_FILE="$(cygpath -w "$(pwd)/bin/release/Fealdhord-${VERSION}-windows-${arch}-Setup.exe")" \
+            build/windows/installer.nsi
+
+          # 3. WiX MSI（msi）
+          GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -tags production,devtools -trimpath \
+            -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=msi -s -w -H windowsgui" \
+            -o "bin/Fealdhord-${arch}-msi.exe" .
+          dotnet tool install --global wix --version 5.0.2 || true
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          msi_version="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
+          wix_arch="x64"
+          if [ "$arch" = "arm64" ]; then wix_arch="arm64"; fi
+          wix build build/windows/fealdhord.wxs \
+            -arch "$wix_arch" \
+            -d "MsiVersion=${msi_version}" \
+            -d "ExePath=$(cygpath -w "$(pwd)/bin/Fealdhord-${arch}-msi.exe")" \
+            -o "bin/release/Fealdhord-${VERSION}-windows-${arch}.msi"
+
+      - name: 构建并打包 macOS (${{ matrix.arch }})
+        if: runner.os == 'macOS'
+        shell: bash
         env:
           MACOSX_DEPLOYMENT_TARGET: '13.0'
           CGO_ENABLED: '1'
         run: |
-          for arch in arm64 amd64; do
-            GOARCH="$arch" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="-X github.com/coolerks/Fealdhord/internal/app.version=${VERSION#v} -s -w -extldflags=-mmacosx-version-min=13.0" -o "bin/Fealdhord-$arch" .
-          done
-          lipo -create bin/Fealdhord-arm64 bin/Fealdhord-amd64 -output bin/Fealdhord
-          architectures=" $(lipo -archs bin/Fealdhord) "
-          [[ "$architectures" == *" arm64 "* && "$architectures" == *" x86_64 "* ]]
+          arch="${{ matrix.arch }}"
+          ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=app_bundle -s -w -extldflags=-mmacosx-version-min=13.0"
+          if [ "$arch" = "universal" ]; then
+            for a in arm64 amd64; do
+              GOARCH="$a" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="$ldflags" -o "bin/Fealdhord-$a" .
+            done
+            lipo -create bin/Fealdhord-arm64 bin/Fealdhord-amd64 -output bin/Fealdhord
+            architectures=" $(lipo -archs bin/Fealdhord) "
+            [[ "$architectures" == *" arm64 "* && "$architectures" == *" x86_64 "* ]]
+          else
+            GOARCH="$arch" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="$ldflags" -o bin/Fealdhord .
+          fi
           "$(go env GOPATH)/bin/wails3" task bundle:mac OUTPUT_DIR=bin
-          ditto -c -k --keepParent bin/Fealdhord.app "bin/release/Fealdhord-${VERSION}-macos-universal.zip"
+          chmod +x build/darwin/package-dmg-pkg.sh
+          build/darwin/package-dmg-pkg.sh bin/Fealdhord.app "$VERSION" "$arch" bin/release
+
+      - name: 构建并打包 Linux (${{ matrix.arch }})
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          arch="${{ matrix.arch }}"
+          for size in 48 256; do
+            mkdir -p "bin/icons/hicolor/${size}x${size}/apps"
+            convert build/appicon.png -resize "${size}x${size}" "PNG32:bin/icons/hicolor/${size}x${size}/apps/io.fealdhord.png"
+          done
+
+          nfpm_bin="$(go env GOPATH)/bin/nfpm"
+          export NFPM_ARCH="$arch"
+          export NFPM_VERSION="${VERSION#v}"
+
+          # 1. deb / rpm / arch (.pkg.tar.zst)
+          for pair in "deb:deb:deb" "rpm:rpm:rpm" "arch:archlinux:pkg.tar.zst"; do
+            IFS=':' read -r kind packager ext <<< "$pair"
+            bin_path="bin/Fealdhord-${arch}-${kind}"
+            CGO_ENABLED=1 go build -tags production,devtools -trimpath \
+              -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=${kind} -s -w" \
+              -o "$bin_path" .
+            export NFPM_BINARY="$bin_path"
+            envsubst < build/linux/nfpm.yaml.tmpl > "bin/nfpm-${kind}.yaml"
+            "$nfpm_bin" package --config "bin/nfpm-${kind}.yaml" --packager "$packager" \
+              --target "bin/release/Fealdhord-${VERSION}-linux-${arch}.${ext}"
+          done
+
+          # 2. .tar.gz
+          tar_bin="bin/Fealdhord-${arch}-targz"
+          CGO_ENABLED=1 go build -tags production,devtools -trimpath \
+            -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=tar_gz -s -w" \
+            -o "$tar_bin" .
+          tar_stage="bin/tar-stage-${arch}/Fealdhord-${VERSION}-linux-${arch}"
+          mkdir -p "$tar_stage"
+          install -m 0755 "$tar_bin" "$tar_stage/Fealdhord"
+          install -m 0644 build/linux/Fealdhord.desktop "$tar_stage/io.fealdhord.desktop"
+          install -m 0644 bin/icons/hicolor/256x256/apps/io.fealdhord.png "$tar_stage/io.fealdhord.png"
+          tar -czf "bin/release/Fealdhord-${VERSION}-linux-${arch}.tar.gz" -C "bin/tar-stage-${arch}" "Fealdhord-${VERSION}-linux-${arch}"
+
+          # 3. .AppImage
+          appimage_bin="bin/Fealdhord-${arch}-appimage"
+          CGO_ENABLED=1 go build -tags production,devtools -trimpath \
+            -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=appimage -s -w" \
+            -o "$appimage_bin" .
+          chmod +x build/linux/package-appimage.sh
+          build/linux/package-appimage.sh "$appimage_bin" "$arch" "bin/release/Fealdhord-${VERSION}-linux-${arch}.AppImage"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
@@ -111,7 +201,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: 发布到 GitHub Releases
+    name: 发布到 GitHub Releases 并刷新官网清单
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -120,19 +210,22 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ github.ref_name }}
+      VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
-      - name: 发布安装包与校验和
+
+      - name: 生成校验和并发布安装包
         working-directory: release
         run: |
-          files=(
-            "Fealdhord-${VERSION}-windows-amd64.zip"
-            "Fealdhord-${VERSION}-linux-amd64.deb"
-            "Fealdhord-${VERSION}-macos-universal.zip"
-          )
+          shopt -s nullglob
+          files=(Fealdhord-*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "未找到可发布的构建产物" >&2
+            exit 1
+          fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release upload "$VERSION" "${files[@]}" SHA256SUMS.txt --clobber
@@ -142,3 +235,9 @@ jobs:
             gh release create "$VERSION" "${files[@]}" SHA256SUMS.txt \
               --verify-tag --generate-notes "${flags[@]}"
           fi
+
+      - name: 触发 Vercel 官网与更新清单重建
+        if: env.VERCEL_DEPLOY_HOOK_URL != ''
+        run: |
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "已触发 Vercel 重新部署"

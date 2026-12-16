@@ -1,0 +1,44 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="折栈 Fealdhord"
+    Manufacturer="Fealdhord"
+    Version="$(var.MsiVersion)"
+    UpgradeCode="9F7E4C31-6D18-4D90-9132-6F0C42E2B510"
+    Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的折栈 Fealdhord。" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Fealdhord" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Fealdhord" />
+    </StandardDirectory>
+
+    <Feature Id="MainFeature" Title="折栈 Fealdhord" Level="1">
+      <ComponentGroupRef Id="AppComponents" />
+      <ComponentRef Id="ApplicationShortcut" />
+    </Feature>
+
+    <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+      <Component Id="MainExecutable" Guid="D1A6E315-8C62-4C12-9072-119A827E6501">
+        <File Id="FealdhordExe" Source="$(var.ExePath)" Name="Fealdhord.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="ApplicationShortcut" Directory="ApplicationProgramsFolder" Guid="A7F3C2B8-1B21-4F7D-8C23-411F5B09D210">
+      <Shortcut
+        Id="StartMenuShortcut"
+        Name="折栈 Fealdhord"
+        Description="本地优先的 AI 驱动 RSS 阅读工作台"
+        Target="[INSTALLFOLDER]Fealdhord.exe"
+        WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="CleanUpShortCut" Directory="ApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Fealdhord" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
