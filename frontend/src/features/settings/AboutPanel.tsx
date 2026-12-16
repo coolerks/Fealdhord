@@ -9,9 +9,11 @@ import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
 import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
+import { UpdateSection } from './UpdateSection'
 import appIcon from '../../../../build/appicon.png'
 
 const sourceURL = 'https://github.com/coolerks/Fealdhord'
+const websiteURL = 'https://fealdhord.vercel.app'
 
 export function AboutPanel({ developerMode, onDeveloperModeChange }: {
   developerMode: boolean
@@ -36,6 +38,14 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
       {info.isError && <Button variant="ghost" size="sm" onClick={() => { void info.refetch() }}>重试读取版本</Button>}
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Button asChild variant="outline" size="sm">
+          <a href={websiteURL} data-animated-trigger onClick={event => {
+            event.preventDefault()
+            void native.openURL(websiteURL).catch(() => { void notify('无法打开官网与文档', undefined, true) })
+          }}>
+            <AnimatedGlyph meaning="external-link" />官网与文档
+          </a>
+        </Button>
+        <Button asChild variant="outline" size="sm">
           <a href={sourceURL} data-animated-trigger onClick={event => {
             event.preventDefault()
             void native.openURL(sourceURL).catch(() => { void notify('无法打开源码仓库', undefined, true) })
@@ -50,6 +60,8 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
         )}
       </div>
     </SettingCard>
+
+    <UpdateSection />
 
     <SettingSection title="支持与调试">
       <SettingCard>

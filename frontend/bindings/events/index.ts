@@ -48,3 +48,8 @@ export const FealdhordRefresh = "fealdhord:refresh";
  */
 export const FealdhordScheduledNotice = "fealdhord:scheduled-notice";
 
+/**
+ * Name of the custom event "fealdhord:updater".
+ */
+export const FealdhordUpdater = "fealdhord:updater";
+

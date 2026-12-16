@@ -36,6 +36,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/today"
 	"github.com/coolerks/Fealdhord/internal/transfer"
 	"github.com/coolerks/Fealdhord/internal/translation"
+	"github.com/coolerks/Fealdhord/internal/updater"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -56,6 +57,7 @@ func init() {
 	application.RegisterEvent[notification.LocalNotice](notification.EventName)
 	application.RegisterEvent[applog.Entry](applog.EntryEventName)
 	application.RegisterEvent[applog.StorageStatus](applog.StorageEventName)
+	application.RegisterEvent[updater.ProgressEvent](updater.EventName)
 }
 
 func main() {
@@ -125,6 +127,22 @@ func main() {
 		defaultTransport.Proxy = netproxy.ProxyFunc
 		netproxy.Default().OnChange(defaultTransport.CloseIdleConnections)
 	}
+	updater.CleanupStaleBinary()
+	updaterCacheDir := ""
+	if userCache, cacheErr := os.UserCacheDir(); cacheErr == nil {
+		updaterCacheDir = filepath.Join(userCache, "Fealdhord")
+	}
+	updaterService := updater.NewService(updater.Options{
+		ConfigDir:      proxyConfigDir,
+		CacheDir:       updaterCacheDir,
+		CurrentVersion: fealdhord.Version(),
+		InstallKind:    fealdhord.InstallKind(),
+		DefaultBaseURL: fealdhord.DefaultUpdateBaseURL(),
+		Emit: func(event updater.ProgressEvent) {
+			desktop.Event.Emit(updater.EventName, event)
+		},
+		QuitFunc: desktop.Quit,
+	})
 	if pathErr == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		store, err := database.Open(ctx, filepath.Join(dataDir, "Fealdhord", "fealdhord.db"))
@@ -481,6 +499,7 @@ func main() {
 		})),
 		application.NewService(desktopintegration.NewNotifier()),
 		application.NewService(netproxyService),
+		application.NewService(updaterService),
 		application.NewService(readerService),
 		application.NewService(todayService),
 		application.NewService(aiconfig.NewAPI(aiConfig)),
@@ -550,6 +569,7 @@ func main() {
 	defer stopAutoRead()
 	desktop.OnShutdown(func() {
 		reopenWindow.Store(nil)
+		_ = updaterService.CancelDownload(context.Background())
 		themeService.Close()
 		platform.Shutdown()
 		transferService.Close()

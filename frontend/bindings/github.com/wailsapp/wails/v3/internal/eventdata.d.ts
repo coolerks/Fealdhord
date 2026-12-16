@@ -26,6 +26,9 @@ import type * as notification$0 from "../../../../coolerks/Fealdhord/internal/no
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import type * as refresh$0 from "../../../../coolerks/Fealdhord/internal/refresh/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as updater$0 from "../../../../coolerks/Fealdhord/internal/updater/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
@@ -38,6 +41,7 @@ declare module "@wailsio/runtime" {
             "fealdhord:library-changed": main$0.LibraryChanged;
             "fealdhord:refresh": refresh$0.Event;
             "fealdhord:scheduled-notice": notification$0.LocalNotice;
+            "fealdhord:updater": updater$0.ProgressEvent;
         }
     }
 }

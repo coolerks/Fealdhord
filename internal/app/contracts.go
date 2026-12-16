@@ -13,6 +13,7 @@ type Info struct {
 	WailsVersion string `json:"wails_version"`
 	Platform     string `json:"platform"`
 	Architecture string `json:"architecture"`
+	InstallKind  string `json:"install_kind"`
 }
 
 type InfoResult struct {

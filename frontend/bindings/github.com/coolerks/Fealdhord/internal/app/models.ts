@@ -16,6 +16,7 @@ export interface Info {
     "wails_version": string;
     "platform": string;
     "architecture": string;
+    "install_kind": string;
 }
 
 export interface InfoResult {

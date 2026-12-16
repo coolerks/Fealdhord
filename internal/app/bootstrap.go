@@ -41,13 +41,22 @@ func newBootstrapService(parent context.Context, emit func(OperationEvent), inte
 	return &BootstrapService{ctx: ctx, stop: stop, emit: emit, interval: interval, jobs: make(map[string]*operation)}
 }
 
-// 发布构建通过 Go 链接器注入对应的版本标签。
-var version = "0.1.0-dev"
+// 发布构建通过 Go 链接器注入对应的版本标签、安装形态与默认更新源。
+var (
+	version              = "0.1.0-dev"
+	installKind          = "dev"
+	defaultUpdateBaseURL = "https://fealdhord.vercel.app"
+)
+
+func Version() string              { return version }
+func InstallKind() string          { return installKind }
+func DefaultUpdateBaseURL() string { return defaultUpdateBaseURL }
 
 func (s *BootstrapService) GetInfo() InfoResult {
 	return InfoResult{OK: true, RequestID: rand.Text(), Data: &Info{
 		Name: "折栈 Fealdhord", Version: version, WailsVersion: "3.0.0",
 		Platform: runtime.GOOS, Architecture: runtime.GOARCH,
+		InstallKind: installKind,
 	}}
 }
 
