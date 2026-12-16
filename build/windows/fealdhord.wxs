@@ -9,7 +9,7 @@
     Codepage="65001"
     Scope="perUser">
 
-    <MajorUpgrade DowngradeErrorMessage="已安装更高版本的折栈 Fealdhord。" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更高版本的折栈 Fealdhord。" />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="FealdhordIcon.ico" SourceFile="$(var.IconPath)" />

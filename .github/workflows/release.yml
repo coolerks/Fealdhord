@@ -90,12 +90,14 @@ jobs:
           "$wails" generate syso -arch "$arch" -icon bin/icons/Fealdhord.ico \
             -manifest build/windows/Fealdhord.exe.manifest -out "rsrc_windows_${arch}.syso"
 
-          # 1. 免安装版（portable）
+          # 1. 免安装版（portable，压缩包内保持干净的 Fealdhord.exe）
           GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -tags production,devtools -trimpath \
             -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=portable -s -w -H windowsgui" \
             -o "bin/Fealdhord-${arch}-portable.exe" .
           cp "bin/Fealdhord-${arch}-portable.exe" "bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.exe"
-          powershell -NoProfile -Command "Compress-Archive -Path 'bin/Fealdhord-${arch}-portable.exe' -DestinationPath 'bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.zip' -Force"
+          mkdir -p "bin/portable-${arch}"
+          cp "bin/Fealdhord-${arch}-portable.exe" "bin/portable-${arch}/Fealdhord.exe"
+          powershell -NoProfile -Command "Compress-Archive -Path 'bin/portable-${arch}/Fealdhord.exe' -DestinationPath 'bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.zip' -Force"
 
           # 2. NSIS Setup.exe（installer）
           export PATH="$PATH:/c/Program Files (x86)/NSIS"
@@ -122,7 +124,13 @@ jobs:
           dotnet tool install --global wix --version 5.0.2 || true
           export PATH="$PATH:$(cygpath -u "$USERPROFILE/.dotnet/tools"):$HOME/.dotnet/tools"
           wix extension add -g WixToolset.UI.wixext/5.0.2 || true
-          msi_version="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
+          msi_base="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
+          msi_pre="$(echo "${VERSION#v}" | sed -nE 's/^.*[^0-9]([0-9]+)$/\1/p')"
+          if [ -n "$msi_pre" ] && [[ "${VERSION#v}" == *-* ]]; then
+            msi_version="${msi_base}.${msi_pre}"
+          else
+            msi_version="${msi_base}.0"
+          fi
           wix_arch="x64"
           if [ "$arch" = "arm64" ]; then wix_arch="arm64"; fi
           wix build build/windows/fealdhord.wxs \

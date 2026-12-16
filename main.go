@@ -610,6 +610,14 @@ func main() {
 	})
 	desktopintegration.ShowMainWindow(desktop, mainWindow)
 	installTray(desktop, mainWindow)
+	go func() {
+		time.Sleep(5 * time.Second)
+		if cfg, err := updaterService.GetConfig(context.Background()); err == nil && cfg.AutoCheck {
+			if _, err := updaterService.Check(context.Background()); err != nil {
+				slog.Debug("启动后台静默检查更新未完成", "component", "updater", "error", err)
+			}
+		}
+	}()
 	if err := desktop.Run(); err != nil {
 		stop()
 		slog.Error("桌面应用启动失败", "error", err)

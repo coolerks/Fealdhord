@@ -8,6 +8,22 @@ OUT_DIR="${4:?missing output dir}"
 
 mkdir -p "$OUT_DIR"
 
+SHORT_VER="${VERSION#v}"
+BASE_VER="$(echo "$SHORT_VER" | sed -E 's/-.*$//')"
+PRE_NUM="$(echo "$SHORT_VER" | sed -nE 's/^.*[^0-9]([0-9]+)$/\1/p')"
+if [ -n "$PRE_NUM" ] && [[ "$SHORT_VER" == *-* ]]; then
+  BUNDLE_VER="${BASE_VER}.${PRE_NUM}"
+else
+  BUNDLE_VER="${BASE_VER}"
+fi
+
+# 同步写入真实版本号到 Info.plist 并重新 ad-hoc 签名
+PLIST="${APP_PATH}/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${SHORT_VER}" "$PLIST"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUNDLE_VER}" "$PLIST"
+codesign --force --deep --sign - "$APP_PATH"
+codesign --verify --deep --strict "$APP_PATH"
+
 ZIP_OUT="${OUT_DIR}/Fealdhord-${VERSION}-macos-${ARCH_LABEL}.app.zip"
 DMG_OUT="${OUT_DIR}/Fealdhord-${VERSION}-macos-${ARCH_LABEL}.dmg"
 PKG_OUT="${OUT_DIR}/Fealdhord-${VERSION}-macos-${ARCH_LABEL}.pkg"
@@ -24,17 +40,27 @@ ln -s /Applications "$DMG_STAGE/Applications"
 hdiutil create -volname "Fealdhord ${VERSION}" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_OUT"
 rm -rf "$DMG_STAGE"
 
-# 3. .pkg（安装到 /Applications）
+# 3. .pkg（禁用 Bundle Relocation，始终安装至 /Applications）
+PKG_ROOT="bin/pkg-root-${ARCH_LABEL}"
+COMP_PLIST="bin/pkg-component-${ARCH_LABEL}.plist"
 COMPONENT_PKG="bin/fealdhord-component-${ARCH_LABEL}.pkg"
-rm -f "$COMPONENT_PKG"
+rm -rf "$PKG_ROOT" "$COMP_PLIST" "$COMPONENT_PKG"
+mkdir -p "$PKG_ROOT"
+cp -R "$APP_PATH" "$PKG_ROOT/"
+
+pkgbuild --analyze --root "$PKG_ROOT" "$COMP_PLIST"
+/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$COMP_PLIST"
+
 pkgbuild \
-  --component "$APP_PATH" \
+  --root "$PKG_ROOT" \
+  --component-plist "$COMP_PLIST" \
   --install-location /Applications \
   --identifier "io.fealdhord.desktop" \
-  --version "${VERSION#v}" \
+  --version "${BUNDLE_VER}" \
   "$COMPONENT_PKG"
 
 productbuild \
   --package "$COMPONENT_PKG" \
   "$PKG_OUT"
-rm -f "$COMPONENT_PKG"
+
+rm -rf "$PKG_ROOT" "$COMP_PLIST" "$COMPONENT_PKG"

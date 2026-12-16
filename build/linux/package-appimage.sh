@@ -10,8 +10,9 @@ rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 
 install -m 0755 "$BINARY" "$APPDIR/usr/bin/Fealdhord"
-install -m 0644 build/linux/Fealdhord.desktop "$APPDIR/io.fealdhord.desktop"
-install -m 0644 build/linux/Fealdhord.desktop "$APPDIR/usr/share/applications/io.fealdhord.desktop"
+sed 's|^Exec=.*|Exec=Fealdhord|' build/linux/Fealdhord.desktop > "$APPDIR/io.fealdhord.desktop"
+chmod 0644 "$APPDIR/io.fealdhord.desktop"
+install -m 0644 "$APPDIR/io.fealdhord.desktop" "$APPDIR/usr/share/applications/io.fealdhord.desktop"
 install -m 0644 bin/icons/hicolor/256x256/apps/io.fealdhord.png "$APPDIR/io.fealdhord.png"
 install -m 0644 bin/icons/hicolor/256x256/apps/io.fealdhord.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/io.fealdhord.png"
 
