@@ -94,14 +94,14 @@ export default function HomePage() {
               className="inline-flex items-center gap-2 rounded-xl bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground shadow-xs transition hover:opacity-90"
             >
               <Download className="size-4" />
-              免费下载
+              立即下载
             </Link>
             <Link
               href="/docs"
               className="inline-flex items-center gap-2 rounded-xl border border-fd-border bg-fd-card px-5 py-2.5 text-sm font-medium transition hover:bg-fd-muted"
             >
               <BookOpen className="size-4" />
-              阅读完整文档
+              阅读文档
               <ArrowRight className="size-3.5" />
             </Link>
           </div>
