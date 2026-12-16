@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Moon, RotateCcw, Sun, MousePointerClick } from 'lucide-react';
 import themesData from '@/data/builtin-themes.json';
 
@@ -64,7 +64,8 @@ export function RealAppEmbed({
   clickToInteract = false,
   title = '折栈',
 }: RealAppEmbedProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const fullscreenRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [visible, setVisible] = useState(eager);
   const [scene, setScene] = useState<DemoScene>(initialScene);
@@ -74,11 +75,11 @@ export function RealAppEmbed({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [interactive, setInteractive] = useState(!clickToInteract);
 
-  const effectiveEmbedMode: 'full' | 'panel' = isFullscreen ? 'full' : initialEmbedMode;
+  const isWindowMode = initialEmbedMode === 'full' || isFullscreen;
 
   useEffect(() => {
     if (eager || visible) return;
-    const el = containerRef.current;
+    const el = wrapperRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
       return;
@@ -98,7 +99,7 @@ export function RealAppEmbed({
 
   useEffect(() => {
     const onFsChange = () => {
-      const active = document.fullscreenElement === containerRef.current;
+      const active = document.fullscreenElement === fullscreenRef.current;
       setIsFullscreen(active);
       if (active) setInteractive(true);
     };
@@ -106,8 +107,8 @@ export function RealAppEmbed({
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const toggleFullscreen = async () => {
-    const el = containerRef.current;
+  const toggleFullscreen = useCallback(async () => {
+    const el = fullscreenRef.current;
     if (!el) return;
     try {
       if (document.fullscreenElement === el) {
@@ -120,8 +121,21 @@ export function RealAppEmbed({
     } catch {
       setIsFullscreen((v) => !v);
     }
-  };
+  }, []);
 
+  // 监听来自 iframe 内置 macOS 绿灯的全屏切换请求
+  useEffect(() => {
+    const onMessage = (event: MessageEvent<{ type?: string }>) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.data?.type === 'fealdhord:demo-toggle-fullscreen') {
+        void toggleFullscreen();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [toggleFullscreen]);
+
+  // 与沙箱内应用实时同步场景、主题与浅深色
   useEffect(() => {
     if (!visible) return;
     const send = () => {
@@ -129,7 +143,7 @@ export function RealAppEmbed({
         {
           type: 'fealdhord:demo-control',
           scene,
-          embedMode: effectiveEmbedMode,
+          embedMode: isWindowMode ? 'full' : 'panel',
           todayStyle: initialTodayStyle,
           settingsTab,
           themeId,
@@ -140,112 +154,82 @@ export function RealAppEmbed({
     };
     send();
     const onReady = (event: MessageEvent<{ type?: string }>) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
       if (event.data?.type === 'fealdhord:demo-ready') send();
     };
     window.addEventListener('message', onReady);
     return () => window.removeEventListener('message', onReady);
-  }, [visible, scene, effectiveEmbedMode, initialTodayStyle, settingsTab, themeId, mode]);
+  }, [visible, scene, isWindowMode, initialTodayStyle, settingsTab, themeId, mode]);
 
-  const initialQuery = new URLSearchParams({
+  // 仅以初始参数和窗口/组件模式构造 src，主题/浅深色/场景切换均通过 postMessage 无刷新实时同步
+  const queryParams = new URLSearchParams({
     demo: '1',
-    embed: initialEmbedMode,
     scene: initialScene,
     todayStyle: initialTodayStyle,
     theme: initialTheme,
     mode: initialMode,
     ...(settingsTab ? { settingsTab } : {}),
+    ...(!isWindowMode ? { widget: initialScene } : {}),
   }).toString();
 
-  const iframeSrc = `/app-demo/index.html?${initialQuery}#r=${reloadNonce}`;
+  const iframeSrc = `/app-demo/index.html?${queryParams}#r=${reloadNonce}`;
+  const iframeKey = `${isWindowMode ? 'win' : 'widget'}-${reloadNonce}`;
 
   return (
-    <div
-      ref={containerRef}
-      className={
-        isFullscreen
-          ? 'not-prose flex h-screen w-screen flex-col overflow-hidden bg-fd-background'
-          : 'not-prose my-6 overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-[0_18px_50px_-15px_rgba(0,0,0,0.16)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.55)]'
-      }
-    >
-      {/* 仿真 macOS 窗口标题栏 */}
-      <div
-        className={`flex h-11 shrink-0 items-center justify-between gap-3 border-b border-fd-border/80 bg-fd-muted/60 px-3.5 backdrop-blur-md select-none ${
-          isFullscreen ? '' : 'rounded-t-2xl'
-        }`}
-      >
-        {/* 左上角 macOS 红绿灯 */}
+    <div ref={wrapperRef} className="not-prose my-6">
+      {/* 外部轻量控制栏：独立于窗口/组件框之外，不伪造系统标题栏也不遮挡组件内部按钮 */}
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-3 rounded-full border border-[#e0443e]/80 bg-[#ff5f57]"
-          />
-          <span
-            aria-hidden="true"
-            className="size-3 rounded-full border border-[#dea123]/80 bg-[#febc2e]"
-          />
-          <button
-            type="button"
-            onClick={() => {
-              void toggleFullscreen();
-            }}
-            title={isFullscreen ? '退出全屏' : '进入浏览器全屏预览'}
-            aria-label={isFullscreen ? '退出全屏' : '进入浏览器全屏预览'}
-            className="size-3 rounded-full border border-[#1aab29]/80 bg-[#28c840] transition hover:brightness-95"
-          />
-          {!showSceneTabs && (
-            <span className="ml-2 truncate text-xs font-medium text-fd-muted-foreground">
-              {title}
-            </span>
+          {showSceneTabs ? (
+            <div className="inline-flex items-center gap-0.5 rounded-xl border border-fd-border/80 bg-fd-card/80 p-1 text-xs shadow-2xs backdrop-blur">
+              {SCENE_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setScene(t.id);
+                    setInteractive(true);
+                  }}
+                  className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                    scene === t.id
+                      ? 'bg-fd-primary text-fd-primary-foreground shadow-xs'
+                      : 'text-fd-muted-foreground hover:text-fd-foreground'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-fd-muted-foreground">{title}</span>
           )}
         </div>
 
-        {/* 中间场景快切胶囊（仅在首页旗舰窗口显示） */}
-        {showSceneTabs && (
-          <div className="hidden items-center gap-0.5 rounded-lg border border-fd-border/80 bg-fd-background/80 p-0.5 text-xs md:inline-flex">
-            {SCENE_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setScene(t.id);
-                  setInteractive(true);
-                }}
-                className={`rounded-md px-2.5 py-1 font-medium transition ${
-                  scene === t.id
-                    ? 'bg-fd-primary text-fd-primary-foreground shadow-xs'
-                    : 'text-fd-muted-foreground hover:text-fd-foreground'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* 右侧控制按钮 */}
         <div className="flex items-center gap-1.5">
-          <div className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-background/70 p-0.5 text-xs">
+          <div className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-card/80 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setMode('light')}
-              className={`inline-flex items-center rounded-md px-2 py-1 ${
+              className={`inline-flex items-center rounded-md px-2 py-1 transition ${
                 mode === 'light'
                   ? 'bg-fd-muted text-fd-foreground shadow-xs'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
               }`}
               aria-label="浅色模式"
+              title="浅色模式"
             >
               <Sun className="size-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setMode('dark')}
-              className={`inline-flex items-center rounded-md px-2 py-1 ${
+              className={`inline-flex items-center rounded-md px-2 py-1 transition ${
                 mode === 'dark'
                   ? 'bg-fd-muted text-fd-foreground shadow-xs'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
               }`}
               aria-label="深色模式"
+              title="深色模式"
             >
               <Moon className="size-3.5" />
             </button>
@@ -254,7 +238,7 @@ export function RealAppEmbed({
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-background/70 p-1.5 text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground"
+            className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-card/80 p-1.5 text-fd-muted-foreground transition hover:bg-fd-muted hover:text-fd-foreground"
             title="重置演示状态"
             aria-label="重置演示状态"
           >
@@ -266,27 +250,18 @@ export function RealAppEmbed({
             onClick={() => {
               void toggleFullscreen();
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-fd-border/80 bg-fd-background/70 px-2 py-1 text-xs font-medium text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground"
-            title={isFullscreen ? '退出全屏' : '全屏预览'}
+            className="inline-flex items-center gap-1 rounded-lg border border-fd-border/80 bg-fd-card/80 px-2.5 py-1 text-xs font-medium text-fd-muted-foreground transition hover:bg-fd-muted hover:text-fd-foreground"
+            title="进入浏览器全屏体验"
           >
-            {isFullscreen ? (
-              <>
-                <Minimize2 className="size-3.5" />
-                <span className="hidden sm:inline">退出全屏</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="size-3.5" />
-                <span className="hidden sm:inline">全屏体验</span>
-              </>
-            )}
+            <Maximize2 className="size-3.5" />
+            <span className="hidden sm:inline">全屏体验</span>
           </button>
         </div>
       </div>
 
-      {/* 18 套真实主题切换栏 */}
+      {/* 18 套真实主题切换栏（位于窗口外上方，不侵入应用内部） */}
       {showThemePicker && (
-        <div className="grid grid-cols-3 gap-1.5 border-b border-fd-border/70 bg-fd-muted/30 p-2.5 sm:grid-cols-6">
+        <div className="mb-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-fd-border/80 bg-fd-card/70 p-2 sm:grid-cols-6">
           {THEMES.map((t) => {
             const p = t.preview[mode];
             const active = themeId === t.id;
@@ -315,39 +290,58 @@ export function RealAppEmbed({
         </div>
       )}
 
-      {/* 真实折栈桌面应用内容区 */}
+      {/* 真实窗口 / 独立组件容器（全屏时直接铺满整个浏览器屏幕，仅展示折栈） */}
       <div
+        ref={fullscreenRef}
         className={
           isFullscreen
-            ? 'relative min-h-0 flex-1 bg-fd-background'
-            : 'relative bg-fd-background'
+            ? 'relative flex h-screen w-screen flex-col overflow-hidden bg-fd-background'
+            : initialEmbedMode === 'full'
+              ? 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-[0_20px_55px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_26px_65px_-16px_rgba(0,0,0,0.58)]'
+              : 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-sm'
         }
-        style={isFullscreen ? undefined : { height: `${height}px` }}
+        style={isFullscreen ? undefined : { height }}
       >
         {visible ? (
           <>
             <iframe
-              key={reloadNonce}
+              key={iframeKey}
               ref={iframeRef}
               src={iframeSrc}
               title={title}
-              className={`block size-full border-0 ${interactive ? '' : 'pointer-events-none'}`}
+              className="block h-full w-full border-0"
+              loading={eager ? 'eager' : 'lazy'}
+              allow="clipboard-write"
             />
-            {!interactive && (
+            {!interactive && !isFullscreen && (
               <button
                 type="button"
                 onClick={() => setInteractive(true)}
-                className="group absolute inset-0 flex items-end justify-end bg-transparent p-4 transition hover:bg-black/[0.02]"
+                className="group absolute inset-0 z-10 flex items-end justify-end bg-transparent p-4 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+                aria-label="点击开始与真实界面交互"
               >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/95 px-3.5 py-1.5 text-xs font-medium text-fd-foreground shadow-md backdrop-blur transition group-hover:scale-[1.02]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/95 px-3 py-1.5 text-xs font-medium text-fd-foreground shadow-md backdrop-blur transition group-hover:scale-[1.02]">
                   <MousePointerClick className="size-3.5 text-fd-primary" />
-                  点击进入交互（不抢占外层滚动）
+                  点击开始交互
                 </span>
+              </button>
+            )}
+            {isFullscreen && (
+              <button
+                type="button"
+                onClick={() => {
+                  void toggleFullscreen();
+                }}
+                className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/90 px-3 py-1.5 text-xs font-medium text-fd-foreground shadow-lg backdrop-blur transition hover:bg-fd-muted"
+                title="退出全屏（Esc）"
+              >
+                <Minimize2 className="size-3.5" />
+                退出全屏
               </button>
             )}
           </>
         ) : (
-          <div className="flex size-full items-center justify-center text-xs text-fd-muted-foreground">
+          <div className="flex h-full w-full items-center justify-center bg-fd-muted/20 text-xs text-fd-muted-foreground">
             正在加载折栈真实界面…
           </div>
         )}

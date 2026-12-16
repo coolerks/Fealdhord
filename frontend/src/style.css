@@ -1207,19 +1207,70 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
   padding: 18px 44px 30px;
 }
 
-/* 文档与局部聚焦嵌入式沙箱模式：隐藏主侧栏与设置导航栏，让核心面板铺满宽敞视口 */
-html[data-demo-embed="panel"] .application-menu,
-html[data-demo-embed="panel"] .sidebar-track,
-html[data-demo-embed="panel"] .sidebar-track + .splitter,
-html[data-demo-embed="panel"] .settings-sidebar-host,
-html[data-demo-embed="panel"] .settings-layout > .glass-sidebar,
-html[data-demo-embed="panel"] .settings-layout > .splitter {
-  display: none !important;
+/* 演示模式 macOS 原生红绿灯（内置于应用侧栏标题区左上角，与折叠侧栏按钮同一水平线） */
+.demo-mac-traffic-lights {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  inset-inline-start: 18px;
+  height: var(--workspace-toolbar-height, 54px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-html[data-demo-embed="panel"] .workspace-shell,
-html[data-demo-embed="panel"] .app-shell {
-  grid-template-columns: minmax(0, 1fr) !important;
+.demo-traffic-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0.5px solid rgba(0, 0, 0, 0.14);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  transition: filter 120ms ease, transform 120ms ease;
 }
-html[data-demo-embed="panel"] .settings-layout {
-  grid-template-columns: minmax(0, 1fr) !important;
+.demo-traffic-red {
+  background: #ff5f57;
+}
+.demo-traffic-yellow {
+  background: #febc2e;
+}
+.demo-traffic-green {
+  background: #28c840;
+  cursor: pointer;
+}
+.demo-traffic-green:hover {
+  filter: brightness(0.92);
+  transform: scale(1.06);
+}
+.demo-traffic-green:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* 独立组件沙箱挂载容器（跳过 Shell，无侧栏与壳层外壳） */
+.demo-widget-root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+}
+.demo-widget-root > .reading-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+.demo-widget-root .settings-workspace {
+  position: relative;
+  inset: auto;
+}
+.demo-widget-root .chat-workspace {
+  position: relative;
+  inset: auto;
 }

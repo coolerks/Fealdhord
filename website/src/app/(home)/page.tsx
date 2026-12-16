@@ -149,7 +149,7 @@ export default function HomePage() {
             <div>
               <h2 className="text-2xl font-bold tracking-tight">18 套内置主题，真实界面一键换肤</h2>
               <p className="mt-1 text-sm text-fd-muted-foreground">
-                直接注入仓库内真实的主题 CSS 设计令牌，点左上角绿灯可全屏体验完整窗口换肤。
+                直接注入仓库内真实的主题 CSS 设计令牌，点击右上角「全屏体验」可切换到完整桌面窗口实时换肤。
               </p>
             </div>
             <Link href="/docs/guides/themes" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">

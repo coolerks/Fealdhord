@@ -14,6 +14,8 @@ import { IconMotionContext } from '@/components/animated-glyph'
 import { effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { Shell } from '@/app/Shell'
 import { DemoController } from '@/demo/DemoController'
+import { DemoWidgetView } from '@/demo/DemoWidgetView'
+import { isDemoMode, readDemoParams } from '@/demo/mode'
 import { unmountOpenUIDevtools } from '@/features/chat/openui/devtools'
 
 function IconMotionProvider({children}:{children:React.ReactNode}) {
@@ -30,6 +32,10 @@ function PreferencesGate() {
   useEffect(() => { if (!preferences?.developer_mode) unmountOpenUIDevtools() }, [preferences?.developer_mode])
   if (query.isError) return <main className="app-loading"><Empty><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={AlertCircle} meaning="badge-alert"/></EmptyMedia><EmptyTitle>暂时无法读取本地设置</EmptyTitle><EmptyDescription>请检查桌面服务和数据目录权限，然后重试。</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" onClick={() => { void query.refetch() }}>重新载入</Button></EmptyContent></Empty></main>
   if (!preferences) return <main className="app-loading" aria-label="正在恢复阅读空间"><Skeleton className="size-10" /><Skeleton className="h-4 w-36" /><span>正在恢复阅读空间…</span></main>
+  if (isDemoMode()) {
+    const widget = readDemoParams().widget
+    if (widget) return <DemoWidgetView widget={widget} />
+  }
   return <><DemoController /><Shell /></>
 }
 

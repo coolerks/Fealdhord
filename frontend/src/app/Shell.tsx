@@ -47,6 +47,7 @@ import { ThemeRuntime } from '@/features/themes/ThemeRuntime'
 import { Toolbar } from './Toolbar'
 import { clearSelectionWithin } from './TextSelection'
 import { cn } from '@/lib/utils'
+import { isDemoMode } from '@/demo/mode'
 
 const DiagnosticPanel = lazy(() => import('@/features/settings/DiagnosticPanel'))
 const InlineChatPanel = lazy(() => import('@/features/chat/InlineChatPanel').then(module => ({ default: module.InlineChatPanel })))
@@ -597,6 +598,27 @@ export function Shell() {
     <div className="desktop-shell" data-platform={platform}>
       {platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
       <div ref={shell} className="app-shell" style={{ '--sidebar-width': `${sidebarWidth}px`, '--list-width': `${listWidth}px`, '--list-width-cap': `${listMaxShare * 100}%` } as CSSProperties} data-view={preferences.article_view_mode} data-sidebar-collapsed={sidebarCollapsed} data-sidebar-resizing={sidebarDraft !== null}>
+      {platform === 'mac' && isDemoMode() && (
+        <div className="demo-mac-traffic-lights" role="group" aria-label="窗口控制">
+          <span className="demo-traffic-dot demo-traffic-red" aria-hidden="true" />
+          <span className="demo-traffic-dot demo-traffic-yellow" aria-hidden="true" />
+          <button
+            type="button"
+            className="demo-traffic-dot demo-traffic-green"
+            title="全屏体验"
+            aria-label="切换全屏体验"
+            onClick={() => {
+              if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'fealdhord:demo-toggle-fullscreen' }, '*')
+              } else if (document.fullscreenElement) {
+                void document.exitFullscreen?.()
+              } else {
+                void document.documentElement.requestFullscreen?.()
+              }
+            }}
+          />
+        </div>
+      )}
       {!customTitleBar && <div className="sidebar-toggle">{sidebarToggle}</div>}
       <Tabs asChild value={globalChat ? 'ai' : 'articles'} activationMode="manual" onValueChange={value => {
         if (value === 'ai') openChat({ kind: 'global', id: '', label: 'AI 助手' })

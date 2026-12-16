@@ -71,3 +71,19 @@ export const Clipboard = {
     return RealRuntime.Clipboard.SetText(text)
   },
 }
+
+export const System = {
+  ...RealRuntime.System,
+  IsMac() {
+    if (isDemoMode()) return true
+    return RealRuntime.System.IsMac()
+  },
+  IsWindows() {
+    if (isDemoMode()) return false
+    return RealRuntime.System.IsWindows()
+  },
+  IsLinux() {
+    if (isDemoMode()) return false
+    return RealRuntime.System.IsLinux()
+  },
+}

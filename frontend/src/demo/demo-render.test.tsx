@@ -33,10 +33,34 @@ describe('Demo 沙箱模式真实应用渲染', () => {
   it('以 demo=1 启动 today 场景并渲染侧栏与主工作区零报错', async () => {
     window.history.replaceState({}, '', '/?demo=1&scene=today')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const { unmount } = render(<App client={client} />)
+    const { container, unmount } = render(<App client={client} />)
     try {
       expect(await screen.findByText('工程与架构')).toBeInTheDocument()
       expect(screen.getByText('设计与排版')).toBeInTheDocument()
+      expect(container.querySelector('.demo-mac-traffic-lights')).not.toBeNull()
+    } finally {
+      unmount()
+      client.clear()
+    }
+  })
+
+  it.each([
+    { widget: 'today', query: 'widget=today', expected: /今天|工作台|今日消化/ },
+    { widget: 'reader', query: 'widget=reader', expected: /Local-First Reading Engines/ },
+    { widget: 'category', query: 'widget=category', expected: /工程与架构/ },
+    { widget: 'articles', query: 'widget=articles', expected: /全部文章/ },
+    { widget: 'chat', query: 'widget=chat', expected: /已为你检索今日订阅库/ },
+    { widget: 'settings', query: 'widget=settings&settingsTab=about', expected: /当前版本/ },
+  ])('独立组件模式 $widget 跳过 Shell 与侧栏并直接挂载核心组件', async ({ query, expected }) => {
+    window.history.replaceState({}, '', `/?demo=1&${query}`)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { container, unmount } = render(<App client={client} />)
+    try {
+      expect((await screen.findAllByText(expected)).length).toBeGreaterThan(0)
+      expect(container.querySelector('.demo-widget-root')).not.toBeNull()
+      expect(container.querySelector('.app-shell')).toBeNull()
+      expect(container.querySelector('#workspace-sidebar')).toBeNull()
+      expect(container.querySelector('.demo-mac-traffic-lights')).toBeNull()
     } finally {
       unmount()
       client.clear()

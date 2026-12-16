@@ -35,6 +35,7 @@ function applyScene(
 
   if (scene === 'settings') {
     ws.showSettings((opts.settingsTab || 'appearance') as Parameters<typeof ws.showSettings>[0])
+    useWorkspace.setState({ settingsPresentation: 'full' })
     return
   }
 
@@ -116,7 +117,7 @@ export function DemoController() {
     if (!isDemoMode() || !ready) return
     const params = readDemoParams()
     document.documentElement.setAttribute('data-demo-embed', params.embedMode)
-    applyScene(params.scene, {
+    applyScene(params.widget || params.scene, {
       todayStyle: params.todayStyle,
       settingsTab: params.settingsTab,
       articleId: params.articleId,
