@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
-    Name="折栈 Fealdhord"
+    Name="折栈"
     Manufacturer="Fealdhord"
     Version="$(var.MsiVersion)"
     UpgradeCode="9F7E4C31-6D18-4D90-9132-6F0C42E2B510"
@@ -9,7 +9,7 @@
     Codepage="65001"
     Scope="perUser">
 
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更高版本的折栈 Fealdhord。" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更高版本的折栈。" />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="FealdhordIcon.ico" SourceFile="$(var.IconPath)" />
@@ -30,7 +30,7 @@
 
     <StandardDirectory Id="DesktopFolder" />
 
-    <Feature Id="MainFeature" Title="折栈 Fealdhord" Level="1">
+    <Feature Id="MainFeature" Title="折栈" Level="1">
       <ComponentGroupRef Id="AppComponents" />
       <ComponentRef Id="ApplicationShortcut" />
       <ComponentRef Id="DesktopShortcutComponent" />
@@ -47,7 +47,7 @@
     <Component Id="ApplicationShortcut" Directory="ApplicationProgramsFolder" Guid="A7F3C2B8-1B21-4F7D-8C23-411F5B09D210">
       <Shortcut
         Id="StartMenuShortcut"
-        Name="折栈 Fealdhord"
+        Name="折栈"
         Description="本地优先的 AI 驱动 RSS 阅读工作台"
         Target="[INSTALLFOLDER]Fealdhord.exe"
         WorkingDirectory="INSTALLFOLDER"
@@ -59,7 +59,7 @@
     <Component Id="DesktopShortcutComponent" Directory="DesktopFolder" Guid="C4E8B219-4F3A-4E6B-9B72-7C8E2F41A905">
       <Shortcut
         Id="DesktopShortcut"
-        Name="折栈 Fealdhord"
+        Name="折栈"
         Description="本地优先的 AI 驱动 RSS 阅读工作台"
         Target="[INSTALLFOLDER]Fealdhord.exe"
         WorkingDirectory="INSTALLFOLDER"

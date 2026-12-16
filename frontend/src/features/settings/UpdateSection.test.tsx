@@ -129,7 +129,8 @@ describe('UpdateSection', () => {
 
     expect(await screen.findByText(/当前版本 0\.1\.0-alpha\.54/)).toBeInTheDocument()
 
-    const input = screen.getByLabelText('自定义更新源域名')
+    await user.click(screen.getByRole('tab', { name: '自定义' }))
+    const input = await screen.findByLabelText('自定义更新源域名')
     await user.type(input, 'https://dl.example.com')
     await user.click(screen.getByRole('button', { name: '保存' }))
     await waitFor(() => {

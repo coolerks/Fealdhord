@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, RefreshCw, RotateCw, ShieldCheck, X } from 'lucide-react'
+import { AnimatedCollapse } from '@/components/ui/animated-collapse'
 import { Button } from '@/components/ui/button'
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { toast } from '@/components/ui/toast-manager'
 import { native } from '@/lib/native'
 import {
@@ -69,6 +72,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
   })
 
   const [liveProgress, setLiveProgress] = useState<ProgressEvent | null>(null)
+  const [sourceModeDraft, setSourceModeDraft] = useState<'default' | 'custom' | null>(null)
   const [customURLDraft, setCustomURLDraft] = useState<string | null>(null)
   const [errorText, setErrorText] = useState<string>('')
   const [applyFeedback, setApplyFeedback] = useState<ApplyResult | null>(null)
@@ -86,15 +90,18 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
   const config = status?.config
   const lastCheck = status?.last_check ?? null
   const progress = liveProgress ?? status?.progress ?? null
+  const savedSourceMode: 'default' | 'custom' = config?.custom_base_url ? 'custom' : 'default'
+  const sourceMode = sourceModeDraft ?? savedSourceMode
   const currentCustomURL = customURLDraft ?? config?.custom_base_url ?? ''
   const customURLDirty = customURLDraft !== null && customURLDraft.trim() !== (config?.custom_base_url ?? '')
 
   const saveConfigMutation = useMutation({
     mutationFn: (input: { channel: Channel; auto_check: boolean; custom_base_url: string }) =>
       client.saveConfig(input),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       setErrorText('')
       setCustomURLDraft(null)
+      setSourceModeDraft(saved.custom_base_url ? 'custom' : 'default')
       void queryClient.invalidateQueries({ queryKey: updaterStatusKey })
       toast.add({ title: '更新设置已保存' })
     },
@@ -174,6 +181,22 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     })
   }
 
+  function updateSourceMode(nextMode: string) {
+    const mode = nextMode === 'custom' ? 'custom' : 'default'
+    setErrorText('')
+    setSourceModeDraft(mode)
+    if (mode === 'default') {
+      setCustomURLDraft('')
+      if (config && config.custom_base_url) {
+        saveConfigMutation.mutate({
+          channel: config.channel,
+          auto_check: config.auto_check,
+          custom_base_url: '',
+        })
+      }
+    }
+  }
+
   function saveCustomURL() {
     if (!config) return
     saveConfigMutation.mutate({
@@ -237,30 +260,44 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
           />
         </SettingRow>
 
-        <div className="px-4 py-3">
-          <Field>
-            <FieldLabel htmlFor="updater-custom-url" className="font-normal">自定义更新源域名</FieldLabel>
-            <div className="mt-1.5 flex items-center gap-2">
-              <Input
-                id="updater-custom-url"
-                value={currentCustomURL}
-                onChange={(e) => setCustomURLDraft(e.target.value)}
-                placeholder={status?.default_base_url || 'https://fealdhord.vercel.app'}
-                disabled={!config || saveConfigMutation.isPending}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!customURLDirty || saveConfigMutation.isPending}
-                onClick={saveCustomURL}
-              >
-                保存
-              </Button>
-            </div>
-            {errorText && <FieldError>{errorText}</FieldError>}
-          </Field>
-        </div>
+        <SettingRow>
+          <span className="text-[13px]">更新源</span>
+          <ChoiceTabs value={sourceMode} onValueChange={updateSourceMode} aria-label="更新源">
+            <TabsTrigger value="default" disabled={!config || saveConfigMutation.isPending}>
+              官方默认
+            </TabsTrigger>
+            <TabsTrigger value="custom" disabled={!config || saveConfigMutation.isPending}>
+              自定义
+            </TabsTrigger>
+          </ChoiceTabs>
+        </SettingRow>
+
+        <AnimatedCollapse open={sourceMode === 'custom'}>
+          <div className="border-t border-border px-4 py-3">
+            <Field>
+              <FieldLabel htmlFor="updater-custom-url" className="sr-only">自定义更新源域名</FieldLabel>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="updater-custom-url"
+                  value={currentCustomURL}
+                  onChange={(e) => setCustomURLDraft(e.target.value)}
+                  placeholder={status?.default_base_url || 'https://fealdhord.vercel.app'}
+                  disabled={!config || saveConfigMutation.isPending}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!customURLDirty || saveConfigMutation.isPending}
+                  onClick={saveCustomURL}
+                >
+                  保存
+                </Button>
+              </div>
+              {errorText && <FieldError>{errorText}</FieldError>}
+            </Field>
+          </div>
+        </AnimatedCollapse>
 
         {lastCheck?.has_update && (
           <div className="space-y-3 px-4 py-3.5">
