@@ -216,17 +216,15 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
 
         <SettingRow>
           <FieldLabel htmlFor="updater-channel" className="font-normal">更新渠道</FieldLabel>
-          <div className="w-52">
-            <SearchableSelect
-              id="updater-channel"
-              label="更新渠道"
-              value={config?.channel ?? 'alpha'}
-              onValueChange={updateChannel}
-              options={channelOptions}
-              placeholder="选择更新渠道"
-              disabled={!config || saveConfigMutation.isPending}
-            />
-          </div>
+          <SearchableSelect
+            id="updater-channel"
+            label="更新渠道"
+            value={config?.channel ?? 'alpha'}
+            onValueChange={updateChannel}
+            options={channelOptions}
+            placeholder="选择更新渠道"
+            disabled={!config || saveConfigMutation.isPending}
+          />
         </SettingRow>
 
         <SettingRow>
