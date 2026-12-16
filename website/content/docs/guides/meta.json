@@ -1,6 +1,7 @@
 {
   "title": "功能指南",
   "pages": [
+    "ui-menus-buttons",
     "today",
     "feeds-categories",
     "library",
