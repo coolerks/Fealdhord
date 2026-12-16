@@ -1,0 +1,611 @@
+[
+  {
+    "id": "default",
+    "name": "默认",
+    "description": "折栈原生极简界面与三端系统材质，克制通透。",
+    "category": "default",
+    "preview": {
+      "light": {
+        "background": "#ffffff",
+        "sidebar": "#ededef",
+        "foreground": "#202020",
+        "primary": "#292929",
+        "titlebar": "#f5f5f7",
+        "card": "#ffffff",
+        "border": "#e5e5e7",
+        "radius": "8px",
+        "borderWidth": "1px",
+        "shadow": "0 1px 3px rgba(0, 0, 0, 0.06)",
+        "style": "default"
+      },
+      "dark": {
+        "background": "#202022",
+        "sidebar": "#232327",
+        "foreground": "#f1f1f2",
+        "primary": "#ededf0",
+        "titlebar": "#232327",
+        "card": "#2a2a2d",
+        "border": "#39393d",
+        "radius": "8px",
+        "borderWidth": "1px",
+        "shadow": "0 2px 8px rgba(0, 0, 0, 0.35)",
+        "style": "default"
+      }
+    }
+  },
+  {
+    "id": "builtin:sujian",
+    "name": "素笺",
+    "description": "东方宣纸花笺手记：淡雅宣纸落叶水印、居中白纸浮页、朱砂微线与首字下沉。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f6f3ed",
+        "sidebar": "#f3efe7",
+        "foreground": "#2b2824",
+        "primary": "#a94434",
+        "titlebar": "#f1ece3",
+        "card": "#ffffff",
+        "border": "#e5ded2",
+        "radius": "6px",
+        "borderWidth": "1px",
+        "shadow": "0 2px 12px rgba(43, 40, 36, 0.06)",
+        "style": "editorial"
+      },
+      "dark": {
+        "background": "#181614",
+        "sidebar": "#1d1a17",
+        "foreground": "#eae3d8",
+        "primary": "#df7a68",
+        "titlebar": "#151311",
+        "card": "#221f1c",
+        "border": "#36302a",
+        "radius": "6px",
+        "borderWidth": "1px",
+        "shadow": "0 4px 16px rgba(0, 0, 0, 0.35)",
+        "style": "editorial"
+      }
+    }
+  },
+  {
+    "id": "builtin:neumorphism",
+    "name": "新拟态",
+    "description": "柔和同色浮雕美学：控件从表面自然凸起，配备细腻双侧高光阴影与内凹按压反馈。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#e4e9f0",
+        "sidebar": "#e4e9f0",
+        "foreground": "#344054",
+        "primary": "#2f66e6",
+        "titlebar": "#e4e9f0",
+        "card": "#e4e9f0",
+        "border": "#d5dde8",
+        "radius": "14px",
+        "borderWidth": "0px",
+        "shadow": "4px 4px 8px #c7d0dc, -4px -4px 8px #ffffff",
+        "style": "glass"
+      },
+      "dark": {
+        "background": "#262a33",
+        "sidebar": "#262a33",
+        "foreground": "#e3e8f2",
+        "primary": "#6ea0ff",
+        "titlebar": "#262a33",
+        "card": "#262a33",
+        "border": "#323845",
+        "radius": "14px",
+        "borderWidth": "0px",
+        "shadow": "4px 4px 9px #1a1d24, -4px -4px 9px #323743",
+        "style": "glass"
+      }
+    }
+  },
+  {
+    "id": "builtin:claymorphism",
+    "name": "粘土拟态",
+    "description": "蓬松 3D 粘土小玩具质感：大圆角糖果色块、饱满内外双层阴影与可按压立体手感。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f5f2ff",
+        "sidebar": "#efeaff",
+        "foreground": "#2b2442",
+        "primary": "#d94f3d",
+        "titlebar": "#e9e2ff",
+        "card": "#ffffff",
+        "border": "#dcd3f5",
+        "radius": "18px",
+        "borderWidth": "0px",
+        "shadow": "0 8px 16px rgba(136, 112, 204, 0.18), inset 0 -4px 8px rgba(164, 144, 224, 0.25), inset 0 4px 6px rgba(255, 255, 255, 0.85)",
+        "style": "glass"
+      },
+      "dark": {
+        "background": "#1f1b2e",
+        "sidebar": "#252038",
+        "foreground": "#f4f0ff",
+        "primary": "#ff8b78",
+        "titlebar": "#1a1628",
+        "card": "#2c2642",
+        "border": "#423a63",
+        "radius": "18px",
+        "borderWidth": "0px",
+        "shadow": "0 10px 20px rgba(8, 6, 18, 0.5), inset 0 -4px 8px rgba(10, 8, 22, 0.5), inset 0 4px 6px rgba(255, 255, 255, 0.12)",
+        "style": "glass"
+      }
+    }
+  },
+  {
+    "id": "builtin:brutalist",
+    "name": "新粗野主义",
+    "description": "直白高冲击波普设计：2px 纯黑粗描边、实体硬阴影、蜜桃/青柠/薰衣草高饱和撞色与胶囊按键。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#fff5e4",
+        "sidebar": "#ffd28a",
+        "foreground": "#111111",
+        "primary": "#141414",
+        "titlebar": "#b894ff",
+        "card": "#ffffff",
+        "border": "#111111",
+        "radius": "10px",
+        "borderWidth": "2px",
+        "shadow": "3px 3px 0 #111111",
+        "style": "brutalist"
+      },
+      "dark": {
+        "background": "#141418",
+        "sidebar": "#1b1b21",
+        "foreground": "#f4f1e8",
+        "primary": "#d9ff3f",
+        "titlebar": "#22222b",
+        "card": "#1f1f26",
+        "border": "#e8e3d5",
+        "radius": "10px",
+        "borderWidth": "2px",
+        "shadow": "3px 3px 0 #d9ff3f",
+        "style": "brutalist"
+      }
+    }
+  },
+  {
+    "id": "builtin:sketch",
+    "name": "手绘风格",
+    "description": "笔记本草图与铅笔手绘：方格纸底纹、不规则手绘边框、铅笔排线阴影与手写书卷气。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f9f9f6",
+        "sidebar": "#f3f4ef",
+        "foreground": "#243040",
+        "primary": "#243040",
+        "titlebar": "#eef0ea",
+        "card": "#ffffff",
+        "border": "#364458",
+        "radius": "6px",
+        "borderWidth": "1.5px",
+        "shadow": "2px 2px 0 rgba(36, 48, 64, 0.18)",
+        "style": "atelier"
+      },
+      "dark": {
+        "background": "#1a2029",
+        "sidebar": "#1f2631",
+        "foreground": "#e6ecf5",
+        "primary": "#9bc2f0",
+        "titlebar": "#151a22",
+        "card": "#222a36",
+        "border": "#6d829e",
+        "radius": "6px",
+        "borderWidth": "1.5px",
+        "shadow": "2px 2px 0 rgba(0, 0, 0, 0.45)",
+        "style": "atelier"
+      }
+    }
+  },
+  {
+    "id": "builtin:tactile",
+    "name": "工业设计",
+    "description": "精密电子设备与 Teenage Engineering 硬件美学：磨砂水泥铝面板、立体键帽按键、机械滑轨与橙色状态灯。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#c6c4be",
+        "sidebar": "#bab8b2",
+        "foreground": "#1a1a18",
+        "primary": "#c13b15",
+        "titlebar": "#b0aea8",
+        "card": "#e6e4df",
+        "border": "#262624",
+        "radius": "5px",
+        "borderWidth": "1px",
+        "shadow": "0 3px 0 #8f8d87, inset 0 1px 0 #f7f6f2",
+        "style": "retro"
+      },
+      "dark": {
+        "background": "#212327",
+        "sidebar": "#1b1d20",
+        "foreground": "#eaedf0",
+        "primary": "#ff7338",
+        "titlebar": "#181a1d",
+        "card": "#292c31",
+        "border": "#3b3f46",
+        "radius": "5px",
+        "borderWidth": "1px",
+        "shadow": "0 3px 0 #101215, inset 0 1px 0 rgba(255,255,255,0.07)",
+        "style": "retro"
+      }
+    }
+  },
+  {
+    "id": "builtin:swiss",
+    "name": "瑞士主义",
+    "description": "严格国际主义网格与极致黑白排版：零圆角、锐利黑线、斜线装饰与强烈无衬线字号反差。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f4f4f2",
+        "sidebar": "#ecece9",
+        "foreground": "#0d0d0d",
+        "primary": "#0d0d0d",
+        "titlebar": "#f4f4f2",
+        "card": "#ffffff",
+        "border": "#0d0d0d",
+        "radius": "0px",
+        "borderWidth": "1.5px",
+        "shadow": "none",
+        "style": "editorial"
+      },
+      "dark": {
+        "background": "#0e0e0e",
+        "sidebar": "#141414",
+        "foreground": "#f2f2f0",
+        "primary": "#f2f2f0",
+        "titlebar": "#0e0e0e",
+        "card": "#161616",
+        "border": "#e8e8e6",
+        "radius": "0px",
+        "borderWidth": "1.5px",
+        "shadow": "none",
+        "style": "editorial"
+      }
+    }
+  },
+  {
+    "id": "builtin:eink",
+    "name": "电子墨水",
+    "description": "纯粹 E-Ink 电子纸体验：纸白底、纯黑字、全局灰阶图标、零阴影零渐变，极度专注护眼。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f8f8f6",
+        "sidebar": "#f8f8f6",
+        "foreground": "#000000",
+        "primary": "#111111",
+        "titlebar": "#f8f8f6",
+        "card": "#ffffff",
+        "border": "#222222",
+        "radius": "2px",
+        "borderWidth": "1px",
+        "shadow": "none",
+        "style": "editorial"
+      },
+      "dark": {
+        "background": "#0a0a0a",
+        "sidebar": "#0a0a0a",
+        "foreground": "#f5f5f3",
+        "primary": "#f5f5f3",
+        "titlebar": "#0a0a0a",
+        "card": "#111111",
+        "border": "#d4d4d0",
+        "radius": "2px",
+        "borderWidth": "1px",
+        "shadow": "none",
+        "style": "editorial"
+      }
+    }
+  },
+  {
+    "id": "builtin:editorial",
+    "name": "刊物",
+    "description": "瑞士印刷网格与杂志社论排版：利落直角、细线分栏、衬线刊头与朱砂印记。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#faf8f4",
+        "sidebar": "#f1ede4",
+        "foreground": "#171513",
+        "primary": "#a83226",
+        "titlebar": "#ebe6db",
+        "card": "#fdfcf9",
+        "border": "#cfc6b6",
+        "radius": "0px",
+        "borderWidth": "1px",
+        "style": "editorial"
+      },
+      "dark": {
+        "background": "#161412",
+        "sidebar": "#1d1a17",
+        "foreground": "#ede7dd",
+        "primary": "#e06b5c",
+        "titlebar": "#141210",
+        "card": "#1f1c19",
+        "border": "#3a342c",
+        "radius": "0px",
+        "borderWidth": "1px",
+        "style": "editorial"
+      }
+    }
+  },
+  {
+    "id": "builtin:porcelain",
+    "name": "瓷韵",
+    "description": "精工骨瓷微雕质感：1px 顶部高光描边、双层微距柔影与温润青瓷色阶。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f5f7f9",
+        "sidebar": "#eef1f5",
+        "foreground": "#1d242e",
+        "primary": "#2f6b7d",
+        "titlebar": "#e9edf2",
+        "card": "#ffffff",
+        "border": "#dbe2ea",
+        "radius": "10px",
+        "borderWidth": "1px",
+        "shadow": "0 2px 8px rgba(29, 36, 46, 0.06), inset 0 1px 0 #ffffff",
+        "style": "default"
+      },
+      "dark": {
+        "background": "#161a20",
+        "sidebar": "#1b2028",
+        "foreground": "#e8eef5",
+        "primary": "#7ac2d6",
+        "titlebar": "#13171d",
+        "card": "#202630",
+        "border": "#303947",
+        "radius": "10px",
+        "borderWidth": "1px",
+        "shadow": "0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.06)",
+        "style": "default"
+      }
+    }
+  },
+  {
+    "id": "builtin:paper-craft",
+    "name": "纸境",
+    "description": "棉质再生纸与物理叠层工艺：离线纸张肌理、书脊装订侧栏与裁切卡纸叠影。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f2ece1",
+        "sidebar": "#e6decf",
+        "foreground": "#2c261f",
+        "primary": "#38634a",
+        "titlebar": "#dfd6c4",
+        "card": "#faf6ee",
+        "border": "#cfc3ae",
+        "radius": "4px",
+        "borderWidth": "1px",
+        "shadow": "0 3px 0 #d9ceb8, 0 4px 10px rgba(44, 38, 31, 0.08)",
+        "style": "atelier"
+      },
+      "dark": {
+        "background": "#1b1917",
+        "sidebar": "#23201d",
+        "foreground": "#e8e1d6",
+        "primary": "#8cb89d",
+        "titlebar": "#161412",
+        "card": "#282420",
+        "border": "#3f3830",
+        "radius": "4px",
+        "borderWidth": "1px",
+        "shadow": "0 3px 0 #12100e, 0 6px 14px rgba(0, 0, 0, 0.42)",
+        "style": "atelier"
+      }
+    }
+  },
+  {
+    "id": "builtin:fresh-breeze",
+    "name": "晴岚",
+    "description": "日系空气感小清新：海盐薄荷白与晴空蓝绿，圆润轻盈的低焦虑阅读界面。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f3faf8",
+        "sidebar": "#e6f4f0",
+        "foreground": "#1b332e",
+        "primary": "#1e856d",
+        "titlebar": "#dff0eb",
+        "card": "#ffffff",
+        "border": "#cde5de",
+        "radius": "14px",
+        "borderWidth": "1px",
+        "shadow": "0 4px 14px rgba(30, 133, 109, 0.08)",
+        "style": "glass"
+      },
+      "dark": {
+        "background": "#122120",
+        "sidebar": "#162a28",
+        "foreground": "#e4f5f0",
+        "primary": "#66d1b6",
+        "titlebar": "#0f1c1b",
+        "card": "#192f2d",
+        "border": "#284744",
+        "radius": "14px",
+        "borderWidth": "1px",
+        "shadow": "0 6px 18px rgba(4, 16, 15, 0.42)",
+        "style": "glass"
+      }
+    }
+  },
+  {
+    "id": "builtin:bauhaus",
+    "name": "包豪斯",
+    "description": "包豪斯现代主义构成：克制暖白底面与红黄蓝原色点线面，干脆几何网格秩序。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f7f5f0",
+        "sidebar": "#efece4",
+        "foreground": "#151515",
+        "primary": "#1d4ed8",
+        "titlebar": "#e9e5dc",
+        "card": "#ffffff",
+        "border": "#1f1f1f",
+        "radius": "0px",
+        "borderWidth": "1.5px",
+        "shadow": "none",
+        "style": "editorial"
+      },
+      "dark": {
+        "background": "#16171a",
+        "sidebar": "#1c1e22",
+        "foreground": "#f3f1ec",
+        "primary": "#60a5fa",
+        "titlebar": "#111215",
+        "card": "#202227",
+        "border": "#3c404a",
+        "radius": "0px",
+        "borderWidth": "1.5px",
+        "shadow": "none",
+        "style": "editorial"
+      }
+    }
+  },
+  {
+    "id": "builtin:retro-os",
+    "name": "复古风",
+    "description": "90 年代经典图形工作站美学：灰阶面板、立体 3D 凹凸斜角、海军蓝渐变顶栏与机械按压反馈。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#e4e0d8",
+        "sidebar": "#d4d0c8",
+        "foreground": "#111111",
+        "primary": "#0a246a",
+        "titlebar": "#0a246a",
+        "card": "#f4f2ec",
+        "border": "#808080",
+        "radius": "0px",
+        "borderWidth": "1px",
+        "shadow": "inset 1px 1px 0 #ffffff, inset -1px -1px 0 #808080",
+        "style": "retro"
+      },
+      "dark": {
+        "background": "#232830",
+        "sidebar": "#2b313c",
+        "foreground": "#e8ecf2",
+        "primary": "#2f6db0",
+        "titlebar": "#1d426c",
+        "card": "#2d333f",
+        "border": "#12151a",
+        "radius": "0px",
+        "borderWidth": "1px",
+        "shadow": "inset 1px 1px 0 #464f60, inset -1px -1px 0 #14181f",
+        "style": "retro"
+      }
+    }
+  },
+  {
+    "id": "builtin:millennium-blue",
+    "name": "千禧蓝",
+    "description": "千禧年初的明朗蓝调桌面风格：蓝紫渐变侧栏卡片、暖米黄工具条、绿宝石主按键与金橙悬停微光。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f6f5f0",
+        "sidebar": "#6b89de",
+        "foreground": "#000000",
+        "primary": "#0054e3",
+        "titlebar": "#0054e3",
+        "card": "#ffffff",
+        "border": "#7f9db9",
+        "radius": "4px",
+        "borderWidth": "1px",
+        "shadow": "inset 0 1px 0 #ffffff, 0 1px 3px rgba(0, 56, 148, 0.16)",
+        "style": "retro"
+      },
+      "dark": {
+        "background": "#1d2026",
+        "sidebar": "#1b2334",
+        "foreground": "#edf1f7",
+        "primary": "#2f68c8",
+        "titlebar": "#1f2329",
+        "card": "#262b35",
+        "border": "#485468",
+        "radius": "4px",
+        "borderWidth": "1px",
+        "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 4px rgba(0, 0, 0, 0.35)",
+        "style": "retro"
+      }
+    }
+  },
+  {
+    "id": "builtin:aero-glass",
+    "name": "Aero",
+    "description": "通透的天光毛玻璃美学：斜纹高光玻璃顶栏、双段镜面反射按钮、天蓝外光晕与液态翠绿进度条。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f7fafd",
+        "sidebar": "#eef5fc",
+        "foreground": "#16202c",
+        "primary": "#1f6fb8",
+        "titlebar": "#98c7ed",
+        "card": "#ffffff",
+        "border": "#8eb2d4",
+        "radius": "5px",
+        "borderWidth": "1px",
+        "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(25, 65, 115, 0.14)",
+        "style": "glass"
+      },
+      "dark": {
+        "background": "#181d26",
+        "sidebar": "#1d2430",
+        "foreground": "#edf2fa",
+        "primary": "#2f78c8",
+        "titlebar": "#24344a",
+        "card": "#212836",
+        "border": "#48607e",
+        "radius": "5px",
+        "borderWidth": "1px",
+        "shadow": "inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 16px rgba(0, 0, 0, 0.42)",
+        "style": "glass"
+      }
+    }
+  },
+  {
+    "id": "builtin:terminal",
+    "name": "终端",
+    "description": "极客 CLI 与工程仪表盘：全等宽排版、虚线分栏、LED 状态灯与磷光焦点边框。",
+    "category": "style",
+    "preview": {
+      "light": {
+        "background": "#f1f5f2",
+        "sidebar": "#e6ede8",
+        "foreground": "#11241c",
+        "primary": "#0e7a4b",
+        "titlebar": "#dce7df",
+        "card": "#f8fbf9",
+        "border": "#88a898",
+        "radius": "2px",
+        "borderWidth": "1px",
+        "style": "terminal"
+      },
+      "dark": {
+        "background": "#0a0f0d",
+        "sidebar": "#0f1714",
+        "foreground": "#d4f5e4",
+        "primary": "#34f59a",
+        "titlebar": "#080d0b",
+        "card": "#111b17",
+        "border": "#244738",
+        "radius": "2px",
+        "borderWidth": "1px",
+        "shadow": "0 0 10px rgba(52, 245, 154, 0.14)",
+        "style": "terminal"
+      }
+    }
+  }
+]

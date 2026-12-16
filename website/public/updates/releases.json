@@ -1,0 +1,1242 @@
+{
+  "schema_version": 1,
+  "repo": "coolerks/Fealdhord",
+  "generated_at": "2026-12-16T06:06:05.808Z",
+  "channels": {
+    "stable": null,
+    "beta": null,
+    "alpha": "0.1.0-alpha.54"
+  },
+  "releases": [
+    {
+      "version": "0.1.0-alpha.54",
+      "tag": "v0.1.0-alpha.54",
+      "name": "v0.1.0-alpha.54",
+      "release_channel": "alpha",
+      "published_at": "2026-12-15T08:17:03Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.54",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.53...v0.1.0-alpha.54",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.54-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.54/Fealdhord-v0.1.0-alpha.54-linux-amd64.deb",
+          "size": 14221418,
+          "sha256": "dcfdb478e96427bd6fc6413791444a885996b5bdc88e68b169118ba2f7abd93a"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.54-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.54/Fealdhord-v0.1.0-alpha.54-macos-universal.zip",
+          "size": 35226891,
+          "sha256": "14bd57c4775602ec36980b89aff488e093e1d150a5a40769d92015dcd50dd122"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.54-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.54/Fealdhord-v0.1.0-alpha.54-windows-amd64.zip",
+          "size": 18235715,
+          "sha256": "ba0a3b777c7de429d7192af6b85ba011e5da7ec9cc87fa27dfc445ac64417021"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.53",
+      "tag": "v0.1.0-alpha.53",
+      "name": "v0.1.0-alpha.53",
+      "release_channel": "alpha",
+      "published_at": "2026-12-13T14:36:35Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.53",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.52...v0.1.0-alpha.53",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.53-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.53/Fealdhord-v0.1.0-alpha.53-linux-amd64.deb",
+          "size": 14223112,
+          "sha256": "0a85ab15d033f4e8326c417384e5fc179a91c3ca3ad02afedc1ae02d3a0c3a8f"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.53-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.53/Fealdhord-v0.1.0-alpha.53-macos-universal.zip",
+          "size": 35226112,
+          "sha256": "78b147e94a92083681614236d3cb97ae28c6d2892736f70bef3ee12d604ae1b9"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.53-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.53/Fealdhord-v0.1.0-alpha.53-windows-amd64.zip",
+          "size": 18233492,
+          "sha256": "f6dd60a8d4707ad9f06d1fbda993004279a7c82a46ad6e846fbc938922c87b95"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.52",
+      "tag": "v0.1.0-alpha.52",
+      "name": "v0.1.0-alpha.52",
+      "release_channel": "alpha",
+      "published_at": "2026-12-10T15:50:04Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.52",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.51...v0.1.0-alpha.52",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.52-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.52/Fealdhord-v0.1.0-alpha.52-linux-amd64.deb",
+          "size": 14049946,
+          "sha256": "752585a219ed1f745c903c42e4522a89ecc516be247b19aa0a484473df0f4b3d"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.52-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.52/Fealdhord-v0.1.0-alpha.52-macos-universal.zip",
+          "size": 34779191,
+          "sha256": "eeeda8361745b1fd6f58a3d39bf8bc407f889a9aa0f5ab8a69935a674d503191"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.52-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.52/Fealdhord-v0.1.0-alpha.52-windows-amd64.zip",
+          "size": 18002883,
+          "sha256": "b80d3af3be9e92eb397ee0ad10da8d7618053a8a6ef543d0a776d2acfe11c2b6"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.51",
+      "tag": "v0.1.0-alpha.51",
+      "name": "v0.1.0-alpha.51",
+      "release_channel": "alpha",
+      "published_at": "2026-12-07T07:02:44Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.51",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.50...v0.1.0-alpha.51",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.51-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.51/Fealdhord-v0.1.0-alpha.51-linux-amd64.deb",
+          "size": 13843420,
+          "sha256": "169db4276b0edc88b3efc92b0fec6529809f161cbdbcb8432068c0228069c47b"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.51-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.51/Fealdhord-v0.1.0-alpha.51-macos-universal.zip",
+          "size": 34230594,
+          "sha256": "3e7b40fc706d3750739125b9a02ead94883c6fc02136eaae683e59cc94c46d7f"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.51-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.51/Fealdhord-v0.1.0-alpha.51-windows-amd64.zip",
+          "size": 17733528,
+          "sha256": "a3ea3c7ae2e5605b36922f549469f0bc03bbf884eff851009a0c2a33ca491216"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.50",
+      "tag": "v0.1.0-alpha.50",
+      "name": "v0.1.0-alpha.50",
+      "release_channel": "alpha",
+      "published_at": "2026-12-07T00:18:37Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.50",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.49...v0.1.0-alpha.50",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.50-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.50/Fealdhord-v0.1.0-alpha.50-linux-amd64.deb",
+          "size": 13797972,
+          "sha256": "b27b7ffab356b81cdbe7263095088b2fef389ba3310d3c351bf0d23996838f3b"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.50-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.50/Fealdhord-v0.1.0-alpha.50-macos-universal.zip",
+          "size": 34119903,
+          "sha256": "2746d31f70be78b6df5f0278e6b1ffc78356a7f5651a7f49e58a27fa0c1ad71f"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.50-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.50/Fealdhord-v0.1.0-alpha.50-windows-amd64.zip",
+          "size": 17679681,
+          "sha256": "4229668bda861c56eaf4f76dbb7e810956b192c0f2038e29443bda93638f6b58"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.49",
+      "tag": "v0.1.0-alpha.49",
+      "name": "v0.1.0-alpha.49",
+      "release_channel": "alpha",
+      "published_at": "2026-12-04T09:15:52Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.49",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.48...v0.1.0-alpha.49",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.49-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.49/Fealdhord-v0.1.0-alpha.49-linux-amd64.deb",
+          "size": 13793632,
+          "sha256": "7b3d4415b1a3bb928638f4f4e36ed7e720ce71367235fa4e28ea5958083e8752"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.49-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.49/Fealdhord-v0.1.0-alpha.49-macos-universal.zip",
+          "size": 34076954,
+          "sha256": "d8ced361a8705d5e6aa7b85bf45929dca0deadd365f87e1179a80475e257f19b"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.49-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.49/Fealdhord-v0.1.0-alpha.49-windows-amd64.zip",
+          "size": 17658563,
+          "sha256": "c8a6a945176303a7e846b3229aa28b9a7d539288c90cd2a956d3d8d9cb94d6a6"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.48",
+      "tag": "v0.1.0-alpha.48",
+      "name": "v0.1.0-alpha.48",
+      "release_channel": "alpha",
+      "published_at": "2026-12-04T07:46:16Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.48",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.47...v0.1.0-alpha.48",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.48-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.48/Fealdhord-v0.1.0-alpha.48-linux-amd64.deb",
+          "size": 13772594,
+          "sha256": "ad1ab30bf4a9872838004c93451d38f70e0e0744a69f4578f28b436bcf3b1ef7"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.48-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.48/Fealdhord-v0.1.0-alpha.48-macos-universal.zip",
+          "size": 34007709,
+          "sha256": "9b53c65735204e702a344e6b492e62854c9615fb00a76d273cb0094ccff92b5e"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.48-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.48/Fealdhord-v0.1.0-alpha.48-windows-amd64.zip",
+          "size": 17624723,
+          "sha256": "103fc8a4e6cf3732feeaba84f5e60af0ee69c0cbeadd3681bcd64ee198f5463a"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.47",
+      "tag": "v0.1.0-alpha.47",
+      "name": "v0.1.0-alpha.47",
+      "release_channel": "alpha",
+      "published_at": "2026-12-03T13:32:53Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.47",
+      "notes": "",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.47-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.47/Fealdhord-v0.1.0-alpha.47-linux-amd64.deb",
+          "size": 13746590,
+          "sha256": "9e7b2981b8e4ab9521b6e4d5e993f0626c259b2f1599a751dc0bd24d9adc6082"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.47-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.47/Fealdhord-v0.1.0-alpha.47-macos-universal.zip",
+          "size": 33954870,
+          "sha256": "de6d6dcab41a1d87f17a0b960f8121a020be0fe3b9520ecf0751ec5cd1559d3e"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.47-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.47/Fealdhord-v0.1.0-alpha.47-windows-amd64.zip",
+          "size": 17595312,
+          "sha256": "4f458ffa6a2bfe26f49d1f6f9afe5d3d1f37348d678411ab0ae3dc2a13c3469d"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.46",
+      "tag": "v0.1.0-alpha.46",
+      "name": "v0.1.0-alpha.46",
+      "release_channel": "alpha",
+      "published_at": "2026-12-03T11:37:08Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.46",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.45...v0.1.0-alpha.46",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.46-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.46/Fealdhord-v0.1.0-alpha.46-linux-amd64.deb",
+          "size": 13743012,
+          "sha256": "8cd3ec6c4c7621c72b66cd290b60da7f116e2246be67807e9e0a107f641a2432"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.46-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.46/Fealdhord-v0.1.0-alpha.46-macos-universal.zip",
+          "size": 33946605,
+          "sha256": "57e6feee781094f6692497b043ebd7897cb6137cc20057b5a2c753d7faa60af8"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.46-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.46/Fealdhord-v0.1.0-alpha.46-windows-amd64.zip",
+          "size": 17590545,
+          "sha256": "e070e4d8ee1b5bb537439622a1c8cf4a087f1d6271d9ee166239e1e93441a2de"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.45",
+      "tag": "v0.1.0-alpha.45",
+      "name": "v0.1.0-alpha.45",
+      "release_channel": "alpha",
+      "published_at": "2026-12-03T01:55:13Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.45",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.44...v0.1.0-alpha.45",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.45-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.45/Fealdhord-v0.1.0-alpha.45-linux-amd64.deb",
+          "size": 13661198,
+          "sha256": "e26ecdfc83ae5ae11d748a6e8fd059ac71d56b522c4aacad522cbc8e9ef6f6f0"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.45-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.45/Fealdhord-v0.1.0-alpha.45-macos-universal.zip",
+          "size": 33708376,
+          "sha256": "efe594efd968a46651ba24daf9fa2aa96b7507b45fee9a70f503d7b5983a0fd4"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.45-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.45/Fealdhord-v0.1.0-alpha.45-windows-amd64.zip",
+          "size": 17470532,
+          "sha256": "1757d8ce876febb957d3663281a00d47783a30e9d2e1784a4b42ac782fa57f36"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.44",
+      "tag": "v0.1.0-alpha.44",
+      "name": "v0.1.0-alpha.44",
+      "release_channel": "alpha",
+      "published_at": "2026-12-02T09:04:21Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.44",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.43...v0.1.0-alpha.44",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.44-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.44/Fealdhord-v0.1.0-alpha.44-linux-amd64.deb",
+          "size": 13658770,
+          "sha256": "6009d44059853538da3b98f3e3154ab752849d7692eb6e8f438f15019c26cbdf"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.44-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.44/Fealdhord-v0.1.0-alpha.44-macos-universal.zip",
+          "size": 33707622,
+          "sha256": "74e9dd614779ecedd6f0558b60b19ce23b9d1250c64b4336b1cdce4ab22cb171"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.44-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.44/Fealdhord-v0.1.0-alpha.44-windows-amd64.zip",
+          "size": 17469839,
+          "sha256": "7015ac92b6c14fc109551563cfbc38a7aa232927c2d8ee255e6b413c65fd5b43"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.43",
+      "tag": "v0.1.0-alpha.43",
+      "name": "v0.1.0-alpha.43",
+      "release_channel": "alpha",
+      "published_at": "2026-12-02T08:26:28Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.43",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.42...v0.1.0-alpha.43",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.43-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.43/Fealdhord-v0.1.0-alpha.43-linux-amd64.deb",
+          "size": 13658910,
+          "sha256": "c9872457e9bf80fd0f86d0039d758f9055df552553c5474410506414eec31820"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.43-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.43/Fealdhord-v0.1.0-alpha.43-macos-universal.zip",
+          "size": 33707755,
+          "sha256": "9addab62a72bfdf43f5d516baebbbf16f12b4152d07d088d3a148305c99509f9"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.43-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.43/Fealdhord-v0.1.0-alpha.43-windows-amd64.zip",
+          "size": 17470040,
+          "sha256": "e0fc900d9de1126b7ad0bf1712050fcda629f0589316cc91d2f9da963b6ca3e6"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.42",
+      "tag": "v0.1.0-alpha.42",
+      "name": "v0.1.0-alpha.42",
+      "release_channel": "alpha",
+      "published_at": "2026-12-02T00:03:51Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.42",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.41...v0.1.0-alpha.42",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.42-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.42/Fealdhord-v0.1.0-alpha.42-linux-amd64.deb",
+          "size": 13660108,
+          "sha256": "0ffdddb7b91aefb49d7d36bf46982653355f480893659ec7b788694090e3d8f0"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.42-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.42/Fealdhord-v0.1.0-alpha.42-macos-universal.zip",
+          "size": 33702574,
+          "sha256": "40f40066736d2a05f24f2516861a91fe9d5ef29d14f330c6c3e53e7834ce1fc8"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.42-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.42/Fealdhord-v0.1.0-alpha.42-windows-amd64.zip",
+          "size": 17470284,
+          "sha256": "6005ca58918eb7c501b5bb05ab3443a1dfb1d72fdc14159bafff689715fb3918"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.41",
+      "tag": "v0.1.0-alpha.41",
+      "name": "v0.1.0-alpha.41",
+      "release_channel": "alpha",
+      "published_at": "2026-12-01T11:11:42Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.41",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.39...v0.1.0-alpha.41",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.41-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.41/Fealdhord-v0.1.0-alpha.41-linux-amd64.deb",
+          "size": 13622152,
+          "sha256": "a357cf438e9e20fcaa792938a1afcb85a08ee9ee785d421ab647b8acc126e725"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.41-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.41/Fealdhord-v0.1.0-alpha.41-macos-universal.zip",
+          "size": 33631459,
+          "sha256": "b43af6cc7ed17097ad3f7c1c59eb78ff6861aeabeeff74718804bb20fe3b052f"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.41-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.41/Fealdhord-v0.1.0-alpha.41-windows-amd64.zip",
+          "size": 17430525,
+          "sha256": "3a91511fb37eaa3f02677740845459fda3133f368c49ddbdfa102c513e711fa9"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.39",
+      "tag": "v0.1.0-alpha.39",
+      "name": "v0.1.0-alpha.39",
+      "release_channel": "alpha",
+      "published_at": "2026-12-01T05:47:38Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.39",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.38...v0.1.0-alpha.39",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.39-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.39/Fealdhord-v0.1.0-alpha.39-linux-amd64.deb",
+          "size": 13615380,
+          "sha256": "cf077301d0161d274470278da41004c74f41c47e3e5f7489af208503678c5765"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.39-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.39/Fealdhord-v0.1.0-alpha.39-macos-universal.zip",
+          "size": 33590976,
+          "sha256": "b457c3bef07dfc8a81b3bcab1de92f0056a518784f88fcfafefe08fa42f08494"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.39-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.39/Fealdhord-v0.1.0-alpha.39-windows-amd64.zip",
+          "size": 17409544,
+          "sha256": "692c7d4a9d15ff6cba9b16b39e57cd3f91668673dcc32ac51f23bbcf142c0dc9"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.38",
+      "tag": "v0.1.0-alpha.38",
+      "name": "v0.1.0-alpha.38",
+      "release_channel": "alpha",
+      "published_at": "2026-11-30T14:29:18Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.38",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.37...v0.1.0-alpha.38",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.38-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.38/Fealdhord-v0.1.0-alpha.38-linux-amd64.deb",
+          "size": 13511034,
+          "sha256": "d4811ef968a5191d8116476f45e9148aa68e1f87b2d16cdab4179240f0717f00"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.38-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.38/Fealdhord-v0.1.0-alpha.38-macos-universal.zip",
+          "size": 33339706,
+          "sha256": "0b56a5b8ab95743859b4b06de57882f995e546c5a4268bf96d069b7c4ae533ef"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.38-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.38/Fealdhord-v0.1.0-alpha.38-windows-amd64.zip",
+          "size": 17282532,
+          "sha256": "d8b5b57881a7888a448930628421fb4adfc4ff68dc3f3a6b915c7b3b3549cd67"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.37",
+      "tag": "v0.1.0-alpha.37",
+      "name": "v0.1.0-alpha.37",
+      "release_channel": "alpha",
+      "published_at": "2026-11-29T13:28:18Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.37",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.36...v0.1.0-alpha.37",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.37-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.37/Fealdhord-v0.1.0-alpha.37-linux-amd64.deb",
+          "size": 13442112,
+          "sha256": "24e6299aef26da21ca04a2ee817218ca8f34a5d74b5cc4b6731f2086bda1947d"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.37-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.37/Fealdhord-v0.1.0-alpha.37-macos-universal.zip",
+          "size": 33165166,
+          "sha256": "c7dec17ad4d2b4cb9312617ecdb273dbec47c32571b870251e5214a199e775ad"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.37-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.37/Fealdhord-v0.1.0-alpha.37-windows-amd64.zip",
+          "size": 17190445,
+          "sha256": "4f6ad4c550baf6d8a650c20eb74367bd7ba624f9f71c055bdf69aa3dd4ddeb48"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.36",
+      "tag": "v0.1.0-alpha.36",
+      "name": "v0.1.0-alpha.36",
+      "release_channel": "alpha",
+      "published_at": "2026-11-27T05:29:05Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.36",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.35...v0.1.0-alpha.36",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.36-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.36/Fealdhord-v0.1.0-alpha.36-linux-amd64.deb",
+          "size": 13129106,
+          "sha256": "7343024c6f8ceb7e869e9a2a0b0c42a8e485cf7997cd56080d3bc4e1d89b5390"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.36-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.36/Fealdhord-v0.1.0-alpha.36-macos-universal.zip",
+          "size": 32407355,
+          "sha256": "1451634abc28419e214c4a36587eaf7b836d25dc64db25056aa3a810e018c5cc"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.36-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.36/Fealdhord-v0.1.0-alpha.36-windows-amd64.zip",
+          "size": 16815887,
+          "sha256": "4f542abbd970af58b50661ebdd054365fb802c8eeb90181f93eb8d3c5b962334"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.35",
+      "tag": "v0.1.0-alpha.35",
+      "name": "v0.1.0-alpha.35",
+      "release_channel": "alpha",
+      "published_at": "2026-11-26T14:46:32Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.35",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.34...v0.1.0-alpha.35",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.35-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.35/Fealdhord-v0.1.0-alpha.35-linux-amd64.deb",
+          "size": 13058444,
+          "sha256": "8353fe11ca7b6a98eead95a23d0576f5335287924bacb97352f7b33d6291ca9c"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.35-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.35/Fealdhord-v0.1.0-alpha.35-macos-universal.zip",
+          "size": 32223129,
+          "sha256": "02b5ea4593f9cdaf930ba5bf7405cde54de2e1a7b47d1b221787d22808800076"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.35-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.35/Fealdhord-v0.1.0-alpha.35-windows-amd64.zip",
+          "size": 16718200,
+          "sha256": "a8a60192d8136f635dbddac12709428109be09bdbf056dde4a5f743a4a95f51e"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.34",
+      "tag": "v0.1.0-alpha.34",
+      "name": "v0.1.0-alpha.34",
+      "release_channel": "alpha",
+      "published_at": "2026-11-26T11:29:21Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.34",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.33...v0.1.0-alpha.34",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.34-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.34/Fealdhord-v0.1.0-alpha.34-linux-amd64.deb",
+          "size": 13060426,
+          "sha256": "c7286f1521fc6016919a66e27815d38eeb6aeab76176ad92eb4dd5c91352d24b"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.34-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.34/Fealdhord-v0.1.0-alpha.34-macos-universal.zip",
+          "size": 32222456,
+          "sha256": "e16323c3d65b0d8010b71ad7220795ee56cf8d5fda7c49a409c7f8ad5e3090ae"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.34-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.34/Fealdhord-v0.1.0-alpha.34-windows-amd64.zip",
+          "size": 16719777,
+          "sha256": "f0e667180bd41e9834741dc05d73ce7f5cf7737dc7ff9b5cfbf539d1fee261ff"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.33",
+      "tag": "v0.1.0-alpha.33",
+      "name": "v0.1.0-alpha.33",
+      "release_channel": "alpha",
+      "published_at": "2026-11-26T08:30:46Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.33",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.32...v0.1.0-alpha.33",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.33-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.33/Fealdhord-v0.1.0-alpha.33-linux-amd64.deb",
+          "size": 13054362,
+          "sha256": "5a336f9e2cf2f88aa43d9fefd485969315c8b4fc5219a409868b10bc2966d777"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.33-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.33/Fealdhord-v0.1.0-alpha.33-macos-universal.zip",
+          "size": 32215611,
+          "sha256": "b90e43342e5ed3a308b97fa18cea103fcb828140a4dbc66abb78e41dce56a412"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.33-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.33/Fealdhord-v0.1.0-alpha.33-windows-amd64.zip",
+          "size": 16716837,
+          "sha256": "d10cf0a5d55bf6666be043471f6816739a20a8b44e6bb11338f70519c5c53baf"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.32",
+      "tag": "v0.1.0-alpha.32",
+      "name": "v0.1.0-alpha.32",
+      "release_channel": "alpha",
+      "published_at": "2026-11-26T03:14:09Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.32",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.31...v0.1.0-alpha.32",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.32-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.32/Fealdhord-v0.1.0-alpha.32-linux-amd64.deb",
+          "size": 13006290,
+          "sha256": "041bca68b2362fb28109d959126f9428dc5bf083ad6fcac1f55018d3774bc725"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.32-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.32/Fealdhord-v0.1.0-alpha.32-macos-universal.zip",
+          "size": 32048421,
+          "sha256": "a2adc28c6fbb0c561e4787e87f509c616b4e58e83b423c987c4bfcd18c8e1cd1"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.32-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.32/Fealdhord-v0.1.0-alpha.32-windows-amd64.zip",
+          "size": 16628444,
+          "sha256": "f8704e89ef8e122bb087de970ea9ac28ec1469d36cb879f0375da5b8c5f9091e"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.31",
+      "tag": "v0.1.0-alpha.31",
+      "name": "v0.1.0-alpha.31",
+      "release_channel": "alpha",
+      "published_at": "2026-11-25T15:16:51Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.31",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.30...v0.1.0-alpha.31",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.31-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.31/Fealdhord-v0.1.0-alpha.31-linux-amd64.deb",
+          "size": 12990600,
+          "sha256": "e7683324474a8106e78c5db8c5c629bf39adcd7c117edfb57180632aa94e494e"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.31-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.31/Fealdhord-v0.1.0-alpha.31-macos-universal.zip",
+          "size": 31987756,
+          "sha256": "5314ae2047a3f5fb43113f5c6aff89e551cd1995872e1666b8e39fa10e1137d2"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.31-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.31/Fealdhord-v0.1.0-alpha.31-windows-amd64.zip",
+          "size": 16601421,
+          "sha256": "381462012cbbd15a56df88215a7e47eb4dea7c8fc8221401006becda22d36404"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.30",
+      "tag": "v0.1.0-alpha.30",
+      "name": "v0.1.0-alpha.30",
+      "release_channel": "alpha",
+      "published_at": "2026-11-25T14:20:40Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.30",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.29...v0.1.0-alpha.30",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.30-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.30/Fealdhord-v0.1.0-alpha.30-linux-amd64.deb",
+          "size": 12993830,
+          "sha256": "9502c96afec32bd08b1b1e640b06cdf64530f51b13bf6a280be05c1bd9ae7fac"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.30-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.30/Fealdhord-v0.1.0-alpha.30-macos-universal.zip",
+          "size": 31987657,
+          "sha256": "2b429e129c9c471e7e6ba53d7026afaeb74a9afa2c42a6afef8ae6cb6ecafa37"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.30-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.30/Fealdhord-v0.1.0-alpha.30-windows-amd64.zip",
+          "size": 16602710,
+          "sha256": "77f76a43bcc028ba3076fa0223262f4839740bdd8b9b69d2fdcd55b5cdcf89a2"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.29",
+      "tag": "v0.1.0-alpha.29",
+      "name": "v0.1.0-alpha.29",
+      "release_channel": "alpha",
+      "published_at": "2026-11-25T03:00:18Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.29",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.28...v0.1.0-alpha.29",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.29-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.29/Fealdhord-v0.1.0-alpha.29-linux-amd64.deb",
+          "size": 11501536,
+          "sha256": "374168249acaf1c4236d2a63b2721d7198a2d3c296320172fafc804aebbeae4f"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.29-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.29/Fealdhord-v0.1.0-alpha.29-macos-universal.zip",
+          "size": 28100230,
+          "sha256": "793d1c68ae83c47fb13714ecb7466505c12281e863a830a2da016b7e43cbf0f2"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.29-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.29/Fealdhord-v0.1.0-alpha.29-windows-amd64.zip",
+          "size": 14698963,
+          "sha256": "65d36da51a6e1a7cde41f190324ee08048060baf99592c6a442a7e699fa987f5"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.28",
+      "tag": "v0.1.0-alpha.28",
+      "name": "v0.1.0-alpha.28",
+      "release_channel": "alpha",
+      "published_at": "2026-11-25T01:06:47Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.28",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.27...v0.1.0-alpha.28",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.28-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.28/Fealdhord-v0.1.0-alpha.28-linux-amd64.deb",
+          "size": 11499742,
+          "sha256": "38ae24dd120b2cdc8126508ee42922ebef131d5da88fce62f3e6f205b1070ee3"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.28-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.28/Fealdhord-v0.1.0-alpha.28-macos-universal.zip",
+          "size": 28097026,
+          "sha256": "71563773c5067b4cb7769039ae5f65d1acabf571d614c682cb42f12012538b4b"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.28-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.28/Fealdhord-v0.1.0-alpha.28-windows-amd64.zip",
+          "size": 14695976,
+          "sha256": "6839e746fe02c1580234ff707c73b19917971c53842defb8ed5684103075de87"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.27",
+      "tag": "v0.1.0-alpha.27",
+      "name": "v0.1.0-alpha.27",
+      "release_channel": "alpha",
+      "published_at": "2026-11-24T15:10:50Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.27",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.26...v0.1.0-alpha.27",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.27-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.27/Fealdhord-v0.1.0-alpha.27-linux-amd64.deb",
+          "size": 11489962,
+          "sha256": "0da16b466baa75a8569cf95e205fa8890e84ec61eb5a54c016550e2511ddf317"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.27-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.27/Fealdhord-v0.1.0-alpha.27-macos-universal.zip",
+          "size": 28079470,
+          "sha256": "1e2731dad0fccd9a3f7e9c9a40bc59deb0b6434a98d31f3010053f63be3b338a"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.27-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.27/Fealdhord-v0.1.0-alpha.27-windows-amd64.zip",
+          "size": 14688230,
+          "sha256": "f42e99bd04a8877d654f402045995319efbb26b0b08354ebb410a19c997903cc"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.26",
+      "tag": "v0.1.0-alpha.26",
+      "name": "v0.1.0-alpha.26",
+      "release_channel": "alpha",
+      "published_at": "2026-11-24T09:59:28Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.26",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.25...v0.1.0-alpha.26",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.26-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.26/Fealdhord-v0.1.0-alpha.26-linux-amd64.deb",
+          "size": 11436046,
+          "sha256": "be477c9ea9fef5ca5d910f3d6c4094b514055b653285143cc8d0c781fdd13208"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.26-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.26/Fealdhord-v0.1.0-alpha.26-macos-universal.zip",
+          "size": 27928504,
+          "sha256": "ef133766078377d341d1568851efc2e0ac5f6f30daa93f99713670a763b0c466"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.26-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.26/Fealdhord-v0.1.0-alpha.26-windows-amd64.zip",
+          "size": 14610167,
+          "sha256": "a6ce491038339f3088654bcd44b0bab8dd382a4fb1f9ea81ae038200dc95db6c"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.25",
+      "tag": "v0.1.0-alpha.25",
+      "name": "v0.1.0-alpha.25",
+      "release_channel": "alpha",
+      "published_at": "2026-11-24T08:59:23Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.25",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.24...v0.1.0-alpha.25",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.25-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.25/Fealdhord-v0.1.0-alpha.25-linux-amd64.deb",
+          "size": 11429602,
+          "sha256": "d7e39d9c2170a09270f311367ded8df69e2d9b9baa9299ba3a45e83b224c9b8e"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.25-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.25/Fealdhord-v0.1.0-alpha.25-macos-universal.zip",
+          "size": 27913363,
+          "sha256": "fddaed17bbc8dc87b148161b5e741205a0216727fc621249d2693a951a663caa"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.25-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.25/Fealdhord-v0.1.0-alpha.25-windows-amd64.zip",
+          "size": 14601062,
+          "sha256": "57011d5d5355de4b255555d03f1af7980cb24031fc52d0685aee328a13fea4d7"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0-alpha.24",
+      "tag": "v0.1.0-alpha.24",
+      "name": "v0.1.0-alpha.24",
+      "release_channel": "alpha",
+      "published_at": "2026-11-24T08:04:44Z",
+      "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.24",
+      "notes": "**Full Changelog**: https://github.com/coolerks/Fealdhord/compare/v0.1.0-alpha.23...v0.1.0-alpha.24",
+      "assets": [
+        {
+          "name": "Fealdhord-v0.1.0-alpha.24-linux-amd64.deb",
+          "platform": "linux",
+          "arch": "amd64",
+          "format": "deb",
+          "install_kind": "deb",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.24/Fealdhord-v0.1.0-alpha.24-linux-amd64.deb",
+          "size": 11430122,
+          "sha256": "693e93091f08f8ab15a10c83e4ca7ba61882d1e65601342be78f71c6188bb648"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.24-macos-universal.zip",
+          "platform": "darwin",
+          "arch": "universal",
+          "format": "app_zip",
+          "install_kind": "app_bundle",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.24/Fealdhord-v0.1.0-alpha.24-macos-universal.zip",
+          "size": 27911278,
+          "sha256": "4c1fa8c65b9b48923ba30cc825ea68348711814fbd7d0652f6a1e0833b27d95d"
+        },
+        {
+          "name": "Fealdhord-v0.1.0-alpha.24-windows-amd64.zip",
+          "platform": "windows",
+          "arch": "amd64",
+          "format": "portable_zip",
+          "install_kind": "portable",
+          "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.24/Fealdhord-v0.1.0-alpha.24-windows-amd64.zip",
+          "size": 14600883,
+          "sha256": "be1f38de5f5d74a2ff672b67e32827bdb065ae8343dbeb273fba75e2b9b1375e"
+        }
+      ]
+    }
+  ]
+}
