@@ -107,6 +107,7 @@ jobs:
             -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=installer -s -w -H windowsgui" \
             -o "bin/Fealdhord-${arch}-installer.exe" .
           makensis \
+            -INPUTCHARSET UTF8 \
             -DVERSION="${VERSION#v}" \
             -DARCH="${arch}" \
             -DEXE_PATH="$(cygpath -w "$(pwd)/bin/Fealdhord-${arch}-installer.exe")" \
@@ -120,13 +121,18 @@ jobs:
             -o "bin/Fealdhord-${arch}-msi.exe" .
           dotnet tool install --global wix --version 5.0.2 || true
           export PATH="$PATH:$(cygpath -u "$USERPROFILE/.dotnet/tools"):$HOME/.dotnet/tools"
+          wix extension add -g WixToolset.UI.wixext/5.0.2 || true
           msi_version="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
           wix_arch="x64"
           if [ "$arch" = "arm64" ]; then wix_arch="arm64"; fi
           wix build build/windows/fealdhord.wxs \
+            -ext WixToolset.UI.wixext \
+            -culture zh-CN \
             -arch "$wix_arch" \
             -d "MsiVersion=${msi_version}" \
             -d "ExePath=$(cygpath -w "$(pwd)/bin/Fealdhord-${arch}-msi.exe")" \
+            -d "IconPath=$(cygpath -w "$(pwd)/bin/icons/Fealdhord.ico")" \
+            -d "LicensePath=$(cygpath -w "$(pwd)/build/windows/license.rtf")" \
             -o "bin/release/Fealdhord-${VERSION}-windows-${arch}.msi"
 
       - name: 构建并打包 macOS (${{ matrix.arch }})

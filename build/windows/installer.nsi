@@ -1,4 +1,4 @@
-!include "MUI2.nsh"
+﻿!include "MUI2.nsh"
 
 !ifndef VERSION
   !define VERSION "0.1.0"
@@ -19,6 +19,7 @@
 Name "折栈 Fealdhord ${VERSION}"
 OutFile "${OUT_FILE}"
 Unicode True
+ManifestDPIAware true
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Fealdhord"
 InstallDirRegKey HKCU "Software\Fealdhord" "InstallDir"
