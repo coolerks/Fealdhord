@@ -8,6 +8,7 @@ import { setDemoThemeOverride } from './demo-runtime'
 interface DemoControlMessage {
   type: 'fealdhord:demo-control'
   scene?: 'today' | 'articles' | 'reader' | 'category' | 'chat' | 'settings' | 'notes'
+  embedMode?: 'full' | 'panel'
   todayStyle?: 'bento' | 'editorial' | 'digest' | 'focus'
   settingsTab?: string
   themeId?: string
@@ -33,7 +34,7 @@ function applyScene(
   useChatTarget.setState({ target: null })
 
   if (scene === 'settings') {
-    ws.showSettings((opts.settingsTab || 'themes') as Parameters<typeof ws.showSettings>[0])
+    ws.showSettings((opts.settingsTab || 'appearance') as Parameters<typeof ws.showSettings>[0])
     return
   }
 
@@ -78,9 +79,43 @@ export function DemoController() {
   const queryClient = useQueryClient()
   const ready = useWorkspace((s) => Boolean(s.preferences))
 
+  // 在嵌入 iframe 中彻底禁止组件挂载/切换时自动抢焦拉动外层网页滚动条
+  useEffect(() => {
+    if (!isDemoMode() || typeof window === 'undefined') return
+    const inIframe = window.parent && window.parent !== window
+    if (!inIframe) return
+
+    let userInteracted = false
+    const markInteracted = () => {
+      userInteracted = true
+    }
+    window.addEventListener('pointerdown', markInteracted, { capture: true, passive: true })
+    window.addEventListener('keydown', markInteracted, { capture: true, passive: true })
+
+    const origFocus = HTMLElement.prototype.focus
+    const origScrollIntoView = Element.prototype.scrollIntoView
+
+    HTMLElement.prototype.focus = function patchedFocus(options?: FocusOptions) {
+      if (!userInteracted) return
+      return origFocus.call(this, { ...options, preventScroll: true })
+    }
+    Element.prototype.scrollIntoView = function patchedScrollIntoView() {
+      if (!userInteracted) return
+      return
+    }
+
+    return () => {
+      window.removeEventListener('pointerdown', markInteracted, { capture: true })
+      window.removeEventListener('keydown', markInteracted, { capture: true })
+      HTMLElement.prototype.focus = origFocus
+      Element.prototype.scrollIntoView = origScrollIntoView
+    }
+  }, [])
+
   useEffect(() => {
     if (!isDemoMode() || !ready) return
     const params = readDemoParams()
+    document.documentElement.setAttribute('data-demo-embed', params.embedMode)
     applyScene(params.scene, {
       todayStyle: params.todayStyle,
       settingsTab: params.settingsTab,
@@ -95,6 +130,10 @@ export function DemoController() {
     const onMessage = (event: MessageEvent<DemoControlMessage>) => {
       const msg = event.data
       if (!msg || msg.type !== 'fealdhord:demo-control') return
+
+      if (msg.embedMode) {
+        document.documentElement.setAttribute('data-demo-embed', msg.embedMode)
+      }
 
       if (msg.themeId || msg.mode || typeof msg.css === 'string') {
         const ws = useWorkspace.getState()
@@ -132,7 +171,6 @@ export function DemoController() {
     }
 
     window.addEventListener('message', onMessage)
-    // 通知宿主：沙箱应用已就绪，可接收实时主题/场景同步
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: 'fealdhord:demo-ready' }, '*')
     }

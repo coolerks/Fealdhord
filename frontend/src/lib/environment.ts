@@ -1,8 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Preferences } from './preferences'
 import { native } from './native'
+import { isDemoMode } from '@/demo/mode'
 
 export function desktopPlatform() {
+  if (isDemoMode()) return 'mac'
   return native.isMac() ? 'mac' : native.isWindows() ? 'windows' : native.isLinux() ? 'linux' : 'other'
 }
 

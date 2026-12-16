@@ -1,6 +1,7 @@
 export interface DemoParams {
   enabled: boolean
   embeddedPreview: boolean
+  embedMode: 'full' | 'panel'
   scene: 'today' | 'articles' | 'reader' | 'category' | 'chat' | 'settings' | 'notes'
   todayStyle: 'bento' | 'editorial' | 'digest' | 'focus'
   settingsTab: string
@@ -27,9 +28,10 @@ export function readDemoParams(): DemoParams {
     return {
       enabled,
       embeddedPreview: false,
+      embedMode: 'full',
       scene: 'today',
       todayStyle: 'bento',
-      settingsTab: 'themes',
+      settingsTab: 'appearance',
       themeId: 'default',
       mode: 'light',
       articleId: 'demo-art-1',
@@ -51,9 +53,10 @@ export function readDemoParams(): DemoParams {
   return {
     enabled,
     embeddedPreview: params.get('embeddedPreview') === '1',
+    embedMode: params.get('embed') === 'panel' ? 'panel' : 'full',
     scene,
     todayStyle,
-    settingsTab: params.get('settingsTab') || 'themes',
+    settingsTab: params.get('settingsTab') || 'appearance',
     themeId: params.get('theme') || params.get('previewTheme') || 'default',
     mode,
     articleId: params.get('article') || 'demo-art-1',

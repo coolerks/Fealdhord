@@ -1206,3 +1206,20 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
 html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-density="spacious"] .masonry-scroll {
   padding: 18px 44px 30px;
 }
+
+/* 文档与局部聚焦嵌入式沙箱模式：隐藏主侧栏与设置导航栏，让核心面板铺满宽敞视口 */
+html[data-demo-embed="panel"] .application-menu,
+html[data-demo-embed="panel"] .sidebar-track,
+html[data-demo-embed="panel"] .sidebar-track + .splitter,
+html[data-demo-embed="panel"] .settings-sidebar-host,
+html[data-demo-embed="panel"] .settings-layout > .glass-sidebar,
+html[data-demo-embed="panel"] .settings-layout > .splitter {
+  display: none !important;
+}
+html[data-demo-embed="panel"] .workspace-shell,
+html[data-demo-embed="panel"] .app-shell {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html[data-demo-embed="panel"] .settings-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+}

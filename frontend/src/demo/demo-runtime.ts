@@ -641,7 +641,7 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
       return { entries: [], hasMore: false }
     case 'chat/api.ContextStatus':
       return {
-        budget: { contextWindow: 128000, maxOutput: 8192 },
+        budget: { context: 128000, inputLimit: 119808, outputReserve: 8192, estimated: false },
         history: 2,
         used: 3420,
         contextAfter: 3420,
@@ -662,7 +662,7 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
         status: 'completed',
         errorCode: '',
         modelName: 'GPT-5',
-        createdAt: Math.floor(Date.now() / 1000),
+        createdAt: Date.now(),
       })
       list.push({
         id: `msg-a-${Date.now() + 1}`,
@@ -671,7 +671,7 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
         status: 'completed',
         errorCode: '',
         modelName: 'GPT-5',
-        createdAt: Math.floor(Date.now() / 1000) + 1,
+        createdAt: Date.now() + 100,
       })
       emitDemoEvent('fealdhord:chat-update', { conversationId: cid })
       return { accepted: true }
@@ -685,27 +685,33 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
             id: 'prov-openai',
             name: 'OpenAI (示例)',
             protocol: 'openai',
-            base_url: 'https://api.openai.com/v1',
+            baseUrl: 'https://api.openai.com/v1',
             enabled: true,
-            api_key_set: true,
+            hasCredential: true,
+            revision: 1,
           },
         ],
         models: [
           {
             id: 'demo-gpt-5',
-            provider_id: 'prov-openai',
-            model_id: 'gpt-5',
-            display_name: 'GPT-5',
+            providerId: 'prov-openai',
+            name: 'gpt-5',
+            displayName: 'GPT-5',
             enabled: true,
-            context_window: 128000,
+            revision: 1,
+            reasoningLevels: [
+              { label: '低', value: 'low' },
+              { label: '中', value: 'medium' },
+              { label: '高', value: 'high' },
+            ],
           },
         ],
         assignments: [
-          { purpose: 'chat', model_id: 'demo-gpt-5' },
-          { purpose: 'summary', model_id: 'demo-gpt-5' },
-          { purpose: 'translation', model_id: 'demo-gpt-5' },
-          { purpose: 'assessment', model_id: 'demo-gpt-5' },
-          { purpose: 'overview', model_id: 'demo-gpt-5' },
+          { task: 'chat', modelId: 'demo-gpt-5' },
+          { task: 'summary', modelId: 'demo-gpt-5' },
+          { task: 'translation', modelId: 'demo-gpt-5' },
+          { task: 'assessment', modelId: 'demo-gpt-5' },
+          { task: 'overview', modelId: 'demo-gpt-5' },
         ],
       }
     case 'articleai/api.Settings':

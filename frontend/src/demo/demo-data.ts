@@ -1,8 +1,9 @@
 import type { Preferences } from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/models'
 import { readDemoParams } from './mode'
 
-const nowSec = Math.floor(Date.now() / 1000)
-const nowIso = new Date().toISOString()
+const nowMs = Date.now()
+const nowSec = Math.floor(nowMs / 1000)
+const nowIso = new Date(nowMs).toISOString()
 const todayKey = nowIso.slice(0, 10)
 
 export function createInitialDemoPreferences(): Preferences {
@@ -417,15 +418,15 @@ export const DEMO_CONVERSATIONS = [
     id: 'conv-demo-1',
     title: '本周高分技术文章五维精选总结',
     pinned: true,
-    createdAt: nowSec - 3600,
-    updatedAt: nowSec - 600,
+    createdAt: nowMs - 3600_000,
+    updatedAt: nowMs - 600_000,
   },
   {
     id: 'conv-demo-2',
     title: '帮我设计一套低对比度护眼阅读主题',
     pinned: false,
-    createdAt: nowSec - 86400,
-    updatedAt: nowSec - 43200,
+    createdAt: nowMs - 86400_000,
+    updatedAt: nowMs - 43200_000,
   },
 ]
 
@@ -438,7 +439,7 @@ export const DEMO_MESSAGES: Record<string, unknown[]> = {
       status: 'completed',
       errorCode: '',
       modelName: 'GPT-5',
-      createdAt: nowSec - 1200,
+      createdAt: nowMs - 1200_000,
     },
     {
       id: 'msg-2',
@@ -446,24 +447,34 @@ export const DEMO_MESSAGES: Record<string, unknown[]> = {
       text: `已为你检索今日订阅库中的高分文章，并结合五维精选评估生成如下概览：
 
 \`\`\`openui
-root = Stack([card, scores])
-card = BriefingCard(
-  title: "今日核心阅读简报",
-  subtitle: "覆盖工程架构、设计系统与端侧 AI 共 3 篇高分精选",
-  highlights: [
+root = Stack([briefing, scores], "vertical", "md")
+briefing = BriefingCard(
+  "今日核心阅读简报",
+  "${todayKey}",
+  "覆盖工程架构、设计系统与端侧 AI 共 3 篇高分精选，平均评分 9.3 分。",
+  [
     "本地优先 SQLite WAL + FTS5 实现 2ms 级全文检索与零阻塞刷新",
     "18 套美学流派主题通过统一语义令牌与对比度校验保持一致可读性",
     "离线生成式 UI 与按工具权限审批让个人知识助手兼具交互力与安全性"
+  ],
+  [
+    {label: "高分精选", value: "3 篇"},
+    {label: "平均评分", value: "9.3"},
+    {label: "低频宝藏源", value: "1 篇"}
   ]
 )
 scores = ScoreBreakdown(
-  title: "《本地优先阅读引擎》五维评估 · 9.5 分",
-  items: [
-    { label: "深度与洞见", score: 96 },
-    { label: "信息增量", score: 95 },
-    { label: "实用价值", score: 94 },
-    { label: "表达清晰度", score: 93 },
-    { label: "长期复读率", score: 92 }
+  "《本地优先阅读引擎》五维精选评估",
+  9.5,
+  10,
+  "recommended",
+  "信息增量高：给出可直接落地的 FTS5 触发器、WAL 读写并发策略与实测延迟数据。",
+  [
+    {label: "深度与洞见", score: 9.6, max: 10},
+    {label: "信息增量", score: 9.5, max: 10},
+    {label: "实用价值", score: 9.4, max: 10},
+    {label: "表达清晰度", score: 9.3, max: 10},
+    {label: "长期复读率", score: 9.2, max: 10}
   ]
 )
 \`\`\`
@@ -472,7 +483,7 @@ scores = ScoreBreakdown(
       status: 'completed',
       errorCode: '',
       modelName: 'GPT-5',
-      createdAt: nowSec - 1150,
+      createdAt: nowMs - 1150_000,
       details: {
         durationMs: 2480,
         rounds: 2,
@@ -493,7 +504,7 @@ scores = ScoreBreakdown(
       status: 'completed',
       errorCode: '',
       modelName: 'GPT-5',
-      createdAt: nowSec - 43200,
+      createdAt: nowMs - 43200_000,
     },
     {
       id: 'msg-4',
@@ -502,7 +513,7 @@ scores = ScoreBreakdown(
       status: 'completed',
       errorCode: '',
       modelName: 'GPT-5',
-      createdAt: nowSec - 43150,
+      createdAt: nowMs - 43150_000,
     },
   ],
 }
