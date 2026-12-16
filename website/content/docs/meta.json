@@ -2,10 +2,7 @@
   "title": "折栈文档",
   "pages": [
     "index",
-    "today",
-    "reader",
-    "ai-assistant",
-    "themes",
-    "updates"
+    "guides",
+    "settings"
   ]
 }

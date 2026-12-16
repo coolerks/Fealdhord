@@ -7,10 +7,7 @@ import {
 } from 'fumadocs-ui/page';
 import { notFound } from 'next/navigation';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
-import { ThemeShowcaseDemo } from '@/components/demos/ThemeShowcaseDemo';
-import { TodayStylesDemo } from '@/components/demos/TodayStylesDemo';
-import { ReaderHighlightDemo } from '@/components/demos/ReaderHighlightDemo';
-import { OpenUIDemo } from '@/components/demos/OpenUIDemo';
+import { RealAppEmbed } from '@/components/RealAppEmbed';
 
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
@@ -29,10 +26,7 @@ export default async function Page(props: {
         <MDX
           components={{
             ...defaultMdxComponents,
-            ThemeShowcaseDemo,
-            TodayStylesDemo,
-            ReaderHighlightDemo,
-            OpenUIDemo,
+            RealAppEmbed,
           }}
         />
       </DocsBody>
