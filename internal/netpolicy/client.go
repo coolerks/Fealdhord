@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/netproxy"
 	"golang.org/x/net/idna"
 )
 
@@ -52,12 +53,45 @@ type resolver interface {
 }
 type dialFunc func(context.Context, string, string) (net.Conn, error)
 
+type proxyFunc func(*http.Request) (*url.URL, error)
+
+type proxyAwareTransport struct {
+	direct  *http.Transport
+	proxied *http.Transport
+	proxy   proxyFunc
+}
+
+func (t *proxyAwareTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if t.proxy != nil {
+		proxyURL, err := t.proxy(req)
+		if err != nil {
+			return nil, err
+		}
+		if proxyURL != nil {
+			return t.proxied.RoundTrip(req)
+		}
+	}
+	return t.direct.RoundTrip(req)
+}
+
+func (t *proxyAwareTransport) CloseIdleConnections() {
+	t.direct.CloseIdleConnections()
+	t.proxied.CloseIdleConnections()
+}
+
 func New() *Client {
-	return newClient(net.DefaultResolver, (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext)
+	return newClientWithProxy(
+		net.DefaultResolver,
+		(&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		netproxy.ProxyFunc,
+	)
 }
 func newClient(lookup resolver, dial dialFunc) *Client {
+	return newClientWithProxy(lookup, dial, nil)
+}
+func newClientWithProxy(lookup resolver, dial dialFunc, proxy proxyFunc) *Client {
 	newHTTPClient := func(subscription bool) *http.Client {
-		transport := &http.Transport{
+		direct := &http.Transport{
 			Proxy: nil, DisableCompression: true, ForceAttemptHTTP2: false,
 			MaxIdleConns: 8, MaxIdleConnsPerHost: 2, MaxConnsPerHost: 2, IdleConnTimeout: time.Minute,
 			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10,
@@ -81,14 +115,27 @@ func newClient(lookup resolver, dial dialFunc) *Client {
 				return nil, last
 			},
 		}
-		return &http.Client{Transport: transport, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		proxied := &http.Transport{
+			Proxy: proxy, DisableCompression: true, ForceAttemptHTTP2: false,
+			MaxIdleConns: 8, MaxIdleConnsPerHost: 2, MaxConnsPerHost: 2, IdleConnTimeout: time.Minute,
+			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 64 << 10,
+			DialContext: dial,
+		}
+		rt := &proxyAwareTransport{direct: direct, proxied: proxied, proxy: proxy}
+		return &http.Client{Transport: rt, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) > 5 {
 				return ErrBlocked
 			}
 			if _, err := normalizeURL(req.URL.String(), subscription); err != nil {
 				return err
 			}
-			if !subscription {
+			useProxy := false
+			if proxy != nil {
+				if p, err := proxy(req); err == nil && p != nil {
+					useProxy = true
+				}
+			}
+			if !subscription && !useProxy {
 				if _, err := resolve(req.Context(), lookup, req.URL.Hostname(), false); err != nil {
 					return err
 				}

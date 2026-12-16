@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/netproxy"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -68,6 +69,8 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.Strea
 	}
 	if proxy != nil {
 		base.Proxy = http.ProxyURL(proxy)
+	} else {
+		base.Proxy = netproxy.ProxyFunc
 	}
 	headers := make(map[string]string, len(secrets.Headers)+1)
 	maps.Copy(headers, secrets.Headers)
@@ -96,7 +99,11 @@ func openMCPClient(ctx context.Context, config ClientConfig, secrets clientSecre
 		cmd := exec.Command(config.Command, config.Args...)
 		cmd.Dir = config.WorkingDirectory
 		cmd.Stderr = log
-		cmd.Env = cmd.Environ()
+		if config.InjectProxyEnv {
+			cmd.Env = netproxy.ProcessEnv(cmd.Environ())
+		} else {
+			cmd.Env = cmd.Environ()
+		}
 		for name, value := range secrets.Environment {
 			cmd.Env = append(cmd.Env, name+"="+value)
 		}

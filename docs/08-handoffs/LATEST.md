@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-16 在「设置 → 通用」新增全局「网络代理」设置（默认遵循系统设置，支持启用 `HTTP`/`SOCKS5` 手动代理含选填用户名密码与关闭代理），新增 `internal/netproxy` 统一代理管理与钥匙串凭据持久化，全量接入 `netpolicy`、AI、翻译、通知（含飞书 `larkws` WebSocket）与远程 HTTP MCP（独立代理优先、留空继承全局），并在本地 stdio MCP 单个连接高级设置中新增「注入全局网络代理环境变量」开关（默认关闭）。`internal/netproxy` 与 `internal/netpolicy` 新增代理用例竞态测试、`internal/translation` 全量竞态测试、macOS/Windows/Linux 跨平台 `go vet`、`go vet ./...`、`go build ./...`、Wails TypeScript 绑定生成、前端类型检查、ESLint、`NetworkProxySettings.test.tsx`（3/3）与生产构建通过；依赖本地回环端口的 `httptest` 用例及真实系统代理/代理服务器联通性待实机复测。
+
 2026-12-13 新增「Today（今天）」跨全库每日阅读台与多风格视图（迁移 `00053_today_briefings.sql`、后端 `internal/today`、前端 4 套风格 `bento / editorial / digest / focus`、10 个可自定义显隐模块、日历回溯与历史上的今天、按小时自动/手动刷新 AI 简报、来源排除过滤、Markdown 导出及 5 个 OpenUI 领域组件注册）。Go 竞态测试（`internal/today`、`internal/settings`）、`go vet ./...`、`go build ./...`、Wails TypeScript 绑定生成、OpenUI 提示词生成、前端类型检查、ESLint、19 项定向测试（`TodayView`、`ChatOpenUI`、`Sidebar`）与生产构建通过；`internal/database` 中依赖本地回环端口的 `httptest` 用例、真实模型与原生桌面窗口待实机复测。
 
 2026-12-12 完成全应用物理连贯性与零跳变布局动效升级（P0 底座原语、P1 AI 对话/批量浮条/表单反馈、P2 统计指标联动/刷新进度/封面图渐显）。前端类型检查、修改文件 ESLint、生产构建及 7 组定向测试（含 `motion-primitives`、`ReplyProgress`、`EditedFilesCard`、`ChatQueueBar`、`InlineChatPanel`、`RefreshStatus`、`ArticleItem`、`StatsPanel`）全部通过；未启动原生桌面窗口复测。

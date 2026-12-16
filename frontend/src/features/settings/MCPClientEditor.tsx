@@ -118,6 +118,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         ...config, name: config.name.trim(), newConnection: !editing,
         command: isStdio ? config.command.trim() : '', endpoint: isStdio ? '' : config.endpoint.trim(),
         args: isStdio && args ? args.split(/\r?\n/u) : [],
+        injectProxyEnv: isStdio ? Boolean(config.injectProxyEnv) : false,
         skipTLSVerify: !isStdio && !isHTTP && config.skipTLSVerify, attemptId,
       })
     }}>
@@ -174,6 +175,12 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                 <SearchableSelect id="mcp-log-level" label="日志等级" className="w-full" disabled={busy}
                   value={config.logLevel ?? 'warning'} options={levels} onValueChange={logLevel => patch({ logLevel })} />
               </Field>
+              <div className="flex items-center justify-between gap-3">
+                <FieldLabel htmlFor="mcp-inject-proxy-env">注入全局网络代理环境变量</FieldLabel>
+                <Switch id="mcp-inject-proxy-env" aria-label="注入全局网络代理环境变量"
+                  checked={Boolean(config.injectProxyEnv)} disabled={busy}
+                  onCheckedChange={checked => patch({ injectProxyEnv: checked })} />
+              </div>
             </> : <>
               {timeout('connectionTimeout', '连接超时（秒）', 120)}
               {timeout('toolTimeout', '工具调用超时（秒）', 120)}
@@ -183,7 +190,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                   <Field>
                     <FieldLabel htmlFor="mcp-proxy-host">地址</FieldLabel>
                     <Input id="mcp-proxy-host" disabled={busy} value={config.proxyHost ?? ''}
-                      placeholder="留空时直连" onChange={event => patch({ proxyHost: event.target.value })} />
+                      placeholder="留空时跟随全局网络代理" onChange={event => patch({ proxyHost: event.target.value })} />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="mcp-proxy-port">端口</FieldLabel>

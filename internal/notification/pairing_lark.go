@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/netproxy"
+	"github.com/gorilla/websocket"
 	"github.com/larksuite/oapi-sdk-go/v3/event/dispatcher"
 	larkim "github.com/larksuite/oapi-sdk-go/v3/service/im/v1"
 	larkws "github.com/larksuite/oapi-sdk-go/v3/ws"
@@ -51,8 +53,12 @@ func (t transport) pairLark(ctx context.Context, platform string, secret connect
 		}
 		return nil
 	})
+	wsDialer := &websocket.Dialer{
+		Proxy:            netproxy.ProxyFunc,
+		HandshakeTimeout: 45 * time.Second,
+	}
 	socket := larkws.NewClient(secret.Address, secret.Signing, larkws.WithDomain(domain), larkws.WithAutoReconnect(false),
-		larkws.WithHttpClient(t.client), larkws.WithLogger(pairingLarkLogger{}), larkws.WithEventHandler(handler), larkws.WithOnReady(ready))
+		larkws.WithHttpClient(t.client), larkws.WithWebSocketDialer(wsDialer), larkws.WithLogger(pairingLarkLogger{}), larkws.WithEventHandler(handler), larkws.WithOnReady(ready))
 	if err := socket.Start(ctx); err != nil {
 		return errPairConnection
 	}

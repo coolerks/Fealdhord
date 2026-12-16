@@ -61,6 +61,7 @@ import { FeedSettings } from '@/features/feeds/FeedSettings'
 import { TransferPanel } from '@/features/transfer/TransferPanel'
 import { AboutPanel } from './AboutPanel'
 import { LogSettings } from './LogSettings'
+import { NetworkProxySettings } from './NetworkProxySettings'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
@@ -276,6 +277,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
+        <NetworkProxySettings />
       </>}
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">

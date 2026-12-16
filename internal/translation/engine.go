@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
+	"github.com/coolerks/Fealdhord/internal/netproxy"
 )
 
 // EngineID 标识文章翻译所使用的后端引擎。
@@ -141,10 +142,11 @@ func IsBYOKProvider(id EngineID) bool {
 
 func defaultHTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = http.ProxyFromEnvironment
+	transport.Proxy = netproxy.ProxyFunc
 	transport.MaxIdleConns = 16
 	transport.MaxIdleConnsPerHost = 4
 	transport.IdleConnTimeout = 90 * time.Second
+	netproxy.Default().OnChange(transport.CloseIdleConnections)
 	return &http.Client{
 		Transport: transport,
 		Timeout:   45 * time.Second,

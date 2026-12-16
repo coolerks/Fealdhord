@@ -29,6 +29,7 @@ export interface ClientConfig {
     "proxyUsername"?: string;
     "proxyPassword"?: string;
     "proxyPasswordSet"?: boolean;
+    "injectProxyEnv"?: boolean;
     "skipTLSVerify"?: boolean;
     "connectionRetries"?: number | null;
     "bearer"?: string;

@@ -47,6 +47,7 @@ type ClientConfig struct {
 	ProxyUsername     string        `json:"proxyUsername,omitempty"`
 	ProxyPassword     string        `json:"proxyPassword,omitempty"`
 	ProxyPasswordSet  bool          `json:"proxyPasswordSet,omitempty"`
+	InjectProxyEnv    bool          `json:"injectProxyEnv,omitempty"`
 	SkipTLSVerify     bool          `json:"skipTLSVerify,omitempty"`
 	ConnectionRetries *int          `json:"connectionRetries,omitempty"`
 	Bearer            string        `json:"bearer,omitempty"`
@@ -143,7 +144,7 @@ func (c *ClientConfig) validate() error {
 		c.Bearer, c.ProxyHost, c.ProxyPort, c.ProxyUsername, c.ProxyPassword, c.ProxyPasswordSet = "", "", "", "", "", false
 	} else {
 		c.Args, c.Environment = nil, nil
-		c.WorkingDirectory, c.StartupTimeout, c.LogLevel = "", 0, ""
+		c.WorkingDirectory, c.StartupTimeout, c.LogLevel, c.InjectProxyEnv = "", 0, "", false
 	}
 	c.defaults()
 	return nil

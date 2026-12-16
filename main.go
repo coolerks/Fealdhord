@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -26,6 +27,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/media"
 	"github.com/coolerks/Fealdhord/internal/navigation"
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
+	"github.com/coolerks/Fealdhord/internal/netproxy"
 	"github.com/coolerks/Fealdhord/internal/notification"
 	"github.com/coolerks/Fealdhord/internal/reader"
 	"github.com/coolerks/Fealdhord/internal/refresh"
@@ -114,6 +116,15 @@ func main() {
 		desktop.Event.Emit(applog.StorageEventName, status)
 	})
 	slog.SetDefault(slog.New(logService.Handler()))
+	proxyConfigDir := ""
+	if pathErr == nil {
+		proxyConfigDir = filepath.Join(dataDir, "Fealdhord")
+	}
+	netproxyService := netproxy.NewService(proxyConfigDir, aiconfig.SystemCredentials{}, netproxy.Default())
+	if defaultTransport, ok := http.DefaultTransport.(*http.Transport); ok {
+		defaultTransport.Proxy = netproxy.ProxyFunc
+		netproxy.Default().OnChange(defaultTransport.CloseIdleConnections)
+	}
 	if pathErr == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		store, err := database.Open(ctx, filepath.Join(dataDir, "Fealdhord", "fealdhord.db"))
@@ -161,6 +172,7 @@ func main() {
 		}
 	}()
 	client := netpolicy.New()
+	netproxy.Default().OnChange(client.CloseIdleConnections)
 	var mediaService *media.Service
 	var setDeveloperMenu func(bool, int64)
 	var windowClose desktopintegration.WindowClosePreference
@@ -468,6 +480,7 @@ func main() {
 			OpenPath: desktopintegration.OpenPath,
 		})),
 		application.NewService(desktopintegration.NewNotifier()),
+		application.NewService(netproxyService),
 		application.NewService(readerService),
 		application.NewService(todayService),
 		application.NewService(aiconfig.NewAPI(aiConfig)),
