@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@vercel/analytics';
-import { Maximize2, Minimize2, Moon, Play, RotateCcw, Sun, MousePointerClick } from 'lucide-react';
+import { Maximize2, Minimize2, Moon, RotateCcw, Sun, MousePointerClick } from 'lucide-react';
 import themesData from '@/data/builtin-themes.json';
 
 export type DemoScene =
@@ -64,14 +64,12 @@ export function RealAppEmbed({
   showSceneTabs = false,
   showThemePicker = false,
   clickToInteract = false,
-  clickToLoad = false,
   title = '折栈',
 }: RealAppEmbedProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const fullscreenRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [visible, setVisible] = useState(eager && !clickToLoad);
-  const [loadedByUser, setLoadedByUser] = useState(!clickToLoad);
+  const [visible, setVisible] = useState(eager);
   const [scene, setScene] = useState<DemoScene>(initialScene);
   const [themeId, setThemeId] = useState(initialTheme);
   const [mode, setMode] = useState<'light' | 'dark'>(initialMode);
@@ -80,10 +78,10 @@ export function RealAppEmbed({
   const [interactive, setInteractive] = useState(!clickToInteract);
 
   const isWindowMode = initialEmbedMode === 'full' || isFullscreen;
-  const shouldRenderIframe = visible && loadedByUser;
+  const shouldRenderIframe = visible;
 
   useEffect(() => {
-    if (clickToLoad || eager || visible) return;
+    if (eager || visible) return;
     const el = wrapperRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') {
       setVisible(true);
@@ -305,7 +303,7 @@ export function RealAppEmbed({
               ? 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-[0_20px_55px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_26px_65px_-16px_rgba(0,0,0,0.58)]'
               : 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-sm'
         }
-        style={isFullscreen ? undefined : { height: shouldRenderIframe ? height : Math.min(height, 260) }}
+        style={isFullscreen ? undefined : { height }}
       >
         {shouldRenderIframe ? (
           <>
@@ -352,31 +350,6 @@ export function RealAppEmbed({
               </button>
             )}
           </>
-        ) : clickToLoad ? (
-          <button
-            type="button"
-            onClick={() => {
-              setVisible(true);
-              setLoadedByUser(true);
-              setInteractive(true);
-              try {
-                track('demo_interact', { scene, source: 'docs' });
-              } catch {
-                // 忽略无分析环境
-              }
-            }}
-            className="group flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-fd-muted/30 to-fd-muted/60 px-6 text-center transition hover:from-fd-muted/40 hover:to-fd-muted/80"
-          >
-            <span className="inline-flex size-11 items-center justify-center rounded-full bg-fd-primary text-fd-primary-foreground shadow-sm transition group-hover:scale-105">
-              <Play className="ml-0.5 size-4" />
-            </span>
-            <div>
-              <p className="text-sm font-semibold text-fd-foreground">点击加载「{title}」真实交互界面</p>
-              <p className="mt-1 text-xs text-fd-muted-foreground">
-                内置离线演示数据，可直接点击操作，无需安装客户端
-              </p>
-            </div>
-          </button>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-fd-muted/20 text-xs text-fd-muted-foreground">
             正在加载折栈真实界面…

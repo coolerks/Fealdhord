@@ -138,6 +138,21 @@ const FORMAT_INFO: Record<string, { label: string; when: string }> = {
   },
 };
 
+const FORMAT_SHORT_EXT: Record<string, string> = {
+  setup_exe: 'Setup.exe',
+  msi: '.msi',
+  portable_exe: '.exe',
+  portable_zip: '.zip',
+  dmg: '.dmg',
+  pkg: '.pkg',
+  app_zip: '.app.zip',
+  appimage: '.AppImage',
+  deb: '.deb',
+  rpm: '.rpm',
+  pkg_tar_zst: '.pkg.tar.zst',
+  tar_gz: '.tar.gz',
+};
+
 const ARCH_LABELS: Record<string, { title: string; desc: string }> = {
   arm64: { title: 'ARM64', desc: 'Apple Silicon (M1–M4) / ARM64 设备' },
   amd64: { title: 'x64 (amd64)', desc: '常见 64 位 Intel / AMD 处理器' },
@@ -418,7 +433,7 @@ export function DownloadCenter({ data }: { data: ReleasesPayload }) {
               </div>
 
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                下载折栈 {meta.label} 版（{meta.recommendedExt}）
+                下载折栈 {meta.label} 版（{FORMAT_SHORT_EXT[recommendedAsset.format] ?? meta.recommendedExt}）
               </h2>
 
               <p className="max-w-xl text-sm text-fd-muted-foreground">
@@ -460,8 +475,8 @@ export function DownloadCenter({ data }: { data: ReleasesPayload }) {
                 <Download className="size-4" />
                 <span>
                   {currentRelease.release_channel === 'stable'
-                    ? `立即下载 (${meta.recommendedExt})`
-                    : `下载预览版 (${meta.recommendedExt})`}
+                    ? `立即下载 (${FORMAT_SHORT_EXT[recommendedAsset.format] ?? meta.recommendedExt})`
+                    : `下载预览版 (${FORMAT_SHORT_EXT[recommendedAsset.format] ?? meta.recommendedExt})`}
                 </span>
               </button>
               <a
@@ -490,18 +505,78 @@ export function DownloadCenter({ data }: { data: ReleasesPayload }) {
           </div>
         )}
 
-        {/* 首次打开系统拦截说明入口 */}
-        <div className="mt-6 flex flex-col gap-2 rounded-xl border border-fd-border/80 bg-fd-muted/35 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-fd-muted-foreground">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>{meta.gatekeeperHint}</span>
+        {/* 首次打开快速操作步骤（直接展示，无需跳转即可解决拦截） */}
+        <div className="mt-6 rounded-xl border border-fd-border/80 bg-fd-muted/35 p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold text-fd-foreground">
+              <ShieldAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>{meta.label} 首次打开快速指引</span>
+            </div>
+            <Link
+              href={meta.installAnchor}
+              className="font-medium text-fd-primary hover:underline"
+            >
+              完整安装说明 →
+            </Link>
           </div>
-          <Link
-            href={meta.installAnchor}
-            className="shrink-0 font-medium text-fd-primary hover:underline"
-          >
-            查看首次打开指引 →
-          </Link>
+
+          {platform === 'darwin' && (
+            <div className="mt-3 space-y-2 text-fd-muted-foreground">
+              <p>因暂未购买 Apple 开发者证书，首次打开若提示「无法打开」或「已损坏」：</p>
+              <ol className="list-decimal space-y-1 pl-4">
+                <li>将「折栈」拖入「应用程序（Applications）」后，<strong>右键</strong>点击「折栈」→ 选择「打开」→「仍要打开」。</li>
+                <li>若仍提示「已损坏」，打开终端执行以下命令清除下载隔离属性后再启动：</li>
+              </ol>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-fd-border bg-fd-background px-3 py-2 font-mono text-[11px] text-fd-foreground">
+                <code className="overflow-x-auto">xattr -cr /Applications/折栈.app</code>
+                <button
+                  type="button"
+                  onClick={() => void copyText('mac-xattr', 'xattr -cr /Applications/折栈.app')}
+                  className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground"
+                >
+                  {copiedKey === 'mac-xattr' ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                  <span>{copiedKey === 'mac-xattr' ? '已复制' : '复制'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {platform === 'windows' && (
+            <div className="mt-3 space-y-2 text-fd-muted-foreground">
+              <p>因暂未购买 Windows 代码签名证书，首次运行若弹出蓝色 SmartScreen 警告：</p>
+              <ol className="list-decimal space-y-1 pl-4">
+                <li>点击弹窗正文下方的 <strong>「更多信息」</strong>；</li>
+                <li>点击右下角出现的 <strong>「仍要运行」</strong> 即可正常安装，后续启动不会再次拦截。</li>
+              </ol>
+            </div>
+          )}
+
+          {platform === 'linux' && (
+            <div className="mt-3 space-y-2 text-fd-muted-foreground">
+              <p>AppImage 下载后赋予执行权限即可启动；如提示缺少 WebKitGTK 运行库可按发行版安装：</p>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-fd-border bg-fd-background px-3 py-2 font-mono text-[11px] text-fd-foreground">
+                <code className="overflow-x-auto">chmod +x Fealdhord-*-linux-*.AppImage &amp;&amp; ./Fealdhord-*-linux-*.AppImage</code>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void copyText(
+                      'linux-run',
+                      'chmod +x Fealdhord-*-linux-*.AppImage && ./Fealdhord-*-linux-*.AppImage',
+                    )
+                  }
+                  className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground"
+                >
+                  {copiedKey === 'linux-run' ? <Check className="size-3 text-emerald-500" /> : <Copy className="size-3" />}
+                  <span>{copiedKey === 'linux-run' ? '已复制' : '复制'}</span>
+                </button>
+              </div>
+              <p className="text-[11px]">
+                Ubuntu/Debian：<code className="rounded bg-fd-background px-1">sudo apt install libwebkit2gtk-4.1-0</code> ·
+                Fedora：<code className="rounded bg-fd-background px-1">sudo dnf install webkit2gtk4.1</code> ·
+                Arch：<code className="rounded bg-fd-background px-1">sudo pacman -S webkit2gtk-4.1</code>
+              </p>
+            </div>
+          )}
         </div>
       </section>
 

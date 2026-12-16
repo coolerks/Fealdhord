@@ -8,6 +8,7 @@ import {
 import { notFound } from 'next/navigation';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { RealAppEmbed } from '@/components/RealAppEmbed';
+import { LLMCopyButton, ViewOptions } from '@/components/PageActions';
 import { getGithubDocPath, getPageLastModified } from '@/lib/llm-text';
 
 export default async function Page(props: {
@@ -20,6 +21,7 @@ export default async function Page(props: {
   const MDX = page.data.body;
   const lastModified = getPageLastModified(page.slugs);
   const githubPath = getGithubDocPath(page.slugs);
+  const githubUrl = `https://github.com/coolerks/Fealdhord/blob/main/${githubPath}`;
   const mdUrl = page.url === '/docs' ? '/docs.md' : `${page.url}.md`;
 
   return (
@@ -35,16 +37,10 @@ export default async function Page(props: {
       }}
     >
       <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription>{page.data.description}</DocsDescription>
-      <div className="mb-4 flex items-center gap-3 text-xs text-fd-muted-foreground">
-        <a
-          href={mdUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center rounded-md border border-fd-border px-2 py-0.5 font-mono transition hover:bg-fd-muted hover:text-fd-foreground"
-        >
-          查看 Markdown 原文 (.md)
-        </a>
+      <DocsDescription className="mb-0">{page.data.description}</DocsDescription>
+      <div className="mb-6 flex flex-row items-center gap-2 border-b border-fd-border pb-6 pt-3">
+        <LLMCopyButton markdownUrl={mdUrl} />
+        <ViewOptions markdownUrl={mdUrl} githubUrl={githubUrl} />
       </div>
       <DocsBody>
         <MDX
