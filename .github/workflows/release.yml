@@ -98,6 +98,11 @@ jobs:
           powershell -NoProfile -Command "Compress-Archive -Path 'bin/Fealdhord-${arch}-portable.exe' -DestinationPath 'bin/release/Fealdhord-${VERSION}-windows-${arch}-portable.zip' -Force"
 
           # 2. NSIS Setup.exe（installer）
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          if ! command -v makensis >/dev/null 2>&1; then
+            choco install nsis -y --no-progress
+            export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          fi
           GOOS=windows GOARCH="$arch" CGO_ENABLED=0 go build -tags production,devtools -trimpath \
             -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=installer -s -w -H windowsgui" \
             -o "bin/Fealdhord-${arch}-installer.exe" .
@@ -114,7 +119,7 @@ jobs:
             -ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=msi -s -w -H windowsgui" \
             -o "bin/Fealdhord-${arch}-msi.exe" .
           dotnet tool install --global wix --version 5.0.2 || true
-          export PATH="$PATH:$HOME/.dotnet/tools"
+          export PATH="$PATH:$(cygpath -u "$USERPROFILE/.dotnet/tools"):$HOME/.dotnet/tools"
           msi_version="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
           wix_arch="x64"
           if [ "$arch" = "arm64" ]; then wix_arch="arm64"; fi

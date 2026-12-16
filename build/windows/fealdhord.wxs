@@ -26,7 +26,9 @@
 
     <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable" Guid="D1A6E315-8C62-4C12-9072-119A827E6501">
-        <File Id="FealdhordExe" Source="$(var.ExePath)" Name="Fealdhord.exe" KeyPath="yes" />
+        <File Id="FealdhordExe" Source="$(var.ExePath)" Name="Fealdhord.exe" />
+        <RemoveFolder Id="CleanUpInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\Fealdhord" Name="executable" Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </ComponentGroup>
 
@@ -38,7 +40,7 @@
         Target="[INSTALLFOLDER]Fealdhord.exe"
         WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="CleanUpShortCut" Directory="ApplicationProgramsFolder" On="uninstall" />
-      <RegistryValue Root="HKCU" Key="Software\Fealdhord" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      <RegistryValue Root="HKCU" Key="Software\Fealdhord" Name="shortcut" Type="integer" Value="1" KeyPath="yes" />
     </Component>
   </Package>
 </Wix>
