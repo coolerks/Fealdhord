@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { openGlobalConversation, useChatTarget } from '@/features/chat/chat-scope'
+import { useTracking } from '@/features/categories/tracking'
 import { useWorkspace } from '@/stores/workspace'
 import { isDemoMode, readDemoParams } from './mode'
 import { setDemoThemeOverride } from './demo-runtime'
@@ -41,18 +42,19 @@ function applyScene(
 
   ws.closeSettings()
 
-  if (scene === 'today') {
+  if (scene === 'category') {
+    useWorkspace.setState({ categoryPage: 'overview' })
+    ws.patch({
+      selected_scope: 'category',
+      selected_scope_id: opts.categoryId || 'cat-arch',
+      reader_open: false,
+    })
+  } else if (scene === 'today') {
     ws.patch({
       selected_scope: 'today',
       selected_scope_id: '',
       reader_open: false,
       ...(opts.todayStyle ? { today_style: opts.todayStyle } : {}),
-    })
-  } else if (scene === 'category') {
-    ws.patch({
-      selected_scope: 'category',
-      selected_scope_id: opts.categoryId || 'cat-arch',
-      reader_open: false,
     })
   } else if (scene === 'notes') {
     ws.patch({
@@ -116,6 +118,9 @@ export function DemoController() {
   useEffect(() => {
     if (!isDemoMode() || !ready) return
     const params = readDemoParams()
+    // 演示模式下，分类与订阅默认均展示「概览」页，同时文章列表保持瀑布流
+    useTracking.getState().update({ enabled: true, feedEnabled: true, feedLanding: 'overview' })
+    useTracking.getState().setLanding('overview')
     document.documentElement.setAttribute('data-demo-embed', params.embedMode)
     applyScene(params.widget || params.scene, {
       todayStyle: params.todayStyle,

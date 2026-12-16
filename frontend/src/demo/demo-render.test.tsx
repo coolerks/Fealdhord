@@ -85,7 +85,15 @@ describe('Demo 沙箱模式真实应用渲染', () => {
     const { unmount } = render(<App client={client} />)
     try {
       if (scene === 'chat') {
-        expect((await screen.findAllByText(/本周高分技术文章五维精选总结/)).length).toBeGreaterThan(0)
+        expect((await screen.findAllByText(/今日订阅深度简报/)).length).toBeGreaterThan(0)
+        expect(screen.queryByText(/部分生成式 UI 语法无法解析/)).toBeNull()
+        expect(screen.getByText('领域卡片')).toBeInTheDocument()
+        expect(screen.getByText('8 类数据图表')).toBeInTheDocument()
+        expect(screen.getByText('对比与表格')).toBeInTheDocument()
+        expect(screen.getByText('流程与结构')).toBeInTheDocument()
+        expect(screen.getByText('交互表单')).toBeInTheDocument()
+      } else if (scene === 'category') {
+        expect((await screen.findAllByText(/SQLite WAL \+ FTS5 本地优先检索引擎/)).length).toBeGreaterThan(0)
       } else {
         expect((await screen.findAllByText('工程与架构')).length).toBeGreaterThan(0)
       }

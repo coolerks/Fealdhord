@@ -143,13 +143,13 @@ export default function HomePage() {
           })}
         </section>
 
-        {/* 展区 1：18 套真实主题切换（局部聚焦模式 + 不抢滚轮） */}
+        {/* 展区 1：18 套真实主题切换（完整桌面窗口，支持全屏看整套软件换肤） */}
         <section className="mt-20">
           <div className="mb-2 flex items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold tracking-tight">18 套内置主题，真实界面一键换肤</h2>
               <p className="mt-1 text-sm text-fd-muted-foreground">
-                直接注入仓库内真实的主题 CSS 设计令牌，点击右上角「全屏体验」可切换到完整桌面窗口实时换肤。
+                直接注入仓库内真实的主题 CSS 设计令牌，支持完整桌面窗口实时换肤与全屏预览。
               </p>
             </div>
             <Link href="/docs/guides/themes" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
@@ -157,17 +157,17 @@ export default function HomePage() {
             </Link>
           </div>
           <RealAppEmbed
-            embedMode="panel"
+            embedMode="full"
             scene="articles"
             initialTheme="builtin:sujian"
             showThemePicker
             clickToInteract
-            height={600}
+            height={660}
             title="18 套内置主题实时预览"
           />
         </section>
 
-        {/* 展区 2：Today 每日阅读台（直接用软件自带顶栏切换 工作台/报刊/杂志/聚焦，不套娃） */}
+        {/* 展区 2：Today 每日阅读台（独立组件模式，直接用软件自带顶栏切换 4 种风格） */}
         <section className="mt-20">
           <div className="mb-2 flex items-end justify-between gap-4">
             <div>
@@ -190,13 +190,35 @@ export default function HomePage() {
           />
         </section>
 
-        {/* 展区 3：沉浸阅读器与批注 */}
+        {/* 展区 3：分类与订阅概览（默认进入 AI 专题概览，可一键切换瀑布流文章） */}
         <section className="mt-20">
           <div className="mb-2 flex items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight">沉浸阅读器、双语翻译与 W3C 双锚点批注</h2>
+              <h2 className="text-2xl font-bold tracking-tight">分类与订阅概览 · AI 专题简报</h2>
               <p className="mt-1 text-sm text-fd-muted-foreground">
-                抽屉与全屏双模式、9 种翻译引擎流式对照、划词高亮批注与内嵌 AI 追问。
+                点击任意分类或订阅默认呈现 AI 概览：头版综述、核心主题筛选、延伸问题、发布趋势与批注聚合，可随时切换瀑布流文章列表。
+              </p>
+            </div>
+            <Link href="/docs/guides/feeds-categories" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
+              分类与概览文档 →
+            </Link>
+          </div>
+          <RealAppEmbed
+            embedMode="full"
+            scene="category"
+            clickToInteract
+            height={680}
+            title="分类与订阅概览"
+          />
+        </section>
+
+        {/* 展区 4：沉浸阅读器与批注（完整窗口，默认刻度目录） */}
+        <section className="mt-20">
+          <div className="mb-2 flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">沉浸阅读器、刻度目录与双语对照</h2>
+              <p className="mt-1 text-sm text-fd-muted-foreground">
+                默认右侧刻度目录快速定位章节，支持 9 种翻译引擎流式对照、W3C 双锚点划词批注与内嵌 AI 追问。
               </p>
             </div>
             <Link href="/docs/guides/reader-translate" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
@@ -204,21 +226,21 @@ export default function HomePage() {
             </Link>
           </div>
           <RealAppEmbed
-            embedMode="panel"
+            embedMode="full"
             scene="reader"
             clickToInteract
-            height={620}
+            height={680}
             title="沉浸阅读器"
           />
         </section>
 
-        {/* 展区 4：AI 助手与离线生成式 UI */}
+        {/* 展区 5：AI 助手与离线生成式 UI（完整窗口 + 全部内置 OpenUI 组件展示） */}
         <section className="mt-20">
           <div className="mb-2 flex items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-bold tracking-tight">AI 助手与离线生成式 UI（OpenUI）</h2>
               <p className="mt-1 text-sm text-fd-muted-foreground">
-                本地安全渲染五维精选评分卡、每日简报与 Recharts 图表，支持界面/源码切换与按工具审批。
+                本地安全渲染全套离线生成式 UI：领域卡片、五维评分、8 类 Recharts 图表、对比矩阵、流程时间线与双向绑定交互表单。
               </p>
             </div>
             <Link href="/docs/guides/ai-assistant" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
@@ -226,10 +248,10 @@ export default function HomePage() {
             </Link>
           </div>
           <RealAppEmbed
-            embedMode="panel"
+            embedMode="full"
             scene="chat"
             clickToInteract
-            height={620}
+            height={720}
             title="AI 助手与离线生成式 UI"
           />
         </section>

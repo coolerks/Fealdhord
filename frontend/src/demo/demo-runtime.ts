@@ -129,7 +129,7 @@ function toLibraryArticle(a: DemoArticleRecord) {
     sort_at: new Date(a.sort_at_sec * 1000).toISOString(),
     is_read: a.is_read,
     is_favorite: a.is_favorite,
-    cover: null,
+    cover: a.cover,
   }
 }
 
@@ -581,17 +581,90 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
         model_name: 'GPT-5',
         status: 'completed',
       })
-    case 'articlesummary/service.Overview':
-      return ok({
-        summary: '本期共收录 6 篇精选内容，核心聚焦于本地优先存储架构、18 套多流派主题令牌体系与端侧 AI 审批边界。',
-        topics: [
-          { title: '本地优先架构与零阻塞检索', article_ids: ['demo-art-1', 'demo-art-4'] },
-          { title: '多主题设计系统与阅读美学', article_ids: ['demo-art-2', 'demo-art-5'] },
-        ],
-        recommended_ids: ['demo-art-1', 'demo-art-2', 'demo-art-3'],
-        covered_from: DEMO_TODAY_DATE_KEY,
-        covered_to: DEMO_TODAY_DATE_KEY,
-      })
+    case 'articlesummary/service.Overview': {
+      const req = (args[0] as { category?: string }) || {}
+      const topicId = req.category || 'cat-arch'
+      const scoped = topicId.startsWith('feed:')
+        ? articles.filter(a => a.feed_id === topicId.slice(5))
+        : articles.filter(a => a.category_id === topicId)
+      const list = scoped.length > 0 ? scoped : articles.slice(0, 4)
+      const sources = list.map((a, idx) => ({
+        id: a.id,
+        title: a.translated_title || a.title,
+        feed: a.feed_title,
+        date: new Date(a.sort_at_sec * 1000 - idx * 86400_000).toISOString().slice(0, 10),
+      }))
+      const reading: Record<string, { excerpt: string; read: boolean; favorite: boolean; score: number; reason: string }> = {}
+      for (const a of list) {
+        reading[a.id] = {
+          excerpt: a.translated_summary || a.summary,
+          read: a.is_read,
+          favorite: a.is_favorite,
+          score: a.score,
+          reason: a.score_reason,
+        }
+      }
+      const refsAll = sources.map((_, i) => i + 1)
+      const firstRef = [1]
+      const secondRef = sources.length > 1 ? [2] : [1]
+      const isDesign = topicId === 'cat-design' || topicId === 'feed:feed-type' || topicId === 'feed:feed-paper'
+      const isAI = topicId === 'cat-ai' || topicId === 'feed:feed-ai-eng'
+      const summaryText = isDesign
+        ? '本期「设计与排版」聚焦多风格设计令牌的对比度一致性与自然光留白阅读体验，两篇高分长文共同勾勒出桌面端阅读美学的核心方法论。'
+        : isAI
+          ? '本期「AI 与端侧智能」围绕离线生成式 UI、五维精选评估与按工具粒度权限审批展开，展示个人知识助手如何在高交互力与本地安全之间取得平衡。'
+          : '本期「工程与架构」重点剖析 SQLite WAL + FTS5 本地优先检索引擎与 Wails v3 跨平台打包分发架构，提供从毫秒级查询到三渠道自动更新的完整工程实践。'
+
+      return {
+        reading,
+        notes: highlights
+          .filter(h => list.some(a => a.id === h.article_id))
+          .map(h => ({
+            id: h.id,
+            article: h.article_id,
+            title: h.article_title,
+            quote: h.quote,
+            note: h.note,
+            color: h.color,
+          })),
+        sources,
+        more: false,
+        fingerprint: `demo-overview-${topicId}-v1`,
+        report: {
+          summary: { text: summaryText, refs: refsAll },
+          topics: isDesign
+            ? [
+                { text: '18 套美学流派设计令牌与对比度校验', refs: firstRef },
+                { text: '宣纸花笺与屏幕低疲劳留白节奏', refs: secondRef },
+              ]
+            : isAI
+              ? [
+                  { text: '离线 OpenUI 生成式组件架构', refs: firstRef },
+                  { text: '工具权限审批边界与工作区文件托管', refs: firstRef },
+                ]
+              : [
+                  { text: 'SQLite WAL 并发写入与 FTS5 毫秒检索', refs: firstRef },
+                  { text: 'Wails v3 跨平台打包与三渠道自动更新', refs: secondRef },
+                ],
+          questions: [
+            { text: '如何在离线桌面客户端中兼顾十万级全文检索延迟与后台抓取并发？', refs: firstRef },
+            { text: '无苹果/Windows 签名证书时，如何实现安全可校验的跨平台更新链路？', refs: secondRef },
+          ],
+          events: [
+            { text: `《${sources[0]?.title ?? '本地优先阅读引擎'}》入选本期高分精选，给出可直接复用的核心架构方案。`, refs: firstRef },
+            ...(sources[1]
+              ? [{ text: `《${sources[1].title}》补充了跨平台工程分发与长期可维护性视角。`, refs: secondRef }]
+              : []),
+          ],
+          progress: [
+            { text: '本地优先存储与离线沙箱模式已形成可落地的桌面工程标准，零等待交互成为核心竞争力。', refs: refsAll },
+          ],
+          picks: [
+            { text: `首选精读《${sources[0]?.title ?? '本地优先阅读引擎'}》：信息增量最高，附带完整实现细节与性能实测数据。`, refs: firstRef },
+          ],
+        },
+      }
+    }
     case 'translation/api.Get':
       return ok({ status: 'idle', blocks: [], target_language: 'zh-CN' })
     case 'translation/api.Providers':
