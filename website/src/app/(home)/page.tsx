@@ -13,6 +13,7 @@ import {
 import { RealAppEmbed } from '@/components/RealAppEmbed';
 import releasesData from '@/data/releases.json';
 
+const isPrerelease = !releasesData.channels?.stable;
 const latestVersion =
   releasesData.channels?.stable ||
   releasesData.channels?.beta ||
@@ -22,40 +23,60 @@ const latestVersion =
 const CAPABILITIES = [
   {
     icon: Shield,
-    title: '本地优先 · SQLite FTS5',
-    desc: '文章、全文检索索引与高亮批注全部存本地；API Key 与代理密码加密存系统钥匙串。',
+    title: '数据留在本地',
+    desc: '订阅、文章、全文检索与高亮批注全部保存在你的电脑里，离线也能照常阅读。',
   },
   {
     icon: Palette,
-    title: '18 套双模式美学主题',
-    desc: '完整设计令牌覆盖顶栏、侧栏、卡片与代码高亮，支持浅/深色独立绑定与离线主题包。',
+    title: '18 套风格主题',
+    desc: '从宣纸素笺到电子墨水，浅色与深色可独立搭配，支持导入自定义主题。',
   },
   {
     icon: Languages,
-    title: '9 种流式双语翻译引擎',
-    desc: '支持 AI 模型流式续译与 Edge、Google、Azure、阿里云等 8 种机器翻译，保留行内代码与链接。',
+    title: '顺手看外文',
+    desc: '内置双语对照翻译，支持免费引擎与自带 AI 模型，不破坏原文排版与代码。',
   },
   {
     icon: Cpu,
-    title: '离线 OpenUI 与 MCP 扩展',
-    desc: '内置 50+ 离线生成式 UI 组件、五维精选评估、定时 AI 会话、工具审批与工作区文件预览。',
+    title: 'AI 按需开启',
+    desc: '无需 AI 也能完整订阅和阅读；开启后可使用每日简报、高分筛选与图表问答。',
   },
   {
     icon: Globe,
-    title: '全局网络代理一体化',
-    desc: '遵循系统代理或自定义 HTTP/SOCKS5，全量接管 RSS、AI、翻译、通知与远程/本地 MCP。',
+    title: '内置网络代理',
+    desc: '自动跟随系统代理或自定义代理地址，订阅抓取、翻译与扩展连接一步到位。',
   },
   {
     icon: RefreshCw,
-    title: '三渠道自动更新',
-    desc: '支持 Stable / Beta / Alpha 渠道切换、自定义更新源域名与 SHA-256 完整性校验。',
+    title: '三渠道更新',
+    desc: '应用内检查更新，可按需切换正式、Beta 或 Alpha 渠道，下载自动校验完整性。',
   },
 ];
+
+const softwareJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: '折栈 Fealdhord',
+  applicationCategory: 'NewsApplication',
+  operatingSystem: 'macOS, Windows, Linux',
+  softwareVersion: latestVersion,
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'CNY',
+  },
+  url: 'https://fealdhord.vercel.app',
+  downloadUrl: 'https://fealdhord.vercel.app/download',
+};
 
 export default function HomePage() {
   return (
     <main className="relative overflow-hidden">
-      {/* 顶部柔和光晕背景 */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
+      />
+
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(120,119,198,0.12),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(120,119,198,0.18),transparent_65%)]"
@@ -68,8 +89,12 @@ export default function HomePage() {
             href="/download"
             className="mb-5 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3.5 py-1 text-xs font-medium text-fd-muted-foreground backdrop-blur transition hover:border-fd-foreground/30 hover:text-fd-foreground"
           >
-            <span className="size-1.5 rounded-full bg-emerald-500" />
-            <span>最新版本 v{latestVersion} · macOS / Windows / Linux</span>
+            <span
+              className={`size-1.5 rounded-full ${isPrerelease ? 'bg-amber-500' : 'bg-emerald-500'}`}
+            />
+            <span>
+              {isPrerelease ? `预览版 v${latestVersion}` : `最新版本 v${latestVersion}`} · macOS / Windows / Linux
+            </span>
             <ArrowRight className="size-3" />
           </Link>
 
@@ -80,12 +105,12 @@ export default function HomePage() {
               className="size-12 rounded-2xl shadow-sm"
             />
             <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-              折栈 · 本地优先的 AI 阅读工作台
+              折栈 · 安静高效的桌面阅读工作台
             </h1>
           </div>
 
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground sm:text-base">
-            把每日订阅精选、沉浸双语阅读、18 套美学主题与离线生成式 UI 装进一个安静克制的跨平台桌面应用。
+            订阅和阅读都无需配置 AI。文章与批注全部保存在本地，需要时再开启翻译、精选筛选与 AI 助手。
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -107,7 +132,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 首屏旗舰完整 macOS 折栈窗口 */}
+        {/* 首屏完整桌面窗口 */}
         <section className="mt-8">
           <RealAppEmbed
             eager
@@ -116,11 +141,11 @@ export default function HomePage() {
             todayStyle="bento"
             showSceneTabs
             height={720}
-            title="折栈 — 完整工作台"
+            title="折栈工作台"
           />
         </section>
 
-        {/* 6 项核心能力速览 */}
+        {/* 核心价值 */}
         <section className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {CAPABILITIES.map((item) => {
             const Icon = item.icon;
@@ -143,19 +168,9 @@ export default function HomePage() {
           })}
         </section>
 
-        {/* 展区 1：18 套真实主题切换（完整桌面窗口，支持全屏看整套软件换肤） */}
+        {/* 18 套主题 */}
         <section className="mt-20">
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">18 套内置主题，真实界面一键换肤</h2>
-              <p className="mt-1 text-sm text-fd-muted-foreground">
-                直接注入仓库内真实的主题 CSS 设计令牌，支持完整桌面窗口实时换肤与全屏预览。
-              </p>
-            </div>
-            <Link href="/docs/guides/themes" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
-              主题文档 →
-            </Link>
-          </div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">18 套内置主题，一键换肤</h2>
           <RealAppEmbed
             embedMode="full"
             scene="articles"
@@ -163,23 +178,13 @@ export default function HomePage() {
             showThemePicker
             clickToInteract
             height={660}
-            title="18 套内置主题实时预览"
+            title="18 套内置主题"
           />
         </section>
 
-        {/* 展区 2：Today 每日阅读台（独立组件模式，直接用软件自带顶栏切换 4 种风格） */}
+        {/* Today 每日阅读台 */}
         <section className="mt-20">
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Today 每日阅读台 · 工作台 / 报刊 / 杂志 / 聚焦</h2>
-              <p className="mt-1 text-sm text-fd-muted-foreground">
-                点击窗口内折栈真实顶栏即可实时切换 4 套视图风格、自定义模块与回溯历史日历。
-              </p>
-            </div>
-            <Link href="/docs/guides/today" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
-              Today 文档 →
-            </Link>
-          </div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">Today 每日阅读台</h2>
           <RealAppEmbed
             embedMode="panel"
             scene="today"
@@ -190,19 +195,9 @@ export default function HomePage() {
           />
         </section>
 
-        {/* 展区 3：分类与订阅概览（默认进入 AI 专题概览，可一键切换瀑布流文章） */}
+        {/* 分类与订阅概览 */}
         <section className="mt-20">
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">分类与订阅概览 · AI 专题简报</h2>
-              <p className="mt-1 text-sm text-fd-muted-foreground">
-                点击任意分类或订阅默认呈现 AI 概览：头版综述、核心主题筛选、延伸问题、发布趋势与批注聚合，可随时切换瀑布流文章列表。
-              </p>
-            </div>
-            <Link href="/docs/guides/feeds-categories" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
-              分类与概览文档 →
-            </Link>
-          </div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">分类与订阅概览</h2>
           <RealAppEmbed
             embedMode="full"
             scene="category"
@@ -212,19 +207,9 @@ export default function HomePage() {
           />
         </section>
 
-        {/* 展区 4：沉浸阅读器与批注（完整窗口，默认刻度目录） */}
+        {/* 沉浸阅读器 */}
         <section className="mt-20">
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">沉浸阅读器、刻度目录与双语对照</h2>
-              <p className="mt-1 text-sm text-fd-muted-foreground">
-                默认右侧刻度目录快速定位章节，支持 9 种翻译引擎流式对照、W3C 双锚点划词批注与内嵌 AI 追问。
-              </p>
-            </div>
-            <Link href="/docs/guides/reader-translate" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
-              阅读器文档 →
-            </Link>
-          </div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">沉浸阅读、双语对照与划词批注</h2>
           <RealAppEmbed
             embedMode="full"
             scene="reader"
@@ -234,25 +219,15 @@ export default function HomePage() {
           />
         </section>
 
-        {/* 展区 5：AI 助手与离线生成式 UI（完整窗口 + 全部内置 OpenUI 组件展示） */}
+        {/* AI 助手 */}
         <section className="mt-20">
-          <div className="mb-2 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">AI 助手与离线生成式 UI（OpenUI）</h2>
-              <p className="mt-1 text-sm text-fd-muted-foreground">
-                本地安全渲染全套离线生成式 UI：领域卡片、五维评分、8 类 Recharts 图表、对比矩阵、流程时间线与双向绑定交互表单。
-              </p>
-            </div>
-            <Link href="/docs/guides/ai-assistant" className="hidden text-xs font-medium text-fd-primary hover:underline sm:inline">
-              AI 助手文档 →
-            </Link>
-          </div>
+          <h2 className="mb-2 text-2xl font-bold tracking-tight">AI 助手与交互式简报</h2>
           <RealAppEmbed
             embedMode="full"
             scene="chat"
             clickToInteract
             height={720}
-            title="AI 助手与离线生成式 UI"
+            title="AI 助手"
           />
         </section>
       </div>

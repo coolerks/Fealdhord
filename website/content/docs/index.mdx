@@ -1,33 +1,22 @@
 ---
-title: 快速开始
-description: 安装折栈、导入订阅源、配置 AI 模型与网络代理，5 分钟搭好本地优先的阅读工作台。
+title: 折栈文档总览
+description: 订阅和阅读都无需配置 AI，从安装、迁移到日常阅读与扩展集成的完整使用文档。
 ---
 
-折栈（Fealdhord）是一款基于 Go + Wails v3 与 React 构建的**本地优先**跨平台 RSS 阅读与 AI 知识工作台，支持 macOS、Windows 与 Linux。
+折栈是一款安静、本地优先的跨平台桌面阅读器。**订阅、同步、检索与批注全部保存在你的电脑里，无需配置任何 AI 即可完整使用**；当你有需要时，再按需开启双语翻译、精选筛选、AI 助手与 MCP 扩展。
 
-## 安装方式与包形态选择
+## 从这里开始
 
-前往 [下载页](/download) 选择对应更新渠道（`Stable` / `Beta` / `Alpha`）与系统架构：
+- [5 分钟快速开始](/docs/getting-started/quickstart)：安装折栈、添加第一个订阅源并读完第一篇文章。
+- [安装与首次打开](/docs/getting-started/install)：处理 macOS Gatekeeper、Windows SmartScreen 拦截与 Linux 依赖。
+- [从其他阅读器迁移](/docs/getting-started/migrate)：从 Inoreader、Feedly、NetNewsWire、Follow 等通过 OPML 一键导入。
 
-| 平台 | 推荐格式 | 更新机制说明 |
-| --- | --- | --- |
-| **macOS** | `.dmg`（拖拽安装） / `.app.zip` / `.pkg` | `.app` 支持应用内下载校验后自动替换重启；`.pkg` 始终安装至 `/Applications`。支持 Apple Silicon（`arm64`）、Intel（`amd64`）与通用版（`universal`）。 |
-| **Windows** | `Setup.exe`（NSIS） / `.msi` / 免安装 `.zip` & `.exe` | 免安装版支持应用内无 UAC 自动替换重启；`Setup.exe` 与 `.msi` 默认安装到当前用户目录，免管理员权限。支持 `amd64` 与 `arm64`。 |
-| **Linux** | `.AppImage` / `.deb` / `.rpm` / `.pkg.tar.zst` / `.tar.gz` | `.AppImage` 支持应用内自动替换重启；系统包形态检测更新后会提供对应终端升级命令。支持 `amd64` 与 `arm64`。 |
+## 按场景查阅
 
-## 首次上手 4 步走
+- **日常阅读**：[Today 每日阅读台](/docs/reading/today)、[订阅与分类概览](/docs/reading/feeds-categories)、[阅读器、翻译与批注](/docs/reading/reader-translate)、[收藏、笔记与文章库](/docs/reading/library-notes)
+- **AI 能力（可选）**：[配置 AI 服务与模型](/docs/ai/setup)、[文章 AI：摘要与精选评分](/docs/ai/article-ai)、[AI 助手与生成式 UI](/docs/ai/assistant)、[定时任务与通知](/docs/ai/schedules-notifications)
+- **个性化与效率**：[主题与外观](/docs/customization/themes)、[快捷键速查](/docs/customization/shortcuts)
+- **扩展与开发者**：[MCP 客户端](/docs/extensions/mcp-client)、[MCP 服务端（面向 Agent / 开发者）](/docs/extensions/mcp-server)、[Skills](/docs/extensions/skills)、[网络代理](/docs/extensions/proxy)、[更新清单 Schema](/docs/extensions/update-manifest-schema)
+- **安全与排查**：[数据与隐私](/docs/privacy-data)、[故障排查与 FAQ](/docs/troubleshooting)、[设置项参考](/docs/reference/settings/general)、[界面菜单与按钮速查](/docs/reference/ui-menus-buttons)
 
-1. **添加或导入订阅源**
-   - 点击侧栏顶部的「添加订阅」输入任意 RSS / Atom 地址，或直接粘贴网站首页链接自动探测订阅源（支持公网及本机/内网 HTTP 地址）。
-   - 如果已有其他阅读器订阅列表，前往 **「设置 → 数据与系统 → 数据与存储」** 导入 OPML 文件，支持预览冲突后批量导入。
-2. **体验「今天（Today）」工作台**
-   - 侧栏最顶部的「今天」会自动聚合今日高分精选、低频宝藏源上新、跨源同题与稍后读，无需配置 AI 即可使用；配置模型后可自动生成每日 AI 简报。
-3. **按需配置 AI 服务与翻译引擎**
-   - 前往 **「设置 → AI 与扩展 → 服务与模型」** 添加 OpenAI、Anthropic、Gemini 或兼容网关（API Key 加密存入系统钥匙串），并为「对话」「摘要」「翻译」「精选评估」「概览」分别分配模型。
-   - 若不想消耗 AI 额度，可在 **「设置 → AI 与扩展 → 翻译」** 切换 Microsoft Edge 或 Google 免费机器翻译。
-4. **配置网络代理（可选）**
-   - 前往 **「设置 → 常规 → 通用 → 网络代理」**，默认「遵循系统设置」，也可切换为自定义 HTTP / SOCKS5 代理，全量覆盖订阅抓取、AI 请求、翻译、通知与远程 MCP。
-
-## 直接体验真实界面
-
-<RealAppEmbed scene="today" showSceneTabs height={640} title="折栈真实界面交互体验" />
+> 面向 AI Agent：本站提供 [/llms.txt](/llms.txt)、[/llms-full.txt](/llms-full.txt)，以及任意文档页加 `.md` 后缀的纯 Markdown 原文路由（例如 `/docs/getting-started/quickstart.md`）。

@@ -2,7 +2,14 @@
   "title": "折栈文档",
   "pages": [
     "index",
-    "guides",
-    "settings"
+    "getting-started",
+    "reading",
+    "ai",
+    "customization",
+    "extensions",
+    "privacy-data",
+    "troubleshooting",
+    "reference",
+    "changelog"
   ]
 }

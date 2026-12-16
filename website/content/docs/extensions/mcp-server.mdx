@@ -1,0 +1,94 @@
+---
+title: MCP 服务端（让外部 AI 读取折栈）
+description: 开启折栈内置 MCP 服务端，签发细粒度访问令牌，让 Claude Desktop、Cursor、Windsurf 等外部 AI Agent 安全检索你的本地订阅库。
+---
+
+折栈内置 **MCP（Model Context Protocol）服务端**。开启后，你可以在 Claude Desktop、Cursor、Windsurf 或自建 AI Agent 中直接检索和读取你本地折栈里的订阅、文章与高亮笔记，数据全程留在你本机。
+
+## 适用场景
+
+写代码或写文档时，想让 Cursor / Claude 直接引用你最近在折栈里读过的高分文章、搜索某篇技术博客或拉取某个分类的近期更新。
+
+## 前置条件
+
+- 折栈桌面应用处于运行状态；
+- 你的外部客户端支持 MCP Streamable HTTP（或通过 `mcp-remote` 桥接）。
+
+## 第一步：启用 MCP 服务端
+
+1. 打开 **「设置 → AI 与扩展 → MCP」**。
+2. 在 **「MCP 服务端」** 卡片中开启 **「启用 MCP 服务」**。
+3. 确认监听端口（默认仅监听本机 `127.0.0.1`，例如 `http://127.0.0.1:19320/mcp`；如无局域网接入需求，保持「允许本机外接入」关闭）。
+4. 在 **「公开工具」** 中勾选允许通过服务端暴露的工具清单，点击保存。
+
+## 第二步：签发客户端令牌与权限范围
+
+为了最小权限原则，建议为每个外部客户端单独签发令牌：
+
+1. 在「客户端授权」区域点击 **「新建客户端授权」**；
+2. 填写客户端名称（如 `Cursor`、`Claude Desktop`）；
+3. 选择 **数据范围**：
+   - `所有订阅及分类`：可访问整个本地文章库；
+   - `分类 · <名称>`：仅允许访问指定分类下的文章；
+   - `订阅 · <名称>`：仅允许访问单个订阅源；
+4. 勾选该客户端允许调用的工具子集并保存，复制生成的 Bearer Token（仅展示一次，随时可轮换或吊销）。
+
+## 可用工具清单
+
+| 工具名 | 权限类型 | 说明 |
+| --- | --- | --- |
+| `article.list` | 只读 | 按分类、订阅、已读/收藏状态分页列出本地文章 |
+| `article.get` | 只读 | 获取指定文章的完整正文、摘要与元数据 |
+| `article.search` | 只读 | 基于本地全文索引毫秒级检索文章 |
+| `feed.list` | 只读 | 获取订阅源列表及未读统计 |
+| `category.list` | 只读 | 获取分类目录树及统计信息 |
+| `highlight.list` | 只读 | 读取本地保存的文章高亮与批注笔记 |
+
+## 客户端配置示例
+
+### Cursor（`.cursor/mcp.json`）
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <你的客户端令牌>"
+      }
+    }
+  }
+}
+```
+
+### Claude Desktop（`claude_desktop_config.json`）
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:19320/mcp",
+        "--header",
+        "Authorization: Bearer <你的客户端令牌>"
+      ]
+    }
+  }
+}
+```
+
+## 预期结果
+
+重启或刷新外部客户端后，即可在对话中直接说「帮我从折栈里搜一下最近关于 SQLite WAL 的高分文章并整理要点」，Agent 会自动调用 `article.search` 与 `article.get`。
+
+## 常见问题
+
+- **令牌泄露了怎么办？** 在「设置 → AI 与扩展 → MCP」中点击对应授权的「轮换令牌」或「吊销」，旧令牌立即失效。
+- **是否支持局域网其他设备连接？** 支持，开启「允许本机外接入」并强烈建议同时开启 HTTPS（配置证书与私钥）。
+
+## 相关设置
+
+- [MCP 设置参考](/docs/reference/settings/ai-extensions)

@@ -1,0 +1,70 @@
+---
+title: 更新清单 Schema（/updates/*.json）
+description: 面向开发者与自建镜像源的折栈自动更新静态 JSON 清单结构规范。
+---
+
+折栈客户端默认从官网边缘 CDN 拉取静态 JSON 更新清单，避免直接请求 GitHub API 触发 IP 限流。你可以按本页 Schema 自建内网或第三方更新镜像源，并在客户端「设置 → 关于 → 自定义更新源」中填入你的域名。
+
+## 适用场景
+
+企业内网分发折栈、搭建国内加速镜像，或编写第三方包管理器（Homebrew / Winget / AUR）自动同步脚本。
+
+## 清单路径约定
+
+更新源根域名下需提供以下静态 JSON 文件：
+
+- `/updates/stable.json` — 正式渠道最新版本
+- `/updates/beta.json` — 测试渠道最新版本（向上兼容 Stable）
+- `/updates/alpha.json` — 预览渠道最新版本（向上兼容 Stable / Beta）
+- `/updates/releases.json` — 全部历史版本汇总（供下载页与更新日志使用）
+
+## 单渠道清单 JSON Schema（`stable.json` / `beta.json` / `alpha.json`）
+
+```json
+{
+  "schema_version": 1,
+  "channel": "alpha",
+  "version": "0.1.0-alpha.57",
+  "tag": "v0.1.0-alpha.57",
+  "published_at": "2026-12-16T08:00:00Z",
+  "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.57",
+  "notes": "### 新增\n- 支持三渠道检查更新",
+  "assets": [
+    {
+      "name": "Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "platform": "darwin",
+      "arch": "arm64",
+      "format": "dmg",
+      "install_kind": "dmg",
+      "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.57/Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "size": 28412928,
+      "sha256": "64位小写十六进制SHA-256校验和"
+    }
+  ]
+}
+```
+
+## 字段说明
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `schema_version` | `number` | 是 | 固定为 `1` |
+| `channel` | `"stable" \| "beta" \| "alpha"` | 是 | 当前清单所属更新渠道 |
+| `version` | `string \| null` | 是 | SemVer 版本号（不带 `v` 前缀）；渠道暂无版本时为 `null` |
+| `tag` | `string` | 否 | 对应的 Git Tag |
+| `published_at` | `string` | 否 | ISO 8601 发布时间 |
+| `notes` | `string` | 否 | Markdown 格式更新说明 |
+| `assets` | `Asset[]` | 是 | 该版本全平台安装包列表 |
+| `assets[].platform` | `"darwin" \| "windows" \| "linux"` | 是 | 目标操作系统 |
+| `assets[].arch` | `"arm64" \| "amd64" \| "universal" \| "386"` | 是 | CPU 架构 |
+| `assets[].format` | `string` | 是 | 包格式标识（如 `dmg`、`pkg`、`setup_exe`、`msi`、`portable_exe`、`deb`、`rpm`、`pkg_tar_zst`、`appimage`、`tar_gz`） |
+| `assets[].install_kind` | `string` | 是 | 客户端安装形态匹配键，用于自动优先匹配与当前安装一致的包 |
+| `assets[].url` | `string` | 是 | 安装包直链（可指向镜像加速地址） |
+| `assets[].size` | `number` | 否 | 文件字节数 |
+| `assets[].sha256` | `string` | 强烈建议 | 64 位 SHA-256，客户端下载完成后会强制校验 |
+
+## 在折栈中配置自定义更新源
+
+1. 打开 **「设置 → 数据与系统 → 关于 → 软件更新」**；
+2. 将更新源切换为 **「自定义」**，输入你的域名（例如 `https://mirror.example.com`）；
+3. 点击保存并点击「检查更新」，客户端将请求 `https://mirror.example.com/updates/<channel>.json`。

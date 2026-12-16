@@ -8,6 +8,18 @@ const config = {
   images: {
     unoptimized: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: '/docs.md',
+        destination: '/llms.mdx',
+      },
+      {
+        source: '/docs/:path*.md',
+        destination: '/llms.mdx/:path*',
+      },
+    ];
+  },
 };
 
 export default withMDX(config);

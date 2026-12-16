@@ -24,6 +24,10 @@ export function baseOptions(): BaseLayoutProps {
         url: '/docs',
       },
       {
+        text: '更新日志',
+        url: '/changelog',
+      },
+      {
         text: 'GitHub',
         url: 'https://github.com/coolerks/Fealdhord',
         external: true,

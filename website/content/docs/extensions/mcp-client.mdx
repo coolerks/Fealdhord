@@ -1,0 +1,41 @@
+---
+title: MCP 客户端（接入外部工具）
+description: 在折栈 AI 助手中连接外部 HTTP 或本地 stdio MCP 服务，拓展检索、笔记库与自动化工具。
+---
+
+通过 MCP 客户端，折栈内置的 AI 助手可以调用外部工具（例如 Notion、GitHub、本地文件系统或自定义脚本），把阅读与你的其他工作流打通。
+
+## 适用场景
+
+希望在折栈 AI 助手里直接把高分文章摘要写入 Notion/Obsidian，或调用外部知识库一起对比分析。
+
+## 前置条件
+
+- 已在 [配置 AI 服务与模型](/docs/ai/setup) 中配置可用模型；
+- 准备好外部 MCP 服务地址（HTTP/SSE）或本地启动命令（stdio）。
+
+## 操作步骤
+
+1. 打开 **「设置 → AI 与扩展 → MCP」**，滚动到 **「MCP 客户端」** 区域。
+2. 点击 **「添加连接」**，选择传输方式：
+   - **远程 HTTP**：填写服务名称、Endpoint URL 与必要的认证 Header（凭据安全存入系统钥匙串）；
+   - **本地 stdio**：填写命令、参数与环境变量（例如 `npx -y @modelcontextprotocol/server-filesystem`）。
+3. 点击 **「连接」**，连接成功后可展开查看该服务提供的全部工具列表与调用日志。
+4. 在 AI 助手中直接提问，助手会自动按需调用对应工具，并遵守你的工具审批策略。
+
+## 预期结果
+
+外部 MCP 服务暴露的工具会无缝融入折栈 AI 助手，且调用前受权限审批保护。
+
+## 在线体验
+
+<RealAppEmbed clickToLoad scene="settings" settingsTab="mcp" height={560} title="MCP 设置" />
+
+## 常见问题
+
+- **远程 MCP 服务连接失败？** 检查是否需要经过 [网络代理](/docs/extensions/proxy)，以及认证 Header 是否填写正确。
+- **本地 stdio 服务提示找不到 `npx` 或 `uvx`？** 请在「设置 → AI 与扩展 → 权限与终端」确认默认 Shell 与 PATH 环境。
+
+## 相关设置
+
+- [MCP 与权限设置参考](/docs/reference/settings/ai-extensions)

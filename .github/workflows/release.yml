@@ -231,12 +231,16 @@ jobs:
       VERSION: ${{ github.ref_name }}
       VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v4
         with:
           path: release
           merge-multiple: true
 
-      - name: 生成校验和并发布安装包
+      - name: 生成可读更新日志与校验和并发布安装包
         working-directory: release
         run: |
           shopt -s nullglob
@@ -246,13 +250,45 @@ jobs:
             exit 1
           fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
+
+          prev_tag="$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)"
+          if [ -n "$prev_tag" ]; then
+            range="${prev_tag}..${VERSION}"
+          else
+            range="${VERSION}"
+          fi
+          feats="$(git log "$range" --pretty=format:'- %s' --grep='^feat' || true)"
+          fixes="$(git log "$range" --pretty=format:'- %s' --grep='^fix' || true)"
+          others="$(git log "$range" --pretty=format:'- %s' --grep='^\(perf\|refactor\|docs\|chore\)' || true)"
+
+          {
+            if [ -n "$feats" ]; then
+              echo "### 新增"
+              echo "$feats"
+              echo ""
+            fi
+            if [ -n "$others" ]; then
+              echo "### 改进"
+              echo "$others"
+              echo ""
+            fi
+            if [ -n "$fixes" ]; then
+              echo "### 修复"
+              echo "$fixes"
+              echo ""
+            fi
+            if [ -n "$prev_tag" ]; then
+              echo "完整代码对比：https://github.com/${GH_REPO}/compare/${prev_tag}...${VERSION}"
+            fi
+          } > RELEASE_NOTES.md
+
           if gh release view "$VERSION" >/dev/null 2>&1; then
             gh release upload "$VERSION" "${files[@]}" SHA256SUMS.txt --clobber
           else
             flags=()
             if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease --latest=false); fi
             gh release create "$VERSION" "${files[@]}" SHA256SUMS.txt \
-              --verify-tag --generate-notes "${flags[@]}"
+              --verify-tag --notes-file RELEASE_NOTES.md "${flags[@]}"
           fi
 
       - name: 触发 Vercel 官网与更新清单重建
