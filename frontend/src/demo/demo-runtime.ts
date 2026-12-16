@@ -491,50 +491,98 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
     }
     case 'library/service.ListArchivedArticles':
       return ok({ items: [], total: 0 })
-    case 'library/service.GetReadingStats':
+    case 'library/service.GetReadingStats': {
+      const today = new Date()
+      const heatmap = Array.from({ length: 60 }, (_, idx) => {
+        const d = new Date(today.getTime() - (59 - idx) * 86400_000)
+        const key = d.toISOString().slice(0, 10)
+        const wave = (idx * 7 + 3) % 5
+        return {
+          day_key: key,
+          reading_seconds: wave === 0 ? 420 : wave * 680,
+          articles_read: wave + 1,
+          articles_added: wave + 2,
+          ai_calls: wave + 1,
+        }
+      })
       return ok({
-        total_seconds: 18420,
-        daily_avg_seconds: 2631,
-        valid_articles: 42,
-        streak_days: 7,
-        reread_sessions: 9,
-        reread_articles: 6,
-        ai_tokens: 128400,
-        ai_calls: 64,
-        heatmap: Array.from({ length: 30 }, (_, i) => {
-          const d = new Date(Date.now() - (29 - i) * 86400_000)
-          return {
-            date: d.toISOString().slice(0, 10),
-            reading_seconds: 600 + ((i * 317) % 3200),
-            articles_read: 1 + (i % 6),
-            articles_added: 8 + (i % 12),
-            ai_calls: 1 + (i % 5),
-          }
-        }),
-        by_category: DEMO_CATEGORIES.map((c, idx) => ({
-          id: c.id,
-          name: c.name,
-          reading_seconds: 6200 - idx * 1400,
-          articles_read: 16 - idx * 3,
-        })),
-        by_feed: DEMO_FEEDS.slice(0, 4).map((f, idx) => ({
-          id: f.id,
-          name: f.title,
-          reading_seconds: 4800 - idx * 900,
-          articles_read: 12 - idx * 2,
-        })),
-        rereads: [],
-        hourly: Array.from({ length: 24 }, (_, hour) => ({
-          hour,
-          reading_seconds: hour >= 8 && hour <= 23 ? 300 + ((hour * 197) % 1800) : 60,
-        })),
-        ai_by_feature: [
-          { feature: 'chat', calls: 26, total_tokens: 58000 },
-          { feature: 'translation', calls: 18, total_tokens: 34000 },
-          { feature: 'summary', calls: 12, total_tokens: 21400 },
-          { feature: 'assessment', calls: 8, total_tokens: 15000 },
+        range: '30d',
+        heatmap_year: 0,
+        heatmap_start: heatmap[0].day_key,
+        heatmap_end: heatmap[heatmap.length - 1].day_key,
+        available_years: [today.getFullYear()],
+        overview: {
+          total_reading_seconds: 18420,
+          daily_average_seconds: 2631,
+          articles_read: 42,
+          total_sessions: 56,
+          reread_count: 9,
+          reread_articles: 6,
+          current_streak_days: 7,
+          longest_streak_days: 14,
+          active_days: 26,
+        },
+        heatmap,
+        categories: [
+          { category_id: 'cat-arch', name: '工程与架构', color: '#2563eb', reading_seconds: 8640, articles_read: 18, sessions: 24 },
+          { category_id: 'cat-ai', name: 'AI 与端侧智能', color: '#7c3aed', reading_seconds: 5820, articles_read: 14, sessions: 19 },
+          { category_id: 'cat-design', name: '设计与排版', color: '#a94434', reading_seconds: 3960, articles_read: 10, sessions: 13 },
         ],
-        ai_by_model: [{ model: 'GPT-5', calls: 64, total_tokens: 128400 }],
+        feeds: [
+          { feed_id: 'feed-local-first', title: 'Local-First Software', reading_seconds: 5120, articles_read: 11, sessions: 15 },
+          { feed_id: 'feed-ai-eng', title: 'Agentic Systems Review', reading_seconds: 4680, articles_read: 9, sessions: 12 },
+          { feed_id: 'feed-type', title: 'Typography & Grid', reading_seconds: 3420, articles_read: 8, sessions: 11 },
+        ],
+        reread_articles: [
+          {
+            article_id: 'demo-art-1',
+            title: '本地优先阅读引擎：SQLite FTS5、WAL 模式与毫秒级全文检索',
+            feed_title: 'Local-First Software',
+            read_sessions: 4,
+            reread_count: 3,
+            reading_seconds: 1480,
+            last_read_at: Math.floor(Date.now() / 1000) - 3600,
+          },
+        ],
+        hourly_distribution: [120, 60, 0, 0, 0, 0, 180, 540, 1320, 1860, 1540, 960, 720, 1140, 1480, 1260, 980, 840, 660, 920, 1420, 1680, 1120, 480],
+        ai: {
+          total_calls: 128,
+          input_tokens: 94200,
+          output_tokens: 34200,
+          chat_turns: 46,
+          tool_calls: 38,
+          translation_count: 24,
+          summary_count: 32,
+          evaluation_count: 26,
+          by_feature: [
+            { feature: 'chat', label: 'AI 对话助手', calls: 46, input_tokens: 42000, output_tokens: 16800 },
+            { feature: 'summary', label: '文章与分类摘要', calls: 32, input_tokens: 22400, output_tokens: 7600 },
+            { feature: 'evaluation', label: '五维精选评估', calls: 26, input_tokens: 15800, output_tokens: 4200 },
+            { feature: 'translation', label: '双语流式翻译', calls: 24, input_tokens: 14000, output_tokens: 5600 },
+          ],
+          by_model: [
+            { model_id: 'demo-gpt-5', model_name: 'GPT-5', provider_name: 'OpenAI', calls: 84, input_tokens: 68200, output_tokens: 24600 },
+            { model_id: 'demo-claude-sonnet', model_name: 'Claude Sonnet 4', provider_name: 'Anthropic', calls: 44, input_tokens: 26000, output_tokens: 9600 },
+          ],
+        },
+      })
+    }
+    case 'library/service.GetReadingDayDetail':
+      return ok({
+        day_key: (args[0] as { day_key?: string })?.day_key || DEMO_TODAY_DATE_KEY,
+        reading_seconds: 2280,
+        articles_read: 4,
+        articles_added: 6,
+        ai_calls: 8,
+        articles: [
+          {
+            article_id: 'demo-art-1',
+            title: '本地优先阅读引擎：SQLite FTS5、WAL 模式与毫秒级全文检索',
+            feed_title: 'Local-First Software',
+            reading_seconds: 860,
+            sessions: 2,
+          },
+        ],
       })
     case 'library/service.ScanStorage':
       return ok({
@@ -808,14 +856,40 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
     case 'appagent/api.MCPClients':
     case 'appagent/api.Skills':
     case 'appagent/api.ToolPermissions':
-    case 'appagent/api.ToolList':
     case 'appagent/api.Grants':
     case 'appagent/api.RecentAudit':
       return []
+    case 'appagent/api.ToolList':
+      return [
+        { name: 'article.list', title: '列出文章', description: '按分类、订阅或已读状态检索本地文章库', category: '阅读库', risk: 'read' },
+        { name: 'article.get', title: '读取正文', description: '获取指定文章的完整正文与元数据', category: '阅读库', risk: 'read' },
+        { name: 'article.search', title: '全文检索', description: '基于 SQLite FTS5 毫秒级检索本地文章', category: '阅读库', risk: 'read' },
+        { name: 'feed.list', title: '列出订阅源', description: '读取所有已订阅源及未读计数', category: '订阅', risk: 'read' },
+      ]
     case 'appagent/api.MCPServer':
-      return { enabled: false, port: 0, allowed_tools: [] }
+      return {
+        config: {
+          enabled: true,
+          external: false,
+          address: '127.0.0.1',
+          port: 19320,
+          tls: false,
+          certificate: '',
+          privateKey: '',
+          tools: ['article.list', 'article.get', 'article.search', 'feed.list'],
+        },
+        url: 'http://127.0.0.1:19320/mcp',
+      }
     case 'appagent/api.ShellSettings':
-      return { default_shell: '/bin/zsh', custom_shell: '', available_shells: ['/bin/zsh', '/bin/bash'] }
+      return {
+        defaultShell: 'zsh',
+        options: [
+          { id: 'zsh', label: 'Zsh', path: '/bin/zsh' },
+          { id: 'bash', label: 'Bash', path: '/bin/bash' },
+        ],
+        customPath: '',
+        customAvailable: true,
+      }
 
     // --- netproxy ---
     case 'netproxy/service.Get':

@@ -305,7 +305,7 @@ export function TodayView({
       aria-hidden={inert || undefined}
     >
       {/* Today 顶栏 */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-5 py-2.5">
+      <header className="today-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <Sun className="size-4 shrink-0 text-primary" />
           <h1 className="truncate text-sm font-semibold text-foreground">

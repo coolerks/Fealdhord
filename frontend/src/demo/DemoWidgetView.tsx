@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { MotionConfig } from 'motion/react'
 import { ThemeRuntime } from '@/features/themes/ThemeRuntime'
@@ -151,18 +151,38 @@ export function DemoWidgetView({ widget }: { widget: DemoScene }) {
   const mode = effectiveMotion(preferences, reduced)
   const codeTheme = useReaderCodeTheme(preferences.reader_code_theme, true)
   const params = useMemo(() => readDemoParams(), [])
+  const [activeWidget, setActiveWidget] = useState<DemoScene>(widget)
+  const [activeSettingsTab, setActiveSettingsTab] = useState<string>(params.settingsTab || 'appearance')
   const [openedArticleId, setOpenedArticleId] = useState<string | null>(null)
   const settingsPresentation = useWorkspace(s => s.settingsPresentation)
 
+  // 响应外层官网/文档组件发来的场景切换消息（如快速开始中的 5 个场景 Tab）
+  useEffect(() => {
+    const valid = new Set<DemoScene>(['today', 'articles', 'reader', 'category', 'chat', 'settings', 'notes'])
+    const onMessage = (event: MessageEvent<{ type?: string; scene?: DemoScene; settingsTab?: string }>) => {
+      const msg = event.data
+      if (!msg || msg.type !== 'fealdhord:demo-control') return
+      if (msg.scene && valid.has(msg.scene)) {
+        setActiveWidget(msg.scene)
+        setOpenedArticleId(null)
+      }
+      if (msg.settingsTab) {
+        setActiveSettingsTab(msg.settingsTab)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
   useLayoutEffect(() => {
-    if (widget === 'settings') {
+    if (activeWidget === 'settings') {
       const ws = useWorkspace.getState()
-      ws.showSettings((params.settingsTab || 'appearance') as Parameters<typeof ws.showSettings>[0])
+      ws.showSettings(activeSettingsTab as Parameters<typeof ws.showSettings>[0])
       useWorkspace.setState({ settingsPresentation: 'full' })
-    } else if (widget === 'chat') {
+    } else if (activeWidget === 'chat') {
       openGlobalConversation('conv-demo-1')
     }
-  }, [widget, params.settingsTab])
+  }, [activeWidget, activeSettingsTab])
 
   const openArticle = useCallback((id: string) => {
     setOpenedArticleId(id)
@@ -175,14 +195,14 @@ export function DemoWidgetView({ widget }: { widget: DemoScene }) {
     >
       <ThemeRuntime />
       <DemoController />
-      <div className="demo-widget-root" data-platform="mac" data-demo-widget={widget}>
-        {openedArticleId && widget !== 'reader' ? (
+      <div className="demo-widget-root" data-platform="mac" data-demo-widget={activeWidget}>
+        {openedArticleId && activeWidget !== 'reader' ? (
           <main className="reading-workspace workspace-mode-reading" aria-label="文章阅读">
             <div className="reading-workspace-body">
               <StandaloneReader articleId={openedArticleId} onClose={() => setOpenedArticleId(null)} />
             </div>
           </main>
-        ) : widget === 'today' ? (
+        ) : activeWidget === 'today' ? (
           <main className="reading-workspace workspace-mode-reading" aria-label="今天">
             <div className="reading-workspace-body">
               <Suspense fallback={null}>
@@ -190,17 +210,17 @@ export function DemoWidgetView({ widget }: { widget: DemoScene }) {
               </Suspense>
             </div>
           </main>
-        ) : widget === 'reader' ? (
+        ) : activeWidget === 'reader' ? (
           <main className="reading-workspace workspace-mode-reading" aria-label="阅读器">
             <div className="reading-workspace-body">
               <StandaloneReader articleId={params.articleId} />
             </div>
           </main>
-        ) : widget === 'category' ? (
+        ) : activeWidget === 'category' ? (
           <StandaloneCategory categoryId={params.categoryId} onOpen={openArticle} />
-        ) : widget === 'articles' ? (
+        ) : activeWidget === 'articles' ? (
           <StandaloneArticles onOpen={openArticle} />
-        ) : widget === 'chat' ? (
+        ) : activeWidget === 'chat' ? (
           <Suspense fallback={null}>
             <GlobalChat
               sidebar={null}
@@ -212,7 +232,7 @@ export function DemoWidgetView({ widget }: { widget: DemoScene }) {
               active={true}
             />
           </Suspense>
-        ) : widget === 'settings' ? (
+        ) : activeWidget === 'settings' ? (
           settingsPresentation === 'full' ? (
             <Suspense fallback={null}>
               <SettingsDialog sidebar={null} motionMode={mode} />

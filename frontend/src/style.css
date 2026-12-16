@@ -374,6 +374,8 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 [data-platform=mac] .workspace-toolbar { --wails-draggable: drag; }
 .workspace-toolbar button, .workspace-toolbar input, .workspace-toolbar [data-slot=tabs] { --wails-draggable: no-drag; }
 [data-sidebar-collapsed=true] .articles-toolbar { padding-inline-start: var(--collapsed-toolbar-inset); }
+[data-sidebar-collapsed=true] .today-toolbar { padding-inline-start: var(--collapsed-toolbar-inset); }
+.today-toolbar { min-height: var(--workspace-toolbar-height); }
 [data-sidebar-collapsed=true] .reader-overlay .reader-toolbar { padding-inline-start: max(14px, calc(var(--collapsed-toolbar-inset) - (100cqi - 100%))); }
 .articles-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .articles-heading h1 { font-size: 14px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25; white-space: nowrap; margin: 0; }
@@ -1273,4 +1275,7 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
 .demo-widget-root .chat-workspace {
   position: relative;
   inset: auto;
+}
+.demo-widget-root .chat-header {
+  padding-inline-start: 20px;
 }

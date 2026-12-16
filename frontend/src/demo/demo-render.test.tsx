@@ -67,6 +67,39 @@ describe('Demo 沙箱模式真实应用渲染', () => {
     }
   })
 
+  it.each([
+    { tab: 'general', expected: /通用/ },
+    { tab: 'appearance', expected: /外观与主题/ },
+    { tab: 'notifications', expected: /桌面提醒/ },
+    { tab: 'reader', expected: /浏览与阅读/ },
+    { tab: 'feeds', expected: /订阅/ },
+    { tab: 'categories', expected: /分类/ },
+    { tab: 'ai', expected: /服务与模型/ },
+    { tab: 'chat', expected: /AI 助手/ },
+    { tab: 'article-ai', expected: /文章 AI/ },
+    { tab: 'translation', expected: /翻译/ },
+    { tab: 'tool-permissions', expected: /工具审批/ },
+    { tab: 'mcp', expected: /启用 MCP 服务/ },
+    { tab: 'skills', expected: /Skills/ },
+    { tab: 'data', expected: /数据与存储/ },
+    { tab: 'archives', expected: /归档管理/ },
+    { tab: 'stats', expected: /总阅读时长/ },
+    { tab: 'logs', expected: /日志/ },
+    { tab: 'about', expected: /当前版本/ },
+  ])('设置独立组件模式 tab=$tab 完整渲染且零报错', async ({ tab, expected }) => {
+    window.history.replaceState({}, '', `/?demo=1&widget=settings&settingsTab=${tab}`)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { container, unmount } = render(<App client={client} />)
+    try {
+      expect((await screen.findAllByText(expected)).length).toBeGreaterThan(0)
+      expect(screen.queryByText(/Cannot read properties of undefined/)).toBeNull()
+      expect(container.querySelector('.settings-workspace')).not.toBeNull()
+    } finally {
+      unmount()
+      client.clear()
+    }
+  })
+
   it('以 demo=1 启动 settings 场景并渲染设置面板零报错', async () => {
     window.history.replaceState({}, '', '/?demo=1&scene=settings&settingsTab=about')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
