@@ -115,6 +115,11 @@ function toLibraryArticle(a: DemoArticleRecord) {
     featured: {
       article_id: a.id,
       score: a.score,
+      importance: 0.94,
+      relevance: 0.92,
+      depth: 0.95,
+      actionability: 0.9,
+      information_gain: 0.96,
       verdict: 'featured',
       reason: a.score_reason,
       summary: a.summary,
@@ -372,21 +377,29 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
     // --- navigation & feeds ---
     case 'navigation/service.List':
       return ok({
-        total_unread: articles.filter((a) => !a.is_read).length,
-        favorite_count: articles.filter((a) => a.is_favorite).length,
-        featured_unread: articles.filter((a) => !a.is_read && a.score >= 8.5).length,
-        read_later_count: articles.filter((a) => a.feed_id === 'feed-read-later').length,
-        notes_count: highlights.length,
-        categories: DEMO_CATEGORIES.map((c) => ({
-          ...c,
-          feeds: DEMO_FEEDS.filter((f) => f.category_ids.includes(c.id)).map((f) => ({
-            id: f.id,
-            title: f.title,
-            unread_count: articles.filter((a) => a.feed_id === f.id && !a.is_read).length,
-            last_error: '',
-          })),
+        totals: {
+          total: articles.length,
+          unread: articles.filter((a) => !a.is_read).length,
+          favorites: articles.filter((a) => a.is_favorite).length,
+        },
+        categories: DEMO_CATEGORIES.map((c, index) => ({
+          id: c.id,
+          parent_id: '',
+          name: c.name,
+          icon: c.icon,
+          color: c.color,
+          description: '',
+          sort_position: index,
+          revision: 1,
+          total: articles.filter((a) => a.category_id === c.id).length,
+          unread: articles.filter((a) => a.category_id === c.id && !a.is_read).length,
         })),
-        uncategorized: [],
+        feeds: DEMO_FEEDS.map((f) => ({
+          id: f.id,
+          title: f.title,
+          total: articles.filter((a) => a.feed_id === f.id).length,
+          unread: articles.filter((a) => a.feed_id === f.id && !a.is_read).length,
+        })),
       })
     case 'feed/service.List':
       return ok({ items: DEMO_FEEDS, categories: DEMO_CATEGORIES })
@@ -608,6 +621,9 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
       return messagesMap[id] ?? []
     }
     case 'chat/api.ActiveConversationIDs':
+    case 'chat/api.GroupConversations':
+    case 'chat/api.ArchivedGroups':
+    case 'chat/api.ListScheduledConversations':
       return []
     case 'chat/api.ListContextConversations':
       return conversations.slice(0, 1)
@@ -684,13 +700,13 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
             context_window: 128000,
           },
         ],
-        assignments: {
-          chat: 'demo-gpt-5',
-          summary: 'demo-gpt-5',
-          translation: 'demo-gpt-5',
-          assessment: 'demo-gpt-5',
-          overview: 'demo-gpt-5',
-        },
+        assignments: [
+          { purpose: 'chat', model_id: 'demo-gpt-5' },
+          { purpose: 'summary', model_id: 'demo-gpt-5' },
+          { purpose: 'translation', model_id: 'demo-gpt-5' },
+          { purpose: 'assessment', model_id: 'demo-gpt-5' },
+          { purpose: 'overview', model_id: 'demo-gpt-5' },
+        ],
       }
     case 'articleai/api.Settings':
       return {
