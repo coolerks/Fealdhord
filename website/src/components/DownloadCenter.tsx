@@ -154,7 +154,7 @@ const FORMAT_SHORT_EXT: Record<string, string> = {
 };
 
 const ARCH_LABELS: Record<string, { title: string; desc: string }> = {
-  arm64: { title: 'ARM64', desc: 'Apple Silicon (M1–M4) / ARM64 设备' },
+  arm64: { title: 'ARM64', desc: 'Apple Silicon / ARM64 设备' },
   amd64: { title: 'x64 (amd64)', desc: '常见 64 位 Intel / AMD 处理器' },
   universal: { title: '通用包 (Universal)', desc: '同时支持 Apple Silicon 与 Intel Mac' },
   '386': { title: 'x86 (32 位)', desc: '32 位旧设备' },
@@ -261,13 +261,24 @@ export function DownloadCenter({ data }: { data: ReleasesPayload }) {
   }, [platformAssets, recommendedAsset]);
 
   const modalAssets = useMemo(() => {
-    if (platform === 'linux') {
-      const byFmt = platformAssets.filter((a) => a.format === linuxFormat);
-      return byFmt.length > 0 ? byFmt : platformAssets;
-    }
-    const recFmt = PLATFORM_META[platform].recommendedFormat;
-    const matched = platformAssets.filter((a) => a.format === recFmt);
-    return matched.length > 0 ? matched : platformAssets;
+    const base =
+      platform === 'linux'
+        ? (() => {
+            const byFmt = platformAssets.filter((a) => a.format === linuxFormat);
+            return byFmt.length > 0 ? byFmt : platformAssets;
+          })()
+        : (() => {
+            const recFmt = PLATFORM_META[platform].recommendedFormat;
+            const matched = platformAssets.filter((a) => a.format === recFmt);
+            return matched.length > 0 ? matched : platformAssets;
+          })();
+
+    const order: Record<string, number> =
+      platform === 'darwin'
+        ? { arm64: 0, universal: 1, amd64: 2 }
+        : { amd64: 0, arm64: 1, '386': 2 };
+
+    return [...base].sort((a, b) => (order[a.arch] ?? 9) - (order[b.arch] ?? 9));
   }, [platformAssets, platform, linuxFormat]);
 
   const linuxFormatsAvailable = useMemo(() => {
@@ -714,9 +725,9 @@ export function DownloadCenter({ data }: { data: ReleasesPayload }) {
                 };
                 const title =
                   platform === 'darwin' && asset.arch === 'arm64'
-                    ? 'Apple Silicon（M1–M4 芯片）'
+                    ? 'Apple Silicon'
                     : platform === 'darwin' && asset.arch === 'amd64'
-                      ? 'Intel 芯片 Mac（x64）'
+                      ? 'Intel 芯片 Mac (x64)'
                       : archMeta.title;
                 const isRec =
                   (platform === 'darwin' && asset.arch === 'arm64') ||
