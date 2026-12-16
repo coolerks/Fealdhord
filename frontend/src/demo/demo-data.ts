@@ -43,7 +43,7 @@ export function createInitialDemoPreferences(): Preferences {
     settings_sidebar_width: 220,
     sidebar_width: 236,
     list_width: 370,
-    reader_layout: params.scene === 'reader' ? 'fill' : 'drawer',
+    reader_layout: 'fill',
     reader_pinned: false,
     reader_open: params.scene === 'reader',
     selected_scope_id: params.scene === 'category' ? params.categoryId : '',
