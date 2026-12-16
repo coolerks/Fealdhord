@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-16 修复 macOS 发布工具链。工作流 YAML 和 macOS 构建脚本语法检查通过，实测 SDK 27.0 开发版及通用二进制两个架构通过，SDK 15.5 的 alpha.57 被拦截。下次发布需在 macOS 27 对照开发版确认 DMG 安装后的原生窗口按钮外观和位置。
+
 2026-12-16 完成真实 UI 沙箱运行时、软件内主题预览重做与全量产品文档重写（任务 `12-16-real-ui-preview-website-docs`）：1）实现 `frontend/src/demo/` 沙箱运行时与自动绑定映射脚本，通过 `build:demo` 产出独立静态沙箱包 `website/public/app-demo/`；2）重做 `ThemePreviewDialog` 嵌入真实折栈应用界面预览任意内置/自定义主题，前端 `typecheck`、`eslint`、`ThemePreviewDialog.test.tsx` & `ThemePreviewFrame.test.tsx`（3/3）、`npm run build` 与 `npm run build:demo` 全部通过；3）重做官网首页全量嵌入真实 UI，重写 10 篇功能指南与 4 大分组 19 个分页全量设置项参考手册，`npm --prefix website run build` 全路由静态生成通过。尚未推送远端。
 
 2026-12-16 完成软件更新体系、单仓 Fumadocs 官网文档与全平台多格式 CI 打包矩阵（任务 `12-16-software-update-website-release`）：1）搭建 `website/`（Next.js + Fumadocs + 4 组核心特色交互 Demo + `/download` + `/docs` + `generate-updates.mjs` 生成 `/updates/{stable,beta,alpha,releases}.json`），本地 `npm --prefix website run build` 静态生成 12/12 路由通过，并已通过 Vercel 插件创建关联 `coolerks/Fealdhord`（`rootDirectory: website`、公开访问）的 `fealdhord` 项目；2）新增 `internal/updater` 并接入 `main.go` 与「设置 → 关于」`UpdateSection`（三渠道向上兼容、自定义更新源与回退、流式进度与 SHA-256 校验、按 `installKind` 自动重启替换或唤起安装器），`go test -race ./internal/updater/... ./internal/app/...`、`go vet`、`go build ./...`、Wails TypeScript 绑定生成、前端 `typecheck` / `eslint` / `UpdateSection.test.tsx`（1/1）与生产构建全部通过；3）扩展 `.github/workflows/release.yml` 与 Windows NSIS/WiX、macOS DMG/PKG、Linux `nfpm`/AppImage 打包配置并接入 `VERCEL_DEPLOY_HOOK_URL`，YAML 与 Shell 语法校验通过，Windows `arm64` 交叉编译实测通过（`386` 因上游 `oapi-sdk-go/v3` 溢出暂未纳入）。未推送远端、未在真实 GitHub Actions Runner 与三端实机验收安装器及自替换重启。

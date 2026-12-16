@@ -29,13 +29,13 @@ jobs:
             runner: windows-latest
           - target: macos-arm64
             arch: arm64
-            runner: macos-15
+            runner: macos-26
           - target: macos-amd64
             arch: amd64
-            runner: macos-15
+            runner: macos-26
           - target: macos-universal
             arch: universal
-            runner: macos-15
+            runner: macos-26
           - target: linux-amd64
             arch: amd64
             runner: ubuntu-24.04
@@ -147,6 +147,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         env:
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
           MACOSX_DEPLOYMENT_TARGET: '13.0'
           CGO_ENABLED: '1'
         run: |
@@ -163,6 +164,17 @@ jobs:
             GOARCH="$arch" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="$ldflags" -o bin/Fealdhord .
           fi
           "$(go env GOPATH)/bin/wails3" task bundle:mac OUTPUT_DIR=bin
+          # AppKit 根据链接 SDK 选择窗口样式，逐架构检查最终应用。
+          binary=bin/Fealdhord.app/Contents/MacOS/Fealdhord
+          slices=$(lipo -archs "$binary")
+          for slice in $slices; do
+            sdk=$(xcrun vtool -arch "$slice" -show-build "$binary" | awk '$1 == "sdk" {print $2}')
+            echo "$slice macOS SDK: $sdk"
+            if [[ ! "$sdk" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( ${sdk%%.*} < 26 )); then
+              echo "::error::$slice 需要链接 macOS SDK 26 或更高版本"
+              exit 1
+            fi
+          done
           chmod +x build/darwin/package-dmg-pkg.sh
           build/darwin/package-dmg-pkg.sh bin/Fealdhord.app "$VERSION" "$arch" bin/release
 
