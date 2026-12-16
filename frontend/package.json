@@ -13,8 +13,10 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
-    "build": "tsc --noEmit && vite build",
-    "build:dev": "tsc --noEmit && vite build --mode development",
+    "build": "node scripts/generate-demo-bindings.mjs && tsc --noEmit && vite build",
+    "build:dev": "node scripts/generate-demo-bindings.mjs && tsc --noEmit && vite build --mode development",
+    "build:demo": "node scripts/generate-demo-bindings.mjs && vite build --mode demo",
+    "demo:generate": "node scripts/generate-demo-bindings.mjs",
     "preview": "vite preview",
     "icons:generate": "node scripts/generate-icon-stills.mjs",
     "openui:prompt": "node scripts/generate-openui-prompt.mjs"

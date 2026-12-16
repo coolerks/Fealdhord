@@ -1,6 +1,6 @@
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -10,9 +10,7 @@ import {
   FileText,
   Layers,
   Moon,
-  PanelLeftClose,
   Palette,
-  Sparkles,
   Sun,
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -24,22 +22,26 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Slider } from '@/components/ui/slider'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Separator } from '@/components/ui/separator'
 import { Kbd } from '@/components/ui/kbd'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { resolveThemeAssetURL, THEME_DETAIL_QUERY_KEY, themesAPI } from '@/lib/themes'
 import { desktopPlatform } from '@/lib/environment'
-import { availableCodeTheme, useScopedCodeTheme } from '@/features/reader/code-themes'
-import { highlightText } from '@/features/reader/highlight-code'
-import { readerFontStyle } from '@/features/reader/reader-font'
-import { useWorkspace } from '@/stores/workspace'
 import { ThemePreviewFrame } from './ThemePreviewFrame'
 import { toast } from '@/components/ui/toast-manager'
 import '@/features/reader/reader-prose.css'
 
 type PreviewTab = 'pages' | 'components' | 'readme'
+type RealPreviewScene = 'today' | 'reader' | 'category' | 'chat' | 'settings'
+
+const REAL_SCENE_OPTIONS: { value: RealPreviewScene; label: string }[] = [
+  { value: 'today', label: '今天' },
+  { value: 'reader', label: '文章与阅读' },
+  { value: 'category', label: '分类概览' },
+  { value: 'chat', label: 'AI 助手' },
+  { value: 'settings', label: '设置' },
+]
 
 export type ThemePreviewDialogProps = {
   themeId: string | null
@@ -60,50 +62,6 @@ const sampleSelectOptions = [
   { value: 'sujian', label: '素笺 · 宣纸花笺', keywords: ['sujian', 'paper', 'ink'] },
 ]
 
-const previewCode = ':root {\n  --titlebar-bg: var(--sidebar);\n  --card-radius: var(--theme-radius-lg);\n}'
-const highlightedPreviewCode = highlightText(previewCode, 'css').html
-
-function PreviewTitlebar({ platform }: { platform: ReturnType<typeof desktopPlatform> }) {
-  if (platform === 'mac') return null
-
-  const customTitlebar = platform === 'windows' || platform === 'linux'
-  return <div className="application-menu flex items-center px-2 h-9" aria-hidden="true">
-    {customTitlebar && (
-      <Button id="sidebar-toggle" variant="ghost" size="icon" tabIndex={-1} aria-label="折叠侧栏示例">
-        <PanelLeftClose />
-      </Button>
-    )}
-    <div className="flex items-center gap-1" data-slot="menubar">
-      {['文件', '编辑', '显示', '文章', 'AI', '窗口', '帮助'].map(item => (
-        <span key={item} data-slot="menubar-trigger" className="px-2 py-1 text-xs select-none">{item}</span>
-      ))}
-    </div>
-    {customTitlebar && (
-      <div className="window-controls ml-auto">
-        <Button variant="ghost" size="icon" tabIndex={-1} aria-label="最小化示例">
-          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1 6h10" /></svg>
-        </Button>
-        <Button variant="ghost" size="icon" tabIndex={-1} aria-label="最大化示例">
-          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="M1.5 1.5h9v9h-9z" /></svg>
-        </Button>
-        <Button variant="ghost" size="icon" tabIndex={-1} className="window-close" aria-label="关闭示例">
-          <svg aria-hidden="true" viewBox="0 0 12 12"><path d="m1.5 1.5 9 9m0-9-9 9" /></svg>
-        </Button>
-      </div>
-    )}
-  </div>
-}
-
-function PreviewCodeBlock({ codeTheme, target }: { codeTheme?: string; target: Document }) {
-  const theme = useScopedCodeTheme(availableCodeTheme(codeTheme ?? ''), '.reader-html', true, target)
-  return <div className="reader-html" data-code-theme={theme}>
-    <div className="reader-code-block hljs">
-      <div className="reader-code-toolbar"><span className="reader-code-language">css</span></div>
-      <pre>{highlightedPreviewCode ? <code dangerouslySetInnerHTML={{ __html: highlightedPreviewCode }} /> : <code>{previewCode}</code>}</pre>
-    </div>
-  </div>
-}
-
 export function ThemePreviewDialog({
   themeId,
   initialMode,
@@ -115,13 +73,14 @@ export function ThemePreviewDialog({
 }: ThemePreviewDialogProps) {
   const [modeOverride, setModeOverride] = useState<{ id: string | null; value: 'light' | 'dark' } | null>(null)
   const [tabOverride, setTabOverride] = useState<{ id: string | null; value: PreviewTab } | null>(null)
+  const [previewScene, setPreviewScene] = useState<RealPreviewScene>('today')
+  const realFrameRef = useRef<HTMLIFrameElement>(null)
   const [sampleSwitch, setSampleSwitch] = useState(true)
   const [sampleCheck, setSampleCheck] = useState(true)
   const [sampleSelect, setSampleSelect] = useState('editorial')
   const [sampleSlider, setSampleSlider] = useState([65])
   const [sampleToggle, setSampleToggle] = useState('bilingual')
   const platform = desktopPlatform()
-  const readerFont = useWorkspace(state => state.preferences?.reader_font_family)
 
   const detailQuery = useQuery({
     queryKey: [...THEME_DETAIL_QUERY_KEY, themeId],
@@ -141,6 +100,30 @@ export function ThemePreviewDialog({
       ? (summary.hasDark ? 'dark' : 'light')
       : (summary.hasLight ? 'light' : 'dark'))
     : requestedMode
+
+  const activePreviewCSS = (mode === 'dark' ? detail?.darkCss : detail?.lightCss) ?? ''
+
+  useEffect(() => {
+    if (tab !== 'pages' || !manifest) return
+    const postSync = () => {
+      realFrameRef.current?.contentWindow?.postMessage(
+        {
+          type: 'fealdhord:demo-control',
+          themeId: manifest.id,
+          mode,
+          css: activePreviewCSS,
+          scene: previewScene,
+        },
+        '*',
+      )
+    }
+    postSync()
+    const onReady = (event: MessageEvent<{ type?: string }>) => {
+      if (event.data?.type === 'fealdhord:demo-ready') postSync()
+    }
+    window.addEventListener('message', onReady)
+    return () => window.removeEventListener('message', onReady)
+  }, [tab, manifest, mode, activePreviewCSS, previewScene])
 
   const setMode = (value: 'light' | 'dark') => setModeOverride({ id: themeId, value })
   const setTab = (value: PreviewTab) => setTabOverride({ id: themeId, value })
@@ -255,11 +238,11 @@ export function ThemePreviewDialog({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <TabsList aria-label="主题预览">
               <TabsTrigger value="pages">
                 <BookOpen className="size-3.5" />
-                <span>页面场景</span>
+                <span>真实界面</span>
               </TabsTrigger>
               <TabsTrigger value="components">
                 <Layers className="size-3.5" />
@@ -272,6 +255,20 @@ export function ThemePreviewDialog({
                 </TabsTrigger>
               )}
             </TabsList>
+
+            {tab === 'pages' && (
+              <ChoiceTabs
+                aria-label="预览页面场景"
+                value={previewScene}
+                onValueChange={v => setPreviewScene(v as RealPreviewScene)}
+              >
+                {REAL_SCENE_OPTIONS.map(opt => (
+                  <TabsTrigger key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </TabsTrigger>
+                ))}
+              </ChoiceTabs>
+            )}
           </div>
         </DialogHeader>
 
@@ -289,8 +286,15 @@ export function ThemePreviewDialog({
                 <EmptyDescription>主题文件可能已被移除或格式损坏。</EmptyDescription>
               </EmptyHeader>
             </Empty>
+          ) : tab === 'pages' ? (
+            <iframe
+              ref={realFrameRef}
+              title="真实界面主题预览"
+              className="block size-full min-h-[640px] rounded-xl border border-border bg-background shadow-sm"
+              src={`${window.location.pathname}?demo=1&embeddedPreview=1&scene=${previewScene}&previewTheme=${encodeURIComponent(manifest.id)}&previewMode=${mode}`}
+            />
           ) : (
-            <ThemePreviewFrame themeID={manifest.id} mode={mode} css={(mode === 'dark' ? detail.darkCss : detail.lightCss) ?? ''} onEscape={onClose}>
+            <ThemePreviewFrame themeID={manifest.id} mode={mode} css={activePreviewCSS} onEscape={onClose}>
               {container => <div
               className="theme-preview-scope min-h-full overflow-hidden"
               data-platform={platform}
@@ -303,212 +307,6 @@ export function ThemePreviewDialog({
                 fontFamily: 'var(--font-sans)',
               }}
             >
-              {tab === 'pages' && (
-                <div className="flex flex-col min-h-[680px]">
-                  <PreviewTitlebar platform={platform} />
-
-                  {/* 主三栏：侧栏 + 瀑布流/列表工作区 + 阅读器与 AI 对话 */}
-                  <div className="flex-1 grid grid-cols-1 lg:grid-cols-[210px_minmax(0,1fr)_minmax(0,1.15fr)] min-h-0">
-                    {/* 真实语义侧栏 */}
-                    <aside className="glass-sidebar p-3 flex flex-col gap-3">
-                      <div className="flex items-center gap-2 px-1">
-                        <span className="fold-mark text-xs font-semibold">折</span>
-                        <span className="font-semibold text-sm">折栈</span>
-                      </div>
-
-                      <div className="nav-item sidebar-search flex items-center justify-between px-2.5">
-                        <span className="text-xs">命令面板</span>
-                        <span className="flex items-center gap-1">
-                          <kbd>Ctrl</kbd>
-                          <kbd>K</kbd>
-                        </span>
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="nav-item is-current flex items-center px-2.5" aria-current="page">
-                          <span className="nav-selected-surface" />
-                          <span>全部文章</span>
-                          <span className="nav-count">138</span>
-                        </div>
-                        <div className="nav-item flex items-center px-2.5 opacity-85">
-                          <span>未读文章</span>
-                          <span className="nav-count">24</span>
-                        </div>
-                        <div className="nav-item flex items-center px-2.5 opacity-85">
-                          <span>收藏与笔记</span>
-                          <span className="nav-count">12</span>
-                        </div>
-                      </div>
-
-                      <div className="nav-section space-y-1 mt-1">
-                        <div className="nav-section-heading">
-                          <h2>订阅分组</h2>
-                        </div>
-                        <div className="nav-item flex items-center px-2.5 opacity-85">
-                          <span>设计与排版</span>
-                          <span className="nav-count">6</span>
-                        </div>
-                        <div className="nav-item flex items-center px-2.5 opacity-85">
-                          <span>工程实践</span>
-                          <span className="nav-count">19</span>
-                        </div>
-                        <div className="nav-item flex items-center px-2.5 opacity-85">
-                          <span>独立博客</span>
-                          <span className="nav-count">41</span>
-                        </div>
-                      </div>
-
-                      <div className="mt-auto pt-2 border-t border-border/60 flex items-center justify-between text-xs opacity-80 px-1">
-                        <span>AI 助手</span>
-                        <span>设置</span>
-                      </div>
-                    </aside>
-
-                    {/* 中栏：工作区顶栏 + 瀑布流卡片 + 列表行 */}
-                    <div className="article-pane border-r border-border flex flex-col min-w-0">
-                      <div className="workspace-toolbar">
-                        <div className="articles-heading">
-                          <h1>全部文章</h1>
-                          <span>138 篇</span>
-                        </div>
-                        <div className="toolbar-actions">
-                          <Button size="xs" variant="outline">筛选</Button>
-                          <Button size="xs">刷新</Button>
-                        </div>
-                      </div>
-
-                      <div className="p-3.5 space-y-3 overflow-auto flex-1">
-                        {/* 瀑布流卡片展示 */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {[
-                            {
-                              title: '为什么好的阅读界面需要克制的色彩层次与清晰秩序',
-                              feed: '排版志',
-                              time: '10 分钟前',
-                              summary: '对比度、网格线、圆角与留白共同塑造出截然不同的阅读节奏，而不只是更换色板。',
-                              unread: true,
-                            },
-                            {
-                              title: '本地优先桌面应用的离线资源与主题包架构设计',
-                              feed: '工程手记',
-                              time: '2 小时前',
-                              summary: '如何在断网环境下稳定托管字体、纹理与双模式样式，并在异常时毫秒级自愈。',
-                              unread: true,
-                            },
-                          ].map((item, index) => (
-                            <article key={item.title} data-masonry-color={index % 3} className={`article-item article-card ${item.unread ? '' : 'is-read'}`}>
-                              <div className="article-body">
-                                <div className="article-meta">
-                                  <span className="article-source"><span>{item.feed}</span></span>
-                                  <time>{item.time}</time>
-                                </div>
-                                <div className="article-title">{item.title}</div>
-                                <p className="article-summary">{item.summary}</p>
-                              </div>
-                            </article>
-                          ))}
-                        </div>
-
-                        {/* 列表行展示（选中态 + 已读态） */}
-                        <div className="border-t border-border pt-2">
-                          <div className="text-[11px] text-muted-foreground px-2 pb-1.5">列表视图样式</div>
-                          <div className="article-item article-row is-selected">
-                            <div className="article-body">
-                              <div className="article-meta">
-                                <span className="article-source"><span>设计周刊</span></span>
-                                <time>今天 11:20</time>
-                              </div>
-                              <div className="article-title">从纸质书刊到数字工作站的界面语言演进</div>
-                              <p className="article-summary">选中条目状态与左侧高亮指示条预览。</p>
-                            </div>
-                          </div>
-                          <div className="article-item article-row is-read">
-                            <div className="article-body">
-                              <div className="article-meta">
-                                <span className="article-source"><span>前端札记</span></span>
-                                <time>昨天</time>
-                              </div>
-                              <div className="article-title">已读文章标题与弱化摘要层次</div>
-                              <p className="article-summary">已读状态自然退后，让未读资讯保持焦点。</p>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* 右栏：阅读器正文 + 代码块 + AI 聊天 */}
-                    <div className="reader-pane flex flex-col min-w-0">
-                      <div className="workspace-toolbar reader-toolbar">
-                        <div className="text-xs font-medium truncate">阅读模式 · 排版志</div>
-                        <div className="toolbar-actions">
-                          <Button size="xs" variant="ghost">摘要</Button>
-                          <Button size="xs" variant="outline">翻译</Button>
-                        </div>
-                      </div>
-
-                      <div className="reader-content p-5 space-y-4 overflow-auto flex-1">
-                        <article className="reader-prose" style={readerFontStyle(readerFont)}>
-                          <div className="reader-byline">
-                            <span>排版志</span>
-                            <span>约 4 分钟阅读</span>
-                          </div>
-                          <h1>为什么好的阅读界面需要克制的色彩层次</h1>
-
-                          <div className="p-3 mb-4 border border-border bg-card space-y-1.5" style={{ borderRadius: 'var(--card-radius)' }}>
-                            <div className="flex items-center gap-1.5 text-xs font-medium text-primary">
-                              <Sparkles className="size-3.5" />
-                              <span>AI 导读摘要</span>
-                            </div>
-                            <p className="text-xs text-muted-foreground !mb-0 leading-relaxed">
-                              真正有辨识度的主题由版式、圆角、边框、阴影、字体与色彩共同定义，让工具栏、卡片与正文形成统一的视觉语言。
-                            </p>
-                          </div>
-
-                          <p>
-                            在桌面阅读器中，背景与文字的对比度决定了可读性，而顶栏、侧栏、卡片与表单则通过一致的形体建立秩序。点击{' '}
-                            <a href="#preview-link" onClick={e => e.preventDefault()}>参考链接</a> 或查看行内代码{' '}
-                            <code>--titlebar-bg</code> 均可自然融入当前流派。
-                          </p>
-
-                          <blockquote>
-                            「好的主题不只是换一套颜色，而是为整个阅读空间赋予鲜明的材质与性格。」
-                          </blockquote>
-
-                          <PreviewCodeBlock codeTheme={manifest.codeTheme?.[mode]} target={container.ownerDocument} />
-                        </article>
-
-                        <Separator />
-
-                        {/* AI 聊天区缩影 */}
-                        <div className="space-y-2.5">
-                          <div className="text-xs font-medium text-muted-foreground">AI 对话工作区预览</div>
-                          <div className="flex justify-end">
-                            <div
-                              className="px-3 py-1.5 text-xs max-w-[82%]"
-                              style={{
-                                background: 'var(--primary)',
-                                color: 'var(--primary-foreground)',
-                                borderRadius: 'var(--theme-radius-lg)',
-                              }}
-                            >
-                              对比一下这套主题的浅色与深色风格特点。
-                            </div>
-                          </div>
-                          <div
-                            className="p-3 border border-border bg-card text-xs space-y-1.5"
-                            style={{ borderRadius: 'var(--card-radius)', boxShadow: 'var(--card-shadow)' }}
-                          >
-                            <div className="text-[11px] text-muted-foreground">用时 1.2 秒 · 已分析当前界面样式</div>
-                            <p className="leading-relaxed">
-                              顶栏、侧栏、卡片、按钮与阅读器正文保持同一套边框与圆角语言，并确保深浅模式均满足高可读对比度。
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {tab === 'components' && (
                 <div className="p-5 space-y-5 bg-background">

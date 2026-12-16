@@ -1,0 +1,797 @@
+import { BINDING_ID_MAP } from './binding-map.generated'
+import { DEMO_BUILTIN_THEMES } from './builtin-themes.generated'
+import {
+  createInitialDemoArticles,
+  createInitialDemoPreferences,
+  DEMO_CATEGORIES,
+  DEMO_CONVERSATIONS,
+  DEMO_FEEDS,
+  DEMO_HIGHLIGHTS,
+  DEMO_MESSAGES,
+  DEMO_TODAY_DATE_KEY,
+  type DemoArticleRecord,
+} from './demo-data'
+import type { Preferences } from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/models'
+
+type EventListener = (event: { name: string; data: unknown }) => void
+
+const listeners = new Map<string, Set<EventListener>>()
+
+export function emitDemoEvent(name: string, data: unknown) {
+  const set = listeners.get(name)
+  if (!set) return
+  for (const fn of set) {
+    try {
+      fn({ name, data })
+    } catch {
+      // 演示模式事件回调错误不阻塞主流程
+    }
+  }
+}
+
+export function onDemoEvent(name: string, listener: EventListener): () => void {
+  let set = listeners.get(name)
+  if (!set) {
+    set = new Set()
+    listeners.set(name, set)
+  }
+  set.add(listener)
+  return () => {
+    set?.delete(listener)
+  }
+}
+
+interface CustomPreviewOverride {
+  themeId: string
+  mode: 'light' | 'dark'
+  css: string
+}
+
+let preferences: Preferences = createInitialDemoPreferences()
+let preferencesRevision = 1
+let articles: DemoArticleRecord[] = createInitialDemoArticles()
+const highlights = [...DEMO_HIGHLIGHTS]
+const conversations = [...DEMO_CONVERSATIONS]
+const messagesMap: Record<string, unknown[]> = structuredClone(DEMO_MESSAGES)
+let previewOverride: CustomPreviewOverride | null = null
+
+let netproxyConfig = {
+  mode: 'system',
+  scheme: 'http',
+  host: '',
+  port: '',
+  username: '',
+  password_set: false,
+}
+
+let updaterConfig = {
+  channel: 'alpha',
+  auto_check: true,
+  custom_base_url: '',
+  ignored_version: '',
+  last_checked_at: new Date().toISOString(),
+}
+
+export function setDemoThemeOverride(override: CustomPreviewOverride | null) {
+  previewOverride = override
+  if (override) {
+    preferences = {
+      ...preferences,
+      theme: override.mode,
+      light_theme_id: override.mode === 'light' ? override.themeId : preferences.light_theme_id,
+      dark_theme_id: override.mode === 'dark' ? override.themeId : preferences.dark_theme_id,
+    }
+    preferencesRevision++
+    emitDemoEvent('fealdhord:theme-applied', {
+      lightThemeId: preferences.light_theme_id,
+      darkThemeId: preferences.dark_theme_id,
+      appearance: override.mode,
+    })
+  }
+}
+
+export function resetDemoState() {
+  preferences = createInitialDemoPreferences()
+  preferencesRevision++
+  articles = createInitialDemoArticles()
+}
+
+function ok<T>(data: T) {
+  return { ok: true, data, error: null, request_id: `demo_${Date.now()}` }
+}
+
+function toLibraryArticle(a: DemoArticleRecord) {
+  return {
+    revision: 1,
+    feed_id: a.feed_id,
+    url: a.url,
+    title_matches: null,
+    id: a.id,
+    title: a.title,
+    translated_title: a.translated_title,
+    feed_title: a.feed_title,
+    summary: a.summary,
+    translated_summary: a.translated_summary,
+    featured: {
+      article_id: a.id,
+      score: a.score,
+      verdict: 'featured',
+      reason: a.score_reason,
+      summary: a.summary,
+      model_name: 'GPT-5',
+      evaluated_at: new Date(a.sort_at_sec * 1000).toISOString(),
+    },
+    sort_at: new Date(a.sort_at_sec * 1000).toISOString(),
+    is_read: a.is_read,
+    is_favorite: a.is_favorite,
+    cover: null,
+  }
+}
+
+function toTodayArticle(a: DemoArticleRecord) {
+  return {
+    id: a.id,
+    feed_id: a.feed_id,
+    feed_title: a.feed_title,
+    title: a.title,
+    url: a.url,
+    author: a.author,
+    summary: a.summary,
+    category_id: a.category_id,
+    category_name: a.category_name,
+    category_color: a.category_color,
+    sort_at: a.sort_at_sec,
+    published_at: a.sort_at_sec,
+    is_read: a.is_read,
+    is_favorite: a.is_favorite,
+    read_minutes: a.read_minutes,
+    length_bucket: a.read_minutes <= 4 ? 'quick' : a.read_minutes <= 7 ? 'medium' : 'deep',
+    score: a.score,
+    score_reason: a.score_reason,
+    pick_reason: a.score_reason,
+    translated_title: a.translated_title,
+    translated_summary: a.translated_summary,
+    translation_status: 'completed',
+  }
+}
+
+function findTheme(id: string) {
+  return DEMO_BUILTIN_THEMES.find((t) => t.id === id) ?? DEMO_BUILTIN_THEMES[0]
+}
+
+function toThemeSummary(t: (typeof DEMO_BUILTIN_THEMES)[number]) {
+  return {
+    manifest: {
+      id: t.id,
+      name: t.name,
+      description: t.description,
+      author: t.author,
+      version: t.version,
+      modes: t.modes,
+      source: t.source,
+      category: t.category,
+      preview: t.preview,
+      codeTheme: t.codeTheme,
+    },
+    builtin: true,
+    source: 'builtin',
+    hasLight: true,
+    hasDark: true,
+    hasReadme: Boolean(t.readme),
+    revision: t.revision,
+  }
+}
+
+function buildTodaySnapshot() {
+  const todayItems = articles.map(toTodayArticle)
+  const unread = articles.filter((a) => !a.is_read).length
+  const read = articles.length - unread
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() - (6 - i) * 86400_000)
+    return {
+      date_key: d.toISOString().slice(0, 10),
+      label: ['一', '二', '三', '四', '五', '六', '日'][d.getDay() === 0 ? 6 : d.getDay() - 1],
+      reading_seconds: 900 + i * 240,
+      articles_read: 3 + (i % 4),
+      active: true,
+    }
+  })
+
+  return {
+    date_key: DEMO_TODAY_DATE_KEY,
+    display_date: DEMO_TODAY_DATE_KEY,
+    weekday: '星期三',
+    is_today: true,
+    window_mode: 'today',
+    ai_available: true,
+    stats: {
+      total_articles: articles.length,
+      unread_articles: unread,
+      read_articles: read,
+      reading_seconds: 2280,
+      session_reads: 4,
+      streak_days: 7,
+      week_days: weekDays,
+    },
+    picks: todayItems.slice(0, 4),
+    rare_gems: [
+      {
+        article: toTodayArticle(articles[4]),
+        posts_last_30d: 1,
+        frequency_note: '42 天未更新的宝藏源今日上新',
+      },
+    ],
+    topics: [
+      {
+        id: 'topic-local-first',
+        title: '本地优先架构与桌面性能',
+        kind: 'keyword',
+        articles: [toTodayArticle(articles[0]), toTodayArticle(articles[3])],
+      },
+      {
+        id: 'topic-design',
+        title: '多主题设计系统与排版美学',
+        kind: 'category',
+        articles: [toTodayArticle(articles[1]), toTodayArticle(articles[4])],
+      },
+    ],
+    read_later: [toTodayArticle(articles[5])],
+    read_later_total: 1,
+    on_this_day: [],
+    today_notes: highlights.map((h) => ({
+      id: h.id,
+      article_id: h.article_id,
+      article_title: h.article_title,
+      feed_title: h.feed_title,
+      quote: h.quote,
+      note: h.note,
+      color: h.color,
+      updated_at: h.updated_at_sec,
+    })),
+    feed_pulse: {
+      active_feeds: DEMO_FEEDS.slice(0, 4).map((f, idx) => ({
+        feed_id: f.id,
+        feed_title: f.title,
+        article_count: 2 - (idx % 2),
+      })),
+      failed_feeds: [],
+    },
+    articles: todayItems,
+    active_dates: weekDays.map((w) => ({ date_key: w.date_key, count: w.articles_read })),
+    briefing: {
+      date_key: DEMO_TODAY_DATE_KEY,
+      fingerprint: 'demo-fp-1',
+      model_name: 'GPT-5',
+      generated_at: Math.floor(Date.now() / 1000) - 600,
+      stale: false,
+      sources: articles.slice(0, 3).map((a) => ({
+        id: a.id,
+        title: a.translated_title || a.title,
+        feed: a.feed_title,
+        date: DEMO_TODAY_DATE_KEY,
+      })),
+      report: {
+        summary: {
+          text: '今日订阅重点集中在「本地优先 SQLite 检索优化」「18 套多流派主题令牌体系」以及「桌面端离线生成式 UI 审批边界」，同时低频宝藏源《东方造物与纸墨》时隔 42 天恢复更新。',
+          refs: [1, 2, 3],
+        },
+        highlights: [
+          { text: 'SQLite WAL + FTS5 组合可实现十万级文章库 2ms 级检索与零阻塞后台刷新。', refs: [1] },
+          { text: '多主题系统通过完整设计令牌与离线资产托管保证浅/深色高对比度与零外部泄漏。', refs: [2] },
+          { text: '离线 OpenUI 卡片配合按工具审批边界，兼顾 AI 洞察表达力与本机操作可控性。', refs: [3] },
+        ],
+        topics: [
+          { text: '本地优先架构演进与跨平台桌面分发实践', refs: [1] },
+          { text: '设计令牌、排版节奏与低疲劳长文阅读体验', refs: [2] },
+        ],
+        questions: [
+          { text: '对比不同翻译引擎在代码与行内链接保留上的表现？', refs: [1] },
+        ],
+      },
+    },
+    fingerprint: 'demo-fp-1',
+  }
+}
+
+export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<unknown> {
+  const method = BINDING_ID_MAP[id] || ''
+  switch (method) {
+    // --- app ---
+    case 'app/bootstrapservice.GetInfo':
+      return ok({
+        name: '折栈',
+        version: '0.1.0-alpha.57',
+        wails_version: '3.0.0',
+        platform: 'darwin',
+        architecture: 'arm64',
+        install_kind: 'app_bundle',
+      })
+
+    // --- settings ---
+    case 'settings/service.Get':
+      return ok({ preferences: { ...preferences }, revision: preferencesRevision })
+    case 'settings/service.Update': {
+      const req = args[0] as { preferences?: Partial<Preferences> } | undefined
+      if (req?.preferences) {
+        preferences = { ...preferences, ...req.preferences }
+        preferencesRevision++
+      }
+      return ok({ preferences: { ...preferences }, revision: preferencesRevision })
+    }
+    case 'settings/service.ListSystemFonts':
+      return [
+        { family: 'PingFang SC', displayName: '苹方-简' },
+        { family: 'Noto Serif SC', displayName: '思源宋体' },
+        { family: 'LXGW WenKai', displayName: '霞鹜文楷' },
+        { family: 'JetBrains Mono', displayName: 'JetBrains Mono' },
+      ]
+
+    // --- theme ---
+    case 'theme/api.List':
+      return DEMO_BUILTIN_THEMES.map(toThemeSummary)
+    case 'theme/api.Get': {
+      const themeId = String(args[0] || 'default')
+      const found = findTheme(themeId)
+      return {
+        summary: toThemeSummary(found),
+        lightCss: previewOverride?.themeId === themeId && previewOverride.mode === 'light' ? previewOverride.css : found.lightCss,
+        darkCss: previewOverride?.themeId === themeId && previewOverride.mode === 'dark' ? previewOverride.css : found.darkCss,
+        readmeMarkdown: found.readme,
+      }
+    }
+    case 'theme/api.ActiveCSS': {
+      const light = findTheme(preferences.light_theme_id || 'default')
+      const dark = findTheme(preferences.dark_theme_id || 'default')
+      return {
+        lightThemeId: light.id,
+        darkThemeId: dark.id,
+        lightCss: previewOverride?.mode === 'light' ? previewOverride.css : light.lightCss,
+        darkCss: previewOverride?.mode === 'dark' ? previewOverride.css : dark.darkCss,
+        lightCodeTheme: light.codeTheme?.light || '',
+        darkCodeTheme: dark.codeTheme?.dark || '',
+        lightRevision: previewOverride?.mode === 'light' ? `override-${Date.now()}` : light.revision,
+        darkRevision: previewOverride?.mode === 'dark' ? `override-${Date.now()}` : dark.revision,
+      }
+    }
+    case 'theme/api.Apply': {
+      const lightId = String(args[0] || 'default')
+      const darkId = String(args[1] || 'default')
+      preferences = { ...preferences, light_theme_id: lightId, dark_theme_id: darkId }
+      preferencesRevision++
+      emitDemoEvent('fealdhord:theme-applied', { lightThemeId: lightId, darkThemeId: darkId })
+      return null
+    }
+    case 'theme/api.ResetToDefault':
+      preferences = { ...preferences, light_theme_id: 'default', dark_theme_id: 'default' }
+      preferencesRevision++
+      emitDemoEvent('fealdhord:theme-applied', { lightThemeId: 'default', darkThemeId: 'default' })
+      return null
+    case 'theme/api.Dir':
+      return '~/Library/Application Support/Fealdhord/themes'
+
+    // --- navigation & feeds ---
+    case 'navigation/service.List':
+      return ok({
+        total_unread: articles.filter((a) => !a.is_read).length,
+        favorite_count: articles.filter((a) => a.is_favorite).length,
+        featured_unread: articles.filter((a) => !a.is_read && a.score >= 8.5).length,
+        read_later_count: articles.filter((a) => a.feed_id === 'feed-read-later').length,
+        notes_count: highlights.length,
+        categories: DEMO_CATEGORIES.map((c) => ({
+          ...c,
+          feeds: DEMO_FEEDS.filter((f) => f.category_ids.includes(c.id)).map((f) => ({
+            id: f.id,
+            title: f.title,
+            unread_count: articles.filter((a) => a.feed_id === f.id && !a.is_read).length,
+            last_error: '',
+          })),
+        })),
+        uncategorized: [],
+      })
+    case 'feed/service.List':
+      return ok({ items: DEMO_FEEDS, categories: DEMO_CATEGORIES })
+    case 'feed/service.Get': {
+      const id = (args[0] as { id?: string })?.id
+      return ok(DEMO_FEEDS.find((f) => f.id === id) ?? DEMO_FEEDS[0])
+    }
+
+    // --- library ---
+    case 'library/service.List':
+    case 'library/service.Query': {
+      const req = (args[0] as { scope?: string; scope_id?: string; filter?: string; search?: string } | undefined) || {}
+      let list = [...articles]
+      if (req.scope === 'category' && req.scope_id) {
+        list = list.filter((a) => a.category_id === req.scope_id)
+      } else if (req.scope === 'feed' && req.scope_id) {
+        list = list.filter((a) => a.feed_id === req.scope_id)
+      } else if (req.scope === 'favorites') {
+        list = list.filter((a) => a.is_favorite)
+      } else if (req.scope === 'featured') {
+        list = list.filter((a) => a.score >= 8.5)
+      } else if (req.scope === 'read_later') {
+        list = list.filter((a) => a.feed_id === 'feed-read-later')
+      }
+      if (req.filter === 'unread') list = list.filter((a) => !a.is_read)
+      if (req.search) {
+        const q = req.search.toLowerCase()
+        list = list.filter(
+          (a) =>
+            a.title.toLowerCase().includes(q) ||
+            a.translated_title.toLowerCase().includes(q) ||
+            a.summary.toLowerCase().includes(q),
+        )
+      }
+      return ok({
+        items: list.map(toLibraryArticle),
+        total: list.length,
+        has_more: false,
+        next_cursor: '',
+      })
+    }
+    case 'library/service.Get':
+    case 'library/service.GetArticleMetadata': {
+      const req = args[0] as { id?: string; article_id?: string } | undefined
+      const aid = req?.id || req?.article_id || 'demo-art-1'
+      const found = articles.find((a) => a.id === aid) ?? articles[0]
+      return ok(toLibraryArticle(found))
+    }
+    case 'library/service.SetRead': {
+      const req = args[0] as { article_id?: string; value?: boolean } | undefined
+      const found = articles.find((a) => a.id === req?.article_id)
+      if (found) found.is_read = Boolean(req?.value)
+      return ok(found ? toLibraryArticle(found) : null)
+    }
+    case 'library/service.SetFavorite': {
+      const req = args[0] as { article_id?: string; value?: boolean } | undefined
+      const found = articles.find((a) => a.id === req?.article_id)
+      if (found) found.is_favorite = Boolean(req?.value)
+      return ok(found ? toLibraryArticle(found) : null)
+    }
+    case 'library/service.ListHighlights': {
+      const req = args[0] as { article_id?: string } | undefined
+      const list = req?.article_id
+        ? highlights.filter((h) => h.article_id === req.article_id)
+        : highlights
+      return ok({ items: list, total: list.length })
+    }
+    case 'library/service.CreateHighlight': {
+      const req = (args[0] as Record<string, unknown>) || {}
+      const item = {
+        id: `hl-${Date.now()}`,
+        article_id: String(req.article_id || 'demo-art-1'),
+        article_title: articles[0].translated_title,
+        feed_title: articles[0].feed_title,
+        quote: String(req.quote || ''),
+        note: String(req.note || ''),
+        color: String(req.color || '#fef08a'),
+        side: String(req.side || 'original'),
+        prefix: '',
+        suffix: '',
+        start_offset: Number(req.start_offset || 0),
+        end_offset: Number(req.end_offset || 0),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        updated_at_sec: Math.floor(Date.now() / 1000),
+      }
+      highlights.unshift(item)
+      return ok(item)
+    }
+    case 'library/service.ListArchivedArticles':
+      return ok({ items: [], total: 0 })
+    case 'library/service.GetReadingStats':
+      return ok({
+        total_seconds: 18420,
+        daily_avg_seconds: 2631,
+        valid_articles: 42,
+        streak_days: 7,
+        reread_sessions: 9,
+        reread_articles: 6,
+        ai_tokens: 128400,
+        ai_calls: 64,
+        heatmap: Array.from({ length: 30 }, (_, i) => {
+          const d = new Date(Date.now() - (29 - i) * 86400_000)
+          return {
+            date: d.toISOString().slice(0, 10),
+            reading_seconds: 600 + ((i * 317) % 3200),
+            articles_read: 1 + (i % 6),
+            articles_added: 8 + (i % 12),
+            ai_calls: 1 + (i % 5),
+          }
+        }),
+        by_category: DEMO_CATEGORIES.map((c, idx) => ({
+          id: c.id,
+          name: c.name,
+          reading_seconds: 6200 - idx * 1400,
+          articles_read: 16 - idx * 3,
+        })),
+        by_feed: DEMO_FEEDS.slice(0, 4).map((f, idx) => ({
+          id: f.id,
+          name: f.title,
+          reading_seconds: 4800 - idx * 900,
+          articles_read: 12 - idx * 2,
+        })),
+        rereads: [],
+        hourly: Array.from({ length: 24 }, (_, hour) => ({
+          hour,
+          reading_seconds: hour >= 8 && hour <= 23 ? 300 + ((hour * 197) % 1800) : 60,
+        })),
+        ai_by_feature: [
+          { feature: 'chat', calls: 26, total_tokens: 58000 },
+          { feature: 'translation', calls: 18, total_tokens: 34000 },
+          { feature: 'summary', calls: 12, total_tokens: 21400 },
+          { feature: 'assessment', calls: 8, total_tokens: 15000 },
+        ],
+        ai_by_model: [{ model: 'GPT-5', calls: 64, total_tokens: 128400 }],
+      })
+    case 'library/service.ScanStorage':
+      return ok({
+        database_bytes: 18 * 1024 * 1024,
+        media_cache_bytes: 42 * 1024 * 1024,
+        reader_cache_bytes: 6 * 1024 * 1024,
+        translation_cache_bytes: 4 * 1024 * 1024,
+        summary_cache_bytes: 2 * 1024 * 1024,
+        total_articles: articles.length,
+      })
+
+    // --- reader ---
+    case 'reader/service.Get':
+    case 'reader/service.Extract': {
+      const req = args[0] as { article_id?: string; mode?: string } | undefined
+      const found = articles.find((a) => a.id === req?.article_id) ?? articles[0]
+      return ok({
+        article_id: found.id,
+        html: found.html,
+        text: found.text,
+        mode: req?.mode || 'original',
+        has_cached: true,
+        has_full_feed_body: true,
+        has_original: true,
+        source_version: 'v1',
+        resource_urls: {},
+      })
+    }
+
+    // --- today ---
+    case 'today/service.Snapshot':
+      return buildTodaySnapshot()
+    case 'today/service.GenerateBriefing':
+      return buildTodaySnapshot().briefing
+    case 'today/service.EarlierArticles':
+      return { items: [], has_more: false, next_before_sort_at: 0 }
+
+    // --- summary & translation ---
+    case 'articlesummary/service.Get':
+    case 'articlesummary/service.Generate':
+      return ok({
+        article_id: (args[0] as { article_id?: string })?.article_id || 'demo-art-1',
+        summary: '本文探讨了本地优先桌面应用如何借助 SQLite WAL + FTS5 实现毫秒级检索，并通过 W3C 双锚点保障双语高亮批注的稳定性。',
+        model_name: 'GPT-5',
+        status: 'completed',
+      })
+    case 'articlesummary/service.Overview':
+      return ok({
+        summary: '本期共收录 6 篇精选内容，核心聚焦于本地优先存储架构、18 套多流派主题令牌体系与端侧 AI 审批边界。',
+        topics: [
+          { title: '本地优先架构与零阻塞检索', article_ids: ['demo-art-1', 'demo-art-4'] },
+          { title: '多主题设计系统与阅读美学', article_ids: ['demo-art-2', 'demo-art-5'] },
+        ],
+        recommended_ids: ['demo-art-1', 'demo-art-2', 'demo-art-3'],
+        covered_from: DEMO_TODAY_DATE_KEY,
+        covered_to: DEMO_TODAY_DATE_KEY,
+      })
+    case 'translation/api.Get':
+      return ok({ status: 'idle', blocks: [], target_language: 'zh-CN' })
+    case 'translation/api.Providers':
+      return [
+        { id: 'ai', name: 'AI 模型流式翻译', free: false },
+        { id: 'edge', name: 'Microsoft Edge 翻译', free: true },
+        { id: 'google', name: 'Google 翻译', free: true },
+        { id: 'azure', name: 'Microsoft Azure', free: false },
+        { id: 'aliyun', name: '阿里云机器翻译', free: false },
+      ]
+    case 'translation/api.ListProviderConfigs':
+      return []
+    case 'translation/api.Languages':
+      return [
+        { code: 'zh-CN', name: '简体中文' },
+        { code: 'en', name: 'English' },
+        { code: 'ja', name: '日本語' },
+      ]
+
+    // --- chat ---
+    case 'chat/api.List':
+      return conversations
+    case 'chat/api.Groups':
+      return [{ id: 'grp-demo', name: '每日知识整理', icon: 'folder', color: '#2563eb', folders: [] }]
+    case 'chat/api.Messages': {
+      const id = String(args[0] || 'conv-demo-1')
+      return messagesMap[id] ?? []
+    }
+    case 'chat/api.ActiveConversationIDs':
+      return []
+    case 'chat/api.ListContextConversations':
+      return conversations.slice(0, 1)
+    case 'chat/api.Archived':
+      return { items: [], hasMore: false }
+    case 'chat/api.ArchivedGroups':
+      return []
+    case 'chat/api.ListScheduledConversations':
+      return []
+    case 'chat/api.DefaultWorkspaceDir':
+      return '~/Documents/Fealdhord'
+    case 'chat/api.WorkspaceInfo':
+      return { root: '~/Documents/Fealdhord', exists: true }
+    case 'chat/api.ListWorkspaceDir':
+      return { entries: [], hasMore: false }
+    case 'chat/api.ContextStatus':
+      return {
+        budget: { contextWindow: 128000, maxOutput: 8192 },
+        history: 2,
+        used: 3420,
+        contextAfter: 3420,
+        summary: '',
+        pins: [],
+        lastInput: 1840,
+        autoCompact: true,
+        lastModel: 'GPT-5',
+      }
+    case 'chat/api.Send': {
+      const req = (args[0] as { conversationId?: string; text?: string }) || {}
+      const cid = req.conversationId || 'conv-demo-1'
+      const list = (messagesMap[cid] = messagesMap[cid] || [])
+      list.push({
+        id: `msg-u-${Date.now()}`,
+        role: 'user',
+        text: req.text || '',
+        status: 'completed',
+        errorCode: '',
+        modelName: 'GPT-5',
+        createdAt: Math.floor(Date.now() / 1000),
+      })
+      list.push({
+        id: `msg-a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: '当前运行在纯前端演示沙箱中。下载并安装折栈桌面端后，配置任意兼容 OpenAI / Anthropic / Gemini 的模型即可开启完整本地工具调用与实时流式对话。',
+        status: 'completed',
+        errorCode: '',
+        modelName: 'GPT-5',
+        createdAt: Math.floor(Date.now() / 1000) + 1,
+      })
+      emitDemoEvent('fealdhord:chat-update', { conversationId: cid })
+      return { accepted: true }
+    }
+
+    // --- ai config & article ai ---
+    case 'aiconfig/api.List':
+      return {
+        providers: [
+          {
+            id: 'prov-openai',
+            name: 'OpenAI (示例)',
+            protocol: 'openai',
+            base_url: 'https://api.openai.com/v1',
+            enabled: true,
+            api_key_set: true,
+          },
+        ],
+        models: [
+          {
+            id: 'demo-gpt-5',
+            provider_id: 'prov-openai',
+            model_id: 'gpt-5',
+            display_name: 'GPT-5',
+            enabled: true,
+            context_window: 128000,
+          },
+        ],
+        assignments: {
+          chat: 'demo-gpt-5',
+          summary: 'demo-gpt-5',
+          translation: 'demo-gpt-5',
+          assessment: 'demo-gpt-5',
+          overview: 'demo-gpt-5',
+        },
+      }
+    case 'articleai/api.Settings':
+      return {
+        auto_summary_on_open: true,
+        auto_translate_on_open: false,
+        translation_method: 'ai',
+        target_language: 'zh-CN',
+        summary_language: 'zh-CN',
+        scoring_preset: 'balanced',
+      }
+    case 'articleai/api.AssessmentOverview':
+      return { status: 'idle', evaluated: 6, pending: 0, featured: 4 }
+    case 'articleai/api.AssessmentRules':
+      return []
+
+    // --- appagent / mcp / skills ---
+    case 'appagent/api.PendingActions':
+    case 'appagent/api.PendingPlans':
+    case 'appagent/api.PendingQuestions':
+    case 'appagent/api.MCPClients':
+    case 'appagent/api.Skills':
+    case 'appagent/api.ToolPermissions':
+    case 'appagent/api.ToolList':
+    case 'appagent/api.Grants':
+    case 'appagent/api.RecentAudit':
+      return []
+    case 'appagent/api.MCPServer':
+      return { enabled: false, port: 0, allowed_tools: [] }
+    case 'appagent/api.ShellSettings':
+      return { default_shell: '/bin/zsh', custom_shell: '', available_shells: ['/bin/zsh', '/bin/bash'] }
+
+    // --- netproxy ---
+    case 'netproxy/service.Get':
+      return { ...netproxyConfig }
+    case 'netproxy/service.Save': {
+      const input = (args[0] as Partial<typeof netproxyConfig>) || {}
+      netproxyConfig = { ...netproxyConfig, ...input }
+      return { ...netproxyConfig }
+    }
+
+    // --- updater ---
+    case 'updater/service.GetConfig':
+      return { ...updaterConfig }
+    case 'updater/service.SaveConfig': {
+      const input = (args[0] as Partial<typeof updaterConfig>) || {}
+      updaterConfig = { ...updaterConfig, ...input }
+      return { ...updaterConfig }
+    }
+    case 'updater/service.GetStatus':
+      return {
+        current_version: '0.1.0-alpha.57',
+        install_kind: 'app_bundle',
+        default_base_url: 'https://fealdhord.vercel.app',
+        platform: 'darwin',
+        arch: 'arm64',
+        can_self_replace: true,
+        config: { ...updaterConfig },
+        last_check: null,
+        progress: { phase: 'idle', downloaded_bytes: 0, total_bytes: 0, percent: 0, can_self_replace: true },
+      }
+    case 'updater/service.Check':
+      return {
+        has_update: false,
+        current_version: '0.1.0-alpha.57',
+        latest_version: '0.1.0-alpha.57',
+        tag: 'v0.1.0-alpha.57',
+        channel: updaterConfig.channel,
+        release_channel: 'alpha',
+        install_kind: 'app_bundle',
+        can_self_replace: true,
+        published_at: new Date().toISOString(),
+        release_url: 'https://github.com/coolerks/Fealdhord/releases',
+        notes: '当前已是最新演示版本。',
+        source_url: 'https://fealdhord.vercel.app/updates/alpha.json',
+        fallback_used: false,
+        ignored: false,
+        checked_at: new Date().toISOString(),
+      }
+
+    // --- refresh / notification / logs / media ---
+    case 'refresh/api.Current':
+    case 'refresh/api.Get':
+      return ok({ status: 'idle', total: 0, completed: 0, failed: 0 })
+    case 'notification/api.ListChannels':
+    case 'notification/api.ListRules':
+    case 'notification/api.ListTasks':
+    case 'notification/api.ListLocalNotices':
+    case 'notification/api.ListDeliveries':
+    case 'notification/api.ListRuns':
+      return []
+    case 'applog/api.Recent':
+    case 'applog/api.QueryRange':
+    case 'applog/api.AvailableDates':
+      return []
+    case 'applog/api.StorageStatus':
+      return { healthy: true, dir: '~/Library/Application Support/Fealdhord/logs' }
+    case 'media/api.CacheSize':
+      return ok({ bytes: 42 * 1024 * 1024 })
+
+    default:
+      // 兜底：避免未知方法抛异常导致演示中断
+      return ok(null)
+  }
+}

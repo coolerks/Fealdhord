@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@wailsio/runtime-real": [
+        "./node_modules/@wailsio/runtime"
       ]
     }
   },
