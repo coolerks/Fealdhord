@@ -41,6 +41,16 @@ InstallDirRegKey HKCU "Software\Fealdhord" "InstallDir"
 !insertmacro MUI_LANGUAGE "English"
 
 Section "主程序" SecMain
+  ; 若折栈正在运行（包括最小化在系统托盘），先尝试优雅关闭再兜底结束，避免覆盖 Fealdhord.exe 报文件占用。
+  nsExec::ExecToStack 'taskkill /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 600
+  nsExec::ExecToStack 'taskkill /F /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 400
+
   SetOutPath "$INSTDIR"
   File "/oname=Fealdhord.exe" "${EXE_PATH}"
 
@@ -59,6 +69,15 @@ Section "主程序" SecMain
 SectionEnd
 
 Section "Uninstall"
+  nsExec::ExecToStack 'taskkill /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 500
+  nsExec::ExecToStack 'taskkill /F /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 300
+
   Delete "$DESKTOP\折栈.lnk"
   Delete "$DESKTOP\折栈 Fealdhord.lnk"
   Delete "$SMPROGRAMS\折栈\折栈.lnk"

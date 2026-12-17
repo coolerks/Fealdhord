@@ -204,6 +204,10 @@ func SelectAsset(assets []Asset, goos, goarch, installKind string) *Asset {
 
 		kindScore := 0
 		switch {
+		// macOS 下 dmg/pkg/app_bundle 均运行于 .app 包中，应用内更新优先选择 app_bundle (.app.zip) 以实现无缝自替换重启。
+		case goos == "darwin" && a.InstallKind == "app_bundle" &&
+			(installKind == "" || strings.EqualFold(installKind, "app_bundle") || strings.EqualFold(installKind, "dmg") || strings.EqualFold(installKind, "pkg")):
+			kindScore = 55
 		case installKind != "" && strings.EqualFold(a.InstallKind, installKind):
 			kindScore = 50
 		case goos == "darwin" && a.InstallKind == "app_bundle":

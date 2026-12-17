@@ -1,5 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <Package
     Name="折栈"
     Manufacturer="Fealdhord"
@@ -10,6 +11,7 @@
     Scope="perUser">
 
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更高版本的折栈。" />
+    <util:CloseApplication Id="CloseFealdhord" CloseMessage="yes" Target="Fealdhord.exe" RebootPrompt="no" TerminateProcess="1" Timeout="5" />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="FealdhordIcon.ico" SourceFile="$(var.IconPath)" />

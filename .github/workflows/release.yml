@@ -124,6 +124,7 @@ jobs:
           dotnet tool install --global wix --version 5.0.2 || true
           export PATH="$PATH:$(cygpath -u "$USERPROFILE/.dotnet/tools"):$HOME/.dotnet/tools"
           wix extension add -g WixToolset.UI.wixext/5.0.2 || true
+          wix extension add -g WixToolset.Util.wixext/5.0.2 || true
           msi_base="$(echo "${VERSION#v}" | sed -E 's/-.*$//')"
           msi_pre="$(echo "${VERSION#v}" | sed -nE 's/^.*[^0-9]([0-9]+)$/\1/p')"
           if [ -n "$msi_pre" ] && [[ "${VERSION#v}" == *-* ]]; then
@@ -135,6 +136,7 @@ jobs:
           if [ "$arch" = "arm64" ]; then wix_arch="arm64"; fi
           wix build build/windows/fealdhord.wxs \
             -ext WixToolset.UI.wixext \
+            -ext WixToolset.Util.wixext \
             -culture zh-CN \
             -arch "$wix_arch" \
             -pdbtype none \

@@ -22,7 +22,8 @@ func CanSelfReplace(goos, installKind string) bool {
 	case "windows":
 		return kind == "portable"
 	case "darwin":
-		return kind == "app_bundle"
+		// macOS 下无论最初通过 dmg、pkg 还是 app.zip 安装，运行体均为 .app 目录，均可自动替换并重启。
+		return kind == "app_bundle" || kind == "dmg" || kind == "pkg" || kind == ""
 	case "linux":
 		return kind == "appimage"
 	default:
@@ -63,18 +64,22 @@ func applyDownloaded(_ context.Context, downloadedPath, installKind string, quit
 			_ = openWithSystem(filepath.Dir(downloadedPath))
 			return ApplyResult{
 				Mode:     "opened_folder",
-				Message:  "已打开安装包所在目录，请手动运行安装程序完成更新。",
+				Message:  "已打开安装包所在目录，请退出折栈后手动运行安装程序完成更新。",
 				FilePath: downloadedPath,
 			}, nil
 		}
+		// 主动退出当前进程以释放 Fealdhord.exe 文件锁与数据库，避免覆盖安装失败。
+		if quitFunc != nil {
+			go quitFunc()
+		}
 		return ApplyResult{
 			Mode:     "opened_installer",
-			Message:  "已启动安装程序，请按向导完成更新。",
+			Message:  "已启动安装程序并正在退出当前窗口，请按向导完成更新。",
 			FilePath: downloadedPath,
 		}, nil
 
 	case "darwin":
-		if kind == "app_bundle" && strings.HasSuffix(strings.ToLower(downloadedPath), ".zip") {
+		if CanSelfReplace("darwin", kind) && strings.HasSuffix(strings.ToLower(downloadedPath), ".zip") {
 			res, err := applyDarwinAppBundle(downloadedPath, quitFunc)
 			if err == nil {
 				return res, nil
@@ -89,9 +94,12 @@ func applyDownloaded(_ context.Context, downloadedPath, installKind string, quit
 				FilePath: downloadedPath,
 			}, nil
 		}
+		if quitFunc != nil {
+			go quitFunc()
+		}
 		return ApplyResult{
 			Mode:     "opened_installer",
-			Message:  "已打开更新安装包，请按提示完成更新。",
+			Message:  "已打开更新安装包并正在退出当前窗口，请按提示完成更新。",
 			FilePath: downloadedPath,
 		}, nil
 
@@ -170,8 +178,8 @@ func applyWindowsPortable(downloadedPath string, quitFunc func()) (ApplyResult, 
 		return ApplyResult{}, fmt.Errorf("写入新版本可执行文件失败: %w", err)
 	}
 
-	cmd := exec.Command(exePath)
-	if err := cmd.Start(); err != nil {
+	// 等待旧进程完全退出释放单实例互斥锁与数据库后，再拉起新版本可执行文件。
+	if err := scheduleWindowsRelaunch(os.Getpid(), exePath); err != nil {
 		return ApplyResult{}, fmt.Errorf("启动新版本失败: %w", err)
 	}
 	if quitFunc != nil {
@@ -182,6 +190,36 @@ func applyWindowsPortable(downloadedPath string, quitFunc func()) (ApplyResult, 
 		Message:  "已替换为新版本，正在重启折栈…",
 		FilePath: exePath,
 	}, nil
+}
+
+func scheduleWindowsRelaunch(pid int, exePath string) error {
+	scriptFile, err := os.CreateTemp("", "fealdhord-relaunch-*.bat")
+	if err != nil {
+		return err
+	}
+	scriptPath := scriptFile.Name()
+	escapedExe := strings.ReplaceAll(exePath, "%", "%%")
+	script := fmt.Sprintf(`@echo off
+setlocal
+set /a tries=0
+:waitloop
+tasklist /FI "PID eq %d" 2>nul | find "%d" >nul
+if errorlevel 1 goto launch
+set /a tries+=1
+if %%tries%% GEQ 50 goto launch
+ping -n 2 127.0.0.1 >nul
+goto waitloop
+:launch
+start "" "%s"
+del "%%~f0" >nul 2>&1
+`, pid, pid, escapedExe)
+	if _, err := scriptFile.WriteString(script); err != nil {
+		_ = scriptFile.Close()
+		_ = os.Remove(scriptPath)
+		return err
+	}
+	_ = scriptFile.Close()
+	return exec.Command("cmd.exe", "/C", scriptPath).Start()
 }
 
 func extractWindowsExeFromZip(zipPath, destDir string) (string, error) {
@@ -323,7 +361,7 @@ func applyLinuxAppImage(downloadedPath string, quitFunc func()) (ApplyResult, er
 	if err := copyFileAtomic(downloadedPath, target, 0o755); err != nil {
 		return ApplyResult{}, err
 	}
-	if err := exec.Command(target).Start(); err != nil {
+	if err := schedulePosixRelaunch(os.Getpid(), target); err != nil {
 		return ApplyResult{}, err
 	}
 	if quitFunc != nil {
@@ -334,6 +372,37 @@ func applyLinuxAppImage(downloadedPath string, quitFunc func()) (ApplyResult, er
 		Message:  "已替换 AppImage，正在重启折栈…",
 		FilePath: target,
 	}, nil
+}
+
+func schedulePosixRelaunch(pid int, target string) error {
+	scriptFile, err := os.CreateTemp("", "fealdhord-relaunch-*.sh")
+	if err != nil {
+		return err
+	}
+	scriptPath := scriptFile.Name()
+	script := fmt.Sprintf(`#!/bin/sh
+PID=%d
+TARGET=%s
+i=0
+while kill -0 "$PID" 2>/dev/null; do
+  i=$((i + 1))
+  if [ "$i" -gt 150 ]; then break; fi
+  sleep 0.2
+done
+"$TARGET" >/dev/null 2>&1 &
+rm -f "$0"
+`, pid, shellQuote(target))
+	if _, err := scriptFile.WriteString(script); err != nil {
+		_ = scriptFile.Close()
+		_ = os.Remove(scriptPath)
+		return err
+	}
+	_ = scriptFile.Close()
+	if err := os.Chmod(scriptPath, 0o700); err != nil {
+		_ = os.Remove(scriptPath)
+		return err
+	}
+	return exec.Command("/bin/sh", scriptPath).Start()
 }
 
 func findDarwinAppBundle(exePath string) string {

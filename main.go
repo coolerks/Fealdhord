@@ -70,20 +70,20 @@ func main() {
 		},
 		Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
 		Linux:   application.LinuxOptions{DisableQuitOnLastWindowClosed: true},
-	}
-	if runtime.GOOS == "linux" {
-		// GTK 的应用 ID 对应已安装 .desktop 文件去掉扩展名后的名称。
-		options.Linux.ApplicationID = "io.fealdhord"
-		options.SingleInstance = &application.SingleInstanceOptions{
+		// 全平台单实例保护：重复点击桌面/开始菜单/启动器图标时直接唤起已有窗口，避免多开导致 SQLite 写锁竞争。
+		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID: "io.fealdhord.desktop",
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				if window := reopenWindow.Load(); window != nil {
 					desktopintegration.RestoreMainWindow(window)
 				}
 			},
-		}
+		},
 	}
-	// Linux 启动器的重复启动在打开数据库前交给现有进程。
+	if runtime.GOOS == "linux" {
+		// GTK 的应用 ID 对应已安装 .desktop 文件去掉扩展名后的名称。
+		options.Linux.ApplicationID = "io.fealdhord"
+	}
 	desktop := application.New(options)
 	var mainWindow *application.WebviewWindow
 	service, stop := fealdhord.NewBootstrapService(context.Background(), func(event fealdhord.OperationEvent) {
