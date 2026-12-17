@@ -137,11 +137,13 @@ jobs:
             -ext WixToolset.UI.wixext \
             -culture zh-CN \
             -arch "$wix_arch" \
+            -pdbtype none \
             -d "MsiVersion=${msi_version}" \
             -d "ExePath=$(cygpath -w "$(pwd)/bin/Fealdhord-${arch}-msi.exe")" \
             -d "IconPath=$(cygpath -w "$(pwd)/bin/icons/Fealdhord.ico")" \
             -d "LicensePath=$(cygpath -w "$(pwd)/build/windows/license.rtf")" \
             -o "bin/release/Fealdhord-${VERSION}-windows-${arch}.msi"
+          rm -f bin/release/*.wixpdb
 
       - name: 构建并打包 macOS (${{ matrix.arch }})
         if: runner.os == 'macOS'

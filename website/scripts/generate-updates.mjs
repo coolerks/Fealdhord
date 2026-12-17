@@ -64,7 +64,13 @@ function detectReleaseChannel(tag, isPrerelease) {
 
 function classifyAsset(name) {
   const lower = name.toLowerCase();
-  if (lower === 'sha256sums.txt' || lower.endsWith('.sig') || lower.endsWith('.asc')) {
+  if (
+    lower === 'sha256sums.txt' ||
+    lower.endsWith('.sig') ||
+    lower.endsWith('.asc') ||
+    lower.endsWith('.wixpdb') ||
+    lower.endsWith('.pdb')
+  ) {
     return null;
   }
 
