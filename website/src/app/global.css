@@ -12,3 +12,63 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* 三行无缝无限轮播动画（GPU 合成 + 悬停暂停 + 尊重减弱动效） */
+@keyframes fealdhord-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes fealdhord-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.fealdhord-marquee-mask {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 7%,
+    black 93%,
+    transparent 100%
+  );
+}
+
+.fealdhord-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.fealdhord-marquee-track[data-direction='left'] {
+  animation: fealdhord-marquee-left var(--marquee-duration, 90s) linear infinite;
+}
+
+.fealdhord-marquee-track[data-direction='right'] {
+  animation: fealdhord-marquee-right var(--marquee-duration, 85s) linear infinite;
+}
+
+.fealdhord-marquee-row:hover .fealdhord-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fealdhord-marquee-track {
+    animation: none !important;
+  }
+}
