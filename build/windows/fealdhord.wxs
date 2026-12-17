@@ -25,7 +25,7 @@
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="ApplicationProgramsFolder" Name="Fealdhord" />
+      <Directory Id="ApplicationProgramsFolder" Name="折栈" />
     </StandardDirectory>
 
     <StandardDirectory Id="DesktopFolder" />

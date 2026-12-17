@@ -54,7 +54,7 @@ func DefaultUpdateBaseURL() string { return defaultUpdateBaseURL }
 
 func (s *BootstrapService) GetInfo() InfoResult {
 	return InfoResult{OK: true, RequestID: rand.Text(), Data: &Info{
-		Name: "折栈 Fealdhord", Version: version, WailsVersion: "3.0.0",
+		Name: "折栈", Version: version, WailsVersion: "3.0.0",
 		Platform: runtime.GOOS, Architecture: runtime.GOARCH,
 		InstallKind: installKind,
 	}}

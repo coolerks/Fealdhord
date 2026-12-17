@@ -22,7 +22,7 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
   const info = useQuery({ queryKey: ['desktop-info'], queryFn: desktopAPI.info, staleTime: Infinity, retry: false })
 
   function copyVersion() {
-    const label = [info.data?.name ?? '折栈 Fealdhord', info.data?.version].filter(Boolean).join(' ')
+    const label = [info.data?.name ?? '折栈', info.data?.version].filter(Boolean).join(' ')
     void native.copy(label).then(() => {
       toast.add({ title: '已复制版本信息', description: label })
     }).catch(() => {
@@ -33,7 +33,7 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
   return <div className="space-y-6">
     <SettingCard divided={false} className="flex flex-col items-center gap-1.5 px-4 py-7 text-center">
       <img src={appIcon} alt="" className="size-20" />
-      <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em]">{info.data?.name ?? '折栈 Fealdhord'}</h2>
+      <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em]">{info.data?.name ?? '折栈'}</h2>
       {info.data && <p className="text-xs text-muted-foreground tabular-nums">{info.data.version}</p>}
       {info.isError && <Button variant="ghost" size="sm" onClick={() => { void info.refetch() }}>重试读取版本</Button>}
       <div className="mt-3 flex flex-wrap justify-center gap-2">

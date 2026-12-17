@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Fealdhord
+Name=折栈
 Name[zh_CN]=折栈
 Comment=本地优先的 RSS 阅读器
 Exec=/usr/bin/Fealdhord

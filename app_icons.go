@@ -38,7 +38,7 @@ func installTray(app *application.App, window *application.WebviewWindow) {
 	tray := app.SystemTray.New()
 	tray.OnClick(showWindow)
 	tray.SetMenu(menu)
-	tray.SetTooltip("折栈 Fealdhord")
+	tray.SetTooltip("折栈")
 	switch runtime.GOOS {
 	case "darwin":
 		tray.SetTemplateIcon(trayTemplate)

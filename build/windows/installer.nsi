@@ -51,8 +51,8 @@ Section "主程序" SecMain
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fealdhord" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fealdhord" "DisplayIcon" "$INSTDIR\Fealdhord.exe"
 
-  CreateDirectory "$SMPROGRAMS\Fealdhord"
-  CreateShortcut "$SMPROGRAMS\Fealdhord\折栈.lnk" "$INSTDIR\Fealdhord.exe"
+  CreateDirectory "$SMPROGRAMS\折栈"
+  CreateShortcut "$SMPROGRAMS\折栈\折栈.lnk" "$INSTDIR\Fealdhord.exe"
   CreateShortcut "$DESKTOP\折栈.lnk" "$INSTDIR\Fealdhord.exe"
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -61,6 +61,8 @@ SectionEnd
 Section "Uninstall"
   Delete "$DESKTOP\折栈.lnk"
   Delete "$DESKTOP\折栈 Fealdhord.lnk"
+  Delete "$SMPROGRAMS\折栈\折栈.lnk"
+  RMDir "$SMPROGRAMS\折栈"
   Delete "$SMPROGRAMS\Fealdhord\折栈.lnk"
   Delete "$SMPROGRAMS\Fealdhord\折栈 Fealdhord.lnk"
   RMDir "$SMPROGRAMS\Fealdhord"

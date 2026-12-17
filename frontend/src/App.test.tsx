@@ -31,7 +31,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
 vi.mock('@/lib/preferences', () => ({ preferencesAPI: api }))
 const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),article:vi.fn(),text:vi.fn(async()=>''),setRead:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{}),setFavorite:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{})}))
 vi.mock('@/lib/library-api',()=>({libraryAPI:library}))
-vi.mock('@/lib/api', () => ({ desktopAPI: { info: vi.fn(async () => ({ name: '折栈 Fealdhord', version: '0.1.0-alpha.15', platform: 'windows', architecture: 'amd64', wails_version: '3.0.0' })), subscribe: vi.fn(() => () => {}), start: vi.fn(), cancel: vi.fn(), snapshot: vi.fn() } }))
+vi.mock('@/lib/api', () => ({ desktopAPI: { info: vi.fn(async () => ({ name: '折栈', version: '0.1.0-alpha.15', platform: 'windows', architecture: 'amd64', wails_version: '3.0.0' })), subscribe: vi.fn(() => () => {}), start: vi.fn(), cancel: vi.fn(), snapshot: vi.fn() } }))
 vi.mock('@/lib/rss-api',()=>({feedsQueryKey:['rss','feeds'],rssAPI:{list:vi.fn(async()=>({items:[],categories:[]})),current:vi.fn(async()=>({generation:0,operation_id:'',status:'completed',completed:0,total:0,sequence:0,results:[]})),subscribeRefresh:vi.fn(()=>()=>{}),subscribeLibrary:vi.fn(()=>()=>{}),subscribeCovers:vi.fn(()=>()=>{})}}))
 vi.mock('@/lib/navigation-api',()=>({navigationQueryKey:['navigation'],navigationAPI:{list:vi.fn(async()=>({categories:[],feeds:[],totals:{total:0,unread:0,favorites:0}}))}}))
 const reader=vi.hoisted(()=>({get:vi.fn(),extract:vi.fn(),open:vi.fn()}))
@@ -2614,10 +2614,10 @@ describe('菜单图标与快捷键',()=>{
   expect(screen.queryByRole('menuitem', { name: '开发者工具' })).not.toBeInTheDocument()
   await user.click(await screen.findByRole('menuitem', { name: '关于折栈' }))
   const settings = within(await screen.findByRole('dialog', { name: '设置' }))
-  expect(await settings.findByRole('heading', { name: '折栈 Fealdhord' })).toBeInTheDocument()
+  expect(await settings.findByRole('heading', { name: '折栈' })).toBeInTheDocument()
   expect(await settings.findByText('0.1.0-alpha.15')).toBeInTheDocument()
   await user.click(settings.getByRole('button', { name: '复制版本' }))
-  expect(host.copy).toHaveBeenCalledWith('折栈 Fealdhord 0.1.0-alpha.15')
+  expect(host.copy).toHaveBeenCalledWith('折栈 0.1.0-alpha.15')
   const versionToast = (await screen.findByText('已复制版本信息')).closest<HTMLElement>('[data-slot="toast"]')!
   // JSDOM 不加载应用样式，显式模拟 Toast 卡片的 pointer-events-auto。
   versionToast.style.pointerEvents = 'auto'

@@ -14,7 +14,7 @@ let unsubscribe: ReturnType<typeof vi.fn>
 beforeEach(() => {
   vi.resetAllMocks()
   unsubscribe = vi.fn()
-  api.info.mockResolvedValue({ name: '折栈 Fealdhord', version: '0.1.0-dev', wails_version: '3.0.0', platform: 'darwin', architecture: 'arm64' })
+  api.info.mockResolvedValue({ name: '折栈', version: '0.1.0-dev', wails_version: '3.0.0', platform: 'darwin', architecture: 'arm64' })
   api.subscribe.mockImplementation(listener => { receive = listener; return unsubscribe })
   api.start.mockResolvedValue(running)
   api.cancel.mockResolvedValue(running)
