@@ -11,7 +11,7 @@
     Scope="perUser">
 
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="已安装更高版本的折栈。" />
-    <util:CloseApplication Id="CloseFealdhord" CloseMessage="yes" Target="Fealdhord.exe" RebootPrompt="no" TerminateProcess="1" Timeout="5" />
+    <util:CloseApplication Id="CloseFealdhord" CloseMessage="yes" Description="检测到「折栈」正在运行，请点击确定或关闭折栈后继续安装。" Target="Fealdhord.exe" RebootPrompt="no" Timeout="5" />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="FealdhordIcon.ico" SourceFile="$(var.IconPath)" />

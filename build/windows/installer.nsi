@@ -40,8 +40,15 @@ InstallDirRegKey HKCU "Software\Fealdhord" "InstallDir"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "English"
 
-Section "主程序" SecMain
-  ; 若折栈正在运行（包括最小化在系统托盘），先尝试优雅关闭再兜底结束，避免覆盖 Fealdhord.exe 报文件占用。
+; 安装前检测折栈是否正在运行，若在运行则弹窗询问用户是否关闭并继续。
+Function ConfirmCloseRunningApp
+  nsExec::ExecToStack 'cmd /C tasklist /FI "IMAGENAME eq Fealdhord.exe" /NH | find /I "Fealdhord.exe"'
+  Pop $0
+  Pop $1
+  StrCmp $0 "0" 0 done
+  MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "检测到「折栈」正在运行。$\r$\n$\r$\n点击「确定」将关闭折栈并继续安装，点击「取消」退出安装向导。" IDOK close_app
+  Abort
+close_app:
   nsExec::ExecToStack 'taskkill /IM Fealdhord.exe /T'
   Pop $0
   Pop $1
@@ -50,6 +57,30 @@ Section "主程序" SecMain
   Pop $0
   Pop $1
   Sleep 400
+done:
+FunctionEnd
+
+Function un.ConfirmCloseRunningApp
+  nsExec::ExecToStack 'cmd /C tasklist /FI "IMAGENAME eq Fealdhord.exe" /NH | find /I "Fealdhord.exe"'
+  Pop $0
+  Pop $1
+  StrCmp $0 "0" 0 done
+  MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "检测到「折栈」正在运行。$\r$\n$\r$\n点击「确定」将关闭折栈并继续卸载，点击「取消」中止卸载。" IDOK close_app
+  Abort
+close_app:
+  nsExec::ExecToStack 'taskkill /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 500
+  nsExec::ExecToStack 'taskkill /F /IM Fealdhord.exe /T'
+  Pop $0
+  Pop $1
+  Sleep 300
+done:
+FunctionEnd
+
+Section "主程序" SecMain
+  Call ConfirmCloseRunningApp
 
   SetOutPath "$INSTDIR"
   File "/oname=Fealdhord.exe" "${EXE_PATH}"
@@ -69,14 +100,7 @@ Section "主程序" SecMain
 SectionEnd
 
 Section "Uninstall"
-  nsExec::ExecToStack 'taskkill /IM Fealdhord.exe /T'
-  Pop $0
-  Pop $1
-  Sleep 500
-  nsExec::ExecToStack 'taskkill /F /IM Fealdhord.exe /T'
-  Pop $0
-  Pop $1
-  Sleep 300
+  Call un.ConfirmCloseRunningApp
 
   Delete "$DESKTOP\折栈.lnk"
   Delete "$DESKTOP\折栈 Fealdhord.lnk"
