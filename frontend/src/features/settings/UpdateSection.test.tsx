@@ -61,7 +61,7 @@ function createMockClient(overrides?: Partial<StatusSnapshot>): UpdaterClient {
         can_self_replace: true,
         published_at: '2026-12-16T00:00:00Z',
         release_url: 'https://github.com/coolerks/Fealdhord/releases/tag/v0.2.0-alpha.1',
-        notes: '支持自动更新与自定义源',
+        notes: '### 新增\n- 支持自动更新与自定义源',
         asset: {
           name: 'Fealdhord-v0.2.0-alpha.1-windows-amd64-portable.zip',
           platform: 'windows',
@@ -158,6 +158,8 @@ describe('UpdateSection', () => {
 
     await user.click(screen.getByRole('button', { name: '检查更新' }))
     expect(await screen.findByText(/可用新版本 v0\.2\.0-alpha\.1/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '新增' })).toBeInTheDocument()
+    expect(screen.getByText('支持自动更新与自定义源')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '下载并校验' }))
     const applyBtn = await screen.findByRole('button', { name: '立即重启更新' })

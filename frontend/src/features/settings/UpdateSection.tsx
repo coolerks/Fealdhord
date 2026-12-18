@@ -19,6 +19,7 @@ import {
   type ProgressEvent,
   type UpdaterClient,
 } from '@/lib/updater'
+import { ReleaseNotesMarkdown } from './ReleaseNotesMarkdown'
 import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 
 const updaterStatusKey = ['updater-status'] as const
@@ -345,9 +346,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
             </div>
 
             {lastCheck.notes && (
-              <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-2.5 font-sans text-xs leading-relaxed text-muted-foreground">
-                {lastCheck.notes}
-              </pre>
+              <ReleaseNotesMarkdown notes={lastCheck.notes} className="max-h-40" />
             )}
 
             {isDownloading && (

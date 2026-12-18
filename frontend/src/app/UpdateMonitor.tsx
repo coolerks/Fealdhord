@@ -18,6 +18,7 @@ import {
   type StatusSnapshot,
   type UpdaterClient,
 } from '@/lib/updater'
+import { ReleaseNotesMarkdown } from '@/features/settings/ReleaseNotesMarkdown'
 import { useWorkspace } from '@/stores/workspace'
 
 export interface ReadyUpdatePrompt {
@@ -296,9 +297,7 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
         </DialogHeader>
 
         {readyPrompt?.notes && (
-          <pre className="max-h-44 overflow-y-auto whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 font-sans text-xs leading-relaxed text-muted-foreground">
-            {readyPrompt.notes}
-          </pre>
+          <ReleaseNotesMarkdown notes={readyPrompt.notes} className="max-h-48" />
         )}
 
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
