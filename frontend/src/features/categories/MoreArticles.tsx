@@ -16,13 +16,14 @@ import { usePreview } from './OverviewEdition'
 import { SourceLink } from './OverviewStory'
 import type { OverviewSource } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
-type Props = { images: boolean; open: (id: string) => void; busy: boolean }
+type Props = { images: boolean; open: (id: string) => void; busy: boolean; hideFeed?: boolean }
 function Entry({
   source,
   cards,
   images,
   open,
   busy,
+  hideFeed,
   lang,
   modes,
 }: Props & { source: OverviewSource; cards: boolean; lang: string; modes?: Map<string, string | undefined> }) {
@@ -134,8 +135,8 @@ function Entry({
             className="flex min-w-0 flex-col items-stretch gap-1 text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] disabled:pointer-events-none disabled:opacity-50"
           >
             <span className="flex min-w-0 items-center gap-2 text-xs font-normal text-muted-foreground">
-              <span className="truncate">{source.feed}</span>
-              <time className="ml-auto shrink-0 tabular-nums" dateTime={source.date}>
+              {!hideFeed && <span className="truncate">{source.feed}</span>}
+              <time className={hideFeed ? 'shrink-0 tabular-nums' : 'ml-auto shrink-0 tabular-nums'} dateTime={source.date}>
                 {dateText}
               </time>
             </span>
@@ -155,7 +156,7 @@ function Entry({
   return (
     <div ref={anchor} className="flex min-w-0 items-center gap-2">
       <div className="min-w-0 flex-1">
-        <SourceLink source={{ ...source, title }} layout="row" open={open} busy={busy} />
+        <SourceLink source={{ ...source, title }} layout="row" open={open} busy={busy} hideFeed={hideFeed} />
       </div>
       {translateAction}
     </div>

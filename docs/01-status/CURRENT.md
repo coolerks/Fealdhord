@@ -1,5 +1,7 @@
 # 当前状态
 
+- 修复 `TooltipTrigger` / `DialogTrigger` / `DialogClose` / `DropdownMenuTrigger` / `HoverCardTrigger` / `ContextMenuTrigger` 在 `asChild` 模式下覆写子组件 `data-slot` 及 `Button` `data-slot="button"` 被外层触发器覆盖的问题，恢复分类/订阅概览横幅切图按钮右下角悬浮定位、「发文分布」柱图样式与全站主题按钮匹配；同步收紧概览顶部横幅留白、将「最新发布」横幅改为整卡可点击打开，并在单订阅概览中省略重复的订阅源名称改显日期。
+
 - macOS 发布工作流已切换至 macos-26 和 Xcode 26.6，保留最低系统版本 13.0。打包前逐架构检查应用链接的 SDK 至少为 26，避免 AppKit 使用旧版窗口按钮。尚未发布新安装包。
 
 - 完成真实 UI 沙箱运行时、软件内主题预览重做与官网/全量产品文档重构（任务 `12-16-real-ui-preview-website-docs`）：1）新增 `frontend/scripts/generate-demo-bindings.mjs`（自动提取 271 个 Wails 绑定方法映射与 18 套内置主题完整 CSS）及 `frontend/src/demo/` 纯前端沙箱运行时（`wails-proxy.ts` 在桌面正常模式下 100% 透传真实 `@wailsio/runtime`，在 `?demo=1` 或 `vite build --mode demo` 下由内存演示数据驱动，支持 URL 场景路由与 `postMessage` 实时切换场景/主题/自定义 CSS），并产出静态沙箱包 `website/public/app-demo/`；2）重做软件内 `ThemePreviewDialog` 的「真实界面」预览，废弃原手写假页面拼装，改为嵌入真实折栈应用隔离 iframe 并支持切换「今天 / 文章与阅读 / 分类概览 / AI 助手 / 设置」与任意内置/本地自定义主题 CSS 实时推送；3）重做官网首页与 Fumadocs 文档站，移除全部手写假 Demo，统一以懒加载 `<RealAppEmbed />` 嵌入真实折栈应用 UI，重写 10 篇完整功能与用法指南（`content/docs/guides/`）及覆盖应用内 4 大分组 19 个分页的全量设置项参考手册（`content/docs/settings/`）。

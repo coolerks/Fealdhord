@@ -26,31 +26,41 @@ export function usePreview(source: OverviewSource) {
   return usePreviewQuery(source).data
 }
 
-function Headline({ source, open, busy }: Actions & { source: OverviewSource }) {
+function formatShortDate(date: string) {
+  return date ? date.slice(5).replace('-', '/') : ''
+}
+
+function Headline({ source, open, busy, hideFeed }: Actions & { source: OverviewSource; hideFeed?: boolean }) {
   const article = usePreview(source)
+  const meta = hideFeed ? formatShortDate(source.date) : source.feed
   return (
-    <>
+    <div className="edition-headline">
       <div className="edition-label">
         <Newspaper />
-        最新发布<span>·</span>
-        <span className="truncate">{source.feed}</span>
+        <span>最新发布</span>
+        {meta && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className={hideFeed ? 'truncate tabular-nums' : 'truncate'}>{meta}</span>
+          </>
+        )}
+        <ArrowRight className="edition-headline-arrow size-3.5" aria-hidden="true" />
       </div>
-      <h2 className="line-clamp-3 text-xl leading-snug font-semibold text-balance">{source.title || source.feed}</h2>
+      <h2 className="mt-1.5 text-xl leading-snug font-semibold text-balance">
+        <button
+          type="button"
+          className="edition-headline-trigger line-clamp-3 text-left outline-none after:absolute after:inset-0 disabled:pointer-events-none disabled:opacity-50"
+          data-article-trigger={source.id}
+          onClick={() => open(source.id)}
+          disabled={busy}
+        >
+          {source.title || source.feed}
+        </button>
+      </h2>
       {article?.summary && article.summary !== source.title && (
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed">{article.summary}</p>
+        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{article.summary}</p>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 mt-3"
-        data-article-trigger={source.id}
-        onClick={() => open(source.id)}
-        disabled={busy}
-      >
-        阅读原文
-        <ArrowRight className="size-3.5" />
-      </Button>
-    </>
+    </div>
   )
 }
 
@@ -109,9 +119,16 @@ export function EditionLead({
   candidates = [],
   source,
   meta,
+  hideFeed = false,
   children,
   ...actions
-}: Actions & { source: OverviewSource; candidates?: OverviewSource[]; meta?: string; children?: React.ReactNode }) {
+}: Actions & {
+  source: OverviewSource
+  candidates?: OverviewSource[]
+  meta?: string
+  hideFeed?: boolean
+  children?: React.ReactNode
+}) {
   return (
     <section className="edition-lead">
       {candidates.length ? (
@@ -132,7 +149,7 @@ export function EditionLead({
             {children}
           </>
         ) : (
-          <Headline source={source} {...actions} />
+          <Headline source={source} hideFeed={hideFeed} {...actions} />
         )}
       </div>
     </section>
@@ -146,13 +163,15 @@ export function ReadingPick({
   read,
   index,
   images,
+  hideFeed = false,
   open,
   busy,
-}: Pick & Actions & { index: number; images: boolean }) {
+}: Pick & Actions & { index: number; images: boolean; hideFeed?: boolean }) {
   const article = usePreview(source)
   const [failed, setFailed] = useState('')
   const url = images && article?.cover?.url
   const excerpt = reason || article?.summary
+  const bylineMeta = hideFeed ? formatShortDate(source.date) : source.feed
   return (
     <Button
       variant="ghost"
@@ -175,7 +194,9 @@ export function ReadingPick({
         ) : (
           <span className="edition-index">0{index + 1}</span>
         )}
-        <span className="min-w-0 truncate">{source.feed}</span>
+        {bylineMeta && (
+          <span className={hideFeed ? 'min-w-0 truncate tabular-nums' : 'min-w-0 truncate'}>{bylineMeta}</span>
+        )}
         {read && (
           <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
             已读

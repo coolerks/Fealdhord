@@ -327,6 +327,7 @@ export function CategoryOverview({
               }
               source={sources[0]}
               meta={metaText}
+              hideFeed={feed}
               {...links}
             >
               {report && renderItem(report.summary)}
@@ -390,6 +391,7 @@ export function CategoryOverview({
                             score={score}
                             read={reading?.[source.id]?.read}
                             images={images}
+                            hideFeed={feed}
                             index={index}
                             {...links}
                           />
@@ -429,7 +431,7 @@ export function CategoryOverview({
                   )}
                   {!!remaining.length && (
                     <section className="mt-7">
-                      <MoreArticles sources={remaining} images={images} {...links} />
+                      <MoreArticles sources={remaining} images={images} hideFeed={feed} {...links} />
                       <Button
                         variant="ghost"
                         size="sm"

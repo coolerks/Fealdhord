@@ -12,9 +12,16 @@ function Dialog({
 }
 
 function DialogTrigger({
+  asChild,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+  return (
+    <DialogPrimitive.Trigger
+      {...(asChild ? {} : { "data-slot": "dialog-trigger" })}
+      asChild={asChild}
+      {...props}
+    />
+  )
 }
 
 function DialogPortal({
@@ -24,9 +31,16 @@ function DialogPortal({
 }
 
 function DialogClose({
+  asChild,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+  return (
+    <DialogPrimitive.Close
+      {...(asChild ? {} : { "data-slot": "dialog-close" })}
+      asChild={asChild}
+      {...props}
+    />
+  )
 }
 
 function DialogOverlay({
@@ -74,7 +88,7 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
+          <DialogPrimitive.Close asChild>
             <Button
               variant="ghost"
               className="absolute top-2 right-2 z-10"

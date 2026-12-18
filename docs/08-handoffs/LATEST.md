@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-18 修复 `asChild` Trigger 覆写子组件 `data-slot` 导致的概览切图按钮错位、柱图失配与主题按钮漏匹配问题，并收紧概览横幅留白、将「最新发布」改为整卡可点及单订阅模式去重来源名改显日期。前端类型检查、修改文件 ESLint、生产构建及分类与 UI 组件定向测试（11 组 36/36）全部通过；未启动原生桌面窗口复测。
+
 2026-12-16 修复 macOS 发布工具链。工作流 YAML 和 macOS 构建脚本语法检查通过，实测 SDK 27.0 开发版及通用二进制两个架构通过，SDK 15.5 的 alpha.57 被拦截。下次发布需在 macOS 27 对照开发版确认 DMG 安装后的原生窗口按钮外观和位置。
 
 2026-12-16 完成真实 UI 沙箱运行时、软件内主题预览重做与全量产品文档重写（任务 `12-16-real-ui-preview-website-docs`）：1）实现 `frontend/src/demo/` 沙箱运行时与自动绑定映射脚本，通过 `build:demo` 产出独立静态沙箱包 `website/public/app-demo/`；2）重做 `ThemePreviewDialog` 嵌入真实折栈应用界面预览任意内置/自定义主题，前端 `typecheck`、`eslint`、`ThemePreviewDialog.test.tsx` & `ThemePreviewFrame.test.tsx`（3/3）、`npm run build` 与 `npm run build:demo` 全部通过；3）重做官网首页全量嵌入真实 UI，重写 10 篇功能指南与 4 大分组 19 个分页全量设置项参考手册，`npm --prefix website run build` 全路由静态生成通过。尚未推送远端。

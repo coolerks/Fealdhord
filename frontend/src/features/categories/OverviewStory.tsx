@@ -12,10 +12,12 @@ export function SourceLink({
   busy,
   reason,
   layout = 'card',
+  hideFeed = false,
 }: Links & {
   source: OverviewSource
   reason?: string
   layout?: 'card' | 'row'
+  hideFeed?: boolean
 }) {
   const dateText = source.date.slice(5).replace('-', '/')
   const titleText = source.title || source.feed
@@ -32,7 +34,7 @@ export function SourceLink({
           {titleText}
         </span>
         <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
-          <span className="max-w-36 truncate">{source.feed}</span>
+          {!hideFeed && <span className="max-w-36 truncate">{source.feed}</span>}
           <time dateTime={source.date}>{dateText}</time>
         </span>
       </Button>
@@ -47,8 +49,8 @@ export function SourceLink({
       className="brief-link -mx-2 flex h-auto w-[calc(100%+1rem)] flex-col items-stretch gap-1 px-2 py-2 text-left whitespace-normal"
     >
       <span className="flex min-w-0 items-center gap-2 text-xs font-normal text-muted-foreground">
-        <span className="truncate">{source.feed}</span>
-        <time className="ml-auto shrink-0 tabular-nums" dateTime={source.date}>
+        {!hideFeed && <span className="truncate">{source.feed}</span>}
+        <time className={hideFeed ? 'shrink-0 tabular-nums' : 'ml-auto shrink-0 tabular-nums'} dateTime={source.date}>
           {dateText}
         </time>
       </span>

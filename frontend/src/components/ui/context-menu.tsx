@@ -13,11 +13,13 @@ function ContextMenu({
 
 function ContextMenuTrigger({
   className,
+  asChild,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
   return (
     <ContextMenuPrimitive.Trigger
-      data-slot="context-menu-trigger"
+      {...(asChild ? {} : { "data-slot": "context-menu-trigger" })}
+      asChild={asChild}
       className={cn(className)}
       {...props}
     />
