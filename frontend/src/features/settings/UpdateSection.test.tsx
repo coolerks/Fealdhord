@@ -18,6 +18,7 @@ function createMockClient(overrides?: Partial<StatusSnapshot>): UpdaterClient {
     config: {
       channel: ALPHA,
       auto_check: true,
+      auto_download: true,
       custom_base_url: '',
       ignored_version: '',
       last_checked_at: '',
@@ -42,6 +43,7 @@ function createMockClient(overrides?: Partial<StatusSnapshot>): UpdaterClient {
           ...state.config,
           channel: input.channel,
           auto_check: input.auto_check,
+          auto_download: input.auto_download,
           custom_base_url: input.custom_base_url,
         },
       }
@@ -137,6 +139,19 @@ describe('UpdateSection', () => {
       expect(client.saveConfig).toHaveBeenCalledWith({
         channel: 'alpha',
         auto_check: true,
+        auto_download: true,
+        custom_base_url: 'https://dl.example.com',
+      })
+    })
+
+    const autoDownloadSwitch = screen.getByRole('switch', { name: '自动下载更新' })
+    expect(autoDownloadSwitch).toBeChecked()
+    await user.click(autoDownloadSwitch)
+    await waitFor(() => {
+      expect(client.saveConfig).toHaveBeenCalledWith({
+        channel: 'alpha',
+        auto_check: true,
+        auto_download: false,
         custom_base_url: 'https://dl.example.com',
       })
     })

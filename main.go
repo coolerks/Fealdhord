@@ -610,11 +610,26 @@ func main() {
 	})
 	desktopintegration.ShowMainWindow(desktop, mainWindow)
 	installTray(desktop, mainWindow)
+	updaterCtx, cancelUpdater := context.WithCancel(context.Background())
+	defer cancelUpdater()
 	go func() {
-		time.Sleep(5 * time.Second)
-		if cfg, err := updaterService.GetConfig(context.Background()); err == nil && cfg.AutoCheck {
-			if _, err := updaterService.Check(context.Background()); err != nil {
-				slog.Debug("启动后台静默检查更新未完成", "component", "updater", "error", err)
+		// 启动 5 秒后检查一次，之后每隔 6 小时自动检查一次更新（若开启自动下载且有更新会自动下载）。
+		initial := time.NewTimer(5 * time.Second)
+		select {
+		case <-updaterCtx.Done():
+			initial.Stop()
+			return
+		case <-initial.C:
+			updaterService.RunBackgroundCheck(updaterCtx)
+		}
+		ticker := time.NewTicker(6 * time.Hour)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-updaterCtx.Done():
+				return
+			case <-ticker.C:
+				updaterService.RunBackgroundCheck(updaterCtx)
 			}
 		}
 	}()

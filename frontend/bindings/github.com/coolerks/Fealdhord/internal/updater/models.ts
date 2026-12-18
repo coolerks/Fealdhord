@@ -52,9 +52,13 @@ export interface CheckResult {
 export interface Config {
     "channel": Channel;
     "auto_check": boolean;
+    "auto_download": boolean;
     "custom_base_url": string;
     "ignored_version": string;
     "last_checked_at": string;
+    "downloaded_version"?: string;
+    "downloaded_path"?: string;
+    "downloaded_sha256"?: string;
 }
 
 export interface DownloadResult {
@@ -91,5 +95,6 @@ export interface StatusSnapshot {
 export interface UpdateInput {
     "channel": Channel;
     "auto_check": boolean;
+    "auto_download": boolean;
     "custom_base_url": string;
 }

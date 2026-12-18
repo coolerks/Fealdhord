@@ -92,8 +92,9 @@ func NewService(opts Options) *Service {
 
 func (s *Service) defaultConfig() Config {
 	return Config{
-		Channel:   DefaultChannelForVersion(s.currentVersion),
-		AutoCheck: true,
+		Channel:      DefaultChannelForVersion(s.currentVersion),
+		AutoCheck:    true,
+		AutoDownload: true,
 	}
 }
 
@@ -115,11 +116,27 @@ func (s *Service) loadConfig() {
 	} else {
 		cfg.CustomBaseURL = ""
 	}
+	// 如果已升级到大于等于上次缓存的版本，清理旧缓存文件。
+	if cfg.DownloadedVersion != "" && CompareVersions(cfg.DownloadedVersion, s.currentVersion) <= 0 {
+		if cfg.DownloadedPath != "" {
+			_ = os.Remove(cfg.DownloadedPath)
+		}
+		cfg.DownloadedVersion = ""
+		cfg.DownloadedPath = ""
+		cfg.DownloadedSHA256 = ""
+		_ = s.writeConfigLocked(cfg)
+	} else if cfg.DownloadedVersion != "" && cfg.DownloadedPath != "" {
+		if info, statErr := os.Stat(cfg.DownloadedPath); statErr == nil && info.Mode().IsRegular() {
+			s.downloadedVer = cfg.DownloadedVersion
+			s.downloadedPath = cfg.DownloadedPath
+		}
+	}
 	s.cfg = cfg
 	slog.Info("软件更新配置已加载",
 		"component", "updater",
 		"channel", cfg.Channel,
 		"auto_check", cfg.AutoCheck,
+		"auto_download", cfg.AutoDownload,
 		"has_custom_source", cfg.CustomBaseURL != "",
 		"install_kind", s.installKind,
 	)
@@ -147,6 +164,7 @@ func (s *Service) SaveConfig(_ context.Context, input UpdateInput) (Config, erro
 	next := s.cfg
 	next.Channel = ch
 	next.AutoCheck = input.AutoCheck
+	next.AutoDownload = input.AutoDownload
 	next.CustomBaseURL = baseURL
 	if next.Channel != s.cfg.Channel {
 		next.IgnoredVersion = ""
@@ -160,6 +178,7 @@ func (s *Service) SaveConfig(_ context.Context, input UpdateInput) (Config, erro
 		"component", "updater",
 		"channel", next.Channel,
 		"auto_check", next.AutoCheck,
+		"auto_download", next.AutoDownload,
 		"has_custom_source", next.CustomBaseURL != "",
 	)
 	return next, nil
@@ -305,23 +324,71 @@ func (s *Service) Check(ctx context.Context) (CheckResult, error) {
 	_ = s.writeConfigLocked(s.cfg)
 	cp := res
 	s.lastCheck = &cp
-	if s.downloadedVer != res.LatestVersion {
+	cachedReady := false
+	cachedPath := ""
+	cachedSize := int64(0)
+	if res.HasUpdate && res.Asset != nil {
+		if p, sz, ok := s.verifyCachedDownloadLocked(res.LatestVersion, res.Asset); ok {
+			s.downloadedVer = res.LatestVersion
+			s.downloadedPath = p
+			cachedReady = true
+			cachedPath = p
+			cachedSize = sz
+		} else {
+			s.downloadedPath = ""
+			s.downloadedVer = ""
+		}
+	} else {
 		s.downloadedPath = ""
 		s.downloadedVer = ""
 	}
 	s.mu.Unlock()
 
-	s.setProgress(ProgressEvent{Phase: "idle", Version: res.LatestVersion, CanSelfReplace: canReplace})
+	if cachedReady {
+		s.setProgress(ProgressEvent{
+			Phase:           "ready",
+			Version:         res.LatestVersion,
+			DownloadedBytes: cachedSize,
+			TotalBytes:      cachedSize,
+			Percent:         100,
+			FilePath:        cachedPath,
+			CanSelfReplace:  canReplace,
+		})
+	} else if res.HasUpdate && !res.Ignored {
+		s.setProgress(ProgressEvent{Phase: "available", Version: res.LatestVersion, CanSelfReplace: canReplace})
+	} else {
+		s.setProgress(ProgressEvent{Phase: "idle", Version: res.LatestVersion, CanSelfReplace: canReplace})
+	}
 	slog.Info("检查更新完成",
 		"component", "updater",
 		"channel", cfg.Channel,
 		"current_version", s.currentVersion,
 		"latest_version", res.LatestVersion,
 		"has_update", res.HasUpdate,
+		"cached_ready", cachedReady,
 		"fallback_used", fallbackUsed,
 		"duration_ms", time.Since(start).Milliseconds(),
 	)
 	return res, nil
+}
+
+// RunBackgroundCheck 执行一次后台定时检查；若已开启自动下载且存在未忽略的新版本，则自动下载（已缓存且校验一致时直接复用）。
+func (s *Service) RunBackgroundCheck(ctx context.Context) {
+	cfg, err := s.GetConfig(ctx)
+	if err != nil || !cfg.AutoCheck {
+		return
+	}
+	res, err := s.Check(ctx)
+	if err != nil {
+		slog.Debug("后台自动检查更新未完成", "component", "updater", "error", err)
+		return
+	}
+	if !res.HasUpdate || res.Ignored || res.Asset == nil || !cfg.AutoDownload {
+		return
+	}
+	if _, dlErr := s.Download(ctx); dlErr != nil && !errors.Is(dlErr, ErrBusy) && !errors.Is(dlErr, context.Canceled) {
+		slog.Warn("后台自动下载更新失败", "component", "updater", "version", res.LatestVersion, "error", dlErr)
+	}
 }
 
 // Download 下载最新检查命中的安装包并执行强制 SHA-256 校验。
@@ -345,6 +412,29 @@ func (s *Service) Download(ctx context.Context) (DownloadResult, error) {
 	if strings.TrimSpace(asset.SHA256) == "" {
 		s.mu.Unlock()
 		return DownloadResult{}, ErrChecksumMissing
+	}
+	// 如果该版本安装包已下载且 SHA-256 校验通过，直接复用缓存避免重复下载。
+	if cachedPath, cachedSize, ok := s.verifyCachedDownloadLocked(version, &asset); ok {
+		s.downloadedPath = cachedPath
+		s.downloadedVer = version
+		s.mu.Unlock()
+		s.setProgress(ProgressEvent{
+			Phase:           "ready",
+			Version:         version,
+			DownloadedBytes: cachedSize,
+			TotalBytes:      cachedSize,
+			Percent:         100,
+			FilePath:        cachedPath,
+			CanSelfReplace:  canReplace,
+		})
+		slog.Info("复用已下载且校验通过的更新包缓存", "component", "updater", "version", version, "size", cachedSize)
+		return DownloadResult{
+			Version:        version,
+			FilePath:       cachedPath,
+			SHA256:         strings.ToLower(strings.TrimSpace(asset.SHA256)),
+			Size:           cachedSize,
+			CanSelfReplace: canReplace,
+		}, nil
 	}
 
 	dlCtx, cancel := context.WithCancel(ctx)
@@ -482,8 +572,16 @@ func (s *Service) Download(ctx context.Context) (DownloadResult, error) {
 	}
 
 	s.mu.Lock()
+	stalePath := s.cfg.DownloadedPath
+	if stalePath != "" && stalePath != destPath {
+		_ = os.Remove(stalePath)
+	}
 	s.downloadedPath = destPath
 	s.downloadedVer = version
+	s.cfg.DownloadedVersion = version
+	s.cfg.DownloadedPath = destPath
+	s.cfg.DownloadedSHA256 = actualSHA
+	_ = s.writeConfigLocked(s.cfg)
 	s.mu.Unlock()
 
 	s.setProgress(ProgressEvent{
@@ -631,11 +729,71 @@ func (s *Service) readConfigLocked() (Config, error) {
 	if err != nil || len(data) > maxConfigFileBytes {
 		return Config{}, ErrStorage
 	}
-	var cfg Config
-	if err := json.Unmarshal(data, &cfg); err != nil {
+	var raw struct {
+		Channel           Channel `json:"channel"`
+		AutoCheck         *bool   `json:"auto_check"`
+		AutoDownload      *bool   `json:"auto_download"`
+		CustomBaseURL     string  `json:"custom_base_url"`
+		IgnoredVersion    string  `json:"ignored_version"`
+		LastCheckedAt     string  `json:"last_checked_at"`
+		DownloadedVersion string  `json:"downloaded_version"`
+		DownloadedPath    string  `json:"downloaded_path"`
+		DownloadedSHA256  string  `json:"downloaded_sha256"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
 		return Config{}, ErrStorage
 	}
+	def := s.defaultConfig()
+	cfg := Config{
+		Channel:           raw.Channel,
+		AutoCheck:         def.AutoCheck,
+		AutoDownload:      def.AutoDownload,
+		CustomBaseURL:     raw.CustomBaseURL,
+		IgnoredVersion:    raw.IgnoredVersion,
+		LastCheckedAt:     raw.LastCheckedAt,
+		DownloadedVersion: raw.DownloadedVersion,
+		DownloadedPath:    raw.DownloadedPath,
+		DownloadedSHA256:  raw.DownloadedSHA256,
+	}
+	if raw.AutoCheck != nil {
+		cfg.AutoCheck = *raw.AutoCheck
+	}
+	if raw.AutoDownload != nil {
+		cfg.AutoDownload = *raw.AutoDownload
+	}
 	return cfg, nil
+}
+
+// verifyCachedDownloadLocked 检查本地是否已缓存指定版本且 SHA-256 校验一致的安装包。
+func (s *Service) verifyCachedDownloadLocked(version string, asset *Asset) (string, int64, bool) {
+	if asset == nil || version == "" || strings.TrimSpace(asset.SHA256) == "" {
+		return "", 0, false
+	}
+	var candidate string
+	if s.cfg.DownloadedVersion == version && s.cfg.DownloadedPath != "" {
+		candidate = s.cfg.DownloadedPath
+	} else {
+		candidate = filepath.Join(s.updateDownloadDir(version), filepath.Base(asset.Name))
+	}
+	info, err := os.Stat(candidate)
+	if err != nil || !info.Mode().IsRegular() {
+		return "", 0, false
+	}
+	f, err := os.Open(candidate)
+	if err != nil {
+		return "", 0, false
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", 0, false
+	}
+	actual := hex.EncodeToString(h.Sum(nil))
+	if !strings.EqualFold(actual, strings.TrimSpace(asset.SHA256)) {
+		_ = os.Remove(candidate)
+		return "", 0, false
+	}
+	return candidate, info.Size(), true
 }
 
 func (s *Service) writeConfigLocked(cfg Config) error {

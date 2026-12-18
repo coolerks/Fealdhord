@@ -30,16 +30,21 @@ var (
 )
 
 type Config struct {
-	Channel        Channel `json:"channel"`
-	AutoCheck      bool    `json:"auto_check"`
-	CustomBaseURL  string  `json:"custom_base_url"`
-	IgnoredVersion string  `json:"ignored_version"`
-	LastCheckedAt  string  `json:"last_checked_at"`
+	Channel           Channel `json:"channel"`
+	AutoCheck         bool    `json:"auto_check"`
+	AutoDownload      bool    `json:"auto_download"`
+	CustomBaseURL     string  `json:"custom_base_url"`
+	IgnoredVersion    string  `json:"ignored_version"`
+	LastCheckedAt     string  `json:"last_checked_at"`
+	DownloadedVersion string  `json:"downloaded_version,omitempty"`
+	DownloadedPath    string  `json:"downloaded_path,omitempty"`
+	DownloadedSHA256  string  `json:"downloaded_sha256,omitempty"`
 }
 
 type UpdateInput struct {
 	Channel       Channel `json:"channel"`
 	AutoCheck     bool    `json:"auto_check"`
+	AutoDownload  bool    `json:"auto_download"`
 	CustomBaseURL string  `json:"custom_base_url"`
 }
 

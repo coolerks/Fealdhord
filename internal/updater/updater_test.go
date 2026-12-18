@@ -216,3 +216,236 @@ func TestCheckFallbackDownloadAndChecksum(t *testing.T) {
 		t.Fatalf("IgnoreVersion 失败: %+v, %v", cfg, err)
 	}
 }
+
+func TestAutoDownloadCacheReuseAndNewerVersion(t *testing.T) {
+	tmpDir := t.TempDir()
+	cfgDir := filepath.Join(tmpDir, "cfg")
+	cacheDir := filepath.Join(tmpDir, "cache")
+
+	// 模拟旧版配置文件（缺少 auto_download 字段），读取后应默认开启 auto_download
+	if err := os.MkdirAll(cfgDir, 0o755); err != nil {
+		t.Fatalf("创建配置目录失败: %v", err)
+	}
+	legacyJSON := `{"channel":"alpha","auto_check":true,"custom_base_url":""}`
+	if err := os.WriteFile(filepath.Join(cfgDir, configFileName), []byte(legacyJSON), 0o600); err != nil {
+		t.Fatalf("写入旧配置失败: %v", err)
+	}
+
+	payloadV1 := []byte("fealdhord-payload-v0.2.0-alpha.1")
+	sumV1 := sha256.Sum256(payloadV1)
+	shaV1 := hex.EncodeToString(sumV1[:])
+
+	payloadV2 := []byte("fealdhord-payload-v0.2.0-alpha.2-newer")
+	sumV2 := sha256.Sum256(payloadV2)
+	shaV2 := hex.EncodeToString(sumV2[:])
+
+	currentManifest := Manifest{
+		SchemaVersion:  1,
+		Channel:        ChannelAlpha,
+		Version:        "0.2.0-alpha.1",
+		Tag:            "v0.2.0-alpha.1",
+		ReleaseChannel: ChannelAlpha,
+		ReleaseURL:     "https://github.com/coolerks/Fealdhord/releases/tag/v0.2.0-alpha.1",
+		Notes:          "版本 1",
+		Assets: []Asset{
+			{
+				Name:        "Fealdhord-v0.2.0-alpha.1-windows-amd64-portable.zip",
+				Platform:    "windows",
+				Arch:        "amd64",
+				Format:      "portable_zip",
+				InstallKind: "portable",
+				URL:         "https://downloads.example.test/v1.zip",
+				Size:        int64(len(payloadV1)),
+				SHA256:      shaV1,
+			},
+		},
+	}
+
+	downloadHits := 0
+	client := &http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			switch req.URL.String() {
+			case "https://default.example.test/updates/alpha.json":
+				raw, _ := json.Marshal(currentManifest)
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(bytes.NewReader(raw)),
+					Header:     make(http.Header),
+				}, nil
+			case "https://downloads.example.test/v1.zip":
+				downloadHits++
+				return &http.Response{
+					StatusCode:    http.StatusOK,
+					ContentLength: int64(len(payloadV1)),
+					Body:          io.NopCloser(bytes.NewReader(payloadV1)),
+					Header:        make(http.Header),
+				}, nil
+			case "https://downloads.example.test/v2.zip":
+				downloadHits++
+				return &http.Response{
+					StatusCode:    http.StatusOK,
+					ContentLength: int64(len(payloadV2)),
+					Body:          io.NopCloser(bytes.NewReader(payloadV2)),
+					Header:        make(http.Header),
+				}, nil
+			default:
+				return &http.Response{
+					StatusCode: http.StatusNotFound,
+					Body:       io.NopCloser(strings.NewReader("not found")),
+					Header:     make(http.Header),
+				}, nil
+			}
+		}),
+	}
+
+	newSvc := func(curVer string) *Service {
+		return NewService(Options{
+			ConfigDir:      cfgDir,
+			CacheDir:       cacheDir,
+			CurrentVersion: curVer,
+			InstallKind:    "portable",
+			DefaultBaseURL: "https://default.example.test",
+			Platform:       "windows",
+			Arch:           "amd64",
+			HTTPClient:     client,
+		})
+	}
+
+	// 1. 首次启动：旧配置默认开启自动下载，应下载 v1 一次
+	svc1 := newSvc("0.1.0-alpha.60")
+	cfg1, err := svc1.GetConfig(context.Background())
+	if err != nil || !cfg1.AutoDownload {
+		t.Fatalf("旧配置缺少 auto_download 字段时应默认开启: cfg=%+v err=%v", cfg1, err)
+	}
+	svc1.RunBackgroundCheck(context.Background())
+	if downloadHits != 1 {
+		t.Fatalf("首次后台检查应下载 1 次，实际: %d", downloadHits)
+	}
+	st1 := svc1.GetStatus(context.Background())
+	if st1.Progress.Phase != "ready" || st1.Progress.Version != "0.2.0-alpha.1" {
+		t.Fatalf("首次下载后应处于 ready，实际: %+v", st1.Progress)
+	}
+	cachedV1Path := st1.Config.DownloadedPath
+	if cachedV1Path == "" {
+		t.Fatal("应持久化 DownloadedPath")
+	}
+
+	// 2. 模拟用户点“暂不更新”并重启软件：同版本直接复用缓存，不再重复下载
+	svc2 := newSvc("0.1.0-alpha.60")
+	svc2.RunBackgroundCheck(context.Background())
+	if downloadHits != 1 {
+		t.Fatalf("重启后同版本应复用已校验缓存，不应重复下载，实际下载次数: %d", downloadHits)
+	}
+	st2 := svc2.GetStatus(context.Background())
+	if st2.Progress.Phase != "ready" || st2.Progress.Version != "0.2.0-alpha.1" {
+		t.Fatalf("复用缓存后应保持 ready，实际: %+v", st2.Progress)
+	}
+
+	// 3. 远端发布更新的 v2：应重新下载 v2 并清理旧的 v1 缓存
+	currentManifest.Version = "0.2.0-alpha.2"
+	currentManifest.Tag = "v0.2.0-alpha.2"
+	currentManifest.Assets[0].Name = "Fealdhord-v0.2.0-alpha.2-windows-amd64-portable.zip"
+	currentManifest.Assets[0].URL = "https://downloads.example.test/v2.zip"
+	currentManifest.Assets[0].Size = int64(len(payloadV2))
+	currentManifest.Assets[0].SHA256 = shaV2
+
+	svc2.RunBackgroundCheck(context.Background())
+	if downloadHits != 2 {
+		t.Fatalf("发现比缓存更新的版本时应重新下载，实际下载次数: %d", downloadHits)
+	}
+	st2New := svc2.GetStatus(context.Background())
+	if st2New.Config.DownloadedVersion != "0.2.0-alpha.2" || st2New.Progress.Phase != "ready" {
+		t.Fatalf("应更新为 v2 缓存并就绪，实际: %+v / %+v", st2New.Config, st2New.Progress)
+	}
+	if _, err := os.Stat(cachedV1Path); !os.IsNotExist(err) {
+		t.Fatalf("旧版本缓存文件应被清理，但仍存在: %s", cachedV1Path)
+	}
+	cachedV2Path := st2New.Config.DownloadedPath
+
+	// 4. 用户升级到 v2 后重启：过期缓存自动清理
+	svc3 := newSvc("0.2.0-alpha.2")
+	cfg3, err := svc3.GetConfig(context.Background())
+	if err != nil {
+		t.Fatalf("GetConfig 失败: %v", err)
+	}
+	if cfg3.DownloadedVersion != "" {
+		t.Fatalf("升级后应清空已下载缓存记录，实际: %q", cfg3.DownloadedVersion)
+	}
+	if _, err := os.Stat(cachedV2Path); !os.IsNotExist(err) {
+		t.Fatalf("升级后旧缓存文件应被清理: %s", cachedV2Path)
+	}
+}
+
+func TestAutoDownloadDisabledOnlyNotifies(t *testing.T) {
+	tmpDir := t.TempDir()
+	payload := []byte("fealdhord-payload-v0.3.0")
+	sum := sha256.Sum256(payload)
+
+	manifest := Manifest{
+		SchemaVersion:  1,
+		Channel:        ChannelAlpha,
+		Version:        "0.3.0-alpha.1",
+		Tag:            "v0.3.0-alpha.1",
+		ReleaseChannel: ChannelAlpha,
+		Assets: []Asset{
+			{
+				Name:        "Fealdhord-v0.3.0-alpha.1-windows-amd64-portable.zip",
+				Platform:    "windows",
+				Arch:        "amd64",
+				Format:      "portable_zip",
+				InstallKind: "portable",
+				URL:         "https://downloads.example.test/v3.zip",
+				Size:        int64(len(payload)),
+				SHA256:      hex.EncodeToString(sum[:]),
+			},
+		},
+	}
+	manifestBytes, _ := json.Marshal(manifest)
+
+	downloadHits := 0
+	client := &http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			if req.URL.String() == "https://default.example.test/updates/alpha.json" {
+				return &http.Response{
+					StatusCode: http.StatusOK,
+					Body:       io.NopCloser(bytes.NewReader(manifestBytes)),
+					Header:     make(http.Header),
+				}, nil
+			}
+			downloadHits++
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(bytes.NewReader(payload)),
+				Header:     make(http.Header),
+			}, nil
+		}),
+	}
+
+	svc := NewService(Options{
+		ConfigDir:      filepath.Join(tmpDir, "cfg"),
+		CacheDir:       filepath.Join(tmpDir, "cache"),
+		CurrentVersion: "0.1.0-alpha.60",
+		InstallKind:    "portable",
+		DefaultBaseURL: "https://default.example.test",
+		Platform:       "windows",
+		Arch:           "amd64",
+		HTTPClient:     client,
+	})
+
+	if _, err := svc.SaveConfig(context.Background(), UpdateInput{
+		Channel:      ChannelAlpha,
+		AutoCheck:    true,
+		AutoDownload: false,
+	}); err != nil {
+		t.Fatalf("SaveConfig 失败: %v", err)
+	}
+
+	svc.RunBackgroundCheck(context.Background())
+	if downloadHits != 0 {
+		t.Fatalf("关闭自动下载时不应触发下载，实际: %d", downloadHits)
+	}
+	st := svc.GetStatus(context.Background())
+	if st.Progress.Phase != "available" {
+		t.Fatalf("关闭自动下载发现新版本后应处于 available，实际: %+v", st.Progress)
+	}
+}

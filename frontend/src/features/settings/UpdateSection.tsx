@@ -96,7 +96,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
   const customURLDirty = customURLDraft !== null && customURLDraft.trim() !== (config?.custom_base_url ?? '')
 
   const saveConfigMutation = useMutation({
-    mutationFn: (input: { channel: Channel; auto_check: boolean; custom_base_url: string }) =>
+    mutationFn: (input: { channel: Channel; auto_check: boolean; auto_download: boolean; custom_base_url: string }) =>
       client.saveConfig(input),
     onSuccess: (saved) => {
       setErrorText('')
@@ -168,6 +168,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     saveConfigMutation.mutate({
       channel: nextChannel as Channel,
       auto_check: config.auto_check,
+      auto_download: config.auto_download ?? true,
       custom_base_url: currentCustomURL.trim(),
     })
   }
@@ -177,6 +178,17 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     saveConfigMutation.mutate({
       channel: config.channel,
       auto_check: enabled,
+      auto_download: config.auto_download ?? true,
+      custom_base_url: currentCustomURL.trim(),
+    })
+  }
+
+  function updateAutoDownload(enabled: boolean) {
+    if (!config) return
+    saveConfigMutation.mutate({
+      channel: config.channel,
+      auto_check: config.auto_check,
+      auto_download: enabled,
       custom_base_url: currentCustomURL.trim(),
     })
   }
@@ -191,6 +203,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
         saveConfigMutation.mutate({
           channel: config.channel,
           auto_check: config.auto_check,
+          auto_download: config.auto_download ?? true,
           custom_base_url: '',
         })
       }
@@ -202,6 +215,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     saveConfigMutation.mutate({
       channel: config.channel,
       auto_check: config.auto_check,
+      auto_download: config.auto_download ?? true,
       custom_base_url: currentCustomURL.trim(),
     })
   }
@@ -251,11 +265,21 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
         </SettingRow>
 
         <SettingRow>
-          <FieldLabel htmlFor="updater-auto-check" className="font-normal">启动时自动检查更新</FieldLabel>
+          <FieldLabel htmlFor="updater-auto-check" className="font-normal">自动检查更新</FieldLabel>
           <Switch
             id="updater-auto-check"
             checked={config?.auto_check ?? true}
             onCheckedChange={updateAutoCheck}
+            disabled={!config || saveConfigMutation.isPending}
+          />
+        </SettingRow>
+
+        <SettingRow>
+          <FieldLabel htmlFor="updater-auto-download" className="font-normal">自动下载更新</FieldLabel>
+          <Switch
+            id="updater-auto-download"
+            checked={config?.auto_download ?? true}
+            onCheckedChange={updateAutoDownload}
             disabled={!config || saveConfigMutation.isPending}
           />
         </SettingRow>

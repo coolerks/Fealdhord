@@ -67,6 +67,7 @@ let netproxyConfig = {
 let updaterConfig = {
   channel: 'alpha',
   auto_check: true,
+  auto_download: true,
   custom_base_url: '',
   ignored_version: '',
   last_checked_at: new Date().toISOString(),

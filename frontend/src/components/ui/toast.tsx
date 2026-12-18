@@ -178,22 +178,46 @@ function ToastIcon({ type }: { type: string | undefined }) {
   )
 }
 
+type ToastExtraAction = {
+  label: string
+  variant?: 'default' | 'outline' | 'ghost'
+  onClick: () => void
+}
+
 function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
-          <ToastDescription />
-        </div>
-        <ToastAction />
-        <ToastClose />
-      </ToastContent>
-    </Toast>
-  ))
+  return toasts.map((toastItem) => {
+    const extraActions = (toastItem.data as { actions?: ToastExtraAction[] } | undefined)?.actions
+    return (
+      <Toast key={toastItem.id} toast={toastItem}>
+        <ToastContent>
+          <ToastIcon type={toastItem.type} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <ToastTitle />
+            <ToastDescription />
+            {extraActions && extraActions.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                {extraActions.map((act) => (
+                  <Button
+                    key={act.label}
+                    type="button"
+                    size="xs"
+                    variant={act.variant ?? 'outline'}
+                    onClick={act.onClick}
+                  >
+                    {act.label}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+          <ToastAction />
+          <ToastClose />
+        </ToastContent>
+      </Toast>
+    )
+  })
 }
 
 function Toaster({
