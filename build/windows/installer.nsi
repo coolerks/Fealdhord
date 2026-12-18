@@ -28,6 +28,7 @@ InstallDirRegKey HKCU "Software\Fealdhord" "InstallDir"
 !define MUI_UNICON "${ICON_PATH}"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Fealdhord.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "立即运行折栈"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
