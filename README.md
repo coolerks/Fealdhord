@@ -2,7 +2,6 @@
   <img src="build/appicon.png" width="96" height="96" alt="折栈应用图标">
   <h1>折栈 · Fealdhord</h1>
   <p>
-    <a href="https://github.com/coolerks/Fealdhord/releases"><img src="https://img.shields.io/github/v/release/coolerks/Fealdhord?include_prereleases&amp;label=版本&amp;color=5865F2&amp;logo=github" alt="最新版本（含预发布版）"></a>
     <a href="#下载与安装"><img src="https://img.shields.io/badge/平台-macOS%20%7C%20Windows%20%7C%20Linux-475569" alt="支持 macOS、Windows 和 Linux"></a>
     <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.26 及以上"></a>
     <a href="#从源码运行"><img src="https://img.shields.io/badge/Wails-3-DF5620?logo=wails&amp;logoColor=white" alt="Wails 3"></a>
@@ -21,6 +20,8 @@
 折栈将不同网站的更新汇集到本地文章库。你可以按分类浏览未读文章，提取网页正文，把值得细读的内容加入收藏或记下笔记。**订阅、刷新和阅读都无需配置 AI。**
 
 如果每天收到的文章太多，可以让 AI 按你的偏好筛选，再围绕感兴趣的文章提问。切换到 AI 工作区时，折栈会保留当前的阅读位置。
+
+<p align="center"><img src="screenshots/today.png" alt="折栈的今天视图" width="90%"><br><em>从今天开始，浏览订阅更新与精选内容。</em></p>
 
 ## 下载与安装
 
@@ -43,13 +44,33 @@
 
 ## 主要功能
 
-| 场景 | 支持的操作 |
-| --- | --- |
-| 管理订阅 | 发现订阅源、定时刷新、导入和导出 OPML，支持本机及内网订阅源 |
-| 浏览文章 | 切换列表与瀑布流视图，并排阅读，搜索文章，在正文中查找文字 |
-| 深度阅读 | 提取正文、翻译、记录笔记、导出文章，自定义字体、排版和主题 |
-| 筛选内容 | 在均衡精选、深度阅读、实用优先和兴趣优先之间切换，调整五维评分权重，按分类重新评估 |
-| 使用 AI 助手 | 围绕文章提问，在独立工作区中对话、预览文件，通过 Skills 和 MCP 扩展工具能力 |
+折栈把订阅、阅读、整理和 AI 辅助放在同一个工作流中。订阅、刷新和阅读无需配置 AI；需要时再按自己的方式启用。
+
+<p align="center"><img src="screenshots/feature-map.png" alt="折栈功能地图" width="90%"><br><em>折栈功能地图</em></p>
+
+### 订阅与浏览
+
+发现和管理订阅源，定时刷新，导入或导出 OPML；支持本机及内网订阅源。通过列表或瀑布流浏览文章，也可以并排阅读、搜索文章和正文。
+
+<table><tr><td width="50%" align="center"><img src="screenshots/subscription.png" alt="订阅概览"><br><sub>订阅概览</sub></td><td width="50%" align="center"><img src="screenshots/all-articles.png" alt="全部文章"><br><sub>浏览全部文章</sub></td></tr></table>
+
+### 深度阅读
+
+提取正文、翻译、记录笔记和导出文章，并可自定义字体、间距与主题。围绕当前文章向 AI 提问，让阅读和追问留在同一上下文中。
+
+<table><tr><td width="50%" align="center"><img src="screenshots/article.png" alt="文章阅读"><br><sub>文章阅读</sub></td><td width="50%" align="center"><img src="screenshots/article-ai.png" alt="文章与悬浮 AI 面板"><br><sub>文章 AI</sub></td></tr></table>
+
+### AI 助手与筛选
+
+在独立工作区对话、预览文件，并通过 Skills 和 MCP 扩展工具能力。文章筛选支持在均衡精选与深度阅读等方案间切换，调整评分权重并重新评估；服务与模型可在设置中配置。
+
+<table><tr><td width="50%" align="center"><img src="screenshots/ai.png" alt="AI 工作区"><br><sub>AI 工作区</sub></td><td width="50%" align="center"><img src="screenshots/ai-settings.png" alt="AI 助手设置"><br><sub>AI 助手设置</sub></td></tr></table>
+
+### 多套主题
+
+选择适合自己的界面风格，在不同主题中继续同一阅读工作流。
+
+<p align="center"><img src="screenshots/themes.png" alt="折栈主题展示" width="90%"><br><em>多套主题，一种熟悉的阅读体验。</em></p>
 
 ## 数据与隐私
 
