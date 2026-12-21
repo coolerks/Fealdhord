@@ -6,7 +6,7 @@ import { PreferenceWriter } from '@/lib/preference-writer'
 type SettingsPresentation = 'full' | 'dialog'
 
 export type ArchivesTab = 'articles' | 'conversations' | 'groups'
-export type SettingsTab = 'general' | 'appearance' | 'notifications' | 'reader' | 'feeds' | 'categories' | 'ai' | 'chat' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'data' | 'archives' | 'stats' | 'logs' | 'about'
+export type SettingsTab = 'general' | 'appearance' | 'notifications' | 'reader' | 'feeds' | 'categories' | 'ai' | 'chat' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'data' | 'backup' | 'archives' | 'stats' | 'logs' | 'about'
 export type SettingsTabTarget = SettingsTab | 'archived-articles' | 'archived-chat' | 'archived-groups'
 type Workspace = {
   overviewNote?: { article: string; id: string }
