@@ -34,6 +34,11 @@ export const FealdhordCommand = "fealdhord:command";
 export const FealdhordEvent = "fealdhord:event";
 
 /**
+ * Name of the custom event "fealdhord:inbox-notice".
+ */
+export const FealdhordInboxNotice = "fealdhord:inbox-notice";
+
+/**
  * Name of the custom event "fealdhord:library-changed".
  */
 export const FealdhordLibraryChanged = "fealdhord:library-changed";

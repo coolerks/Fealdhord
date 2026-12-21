@@ -37,6 +37,10 @@ func (a *API) ListChannels(ctx context.Context) ([]Channel, error) {
 	return available(a, func(s *Service) ([]Channel, error) { return s.ListChannels(ctx) })
 }
 
+func (a *API) ListExternalChannels(ctx context.Context) ([]Channel, error) {
+	return available(a, func(s *Service) ([]Channel, error) { return s.ListExternalChannels(ctx) })
+}
+
 func (a *API) SaveChannel(ctx context.Context, input ChannelInput) (Channel, error) {
 	if input.Platform == "wechat" && (input.ID == "" || input.Address != "" || input.Context != "") {
 		return Channel{}, errors.New("请扫码绑定微信私聊")
@@ -193,4 +197,40 @@ func (a *API) TestRecipient(ctx context.Context, channelID, recipientID string) 
 		return true, s.testRecipient(ctx, channelID, recipientID)
 	})
 	return err
+}
+
+func (a *API) ListInbox(ctx context.Context, filter string, limit int) ([]InboxItem, error) {
+	return available(a, func(s *Service) ([]InboxItem, error) { return s.ListInbox(ctx, filter, limit) })
+}
+
+func (a *API) GetInboxStats(ctx context.Context) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.GetInboxStats(ctx) })
+}
+
+func (a *API) CreateInboxItem(ctx context.Context, input InboxCreateInput) (InboxItem, error) {
+	return available(a, func(s *Service) (InboxItem, error) { return s.EmitInbox(ctx, input) })
+}
+
+func (a *API) MarkInboxRead(ctx context.Context, id string) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.MarkInboxRead(ctx, id) })
+}
+
+func (a *API) MarkAllInboxRead(ctx context.Context) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.MarkAllInboxRead(ctx) })
+}
+
+func (a *API) ResolveInboxByID(ctx context.Context, id, state string) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.ResolveInboxByID(ctx, id, state) })
+}
+
+func (a *API) ResolveInboxByDedupeKey(ctx context.Context, dedupeKey, state string) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.ResolveInboxByDedupeKey(ctx, dedupeKey, state) })
+}
+
+func (a *API) DeleteInboxItem(ctx context.Context, id string) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.DeleteInboxItem(ctx, id) })
+}
+
+func (a *API) ClearReadInbox(ctx context.Context) (InboxStats, error) {
+	return available(a, func(s *Service) (InboxStats, error) { return s.ClearReadInbox(ctx) })
 }

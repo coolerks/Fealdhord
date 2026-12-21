@@ -279,8 +279,9 @@ func (s *Service) worker(r *run) {
 		}
 		id := r.ids[r.next]
 		r.next++
+		batchID := r.snapshot.OperationID
 		s.mu.Unlock()
-		outcome := s.refresh(r.ctx, id)
+		outcome := s.refresh(r.ctx, id, batchID)
 		if outcome.Status == "failed" {
 			slog.Warn("订阅刷新失败", "component", "refresh", "feed_id", id, "code", outcome.Code)
 		} else if outcome.Status == "completed" {
@@ -336,7 +337,7 @@ func (s *Service) hostSlot(host string) chan struct{} {
 	}
 	return slot
 }
-func (s *Service) refresh(ctx context.Context, id string) FeedResult {
+func (s *Service) refresh(ctx context.Context, id, batchID string) FeedResult {
 	out := FeedResult{FeedID: id, Status: "failed"}
 	if ctx.Err() != nil {
 		out.Status = "cancelled"
@@ -408,7 +409,7 @@ func (s *Service) refresh(ctx context.Context, id string) FeedResult {
 		}
 		return out
 	}
-	check := database.FeedCheck{At: now.UnixMilli(), Next: now.Add(s.refreshInterval(ctx)).UnixMilli(), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified"), NotModified: response.Status == 304}
+	check := database.FeedCheck{At: now.UnixMilli(), Next: now.Add(s.refreshInterval(ctx)).UnixMilli(), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified"), NotModified: response.Status == 304, RefreshBatchID: batchID}
 	var items []database.ArticleInput
 	if document != nil {
 		items = feed.ArticleInputs(document)

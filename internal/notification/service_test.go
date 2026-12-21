@@ -167,15 +167,15 @@ func TestScheduledRunRecoveryAndDigestBoundaries(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].State != "complete" || len(notices) != 1 {
 		t.Fatalf("runs=%+v notices=%+v err=%v", rows, notices, err)
 	}
-	queued, err := s.q.ListPendingLocalNotices(ctx)
-	if err != nil || len(queued) != 1 || queued[0].Title != "提醒" {
-		t.Fatalf("pending local notice: %+v %v", queued, err)
+	inboxItems, err := s.ListInbox(ctx, "unread", 20)
+	if err != nil || len(inboxItems) != 1 || inboxItems[0].Title != "提醒" || inboxItems[0].Source != "scheduled_task" {
+		t.Fatalf("inbox scheduled notice: %+v %v", inboxItems, err)
 	}
-	if err := s.q.AcknowledgeLocalNotice(ctx, sqlc.AcknowledgeLocalNoticeParams{TaskID: queued[0].TaskID, Occurrence: queued[0].Occurrence}); err != nil {
+	if _, err := s.MarkInboxRead(ctx, inboxItems[0].ID); err != nil {
 		t.Fatal(err)
 	}
-	if queue, err := s.q.ListPendingLocalNotices(ctx); err != nil || len(queue) != 0 {
-		t.Fatalf("local notice was not acknowledged: %+v %v", queue, err)
+	if unread, err := s.ListInbox(ctx, "unread", 20); err != nil || len(unread) != 0 {
+		t.Fatalf("inbox notice was not marked read: %+v %v", unread, err)
 	}
 	rule := Rule{Timezone: "UTC", SendAt: "08:00", WindowStart: "20:00", WindowEnd: "07:00"}
 	cal := schedule.Calendar{Timezone: "UTC", Kind: "daily", LocalTime: "08:00"}

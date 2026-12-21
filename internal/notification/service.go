@@ -56,6 +56,7 @@ type Service struct {
 	summarize     Summarizer
 	chatRunner    ScheduledChatRunner
 	localNotice   func(LocalNotice)
+	inboxEmitter  func(InboxEvent)
 	now           func() time.Time
 	wake          chan struct{}
 	configMu      sync.Mutex
@@ -100,7 +101,13 @@ func (s *Service) Prepare(ctx context.Context) error {
 		return nil
 	}
 	now := s.now().UnixMilli()
-	return s.q.ResumeNotificationRuntime(ctx, sqlc.ResumeNotificationRuntimeParams{ResumedAt: now, LastSeen: now})
+	if err := s.q.ResumeNotificationRuntime(ctx, sqlc.ResumeNotificationRuntimeParams{ResumedAt: now, LastSeen: now}); err != nil {
+		return err
+	}
+	if err := s.MigrateLegacyLocalNotices(ctx); err != nil {
+		slog.WarnContext(ctx, "迁移旧本地通知失败", "component", "notification", "error", err)
+	}
+	return nil
 }
 
 type workerWarning bool
@@ -261,6 +268,9 @@ func (s *Service) deliver(ctx context.Context) (bool, error) {
 	slog.Log(ctx, level, message, "component", "notification", "delivery_id", row.ID, "channel_id", row.ChannelID,
 		"platform", channel.Platform, "attempt", row.Attempts+1, "state", result.state, "code", result.detail,
 		"duration_ms", time.Since(startedAt).Milliseconds())
+	if result.state == "failed" || result.state == "unknown" {
+		s.emitDeliveryFailureAlert(writeCtx, channel, result.state, result.detail)
+	}
 	return true, nil
 }
 
@@ -341,6 +351,7 @@ type Channel struct {
 	Recipients []Recipient `json:"recipients"`
 	Enabled    bool        `json:"enabled"`
 	Verified   bool        `json:"verified"`
+	Builtin    bool        `json:"builtin,omitempty"`
 	Revision   int64       `json:"revision"`
 }
 
@@ -365,6 +376,17 @@ func (s *Service) publicChannel(ctx context.Context, row sqlc.NotificationChanne
 }
 
 func (s *Service) ListChannels(ctx context.Context) ([]Channel, error) {
+	external, err := s.ListExternalChannels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Channel, 0, len(external)+1)
+	result = append(result, builtinInboxChannel())
+	result = append(result, external...)
+	return result, nil
+}
+
+func (s *Service) ListExternalChannels(ctx context.Context) ([]Channel, error) {
 	rows, err := s.q.ListNotificationChannels(ctx)
 	if err != nil {
 		return nil, err
@@ -381,6 +403,9 @@ func (s *Service) ListChannels(ctx context.Context) ([]Channel, error) {
 }
 
 func (s *Service) SaveChannel(ctx context.Context, input ChannelInput) (Channel, error) {
+	if isBuiltinChannel(input.ID) || input.Platform == "inbox" {
+		return Channel{}, errors.New("内置通知中心渠道不可修改")
+	}
 	s.configMu.Lock()
 	defer s.configMu.Unlock()
 	name := strings.TrimSpace(input.Name)
@@ -464,6 +489,9 @@ func (s *Service) SaveChannel(ctx context.Context, input ChannelInput) (Channel,
 }
 
 func (s *Service) TestChannel(ctx context.Context, id string) error {
+	if isBuiltinChannel(id) {
+		return errors.New("内置通知中心无需测试连接")
+	}
 	recipients, err := s.q.ListNotificationRecipients(ctx, id)
 	if err != nil || len(recipients) == 0 {
 		return errors.New("请先配置收件目标")
@@ -478,6 +506,9 @@ func (s *Service) TestChannel(ctx context.Context, id string) error {
 }
 
 func (s *Service) testRecipient(ctx context.Context, channelID, recipientID string) error {
+	if isBuiltinChannel(channelID) {
+		return errors.New("内置通知中心无需验证收件目标")
+	}
 	channel, err := s.q.GetNotificationChannel(ctx, channelID)
 	if err != nil || channel.CredentialRef == "" {
 		return errors.New("找不到通知渠道")
@@ -499,9 +530,34 @@ func (s *Service) validTargets(ctx context.Context, ids []string) error {
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {
-		row, err := s.q.GetNotificationChannel(ctx, id)
-		if err != nil || seen[id] || row.Enabled == 0 || row.Verified == 0 {
+		if seen[id] {
 			return errors.New("请选择已启用且完成测试的不同通知渠道")
+		}
+		if isBuiltinChannel(id) {
+			seen[id] = true
+			continue
+		}
+		row, err := s.q.GetNotificationChannel(ctx, id)
+		if err != nil || row.Enabled == 0 || row.Verified == 0 {
+			return errors.New("请选择已启用且完成测试的不同通知渠道")
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+func (s *Service) validExternalTargets(ctx context.Context, ids []string) error {
+	if len(ids) == 0 || len(ids) > 20 {
+		return errors.New("请选择外部通知渠道，最多 20 个")
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if isBuiltinChannel(id) || seen[id] {
+			return errors.New("请选择已启用且完成测试的不同外部通知渠道")
+		}
+		row, err := s.q.GetNotificationChannel(ctx, id)
+		if err != nil || row.Enabled == 0 || row.Verified == 0 {
+			return errors.New("请选择已启用且完成测试的不同外部通知渠道")
 		}
 		seen[id] = true
 	}
@@ -649,6 +705,9 @@ func matchesCategories(categories, expected []string, parents map[string]string)
 }
 
 func (s *Service) deleteChannel(ctx context.Context, id string, revision int64) error {
+	if isBuiltinChannel(id) {
+		return errors.New("内置通知中心渠道不可删除")
+	}
 	s.configMu.Lock()
 	defer s.configMu.Unlock()
 	row, err := s.q.GetNotificationChannel(ctx, id)

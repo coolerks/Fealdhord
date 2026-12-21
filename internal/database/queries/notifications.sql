@@ -1,8 +1,9 @@
 -- name: RecordNotificationArticle :exec
-INSERT INTO notification_article_events(article_id, discovered_at, published_at, offline_since,resumed_at)
+INSERT INTO notification_article_events(article_id, discovered_at, published_at, offline_since, resumed_at, refresh_batch_id)
 SELECT sqlc.arg(article_id), sqlc.arg(discovered_at), sqlc.narg(published_at),
 CASE WHEN f.last_success_at < r.resumed_at THEN r.offline_since ELSE 0 END,
-CASE WHEN f.last_success_at < r.resumed_at THEN r.resumed_at ELSE 0 END
+CASE WHEN f.last_success_at < r.resumed_at THEN r.resumed_at ELSE 0 END,
+sqlc.arg(refresh_batch_id)
 FROM notification_runtime r JOIN feeds f ON f.id=sqlc.arg(feed_id) WHERE r.id=1;
 
 -- name: ResumeNotificationRuntime :exec
@@ -30,7 +31,7 @@ WHERE rule_id=sqlc.arg(rule_id) AND rule_revision=sqlc.arg(old_revision) AND que
 SELECT CAST(COALESCE(MAX(seq), 0) AS INTEGER) AS seq FROM notification_article_events;
 
 -- name: ListNotificationEvents :many
-SELECT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
+SELECT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, e.refresh_batch_id, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
 FROM notification_article_events e JOIN articles a ON a.id=e.article_id JOIN feeds f ON f.id=a.feed_id LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
 WHERE e.seq > sqlc.arg(after_seq)  AND f.archived_at IS NULL
 ORDER BY e.seq LIMIT sqlc.arg(page_size);
@@ -175,7 +176,7 @@ UPDATE notification_deliveries SET state='pending',due_at=?,detail='',attempts=0
 WHERE id=? AND state IN ('unknown','failed');
 
 -- name: ListMatchedNotificationCandidates :many
-SELECT DISTINCT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
+SELECT DISTINCT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, e.refresh_batch_id, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
 FROM notification_article_events e JOIN articles a ON a.id=e.article_id JOIN feeds f ON f.id=a.feed_id LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
 JOIN notification_rule_candidates c ON c.event_seq=e.seq
 JOIN effective_article_categories ec ON ec.article_id=e.article_id
@@ -220,3 +221,76 @@ AND EXISTS (SELECT 1 FROM notification_channels c WHERE c.id=notification_recipi
 UPDATE notification_channels SET verified=EXISTS(
  SELECT 1 FROM notification_recipients r WHERE r.channel_id=notification_channels.id AND r.active=1 AND r.verified=1
 ) WHERE notification_channels.id=?;
+
+-- name: ListNotificationInbox :many
+SELECT * FROM notification_inbox
+WHERE (
+  sqlc.arg(filter) = 'all'
+  OR (sqlc.arg(filter) = 'unread' AND read_at = 0)
+  OR (sqlc.arg(filter) = 'pending' AND action_state = 'pending')
+)
+ORDER BY CASE WHEN action_state = 'pending' THEN 0 ELSE 1 END, updated_at DESC, id DESC
+LIMIT sqlc.arg(page_limit);
+
+-- name: GetNotificationInboxByID :one
+SELECT * FROM notification_inbox WHERE id = ?;
+
+-- name: GetNotificationInboxByDedupeKey :one
+SELECT * FROM notification_inbox
+WHERE dedupe_key = ?
+ORDER BY updated_at DESC, id DESC
+LIMIT 1;
+
+-- name: InsertNotificationInbox :exec
+INSERT INTO notification_inbox(
+  id, source, kind, severity, title, body, read_at, action_state, sticky,
+  dedupe_key, occurrence_count, target_json, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- name: UpdateNotificationInboxMerged :exec
+UPDATE notification_inbox
+SET severity = ?, title = ?, body = ?, read_at = ?, action_state = ?, sticky = ?,
+    occurrence_count = ?, target_json = ?, updated_at = ?
+WHERE id = ?;
+
+-- name: MarkNotificationInboxRead :execrows
+UPDATE notification_inbox SET read_at = ? WHERE id = ? AND read_at = 0;
+
+-- name: MarkAllNotificationInboxRead :execrows
+UPDATE notification_inbox SET read_at = ? WHERE read_at = 0;
+
+-- name: ResolveNotificationInboxByID :execrows
+UPDATE notification_inbox
+SET action_state = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, updated_at = ?
+WHERE id = ? AND action_state = 'pending';
+
+-- name: ResolveNotificationInboxByDedupeKey :execrows
+UPDATE notification_inbox
+SET action_state = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, updated_at = ?
+WHERE dedupe_key = ? AND action_state = 'pending';
+
+-- name: DeleteNotificationInboxItem :execrows
+DELETE FROM notification_inbox WHERE id = ?;
+
+-- name: ClearReadNotificationInbox :execrows
+DELETE FROM notification_inbox WHERE read_at > 0 AND action_state <> 'pending';
+
+-- name: CountNotificationInboxStats :one
+SELECT
+  CAST(COALESCE(SUM(CASE WHEN read_at = 0 THEN 1 ELSE 0 END), 0) AS INTEGER) AS unread_count,
+  CAST(COALESCE(SUM(CASE WHEN action_state = 'pending' THEN 1 ELSE 0 END), 0) AS INTEGER) AS pending_count,
+  CAST(COUNT(*) AS INTEGER) AS total_count
+FROM notification_inbox;
+
+-- name: PruneExpiredNotificationInbox :exec
+DELETE FROM notification_inbox
+WHERE action_state <> 'pending' AND updated_at < sqlc.arg(cutoff_at);
+
+-- name: PruneOverflowNotificationInbox :exec
+DELETE FROM notification_inbox
+WHERE id IN (
+  SELECT id FROM notification_inbox
+  WHERE action_state <> 'pending'
+  ORDER BY CASE WHEN read_at > 0 THEN 0 ELSE 1 END, updated_at ASC, id ASC
+  LIMIT sqlc.arg(delete_count)
+);

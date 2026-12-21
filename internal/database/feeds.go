@@ -36,6 +36,7 @@ type FeedCheck struct {
 	At, Next           int64
 	ETag, LastModified string
 	NotModified        bool
+	RefreshBatchID     string
 }
 
 func intPointer(n sql.NullInt64) *int64 {
@@ -247,7 +248,7 @@ func commitFeed(ctx context.Context, q *sqlc.Queries, id, expectedURL string, it
 		}
 		if notify && created && current.LastSuccessAt.Valid {
 			err = q.RecordNotificationArticle(ctx, sqlc.RecordNotificationArticleParams{
-				ArticleID: articleID, DiscoveredAt: check.At, PublishedAt: nullTime(item.PublishedAt), FeedID: id,
+				ArticleID: articleID, DiscoveredAt: check.At, PublishedAt: nullTime(item.PublishedAt), FeedID: id, RefreshBatchID: check.RefreshBatchID,
 			})
 			if err != nil {
 				return nil, err

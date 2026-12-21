@@ -56,6 +56,7 @@ func init() {
 	application.RegisterEvent[desktopintegration.CommandEvent](desktopintegration.CommandEventName)
 	application.RegisterEvent[chat.UpdateEvent](chat.UpdateEventName)
 	application.RegisterEvent[notification.LocalNotice](notification.EventName)
+	application.RegisterEvent[notification.InboxEvent](notification.InboxEventName)
 	application.RegisterEvent[applog.Entry](applog.EntryEventName)
 	application.RegisterEvent[applog.StorageStatus](applog.StorageEventName)
 	application.RegisterEvent[updater.ProgressEvent](updater.EventName)
@@ -185,6 +186,7 @@ func main() {
 	notifications := notification.New(toolStore, aiconfig.SystemCredentials{}, notification.ArticleSummarizer(aiConfig))
 	var stopNotifications func()
 	notifications.SetLocalNotice(func(event notification.LocalNotice) { desktop.Event.Emit(notification.EventName, event) })
+	notifications.SetInboxEmitter(func(event notification.InboxEvent) { desktop.Event.Emit(notification.InboxEventName, event) })
 	defer func() {
 		if stopNotifications != nil {
 			stopNotifications()
@@ -585,6 +587,23 @@ func main() {
 				return backup.RelaunchCurrentApp(func() { time.AfterFunc(300*time.Millisecond, desktop.Quit) })
 			},
 			NotifyFailure: func(title, body string) {
+				if notifications != nil {
+					_, _ = notifications.EmitInbox(context.Background(), notification.InboxCreateInput{
+						Source:      "backup",
+						Kind:        "backup_failed",
+						Severity:    "error",
+						Title:       title,
+						Body:        body,
+						Sticky:      true,
+						DedupeKey:   "backup:scheduled-failure",
+						SystemTitle: "自动备份失败",
+						SystemBody:  title,
+						Target: notification.InboxTarget{
+							SettingsSection: "backup-restore",
+						},
+					})
+					return
+				}
 				desktop.Event.Emit("fealdhord:backup-notice", map[string]string{"title": title, "body": body})
 			},
 			PickSaveFile: func(ctx context.Context, defaultFilename string) (string, error) {

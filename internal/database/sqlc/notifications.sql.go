@@ -135,6 +135,39 @@ func (q *Queries) ClaimScheduledTask(ctx context.Context, arg ClaimScheduledTask
 	return result.RowsAffected()
 }
 
+const clearReadNotificationInbox = `-- name: ClearReadNotificationInbox :execrows
+DELETE FROM notification_inbox WHERE read_at > 0 AND action_state <> 'pending'
+`
+
+func (q *Queries) ClearReadNotificationInbox(ctx context.Context) (int64, error) {
+	result, err := q.db.ExecContext(ctx, clearReadNotificationInbox)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const countNotificationInboxStats = `-- name: CountNotificationInboxStats :one
+SELECT
+  CAST(COALESCE(SUM(CASE WHEN read_at = 0 THEN 1 ELSE 0 END), 0) AS INTEGER) AS unread_count,
+  CAST(COALESCE(SUM(CASE WHEN action_state = 'pending' THEN 1 ELSE 0 END), 0) AS INTEGER) AS pending_count,
+  CAST(COUNT(*) AS INTEGER) AS total_count
+FROM notification_inbox
+`
+
+type CountNotificationInboxStatsRow struct {
+	UnreadCount  int64 `json:"unread_count"`
+	PendingCount int64 `json:"pending_count"`
+	TotalCount   int64 `json:"total_count"`
+}
+
+func (q *Queries) CountNotificationInboxStats(ctx context.Context) (CountNotificationInboxStatsRow, error) {
+	row := q.db.QueryRowContext(ctx, countNotificationInboxStats)
+	var i CountNotificationInboxStatsRow
+	err := row.Scan(&i.UnreadCount, &i.PendingCount, &i.TotalCount)
+	return i, err
+}
+
 const createNotificationChannel = `-- name: CreateNotificationChannel :exec
 INSERT INTO notification_channels(id,name,platform,target,credential_ref,enabled,verified,mode) VALUES(?,?,?,?,?,?,?,?)
 `
@@ -297,6 +330,18 @@ func (q *Queries) DeleteNotificationChannel(ctx context.Context, arg DeleteNotif
 	return result.RowsAffected()
 }
 
+const deleteNotificationInboxItem = `-- name: DeleteNotificationInboxItem :execrows
+DELETE FROM notification_inbox WHERE id = ?
+`
+
+func (q *Queries) DeleteNotificationInboxItem(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteNotificationInboxItem, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteNotificationRule = `-- name: DeleteNotificationRule :execrows
 UPDATE notification_rules SET enabled=0,next_at=-1,revision=revision+1
 WHERE id=? AND revision=? AND next_at>=0
@@ -448,6 +493,61 @@ func (q *Queries) GetNotificationChannel(ctx context.Context, id string) (Notifi
 	return i, err
 }
 
+const getNotificationInboxByDedupeKey = `-- name: GetNotificationInboxByDedupeKey :one
+SELECT id, source, kind, severity, title, body, read_at, action_state, sticky, dedupe_key, occurrence_count, target_json, created_at, updated_at FROM notification_inbox
+WHERE dedupe_key = ?
+ORDER BY updated_at DESC, id DESC
+LIMIT 1
+`
+
+func (q *Queries) GetNotificationInboxByDedupeKey(ctx context.Context, dedupeKey string) (NotificationInbox, error) {
+	row := q.db.QueryRowContext(ctx, getNotificationInboxByDedupeKey, dedupeKey)
+	var i NotificationInbox
+	err := row.Scan(
+		&i.ID,
+		&i.Source,
+		&i.Kind,
+		&i.Severity,
+		&i.Title,
+		&i.Body,
+		&i.ReadAt,
+		&i.ActionState,
+		&i.Sticky,
+		&i.DedupeKey,
+		&i.OccurrenceCount,
+		&i.TargetJson,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getNotificationInboxByID = `-- name: GetNotificationInboxByID :one
+SELECT id, source, kind, severity, title, body, read_at, action_state, sticky, dedupe_key, occurrence_count, target_json, created_at, updated_at FROM notification_inbox WHERE id = ?
+`
+
+func (q *Queries) GetNotificationInboxByID(ctx context.Context, id string) (NotificationInbox, error) {
+	row := q.db.QueryRowContext(ctx, getNotificationInboxByID, id)
+	var i NotificationInbox
+	err := row.Scan(
+		&i.ID,
+		&i.Source,
+		&i.Kind,
+		&i.Severity,
+		&i.Title,
+		&i.Body,
+		&i.ReadAt,
+		&i.ActionState,
+		&i.Sticky,
+		&i.DedupeKey,
+		&i.OccurrenceCount,
+		&i.TargetJson,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getNotificationRecipient = `-- name: GetNotificationRecipient :one
 SELECT id, channel_id, target, active, verified FROM notification_recipients WHERE id=? AND active=1
 `
@@ -500,8 +600,52 @@ func (q *Queries) GetScheduledTask(ctx context.Context, id string) (ScheduledTas
 	return i, err
 }
 
+const insertNotificationInbox = `-- name: InsertNotificationInbox :exec
+INSERT INTO notification_inbox(
+  id, source, kind, severity, title, body, read_at, action_state, sticky,
+  dedupe_key, occurrence_count, target_json, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type InsertNotificationInboxParams struct {
+	ID              string `json:"id"`
+	Source          string `json:"source"`
+	Kind            string `json:"kind"`
+	Severity        string `json:"severity"`
+	Title           string `json:"title"`
+	Body            string `json:"body"`
+	ReadAt          int64  `json:"read_at"`
+	ActionState     string `json:"action_state"`
+	Sticky          int64  `json:"sticky"`
+	DedupeKey       string `json:"dedupe_key"`
+	OccurrenceCount int64  `json:"occurrence_count"`
+	TargetJson      string `json:"target_json"`
+	CreatedAt       int64  `json:"created_at"`
+	UpdatedAt       int64  `json:"updated_at"`
+}
+
+func (q *Queries) InsertNotificationInbox(ctx context.Context, arg InsertNotificationInboxParams) error {
+	_, err := q.db.ExecContext(ctx, insertNotificationInbox,
+		arg.ID,
+		arg.Source,
+		arg.Kind,
+		arg.Severity,
+		arg.Title,
+		arg.Body,
+		arg.ReadAt,
+		arg.ActionState,
+		arg.Sticky,
+		arg.DedupeKey,
+		arg.OccurrenceCount,
+		arg.TargetJson,
+		arg.CreatedAt,
+		arg.UpdatedAt,
+	)
+	return err
+}
+
 const listMatchedNotificationCandidates = `-- name: ListMatchedNotificationCandidates :many
-SELECT DISTINCT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
+SELECT DISTINCT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, e.refresh_batch_id, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
 FROM notification_article_events e JOIN articles a ON a.id=e.article_id JOIN feeds f ON f.id=a.feed_id LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
 JOIN notification_rule_candidates c ON c.event_seq=e.seq
 JOIN effective_article_categories ec ON ec.article_id=e.article_id
@@ -518,17 +662,18 @@ type ListMatchedNotificationCandidatesParams struct {
 }
 
 type ListMatchedNotificationCandidatesRow struct {
-	Seq          int64         `json:"seq"`
-	ArticleID    string        `json:"article_id"`
-	DiscoveredAt int64         `json:"discovered_at"`
-	PublishedAt  sql.NullInt64 `json:"published_at"`
-	OfflineSince int64         `json:"offline_since"`
-	ResumedAt    int64         `json:"resumed_at"`
-	Title        string        `json:"title"`
-	Url          string        `json:"url"`
-	Summary      string        `json:"summary"`
-	Body         string        `json:"body"`
-	Cover        string        `json:"cover"`
+	Seq            int64         `json:"seq"`
+	ArticleID      string        `json:"article_id"`
+	DiscoveredAt   int64         `json:"discovered_at"`
+	PublishedAt    sql.NullInt64 `json:"published_at"`
+	OfflineSince   int64         `json:"offline_since"`
+	ResumedAt      int64         `json:"resumed_at"`
+	RefreshBatchID string        `json:"refresh_batch_id"`
+	Title          string        `json:"title"`
+	Url            string        `json:"url"`
+	Summary        string        `json:"summary"`
+	Body           string        `json:"body"`
+	Cover          string        `json:"cover"`
 }
 
 func (q *Queries) ListMatchedNotificationCandidates(ctx context.Context, arg ListMatchedNotificationCandidatesParams) ([]ListMatchedNotificationCandidatesRow, error) {
@@ -552,6 +697,7 @@ func (q *Queries) ListMatchedNotificationCandidates(ctx context.Context, arg Lis
 			&i.PublishedAt,
 			&i.OfflineSince,
 			&i.ResumedAt,
+			&i.RefreshBatchID,
 			&i.Title,
 			&i.Url,
 			&i.Summary,
@@ -690,7 +836,7 @@ func (q *Queries) ListNotificationDeliveries(ctx context.Context) ([]ListNotific
 }
 
 const listNotificationEvents = `-- name: ListNotificationEvents :many
-SELECT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
+SELECT e.seq, e.article_id, e.discovered_at, e.published_at, e.offline_since, e.resumed_at, e.refresh_batch_id, a.title, a.url, a.summary, substr(a.content_text, 1, 16000) AS body, COALESCE(m.remote_url, CAST('' AS TEXT)) AS cover
 FROM notification_article_events e JOIN articles a ON a.id=e.article_id JOIN feeds f ON f.id=a.feed_id LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'
 WHERE e.seq > ?1  AND f.archived_at IS NULL
 ORDER BY e.seq LIMIT ?2
@@ -702,17 +848,18 @@ type ListNotificationEventsParams struct {
 }
 
 type ListNotificationEventsRow struct {
-	Seq          int64         `json:"seq"`
-	ArticleID    string        `json:"article_id"`
-	DiscoveredAt int64         `json:"discovered_at"`
-	PublishedAt  sql.NullInt64 `json:"published_at"`
-	OfflineSince int64         `json:"offline_since"`
-	ResumedAt    int64         `json:"resumed_at"`
-	Title        string        `json:"title"`
-	Url          string        `json:"url"`
-	Summary      string        `json:"summary"`
-	Body         string        `json:"body"`
-	Cover        string        `json:"cover"`
+	Seq            int64         `json:"seq"`
+	ArticleID      string        `json:"article_id"`
+	DiscoveredAt   int64         `json:"discovered_at"`
+	PublishedAt    sql.NullInt64 `json:"published_at"`
+	OfflineSince   int64         `json:"offline_since"`
+	ResumedAt      int64         `json:"resumed_at"`
+	RefreshBatchID string        `json:"refresh_batch_id"`
+	Title          string        `json:"title"`
+	Url            string        `json:"url"`
+	Summary        string        `json:"summary"`
+	Body           string        `json:"body"`
+	Cover          string        `json:"cover"`
 }
 
 func (q *Queries) ListNotificationEvents(ctx context.Context, arg ListNotificationEventsParams) ([]ListNotificationEventsRow, error) {
@@ -731,11 +878,66 @@ func (q *Queries) ListNotificationEvents(ctx context.Context, arg ListNotificati
 			&i.PublishedAt,
 			&i.OfflineSince,
 			&i.ResumedAt,
+			&i.RefreshBatchID,
 			&i.Title,
 			&i.Url,
 			&i.Summary,
 			&i.Body,
 			&i.Cover,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNotificationInbox = `-- name: ListNotificationInbox :many
+SELECT id, source, kind, severity, title, body, read_at, action_state, sticky, dedupe_key, occurrence_count, target_json, created_at, updated_at FROM notification_inbox
+WHERE (
+  ?1 = 'all'
+  OR (?1 = 'unread' AND read_at = 0)
+  OR (?1 = 'pending' AND action_state = 'pending')
+)
+ORDER BY CASE WHEN action_state = 'pending' THEN 0 ELSE 1 END, updated_at DESC, id DESC
+LIMIT ?2
+`
+
+type ListNotificationInboxParams struct {
+	Filter    interface{} `json:"filter"`
+	PageLimit int64       `json:"page_limit"`
+}
+
+func (q *Queries) ListNotificationInbox(ctx context.Context, arg ListNotificationInboxParams) ([]NotificationInbox, error) {
+	rows, err := q.db.QueryContext(ctx, listNotificationInbox, arg.Filter, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NotificationInbox
+	for rows.Next() {
+		var i NotificationInbox
+		if err := rows.Scan(
+			&i.ID,
+			&i.Source,
+			&i.Kind,
+			&i.Severity,
+			&i.Title,
+			&i.Body,
+			&i.ReadAt,
+			&i.ActionState,
+			&i.Sticky,
+			&i.DedupeKey,
+			&i.OccurrenceCount,
+			&i.TargetJson,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1140,6 +1342,35 @@ func (q *Queries) ListUnfinishedScheduledRuns(ctx context.Context) ([]ScheduledR
 	return items, nil
 }
 
+const markAllNotificationInboxRead = `-- name: MarkAllNotificationInboxRead :execrows
+UPDATE notification_inbox SET read_at = ? WHERE read_at = 0
+`
+
+func (q *Queries) MarkAllNotificationInboxRead(ctx context.Context, readAt int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, markAllNotificationInboxRead, readAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const markNotificationInboxRead = `-- name: MarkNotificationInboxRead :execrows
+UPDATE notification_inbox SET read_at = ? WHERE id = ? AND read_at = 0
+`
+
+type MarkNotificationInboxReadParams struct {
+	ReadAt int64  `json:"read_at"`
+	ID     string `json:"id"`
+}
+
+func (q *Queries) MarkNotificationInboxRead(ctx context.Context, arg MarkNotificationInboxReadParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, markNotificationInboxRead, arg.ReadAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const nextNotificationDelivery = `-- name: NextNotificationDelivery :one
 SELECT id, channel_id, source_id, source_revision, payload, state, due_at, created_at, attempts, detail, recipient_id FROM notification_deliveries WHERE state='pending' AND due_at<=? ORDER BY due_at,id LIMIT 1
 `
@@ -1174,12 +1405,37 @@ func (q *Queries) NotificationCursor(ctx context.Context) (int64, error) {
 	return seq, err
 }
 
+const pruneExpiredNotificationInbox = `-- name: PruneExpiredNotificationInbox :exec
+DELETE FROM notification_inbox
+WHERE action_state <> 'pending' AND updated_at < ?1
+`
+
+func (q *Queries) PruneExpiredNotificationInbox(ctx context.Context, cutoffAt int64) error {
+	_, err := q.db.ExecContext(ctx, pruneExpiredNotificationInbox, cutoffAt)
+	return err
+}
+
 const pruneNotificationCandidates = `-- name: PruneNotificationCandidates :exec
 DELETE FROM notification_rule_candidates WHERE expires_at<=?
 `
 
 func (q *Queries) PruneNotificationCandidates(ctx context.Context, expiresAt int64) error {
 	_, err := q.db.ExecContext(ctx, pruneNotificationCandidates, expiresAt)
+	return err
+}
+
+const pruneOverflowNotificationInbox = `-- name: PruneOverflowNotificationInbox :exec
+DELETE FROM notification_inbox
+WHERE id IN (
+  SELECT id FROM notification_inbox
+  WHERE action_state <> 'pending'
+  ORDER BY CASE WHEN read_at > 0 THEN 0 ELSE 1 END, updated_at ASC, id ASC
+  LIMIT ?1
+)
+`
+
+func (q *Queries) PruneOverflowNotificationInbox(ctx context.Context, deleteCount int64) error {
+	_, err := q.db.ExecContext(ctx, pruneOverflowNotificationInbox, deleteCount)
 	return err
 }
 
@@ -1253,18 +1509,20 @@ func (q *Queries) RebaseNotificationRuleDeliveries(ctx context.Context, arg Reba
 }
 
 const recordNotificationArticle = `-- name: RecordNotificationArticle :exec
-INSERT INTO notification_article_events(article_id, discovered_at, published_at, offline_since,resumed_at)
+INSERT INTO notification_article_events(article_id, discovered_at, published_at, offline_since, resumed_at, refresh_batch_id)
 SELECT ?1, ?2, ?3,
 CASE WHEN f.last_success_at < r.resumed_at THEN r.offline_since ELSE 0 END,
-CASE WHEN f.last_success_at < r.resumed_at THEN r.resumed_at ELSE 0 END
-FROM notification_runtime r JOIN feeds f ON f.id=?4 WHERE r.id=1
+CASE WHEN f.last_success_at < r.resumed_at THEN r.resumed_at ELSE 0 END,
+?4
+FROM notification_runtime r JOIN feeds f ON f.id=?5 WHERE r.id=1
 `
 
 type RecordNotificationArticleParams struct {
-	ArticleID    string        `json:"article_id"`
-	DiscoveredAt int64         `json:"discovered_at"`
-	PublishedAt  sql.NullInt64 `json:"published_at"`
-	FeedID       string        `json:"feed_id"`
+	ArticleID      string        `json:"article_id"`
+	DiscoveredAt   int64         `json:"discovered_at"`
+	PublishedAt    sql.NullInt64 `json:"published_at"`
+	RefreshBatchID string        `json:"refresh_batch_id"`
+	FeedID         string        `json:"feed_id"`
 }
 
 func (q *Queries) RecordNotificationArticle(ctx context.Context, arg RecordNotificationArticleParams) error {
@@ -1272,6 +1530,7 @@ func (q *Queries) RecordNotificationArticle(ctx context.Context, arg RecordNotif
 		arg.ArticleID,
 		arg.DiscoveredAt,
 		arg.PublishedAt,
+		arg.RefreshBatchID,
 		arg.FeedID,
 	)
 	return err
@@ -1318,6 +1577,58 @@ type RemoveNotificationCandidateParams struct {
 func (q *Queries) RemoveNotificationCandidate(ctx context.Context, arg RemoveNotificationCandidateParams) error {
 	_, err := q.db.ExecContext(ctx, removeNotificationCandidate, arg.RuleID, arg.EventSeq)
 	return err
+}
+
+const resolveNotificationInboxByDedupeKey = `-- name: ResolveNotificationInboxByDedupeKey :execrows
+UPDATE notification_inbox
+SET action_state = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, updated_at = ?
+WHERE dedupe_key = ? AND action_state = 'pending'
+`
+
+type ResolveNotificationInboxByDedupeKeyParams struct {
+	ActionState string `json:"action_state"`
+	ReadAt      int64  `json:"read_at"`
+	UpdatedAt   int64  `json:"updated_at"`
+	DedupeKey   string `json:"dedupe_key"`
+}
+
+func (q *Queries) ResolveNotificationInboxByDedupeKey(ctx context.Context, arg ResolveNotificationInboxByDedupeKeyParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, resolveNotificationInboxByDedupeKey,
+		arg.ActionState,
+		arg.ReadAt,
+		arg.UpdatedAt,
+		arg.DedupeKey,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const resolveNotificationInboxByID = `-- name: ResolveNotificationInboxByID :execrows
+UPDATE notification_inbox
+SET action_state = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, updated_at = ?
+WHERE id = ? AND action_state = 'pending'
+`
+
+type ResolveNotificationInboxByIDParams struct {
+	ActionState string `json:"action_state"`
+	ReadAt      int64  `json:"read_at"`
+	UpdatedAt   int64  `json:"updated_at"`
+	ID          string `json:"id"`
+}
+
+func (q *Queries) ResolveNotificationInboxByID(ctx context.Context, arg ResolveNotificationInboxByIDParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, resolveNotificationInboxByID,
+		arg.ActionState,
+		arg.ReadAt,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const resumeNotificationRuntime = `-- name: ResumeNotificationRuntime :exec
@@ -1441,6 +1752,42 @@ func (q *Queries) UpdateNotificationChannel(ctx context.Context, arg UpdateNotif
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const updateNotificationInboxMerged = `-- name: UpdateNotificationInboxMerged :exec
+UPDATE notification_inbox
+SET severity = ?, title = ?, body = ?, read_at = ?, action_state = ?, sticky = ?,
+    occurrence_count = ?, target_json = ?, updated_at = ?
+WHERE id = ?
+`
+
+type UpdateNotificationInboxMergedParams struct {
+	Severity        string `json:"severity"`
+	Title           string `json:"title"`
+	Body            string `json:"body"`
+	ReadAt          int64  `json:"read_at"`
+	ActionState     string `json:"action_state"`
+	Sticky          int64  `json:"sticky"`
+	OccurrenceCount int64  `json:"occurrence_count"`
+	TargetJson      string `json:"target_json"`
+	UpdatedAt       int64  `json:"updated_at"`
+	ID              string `json:"id"`
+}
+
+func (q *Queries) UpdateNotificationInboxMerged(ctx context.Context, arg UpdateNotificationInboxMergedParams) error {
+	_, err := q.db.ExecContext(ctx, updateNotificationInboxMerged,
+		arg.Severity,
+		arg.Title,
+		arg.Body,
+		arg.ReadAt,
+		arg.ActionState,
+		arg.Sticky,
+		arg.OccurrenceCount,
+		arg.TargetJson,
+		arg.UpdatedAt,
+		arg.ID,
+	)
+	return err
 }
 
 const updateNotificationRule = `-- name: UpdateNotificationRule :execrows

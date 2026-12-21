@@ -24,13 +24,13 @@ func notificationResult(data any, err error) any {
 }
 
 func registerNotificationTools(r *Registry, service *notification.Service) {
-	registerPlanningTool(r, "notification.channel.list", "列出保存的通知渠道和启用、测试状态；返回 ID 供选择", func(ctx context.Context, _ empty) any {
+	registerPlanningTool(r, "notification.channel.list", "列出保存的通知渠道和启用、测试状态（含内置应用内通知中心，供规则与定时任务选择；notification.send 仅支持外部渠道）", func(ctx context.Context, _ empty) any {
 		return notificationResult(service.ListChannels(ctx))
 	})
 	registerPlanningTool(r, "notification.rule.list", "查看文章推送规则和范围", func(ctx context.Context, _ empty) any {
 		return notificationResult(service.ListRules(ctx))
 	})
-	Register(r, "notification.send", "向用户选择且测试过的通知渠道发送消息", false, func(ctx context.Context, input notificationInput) any {
+	Register(r, "notification.send", "向用户选择且测试过的外部通知渠道发送消息（不包含内置通知中心）", false, func(ctx context.Context, input notificationInput) any {
 		return notificationResult(nil, service.Send(ctx, input.Channels, input.Message))
 	})
 	registerPlanningTool(r, "schedule.list", "列出 AI 定时任务及当前本机时间；next_at 是 Unix 毫秒", func(ctx context.Context, _ empty) any {

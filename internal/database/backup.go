@@ -197,6 +197,17 @@ func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, er
 	}
 	summary.PausedScheduledTasks, _ = res.RowsAffected()
 
+	// 恢复后的通知中心历史全部标为已读、待处理项标为已失效，并取消源设备尚未发送的外部通知，避免换机后重弹旧提醒或重复外发。
+	if _, err := tx.ExecContext(ctx, `UPDATE notification_inbox SET read_at = CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE read_at = 0`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("标记恢复后通知中心已读失败: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE notification_inbox SET action_state = 'expired' WHERE action_state = 'pending'`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("失效恢复后待处理通知失败: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE notification_deliveries SET state = 'cancelled', detail = 'backup_restored' WHERE state = 'pending'`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("取消恢复后待外发通知失败: %w", err)
+	}
+
 	// 若源备份中不包含 overview_preferences，显式写入空占位记录，防止前端重启时把目标机旧 localStorage 反向合并进新库。
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO app_settings (key, value_json, schema_version, revision, updated_at)

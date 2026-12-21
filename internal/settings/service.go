@@ -71,9 +71,19 @@ func (s *Service) Get(ctx context.Context) Result {
 		return failure("ConfigurationError", "设置来自较新的应用版本，请更新应用。", false)
 	}
 	prefs := Defaults()
-	prefs.ReaderLayout = "" // 区分旧偏好缺字段与明确选择铺满。
+	prefs.ReaderLayout = ""           // 区分旧偏好缺字段与明确选择铺满。
+	prefs.SystemNotificationMode = "" // 区分旧偏好缺字段与新安装默认值。
 	if err := json.Unmarshal([]byte(record.JSON), &prefs); err != nil {
 		return failure("ConfigurationError", "本地设置格式损坏，请恢复备份。", false)
+	}
+	if prefs.SystemNotificationMode == "" {
+		if record.Revision == 0 {
+			prefs.SystemNotificationMode = Defaults().SystemNotificationMode
+		} else if prefs.NotificationMode == "native" {
+			prefs.SystemNotificationMode = "background"
+		} else {
+			prefs.SystemNotificationMode = "off"
+		}
 	}
 	prefs.normalize()
 	return Result{OK: true, Data: &Snapshot{Preferences: prefs, Revision: record.Revision}, RequestID: rand.Text()}
@@ -133,6 +143,12 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	}
 	if req.Preferences.ChatCopyFormat == "" {
 		req.Preferences.ChatCopyFormat = Defaults().ChatCopyFormat
+	}
+	if req.Preferences.SystemNotificationMode == "" {
+		req.Preferences.SystemNotificationMode = Defaults().SystemNotificationMode
+	}
+	if req.Preferences.BellBadgeMode == "" {
+		req.Preferences.BellBadgeMode = Defaults().BellBadgeMode
 	}
 	if err := req.Preferences.Validate(); err != nil {
 		return failure("ValidationError", err.Error(), false)

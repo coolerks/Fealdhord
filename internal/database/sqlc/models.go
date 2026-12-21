@@ -481,12 +481,13 @@ type ModelAssignment struct {
 }
 
 type NotificationArticleEvent struct {
-	Seq          int64         `json:"seq"`
-	ArticleID    string        `json:"article_id"`
-	DiscoveredAt int64         `json:"discovered_at"`
-	PublishedAt  sql.NullInt64 `json:"published_at"`
-	OfflineSince int64         `json:"offline_since"`
-	ResumedAt    int64         `json:"resumed_at"`
+	Seq            int64         `json:"seq"`
+	ArticleID      string        `json:"article_id"`
+	DiscoveredAt   int64         `json:"discovered_at"`
+	PublishedAt    sql.NullInt64 `json:"published_at"`
+	OfflineSince   int64         `json:"offline_since"`
+	ResumedAt      int64         `json:"resumed_at"`
+	RefreshBatchID string        `json:"refresh_batch_id"`
 }
 
 type NotificationChannel struct {
@@ -524,6 +525,23 @@ type NotificationDigestItem struct {
 	Recovery     int64  `json:"recovery"`
 	Payload      string `json:"payload"`
 	Queued       int64  `json:"queued"`
+}
+
+type NotificationInbox struct {
+	ID              string `json:"id"`
+	Source          string `json:"source"`
+	Kind            string `json:"kind"`
+	Severity        string `json:"severity"`
+	Title           string `json:"title"`
+	Body            string `json:"body"`
+	ReadAt          int64  `json:"read_at"`
+	ActionState     string `json:"action_state"`
+	Sticky          int64  `json:"sticky"`
+	DedupeKey       string `json:"dedupe_key"`
+	OccurrenceCount int64  `json:"occurrence_count"`
+	TargetJson      string `json:"target_json"`
+	CreatedAt       int64  `json:"created_at"`
+	UpdatedAt       int64  `json:"updated_at"`
 }
 
 type NotificationRecipient struct {

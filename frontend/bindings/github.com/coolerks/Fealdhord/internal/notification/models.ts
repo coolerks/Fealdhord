@@ -3,12 +3,16 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as schedule$0 from "../schedule/models.js";
 
-export interface ArticleShare {
+export class ArticleShare {
     "article_id"?: string;
-    "article_ids"?: string[] | null;
-    "channel_ids": string[] | null;
+    "article_ids"?: string[];
+    "channel_ids": string[];
     "title": boolean;
     "summary": boolean;
     "link": boolean;
@@ -16,64 +20,528 @@ export interface ArticleShare {
     "summary_limit"?: number;
     "split_articles"?: boolean;
     "message_limit"?: number;
+
+    /** Creates a new ArticleShare instance. */
+    constructor($$source: Partial<ArticleShare> = {}) {
+        if (!("channel_ids" in $$source)) {
+            this["channel_ids"] = [];
+        }
+        if (!("title" in $$source)) {
+            this["title"] = false;
+        }
+        if (!("summary" in $$source)) {
+            this["summary"] = false;
+        }
+        if (!("link" in $$source)) {
+            this["link"] = false;
+        }
+        if (!("full_text" in $$source)) {
+            this["full_text"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ArticleShare instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ArticleShare {
+        const $$createField1_0 = $$createType0;
+        const $$createField2_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("article_ids" in $$parsedSource) {
+            $$parsedSource["article_ids"] = $$createField1_0($$parsedSource["article_ids"]);
+        }
+        if ("channel_ids" in $$parsedSource) {
+            $$parsedSource["channel_ids"] = $$createField2_0($$parsedSource["channel_ids"]);
+        }
+        return new ArticleShare($$parsedSource as Partial<ArticleShare>);
+    }
 }
 
-export interface Channel {
+export class Channel {
     "id": string;
     "name": string;
     "platform": string;
     "target": string;
     "mode": string;
-    "recipients": Recipient[] | null;
+    "recipients": Recipient[];
     "enabled": boolean;
     "verified": boolean;
+    "builtin"?: boolean;
     "revision": number;
+
+    /** Creates a new Channel instance. */
+    constructor($$source: Partial<Channel> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("platform" in $$source)) {
+            this["platform"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("mode" in $$source)) {
+            this["mode"] = "";
+        }
+        if (!("recipients" in $$source)) {
+            this["recipients"] = [];
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("verified" in $$source)) {
+            this["verified"] = false;
+        }
+        if (!("revision" in $$source)) {
+            this["revision"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Channel instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Channel {
+        const $$createField5_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("recipients" in $$parsedSource) {
+            $$parsedSource["recipients"] = $$createField5_0($$parsedSource["recipients"]);
+        }
+        return new Channel($$parsedSource as Partial<Channel>);
+    }
 }
 
-export interface ChannelInput {
+export class ChannelInput {
     "id": string;
     "name": string;
     "platform": string;
     "target": string;
     "mode": string;
-    "recipients": Recipient[] | null;
+    "recipients": Recipient[];
     "enabled": boolean;
     "verified": boolean;
+    "builtin"?: boolean;
     "revision": number;
-    "targets": string[] | null;
+    "targets": string[];
     "address": string;
     "signing": string;
     "context": string;
     "media_app_id": string;
     "media_secret": string;
+
+    /** Creates a new ChannelInput instance. */
+    constructor($$source: Partial<ChannelInput> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("platform" in $$source)) {
+            this["platform"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("mode" in $$source)) {
+            this["mode"] = "";
+        }
+        if (!("recipients" in $$source)) {
+            this["recipients"] = [];
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("verified" in $$source)) {
+            this["verified"] = false;
+        }
+        if (!("revision" in $$source)) {
+            this["revision"] = 0;
+        }
+        if (!("targets" in $$source)) {
+            this["targets"] = [];
+        }
+        if (!("address" in $$source)) {
+            this["address"] = "";
+        }
+        if (!("signing" in $$source)) {
+            this["signing"] = "";
+        }
+        if (!("context" in $$source)) {
+            this["context"] = "";
+        }
+        if (!("media_app_id" in $$source)) {
+            this["media_app_id"] = "";
+        }
+        if (!("media_secret" in $$source)) {
+            this["media_secret"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ChannelInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ChannelInput {
+        const $$createField5_0 = $$createType2;
+        const $$createField10_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("recipients" in $$parsedSource) {
+            $$parsedSource["recipients"] = $$createField5_0($$parsedSource["recipients"]);
+        }
+        if ("targets" in $$parsedSource) {
+            $$parsedSource["targets"] = $$createField10_0($$parsedSource["targets"]);
+        }
+        return new ChannelInput($$parsedSource as Partial<ChannelInput>);
+    }
 }
 
-export interface LocalNotice {
+export class InboxArticleRef {
+    "id": string;
+    "title": string;
+    "url"?: string;
+
+    /** Creates a new InboxArticleRef instance. */
+    constructor($$source: Partial<InboxArticleRef> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxArticleRef instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxArticleRef {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new InboxArticleRef($$parsedSource as Partial<InboxArticleRef>);
+    }
+}
+
+export class InboxCreateInput {
+    "source": string;
+    "kind": string;
+    "severity"?: string;
+    "title": string;
+    "body"?: string;
+    "action_state"?: string;
+    "sticky"?: boolean;
+    "dedupe_key"?: string;
+    "merge_window_ms"?: number;
+    "reopen_unread"?: boolean;
+    "silent"?: boolean;
+    "system_title"?: string;
+    "system_body"?: string;
+    "target": InboxTarget;
+
+    /** Creates a new InboxCreateInput instance. */
+    constructor($$source: Partial<InboxCreateInput> = {}) {
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = (new InboxTarget());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxCreateInput instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxCreateInput {
+        const $$createField13_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField13_0($$parsedSource["target"]);
+        }
+        return new InboxCreateInput($$parsedSource as Partial<InboxCreateInput>);
+    }
+}
+
+export class InboxEvent {
+    "item": InboxItem;
+    "stats": InboxStats;
+    "silent"?: boolean;
+    "system_title"?: string;
+    "system_body"?: string;
+
+    /** Creates a new InboxEvent instance. */
+    constructor($$source: Partial<InboxEvent> = {}) {
+        if (!("item" in $$source)) {
+            this["item"] = (new InboxItem());
+        }
+        if (!("stats" in $$source)) {
+            this["stats"] = (new InboxStats());
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxEvent instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxEvent {
+        const $$createField0_0 = $$createType4;
+        const $$createField1_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("item" in $$parsedSource) {
+            $$parsedSource["item"] = $$createField0_0($$parsedSource["item"]);
+        }
+        if ("stats" in $$parsedSource) {
+            $$parsedSource["stats"] = $$createField1_0($$parsedSource["stats"]);
+        }
+        return new InboxEvent($$parsedSource as Partial<InboxEvent>);
+    }
+}
+
+export class InboxItem {
+    "id": string;
+    "source": string;
+    "kind": string;
+    "severity": string;
     "title": string;
     "body": string;
+    "read_at": number;
+    "action_state": string;
+    "sticky": boolean;
+    "dedupe_key"?: string;
+    "occurrence_count": number;
+    "target": InboxTarget;
+    "created_at": number;
+    "updated_at": number;
+
+    /** Creates a new InboxItem instance. */
+    constructor($$source: Partial<InboxItem> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("kind" in $$source)) {
+            this["kind"] = "";
+        }
+        if (!("severity" in $$source)) {
+            this["severity"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+        if (!("read_at" in $$source)) {
+            this["read_at"] = 0;
+        }
+        if (!("action_state" in $$source)) {
+            this["action_state"] = "";
+        }
+        if (!("sticky" in $$source)) {
+            this["sticky"] = false;
+        }
+        if (!("occurrence_count" in $$source)) {
+            this["occurrence_count"] = 0;
+        }
+        if (!("target" in $$source)) {
+            this["target"] = (new InboxTarget());
+        }
+        if (!("created_at" in $$source)) {
+            this["created_at"] = 0;
+        }
+        if (!("updated_at" in $$source)) {
+            this["updated_at"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxItem {
+        const $$createField11_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("target" in $$parsedSource) {
+            $$parsedSource["target"] = $$createField11_0($$parsedSource["target"]);
+        }
+        return new InboxItem($$parsedSource as Partial<InboxItem>);
+    }
 }
 
-export interface PairingStatus {
+export class InboxStats {
+    "unread_count": number;
+    "pending_count": number;
+    "total_count": number;
+
+    /** Creates a new InboxStats instance. */
+    constructor($$source: Partial<InboxStats> = {}) {
+        if (!("unread_count" in $$source)) {
+            this["unread_count"] = 0;
+        }
+        if (!("pending_count" in $$source)) {
+            this["pending_count"] = 0;
+        }
+        if (!("total_count" in $$source)) {
+            this["total_count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxStats instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxStats {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new InboxStats($$parsedSource as Partial<InboxStats>);
+    }
+}
+
+export class InboxTarget {
+    "article_id"?: string;
+    "articles"?: InboxArticleRef[];
+    "conversation_id"?: string;
+    "task_id"?: string;
+    "occurrence"?: number;
+    "settings_section"?: string;
+    "channel_id"?: string;
+    "request_id"?: string;
+    "rule_id"?: string;
+    "version"?: string;
+
+    /** Creates a new InboxTarget instance. */
+    constructor($$source: Partial<InboxTarget> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new InboxTarget instance from a string or object.
+     */
+    static createFrom($$source: any = {}): InboxTarget {
+        const $$createField1_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("articles" in $$parsedSource) {
+            $$parsedSource["articles"] = $$createField1_0($$parsedSource["articles"]);
+        }
+        return new InboxTarget($$parsedSource as Partial<InboxTarget>);
+    }
+}
+
+export class LocalNotice {
+    "title": string;
+    "body": string;
+
+    /** Creates a new LocalNotice instance. */
+    constructor($$source: Partial<LocalNotice> = {}) {
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("body" in $$source)) {
+            this["body"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LocalNotice instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LocalNotice {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LocalNotice($$parsedSource as Partial<LocalNotice>);
+    }
+}
+
+export class PairingStatus {
     "id": string;
     "state": string;
-    "targets": string[] | null;
+    "targets": string[];
     "detail"?: string;
     "bot_name"?: string;
     "received_message"?: boolean;
+
+    /** Creates a new PairingStatus instance. */
+    constructor($$source: Partial<PairingStatus> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+        if (!("targets" in $$source)) {
+            this["targets"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PairingStatus instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PairingStatus {
+        const $$createField2_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("targets" in $$parsedSource) {
+            $$parsedSource["targets"] = $$createField2_0($$parsedSource["targets"]);
+        }
+        return new PairingStatus($$parsedSource as Partial<PairingStatus>);
+    }
 }
 
-export interface Recipient {
+export class Recipient {
     "id": string;
     "target": string;
     "verified": boolean;
+
+    /** Creates a new Recipient instance. */
+    constructor($$source: Partial<Recipient> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("target" in $$source)) {
+            this["target"] = "";
+        }
+        if (!("verified" in $$source)) {
+            this["verified"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Recipient instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Recipient {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Recipient($$parsedSource as Partial<Recipient>);
+    }
 }
 
-export interface Rule {
+export class Rule {
     "id": string;
     "name": string;
     "mode": string;
-    "categories": string[] | null;
-    "channels": string[] | null;
+    "categories": string[];
+    "channels": string[];
     "body": boolean;
     "image": boolean;
     "timezone": string;
@@ -83,44 +551,213 @@ export interface Rule {
     "enabled": boolean;
     "revision": number;
     "next_at": number;
+
+    /** Creates a new Rule instance. */
+    constructor($$source: Partial<Rule> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("mode" in $$source)) {
+            this["mode"] = "";
+        }
+        if (!("categories" in $$source)) {
+            this["categories"] = [];
+        }
+        if (!("channels" in $$source)) {
+            this["channels"] = [];
+        }
+        if (!("body" in $$source)) {
+            this["body"] = false;
+        }
+        if (!("image" in $$source)) {
+            this["image"] = false;
+        }
+        if (!("timezone" in $$source)) {
+            this["timezone"] = "";
+        }
+        if (!("send_at" in $$source)) {
+            this["send_at"] = "";
+        }
+        if (!("window_start" in $$source)) {
+            this["window_start"] = "";
+        }
+        if (!("window_end" in $$source)) {
+            this["window_end"] = "";
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("revision" in $$source)) {
+            this["revision"] = 0;
+        }
+        if (!("next_at" in $$source)) {
+            this["next_at"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Rule instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Rule {
+        const $$createField3_0 = $$createType0;
+        const $$createField4_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("categories" in $$parsedSource) {
+            $$parsedSource["categories"] = $$createField3_0($$parsedSource["categories"]);
+        }
+        if ("channels" in $$parsedSource) {
+            $$parsedSource["channels"] = $$createField4_0($$parsedSource["channels"]);
+        }
+        return new Rule($$parsedSource as Partial<Rule>);
+    }
 }
 
-export interface RulePreview {
+export class RulePreview {
     "next_at": number;
     "start": number;
     "end": number;
+
+    /** Creates a new RulePreview instance. */
+    constructor($$source: Partial<RulePreview> = {}) {
+        if (!("next_at" in $$source)) {
+            this["next_at"] = 0;
+        }
+        if (!("start" in $$source)) {
+            this["start"] = 0;
+        }
+        if (!("end" in $$source)) {
+            this["end"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RulePreview instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RulePreview {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RulePreview($$parsedSource as Partial<RulePreview>);
+    }
 }
 
-export interface RunCategoryRef {
+export class RunCategoryRef {
     "id": string;
     "name": string;
+
+    /** Creates a new RunCategoryRef instance. */
+    constructor($$source: Partial<RunCategoryRef> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RunCategoryRef instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RunCategoryRef {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RunCategoryRef($$parsedSource as Partial<RunCategoryRef>);
+    }
 }
 
-export interface RunInputSnapshot {
+export class RunInputSnapshot {
     "task_name": string;
     "action": string;
     "conversation_mode": string;
     "text"?: string;
     "lookback_days"?: number;
     "timezone"?: string;
-    "categories"?: RunCategoryRef[] | null;
+    "categories"?: RunCategoryRef[];
+
+    /** Creates a new RunInputSnapshot instance. */
+    constructor($$source: Partial<RunInputSnapshot> = {}) {
+        if (!("task_name" in $$source)) {
+            this["task_name"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+        if (!("conversation_mode" in $$source)) {
+            this["conversation_mode"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RunInputSnapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RunInputSnapshot {
+        const $$createField6_0 = $$createType9;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("categories" in $$parsedSource) {
+            $$parsedSource["categories"] = $$createField6_0($$parsedSource["categories"]);
+        }
+        return new RunInputSnapshot($$parsedSource as Partial<RunInputSnapshot>);
+    }
 }
 
-export interface RunOutputItem {
+export class RunOutputItem {
     "title": string;
     "url"?: string;
     "text"?: string;
+
+    /** Creates a new RunOutputItem instance. */
+    constructor($$source: Partial<RunOutputItem> = {}) {
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RunOutputItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RunOutputItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new RunOutputItem($$parsedSource as Partial<RunOutputItem>);
+    }
 }
 
-export interface RunOutputSnapshot {
+export class RunOutputSnapshot {
     "title"?: string;
     "markdown"?: string;
-    "items"?: RunOutputItem[] | null;
+    "items"?: RunOutputItem[];
     "empty"?: boolean;
     "error"?: string;
+
+    /** Creates a new RunOutputSnapshot instance. */
+    constructor($$source: Partial<RunOutputSnapshot> = {}) {
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new RunOutputSnapshot instance from a string or object.
+     */
+    static createFrom($$source: any = {}): RunOutputSnapshot {
+        const $$createField2_0 = $$createType11;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField2_0($$parsedSource["items"]);
+        }
+        return new RunOutputSnapshot($$parsedSource as Partial<RunOutputSnapshot>);
+    }
 }
 
-export interface Task {
+export class Task {
     "id": string;
     "name": string;
     "action": string;
@@ -132,22 +769,114 @@ export interface Task {
     "lookback_days": number;
     "text": string;
     "calendar": schedule$0.Calendar;
-    "categories": string[] | null;
-    "channels": string[] | null;
+    "categories": string[];
+    "channels": string[];
     "enabled": boolean;
     "revision": number;
     "next_at": number;
+
+    /** Creates a new Task instance. */
+    constructor($$source: Partial<Task> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("action" in $$source)) {
+            this["action"] = "";
+        }
+        if (!("notify_enabled" in $$source)) {
+            this["notify_enabled"] = false;
+        }
+        if (!("lookback_days" in $$source)) {
+            this["lookback_days"] = 0;
+        }
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("calendar" in $$source)) {
+            this["calendar"] = (new schedule$0.Calendar());
+        }
+        if (!("categories" in $$source)) {
+            this["categories"] = [];
+        }
+        if (!("channels" in $$source)) {
+            this["channels"] = [];
+        }
+        if (!("enabled" in $$source)) {
+            this["enabled"] = false;
+        }
+        if (!("revision" in $$source)) {
+            this["revision"] = 0;
+        }
+        if (!("next_at" in $$source)) {
+            this["next_at"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Task instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Task {
+        const $$createField10_0 = $$createType12;
+        const $$createField11_0 = $$createType0;
+        const $$createField12_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("calendar" in $$parsedSource) {
+            $$parsedSource["calendar"] = $$createField10_0($$parsedSource["calendar"]);
+        }
+        if ("categories" in $$parsedSource) {
+            $$parsedSource["categories"] = $$createField11_0($$parsedSource["categories"]);
+        }
+        if ("channels" in $$parsedSource) {
+            $$parsedSource["channels"] = $$createField12_0($$parsedSource["channels"]);
+        }
+        return new Task($$parsedSource as Partial<Task>);
+    }
 }
 
-export interface TaskSessionPage {
+export class TaskSessionPage {
     "session_id": string;
     "task_id": string;
-    "turns": TaskSessionTurn[] | null;
+    "turns": TaskSessionTurn[];
     "has_more": boolean;
     "next_before"?: number;
+
+    /** Creates a new TaskSessionPage instance. */
+    constructor($$source: Partial<TaskSessionPage> = {}) {
+        if (!("session_id" in $$source)) {
+            this["session_id"] = "";
+        }
+        if (!("task_id" in $$source)) {
+            this["task_id"] = "";
+        }
+        if (!("turns" in $$source)) {
+            this["turns"] = [];
+        }
+        if (!("has_more" in $$source)) {
+            this["has_more"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TaskSessionPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TaskSessionPage {
+        const $$createField2_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("turns" in $$parsedSource) {
+            $$parsedSource["turns"] = $$createField2_0($$parsedSource["turns"]);
+        }
+        return new TaskSessionPage($$parsedSource as Partial<TaskSessionPage>);
+    }
 }
 
-export interface TaskSessionSummary {
+export class TaskSessionSummary {
     "session_id": string;
     "task_id": string;
     "title": string;
@@ -160,9 +889,47 @@ export interface TaskSessionSummary {
     "run_count": number;
     "latest_state": string;
     "preview": string;
+
+    /** Creates a new TaskSessionSummary instance. */
+    constructor($$source: Partial<TaskSessionSummary> = {}) {
+        if (!("session_id" in $$source)) {
+            this["session_id"] = "";
+        }
+        if (!("task_id" in $$source)) {
+            this["task_id"] = "";
+        }
+        if (!("title" in $$source)) {
+            this["title"] = "";
+        }
+        if (!("mode" in $$source)) {
+            this["mode"] = "";
+        }
+        if (!("latest_occurrence" in $$source)) {
+            this["latest_occurrence"] = 0;
+        }
+        if (!("run_count" in $$source)) {
+            this["run_count"] = 0;
+        }
+        if (!("latest_state" in $$source)) {
+            this["latest_state"] = "";
+        }
+        if (!("preview" in $$source)) {
+            this["preview"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TaskSessionSummary instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TaskSessionSummary {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TaskSessionSummary($$parsedSource as Partial<TaskSessionSummary>);
+    }
 }
 
-export interface TaskSessionTurn {
+export class TaskSessionTurn {
     "task_id": string;
     "session_id": string;
     "occurrence": number;
@@ -170,17 +937,118 @@ export interface TaskSessionTurn {
     "input"?: RunInputSnapshot | null;
     "output"?: RunOutputSnapshot | null;
     "fallback_result"?: string;
+
+    /** Creates a new TaskSessionTurn instance. */
+    constructor($$source: Partial<TaskSessionTurn> = {}) {
+        if (!("task_id" in $$source)) {
+            this["task_id"] = "";
+        }
+        if (!("session_id" in $$source)) {
+            this["session_id"] = "";
+        }
+        if (!("occurrence" in $$source)) {
+            this["occurrence"] = 0;
+        }
+        if (!("state" in $$source)) {
+            this["state"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TaskSessionTurn instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TaskSessionTurn {
+        const $$createField4_0 = $$createType16;
+        const $$createField5_0 = $$createType18;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("input" in $$parsedSource) {
+            $$parsedSource["input"] = $$createField4_0($$parsedSource["input"]);
+        }
+        if ("output" in $$parsedSource) {
+            $$parsedSource["output"] = $$createField5_0($$parsedSource["output"]);
+        }
+        return new TaskSessionTurn($$parsedSource as Partial<TaskSessionTurn>);
+    }
 }
 
-export interface TaskSessionsPage {
-    "sessions": TaskSessionSummary[] | null;
+export class TaskSessionsPage {
+    "sessions": TaskSessionSummary[];
     "has_more": boolean;
     "next_before"?: number;
+
+    /** Creates a new TaskSessionsPage instance. */
+    constructor($$source: Partial<TaskSessionsPage> = {}) {
+        if (!("sessions" in $$source)) {
+            this["sessions"] = [];
+        }
+        if (!("has_more" in $$source)) {
+            this["has_more"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TaskSessionsPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TaskSessionsPage {
+        const $$createField0_0 = $$createType20;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("sessions" in $$parsedSource) {
+            $$parsedSource["sessions"] = $$createField0_0($$parsedSource["sessions"]);
+        }
+        return new TaskSessionsPage($$parsedSource as Partial<TaskSessionsPage>);
+    }
 }
 
-export interface WeChatBinding {
+export class WeChatBinding {
     "id": string;
     "image"?: string;
     "status": string;
     "target"?: string;
+
+    /** Creates a new WeChatBinding instance. */
+    constructor($$source: Partial<WeChatBinding> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("status" in $$source)) {
+            this["status"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new WeChatBinding instance from a string or object.
+     */
+    static createFrom($$source: any = {}): WeChatBinding {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new WeChatBinding($$parsedSource as Partial<WeChatBinding>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = Recipient.createFrom;
+const $$createType2 = $Create.Array($$createType1);
+const $$createType3 = InboxTarget.createFrom;
+const $$createType4 = InboxItem.createFrom;
+const $$createType5 = InboxStats.createFrom;
+const $$createType6 = InboxArticleRef.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = RunCategoryRef.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = RunOutputItem.createFrom;
+const $$createType11 = $Create.Array($$createType10);
+const $$createType12 = schedule$0.Calendar.createFrom;
+const $$createType13 = TaskSessionTurn.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = RunInputSnapshot.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = RunOutputSnapshot.createFrom;
+const $$createType18 = $Create.Nullable($$createType17);
+const $$createType19 = TaskSessionSummary.createFrom;
+const $$createType20 = $Create.Array($$createType19);

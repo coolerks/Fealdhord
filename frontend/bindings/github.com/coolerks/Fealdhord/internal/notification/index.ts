@@ -6,10 +6,16 @@ export {
     API
 };
 
-export type {
+export {
     ArticleShare,
     Channel,
     ChannelInput,
+    InboxArticleRef,
+    InboxCreateInput,
+    InboxEvent,
+    InboxItem,
+    InboxStats,
+    InboxTarget,
     LocalNotice,
     PairingStatus,
     Recipient,

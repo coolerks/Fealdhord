@@ -80,10 +80,13 @@ func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, ru
 		return cursor, next, err
 	}
 	source := "rule:" + row.ID
+	hasInbox, externalChannels := splitInboxChannels(rule.Channels)
 	var deliveries []sqlc.CreateNotificationDeliveryParams
 	var digestItems []sqlc.CreateNotificationDigestItemParams
 	var candidates []sqlc.AddNotificationCandidateParams
 	var matchedCandidates []int64
+	inboxBatches := make(map[string][]InboxArticleRef)
+	var inboxBatchOrder []string
 	fresh := len(events)
 	if len(rule.Categories) != 0 {
 		ids := make([]string, 0, fresh)
@@ -152,7 +155,23 @@ func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, ru
 				Occurrence: at.UnixMilli(), Recovery: flag(recovered && !at.After(now)), Payload: string(data),
 			})
 		} else {
-			deliveries = append(deliveries, deliveriesFor(source, event.ArticleID, row.Revision, rule.Channels, []Message{message}, now)...)
+			if len(externalChannels) > 0 {
+				deliveries = append(deliveries, deliveriesFor(source, event.ArticleID, row.Revision, externalChannels, []Message{message}, now)...)
+			}
+			if hasInbox {
+				batchKey := "batch:" + event.RefreshBatchID
+				if event.RefreshBatchID == "" {
+					batchKey = fmt.Sprintf("scan:%d", now.UnixMilli())
+				}
+				if _, exists := inboxBatches[batchKey]; !exists {
+					inboxBatchOrder = append(inboxBatchOrder, batchKey)
+				}
+				inboxBatches[batchKey] = append(inboxBatches[batchKey], InboxArticleRef{
+					ID:    event.ArticleID,
+					Title: clip(event.Title, 140),
+					URL:   event.Url,
+				})
+			}
 		}
 	}
 	if row.EventCursor != cursor || row.NextAt != next || len(matchedCandidates) != 0 {
@@ -162,6 +181,32 @@ func (s *Service) processRule(ctx context.Context, row sqlc.NotificationRule, ru
 		if err != nil {
 			return cursor, next, err
 		}
+	}
+	for _, batchKey := range inboxBatchOrder {
+		articles := inboxBatches[batchKey]
+		if len(articles) == 0 {
+			continue
+		}
+		title := fmt.Sprintf("%s · %d 篇新文章", rule.Name, len(articles))
+		body := articles[0].Title
+		if len(articles) == 1 {
+			title = fmt.Sprintf("%s · 新文章", rule.Name)
+		}
+		_, _ = s.EmitInbox(ctx, InboxCreateInput{
+			Source:      "article_rule",
+			Kind:        "rule_match",
+			Severity:    "info",
+			Title:       title,
+			Body:        body,
+			DedupeKey:   fmt.Sprintf("rule:%s:%d:%s", row.ID, row.Revision, batchKey),
+			SystemTitle: rule.Name,
+			SystemBody:  fmt.Sprintf("有 %d 篇新文章", len(articles)),
+			Target: InboxTarget{
+				RuleID:    row.ID,
+				ArticleID: articles[0].ID,
+				Articles:  articles,
+			},
+		})
 	}
 	return cursor, next, s.queueDigests(ctx, row, rule, now)
 }
@@ -191,6 +236,7 @@ func (s *Service) queueDigests(ctx context.Context, row sqlc.NotificationRule, r
 	if err != nil {
 		return err
 	}
+	hasInbox, externalChannels := splitInboxChannels(rule.Channels)
 	for len(due) > 0 {
 		first := due[0]
 		count := 1
@@ -210,9 +256,42 @@ func (s *Service) queueDigests(ctx context.Context, row sqlc.NotificationRule, r
 			return err
 		}
 		key := fmt.Sprintf("digest:%d:%d", first.Occurrence, first.ID)
-		deliveries := deliveriesFor("rule:"+row.ID, key, row.Revision, rule.Channels, messages, now)
+		var deliveries []sqlc.CreateNotificationDeliveryParams
+		if len(externalChannels) > 0 {
+			deliveries = deliveriesFor("rule:"+row.ID, key, row.Revision, externalChannels, messages, now)
+		}
 		if err := s.store.QueueNotificationDigest(ctx, items, deliveries); err != nil {
 			return err
+		}
+		if hasInbox {
+			refs := make([]InboxArticleRef, 0, len(items))
+			for _, item := range items {
+				var article Message
+				if err := json.Unmarshal([]byte(item.Payload), &article); err == nil {
+					refs = append(refs, InboxArticleRef{
+						ID:    item.ArticleID,
+						Title: clip(article.Title, 140),
+						URL:   article.URL,
+					})
+				}
+			}
+			if len(refs) > 0 {
+				_, _ = s.EmitInbox(ctx, InboxCreateInput{
+					Source:      "article_rule",
+					Kind:        "daily_digest",
+					Severity:    "info",
+					Title:       fmt.Sprintf("%s（%d 篇）", title, len(refs)),
+					Body:        refs[0].Title,
+					DedupeKey:   fmt.Sprintf("rule:%s:digest:%d:%d", row.ID, first.Occurrence, first.Recovery),
+					SystemTitle: rule.Name,
+					SystemBody:  fmt.Sprintf("汇总了 %d 篇文章", len(refs)),
+					Target: InboxTarget{
+						RuleID:    row.ID,
+						ArticleID: refs[0].ID,
+						Articles:  refs,
+					},
+				})
+			}
 		}
 		due = due[count:]
 	}

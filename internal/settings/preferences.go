@@ -21,9 +21,12 @@ type Preferences struct {
 	DeveloperMode               bool                    `json:"developer_mode"`
 	QuitOnWindowClose           bool                    `json:"quit_on_window_close"`
 	RefreshIntervalMinutes      int                     `json:"refresh_interval_minutes"`
-	NotificationMode            string                  `json:"notification_mode"`
-	RefreshNotificationsEnabled bool                    `json:"refresh_notifications_enabled"`
-	RefreshToastAutoDismiss     bool                    `json:"refresh_toast_auto_dismiss"`
+	NotificationMode                 string                  `json:"notification_mode"`
+	SystemNotificationMode           string                  `json:"system_notification_mode"`
+	BellBadgeMode                    string                  `json:"bell_badge_mode"`
+	AICompletionNotificationsEnabled bool                    `json:"ai_completion_notifications_enabled"`
+	RefreshNotificationsEnabled      bool                    `json:"refresh_notifications_enabled"`
+	RefreshToastAutoDismiss          bool                    `json:"refresh_toast_auto_dismiss"`
 	ArticleShareCount           int                     `json:"article_share_count"`
 	ArticleShareSummaryLimit    int                     `json:"article_share_summary_limit"`
 	WebImageFallback            bool                    `json:"web_image_fallback"`
@@ -114,7 +117,7 @@ const (
 )
 
 func Defaults() Preferences {
-	return Preferences{RefreshIntervalMinutes: 30, NotificationMode: "toast", RefreshNotificationsEnabled: false, ArticleShareCount: 10, ArticleShareSummaryLimit: DefaultArticleShareSummaryLimit, ReaderLayout: "fill", ReaderOpenMode: "full", ReaderAutoRead: true, ReaderFontFamily: "sans", RemoteImages: "subscriptions", MediaCacheEnabled: true,
+	return Preferences{RefreshIntervalMinutes: 30, NotificationMode: "toast", SystemNotificationMode: "background", BellBadgeMode: "count", AICompletionNotificationsEnabled: true, RefreshNotificationsEnabled: false, ArticleShareCount: 10, ArticleShareSummaryLimit: DefaultArticleShareSummaryLimit, ReaderLayout: "fill", ReaderOpenMode: "full", ReaderAutoRead: true, ReaderFontFamily: "sans", RemoteImages: "subscriptions", MediaCacheEnabled: true,
 		Theme: "system", LightThemeID: "default", DarkThemeID: "default", SettingsOpenMode: "full", ArticleViewMode: "masonry", ListDensity: "compact", ListThumbnail: "none",
 		MasonryImageMode: "original_ratio", Animation: "full", FollowSystemReduceMotion: true,
 		SidebarWidth: 248, SettingsSidebarWidth: 220, ListWidth: 360, ReaderOpen: false, SelectedScope: "all",
@@ -282,6 +285,12 @@ func (p Preferences) Validate() error {
 	if !oneOf(p.NotificationMode, "toast", "native") {
 		return errors.New("通知方式无效。")
 	}
+	if !oneOf(p.SystemNotificationMode, "background", "always", "off") {
+		return errors.New("系统通知策略无效。")
+	}
+	if !oneOf(p.BellBadgeMode, "count", "dot", "none") {
+		return errors.New("通知角标样式无效。")
+	}
 	if p.ArticleShareCount < 1 || p.ArticleShareCount > MaxArticleShareCount ||
 		p.ArticleShareSummaryLimit < 1 || p.ArticleShareSummaryLimit > MaxArticleShareSummaryLimit {
 		return errors.New("文章发送条数或摘要字数超出允许范围。")
@@ -414,6 +423,12 @@ func (p *Preferences) normalize() {
 	}
 	if !oneOf(p.NotificationMode, "toast", "native") {
 		p.NotificationMode = d.NotificationMode
+	}
+	if !oneOf(p.SystemNotificationMode, "background", "always", "off") {
+		p.SystemNotificationMode = d.SystemNotificationMode
+	}
+	if !oneOf(p.BellBadgeMode, "count", "dot", "none") {
+		p.BellBadgeMode = d.BellBadgeMode
 	}
 	if p.ArticleShareCount < 1 || p.ArticleShareCount > MaxArticleShareCount {
 		p.ArticleShareCount = d.ArticleShareCount

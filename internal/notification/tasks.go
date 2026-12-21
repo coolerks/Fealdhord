@@ -213,6 +213,7 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 	startedAt := time.Now()
 	var messages []Message
 	var runErr error
+	var conversationID string
 	if s.chatRunner != nil {
 		res, err := s.chatRunner(ctx, ScheduledChatRequest{
 			TaskID:           task.ID,
@@ -223,6 +224,7 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 			ModelID:          task.ModelID,
 			ReasoningEffort:  task.ReasoningEffort,
 		})
+		conversationID = res.ConversationID
 		if ctx.Err() != nil {
 			slog.DebugContext(ctx, "定时任务执行已停止，等待恢复", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli())
 			return ctx.Err()
@@ -252,6 +254,10 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 	state, result := "complete", ""
 	var deliveries []sqlc.CreateNotificationDeliveryParams
 	shouldNotify := task.NotifyEnabled || len(task.Channels) > 0
+	hasInbox, externalChannels := splitInboxChannels(task.Channels)
+	if shouldNotify && len(task.Channels) == 0 {
+		hasInbox = true
+	}
 	switch {
 	case runErr != nil:
 		state, result = "failed", runErr.Error()
@@ -261,14 +267,13 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 			output = append(output, plainMessage(message))
 		}
 		result = strings.Join(output, "\n\n")
-		if shouldNotify && len(task.Channels) > 0 {
-			deliveries = deliveriesFor("task:"+task.ID, fmt.Sprint(occurrence.UnixMilli()), task.Revision, task.Channels, messages, now)
+		if shouldNotify && len(externalChannels) > 0 {
+			deliveries = deliveriesFor("task:"+task.ID, fmt.Sprint(occurrence.UnixMilli()), task.Revision, externalChannels, messages, now)
 		}
 	}
-	localPending := shouldNotify && len(task.Channels) == 0 && result != "" && state == "complete"
 	outputSnapshot := buildRunOutputSnapshot(task, messages, runErr)
 	err := s.store.CompleteNotificationTask(ctx, sqlc.FinishScheduledRunParams{
-		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: flag(localPending), OutputSnapshot: outputSnapshot,
+		TaskID: task.ID, Occurrence: occurrence.UnixMilli(), State: state, Result: result, LocalPending: 0, OutputSnapshot: outputSnapshot,
 	}, deliveries)
 	if err != nil {
 		slog.ErrorContext(ctx, "保存定时任务终态失败", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(), "state", state, "code", "StorageError")
@@ -285,15 +290,48 @@ func (s *Service) runTask(ctx context.Context, task Task, occurrence, now time.T
 		}
 		slog.Log(ctx, level, "定时任务执行失败", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(),
 			"action", task.Action, "code", code, "duration_ms", time.Since(startedAt).Milliseconds())
+		_, _ = s.EmitInbox(ctx, InboxCreateInput{
+			Source:      "scheduled_task",
+			Kind:        "task_failed",
+			Severity:    "error",
+			Title:       fmt.Sprintf("定时任务「%s」执行失败", task.Name),
+			Body:        clip(result, 500),
+			Sticky:      true,
+			DedupeKey:   fmt.Sprintf("task-run:%s:%d", task.ID, occurrence.UnixMilli()),
+			SystemTitle: "定时任务执行失败",
+			SystemBody:  task.Name,
+			Target: InboxTarget{
+				TaskID:         task.ID,
+				Occurrence:     occurrence.UnixMilli(),
+				ConversationID: conversationID,
+			},
+		})
 	} else {
 		slog.InfoContext(ctx, "定时任务执行完成", "component", "notification", "task_id", task.ID, "occurrence", occurrence.UnixMilli(),
 			"action", task.Action, "messages", len(messages), "duration_ms", time.Since(startedAt).Milliseconds())
+		if shouldNotify && hasInbox && result != "" {
+			_, _ = s.EmitInbox(ctx, InboxCreateInput{
+				Source:      "scheduled_task",
+				Kind:        "task_done",
+				Severity:    "info",
+				Title:       task.Name,
+				Body:        clip(result, 500),
+				DedupeKey:   fmt.Sprintf("task-run:%s:%d", task.ID, occurrence.UnixMilli()),
+				SystemTitle: "定时任务已完成",
+				SystemBody:  task.Name,
+				Target: InboxTarget{
+					TaskID:         task.ID,
+					Occurrence:     occurrence.UnixMilli(),
+					ConversationID: conversationID,
+				},
+			})
+			if s.localNotice != nil {
+				s.localNotice(LocalNotice{Title: task.Name, Body: clip(result, 500)})
+			}
+		}
 	}
 	if len(deliveries) != 0 {
 		s.Wake()
-	}
-	if s.localNotice != nil && localPending {
-		s.localNotice(LocalNotice{Title: task.Name, Body: clip(result, 500)})
 	}
 	return nil
 }
@@ -351,7 +389,7 @@ func (s *Service) Send(ctx context.Context, channelIDs []string, message Message
 	if strings.TrimSpace(message.Title) == "" || len(message.Title) > 800 || len(message.Text) > 12000 {
 		return errors.New("通知内容无效")
 	}
-	if err := s.validTargets(ctx, channelIDs); err != nil {
+	if err := s.validExternalTargets(ctx, channelIDs); err != nil {
 		return err
 	}
 	// AI can name saved targets and provide text, but cannot cause an image fetch.
