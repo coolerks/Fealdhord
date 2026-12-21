@@ -3,10 +3,6 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
 import * as json$0 from "../../../../../encoding/json/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -16,68 +12,22 @@ import * as app$0 from "../app/models.js";
  * OverviewPreferences 持久化原 WebView localStorage 中的 4 类概览用户配置，
  * 确保后台定时 S3 备份与跨平台恢复能够完整保留用户追踪设置。
  */
-export class OverviewPreferences {
+export interface OverviewPreferences {
     "has_record"?: boolean;
     "tracking"?: json$0.RawMessage;
     "more_mode"?: string;
     "auto_translate"?: boolean | null;
-    "ranges"?: { [_ in string]?: string };
-
-    /** Creates a new OverviewPreferences instance. */
-    constructor($$source: Partial<OverviewPreferences> = {}) {
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new OverviewPreferences instance from a string or object.
-     */
-    static createFrom($$source: any = {}): OverviewPreferences {
-        const $$createField4_0 = $$createType0;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("ranges" in $$parsedSource) {
-            $$parsedSource["ranges"] = $$createField4_0($$parsedSource["ranges"]);
-        }
-        return new OverviewPreferences($$parsedSource as Partial<OverviewPreferences>);
-    }
+    "ranges"?: { [_ in string]?: string } | null;
 }
 
-export class OverviewPreferencesResult {
+export interface OverviewPreferencesResult {
     "ok": boolean;
     "data"?: OverviewPreferences | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new OverviewPreferencesResult instance. */
-    constructor($$source: Partial<OverviewPreferencesResult> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new OverviewPreferencesResult instance from a string or object.
-     */
-    static createFrom($$source: any = {}): OverviewPreferencesResult {
-        const $$createField1_0 = $$createType2;
-        const $$createField2_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new OverviewPreferencesResult($$parsedSource as Partial<OverviewPreferencesResult>);
-    }
 }
 
-export class Preferences {
+export interface Preferences {
     "developer_mode": boolean;
     "quit_on_window_close": boolean;
     "refresh_interval_minutes": number;
@@ -112,8 +62,8 @@ export class Preferences {
     "selected_scope_id": string;
     "selected_scope": string;
     "selected_article_id": string;
-    "scroll_anchors": { [_ in string]?: ScrollAnchor };
-    "reader_toolbar_pinned": string[];
+    "scroll_anchors": { [_ in string]?: ScrollAnchor } | null;
+    "reader_toolbar_pinned": string[] | null;
     "settings_open_mode": string;
     "reader_open_mode": string;
     "reader_auto_read": boolean;
@@ -126,7 +76,7 @@ export class Preferences {
     "reader_code_theme": string;
     "chat_code_theme": string;
     "chat_file_preview_code_theme": string;
-    "chat_toolbar_pinned": string[];
+    "chat_toolbar_pinned": string[] | null;
     "chat_show_model_provider": boolean;
     "chat_generative_ui_enabled": boolean;
     "chat_default_workspace_dir": string;
@@ -152,7 +102,7 @@ export class Preferences {
     "auto_read_days": number;
     "auto_read_basis": string;
     "auto_read_skip_favorites": boolean;
-    "custom_highlight_colors"?: string[];
+    "custom_highlight_colors"?: string[] | null;
     "highlight_hover_note_enabled": boolean;
     "article_copy_format": string;
     "chat_copy_format": string;
@@ -165,463 +115,39 @@ export class Preferences {
     "default_theme_density": string;
     "default_startup_scope": string;
     "today_style": string;
-    "today_hidden_modules": string[];
+    "today_hidden_modules": string[] | null;
     "today_briefing_refresh_hours": number;
-    "today_excluded_categories": string[];
-    "today_excluded_feeds": string[];
-
-    /** Creates a new Preferences instance. */
-    constructor($$source: Partial<Preferences> = {}) {
-        if (!("developer_mode" in $$source)) {
-            this["developer_mode"] = false;
-        }
-        if (!("quit_on_window_close" in $$source)) {
-            this["quit_on_window_close"] = false;
-        }
-        if (!("refresh_interval_minutes" in $$source)) {
-            this["refresh_interval_minutes"] = 0;
-        }
-        if (!("notification_mode" in $$source)) {
-            this["notification_mode"] = "";
-        }
-        if (!("system_notification_mode" in $$source)) {
-            this["system_notification_mode"] = "";
-        }
-        if (!("bell_badge_mode" in $$source)) {
-            this["bell_badge_mode"] = "";
-        }
-        if (!("ai_completion_notifications_enabled" in $$source)) {
-            this["ai_completion_notifications_enabled"] = false;
-        }
-        if (!("refresh_notifications_enabled" in $$source)) {
-            this["refresh_notifications_enabled"] = false;
-        }
-        if (!("refresh_toast_auto_dismiss" in $$source)) {
-            this["refresh_toast_auto_dismiss"] = false;
-        }
-        if (!("article_share_count" in $$source)) {
-            this["article_share_count"] = 0;
-        }
-        if (!("article_share_summary_limit" in $$source)) {
-            this["article_share_summary_limit"] = 0;
-        }
-        if (!("web_image_fallback" in $$source)) {
-            this["web_image_fallback"] = false;
-        }
-        if (!("remote_images" in $$source)) {
-            this["remote_images"] = "";
-        }
-        if (!("media_cache_enabled" in $$source)) {
-            this["media_cache_enabled"] = false;
-        }
-        if (!("theme" in $$source)) {
-            this["theme"] = "";
-        }
-        if (!("light_theme_id" in $$source)) {
-            this["light_theme_id"] = "";
-        }
-        if (!("dark_theme_id" in $$source)) {
-            this["dark_theme_id"] = "";
-        }
-        if (!("article_view_mode" in $$source)) {
-            this["article_view_mode"] = "";
-        }
-        if (!("list_density" in $$source)) {
-            this["list_density"] = "";
-        }
-        if (!("list_thumbnail" in $$source)) {
-            this["list_thumbnail"] = "";
-        }
-        if (!("masonry_image_mode" in $$source)) {
-            this["masonry_image_mode"] = "";
-        }
-        if (!("animation" in $$source)) {
-            this["animation"] = "";
-        }
-        if (!("follow_system_reduce_motion" in $$source)) {
-            this["follow_system_reduce_motion"] = false;
-        }
-        if (!("sidebar_collapsed" in $$source)) {
-            this["sidebar_collapsed"] = false;
-        }
-        if (!("sidebar_width" in $$source)) {
-            this["sidebar_width"] = 0;
-        }
-        if (!("list_width" in $$source)) {
-            this["list_width"] = 0;
-        }
-        if (!("reader_layout" in $$source)) {
-            this["reader_layout"] = "";
-        }
-        if (!("reader_pinned" in $$source)) {
-            this["reader_pinned"] = false;
-        }
-        if (!("reader_open" in $$source)) {
-            this["reader_open"] = false;
-        }
-        if (!("selected_scope_id" in $$source)) {
-            this["selected_scope_id"] = "";
-        }
-        if (!("selected_scope" in $$source)) {
-            this["selected_scope"] = "";
-        }
-        if (!("selected_article_id" in $$source)) {
-            this["selected_article_id"] = "";
-        }
-        if (!("scroll_anchors" in $$source)) {
-            this["scroll_anchors"] = {};
-        }
-        if (!("reader_toolbar_pinned" in $$source)) {
-            this["reader_toolbar_pinned"] = [];
-        }
-        if (!("settings_open_mode" in $$source)) {
-            this["settings_open_mode"] = "";
-        }
-        if (!("reader_open_mode" in $$source)) {
-            this["reader_open_mode"] = "";
-        }
-        if (!("reader_auto_read" in $$source)) {
-            this["reader_auto_read"] = false;
-        }
-        if (!("reader_font_family" in $$source)) {
-            this["reader_font_family"] = "";
-        }
-        if (!("reader_font_size" in $$source)) {
-            this["reader_font_size"] = 0;
-        }
-        if (!("reader_line_height" in $$source)) {
-            this["reader_line_height"] = 0;
-        }
-        if (!("reader_width" in $$source)) {
-            this["reader_width"] = 0;
-        }
-        if (!("reader_image_wheel" in $$source)) {
-            this["reader_image_wheel"] = "";
-        }
-        if (!("reader_image_backdrop_close" in $$source)) {
-            this["reader_image_backdrop_close"] = false;
-        }
-        if (!("reader_code_theme" in $$source)) {
-            this["reader_code_theme"] = "";
-        }
-        if (!("chat_code_theme" in $$source)) {
-            this["chat_code_theme"] = "";
-        }
-        if (!("chat_file_preview_code_theme" in $$source)) {
-            this["chat_file_preview_code_theme"] = "";
-        }
-        if (!("chat_toolbar_pinned" in $$source)) {
-            this["chat_toolbar_pinned"] = [];
-        }
-        if (!("chat_show_model_provider" in $$source)) {
-            this["chat_show_model_provider"] = false;
-        }
-        if (!("chat_generative_ui_enabled" in $$source)) {
-            this["chat_generative_ui_enabled"] = false;
-        }
-        if (!("chat_default_workspace_dir" in $$source)) {
-            this["chat_default_workspace_dir"] = "";
-        }
-        if (!("chat_model_id" in $$source)) {
-            this["chat_model_id"] = "";
-        }
-        if (!("chat_approval_mode" in $$source)) {
-            this["chat_approval_mode"] = "";
-        }
-        if (!("chat_approval_presentation" in $$source)) {
-            this["chat_approval_presentation"] = "";
-        }
-        if (!("chat_busy_send_mode" in $$source)) {
-            this["chat_busy_send_mode"] = "";
-        }
-        if (!("chat_max_retries" in $$source)) {
-            this["chat_max_retries"] = 0;
-        }
-        if (!("chat_max_model_rounds" in $$source)) {
-            this["chat_max_model_rounds"] = 0;
-        }
-        if (!("chat_max_tool_calls" in $$source)) {
-            this["chat_max_tool_calls"] = 0;
-        }
-        if (!("reader_outline" in $$source)) {
-            this["reader_outline"] = "";
-        }
-        if (!("reader_translation_display" in $$source)) {
-            this["reader_translation_display"] = "";
-        }
-        if (!("list_show_translated" in $$source)) {
-            this["list_show_translated"] = false;
-        }
-        if (!("selection_toolbar_enabled" in $$source)) {
-            this["selection_toolbar_enabled"] = false;
-        }
-        if (!("inline_chat_mode" in $$source)) {
-            this["inline_chat_mode"] = "";
-        }
-        if (!("log_retention_days" in $$source)) {
-            this["log_retention_days"] = 0;
-        }
-        if (!("log_dir" in $$source)) {
-            this["log_dir"] = "";
-        }
-        if (!("auto_read_enabled" in $$source)) {
-            this["auto_read_enabled"] = false;
-        }
-        if (!("auto_read_days" in $$source)) {
-            this["auto_read_days"] = 0;
-        }
-        if (!("auto_read_basis" in $$source)) {
-            this["auto_read_basis"] = "";
-        }
-        if (!("auto_read_skip_favorites" in $$source)) {
-            this["auto_read_skip_favorites"] = false;
-        }
-        if (!("highlight_hover_note_enabled" in $$source)) {
-            this["highlight_hover_note_enabled"] = false;
-        }
-        if (!("article_copy_format" in $$source)) {
-            this["article_copy_format"] = "";
-        }
-        if (!("chat_copy_format" in $$source)) {
-            this["chat_copy_format"] = "";
-        }
-        if (!("clipboard_watch_enabled" in $$source)) {
-            this["clipboard_watch_enabled"] = false;
-        }
-        if (!("window_translucent_material" in $$source)) {
-            this["window_translucent_material"] = false;
-        }
-        if (!("default_theme_radius" in $$source)) {
-            this["default_theme_radius"] = "";
-        }
-        if (!("default_theme_accent" in $$source)) {
-            this["default_theme_accent"] = "";
-        }
-        if (!("default_theme_surface" in $$source)) {
-            this["default_theme_surface"] = "";
-        }
-        if (!("default_theme_nav_style" in $$source)) {
-            this["default_theme_nav_style"] = "";
-        }
-        if (!("default_theme_density" in $$source)) {
-            this["default_theme_density"] = "";
-        }
-        if (!("default_startup_scope" in $$source)) {
-            this["default_startup_scope"] = "";
-        }
-        if (!("today_style" in $$source)) {
-            this["today_style"] = "";
-        }
-        if (!("today_hidden_modules" in $$source)) {
-            this["today_hidden_modules"] = [];
-        }
-        if (!("today_briefing_refresh_hours" in $$source)) {
-            this["today_briefing_refresh_hours"] = 0;
-        }
-        if (!("today_excluded_categories" in $$source)) {
-            this["today_excluded_categories"] = [];
-        }
-        if (!("today_excluded_feeds" in $$source)) {
-            this["today_excluded_feeds"] = [];
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Preferences instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Preferences {
-        const $$createField34_0 = $$createType6;
-        const $$createField35_0 = $$createType7;
-        const $$createField48_0 = $$createType7;
-        const $$createField74_0 = $$createType7;
-        const $$createField87_0 = $$createType7;
-        const $$createField89_0 = $$createType7;
-        const $$createField90_0 = $$createType7;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("scroll_anchors" in $$parsedSource) {
-            $$parsedSource["scroll_anchors"] = $$createField34_0($$parsedSource["scroll_anchors"]);
-        }
-        if ("reader_toolbar_pinned" in $$parsedSource) {
-            $$parsedSource["reader_toolbar_pinned"] = $$createField35_0($$parsedSource["reader_toolbar_pinned"]);
-        }
-        if ("chat_toolbar_pinned" in $$parsedSource) {
-            $$parsedSource["chat_toolbar_pinned"] = $$createField48_0($$parsedSource["chat_toolbar_pinned"]);
-        }
-        if ("custom_highlight_colors" in $$parsedSource) {
-            $$parsedSource["custom_highlight_colors"] = $$createField74_0($$parsedSource["custom_highlight_colors"]);
-        }
-        if ("today_hidden_modules" in $$parsedSource) {
-            $$parsedSource["today_hidden_modules"] = $$createField87_0($$parsedSource["today_hidden_modules"]);
-        }
-        if ("today_excluded_categories" in $$parsedSource) {
-            $$parsedSource["today_excluded_categories"] = $$createField89_0($$parsedSource["today_excluded_categories"]);
-        }
-        if ("today_excluded_feeds" in $$parsedSource) {
-            $$parsedSource["today_excluded_feeds"] = $$createField90_0($$parsedSource["today_excluded_feeds"]);
-        }
-        return new Preferences($$parsedSource as Partial<Preferences>);
-    }
+    "today_excluded_categories": string[] | null;
+    "today_excluded_feeds": string[] | null;
 }
 
-export class Result {
+export interface Result {
     "ok": boolean;
     "data"?: Snapshot | null;
     "error"?: app$0.AppError | null;
     "request_id": string;
-
-    /** Creates a new Result instance. */
-    constructor($$source: Partial<Result> = {}) {
-        if (!("ok" in $$source)) {
-            this["ok"] = false;
-        }
-        if (!("request_id" in $$source)) {
-            this["request_id"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Result instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Result {
-        const $$createField1_0 = $$createType9;
-        const $$createField2_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("data" in $$parsedSource) {
-            $$parsedSource["data"] = $$createField1_0($$parsedSource["data"]);
-        }
-        if ("error" in $$parsedSource) {
-            $$parsedSource["error"] = $$createField2_0($$parsedSource["error"]);
-        }
-        return new Result($$parsedSource as Partial<Result>);
-    }
 }
 
-export class ScrollAnchor {
+export interface ScrollAnchor {
     "article_id": string;
     "offset": number;
-
-    /** Creates a new ScrollAnchor instance. */
-    constructor($$source: Partial<ScrollAnchor> = {}) {
-        if (!("article_id" in $$source)) {
-            this["article_id"] = "";
-        }
-        if (!("offset" in $$source)) {
-            this["offset"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new ScrollAnchor instance from a string or object.
-     */
-    static createFrom($$source: any = {}): ScrollAnchor {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new ScrollAnchor($$parsedSource as Partial<ScrollAnchor>);
-    }
 }
 
-export class Snapshot {
+export interface Snapshot {
     "preferences": Preferences;
     "revision": number;
-
-    /** Creates a new Snapshot instance. */
-    constructor($$source: Partial<Snapshot> = {}) {
-        if (!("preferences" in $$source)) {
-            this["preferences"] = (new Preferences());
-        }
-        if (!("revision" in $$source)) {
-            this["revision"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Snapshot instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Snapshot {
-        const $$createField0_0 = $$createType10;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("preferences" in $$parsedSource) {
-            $$parsedSource["preferences"] = $$createField0_0($$parsedSource["preferences"]);
-        }
-        return new Snapshot($$parsedSource as Partial<Snapshot>);
-    }
 }
 
 /**
  * SystemFont 表示操作系统中已安装的一个字体家族。
  */
-export class SystemFont {
+export interface SystemFont {
     "family": string;
     "displayName"?: string;
-    "aliases"?: string[];
-
-    /** Creates a new SystemFont instance. */
-    constructor($$source: Partial<SystemFont> = {}) {
-        if (!("family" in $$source)) {
-            this["family"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new SystemFont instance from a string or object.
-     */
-    static createFrom($$source: any = {}): SystemFont {
-        const $$createField2_0 = $$createType7;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("aliases" in $$parsedSource) {
-            $$parsedSource["aliases"] = $$createField2_0($$parsedSource["aliases"]);
-        }
-        return new SystemFont($$parsedSource as Partial<SystemFont>);
-    }
+    "aliases"?: string[] | null;
 }
 
-export class UpdateRequest {
+export interface UpdateRequest {
     "preferences": Preferences;
     "revision": number;
-
-    /** Creates a new UpdateRequest instance. */
-    constructor($$source: Partial<UpdateRequest> = {}) {
-        if (!("preferences" in $$source)) {
-            this["preferences"] = (new Preferences());
-        }
-        if (!("revision" in $$source)) {
-            this["revision"] = 0;
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new UpdateRequest instance from a string or object.
-     */
-    static createFrom($$source: any = {}): UpdateRequest {
-        const $$createField0_0 = $$createType10;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("preferences" in $$parsedSource) {
-            $$parsedSource["preferences"] = $$createField0_0($$parsedSource["preferences"]);
-        }
-        return new UpdateRequest($$parsedSource as Partial<UpdateRequest>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = $Create.Map($Create.Any, $Create.Any);
-const $$createType1 = OverviewPreferences.createFrom;
-const $$createType2 = $Create.Nullable($$createType1);
-const $$createType3 = app$0.AppError.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = ScrollAnchor.createFrom;
-const $$createType6 = $Create.Map($Create.Any, $$createType5);
-const $$createType7 = $Create.Array($Create.Any);
-const $$createType8 = Snapshot.createFrom;
-const $$createType9 = $Create.Nullable($$createType8);
-const $$createType10 = Preferences.createFrom;

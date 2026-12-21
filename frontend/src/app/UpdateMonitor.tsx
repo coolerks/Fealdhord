@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { emitInboxNotice } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
 import { isDemoMode } from '@/demo/mode'
 import {
@@ -50,7 +51,6 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   const queryClient = useQueryClient()
   const settingsOpen = useWorkspace((state) => state.settingsOpen)
   const settingsTab = useWorkspace((state) => state.settingsTab)
-  const showSettings = useWorkspace((state) => state.showSettings)
 
   const [status, setStatus] = useState<StatusSnapshot | null>(null)
   const [liveProgress, setLiveProgress] = useState<ProgressEvent | null>(null)
@@ -59,8 +59,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   const [applying, setApplying] = useState(false)
 
   const promptedReadyVersionRef = useRef<string>('')
-  const notifiedToastVersionRef = useRef<string>('')
-  const activeToastIdRef = useRef<string | null>(null)
+  const notifiedInboxVersionRef = useRef<string>('')
   const settingsOnAboutRef = useRef<boolean>(false)
 
   useEffect(() => {
@@ -122,7 +121,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
     }
   }, [settingsOpen, settingsTab, activeUpdateVersion])
 
-  // 自动下载开启且下载/缓存就绪时弹出确认框；未开启自动下载且发现新版本时弹 Toast
+  // 自动下载开启且下载/缓存就绪时弹出确认框；未开启自动下载且发现新版本时写入通知中心
   useEffect(() => {
     if (isDemoMode() || !status) return
 
@@ -155,56 +154,30 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
       lastCheck.latest_version !== ignoredVersion &&
       progress?.phase !== 'downloading' &&
       progress?.phase !== 'verifying' &&
-      notifiedToastVersionRef.current !== lastCheck.latest_version
+      notifiedInboxVersionRef.current !== lastCheck.latest_version
     ) {
       const ver = lastCheck.latest_version
       const tag = formatVersionTag(ver, lastCheck.tag)
-      notifiedToastVersionRef.current = ver
+      notifiedInboxVersionRef.current = ver
 
-      if (activeToastIdRef.current) {
-        toast.close(activeToastIdRef.current)
-      }
-
-      const toastId = toast.add({
+      void emitInboxNotice({
+        source: 'update',
+        kind: 'update_available',
+        severity: 'info',
         title: `发现新版本 ${tag}`,
-        description: '可在设置中查看更新日志并决定是否下载。',
-        type: 'info',
-        timeout: 12000,
-        data: {
-          actions: [
-            {
-              label: '查看更新',
-              variant: 'default' as const,
-              onClick: () => {
-                toast.close(toastId)
-                setSeenAboutVersion(ver)
-                showSettings('about')
-              },
-            },
-            {
-              label: '忽略此版本',
-              variant: 'ghost' as const,
-              onClick: () => {
-                toast.close(toastId)
-                void client
-                  .ignoreVersion(ver)
-                  .then(() => {
-                    setSeenAboutVersion(ver)
-                    void refreshStatus()
-                    void queryClient.invalidateQueries({ queryKey: ['updater-status'] })
-                    toast.add({ title: '已忽略该版本提醒' })
-                  })
-                  .catch((err) => {
-                    toast.add({ title: '忽略版本失败', description: String(err), type: 'error' })
-                  })
-              },
-            },
-          ],
-        },
+        body: '可在「设置 → 关于」查看更新日志并决定是否下载。',
+        action_state: 'none',
+        sticky: true,
+        dedupe_key: `update:${ver}`,
+        merge_window_ms: 0,
+        reopen_unread: false,
+        silent: false,
+        system_title: `发现新版本 ${tag}`,
+        system_body: '打开折栈查看更新详情',
+        target: { settings_section: 'about', version: ver },
       })
-      activeToastIdRef.current = toastId
     }
-  }, [client, config, lastCheck, progress, queryClient, refreshStatus, showSettings, status])
+  }, [config, lastCheck, progress, status])
 
   const downloading = progress?.phase === 'downloading' || progress?.phase === 'verifying'
   const versionTag = formatVersionTag(progress?.version || lastCheck?.latest_version, lastCheck?.tag)

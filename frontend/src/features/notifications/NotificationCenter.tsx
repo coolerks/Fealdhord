@@ -181,10 +181,18 @@ export function useInboxMonitor(queryClient: QueryClient) {
     const activeQuestions = new Set<string>()
     const activePlans = new Set<string>()
     let reconciledStartup = false
+    let syncing = false
     let cancelled = false
 
     const syncPendingAI = async () => {
+      if (syncing) return
+      syncing = true
+      let expiredAny = false
       try {
+        // 先取历史快照，避免把查询活跃请求期间新写入的通知误判为失效。
+        const persisted = reconciledStartup
+          ? null
+          : await notificationAPI.ListInbox('pending', 200).catch(() => null)
         const [actions, questions, plans] = await Promise.all([
           PendingActions().catch(() => null),
           PendingQuestions().catch(() => null),
@@ -295,29 +303,29 @@ export function useInboxMonitor(queryClient: QueryClient) {
         }
 
         // 启动后首次三项均成功查询时，核对并清理上次进程残留的失效待处理项
-        if (!reconciledStartup && actions !== null && questions !== null && plans !== null) {
-          reconciledStartup = true
+        if (persisted && actions !== null && questions !== null && plans !== null) {
           const liveKeys = new Set<string>([
             ...actions.map((a) => `ai-approval:${a.id}`),
             ...questions.map((q) => `ai-question:${q.id}`),
             ...plans.map((p) => `ai-plan:${p.id}`),
           ])
-          const persisted = await notificationAPI.ListInbox('pending', 100).catch(() => null)
-          if (persisted) {
-            let expiredAny = false
-            for (const item of persisted) {
-              if (item.source === 'ai' && item.dedupe_key && !liveKeys.has(item.dedupe_key)) {
-                await notificationAPI.ResolveInboxByID(item.id, 'expired').catch(() => undefined)
-                expiredAny = true
-              }
-            }
-            if (expiredAny) {
-              void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+          for (const item of persisted) {
+            if (cancelled) return
+            if (item.source === 'ai' && item.dedupe_key && !liveKeys.has(item.dedupe_key)) {
+              await notificationAPI.ResolveInboxByID(item.id, 'expired')
+              expiredAny = true
             }
           }
+          // 清理后再读满页之外的旧记录，失败时保留下一轮重试机会。
+          reconciledStartup = persisted.length < 200 || !expiredAny
         }
       } catch {
-        // 忽略轮询瞬时错误
+        // 下一次轮询重试未完成的核对。
+      } finally {
+        syncing = false
+        if (expiredAny && !cancelled) {
+          void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+        }
       }
     }
 

@@ -250,3 +250,48 @@ func TestExternalDeliveryFailureAlertAndLegacyMigration(t *testing.T) {
 		t.Fatalf("expected restored inbox all read and 0 pending, got %+v err=%v", stats, err)
 	}
 }
+
+func TestRestoreSkipsOldEventsAndDeliversNewArticles(t *testing.T) {
+	s, at := newTestNotification(t)
+	ctx := t.Context()
+	s.transport.client = &http.Client{Transport: sender(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Hostname() == "hooks.slack.com" {
+			return response(200, "ok"), nil
+		}
+		return response(200, `{"ok":true}`), nil
+	})}
+	channel := setupChannels(t, s)[0]
+	feed := database.SubscriptionInput{URL: "https://example.test/restore", Title: "恢复测试"}
+	id, err := s.store.AddSubscription(ctx, feed, nil, database.FeedCheck{At: at.UnixMilli()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveRule(ctx, Rule{Name: "恢复测试", Mode: "instant", Channels: []string{channel}, Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	refresh := func(guid string) {
+		t.Helper()
+		*at = at.Add(time.Minute)
+		if _, err := s.store.CommitFeed(ctx, id, feed.URL, []database.ArticleInput{{GUID: guid, Title: guid, URL: "https://example.test/" + guid}}, database.FeedCheck{At: at.UnixMilli()}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(want int) {
+		t.Helper()
+		if err := s.processRules(ctx); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := s.q.ListNotificationDeliveries(ctx)
+		if err != nil || len(rows) != want {
+			t.Fatalf("want %d deliveries, got %d, err=%v", want, len(rows), err)
+		}
+	}
+	refresh("before")
+	if _, err := s.store.MarkRestoredState(ctx); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+	refresh("after")
+	check(1)
+	check(1)
+}

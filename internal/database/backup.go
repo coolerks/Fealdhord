@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/gofrs/flock"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -214,6 +215,14 @@ func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, er
 		return RestoredStateSummary{}, fmt.Errorf("清理恢复后规则候选失败: %w", err)
 	}
 
+	// 恢复时跳过源设备尚未消费的事件。保留事件和已有的更高游标，恢复后新增事件仍可正常投递。
+	advanced, err := tx.ExecContext(ctx, `UPDATE notification_rules
+		SET event_cursor = (SELECT COALESCE(MAX(seq), 0) FROM notification_article_events)
+		WHERE event_cursor < (SELECT COALESCE(MAX(seq), 0) FROM notification_article_events)`)
+	if err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("推进恢复后的通知规则游标失败: %w", err)
+	}
+
 	// 若源备份中不包含 overview_preferences，显式写入空占位记录，防止前端重启时把目标机旧 localStorage 反向合并进新库。
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO app_settings (key, value_json, schema_version, revision, updated_at)
@@ -225,5 +234,7 @@ func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, er
 	if err := tx.Commit(); err != nil {
 		return RestoredStateSummary{}, err
 	}
+	count, _ := advanced.RowsAffected()
+	slog.InfoContext(ctx, "已完成恢复后的通知规则游标核对", "component", "notification", "advanced_rules", count)
 	return summary, nil
 }

@@ -8,47 +8,31 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function Get(): $CancellablePromise<$models.Result> {
-    return $Call.ByID(2558557673).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(2558557673);
 }
 
 export function GetOverviewPreferences(): $CancellablePromise<$models.OverviewPreferencesResult> {
-    return $Call.ByID(3276359124).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3276359124);
 }
 
 /**
  * ListSystemFonts 返回当前操作系统已安装的字体家族列表（已过滤私有/竖排字体并去重排序）。
  */
-export function ListSystemFonts(): $CancellablePromise<$models.SystemFont[]> {
-    return $Call.ByID(3057982860).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function ListSystemFonts(): $CancellablePromise<$models.SystemFont[] | null> {
+    return $Call.ByID(3057982860);
 }
 
 export function SaveOverviewPreferences(prefs: $models.OverviewPreferences): $CancellablePromise<$models.OverviewPreferencesResult> {
-    return $Call.ByID(2632847481, prefs).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(2632847481, prefs);
 }
 
 export function Update(req: $models.UpdateRequest): $CancellablePromise<$models.Result> {
-    return $Call.ByID(1990894110, req).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(1990894110, req);
 }
-
-// Private type creation functions
-const $$createType0 = $models.Result.createFrom;
-const $$createType1 = $models.OverviewPreferencesResult.createFrom;
-const $$createType2 = $models.SystemFont.createFrom;
-const $$createType3 = $Create.Array($$createType2);
