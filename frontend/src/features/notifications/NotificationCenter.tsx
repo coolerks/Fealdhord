@@ -601,7 +601,7 @@ export function NotificationBell() {
               ) : (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500 ring-2 ring-background"
+                  className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-red-500"
                 />
               )
             )}
