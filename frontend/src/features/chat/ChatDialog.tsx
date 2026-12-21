@@ -287,6 +287,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const [addFeedTarget, setAddFeedTarget] = useState<AddFeedInitial | null>(null)
   useLayoutEffect(() => () => { openUINavigation.current++ }, [conversationId, workspace?.present])
   const readOnlyReason = activeConversation?.readOnlyReason ?? ''
+  const isBackupRestoredConversation = readOnlyReason === 'backup_restored'
   const approvalMode = approvalChoices[conversationId] ?? defaultApprovalMode
   const turnOptions = { modelId: modelID, reasoningEffort, approvalMode }
   const inlineApproval = useInlineApproval(conversationId,
@@ -1301,11 +1302,11 @@ function ChatSession({ target, close, workspace, inline }: {
               markdown={true}
               reveal={(workspace?.motionMode ?? inline?.motionMode) === 'off' ? undefined : message.reveal}
               onProgressShown={scrollToLatestIfFollowing}
-              onOpenFile={workspace ? path => openFilePreview({ path }) : undefined}
-              onOpenFileLink={workspace ? openFileLink : undefined}
-              onRevealFile={revealWorkspaceFile}
-              onOpenExternalFile={openExternalWorkspaceFile}
-              onSaveFileAs={saveWorkspaceFileAs}
+              onOpenFile={workspace && !isBackupRestoredConversation ? path => openFilePreview({ path }) : undefined}
+              onOpenFileLink={workspace && !isBackupRestoredConversation ? openFileLink : undefined}
+              onRevealFile={isBackupRestoredConversation ? undefined : revealWorkspaceFile}
+              onOpenExternalFile={isBackupRestoredConversation ? undefined : openExternalWorkspaceFile}
+              onSaveFileAs={isBackupRestoredConversation ? undefined : saveWorkspaceFileAs}
               onOpenUIAction={handleOpenUIAction}
               openUISubmitDisabled={isReadOnlyConversation || isScheduledConversation || send.isPending || steerPending}
             />
@@ -1316,12 +1317,13 @@ function ChatSession({ target, close, workspace, inline }: {
               {message.attachments && message.attachments.length > 0 && <div className="chat-user-attachments">
                 {message.attachments.map((att, idx) => att.kind === 'image' && att.preview
                   ? <img key={`${att.name}-${idx}`} src={att.preview} alt={att.name} className="chat-user-image" />
-                  : <SimpleTooltip key={`${att.path ?? att.name}-${idx}`} content={att.path || att.name}>
+                  : <SimpleTooltip key={`${att.path ?? att.name}-${idx}`} content={isBackupRestoredConversation ? `${att.name}（未包含在备份中）` : (att.path || att.name)}>
                       <span className="chat-chip max-w-64 pr-2">
                         {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                           : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                             : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
                         <span className="truncate">{att.name}</span>
+                        {isBackupRestoredConversation && <span className="shrink-0 text-[11px] text-muted-foreground">未包含在备份中</span>}
                       </span>
                     </SimpleTooltip>)}
               </div>}
@@ -1382,9 +1384,11 @@ function ChatSession({ target, close, workspace, inline }: {
       {isReadOnlyConversation ? (
         <section aria-label="只读会话提示" className="chat-composer-form flex items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground">
           <span>
-            {readOnlyReason === 'article_archived'
-              ? '关联文章已归档，此会话仅可查看。恢复文章后可继续对话。'
-              : '关联文章已删除，此会话仅可查看。'}
+            {readOnlyReason === 'backup_restored'
+              ? '此对话来自历史备份，当前为只读模式，仅可查看与复制内容。'
+              : readOnlyReason === 'article_archived'
+                ? '关联文章已归档，此会话仅可查看。恢复文章后可继续对话。'
+                : '关联文章已删除，此会话仅可查看。'}
           </span>
           {readOnlyReason === 'article_archived' && (
             <Button type="button" size="xs" variant="outline" onClick={() => useWorkspace.getState().showSettings('archived-articles')}>

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { scheduleSaveOverviewPreferences } from '@/features/categories/overview-prefs-sync'
 
 const key = 'overview.autoTranslate'
 function subscribe(update: () => void) {
@@ -17,4 +18,5 @@ export function useOverviewTranslation() {
 export function setOverviewTranslation(enabled: boolean) {
   localStorage.setItem(key, String(enabled))
   window.dispatchEvent(new Event(key))
+  scheduleSaveOverviewPreferences()
 }

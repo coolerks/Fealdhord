@@ -1,6 +1,7 @@
 import type { Layout } from './BriefLayout'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { scheduleSaveOverviewPreferences } from './overview-prefs-sync'
 
 export type Landing = 'overview' | 'articles'
 export type Goal = { text: string; status: 'active' | 'paused' | 'done' }
@@ -71,12 +72,20 @@ export const useTracking = create<TrackingState>()(
   persist(
     (set) => ({
       global: defaults,
-      update: (patch) => set((state) => ({ global: { ...state.global, ...patch } })),
+      update: (patch) =>
+        set((state) => {
+          queueMicrotask(scheduleSaveOverviewPreferences)
+          return { global: { ...state.global, ...patch } }
+        }),
       landing: 'overview',
       entries: {},
-      setLanding: (landing) => set({ landing }),
+      setLanding: (landing) => {
+        set({ landing })
+        queueMicrotask(scheduleSaveOverviewPreferences)
+      },
       save: (id, config) =>
         set((state) => {
+          queueMicrotask(scheduleSaveOverviewPreferences)
           const entries = { ...state.entries }
           if (config) entries[id] = config
           else {

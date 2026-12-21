@@ -5,6 +5,7 @@ import type { CategoryInfo } from '@/lib/navigation-api'
 import { Overview } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service'
 import type { OverviewResult } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 import { effective, newTracking, useTracking, type Tracking } from './tracking'
+import { scheduleSaveOverviewPreferences } from './overview-prefs-sync'
 
 export type Topic = Pick<CategoryInfo, 'id' | 'name' | 'description' | 'revision'>
 const hour = 3600000
@@ -47,6 +48,7 @@ export function saveOverviewRange(id: string, range: string) {
   if (!persistentRanges.has(range)) return
   try {
     localStorage.setItem('overview.range.' + id, range)
+    scheduleSaveOverviewPreferences()
   } catch {
     // 忽略存储写入异常
   }

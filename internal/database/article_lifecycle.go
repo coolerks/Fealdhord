@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"time"
 
@@ -173,11 +174,19 @@ func (s *Store) ListArchivedArticles(ctx context.Context, search string, limit, 
 	return items, total, rows.Err()
 }
 
-// ArticleConversationReadOnly 判断会话是否因关联文章已归档或已删除而只读。
-// 返回值为空字符串表示可正常交互；"article_archived" 表示文章已归档；"article_deleted" 表示文章已删除。
+// ArticleConversationReadOnly 判断会话是否因备份恢复、关联文章已归档或已删除而只读。
+// 返回值为空字符串表示可正常交互；"backup_restored" 表示来自历史备份；"article_archived" 表示文章已归档；"article_deleted" 表示文章已删除。
 func (s *Store) ArticleConversationReadOnly(ctx context.Context, conversationID string) (string, error) {
 	if strings.TrimSpace(conversationID) == "" {
 		return "", nil
+	}
+	var restored int
+	err := s.db.QueryRowContext(ctx, `SELECT restored_read_only FROM conversations WHERE id = ?`, conversationID).Scan(&restored)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", err
+	}
+	if restored == 1 {
+		return "backup_restored", nil
 	}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT l.context_id, a.id, a.archived_at
@@ -208,7 +217,7 @@ func (s *Store) ArticleConversationReadOnly(ctx context.Context, conversationID 
 	return reason, rows.Err()
 }
 
-// ArticleConversationsReadOnlyMap 批量查询一组会话的文章只读原因。
+// ArticleConversationsReadOnlyMap 批量查询一组会话的只读原因（备份恢复优先于文章状态）。
 func (s *Store) ArticleConversationsReadOnlyMap(ctx context.Context, conversationIDs []string) (map[string]string, error) {
 	out := map[string]string{}
 	clean := normalizeIDs(conversationIDs)
@@ -220,6 +229,26 @@ func (s *Store) ArticleConversationsReadOnlyMap(ctx context.Context, conversatio
 	args := make([]any, len(clean))
 	for i, id := range clean {
 		args[i] = id
+	}
+	restoredRows, err := s.db.QueryContext(ctx, `
+		SELECT id FROM conversations WHERE restored_read_only = 1 AND id IN (`+placeholders+`)
+	`, args...)
+	if err != nil {
+		return nil, err
+	}
+	for restoredRows.Next() {
+		var convID string
+		if err := restoredRows.Scan(&convID); err != nil {
+			_ = restoredRows.Close()
+			return nil, err
+		}
+		out[convID] = "backup_restored"
+	}
+	if err := restoredRows.Close(); err != nil {
+		return nil, err
+	}
+	if err := restoredRows.Err(); err != nil {
+		return nil, err
 	}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT l.conversation_id, a.id, a.archived_at
@@ -237,6 +266,9 @@ func (s *Store) ArticleConversationsReadOnlyMap(ctx context.Context, conversatio
 		var archivedAt sql.NullInt64
 		if err := rows.Scan(&convID, &articleID, &archivedAt); err != nil {
 			return nil, err
+		}
+		if out[convID] == "backup_restored" {
+			continue
 		}
 		if !articleID.Valid {
 			out[convID] = "article_deleted"

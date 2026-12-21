@@ -241,6 +241,7 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
             }
             setCards(next)
             localStorage.setItem('overview.more', v)
+          void import('./overview-prefs-sync').then(m => m.scheduleSaveOverviewPreferences())
           }}
         >
           <SimpleTooltip content="列表视图">

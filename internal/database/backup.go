@@ -128,3 +128,75 @@ func RestoreSnapshot(ctx context.Context, source, destination string) error {
 	}
 	return snapshot(ctx, db, destination)
 }
+
+// CheckSnapshotCompatibility 只读检查备份快照的 SQLite 完整性、外键与 schema 版本兼容性。
+// 允许旧版备份升迁至新版应用，拒绝高于当前应用支持版本的备份。
+func CheckSnapshotCompatibility(ctx context.Context, source string) (int64, error) {
+	db, err := openSnapshot(source)
+	if err != nil {
+		return 0, fmt.Errorf("打开快照失败: %w", err)
+	}
+	defer db.Close()
+	if err := checkDatabase(ctx, db); err != nil {
+		return 0, err
+	}
+	var current int64
+	if err := db.QueryRowContext(ctx, `SELECT COALESCE(MAX(version_id), 0) FROM goose_db_version WHERE is_applied = 1`).Scan(&current); err != nil {
+		return 0, fmt.Errorf("读取快照数据库版本失败: %w", err)
+	}
+	target, err := TargetSchemaVersion(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("读取应用支持版本失败: %w", err)
+	}
+	if current > target {
+		return current, fmt.Errorf("备份数据库版本 %d 高于当前应用支持的 %d，请先升级折栈后再恢复", current, target)
+	}
+	return current, nil
+}
+
+// HasUserData 判断当前数据库是否存在非空用户数据（用于决定恢复前是否需要留底）。
+func (s *Store) HasUserData(ctx context.Context) (bool, error) {
+	var count int64
+	err := s.db.QueryRowContext(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM feeds) +
+			(SELECT COUNT(*) FROM categories) +
+			(SELECT COUNT(*) FROM articles) +
+			(SELECT COUNT(*) FROM conversations) +
+			(SELECT COUNT(*) FROM ai_providers)
+	`).Scan(&count)
+	return count > 0, err
+}
+
+// RestoredStateSummary 记录恢复换入后执行的静默保护结果。
+type RestoredStateSummary struct {
+	ReadOnlyConversations int64 `json:"read_only_conversations"`
+	PausedScheduledTasks  int64 `json:"paused_scheduled_tasks"`
+}
+
+// MarkRestoredState 将恢复后的历史 AI 会话全部标为只读，并暂停所有已启用的 AI 定时任务。
+func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, error) {
+	s.write.Lock()
+	defer s.write.Unlock()
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return RestoredStateSummary{}, err
+	}
+	defer tx.Rollback()
+	var summary RestoredStateSummary
+	res, err := tx.ExecContext(ctx, `UPDATE conversations SET restored_read_only = 1 WHERE restored_read_only = 0`)
+	if err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("标记历史会话只读失败: %w", err)
+	}
+	summary.ReadOnlyConversations, _ = res.RowsAffected()
+
+	res, err = tx.ExecContext(ctx, `UPDATE scheduled_tasks SET enabled = 0 WHERE enabled = 1`)
+	if err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("暂停恢复后的定时任务失败: %w", err)
+	}
+	summary.PausedScheduledTasks, _ = res.RowsAffected()
+	if err := tx.Commit(); err != nil {
+		return RestoredStateSummary{}, err
+	}
+	return summary, nil
+}

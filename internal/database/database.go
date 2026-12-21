@@ -129,3 +129,54 @@ func (s *Store) SavePreferences(ctx context.Context, value string, revision, upd
 	})
 	return rows == 1, err
 }
+
+// LoadAppSetting 按 key 读取 app_settings 中的 JSON 值；不存在时返回空字符串和 nil。
+func (s *Store) LoadAppSetting(ctx context.Context, key string) (string, error) {
+	var value string
+	err := s.db.QueryRowContext(ctx, `SELECT value_json FROM app_settings WHERE key = ?`, key).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return value, err
+}
+
+// SaveAppSetting 按 key 原子写入或更新 app_settings 中的 JSON 值。
+func (s *Store) SaveAppSetting(ctx context.Context, key, valueJSON string, updatedAt int64) error {
+	s.write.Lock()
+	defer s.write.Unlock()
+	_, err := s.db.ExecContext(ctx, `
+		INSERT INTO app_settings (key, value_json, schema_version, revision, updated_at)
+		VALUES (?, ?, 1, 1, ?)
+		ON CONFLICT(key) DO UPDATE SET
+			value_json = excluded.value_json,
+			revision = app_settings.revision + 1,
+			updated_at = excluded.updated_at
+	`, key, valueJSON, updatedAt)
+	return err
+}
+
+// CurrentSchemaVersion 返回当前打开数据库的 goose schema 版本号。
+func (s *Store) CurrentSchemaVersion(ctx context.Context) (int64, error) {
+	var version int64
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(version_id), 0) FROM goose_db_version WHERE is_applied = 1`).Scan(&version)
+	return version, err
+}
+
+// TargetSchemaVersion 返回当前应用内置迁移支持的最大数据库版本号。
+func TargetSchemaVersion(ctx context.Context) (int64, error) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		return 0, err
+	}
+	defer db.Close()
+	provider, err := goose.NewProvider(goose.DialectSQLite3, db, migrations.Files, goose.WithGoMigrations(
+		goose.NewGoMigration(21, &goose.GoFunc{RunTx: repairNotificationSchema}, nil),
+		goose.NewGoMigration(22, &goose.GoFunc{RunTx: repairAISchema}, nil),
+		goose.NewGoMigration(47, &goose.GoFunc{RunTx: migrateArticleAIProfiles}, nil),
+	))
+	if err != nil {
+		return 0, err
+	}
+	_, target, err := provider.GetVersions(ctx)
+	return target, err
+}
