@@ -29,6 +29,7 @@ type Workspace = {
   archivesTab: ArchivesTab
   settingsOpen: boolean
   settingsPresentation: SettingsPresentation
+  notificationsOpen: boolean
   paletteOpen: boolean
   searchOpen: boolean
   helpOpen: boolean
@@ -44,6 +45,7 @@ type Workspace = {
   retrySave: () => void
   showSettings: (tab?: SettingsTabTarget) => void
   closeSettings: () => void
+  setNotificationsOpen: (open: boolean) => void
   openSaveURL: (url?: string) => void
   closeSaveURL: () => void
 }
@@ -60,7 +62,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsOpen: false, settingsPresentation: 'full', paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -123,6 +125,9 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     requestAnimationFrame(() => {
       if (!get().settingsOpen) restoreSettingsFocus()
     })
+  },
+  setNotificationsOpen(open) {
+    set({ notificationsOpen: open })
   },
   openSaveURL(url = '') {
     set({ saveURLOpen: true, saveURLInitial: url.trim() })

@@ -1,5 +1,7 @@
 # 最近交接
 
+2026-12-21 完成「通知中心 v1 与全应用通知规范重构」（任务 `12-21-notification-center`，迁移 `00055_notification_center.sql`）：1）后端新增 `notification_inbox` 与 `refresh_batch_id`、`builtin:inbox` 内置渠道、逐条规则按刷新批次合并、旧定时任务无渠道与 `local_pending` 迁移、外部渠道终态失败 30 分钟合并告警及备份恢复保护（历史标已读、待处理标失效、取消待外发）；2）前端新增 `Popover` 组件、侧栏设置按钮左侧动态 `bell` 按钮（角标支持数字/红点/关闭）与浮层卡片（`全部 / 未读 / 待处理` 筛选、合并文章单篇直达、命令面板入口），统一区分临时反馈与即时通知、系统原生通知策略（仅后台或失焦 / 始终发送 / 关闭）、AI 审批/提问/计划确认/异常终止/后台回复完成路由、订阅刷新失败入库与「设置 → 通知」重组。`go test -race ./internal/notification`（含新增通知中心、批次合并、待处理隔离、外部失败兜底与恢复保护用例）、`internal/settings`/`internal/database` 测试、`go vet ./...`、`go build ./...`、Wails TypeScript 绑定、前端 `tsc --noEmit`、修改文件 ESLint、`notifications.test.ts`（3/3）、`ScheduledTasks.test.tsx`（3/3）、`use-rss-sync.test.tsx` 新增用例与 `npm run build` 均通过；原生系统通知弹框及三端实机窗口焦点切换待实机验证。
+
 备份恢复复查后续验证请关注 Windows 文件占用、Linux AppImage 和 macOS 真实退出重启，以及真实对象存储跨周期调度。本地 15 项 Go 定向测试、3 项竞态检查、设置页测试、前端类型检查及 Go 构建通过。未使用用户库或真实凭据。
 
 2026-12-21 完成「备份与恢复 v1」Code Review 全部 11 项问题修复与回归测试补齐（覆盖恢复中间失败原子回滚与回滚后重启、S3 托管对象严格归属校验、重试耗尽防每分钟重跑、改配置作废旧待重试包、保存校验前置与钥匙串补偿、仅库外数据留底、恢复历史会话工作区隔离、概览恢复清旧 `localStorage` 整库替换、失败提醒事件监听及等待 PID 退出/Linux `APPIMAGE` 重启）。`go test -race ./internal/backup`、`internal/database`/`internal/settings`/`internal/chat` 相关测试、`go vet`、`go build ./...`、Wails 绑定、前端 `tsc`/`eslint`/19 项测试与 `npm run build` 通过；沙盒回环端口限制的 `httptest` 用例、三端实机换机与真实 S3 桶待实机验证。

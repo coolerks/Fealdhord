@@ -20,6 +20,9 @@ function normalizeSnapshot(snapshot: NativeSnapshot): Snapshot {
       today_excluded_categories: preferences.today_excluded_categories ?? [],
       today_excluded_feeds: preferences.today_excluded_feeds ?? [],
       default_startup_scope: preferences.default_startup_scope ?? '',
+      system_notification_mode: preferences.system_notification_mode || 'background',
+      bell_badge_mode: preferences.bell_badge_mode || 'count',
+      ai_completion_notifications_enabled: preferences.ai_completion_notifications_enabled ?? true,
     },
   }
 }

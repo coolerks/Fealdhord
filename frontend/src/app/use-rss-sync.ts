@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { notify } from '@/lib/notifications'
+import { emitInboxNotice, toastFeedback } from '@/lib/notifications'
 import { useQueryClient } from '@tanstack/react-query'
 import { rssAPI } from '@/lib/rss-api'
 import { invalidateRSS } from '@/lib/refresh'
@@ -13,20 +13,42 @@ export function useRSSSync() {
   const snapshot = useRefresh(state=>state.snapshot)
   const error = useRefresh(state => state.error)
   useEffect(() => {
-    if (error) void notify(error, undefined, true)
+    if (error) toastFeedback(error, undefined, 'error')
   }, [error])
   const handledGeneration = useRef(-1)
   useEffect(() => {
     if (!snapshot?.operation_id || isRefreshing(snapshot) || snapshot.generation <= handledGeneration.current) return
     handledGeneration.current = snapshot.generation
     invalidateRSS(client)
-    if (!useWorkspace.getState().preferences?.refresh_notifications_enabled) return
+    const prefs = useWorkspace.getState().preferences
     const failed = snapshot.failed_count ?? snapshot.results?.filter(result => result.status === 'failed').length ?? 0
     const skipped = snapshot.skipped_count ?? 0
     const cancelled = snapshot.cancelled_count ?? 0
-    const title = snapshot.status === 'cancelled' ? '刷新已取消' : failed || skipped ? '刷新结束' : '刷新完成'
     const detail = [`${snapshot.completed}/${snapshot.total} 个订阅`, failed && `${failed} 个失败`, skipped && `${skipped} 个跳过`, cancelled && `${cancelled} 个取消`].filter(Boolean).join(' · ')
-    void notify(title, detail, failed > 0, 'subscription-refresh')
+    if (failed > 0 && snapshot.status !== 'cancelled') {
+      // 有失败时始终写入通知中心留存；未开启「刷新完成提醒」时静默写入不主动打扰
+      void emitInboxNotice({
+        source: 'refresh',
+        kind: 'refresh_failed',
+        severity: 'error',
+        title: failed >= snapshot.total ? '订阅刷新失败' : '部分订阅刷新失败',
+        body: detail,
+        action_state: 'none',
+        sticky: failed >= snapshot.total || !prefs?.refresh_toast_auto_dismiss,
+        dedupe_key: `refresh:${snapshot.operation_id}`,
+        merge_window_ms: 0,
+        reopen_unread: false,
+        silent: !prefs?.refresh_notifications_enabled,
+        system_title: '订阅刷新存在失败',
+        system_body: detail,
+        target: { settings_section: 'feeds' },
+      })
+      return
+    }
+    // 刷新全部成功或手动取消：仅作临时反馈，不进通知中心
+    if (!prefs?.refresh_notifications_enabled) return
+    const title = snapshot.status === 'cancelled' ? '刷新已取消' : skipped ? '刷新结束' : '刷新完成'
+    toastFeedback(title, detail, 'info', 'subscription-refresh')
   }, [client, snapshot])
   const operationID = isRefreshing(snapshot) ? snapshot?.operation_id : undefined
   useEffect(() => {

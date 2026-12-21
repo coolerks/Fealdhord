@@ -578,7 +578,9 @@ export function SettingsDialog({ sidebar, motionMode }: {
       </>}
       {tab === 'notifications' && <>
         <NotificationPreferences
-          mode={preferences.notification_mode}
+          systemMode={preferences.system_notification_mode || 'background'}
+          bellBadgeMode={preferences.bell_badge_mode || 'count'}
+          aiCompletionEnabled={preferences.ai_completion_notifications_enabled ?? true}
           refreshEnabled={preferences.refresh_notifications_enabled}
           autoDismiss={preferences.refresh_toast_auto_dismiss}
           patch={patch}
@@ -809,22 +811,36 @@ function IntegerPreference({ id, label, value, max, onChange }: {
   </SettingRow>
 }
 
-function NotificationPreferences({ mode, refreshEnabled, autoDismiss, patch }: {
-  mode: string
+function NotificationPreferences({
+  systemMode,
+  bellBadgeMode,
+  aiCompletionEnabled,
+  refreshEnabled,
+  autoDismiss,
+  patch,
+}: {
+  systemMode: string
+  bellBadgeMode: string
+  aiCompletionEnabled: boolean
   refreshEnabled: boolean
   autoDismiss: boolean
   patch: (delta: Partial<Preferences>) => void
 }) {
   const [authorizing, setAuthorizing] = useState(false)
 
-  async function selectMode(next: string) {
-    if (next === 'toast') {
-      patch({ notification_mode: next })
-    } else if (next === 'native') {
+  async function selectSystemMode(next: string) {
+    if (next === 'off') {
+      patch({ system_notification_mode: 'off', notification_mode: 'toast' })
+      return
+    }
+    if (next === 'background' || next === 'always') {
       setAuthorizing(true)
       try {
-        if (await Authorize()) patch({ notification_mode: next })
-        else toast.add({ title: '系统通知权限未开启', type: 'error' })
+        if (await Authorize()) {
+          patch({ system_notification_mode: next, notification_mode: 'native' })
+        } else {
+          toast.add({ title: '系统通知权限未开启', type: 'error' })
+        }
       } catch {
         toast.add({ title: '系统通知不可用', type: 'error' })
       } finally {
@@ -834,21 +850,55 @@ function NotificationPreferences({ mode, refreshEnabled, autoDismiss, patch }: {
   }
 
   return (
-    <SettingSection title="桌面提醒">
+    <SettingSection title="通知中心与系统提醒">
       <SettingCard>
-        <ChoiceRow name="notification-mode" label="通知方式" value={mode} disabled={authorizing}
-          choices={[['toast', '应用内通知', 'panel-right-open'], ['native', '系统通知', 'monitor-cog']]}
-          onChange={next => { void selectMode(next) }} />
+        <ChoiceRow
+          name="system-notification-mode"
+          label="系统原生通知"
+          value={systemMode}
+          disabled={authorizing}
+          choices={[
+            ['background', '仅后台 / 失焦', 'monitor-cog'],
+            ['always', '始终发送', 'bell'],
+            ['off', '关闭', 'x'],
+          ]}
+          onChange={next => { void selectSystemMode(next) }}
+        />
+        <ChoiceRow
+          name="bell-badge-mode"
+          label="通知图标角标"
+          value={bellBadgeMode}
+          choices={[
+            ['count', '未读数量', 'bell'],
+            ['dot', '仅红点', 'circle-help'],
+            ['none', '不显示', 'x'],
+          ]}
+          onChange={next => patch({ bell_badge_mode: next })}
+        />
         <SettingRow>
-          <FieldLabel htmlFor="refresh-notifications-enabled" className="font-normal">订阅更新通知</FieldLabel>
-          <Switch id="refresh-notifications-enabled" checked={refreshEnabled}
-            onCheckedChange={checked => patch({ refresh_notifications_enabled: checked })} />
+          <FieldLabel htmlFor="ai-completion-notifications-enabled" className="font-normal">AI 后台回复完成通知</FieldLabel>
+          <Switch
+            id="ai-completion-notifications-enabled"
+            checked={aiCompletionEnabled}
+            onCheckedChange={checked => patch({ ai_completion_notifications_enabled: checked })}
+          />
+        </SettingRow>
+        <SettingRow>
+          <FieldLabel htmlFor="refresh-notifications-enabled" className="font-normal">刷新完成提醒</FieldLabel>
+          <Switch
+            id="refresh-notifications-enabled"
+            checked={refreshEnabled}
+            onCheckedChange={checked => patch({ refresh_notifications_enabled: checked })}
+          />
         </SettingRow>
         {refreshEnabled && (
           <SettingRow>
-            <FieldLabel htmlFor="refresh-toast-auto-dismiss" className="font-normal">自动收起应用内订阅更新通知</FieldLabel>
-            <Switch id="refresh-toast-auto-dismiss" checked={autoDismiss}
-              onCheckedChange={checked => patch({ refresh_toast_auto_dismiss: checked })} />
+            <FieldLabel htmlFor="refresh-toast-auto-dismiss" className="font-normal">自动收起刷新异常弹窗</FieldLabel>
+            <Switch
+              id="refresh-toast-auto-dismiss"
+              checked={autoDismiss}
+              onCheckedChange={checked => patch({ refresh_toast_auto_dismiss: checked })}
+            />
           </SettingRow>
         )}
       </SettingCard>

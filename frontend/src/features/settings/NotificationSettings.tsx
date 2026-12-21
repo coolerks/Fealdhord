@@ -10,7 +10,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { Textarea } from '@/components/ui/textarea'
 import { defaultZone, FlagField, Selection, TextField, time, toggle, zones } from '@/features/notifications/notification-fields'
 import { native } from '@/lib/native'
-import { notify } from '@/lib/notifications'
+import { BUILTIN_INBOX_CHANNEL_ID, notify } from '@/lib/notifications'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { NotificationVerification } from './NotificationVerification'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from './settings-primitives'
@@ -175,7 +175,7 @@ const blankChannel: ChannelInput = {
   id: '', name: '', platform: 'telegram', target: '', mode: '', targets: [], recipients: [], address: '', signing: '', context: '', media_app_id: '', media_secret: '', enabled: true, verified: false, revision: 0,
 }
 const blankRule: Rule = {
-  id: '', name: '', mode: 'instant', categories: [], channels: [], body: false, image: false,
+  id: '', name: '', mode: 'instant', categories: [], channels: [BUILTIN_INBOX_CHANNEL_ID], body: false, image: false,
   enabled: true, revision: 0, next_at: 0, timezone: defaultZone, send_at: '20:00', window_start: '00:00', window_end: '20:00',
 }
 
@@ -331,23 +331,31 @@ export function NotificationSettings() {
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{value.name}</span>
-                <StatusBadge tone={value.verified ? (value.enabled ? 'active' : 'muted') : 'warning'}>
-                  {value.verified ? (value.enabled ? '已启用' : '已停用') : '待验证'}
-                </StatusBadge>
+                {value.builtin ? (
+                  <StatusBadge tone="active">内置</StatusBadge>
+                ) : (
+                  <StatusBadge tone={value.verified ? (value.enabled ? 'active' : 'muted') : 'warning'}>
+                    {value.verified ? (value.enabled ? '已启用' : '已停用') : '待验证'}
+                  </StatusBadge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground">
-                {platforms.find(item => item.value === value.platform)?.label ?? value.platform}
+                {value.builtin
+                  ? '应用内通知中心 · 保留历史与未读提醒'
+                  : platforms.find(item => item.value === value.platform)?.label ?? value.platform}
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => editChannel(value)}>编辑</Button>
-              {value.recipients?.some(recipient => !recipient.verified) ? (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => openVerification(value)}>验证收件</Button>
-              ) : value.recipients?.length ? (
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.TestChannel(value.id))}>发送测试</Button>
-              ) : null}
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteChannel(value.id, value.revision))}>删除</Button>
-            </div>
+            {!value.builtin && (
+              <div className="flex shrink-0 flex-wrap items-center gap-1">
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => editChannel(value)}>编辑</Button>
+                {value.recipients?.some(recipient => !recipient.verified) ? (
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => openVerification(value)}>验证收件</Button>
+                ) : value.recipients?.length ? (
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.TestChannel(value.id))}>发送测试</Button>
+                ) : null}
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteChannel(value.id, value.revision))}>删除</Button>
+              </div>
+            )}
           </SettingRow>
         ))}
       </SettingCard>

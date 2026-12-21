@@ -1282,3 +1282,11 @@ html:is(:not([data-color-theme]), [data-color-theme="default"])[data-default-den
 .demo-widget-root .chat-header[data-sidebar-collapsed=true] {
   padding-inline-start: 20px;
 }
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-14deg); }
+  45% { transform: rotate(12deg); }
+  70% { transform: rotate(-8deg); }
+  85% { transform: rotate(5deg); }
+}

@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { defaultZone, FlagField, Selection, TextField, time, toggle, zones } from '@/features/notifications/notification-fields'
 import { ModelBrand } from '@/features/settings/ModelMetadata'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
-import { notify } from '@/lib/notifications'
+import { BUILTIN_INBOX_CHANNEL_ID, notify } from '@/lib/notifications'
 import { useWorkspace } from '@/stores/workspace'
 import { List as listAIConfiguration } from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
 import * as chatApi from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
@@ -428,7 +428,11 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
           <Switch
             id="notification-task-notify-enabled"
             checked={Boolean(task.notify_enabled)}
-            onCheckedChange={checked => onChange({ ...task, notify_enabled: checked, channels: checked ? (task.channels ?? []) : [] })}
+            onCheckedChange={checked => onChange({
+              ...task,
+              notify_enabled: checked,
+              channels: checked ? (task.channels?.length ? task.channels : [BUILTIN_INBOX_CHANNEL_ID]) : [],
+            })}
           />
         </div>
         {task.notify_enabled && (

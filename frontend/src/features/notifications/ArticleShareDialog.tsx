@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import type { Article } from '@/lib/library'
 import { notify } from '@/lib/notifications'
-import { ListChannels, SendArticle } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
+import { ListExternalChannels, SendArticle } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 
 const contentFields = [
   ['title', '标题'],
@@ -29,7 +29,7 @@ type Props = {
 
 export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit, onClose, onCloseAutoFocus }: Props) {
   const client = useQueryClient()
-  const channels = useQuery({ queryKey: ['notifications', 'channels'], queryFn: () => ListChannels(), retry: false })
+  const channels = useQuery({ queryKey: ['notifications', 'external-channels'], queryFn: () => ListExternalChannels(), retry: false })
   const [destinations, setDestinations] = useState<string[]>([])
   const [channelPickerOpen, setChannelPickerOpen] = useState(false)
   const [content, setContent] = useState({ title: true, summary: true, link: true, full_text: false })
@@ -39,7 +39,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
   const articleCount = Number(count)
   const maxMessageChars = Number(messageLimit)
   const validCount = Number.isInteger(articleCount) && articleCount > 0 && articleCount <= articles.length
-  const options = (channels.data ?? []).filter(channel => channel.enabled && channel.verified)
+  const options = (channels.data ?? []).filter(channel => !channel.builtin && channel.enabled && channel.verified)
     .map(channel => ({ value: channel.id, label: channel.name }))
   const selected = destinations.filter(id => options.some(option => option.value === id))
   const allSelected = options.length > 0 && selected.length === options.length

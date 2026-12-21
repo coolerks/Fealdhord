@@ -1,23 +1,84 @@
+import type { QueryClient } from '@tanstack/react-query'
 import { Send } from '../../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier'
-import { useWorkspace } from '@/stores/workspace'
+import {
+  CreateInboxItem,
+  MarkInboxRead,
+  ResolveInboxByDedupeKey,
+} from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
+import type {
+  InboxCreateInput,
+  InboxEvent,
+  InboxItem,
+} from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
+import { useWorkspace, type SettingsTabTarget } from '@/stores/workspace'
 import { toast } from '@/components/ui/toast-manager'
+import { openChat } from '@/features/chat/chat-scope'
+import { libraryAPI } from './library-api'
+import { cacheArticle } from './library-query'
+import { isDemoMode } from '@/demo/mode'
 
 let sequence = 0
+const activeStickyToasts = new Map<string, string>()
 
-export async function notify(title: string, description?: string, error = false, kind?: 'subscription-refresh') {
-  const preferences = useWorkspace.getState().preferences
-  if (preferences?.notification_mode === 'native') {
-    try {
-      await Send(`fealdhord-${Date.now()}-${++sequence}`, title, description ?? '')
-      return
-    } catch {
-      description = [description, '系统通知无法送达'].filter(Boolean).join(' · ')
-    }
+export const BUILTIN_INBOX_CHANNEL_ID = 'builtin:inbox'
+
+export function isAppBackgrounded(): boolean {
+  if (typeof document === 'undefined') return false
+  return document.hidden || !document.hasFocus()
+}
+
+export function shouldSendSystemNotification(): boolean {
+  const mode = useWorkspace.getState().preferences?.system_notification_mode ?? 'background'
+  if (mode === 'off') return false
+  if (mode === 'always') return true
+  return isAppBackgrounded()
+}
+
+export async function sendSystemNotification(title: string, body = ''): Promise<boolean> {
+  if (isDemoMode()) return false
+  try {
+    await Send(`fealdhord-${Date.now()}-${++sequence}`, title, body)
+    return true
+  } catch {
+    return false
   }
+}
+
+/**
+ * 临时通知（瞬时反馈）：复制、收藏、标已读、保存、表单提示、刷新全部成功等。
+ * 仅弹短时自动关闭 Toast，不写入通知中心，不发送系统原生通知。
+ */
+export function toastFeedback(
+  title: string,
+  description?: string,
+  type: 'info' | 'success' | 'warning' | 'error' = 'info',
+  id?: string,
+) {
+  return toast.add({
+    title,
+    description,
+    type,
+    id,
+    timeout: 4500,
+  })
+}
+
+/**
+ * 兼容旧调用的瞬时反馈入口。
+ */
+export async function notify(
+  title: string,
+  description?: string,
+  error = false,
+  kind?: 'subscription-refresh',
+) {
+  const preferences = useWorkspace.getState().preferences
   toast.add({
-    title, description, type: error ? 'error' : 'info',
+    title,
+    description,
+    type: error ? 'error' : 'info',
     id: kind,
-    timeout: kind === 'subscription-refresh' && !preferences?.refresh_toast_auto_dismiss ? 0 : undefined,
+    timeout: kind === 'subscription-refresh' && !preferences?.refresh_toast_auto_dismiss ? 0 : 4500,
   })
 }
 
@@ -35,9 +96,178 @@ export function notifyWithUndo(title: string, onUndo: () => Promise<void> | void
         undone = true
         toast.close(id)
         void Promise.resolve(onUndo()).catch(() => {
-          void notify('撤销失败，请重试', undefined, true)
+          toastFeedback('撤销失败，请重试', undefined, 'error')
         })
       },
     },
   })
+}
+
+/**
+ * 正式通知：持久化写入应用内通知中心，并通过统一事件管线决定前台 Toast 与后台系统通知。
+ */
+export async function emitInboxNotice(input: InboxCreateInput): Promise<InboxItem | null> {
+  if (isDemoMode()) return null
+  try {
+    return await CreateInboxItem(input)
+  } catch {
+    // 降级：后端不可用时至少在前台展示一条 Toast
+    if (!input.silent) {
+      toast.add({
+        title: input.title,
+        description: input.body || undefined,
+        type: (input.severity as 'info' | 'success' | 'warning' | 'error') || 'info',
+        timeout: input.sticky ? 0 : 5000,
+      })
+    }
+    return null
+  }
+}
+
+export async function resolveInboxNotice(dedupeKey: string, state: 'resolved' | 'expired' = 'resolved') {
+  if (!dedupeKey || isDemoMode()) return
+  const existingToastId = activeStickyToasts.get(dedupeKey)
+  if (existingToastId) {
+    toast.close(existingToastId)
+    activeStickyToasts.delete(dedupeKey)
+  }
+  try {
+    await ResolveInboxByDedupeKey(dedupeKey, state)
+  } catch {
+    // 忽略关闭阶段偶发错误
+  }
+}
+
+function mapSettingsSection(section?: string): SettingsTabTarget | null {
+  switch (section) {
+    case 'backup-restore':
+    case 'backup':
+      return 'backup'
+    case 'notifications':
+      return 'notifications'
+    case 'about':
+      return 'about'
+    case 'feeds':
+      return 'feeds'
+    case 'ai':
+      return 'ai'
+    case 'chat':
+      return 'chat'
+    case 'logs':
+      return 'logs'
+    case 'general':
+      return 'general'
+    default:
+      return null
+  }
+}
+
+export async function navigateInboxTarget(
+  item: InboxItem,
+  queryClient: QueryClient,
+  overrideArticleId?: string,
+) {
+  const ws = useWorkspace.getState()
+  const target = item.target
+  const articleId = overrideArticleId || target?.article_id || target?.articles?.[0]?.id
+  if (articleId) {
+    if (ws.settingsOpen) ws.closeSettings()
+    try {
+      const article = await libraryAPI.article(articleId)
+      if (!article) {
+        toastFeedback('原文章已删除', undefined, 'info')
+        return
+      }
+      cacheArticle(queryClient, article)
+      ws.patch({ selected_article_id: article.id, reader_open: true })
+    } catch {
+      toastFeedback('文章已删除或暂时无法打开', undefined, 'info')
+    }
+    return
+  }
+  if (target?.conversation_id) {
+    if (ws.settingsOpen) ws.closeSettings()
+    openChat({ kind: 'global', id: '', label: 'AI 助手', conversationId: target.conversation_id })
+    return
+  }
+  if (target?.task_id) {
+    if (ws.settingsOpen) ws.closeSettings()
+    openChat({ kind: 'global', id: '', label: 'AI 助手' })
+    return
+  }
+  const settingsTab = mapSettingsSection(target?.settings_section)
+  if (settingsTab) {
+    ws.showSettings(settingsTab)
+  }
+}
+
+export function presentInboxEvent(
+  event: InboxEvent,
+  queryClient: QueryClient,
+  options?: { suppressForegroundToast?: boolean },
+) {
+  if (event.silent) return
+  const item = event.item
+  if (!item) return
+
+  if (shouldSendSystemNotification()) {
+    const sysTitle = event.system_title || item.title
+    const sysBody = event.system_body || ''
+    void sendSystemNotification(sysTitle, sysBody)
+  }
+
+  // 窗口在后台时不堆叠前台 Toast；仅前台可见时按规则弹 Toast
+  if (isAppBackgrounded() || options?.suppressForegroundToast) return
+
+  const toastType: 'info' | 'success' | 'warning' | 'error' =
+    item.severity === 'error' || item.severity === 'warning' || item.severity === 'success'
+      ? item.severity
+      : 'info'
+
+  const hasNavTarget = Boolean(
+    item.target?.article_id ||
+      item.target?.articles?.length ||
+      item.target?.conversation_id ||
+      item.target?.task_id ||
+      item.target?.settings_section,
+  )
+
+  const toastId = toast.add({
+    id: item.dedupe_key ? `inbox:${item.dedupe_key}` : undefined,
+    title: item.title,
+    description: item.body || undefined,
+    type: toastType,
+    timeout: item.sticky ? 0 : 5000,
+    onClose: () => {
+      if (item.dedupe_key && activeStickyToasts.get(item.dedupe_key) === toastId) {
+        activeStickyToasts.delete(item.dedupe_key)
+      }
+      // 用户关闭前台非当前会话的 AI 正常回复完成短 Toast 时，视作已读
+      if (item.kind === 'ai_reply_done' && item.read_at === 0) {
+        void MarkInboxRead(item.id).then(() => {
+          void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+        })
+      }
+    },
+    ...(hasNavTarget
+      ? {
+          actionProps: {
+            children: item.action_state === 'pending' ? '去处理' : '查看',
+            onClick: () => {
+              toast.close(toastId)
+              if (item.action_state !== 'pending' && item.read_at === 0) {
+                void MarkInboxRead(item.id).then(() => {
+                  void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+                })
+              }
+              void navigateInboxTarget(item, queryClient)
+            },
+          },
+        }
+      : {}),
+  })
+
+  if (item.sticky && item.dedupe_key) {
+    activeStickyToasts.set(item.dedupe_key, toastId)
+  }
 }

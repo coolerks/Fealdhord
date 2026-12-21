@@ -1,45 +1,72 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { QueryClient } from '@tanstack/react-query'
 import { useWorkspace } from '@/stores/workspace'
 import { preferencesFixture } from '@/test/fixtures'
-import { notify } from './notifications'
+import { notify, presentInboxEvent, shouldSendSystemNotification, toastFeedback } from './notifications'
+import type { InboxEvent } from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 
-const { add, send } = vi.hoisted(() => ({ add: vi.fn(), send: vi.fn() }))
-vi.mock('@/components/ui/toast-manager', () => ({ toast: { add } }))
+const { add, close, send, markRead } = vi.hoisted(() => ({
+  add: vi.fn((opts?: { onClose?: () => void }) => (opts ? 'toast-1' : 'toast-1')),
+  close: vi.fn(),
+  send: vi.fn(),
+  markRead: vi.fn(() => Promise.resolve({ unread_count: 0, pending_count: 0, total_count: 1 })),
+}))
+vi.mock('@/components/ui/toast-manager', () => ({ toast: { add, close } }))
 vi.mock('../../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier', () => ({ Send: send }))
+vi.mock('../../bindings/github.com/coolerks/Fealdhord/internal/notification/api', () => ({
+  CreateInboxItem: vi.fn(),
+  MarkInboxRead: markRead,
+  ResolveInboxByDedupeKey: vi.fn(),
+}))
 
 beforeEach(() => {
   vi.resetAllMocks()
   useWorkspace.setState({ preferences: preferencesFixture() })
 })
 
-it('订阅结果默认常驻并复用同一条通知，普通通知沿用自动关闭时间', async () => {
-  await notify('刷新完成', '2/2 个订阅', false, 'subscription-refresh')
-  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'subscription-refresh', timeout: 0 }))
-
-  await notify('刷新完成', '3/3 个订阅', false, 'subscription-refresh')
-  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'subscription-refresh', timeout: 0, description: '3/3 个订阅' }))
+it('临时反馈永远只弹短时 Toast，不发系统通知', async () => {
+  toastFeedback('已复制')
+  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ title: '已复制', timeout: 4500 }))
+  expect(send).not.toHaveBeenCalled()
 
   await notify('连接成功')
-  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ id: undefined, timeout: undefined }))
+  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ title: '连接成功', timeout: 4500 }))
+  expect(send).not.toHaveBeenCalled()
 })
 
-it('开启自动收起后，同一条订阅通知恢复默认关闭时间', async () => {
-  useWorkspace.setState({ preferences: preferencesFixture({ refresh_toast_auto_dismiss: true }) })
-  await notify('刷新完成', undefined, false, 'subscription-refresh')
-  expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'subscription-refresh', timeout: undefined }))
+it('系统通知策略按 off / always / background 生效', () => {
+  useWorkspace.setState({ preferences: preferencesFixture({ system_notification_mode: 'off' }) })
+  expect(shouldSendSystemNotification()).toBe(false)
+
+  useWorkspace.setState({ preferences: preferencesFixture({ system_notification_mode: 'always' }) })
+  expect(shouldSendSystemNotification()).toBe(true)
 })
 
-it('系统通知发送成功不显示 Toast，失败回退时沿用订阅通知设置', async () => {
-  useWorkspace.setState({ preferences: preferencesFixture({ notification_mode: 'native' }) })
-  await notify('刷新完成', '1/1 个订阅', false, 'subscription-refresh')
-  expect(send).toHaveBeenCalledWith(expect.stringMatching(/^fealdhord-/), '刷新完成', '1/1 个订阅')
-  expect(add).not.toHaveBeenCalled()
-
-  send.mockRejectedValueOnce(new Error('不可用'))
-  await notify('刷新结束', '1 个失败', true, 'subscription-refresh')
-  expect(add).toHaveBeenCalledWith(expect.objectContaining({
-    type: 'error',
-    timeout: 0,
-    description: '1 个失败 · 系统通知无法送达',
-  }))
+it('AI 正常回复完成短 Toast 关闭时自动标为已读', () => {
+  const client = new QueryClient()
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const event: InboxEvent = {
+    item: {
+      id: 'inbox-1',
+      source: 'ai',
+      kind: 'ai_reply_done',
+      severity: 'info',
+      title: 'AI 助手已完成回复',
+      body: '点击查看',
+      read_at: 0,
+      action_state: 'none',
+      sticky: false,
+      dedupe_key: 'ai-done:c1:m1',
+      occurrence_count: 1,
+      target: { conversation_id: 'c1' },
+      created_at: Date.now(),
+      updated_at: Date.now(),
+    },
+    stats: { unread_count: 1, pending_count: 0, total_count: 1 },
+  }
+  presentInboxEvent(event, client)
+  expect(add).toHaveBeenCalledWith(expect.objectContaining({ title: 'AI 助手已完成回复', timeout: 5000 }))
+  const callArgs = add.mock.calls[0]?.[0]
+  callArgs?.onClose?.()
+  expect(markRead).toHaveBeenCalledWith('inbox-1')
 })

@@ -5,7 +5,7 @@ import { useNavigation } from '@/features/categories/use-navigation'
 import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { notify } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
-import { useScheduledNotices } from './use-scheduled-notices'
+import { NotificationBell, useInboxMonitor } from '@/features/notifications/NotificationCenter'
 import { UpdateReadyDialog, useUpdaterMonitor } from './UpdateMonitor'
 import { ShortcutKeys } from '@/components/shortcut-keys'
 import { openChat, requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
@@ -110,7 +110,6 @@ function ReaderTransition({ children, className, mode }: {
 
 export function Shell() {
   useRSSSync()
-  useScheduledNotices()
   useChatActivityTracker()
   const chatKind = useChatTarget(state => state.target?.kind)
   const globalChat = chatKind === 'global'
@@ -170,6 +169,7 @@ export function Shell() {
     if (saveStatus === 'error') void notify('偏好保存失败', '可在设置中重试保存。', true)
   }, [saveStatus])
   const client = useQueryClient()
+  useInboxMonitor(client)
   const library=useLibraryQuery()
   const {articles,data,isLoading,isError,refetch,fetchNextPage}=library
   const loadMore = useCallback(() => { void fetchNextPage({ cancelRefetch: false }) }, [fetchNextPage])
@@ -663,12 +663,14 @@ export function Shell() {
                 <TooltipContent side="top">AI</TooltipContent>
               </Tooltip>
             </TabsList>
-            <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
-              label={updaterMonitor.downloadTooltip ?? updaterMonitor.badgeTooltip ?? (chatVisible ? 'AI 设置' : '打开设置')}
-              meaning="settings"
-              spinning={updaterMonitor.downloading}
-              badge={updaterMonitor.hasBadge}
-              onClick={() => showSettings(updaterMonitor.downloading || updaterMonitor.hasBadge ? 'about' : (chatVisible ? 'ai' : undefined))} />
+            <div className="flex items-center gap-1">
+              <NotificationBell />
+              <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
+                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : '打开设置')}
+                meaning="settings"
+                spinning={updaterMonitor.downloading}
+                onClick={() => showSettings(updaterMonitor.downloading ? 'about' : (chatVisible ? 'ai' : undefined))} />
+            </div>
           </footer>
         </div>
       </Tabs>
