@@ -594,14 +594,14 @@ export function NotificationBell() {
               badgeMode === 'count' && unreadCount > 0 ? (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-destructive-foreground shadow-xs"
+                  className="pointer-events-none absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] leading-none font-semibold text-white shadow-xs"
                 >
                   {badgeText}
                 </span>
               ) : (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-background"
+                  className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-red-500 ring-2 ring-background"
                 />
               )
             )}
