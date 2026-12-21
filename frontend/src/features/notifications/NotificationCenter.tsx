@@ -574,38 +574,38 @@ export function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <Button
-              id="open-notifications"
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
-              className={cn(
-                'semantic-icon-button relative size-7 text-muted-foreground hover:text-foreground',
-                open && 'bg-accent text-foreground',
-              )}
-            >
-              <span className={cn('inline-flex items-center justify-center', ringing && 'animate-[wiggle_0.5s_ease-in-out]')}>
-                <AnimatedGlyph icon={Bell} meaning="bell" />
-              </span>
-              {badgeMode !== 'none' && hasIndicator && (
-                badgeMode === 'count' && unreadCount > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-destructive-foreground shadow-xs"
-                  >
-                    {badgeText}
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-destructive ring-2 ring-sidebar"
-                  />
-                )
-              )}
-            </Button>
-          </PopoverTrigger>
+          <span className="icon-hit-area relative">
+            <PopoverTrigger asChild>
+              <Button
+                id="open-notifications"
+                type="button"
+                variant="ghost"
+                size="icon"
+                data-active={open || undefined}
+                aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+                className="semantic-button meaning-bell"
+              >
+                <span className={cn('inline-flex items-center justify-center', ringing && 'animate-[wiggle_0.5s_ease-in-out]')}>
+                  <AnimatedGlyph icon={Bell} meaning="bell" />
+                </span>
+              </Button>
+            </PopoverTrigger>
+            {badgeMode !== 'none' && hasIndicator && (
+              badgeMode === 'count' && unreadCount > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-destructive-foreground shadow-xs"
+                >
+                  {badgeText}
+                </span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-background"
+                />
+              )
+            )}
+          </span>
         </TooltipTrigger>
         <TooltipContent side="top">
           {unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
