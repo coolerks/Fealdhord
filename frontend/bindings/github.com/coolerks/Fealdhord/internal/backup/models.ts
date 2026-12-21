@@ -26,6 +26,7 @@ export class BackupStatus {
     "pending_meta_json"?: string;
     "retry_count"?: number;
     "next_retry_at"?: string;
+    "retry_exhausted_slot"?: string;
 
     /** Creates a new BackupStatus instance. */
     constructor($$source: Partial<BackupStatus> = {}) {
@@ -476,6 +477,7 @@ export class RestoreRequest {
 
 export class RestoreResult {
     "success": boolean;
+    "rolled_back"?: boolean;
     "pre_restore_backup_path"?: string;
     "read_only_conversations": number;
     "paused_scheduled_tasks": number;

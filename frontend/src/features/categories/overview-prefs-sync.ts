@@ -71,6 +71,27 @@ function hasAnyOverviewPrefs(prefs: OverviewPreferences | null | undefined): boo
   return false
 }
 
+// clearLocalOverviewKeys 清空目标设备残留的 4 类概览 localStorage 键，保证恢复遵循整库替换而非合并。
+export function clearLocalOverviewKeys() {
+  try {
+    localStorage.removeItem(TRACKING_KEY)
+    localStorage.removeItem(MORE_KEY)
+    localStorage.removeItem(AUTO_TRANSLATE_KEY)
+    const keysToRemove: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(RANGE_PREFIX)) {
+        keysToRemove.push(k)
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k)
+    }
+  } catch {
+    // 忽略清理异常
+  }
+}
+
 export function scheduleSaveOverviewPreferences() {
   if (isDemoMode() || typeof window === 'undefined') return
   if (saveTimer) clearTimeout(saveTimer)
@@ -84,7 +105,7 @@ export function scheduleSaveOverviewPreferences() {
 }
 
 export async function hydrateOverviewPreferencesFromBackend(
-  applyTracking?: (state: Record<string, unknown>) => void,
+  applyTracking?: (state: Record<string, unknown> | null) => void,
 ) {
   if (hydrated || isDemoMode() || typeof window === 'undefined') return
   hydrated = true
@@ -92,7 +113,9 @@ export async function hydrateOverviewPreferencesFromBackend(
     const res = await GetOverviewPreferences()
     if (!res?.ok) return
     const remote = res.data
-    if (hasAnyOverviewPrefs(remote)) {
+    if (remote?.has_record || hasAnyOverviewPrefs(remote)) {
+      // 后端已存在权威记录（含恢复后的空占位）：先彻底清空目标机旧键，再以 SQLite 内容完整覆写。
+      clearLocalOverviewKeys()
       if (remote?.tracking && typeof remote.tracking === 'object') {
         try {
           const wrapped = { state: remote.tracking, version: 0 }
@@ -101,6 +124,8 @@ export async function hydrateOverviewPreferencesFromBackend(
         } catch {
           // 忽略写入异常
         }
+      } else {
+        applyTracking?.(null)
       }
       if (remote?.more_mode) {
         try {
@@ -112,11 +137,11 @@ export async function hydrateOverviewPreferencesFromBackend(
       if (remote?.auto_translate !== null && remote?.auto_translate !== undefined) {
         try {
           localStorage.setItem(AUTO_TRANSLATE_KEY, String(remote.auto_translate))
-          window.dispatchEvent(new Event(AUTO_TRANSLATE_KEY))
         } catch {
           // 忽略
         }
       }
+      window.dispatchEvent(new Event(AUTO_TRANSLATE_KEY))
       if (remote?.ranges) {
         try {
           for (const [id, range] of Object.entries(remote.ranges)) {
@@ -128,7 +153,7 @@ export async function hydrateOverviewPreferencesFromBackend(
       }
       return
     }
-    // 后端为空时，将存量 localStorage 一次性迁移入库
+    // 仅在从未迁移过的老版本升级场景下，将存量 localStorage 一次性迁移入库
     const local = readLocalOverviewPreferences()
     if (hasAnyOverviewPrefs(local)) {
       await SaveOverviewPreferences(local)
@@ -136,4 +161,8 @@ export async function hydrateOverviewPreferencesFromBackend(
   } catch {
     // 非桌面环境或单测环境安全降级
   }
+}
+
+export function resetOverviewHydrationForTest() {
+  hydrated = false
 }

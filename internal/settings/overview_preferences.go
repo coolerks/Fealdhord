@@ -21,6 +21,7 @@ type OverviewSettingsRepository interface {
 // OverviewPreferences 持久化原 WebView localStorage 中的 4 类概览用户配置，
 // 确保后台定时 S3 备份与跨平台恢复能够完整保留用户追踪设置。
 type OverviewPreferences struct {
+	HasRecord     bool              `json:"has_record,omitempty"`
 	Tracking      json.RawMessage   `json:"tracking,omitempty"`
 	MoreMode      string            `json:"more_mode,omitempty"`
 	AutoTranslate *bool             `json:"auto_translate,omitempty"`
@@ -57,8 +58,9 @@ func (s *Service) GetOverviewPreferences(ctx context.Context) OverviewPreference
 	var prefs OverviewPreferences
 	if err := json.Unmarshal([]byte(raw), &prefs); err != nil {
 		slog.WarnContext(ctx, "解析概览配置失败", "component", "settings", "error", err)
-		return OverviewPreferencesResult{OK: true, Data: &OverviewPreferences{}, RequestID: rand.Text()}
+		return OverviewPreferencesResult{OK: true, Data: &OverviewPreferences{HasRecord: true}, RequestID: rand.Text()}
 	}
+	prefs.HasRecord = true
 	return OverviewPreferencesResult{OK: true, Data: &prefs, RequestID: rand.Text()}
 }
 

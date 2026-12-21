@@ -238,6 +238,18 @@ export function BackupRestoreSettings() {
         restoreTarget.kind === 'local'
           ? await backupAPI.RestoreLocalBackup({ file_path: restoreTarget.filePath, password: restorePassword })
           : await backupAPI.RestoreRemoteBackup({ key: restoreTarget.key, password: restorePassword })
+      if (!res.success && res.rolled_back) {
+        toast.add({
+          title: '恢复失败，已完整还原原有数据',
+          description: res.message || '即将重启折栈以恢复全部服务。',
+          type: 'warning',
+        })
+        setRestoreTarget(null)
+        if (res.requires_restart) {
+          await backupAPI.RestartApp()
+        }
+        return
+      }
       toast.add({
         title: '备份恢复成功，即将重启折栈',
         description:

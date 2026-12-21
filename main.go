@@ -582,7 +582,7 @@ func main() {
 				}
 			},
 			RestartFunc: func() {
-				backup.RelaunchCurrentApp(desktop.Quit)
+				_ = backup.RelaunchCurrentApp(desktop.Quit)
 			},
 			NotifyFailure: func(title, body string) {
 				desktop.Event.Emit("fealdhord:backup-notice", map[string]string{"title": title, "body": body})

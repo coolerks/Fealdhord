@@ -195,6 +195,15 @@ func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, er
 		return RestoredStateSummary{}, fmt.Errorf("暂停恢复后的定时任务失败: %w", err)
 	}
 	summary.PausedScheduledTasks, _ = res.RowsAffected()
+
+	// 若源备份中不包含 overview_preferences，显式写入空占位记录，防止前端重启时把目标机旧 localStorage 反向合并进新库。
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO app_settings (key, value_json, schema_version, revision, updated_at)
+		VALUES ('overview_preferences', '{}', 1, 1, CAST(strftime('%s', 'now') AS INTEGER) * 1000)
+		ON CONFLICT(key) DO NOTHING
+	`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("初始化恢复后概览配置标记失败: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return RestoredStateSummary{}, err
 	}

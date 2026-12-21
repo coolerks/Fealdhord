@@ -52,9 +52,10 @@ type BackupStatus struct {
 	PendingFile     string `json:"pending_file,omitempty"`
 	PendingObject   string `json:"pending_object,omitempty"`
 	PendingDevice   string `json:"pending_device,omitempty"`
-	PendingMetaJSON string `json:"pending_meta_json,omitempty"`
-	RetryCount      int    `json:"retry_count,omitempty"`
-	NextRetryAt     string `json:"next_retry_at,omitempty"`
+	PendingMetaJSON    string `json:"pending_meta_json,omitempty"`
+	RetryCount         int    `json:"retry_count,omitempty"`
+	NextRetryAt        string `json:"next_retry_at,omitempty"`
+	RetryExhaustedSlot string `json:"retry_exhausted_slot,omitempty"`
 }
 
 type StoredConfig struct {

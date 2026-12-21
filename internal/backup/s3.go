@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -333,7 +334,10 @@ func listRemoteBackups(ctx context.Context, backend s3Backend, cfgPrefix, curren
 	return items, nil
 }
 
-// pruneDeviceRemoteBackups 仅删除当前设备前缀下超出 keepCount 的最旧备份对象，绝不触碰其他设备或非 .fhbak 文件。
+var managedBackupFilePattern = regexp.MustCompile(`^[0-9]{8}T[0-9]{6}Z_[a-z0-9]+_[a-z0-9]+\.fhbak$`)
+
+// pruneDeviceRemoteBackups 仅删除当前设备前缀下、文件名与元数据均明确归属折栈本设备且超出 keepCount 的最旧备份对象，
+// 绝不触碰其他设备、子目录或用户在桶内手动存放的 .fhbak 文件。
 func pruneDeviceRemoteBackups(ctx context.Context, backend s3Backend, cfgPrefix, deviceID string, keepCount int) (int, error) {
 	if keepCount <= 0 {
 		keepCount = defaultKeepCount
@@ -345,12 +349,16 @@ func pruneDeviceRemoteBackups(ctx context.Context, backend s3Backend, cfgPrefix,
 	}
 	var owned []s3ListedObject
 	for _, obj := range objects {
-		if !strings.HasPrefix(obj.Key, devPrefix) || !strings.HasSuffix(obj.Key, ".fhbak") {
+		if !strings.HasPrefix(obj.Key, devPrefix) {
 			continue
 		}
-		// 仅匹配当前设备直属文件，排除任何意外子目录
 		rel := strings.TrimPrefix(obj.Key, devPrefix)
-		if strings.Contains(rel, "/") {
+		if strings.Contains(rel, "/") || !managedBackupFilePattern.MatchString(rel) {
+			continue
+		}
+		// 二次核验对象元数据归属当前设备；无法确认归属的对象一律跳过，绝不误删。
+		meta, metaErr := backend.HeadMetadata(ctx, obj.Key)
+		if metaErr != nil || meta[metaDeviceID] != deviceID {
 			continue
 		}
 		owned = append(owned, obj)

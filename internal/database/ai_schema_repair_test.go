@@ -93,6 +93,7 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		DROP TABLE chat_groups;
 		ALTER TABLE conversations DROP COLUMN pinned_at;
 		ALTER TABLE conversations DROP COLUMN archived_at;
+		ALTER TABLE conversations DROP COLUMN restored_read_only;
 		ALTER TABLE feeds DROP COLUMN reader_open_mode;
 		ALTER TABLE messages DROP COLUMN attachments;
 		ALTER TABLE messages DROP COLUMN created_at;

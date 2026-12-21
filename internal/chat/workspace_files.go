@@ -128,6 +128,9 @@ func (s *Service) resolveConversationWorkspace(ctx context.Context, conversation
 	if strings.TrimSpace(conversationID) == "" {
 		return resolvedWorkspace{}, modelError("ValidationError")
 	}
+	if reason, err := s.store.ArticleConversationReadOnly(ctx, conversationID); err == nil && reason == "backup_restored" {
+		return resolvedWorkspace{}, modelError("ChatConversationReadOnly")
+	}
 	q := s.store.ChatQueries()
 	row, err := q.GetConversation(ctx, conversationID)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && row.ArchivedAt.Valid) {

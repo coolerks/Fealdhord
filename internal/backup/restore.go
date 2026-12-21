@@ -92,6 +92,52 @@ func dirSize(root string) int64 {
 	return total
 }
 
+func dirHasRegularFiles(root string) bool {
+	if root == "" {
+		return false
+	}
+	found := false
+	_ = filepath.WalkDir(root, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if d.Type().IsRegular() {
+			found = true
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return found
+}
+
+// hasExistingDataToBackup 检查当前设备是否存在任何非空数据库记录、主题、Skill 或可迁移配置，避免覆盖用户数据前漏留底。
+func (s *Service) hasExistingDataToBackup(ctx context.Context) (bool, error) {
+	if s.store != nil {
+		hasDB, err := s.store.HasUserData(ctx)
+		if err != nil {
+			return false, err
+		}
+		if hasDB {
+			return true, nil
+		}
+	}
+	if dirHasRegularFiles(s.themesDir) {
+		return true, nil
+	}
+	if s.aiPlatformDir != "" {
+		if dirHasRegularFiles(filepath.Join(s.aiPlatformDir, "skills")) ||
+			dirHasRegularFiles(filepath.Join(s.aiPlatformDir, "skill-packages")) {
+			return true, nil
+		}
+		for _, name := range []string{"builtin-skills-state.json", "tool-permissions.json", "mcp-clients.json"} {
+			if info, err := os.Stat(filepath.Join(s.aiPlatformDir, name)); err == nil && info.Size() > 0 {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
 func (s *Service) restoreBackupsRoot() string {
 	return filepath.Join(s.dataDir, restoreBackupsDirName)
 }
@@ -107,9 +153,11 @@ func (s *Service) createPreRestoreBackup(ctx context.Context, includeMedia bool)
 	if err := os.MkdirAll(dest, 0o700); err != nil {
 		return "", fmt.Errorf("创建留底子目录失败: %w", err)
 	}
-	if err := s.store.Backup(ctx, filepath.Join(dest, "fealdhord.db")); err != nil {
-		_ = os.RemoveAll(dest)
-		return "", fmt.Errorf("留底数据库快照失败: %w", err)
+	if s.store != nil {
+		if err := s.store.Backup(ctx, filepath.Join(dest, "fealdhord.db")); err != nil {
+			_ = os.RemoveAll(dest)
+			return "", fmt.Errorf("留底数据库快照失败: %w", err)
+		}
 	}
 	if err := copyDir(s.themesDir, filepath.Join(dest, "themes")); err != nil {
 		_ = os.RemoveAll(dest)
@@ -187,20 +235,31 @@ func (s *Service) listRestoreBackupsInternal() []RestoreBackupItem {
 	return items
 }
 
-// swapDirectorySafe 将当前目录移入回滚槽，再移入新目录；如新目录不存在则清空目标目录。
-func swapDirectorySafe(target, incoming, rollbackSlot string) error {
+// swapDirectorySafe 先把原目录移入回滚槽并立即通过 onMoved 登记回滚，再移入新目录；
+// 若第二步移入失败，调用方执行已登记回滚栈即可把原目录完整归位。
+func swapDirectorySafe(target, incoming, rollbackSlot string, onMoved func(), injectFail func(step string) error) error {
 	if _, err := os.Stat(target); err == nil {
 		if err := os.MkdirAll(filepath.Dir(rollbackSlot), 0o700); err != nil {
 			return err
 		}
 		if err := os.Rename(target, rollbackSlot); err != nil {
-			// 跨卷 fallback
 			if err := copyDir(target, rollbackSlot); err != nil {
 				return err
 			}
 			if err := os.RemoveAll(target); err != nil {
 				return err
 			}
+		}
+		onMoved()
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	} else {
+		// 原目录不存在，但后续若新目录部分写入也需要清理
+		onMoved()
+	}
+	if injectFail != nil {
+		if err := injectFail("dir:" + filepath.Base(target)); err != nil {
+			return err
 		}
 	}
 	if incoming != "" {
@@ -219,7 +278,9 @@ func swapDirectorySafe(target, incoming, rollbackSlot string) error {
 }
 
 func restoreFromRollbackSlot(target, rollbackSlot string) error {
-	_ = os.RemoveAll(target)
+	if err := os.RemoveAll(target); err != nil {
+		return err
+	}
 	if _, err := os.Stat(rollbackSlot); errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -232,7 +293,8 @@ func restoreFromRollbackSlot(target, rollbackSlot string) error {
 	return nil
 }
 
-func swapFileSafe(target, incoming, rollbackSlot string) error {
+// swapFileSafe 先将原文件移入回滚槽并立即登记回滚，再移入新文件。
+func swapFileSafe(target, incoming, rollbackSlot string, onMoved func(), injectFail func(step string) error) error {
 	if _, err := os.Stat(target); err == nil {
 		if err := os.MkdirAll(filepath.Dir(rollbackSlot), 0o700); err != nil {
 			return err
@@ -244,6 +306,16 @@ func swapFileSafe(target, incoming, rollbackSlot string) error {
 			if err := os.Remove(target); err != nil {
 				return err
 			}
+		}
+		onMoved()
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	} else {
+		onMoved()
+	}
+	if injectFail != nil {
+		if err := injectFail("file:" + filepath.Base(target)); err != nil {
+			return err
 		}
 	}
 	if incoming != "" {
@@ -260,7 +332,9 @@ func swapFileSafe(target, incoming, rollbackSlot string) error {
 }
 
 func restoreFileFromRollbackSlot(target, rollbackSlot string) error {
-	_ = os.Remove(target)
+	if err := os.Remove(target); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	if _, err := os.Stat(rollbackSlot); errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
@@ -273,80 +347,122 @@ func restoreFileFromRollbackSlot(target, rollbackSlot string) error {
 	return nil
 }
 
+type swapOutcome struct {
+	summary           database.RestoredStateSummary
+	servicesStopped   bool
+	rolledBackCleanly bool
+	rollbackDirKept   string
+}
+
 // applyExtractedBackup 执行原子换入 + 打开检查 + 静默保护；任一步失败立即回滚原库和原文件。
-func (s *Service) applyExtractedBackup(ctx context.Context, extractDir string, manifest Manifest) (database.RestoredStateSummary, error) {
+// 仅在全部成功或回滚完全无错时清理 rollbackDir；若回滚自身失败则保留 rollbackDir 避免原始文件丢失。
+func (s *Service) applyExtractedBackup(ctx context.Context, extractDir string, manifest Manifest) (swapOutcome, error) {
+	// 先创建回滚目录，再停服务与关库，避免关库后才因无法创建目录直接返回。
+	rollbackDir, err := os.MkdirTemp(s.dataDir, ".restore-rollback-*")
+	if err != nil {
+		return swapOutcome{}, fmt.Errorf("创建回滚临时目录失败: %w", err)
+	}
+	keepRollbackDir := false
+	defer func() {
+		if !keepRollbackDir {
+			_ = os.RemoveAll(rollbackDir)
+		}
+	}()
+
 	if s.beforeSwap != nil {
 		s.beforeSwap()
 	}
 	if s.store != nil {
 		if err := s.store.Close(); err != nil {
-			return database.RestoredStateSummary{}, fmt.Errorf("关闭当前数据库连接失败: %w", err)
+			return swapOutcome{servicesStopped: true}, fmt.Errorf("关闭当前数据库连接失败: %w", err)
 		}
 	}
 
-	rollbackDir, err := os.MkdirTemp(s.dataDir, ".restore-rollback-*")
-	if err != nil {
-		return database.RestoredStateSummary{}, fmt.Errorf("创建回滚临时目录失败: %w", err)
+	var rollbacks []func() error
+	register := func(fn func() error) {
+		rollbacks = append(rollbacks, fn)
 	}
-	defer func() { _ = os.RemoveAll(rollbackDir) }()
 
-	// 记录需要回滚的操作栈（逆序执行）
-	var rollbacks []func()
-	runRollbacks := func() {
+	runRollbacks := func(cause error) (swapOutcome, error) {
+		var rbErrs []error
 		for i := len(rollbacks) - 1; i >= 0; i-- {
-			rollbacks[i]()
+			if rbErr := rollbacks[i](); rbErr != nil {
+				rbErrs = append(rbErrs, rbErr)
+			}
 		}
-		// 重新打开原库，确保应用不处于悬空无库状态
-		if reopened, openErr := database.Open(ctx, s.dbPath); openErr == nil {
-			s.store = reopened
+		if len(rbErrs) > 0 {
+			keepRollbackDir = true
+			joined := errors.Join(rbErrs...)
+			slog.ErrorContext(ctx, "恢复失败且回滚不完整，已保留回滚目录", "component", "backup", "rollback_dir", rollbackDir, "cause", cause, "rollback_error", joined)
+			return swapOutcome{
+				servicesStopped:   true,
+				rolledBackCleanly: false,
+				rollbackDirKept:   rollbackDir,
+			}, fmt.Errorf("恢复失败（%v），且回滚原文件时发生错误（%v）；原始文件已保留在 %s", cause, joined, rollbackDir)
 		}
+		reopened, openErr := database.Open(ctx, s.dbPath)
+		if openErr != nil {
+			keepRollbackDir = true
+			return swapOutcome{
+				servicesStopped:   true,
+				rolledBackCleanly: false,
+				rollbackDirKept:   rollbackDir,
+			}, fmt.Errorf("恢复失败（%v），回滚后重新打开原库失败（%v）", cause, openErr)
+		}
+		s.store = reopened
+		return swapOutcome{
+			servicesStopped:   true,
+			rolledBackCleanly: true,
+		}, cause
 	}
 
-	// 1. 替换主库文件及清理旧 WAL / SHM
+	// 1. 替换主库文件及清理旧 WAL / SHM（旧文件移入回滚槽后立刻登记回滚）
 	dbRollback := filepath.Join(rollbackDir, "fealdhord.db")
 	walRollback := filepath.Join(rollbackDir, "fealdhord.db-wal")
 	shmRollback := filepath.Join(rollbackDir, "fealdhord.db-shm")
-	if err := swapFileSafe(s.dbPath, filepath.Join(extractDir, filepath.FromSlash(DBEntryName)), dbRollback); err != nil {
-		runRollbacks()
-		return database.RestoredStateSummary{}, fmt.Errorf("替换数据库文件失败: %w", err)
+	if err := swapFileSafe(s.dbPath, filepath.Join(extractDir, filepath.FromSlash(DBEntryName)), dbRollback, func() {
+		register(func() error {
+			_ = os.Remove(s.dbPath + "-wal")
+			_ = os.Remove(s.dbPath + "-shm")
+			return errors.Join(
+				restoreFileFromRollbackSlot(s.dbPath, dbRollback),
+				restoreFileFromRollbackSlot(s.dbPath+"-wal", walRollback),
+				restoreFileFromRollbackSlot(s.dbPath+"-shm", shmRollback),
+			)
+		})
+	}, s.swapFailHook); err != nil {
+		return runRollbacks(fmt.Errorf("替换数据库文件失败: %w", err))
 	}
-	rollbacks = append(rollbacks, func() {
-		_ = os.Remove(s.dbPath + "-wal")
-		_ = os.Remove(s.dbPath + "-shm")
-		_ = restoreFileFromRollbackSlot(s.dbPath, dbRollback)
-		_ = restoreFileFromRollbackSlot(s.dbPath+"-wal", walRollback)
-		_ = restoreFileFromRollbackSlot(s.dbPath+"-shm", shmRollback)
-	})
-	_ = swapFileSafe(s.dbPath+"-wal", "", walRollback)
-	_ = swapFileSafe(s.dbPath+"-shm", "", shmRollback)
+	_ = swapFileSafe(s.dbPath+"-wal", "", walRollback, func() {}, nil)
+	_ = swapFileSafe(s.dbPath+"-shm", "", shmRollback, func() {}, nil)
 
 	// 2. 替换主题目录
 	if s.themesDir != "" {
 		rb := filepath.Join(rollbackDir, "themes")
-		if err := swapDirectorySafe(s.themesDir, filepath.Join(extractDir, "themes"), rb); err != nil {
-			runRollbacks()
-			return database.RestoredStateSummary{}, fmt.Errorf("替换自定义主题失败: %w", err)
+		if err := swapDirectorySafe(s.themesDir, filepath.Join(extractDir, "themes"), rb, func() {
+			register(func() error { return restoreFromRollbackSlot(s.themesDir, rb) })
+		}, s.swapFailHook); err != nil {
+			return runRollbacks(fmt.Errorf("替换自定义主题失败: %w", err))
 		}
-		rollbacks = append(rollbacks, func() { _ = restoreFromRollbackSlot(s.themesDir, rb) })
 	}
 
 	// 3. 替换 Skills 与可迁移配置
 	if s.aiPlatformDir != "" {
 		skillsTarget := filepath.Join(s.aiPlatformDir, "skills")
 		skillsRB := filepath.Join(rollbackDir, "skills")
-		if err := swapDirectorySafe(skillsTarget, filepath.Join(extractDir, "skills", "metadata"), skillsRB); err != nil {
-			runRollbacks()
-			return database.RestoredStateSummary{}, fmt.Errorf("替换 Skills 元数据失败: %w", err)
+		if err := swapDirectorySafe(skillsTarget, filepath.Join(extractDir, "skills", "metadata"), skillsRB, func() {
+			register(func() error { return restoreFromRollbackSlot(skillsTarget, skillsRB) })
+		}, s.swapFailHook); err != nil {
+			return runRollbacks(fmt.Errorf("替换 Skills 元数据失败: %w", err))
 		}
-		rollbacks = append(rollbacks, func() { _ = restoreFromRollbackSlot(skillsTarget, skillsRB) })
 
 		pkgsTarget := filepath.Join(s.aiPlatformDir, "skill-packages")
 		pkgsRB := filepath.Join(rollbackDir, "skill-packages")
-		if err := swapDirectorySafe(pkgsTarget, filepath.Join(extractDir, "skills", "packages"), pkgsRB); err != nil {
-			runRollbacks()
-			return database.RestoredStateSummary{}, fmt.Errorf("替换 Skill 资源包失败: %w", err)
+		if err := swapDirectorySafe(pkgsTarget, filepath.Join(extractDir, "skills", "packages"), pkgsRB, func() {
+			register(func() error { return restoreFromRollbackSlot(pkgsTarget, pkgsRB) })
+		}, s.swapFailHook); err != nil {
+			return runRollbacks(fmt.Errorf("替换 Skill 资源包失败: %w", err))
 		}
-		rollbacks = append(rollbacks, func() { _ = restoreFromRollbackSlot(pkgsTarget, pkgsRB) })
 
 		filePairs := [][2]string{
 			{filepath.Join(s.aiPlatformDir, "builtin-skills-state.json"), filepath.Join(extractDir, "skills", "builtin-skills-state.json")},
@@ -356,45 +472,42 @@ func (s *Service) applyExtractedBackup(ctx context.Context, extractDir string, m
 		for _, pair := range filePairs {
 			target, incoming := pair[0], pair[1]
 			rb := filepath.Join(rollbackDir, filepath.Base(target))
-			if err := swapFileSafe(target, incoming, rb); err != nil {
-				runRollbacks()
-				return database.RestoredStateSummary{}, fmt.Errorf("替换配置文件 %s 失败: %w", filepath.Base(target), err)
-			}
 			t, r := target, rb
-			rollbacks = append(rollbacks, func() { _ = restoreFileFromRollbackSlot(t, r) })
+			if err := swapFileSafe(target, incoming, rb, func() {
+				register(func() error { return restoreFileFromRollbackSlot(t, r) })
+			}, s.swapFailHook); err != nil {
+				return runRollbacks(fmt.Errorf("替换配置文件 %s 失败: %w", filepath.Base(target), err))
+			}
 		}
 	}
 
 	// 4. 若备份包包含媒体缓存，替换媒体缓存目录
 	if manifest.Includes.MediaCache && s.mediaCacheDir != "" {
 		rb := filepath.Join(rollbackDir, "media")
-		if err := swapDirectorySafe(s.mediaCacheDir, filepath.Join(extractDir, "media"), rb); err != nil {
-			runRollbacks()
-			return database.RestoredStateSummary{}, fmt.Errorf("替换媒体缓存失败: %w", err)
+		if err := swapDirectorySafe(s.mediaCacheDir, filepath.Join(extractDir, "media"), rb, func() {
+			register(func() error { return restoreFromRollbackSlot(s.mediaCacheDir, rb) })
+		}, s.swapFailHook); err != nil {
+			return runRollbacks(fmt.Errorf("替换媒体缓存失败: %w", err))
 		}
-		rollbacks = append(rollbacks, func() { _ = restoreFromRollbackSlot(s.mediaCacheDir, rb) })
 	}
 
-	// 5. 测试钩子：允许单测模拟换入后打开失败以验证完整回退
+	// 5. 测试钩子：允许单测模拟换入后校验失败以验证完整回退
 	if s.verifyHook != nil {
 		if err := s.verifyHook(); err != nil {
-			runRollbacks()
-			return database.RestoredStateSummary{}, fmt.Errorf("恢复后校验失败，已回退原数据: %w", err)
+			return runRollbacks(fmt.Errorf("恢复后校验失败: %w", err))
 		}
 	}
 
 	// 6. 重新打开数据库（执行旧版自动升迁、PRAGMA quick_check 与外键检查）并应用只读/暂停保护
 	reopened, err := database.Open(ctx, s.dbPath)
 	if err != nil {
-		runRollbacks()
-		return database.RestoredStateSummary{}, fmt.Errorf("新数据库校验失败，已回退原数据: %w", err)
+		return runRollbacks(fmt.Errorf("新数据库校验失败: %w", err))
 	}
 	summary, err := reopened.MarkRestoredState(ctx)
 	if err != nil {
 		_ = reopened.Close()
-		runRollbacks()
-		return database.RestoredStateSummary{}, fmt.Errorf("设置恢复后安全状态失败，已回退原数据: %w", err)
+		return runRollbacks(fmt.Errorf("设置恢复后安全状态失败: %w", err))
 	}
 	s.store = reopened
-	return summary, nil
+	return swapOutcome{summary: summary, servicesStopped: true}, nil
 }

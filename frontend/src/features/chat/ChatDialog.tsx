@@ -962,6 +962,10 @@ function ChatSession({ target, close, workspace, inline }: {
       return
     }
     if (event.type === 'OpenFile') {
+      if (isBackupRestoredConversation) {
+        void notify('此文件未包含在备份中', '恢复的历史对话不包含外部文件与工作区，无法按旧路径打开。', true)
+        return
+      }
       const filePath = typeof event.params?.path === 'string' ? event.params.path.trim() : ''
       if (!filePath) return
       if (workspace) {
@@ -1039,7 +1043,7 @@ function ChatSession({ target, close, workspace, inline }: {
   }, 0)
 
   const effectiveFilesPanelWidth = filesPanelWidthDraft ?? savedFilesPanelWidth
-  const showFilesPanel = Boolean(workspace && filesPanelOpen && conversationId && !tasksOpen)
+  const showFilesPanel = Boolean(workspace && filesPanelOpen && conversationId && !tasksOpen && !isBackupRestoredConversation)
   const useInlineDrawer = Boolean(inline && inline.panelWidth >= 520)
   const showInlineHistoryView = Boolean(inline && inlineHistoryOpen && !useInlineDrawer)
   // 同步消息区真实滚动条宽度到 CSS 变量，保证常驻滚动条下输入框与消息列左右严格对齐

@@ -303,18 +303,37 @@ func TestLocalExportRestoreRollbackAndSanitization(t *testing.T) {
 		t.Fatalf("PreviewLocalBackup with password = %+v, err=%v", prevOK, err)
 	}
 
-	// 3. 在目标端修改本地数据后，模拟换入校验失败，验证完整回退
+	// 3. 在目标端修改本地数据后，模拟换入校验失败，验证完整回退并返回 RolledBack + RequiresRestart
 	if err := os.WriteFile(filepath.Join(svc.themesDir, "my-theme", "light.css"), []byte("body{color:blue}"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	svc.verifyHook = func() error { return errors.New("simulated post-swap open error") }
-	if _, err := svc.RestoreLocalBackup(ctx, RestoreRequest{FilePath: encOut, Password: "backup-pwd-123"}); err == nil {
-		t.Fatalf("expected restore failure from verifyHook")
+	rbRes, err := svc.RestoreLocalBackup(ctx, RestoreRequest{FilePath: encOut, Password: "backup-pwd-123"})
+	if err != nil || rbRes.Success || !rbRes.RolledBack || !rbRes.RequiresRestart {
+		t.Fatalf("expected rolled back result from verifyHook, got res=%+v err=%v", rbRes, err)
 	}
 	cssAfterRollback, _ := os.ReadFile(filepath.Join(svc.themesDir, "my-theme", "light.css"))
 	if string(cssAfterRollback) != "body{color:blue}" {
 		t.Fatalf("theme was not rolled back: got %q", string(cssAfterRollback))
 	}
+
+	// 3b. 模拟替换中间阶段失败（旧主题已移入回滚槽、新主题尚未写入时失败），验证旧主题和主库均完好无损
+	svc.verifyHook = nil
+	svc.swapFailHook = func(step string) error {
+		if step == "dir:themes" {
+			return errors.New("simulated disk full during themes swap")
+		}
+		return nil
+	}
+	midRes, err := svc.RestoreLocalBackup(ctx, RestoreRequest{FilePath: encOut, Password: "backup-pwd-123"})
+	if err != nil || midRes.Success || !midRes.RolledBack || !midRes.RequiresRestart {
+		t.Fatalf("expected clean rollback on mid-swap failure, got res=%+v err=%v", midRes, err)
+	}
+	cssAfterMidRollback, _ := os.ReadFile(filepath.Join(svc.themesDir, "my-theme", "light.css"))
+	if string(cssAfterMidRollback) != "body{color:blue}" {
+		t.Fatalf("theme lost after mid-swap failure: got %q", string(cssAfterMidRollback))
+	}
+	svc.swapFailHook = nil
 
 	// 4. 移除失败钩子，正常恢复应成功并覆盖主题、保留本机 device_id
 	svc.verifyHook = nil
@@ -390,9 +409,13 @@ func TestS3EnforcementRetryPruneAndPermissionSeparation(t *testing.T) {
 		t.Fatalf("SaveConfig = %+v, err=%v", view, err)
 	}
 
-	// 放入另一台设备的备份文件，确保清理时绝不触碰
+	// 放入另一台设备的备份文件 + 当前设备目录下的用户手动文件，确保清理时绝不触碰
 	otherKey := buildRemoteObjectKey("backups", "other-device-uuid", "windows", "amd64", time.Now().Add(-48*time.Hour))
 	mock.objects[otherKey] = mockS3Object{data: []byte("other"), modTime: time.Now()}
+	manualKey := deviceObjectPrefix("backups", view.DeviceID) + "manual-keep.fhbak"
+	mock.objects[manualKey] = mockS3Object{data: []byte("manual"), modTime: time.Now().Add(-72 * time.Hour)}
+	unownedKey := deviceObjectPrefix("backups", view.DeviceID) + "20200101T000000Z_darwin_arm64.fhbak"
+	mock.objects[unownedKey] = mockS3Object{data: []byte("unowned"), metadata: map[string]string{}, modTime: time.Now().Add(-96 * time.Hour)}
 
 	// 4. 模拟上传失败：留住临时包且不删旧件；重试复用同一临时包
 	mock.failPut = true
@@ -424,13 +447,19 @@ func TestS3EnforcementRetryPruneAndPermissionSeparation(t *testing.T) {
 			t.Fatalf("upload #%d: %v", i, err)
 		}
 	}
-	// 当前设备应恰好保留 7 份，且 other-device 文件仍在
+	// 当前设备自动托管备份应恰好保留 7 份，且 other-device、manual-keep 与无归属元数据文件均完好保留
 	devItems, _ := mock.List(ctx, deviceObjectPrefix("backups", view.DeviceID))
-	if len(devItems) != 7 {
-		t.Fatalf("device backup count = %d, want 7", len(devItems))
+	if len(devItems) != 9 { // 7 份托管 + 1 份 manual-keep + 1 份 unowned
+		t.Fatalf("device backup count = %d, want 9 (7 managed + 2 unmanaged)", len(devItems))
 	}
 	if _, exists := mock.objects[otherKey]; !exists {
 		t.Fatalf("other device backup was unexpectedly deleted")
+	}
+	if _, exists := mock.objects[manualKey]; !exists {
+		t.Fatalf("user manual .fhbak file was unexpectedly deleted")
+	}
+	if _, exists := mock.objects[unownedKey]; !exists {
+		t.Fatalf("unowned .fhbak without device metadata was unexpectedly deleted")
 	}
 
 	// 6. 无删除权限时：第 9 份上传成功，但清理失败，状态应分离展示
@@ -453,5 +482,115 @@ func TestS3EnforcementRetryPruneAndPermissionSeparation(t *testing.T) {
 	justNow := now.UTC().Format(time.RFC3339)
 	if shouldTriggerScheduledBackup("03:00", justNow, now) {
 		t.Fatalf("should not trigger again on same day after catch-up")
+	}
+}
+
+func TestS3RetryExhaustionPendingInvalidationAndKeyringAtomicity(t *testing.T) {
+	ctx := context.Background()
+	svc, _, creds, _ := newTestEnv(t)
+	mock := newMockS3()
+	svc.s3Factory = func(cfg S3Config, secret string) (s3Backend, error) { return mock, nil }
+
+	_, err := svc.SaveConfig(ctx, SaveConfigRequest{
+		DeviceName: "Mac-Retry",
+		S3: S3Config{
+			Enabled:      true,
+			Bucket:       "bucket-a",
+			Prefix:       "p1",
+			Region:       "auto",
+			AccessKey:    "AKIA",
+			ScheduleTime: "03:00",
+			KeepCount:    7,
+		},
+		S3Secret:       "secret-a",
+		BackupPassword: "pwd-a",
+	})
+	if err != nil {
+		t.Fatalf("SaveConfig: %v", err)
+	}
+
+	// 1. 模拟保存失败（开启 S3 但漏填 Bucket），确认不会提前污染钥匙串里的密码
+	_, err = svc.SaveConfig(ctx, SaveConfigRequest{
+		S3: S3Config{
+			Enabled:      true,
+			Bucket:       "",
+			AccessKey:    "AKIA",
+			ScheduleTime: "03:00",
+			KeepCount:    7,
+		},
+		BackupPassword: "pwd-should-not-persist",
+	})
+	if err == nil {
+		t.Fatalf("expected validation error for empty bucket")
+	}
+	if gotPwd, _ := creds.Get(s3PasswordRef); gotPwd != "pwd-a" {
+		t.Fatalf("keyring password polluted on failed save: got %q, want pwd-a", gotPwd)
+	}
+
+	// 2. 模拟连续上传失败耗尽自动重试（首跑 + 2 次退避 = 3 次），确认同周期内调度器不再每分钟重跑
+	slotDay := time.Date(2026, 12, 21, 10, 0, 0, 0, time.Local)
+	svc.nowFunc = func() time.Time { return slotDay }
+	mock.failPut = true
+	for i := 0; i < 3; i++ {
+		if _, err := svc.RunS3BackupNow(ctx); err == nil {
+			t.Fatalf("expected failure #%d", i)
+		}
+	}
+	putsBefore := mock.putCount
+	svc.checkScheduledAndRetry(ctx)
+	if mock.putCount != putsBefore {
+		t.Fatalf("scheduler kept retrying after exhaustion: putCount %d -> %d", putsBefore, mock.putCount)
+	}
+
+	// 3. 修改密码与前缀后，旧待重试临时包应被作废并删除
+	pendingBefore := svc.GetConfig(ctx).Status.PendingFile
+	if pendingBefore == "" {
+		t.Fatalf("expected pending file before config change")
+	}
+	_, err = svc.SaveConfig(ctx, SaveConfigRequest{
+		S3: S3Config{
+			Enabled:      true,
+			Bucket:       "bucket-a",
+			Prefix:       "p2",
+			Region:       "auto",
+			AccessKey:    "AKIA",
+			ScheduleTime: "03:00",
+			KeepCount:    7,
+		},
+		BackupPassword: "pwd-b",
+	})
+	if err != nil {
+		t.Fatalf("SaveConfig change password: %v", err)
+	}
+	if svc.GetConfig(ctx).Status.PendingFile != "" {
+		t.Fatalf("pending file should be cleared after password/prefix change")
+	}
+	if _, statErr := os.Stat(pendingBefore); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("stale pending file should be deleted on disk")
+	}
+}
+
+func TestPreRestoreBackupTriggeredWhenOnlyThemesExist(t *testing.T) {
+	ctx := context.Background()
+	svc, _, _, root := newTestEnv(t)
+
+	// 先导出一个空库备份包
+	pkg := filepath.Join(root, "empty.fhbak")
+	if _, err := svc.ExportLocal(ctx, LocalExportRequest{DestinationPath: pkg, Encrypt: false}); err != nil {
+		t.Fatalf("ExportLocal: %v", err)
+	}
+	// 数据库仍为空，但用户新建了一个自定义主题
+	if err := os.MkdirAll(filepath.Join(svc.themesDir, "solo-theme"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(svc.themesDir, "solo-theme", "light.css"), []byte("body{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.RestoreLocalBackup(ctx, RestoreRequest{FilePath: pkg})
+	if err != nil || !res.Success {
+		t.Fatalf("RestoreLocalBackup = %+v, err=%v", res, err)
+	}
+	if res.PreRestoreBackupPath == "" {
+		t.Fatalf("expected pre-restore backup when custom themes exist even with empty DB")
 	}
 }

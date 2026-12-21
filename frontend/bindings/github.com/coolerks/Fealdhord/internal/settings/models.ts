@@ -17,6 +17,7 @@ import * as app$0 from "../app/models.js";
  * 确保后台定时 S3 备份与跨平台恢复能够完整保留用户追踪设置。
  */
 export class OverviewPreferences {
+    "has_record"?: boolean;
     "tracking"?: json$0.RawMessage;
     "more_mode"?: string;
     "auto_translate"?: boolean | null;
@@ -32,10 +33,10 @@ export class OverviewPreferences {
      * Creates a new OverviewPreferences instance from a string or object.
      */
     static createFrom($$source: any = {}): OverviewPreferences {
-        const $$createField3_0 = $$createType0;
+        const $$createField4_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ranges" in $$parsedSource) {
-            $$parsedSource["ranges"] = $$createField3_0($$parsedSource["ranges"]);
+            $$parsedSource["ranges"] = $$createField4_0($$parsedSource["ranges"]);
         }
         return new OverviewPreferences($$parsedSource as Partial<OverviewPreferences>);
     }
