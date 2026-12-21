@@ -56,6 +56,7 @@ type SendInput struct {
 	PlanMode                bool             `json:"planMode,omitempty"`
 	FromOpenUI              bool             `json:"fromOpenUI,omitempty"`
 	DisableInteractiveTools bool             `json:"-"`
+	Scheduled               bool             `json:"-"`
 }
 
 type Conversation struct {
@@ -103,6 +104,7 @@ type UpdateEvent struct {
 	Done           bool   `json:"done"`
 	WorkChanged    bool   `json:"workChanged,omitempty"`
 	ResetText      bool   `json:"resetText,omitempty"`
+	Scheduled      bool   `json:"scheduled,omitempty"`
 }
 
 type queuedSteer struct {
@@ -118,6 +120,7 @@ type run struct {
 	cancel             context.CancelFunc
 	done               chan struct{}
 	id                 string
+	scheduled          bool
 	started            time.Time
 	text               strings.Builder
 	work               replyWork
@@ -752,7 +755,7 @@ func (s *Service) startTurn(ctx context.Context, input SendInput) (*run, error) 
 		return nil, modelError("StorageError")
 	}
 	runCtx, cancel := context.WithCancel(s.root)
-	current := &run{cancel: cancel, done: make(chan struct{}), id: reply.ID, started: time.Now(), modelSupportsImage: model.Metadata.SupportsImage(),
+	current := &run{cancel: cancel, done: make(chan struct{}), id: reply.ID, scheduled: input.Scheduled, started: time.Now(), modelSupportsImage: model.Metadata.SupportsImage(),
 		allowSkills: conversation.ScopeType == "global", disableTools: input.DisableTools,
 		liveApproval: !input.DisableInteractiveTools,
 		approvalMode: input.ApprovalMode}
@@ -1005,7 +1008,7 @@ func (s *Service) execute(ctx context.Context, id string, current *run, adapter 
 		}
 	}()
 	defer current.cancel()
-	update := UpdateEvent{ConversationID: id, MessageID: current.id}
+	update := UpdateEvent{ConversationID: id, MessageID: current.id, Scheduled: current.scheduled}
 	defer func() {
 		if s.publish != nil {
 			update.Done = true

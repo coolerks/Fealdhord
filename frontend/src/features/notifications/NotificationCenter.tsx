@@ -54,11 +54,8 @@ function isViewingConversation(conversationId?: string): boolean {
   const ws = useWorkspace.getState()
   if (ws.settingsOpen) return false
   const chat = useChatTarget.getState()
-  if (chat.target?.kind === 'global' && chat.target.conversationId === conversationId) return true
-  if (chat.inlineOpen && chat.conversationContextMap[conversationId]) {
-    const ctx = chat.inlineContext
-    if (ctx && chat.conversationContextMap[conversationId] === `${ctx.kind}:${ctx.id}`) return true
-  }
+  if (chat.activeGlobalConversationId === conversationId) return true
+  if (chat.inlineOpen && chat.activeInlineConversationId === conversationId) return true
   return false
 }
 
@@ -115,11 +112,11 @@ export function useInboxMonitor(queryClient: QueryClient) {
       presentInboxEvent(event, queryClient, { suppressForegroundToast: suppress })
     })
 
-    // 监听 AI 回复终态（正常完成 / 异常终止），避免与定时任务重复
+    // 监听 AI 回复终态（正常完成 / 异常终止），定时任务轮次交由定时任务通知逻辑处理
     const handledMessages = new Set<string>()
     const offChat = Events.On(FealdhordChatUpdate, (raw: { data?: UpdateEvent | UpdateEvent[] }) => {
       const payload = Array.isArray(raw?.data) ? raw.data[0] : raw?.data
-      if (!payload?.done || !payload.conversationId || !payload.messageId) return
+      if (!payload?.done || payload.scheduled || !payload.conversationId || !payload.messageId) return
       const key = `${payload.conversationId}:${payload.messageId}`
       if (handledMessages.has(key)) return
       handledMessages.add(key)
@@ -183,110 +180,140 @@ export function useInboxMonitor(queryClient: QueryClient) {
     const activeApprovals = new Set<string>()
     const activeQuestions = new Set<string>()
     const activePlans = new Set<string>()
+    let reconciledStartup = false
     let cancelled = false
 
     const syncPendingAI = async () => {
       try {
         const [actions, questions, plans] = await Promise.all([
-          PendingActions().catch(() => []),
-          PendingQuestions().catch(() => []),
-          PendingPlans().catch(() => []),
+          PendingActions().catch(() => null),
+          PendingQuestions().catch(() => null),
+          PendingPlans().catch(() => null),
         ])
         if (cancelled) return
 
-        const nextApprovals = new Set((actions ?? []).map((a) => a.id))
-        for (const action of actions ?? []) {
-          if (!activeApprovals.has(action.id)) {
-            activeApprovals.add(action.id)
-            const viewing = isViewingConversation(action.conversationId)
-            void emitInboxNotice({
-              source: 'ai',
-              kind: 'ai_approval',
-              severity: 'warning',
-              title: 'AI 助手等待权限确认',
-              body: '有一项工具操作需要你的批准。',
-              action_state: 'pending',
-              sticky: true,
-              dedupe_key: `ai-approval:${action.id}`,
-              merge_window_ms: 0,
-              reopen_unread: false,
-              silent: viewing,
-              system_title: 'AI 助手等待确认',
-              system_body: '有一项操作需要你的批准',
-              target: { conversation_id: action.conversationId, request_id: action.id },
-            })
+        if (actions !== null) {
+          const nextApprovals = new Set(actions.map((a) => a.id))
+          for (const action of actions) {
+            if (!activeApprovals.has(action.id)) {
+              activeApprovals.add(action.id)
+              const viewing = isViewingConversation(action.conversationId)
+              void emitInboxNotice({
+                source: 'ai',
+                kind: 'ai_approval',
+                severity: 'warning',
+                title: 'AI 助手等待权限确认',
+                body: '有一项工具操作需要你的批准。',
+                action_state: 'pending',
+                sticky: true,
+                dedupe_key: `ai-approval:${action.id}`,
+                merge_window_ms: 0,
+                reopen_unread: false,
+                silent: viewing,
+                system_title: 'AI 助手等待确认',
+                system_body: '有一项操作需要你的批准',
+                target: { conversation_id: action.conversationId, request_id: action.id },
+              })
+            }
           }
-        }
-        for (const id of [...activeApprovals]) {
-          if (!nextApprovals.has(id)) {
-            activeApprovals.delete(id)
-            void resolveInboxNotice(`ai-approval:${id}`, 'resolved').then(() => {
-              void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
-            })
-          }
-        }
-
-        const nextQuestions = new Set((questions ?? []).map((q) => q.id))
-        for (const q of questions ?? []) {
-          if (!activeQuestions.has(q.id)) {
-            activeQuestions.add(q.id)
-            const viewing = isViewingConversation(q.conversationId)
-            void emitInboxNotice({
-              source: 'ai',
-              kind: 'ai_question',
-              severity: 'warning',
-              title: 'AI 助手需要你补充信息',
-              body: '请返回会话回答 AI 的提问以继续执行。',
-              action_state: 'pending',
-              sticky: true,
-              dedupe_key: `ai-question:${q.id}`,
-              merge_window_ms: 0,
-              reopen_unread: false,
-              silent: viewing,
-              system_title: 'AI 助手需要你补充信息',
-              system_body: '点击返回折栈查看提问',
-              target: { conversation_id: q.conversationId, request_id: q.id },
-            })
-          }
-        }
-        for (const id of [...activeQuestions]) {
-          if (!nextQuestions.has(id)) {
-            activeQuestions.delete(id)
-            void resolveInboxNotice(`ai-question:${id}`, 'resolved').then(() => {
-              void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
-            })
+          for (const id of [...activeApprovals]) {
+            if (!nextApprovals.has(id)) {
+              activeApprovals.delete(id)
+              void resolveInboxNotice(`ai-approval:${id}`, 'resolved').then(() => {
+                void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+              })
+            }
           }
         }
 
-        const nextPlans = new Set((plans ?? []).map((p) => p.id))
-        for (const p of plans ?? []) {
-          if (!activePlans.has(p.id)) {
-            activePlans.add(p.id)
-            const viewing = isViewingConversation(p.conversationId)
-            void emitInboxNotice({
-              source: 'ai',
-              kind: 'ai_plan',
-              severity: 'warning',
-              title: 'AI 计划等待确认',
-              body: '请确认执行计划或提出修改意见。',
-              action_state: 'pending',
-              sticky: true,
-              dedupe_key: `ai-plan:${p.id}`,
-              merge_window_ms: 0,
-              reopen_unread: false,
-              silent: viewing,
-              system_title: 'AI 计划等待确认',
-              system_body: '点击返回折栈查看计划',
-              target: { conversation_id: p.conversationId, request_id: p.id },
-            })
+        if (questions !== null) {
+          const nextQuestions = new Set(questions.map((q) => q.id))
+          for (const q of questions) {
+            if (!activeQuestions.has(q.id)) {
+              activeQuestions.add(q.id)
+              const viewing = isViewingConversation(q.conversationId)
+              void emitInboxNotice({
+                source: 'ai',
+                kind: 'ai_question',
+                severity: 'warning',
+                title: 'AI 助手需要你补充信息',
+                body: '请返回会话回答 AI 的提问以继续执行。',
+                action_state: 'pending',
+                sticky: true,
+                dedupe_key: `ai-question:${q.id}`,
+                merge_window_ms: 0,
+                reopen_unread: false,
+                silent: viewing,
+                system_title: 'AI 助手需要你补充信息',
+                system_body: '点击返回折栈查看提问',
+                target: { conversation_id: q.conversationId, request_id: q.id },
+              })
+            }
+          }
+          for (const id of [...activeQuestions]) {
+            if (!nextQuestions.has(id)) {
+              activeQuestions.delete(id)
+              void resolveInboxNotice(`ai-question:${id}`, 'resolved').then(() => {
+                void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+              })
+            }
           }
         }
-        for (const id of [...activePlans]) {
-          if (!nextPlans.has(id)) {
-            activePlans.delete(id)
-            void resolveInboxNotice(`ai-plan:${id}`, 'resolved').then(() => {
+
+        if (plans !== null) {
+          const nextPlans = new Set(plans.map((p) => p.id))
+          for (const p of plans) {
+            if (!activePlans.has(p.id)) {
+              activePlans.add(p.id)
+              const viewing = isViewingConversation(p.conversationId)
+              void emitInboxNotice({
+                source: 'ai',
+                kind: 'ai_plan',
+                severity: 'warning',
+                title: 'AI 计划等待确认',
+                body: '请确认执行计划或提出修改意见。',
+                action_state: 'pending',
+                sticky: true,
+                dedupe_key: `ai-plan:${p.id}`,
+                merge_window_ms: 0,
+                reopen_unread: false,
+                silent: viewing,
+                system_title: 'AI 计划等待确认',
+                system_body: '点击返回折栈查看计划',
+                target: { conversation_id: p.conversationId, request_id: p.id },
+              })
+            }
+          }
+          for (const id of [...activePlans]) {
+            if (!nextPlans.has(id)) {
+              activePlans.delete(id)
+              void resolveInboxNotice(`ai-plan:${id}`, 'resolved').then(() => {
+                void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+              })
+            }
+          }
+        }
+
+        // 启动后首次三项均成功查询时，核对并清理上次进程残留的失效待处理项
+        if (!reconciledStartup && actions !== null && questions !== null && plans !== null) {
+          reconciledStartup = true
+          const liveKeys = new Set<string>([
+            ...actions.map((a) => `ai-approval:${a.id}`),
+            ...questions.map((q) => `ai-question:${q.id}`),
+            ...plans.map((p) => `ai-plan:${p.id}`),
+          ])
+          const persisted = await notificationAPI.ListInbox('pending', 100).catch(() => null)
+          if (persisted) {
+            let expiredAny = false
+            for (const item of persisted) {
+              if (item.source === 'ai' && item.dedupe_key && !liveKeys.has(item.dedupe_key)) {
+                await notificationAPI.ResolveInboxByID(item.id, 'expired').catch(() => undefined)
+                expiredAny = true
+              }
+            }
+            if (expiredAny) {
               void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
-            })
+            }
           }
         }
       } catch {

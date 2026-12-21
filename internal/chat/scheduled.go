@@ -122,6 +122,7 @@ func (s *Service) RunScheduledTurn(ctx context.Context, req ScheduledTurnRequest
 		ReasoningEffort:         strings.TrimSpace(req.ReasoningEffort),
 		ApprovalMode:            agentrun.ApprovalBypass,
 		DisableInteractiveTools: true,
+		Scheduled:               true,
 	})
 	if err != nil {
 		return ScheduledTurnResult{ConversationID: conversationID, Status: "failed"}, err

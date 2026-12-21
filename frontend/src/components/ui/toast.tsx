@@ -188,7 +188,8 @@ function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
   return toasts.map((toastItem) => {
-    const extraActions = (toastItem.data as { actions?: ToastExtraAction[] } | undefined)?.actions
+    const toastData = toastItem.data as { actions?: ToastExtraAction[]; onDismiss?: () => void } | undefined
+    const extraActions = toastData?.actions
     return (
       <Toast key={toastItem.id} toast={toastItem}>
         <ToastContent>
@@ -213,7 +214,7 @@ function ToastList() {
             )}
           </div>
           <ToastAction />
-          <ToastClose />
+          <ToastClose onClick={() => toastData?.onDismiss?.()} />
         </ToastContent>
       </Toast>
     )

@@ -484,40 +484,19 @@ func (s *Service) ClearReadInbox(ctx context.Context) (InboxStats, error) {
 	return s.GetInboxStats(ctx)
 }
 
-// MigrateLegacyLocalNotices 将旧定时任务的无外部渠道配置及未消费 local_pending 幂等迁移至通知中心。
+// MigrateLegacyLocalNotices 将旧定时任务的未消费 local_pending 及无外部渠道配置幂等迁移至通知中心。
 func (s *Service) MigrateLegacyLocalNotices(ctx context.Context) error {
 	if s == nil {
 		return nil
 	}
-	rows, err := s.q.ListScheduledTasks(ctx)
-	if err != nil {
-		return err
-	}
-	for _, row := range rows {
-		task, err := taskView(row)
-		if err != nil {
-			continue
-		}
-		if task.NotifyEnabled && len(task.Channels) == 0 {
-			task.Channels = []string{BuiltinInboxChannelID}
-			data, _ := json.Marshal(task)
-			if _, err := s.q.UpdateScheduledTask(ctx, sqlc.UpdateScheduledTaskParams{
-				ID:            task.ID,
-				Revision:      task.Revision,
-				Configuration: string(data),
-				Enabled:       flag(task.Enabled),
-				NextAt:        task.NextAt,
-			}); err != nil {
-				slog.WarnContext(ctx, "迁移旧定时任务内置通知渠道失败", "component", "notification", "task_id", task.ID, "error", err)
-			} else {
-				slog.InfoContext(ctx, "已将旧定时任务无渠道配置迁移为内置通知中心", "component", "notification", "task_id", task.ID)
-			}
-		}
-	}
+	// 先迁移未消费的 local_pending，再更新旧任务配置（更新任务会递增 revision，避免 revision 不一致导致漏迁）。
 	for {
 		pending, err := s.q.ListPendingLocalNotices(ctx)
 		if err != nil || len(pending) == 0 {
-			return err
+			if err != nil {
+				return err
+			}
+			break
 		}
 		for _, item := range pending {
 			dedupeKey := fmt.Sprintf("task-local:%s:%d", item.TaskID, item.Occurrence)
@@ -547,6 +526,31 @@ func (s *Service) MigrateLegacyLocalNotices(ctx context.Context) error {
 		}
 		if len(pending) < 30 {
 			break
+		}
+	}
+	rows, err := s.q.ListScheduledTasks(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		task, err := taskView(row)
+		if err != nil {
+			continue
+		}
+		if task.NotifyEnabled && len(task.Channels) == 0 {
+			task.Channels = []string{BuiltinInboxChannelID}
+			data, _ := json.Marshal(task)
+			if _, err := s.q.UpdateScheduledTask(ctx, sqlc.UpdateScheduledTaskParams{
+				ID:            task.ID,
+				Revision:      task.Revision,
+				Configuration: string(data),
+				Enabled:       flag(task.Enabled),
+				NextAt:        task.NextAt,
+			}); err != nil {
+				slog.WarnContext(ctx, "迁移旧定时任务内置通知渠道失败", "component", "notification", "task_id", task.ID, "error", err)
+			} else {
+				slog.InfoContext(ctx, "已将旧定时任务无渠道配置迁移为内置通知中心", "component", "notification", "task_id", task.ID)
+			}
 		}
 	}
 	return nil

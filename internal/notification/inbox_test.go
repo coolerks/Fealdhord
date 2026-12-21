@@ -188,6 +188,10 @@ func TestExternalDeliveryFailureAlertAndLegacyMigration(t *testing.T) {
 	if remaining, err := s.q.ListPendingLocalNotices(ctx); err != nil || len(remaining) != 0 {
 		t.Fatalf("expected local_pending drained, got %+v err=%v", remaining, err)
 	}
+	migratedInbox, err := s.ListInbox(ctx, "unread", 20)
+	if err != nil || len(migratedInbox) != 1 || migratedInbox[0].Title != "旧任务" || migratedInbox[0].Body != "旧结果" {
+		t.Fatalf("expected 1 migrated legacy notice in inbox, got %+v err=%v", migratedInbox, err)
+	}
 
 	// 2. 测试外部渠道最终失败自动补一条告警，且连续同错 30 分钟内合并
 	s.transport.client = &http.Client{Transport: sender(func(req *http.Request) (*http.Response, error) {

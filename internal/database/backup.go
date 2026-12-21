@@ -207,6 +207,12 @@ func (s *Store) MarkRestoredState(ctx context.Context) (RestoredStateSummary, er
 	if _, err := tx.ExecContext(ctx, `UPDATE notification_deliveries SET state = 'cancelled', detail = 'backup_restored' WHERE state = 'pending'`); err != nil {
 		return RestoredStateSummary{}, fmt.Errorf("取消恢复后待外发通知失败: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM notification_digest_items WHERE queued = 0`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("清理恢复后待汇总文章失败: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM notification_rule_candidates`); err != nil {
+		return RestoredStateSummary{}, fmt.Errorf("清理恢复后规则候选失败: %w", err)
+	}
 
 	// 若源备份中不包含 overview_preferences，显式写入空占位记录，防止前端重启时把目标机旧 localStorage 反向合并进新库。
 	if _, err := tx.ExecContext(ctx, `

@@ -698,6 +698,26 @@ function ChatSession({ target, close, workspace, inline }: {
 
   const rawChatFindRequest = useChatTarget(state => state.chatFindRequest)
   const findTarget = workspace?.present && !tasksOpen ? 'global' : inline && !inlineHistoryOpen ? 'inline' : undefined
+  useEffect(() => {
+    if (workspace) {
+      const activeId = workspace.present && !tasksOpen ? conversationId : ''
+      useChatTarget.setState({ activeGlobalConversationId: activeId })
+      return () => {
+        if (useChatTarget.getState().activeGlobalConversationId === activeId) {
+          useChatTarget.setState({ activeGlobalConversationId: '' })
+        }
+      }
+    }
+    if (inline) {
+      const activeId = !inlineHistoryOpen ? conversationId : ''
+      useChatTarget.setState({ activeInlineConversationId: activeId })
+      return () => {
+        if (useChatTarget.getState().activeInlineConversationId === activeId) {
+          useChatTarget.setState({ activeInlineConversationId: '' })
+        }
+      }
+    }
+  }, [workspace, workspace?.present, tasksOpen, inline, inlineHistoryOpen, conversationId])
   const activeFindRequest = rawChatFindRequest?.target === findTarget ? rawChatFindRequest : null
   function manageGroup(group: Group, action: GroupAction) {
     if (action === 'open-folder') {

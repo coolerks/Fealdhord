@@ -38,6 +38,7 @@ declare module "@wailsio/runtime" {
             "fealdhord:chat-update": chat$0.UpdateEvent;
             "fealdhord:command": desktop$0.CommandEvent;
             "fealdhord:event": app$0.OperationEvent;
+            "fealdhord:inbox-notice": notification$0.InboxEvent;
             "fealdhord:library-changed": main$0.LibraryChanged;
             "fealdhord:refresh": refresh$0.Event;
             "fealdhord:scheduled-notice": notification$0.LocalNotice;

@@ -6,7 +6,7 @@ import { notify, presentInboxEvent, shouldSendSystemNotification, toastFeedback 
 import type { InboxEvent } from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 
 const { add, close, send, markRead } = vi.hoisted(() => ({
-  add: vi.fn((opts?: { onClose?: () => void }) => (opts ? 'toast-1' : 'toast-1')),
+  add: vi.fn((opts?: { onClose?: () => void; data?: { onDismiss?: () => void } }) => (opts ? 'toast-1' : 'toast-1')),
   close: vi.fn(),
   send: vi.fn(),
   markRead: vi.fn(() => Promise.resolve({ unread_count: 0, pending_count: 0, total_count: 1 })),
@@ -42,7 +42,7 @@ it('系统通知策略按 off / always / background 生效', () => {
   expect(shouldSendSystemNotification()).toBe(true)
 })
 
-it('AI 正常回复完成短 Toast 关闭时自动标为已读', () => {
+it('AI 正常回复完成短 Toast 仅在用户主动关闭时标为已读，超时消失不误标', () => {
   const client = new QueryClient()
   vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   const event: InboxEvent = {
@@ -68,5 +68,7 @@ it('AI 正常回复完成短 Toast 关闭时自动标为已读', () => {
   expect(add).toHaveBeenCalledWith(expect.objectContaining({ title: 'AI 助手已完成回复', timeout: 5000 }))
   const callArgs = add.mock.calls[0]?.[0]
   callArgs?.onClose?.()
+  expect(markRead).not.toHaveBeenCalled()
+  callArgs?.data?.onDismiss?.()
   expect(markRead).toHaveBeenCalledWith('inbox-1')
 })

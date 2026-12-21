@@ -242,13 +242,18 @@ export function presentInboxEvent(
       if (item.dedupe_key && activeStickyToasts.get(item.dedupe_key) === toastId) {
         activeStickyToasts.delete(item.dedupe_key)
       }
-      // 用户关闭前台非当前会话的 AI 正常回复完成短 Toast 时，视作已读
-      if (item.kind === 'ai_reply_done' && item.read_at === 0) {
-        void MarkInboxRead(item.id).then(() => {
-          void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
-        })
-      }
     },
+    data:
+      item.kind === 'ai_reply_done' && item.read_at === 0
+        ? {
+            onDismiss: () => {
+              // 仅在用户主动关闭前台 AI 回复完成短 Toast 时标为已读（超时自动消失不误标）
+              void MarkInboxRead(item.id).then(() => {
+                void queryClient.invalidateQueries({ queryKey: ['notifications', 'inbox'] })
+              })
+            },
+          }
+        : undefined,
     ...(hasNavTarget
       ? {
           actionProps: {

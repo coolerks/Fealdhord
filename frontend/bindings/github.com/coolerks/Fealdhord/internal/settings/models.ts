@@ -82,6 +82,9 @@ export class Preferences {
     "quit_on_window_close": boolean;
     "refresh_interval_minutes": number;
     "notification_mode": string;
+    "system_notification_mode": string;
+    "bell_badge_mode": string;
+    "ai_completion_notifications_enabled": boolean;
     "refresh_notifications_enabled": boolean;
     "refresh_toast_auto_dismiss": boolean;
     "article_share_count": number;
@@ -180,6 +183,15 @@ export class Preferences {
         }
         if (!("notification_mode" in $$source)) {
             this["notification_mode"] = "";
+        }
+        if (!("system_notification_mode" in $$source)) {
+            this["system_notification_mode"] = "";
+        }
+        if (!("bell_badge_mode" in $$source)) {
+            this["bell_badge_mode"] = "";
+        }
+        if (!("ai_completion_notifications_enabled" in $$source)) {
+            this["ai_completion_notifications_enabled"] = false;
         }
         if (!("refresh_notifications_enabled" in $$source)) {
             this["refresh_notifications_enabled"] = false;
@@ -420,34 +432,34 @@ export class Preferences {
      * Creates a new Preferences instance from a string or object.
      */
     static createFrom($$source: any = {}): Preferences {
-        const $$createField31_0 = $$createType6;
-        const $$createField32_0 = $$createType7;
-        const $$createField45_0 = $$createType7;
-        const $$createField71_0 = $$createType7;
-        const $$createField84_0 = $$createType7;
-        const $$createField86_0 = $$createType7;
+        const $$createField34_0 = $$createType6;
+        const $$createField35_0 = $$createType7;
+        const $$createField48_0 = $$createType7;
+        const $$createField74_0 = $$createType7;
         const $$createField87_0 = $$createType7;
+        const $$createField89_0 = $$createType7;
+        const $$createField90_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("scroll_anchors" in $$parsedSource) {
-            $$parsedSource["scroll_anchors"] = $$createField31_0($$parsedSource["scroll_anchors"]);
+            $$parsedSource["scroll_anchors"] = $$createField34_0($$parsedSource["scroll_anchors"]);
         }
         if ("reader_toolbar_pinned" in $$parsedSource) {
-            $$parsedSource["reader_toolbar_pinned"] = $$createField32_0($$parsedSource["reader_toolbar_pinned"]);
+            $$parsedSource["reader_toolbar_pinned"] = $$createField35_0($$parsedSource["reader_toolbar_pinned"]);
         }
         if ("chat_toolbar_pinned" in $$parsedSource) {
-            $$parsedSource["chat_toolbar_pinned"] = $$createField45_0($$parsedSource["chat_toolbar_pinned"]);
+            $$parsedSource["chat_toolbar_pinned"] = $$createField48_0($$parsedSource["chat_toolbar_pinned"]);
         }
         if ("custom_highlight_colors" in $$parsedSource) {
-            $$parsedSource["custom_highlight_colors"] = $$createField71_0($$parsedSource["custom_highlight_colors"]);
+            $$parsedSource["custom_highlight_colors"] = $$createField74_0($$parsedSource["custom_highlight_colors"]);
         }
         if ("today_hidden_modules" in $$parsedSource) {
-            $$parsedSource["today_hidden_modules"] = $$createField84_0($$parsedSource["today_hidden_modules"]);
+            $$parsedSource["today_hidden_modules"] = $$createField87_0($$parsedSource["today_hidden_modules"]);
         }
         if ("today_excluded_categories" in $$parsedSource) {
-            $$parsedSource["today_excluded_categories"] = $$createField86_0($$parsedSource["today_excluded_categories"]);
+            $$parsedSource["today_excluded_categories"] = $$createField89_0($$parsedSource["today_excluded_categories"]);
         }
         if ("today_excluded_feeds" in $$parsedSource) {
-            $$parsedSource["today_excluded_feeds"] = $$createField87_0($$parsedSource["today_excluded_feeds"]);
+            $$parsedSource["today_excluded_feeds"] = $$createField90_0($$parsedSource["today_excluded_feeds"]);
         }
         return new Preferences($$parsedSource as Partial<Preferences>);
     }

@@ -39,6 +39,8 @@ export const useChatTarget = create<{
   chatFindRequest: ChatFindRequest | null
   readerGalleryOpen: boolean
   runningConversations: Record<string, boolean>
+  activeGlobalConversationId: string
+  activeInlineConversationId: string
   conversationContextMap: Record<string, string>
   contextConversationMap: Record<string, string[]>
   completedContexts: Record<string, boolean>
@@ -51,6 +53,8 @@ export const useChatTarget = create<{
   chatFindRequest: null,
   readerGalleryOpen: false,
   runningConversations: {},
+  activeGlobalConversationId: '',
+  activeInlineConversationId: '',
   conversationContextMap: {},
   contextConversationMap: {},
   completedContexts: {},
