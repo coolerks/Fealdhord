@@ -163,7 +163,8 @@ func (s *Store) HasUserData(ctx context.Context) (bool, error) {
 			(SELECT COUNT(*) FROM categories) +
 			(SELECT COUNT(*) FROM articles) +
 			(SELECT COUNT(*) FROM conversations) +
-			(SELECT COUNT(*) FROM ai_providers)
+			(SELECT COUNT(*) FROM ai_providers) +
+            (SELECT COUNT(*) FROM app_settings WHERE key <> 'ui_preferences' OR revision > 0 OR value_json <> '{}')
 	`).Scan(&count)
 	return count > 0, err
 }

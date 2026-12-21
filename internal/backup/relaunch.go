@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 )
 
@@ -14,61 +15,64 @@ import (
 func RelaunchCurrentApp(quitFunc func()) error {
 	exe, err := resolveRelaunchExecutable()
 	if err != nil {
-		slog.Error("无法定位当前可执行文件，请手动重启折栈", "component", "backup", "error", err)
-		if quitFunc != nil {
-			quitFunc()
-		}
-		return err
+		return fmt.Errorf("无法定位程序，请手动重启: %w", err)
 	}
-	pid := os.Getpid()
-	var startErr error
-	switch runtime.GOOS {
-	case "darwin":
-		target := exe
-		if idx := strings.Index(exe, ".app/Contents/MacOS/"); idx > 0 {
-			target = exe[:idx+4]
-		}
-		script := fmt.Sprintf("i=0; while kill -0 %d 2>/dev/null && [ $i -lt 30 ]; do sleep 0.5; i=$((i+1)); done; open -n %q", pid, target)
-		startErr = exec.Command("/bin/sh", "-c", script).Start()
-	case "windows":
-		scriptFile, err := os.CreateTemp("", "fealdhord-restore-relaunch-*.bat")
-		if err != nil {
-			startErr = err
-		} else {
-			path := scriptFile.Name()
-			content := fmt.Sprintf(
-				"@echo off\r\nsetlocal\r\nset /a count=0\r\n:wait\r\ntasklist /FI \"PID eq %d\" 2>NUL | find /I \"%d\" >NUL\r\nif errorlevel 1 goto launch\r\nset /a count+=1\r\nif %%count%% GEQ 30 goto launch\r\ntimeout /t 1 /nobreak >nul\r\ngoto wait\r\n:launch\r\nstart \"\" \"%s\"\r\ndel \"%%~f0\"\r\n",
-				pid, pid, exe,
-			)
-			_, writeErr := scriptFile.WriteString(content)
-			closeErr := scriptFile.Close()
-			if writeErr != nil {
-				startErr = writeErr
-			} else if closeErr != nil {
-				startErr = closeErr
-			} else {
-				startErr = exec.Command("cmd.exe", "/C", path).Start()
-			}
-		}
-	default:
-		script := fmt.Sprintf("i=0; while kill -0 %d 2>/dev/null && [ $i -lt 30 ]; do sleep 0.5; i=$((i+1)); done; %q >/dev/null 2>&1 &", pid, exe)
-		startErr = exec.Command("/bin/sh", "-c", script).Start()
+	return scheduleRelaunch(relaunchCommand(runtime.GOOS, exe, os.Getpid()), quitFunc)
+}
+
+func scheduleRelaunch(cmd *exec.Cmd, quitFunc func()) error {
+	if err := cmd.Start(); err != nil {
+		slog.Warn("安排自动重启失败，请手动重启折栈", "component", "backup", "error", err)
+		return fmt.Errorf("安排重启失败，请手动重启折栈: %w", err)
 	}
-	if startErr != nil {
-		slog.Warn("安排自动重启失败，请手动重启折栈", "component", "backup", "error", startErr)
-	}
+	go func() {
+		if err := cmd.Wait(); err != nil {
+			slog.Warn("等待退出或重启失败", "component", "backup", "error", err)
+		}
+	}()
 	if quitFunc != nil {
 		quitFunc()
 	}
-	return startErr
+	return nil
+}
+
+func relaunchCommand(platform, exe string, pid int) *exec.Cmd {
+	if platform == "windows" {
+		// 等待进程句柄，超时或无法确认退出时不再启动第二个实例。
+		cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference='Stop'
+$p=Get-Process -Id $env:FH_RESTART_PID -ErrorAction SilentlyContinue
+if ($p -and !$p.WaitForExit(30000)) {exit 1}
+Start-Process -FilePath $env:FH_RESTART_PATH`)
+		cmd.Env = append(os.Environ(), "FH_RESTART_PID="+strconv.Itoa(pid), "FH_RESTART_PATH="+exe)
+		return cmd
+	}
+	args := []string{exe}
+	if platform == "darwin" {
+		if idx := strings.Index(exe, ".app/Contents/MacOS/"); idx > 0 {
+			args = []string{"open", "-n", exe[:idx+4]}
+		}
+	}
+	return exec.Command("/bin/sh", append([]string{"-c", `pid=$1; shift
+i=0
+while kill -0 "$pid" 2>/dev/null; do
+ [ "$i" -lt 60 ] || exit 1
+ sleep 0.5 || exit 1
+ i=$((i+1))
+done
+exec "$@"`, "fealdhord-restart", strconv.Itoa(pid)}, args...)...)
 }
 
 func resolveRelaunchExecutable() (string, error) {
 	if runtime.GOOS == "linux" {
 		if appImage := strings.TrimSpace(os.Getenv("APPIMAGE")); appImage != "" {
-			if _, err := os.Stat(appImage); err == nil {
-				return appImage, nil
+			info, err := os.Stat(appImage)
+			if err != nil {
+				return "", err
 			}
+			if !info.Mode().IsRegular() || info.Mode()&0111 == 0 {
+				return "", fmt.Errorf("AppImage 不可执行")
+			}
+			return appImage, nil
 		}
 	}
 	exe, err := os.Executable()

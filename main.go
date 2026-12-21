@@ -581,8 +581,8 @@ func main() {
 					mediaService.Close()
 				}
 			},
-			RestartFunc: func() {
-				_ = backup.RelaunchCurrentApp(desktop.Quit)
+			RestartFunc: func() error {
+				return backup.RelaunchCurrentApp(func() { time.AfterFunc(300*time.Millisecond, desktop.Quit) })
 			},
 			NotifyFailure: func(title, body string) {
 				desktop.Event.Emit("fealdhord:backup-notice", map[string]string{"title": title, "body": body})

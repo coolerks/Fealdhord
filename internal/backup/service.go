@@ -30,7 +30,7 @@ type Options struct {
 	Store         *database.Store
 	Credentials   CredentialStore
 	BeforeSwap    func()
-	RestartFunc   func()
+	RestartFunc   func() error
 	NotifyFailure func(title, body string)
 	PickSaveFile  func(ctx context.Context, defaultFilename string) (string, error)
 	PickOpenFile  func(ctx context.Context) (string, error)
@@ -103,26 +103,27 @@ type RestoreResult struct {
 }
 
 type Service struct {
-	mu            sync.Mutex
-	opMu          sync.Mutex // 串行化导出、上传、恢复操作
-	dataDir       string
-	cacheDir      string
-	dbPath        string
-	themesDir     string
-	aiPlatformDir string
-	mediaCacheDir string
-	appVersion    string
-	store         *database.Store
-	creds         CredentialStore
-	beforeSwap    func()
-	restartFunc   func()
-	notifyFailure func(title, body string)
-	pickSaveFile  func(ctx context.Context, defaultFilename string) (string, error)
-	pickOpenFile  func(ctx context.Context) (string, error)
-	s3Factory     func(cfg S3Config, secret string) (s3Backend, error)
-	nowFunc       func() time.Time
-	verifyHook    func() error            // 仅用于单测模拟换入后失败
-	swapFailHook  func(step string) error // 仅用于单测模拟替换中间失败
+	mu             sync.Mutex
+	restoreBlocked bool       // 回退未完成，禁止继续覆盖或备份不完整的数据
+	opMu           sync.Mutex // 串行化导出、上传、恢复操作
+	dataDir        string
+	cacheDir       string
+	dbPath         string
+	themesDir      string
+	aiPlatformDir  string
+	mediaCacheDir  string
+	appVersion     string
+	store          *database.Store
+	creds          CredentialStore
+	beforeSwap     func()
+	restartFunc    func() error
+	notifyFailure  func(title, body string)
+	pickSaveFile   func(ctx context.Context, defaultFilename string) (string, error)
+	pickOpenFile   func(ctx context.Context) (string, error)
+	s3Factory      func(cfg S3Config, secret string) (s3Backend, error)
+	nowFunc        func() time.Time
+	verifyHook     func() error            // 仅用于单测模拟换入后失败
+	swapFailHook   func(step string) error // 仅用于单测模拟替换中间失败
 
 	cfg     StoredConfig
 	stopCh  chan struct{}
@@ -206,6 +207,8 @@ func (s *Service) Close() {
 }
 
 func (s *Service) checkScheduledAndRetry(ctx context.Context) {
+	s.opMu.Lock()
+	defer s.opMu.Unlock()
 	s.mu.Lock()
 	cfg := s.cfg
 	s.mu.Unlock()
@@ -213,30 +216,29 @@ func (s *Service) checkScheduledAndRetry(ctx context.Context) {
 		return
 	}
 	now := s.now()
-	// 1. 优先处理未上传成功的待重试临时包
-	if cfg.Status.PendingFile != "" {
-		if cfg.Status.NextRetryAt != "" {
-			if nextAt, err := time.Parse(time.RFC3339, cfg.Status.NextRetryAt); err == nil && !now.Before(nextAt) {
-				if _, err := s.RunS3BackupNow(ctx); err != nil {
-					slog.WarnContext(ctx, "后台自动重试 S3 上传失败", "component", "backup", "error", err)
-				}
-			}
-			return
-		}
-		// 若当前计划周期自动重试已耗尽，等待手动重试或进入下一计划周期
-		if slot, ok := latestScheduleSlot(cfg.S3.ScheduleTime, now); ok && cfg.Status.RetryExhaustedSlot == slot.UTC().Format(time.RFC3339) {
-			return
-		}
+	slot, ok := latestScheduleSlot(cfg.S3.ScheduleTime, now)
+	if !ok || s.restoreBlocked {
+		return
 	}
-	// 2. 检查是否已跨过今天的计划时间（关机多天也只补跑当前这一份）
-	if shouldTriggerScheduledBackup(cfg.S3.ScheduleTime, cfg.Status.LastSuccessAt, now) {
-		if slot, ok := latestScheduleSlot(cfg.S3.ScheduleTime, now); ok && cfg.Status.RetryExhaustedSlot == slot.UTC().Format(time.RFC3339) {
+	st := cfg.Status
+	lastSnapshot := cfg.LastSnapshotAt
+	if lastSnapshot == "" {
+		lastSnapshot = st.LastSuccessAt
+	} // 兼容旧配置
+	if st.RetryExhaustedSlot == slot.UTC().Format(time.RFC3339) {
+		return
+	}
+	lastAttempt, _ := time.Parse(time.RFC3339, st.LastAttemptAt)
+	if st.NextRetryAt != "" && !lastAttempt.Before(slot) {
+		next, err := time.Parse(time.RFC3339, st.NextRetryAt)
+		if err == nil && now.Before(next) {
 			return
 		}
-		slog.InfoContext(ctx, "触发定时 S3 备份", "component", "backup", "schedule_time", cfg.S3.ScheduleTime)
-		if _, err := s.RunS3BackupNow(ctx); err != nil {
-			slog.WarnContext(ctx, "定时 S3 备份执行失败", "component", "backup", "error", err)
-		}
+	} else if !shouldTriggerScheduledBackup(cfg.S3.ScheduleTime, lastSnapshot, now) && st.PendingFile == "" && st.NextRetryAt == "" {
+		return
+	}
+	if _, err := s.runS3BackupLocked(ctx); err != nil {
+		slog.WarnContext(ctx, "定时备份或重试失败", "component", "backup", "error", err)
 	}
 }
 
@@ -298,6 +300,8 @@ func (s *Service) GetConfig(ctx context.Context) ConfigView {
 }
 
 func (s *Service) SaveConfig(ctx context.Context, req SaveConfigRequest) (ConfigView, error) {
+	s.opMu.Lock()
+	defer s.opMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -358,58 +362,64 @@ func (s *Service) SaveConfig(ctx context.Context, req SaveConfigRequest) (Config
 	}
 
 	// 2. 执行钥匙串写入/删除，并记录补偿回滚动作
-	var credRollbacks []func()
-	rollbackCreds := func() {
+	var credRollbacks []func() error
+	rollbackCreds := func(cause error) error {
+		failed := false
 		for i := len(credRollbacks) - 1; i >= 0; i-- {
-			credRollbacks[i]()
+			if err := credRollbacks[i](); err != nil {
+				failed = true
+			}
 		}
+		if failed {
+			slog.ErrorContext(ctx, "备份凭据回退失败，请重新确认凭据", "component", "backup")
+			return fmt.Errorf("%w；凭据回退失败，请重新核对并保存 S3 密钥和备份密码", cause)
+		}
+		return cause
 	}
 	if req.ClearS3Secret {
 		if err := s.creds.Delete(s3SecretRef); err != nil && !errors.Is(err, keyring.ErrNotFound) {
 			return ConfigView{}, fmt.Errorf("清除 S3 密钥失败: %w", err)
 		}
 		if prevHasSecret {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Set(s3SecretRef, prevSecret) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Set(s3SecretRef, prevSecret) })
 		}
 	} else if req.S3Secret != "" {
 		if err := s.creds.Set(s3SecretRef, req.S3Secret); err != nil {
 			return ConfigView{}, fmt.Errorf("保存 S3 密钥至系统密码库失败: %w", err)
 		}
 		if prevHasSecret {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Set(s3SecretRef, prevSecret) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Set(s3SecretRef, prevSecret) })
 		} else {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Delete(s3SecretRef) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Delete(s3SecretRef) })
 		}
 	}
 	if req.ClearBackupPassword {
 		if err := s.creds.Delete(s3PasswordRef); err != nil && !errors.Is(err, keyring.ErrNotFound) {
-			rollbackCreds()
-			return ConfigView{}, fmt.Errorf("清除备份密码失败: %w", err)
+			return ConfigView{}, rollbackCreds(fmt.Errorf("清除备份密码失败: %w", err))
 		}
 		if prevHasPwd {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Set(s3PasswordRef, prevPwd) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Set(s3PasswordRef, prevPwd) })
 		}
 	} else if req.BackupPassword != "" {
 		if err := s.creds.Set(s3PasswordRef, req.BackupPassword); err != nil {
-			rollbackCreds()
-			return ConfigView{}, fmt.Errorf("保存备份密码至系统密码库失败: %w", err)
+			return ConfigView{}, rollbackCreds(fmt.Errorf("保存备份密码至系统密码库失败: %w", err))
 		}
 		if prevHasPwd {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Set(s3PasswordRef, prevPwd) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Set(s3PasswordRef, prevPwd) })
 		} else {
-			credRollbacks = append(credRollbacks, func() { _ = s.creds.Delete(s3PasswordRef) })
+			credRollbacks = append(credRollbacks, func() error { return s.creds.Delete(s3PasswordRef) })
 		}
 	}
 
 	// 3. 若目的地、密码或备份范围发生变更，作废旧待重试包，防止以旧密码/旧前缀误上传
 	invalidatesPending := req.BackupPassword != "" || req.ClearBackupPassword ||
-		next.S3.Endpoint != req.S3.Endpoint ||
+		next.S3.Endpoint != req.S3.Endpoint || next.S3.AccessKey != req.S3.AccessKey || next.S3.PathStyle != req.S3.PathStyle ||
 		next.S3.Bucket != req.S3.Bucket ||
 		next.S3.Prefix != req.S3.Prefix ||
 		next.S3.Region != req.S3.Region ||
 		next.S3.IncludeMedia != req.S3.IncludeMedia
 	var stalePendingFile string
-	if invalidatesPending && next.Status.PendingFile != "" {
+	if invalidatesPending {
 		stalePendingFile = next.Status.PendingFile
 		next.Status.PendingFile = ""
 		next.Status.PendingObject = ""
@@ -422,8 +432,7 @@ func (s *Service) SaveConfig(ctx context.Context, req SaveConfigRequest) (Config
 
 	next.S3 = req.S3
 	if err := saveConfigFile(s.dataDir, next); err != nil {
-		rollbackCreds()
-		return ConfigView{}, fmt.Errorf("保存备份配置失败: %w", err)
+		return ConfigView{}, rollbackCreds(fmt.Errorf("保存备份配置失败: %w", err))
 	}
 	if stalePendingFile != "" {
 		_ = os.Remove(stalePendingFile)
@@ -447,6 +456,9 @@ func (s *Service) SaveConfig(ctx context.Context, req SaveConfigRequest) (Config
 func (s *Service) ExportLocal(ctx context.Context, req LocalExportRequest) (ExportResult, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
+	if s.restoreBlocked {
+		return ExportResult{}, errors.New("恢复异常，请核对数据后手动重启")
+	}
 
 	start := time.Now()
 	if s.store == nil {
@@ -552,13 +564,18 @@ func (s *Service) generateArchiveFile(ctx context.Context, dstPath string, encry
 
 // PreviewLocalBackup 检查本地备份文件是否加密；若未加密或已提供正确密码，返回完整校验后的元数据预览。
 func (s *Service) PreviewLocalBackup(ctx context.Context, filePath, password string) (PreviewResult, error) {
+	s.opMu.Lock()
+	defer s.opMu.Unlock()
+	if s.restoreBlocked {
+		return PreviewResult{}, errors.New("恢复异常，请核对数据后手动重启")
+	}
 	enc, err := IsEncryptedFile(filePath)
 	if err != nil {
 		return PreviewResult{}, fmt.Errorf("无法读取备份文件: %w", err)
 	}
-	hasData := false
-	if s.store != nil {
-		hasData, _ = s.store.HasUserData(ctx)
+	hasData, err := s.hasExistingDataToBackup(ctx)
+	if err != nil {
+		return PreviewResult{}, err
 	}
 	if enc && password == "" {
 		return PreviewResult{
@@ -605,6 +622,9 @@ func (s *Service) PreviewLocalBackup(ctx context.Context, filePath, password str
 func (s *Service) RestoreLocalBackup(ctx context.Context, req RestoreRequest) (RestoreResult, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
+	if s.restoreBlocked {
+		return RestoreResult{}, errors.New("恢复异常，请核对数据后手动重启")
+	}
 
 	start := time.Now()
 	enc, err := IsEncryptedFile(req.FilePath)
@@ -663,6 +683,17 @@ func (s *Service) RestoreLocalBackup(ctx context.Context, req RestoreRequest) (R
 				Message:              fmt.Sprintf("恢复失败（%v），已完整还原原有数据；请重启折栈以恢复全部服务。", err),
 			}, nil
 		}
+		if outcome.servicesStopped {
+			s.restoreBlocked = true
+			msg := fmt.Sprintf("恢复已中止，服务已停止，未确认完整回退。请停止使用并核对数据后手动重启。%v", err)
+			if outcome.rollbackDirKept != "" {
+				msg += " 回滚目录：" + outcome.rollbackDirKept
+			}
+			if preBackupPath != "" {
+				msg += " 恢复前留底：" + preBackupPath
+			}
+			return RestoreResult{Message: msg, PreRestoreBackupPath: preBackupPath}, nil
+		}
 		if preBackupPath != "" {
 			return RestoreResult{}, fmt.Errorf("%w（恢复前完整留底位于：%s）", err, preBackupPath)
 		}
@@ -713,13 +744,11 @@ func (s *Service) PickRestorePath(ctx context.Context) (string, error) {
 }
 
 // RestartApp 供前端在恢复确认完成后触发应用重启。
-func (s *Service) RestartApp() {
-	if s.restartFunc != nil {
-		go func() {
-			time.Sleep(300 * time.Millisecond)
-			s.restartFunc()
-		}()
+func (s *Service) RestartApp() error {
+	if s.restartFunc == nil {
+		return errors.New("无法安排重启，请手动重启折栈")
 	}
+	return s.restartFunc()
 }
 
 func (s *Service) TestS3Connection(ctx context.Context, req SaveConfigRequest) (S3TestResult, error) {
@@ -781,43 +810,62 @@ func (s *Service) RunS3BackupNow(ctx context.Context) (BackupStatus, error) {
 	s.opMu.Lock()
 	defer s.opMu.Unlock()
 
+	return s.runS3BackupLocked(ctx)
+}
+
+func (s *Service) runS3BackupLocked(ctx context.Context) (BackupStatus, error) {
+	if s.restoreBlocked {
+		return BackupStatus{}, errors.New("恢复异常，请核对数据后手动重启")
+	}
 	start := time.Now()
 	s.mu.Lock()
 	cfg := s.cfg
 	s.mu.Unlock()
 
+	now := s.now().UTC()
+	status := cfg.Status
+	slot, _ := latestScheduleSlot(cfg.S3.ScheduleTime, now)
+	lastAttempt, _ := time.Parse(time.RFC3339, status.LastAttemptAt)
+	if lastAttempt.Before(slot) {
+		status.RetryCount = 0
+		status.NextRetryAt = ""
+		status.RetryExhaustedSlot = ""
+	}
+	status.LastAttemptAt = now.Format(time.RFC3339)
+	status.UploadStatus = "running"
+	status.UploadMessage = "正在准备加密备份包…"
+	if err := s.saveStatus(status, ""); err != nil {
+		return s.recordUploadFailure(ctx, status, "", "", nil, err)
+	}
+	fail := func(err error) (BackupStatus, error) { return s.recordUploadFailure(ctx, status, "", "", nil, err) }
 	if s.store == nil {
-		return cfg.Status, errors.New("数据库未就绪")
+		return fail(errors.New("数据库未就绪"))
 	}
 	secret, hasSecret, secretErr := getOptionalSecret(s.creds, s3SecretRef)
 	password, hasPwd, pwdErr := getOptionalSecret(s.creds, s3PasswordRef)
 	if secretErr != nil || pwdErr != nil {
-		return cfg.Status, errors.New("系统密码库不可用，拒绝执行 S3 备份")
+		return fail(errors.New("系统密码库不可用，拒绝执行 S3 备份"))
 	}
 	if !hasPwd {
-		return cfg.Status, errors.New("未设置备份密码，无法执行 S3 加密备份")
+		return fail(errors.New("未设置备份密码，无法执行 S3 加密备份"))
 	}
 	if !hasSecret || cfg.S3.Bucket == "" || cfg.S3.AccessKey == "" {
-		return cfg.Status, errors.New("S3 配置不完整，请先填写存储桶与凭据")
+		return fail(errors.New("S3 配置不完整，请先填写存储桶与凭据"))
 	}
 	backend, err := s.s3Factory(cfg.S3, secret)
 	if err != nil {
-		return cfg.Status, err
+		return fail(err)
 	}
-
-	now := s.now().UTC()
-	status := cfg.Status
-	status.LastAttemptAt = now.Format(time.RFC3339)
-	status.UploadStatus = "running"
-	status.UploadMessage = "正在准备加密备份包…"
-	s.saveStatus(status)
 
 	// 复用待重试临时包，或新生成一份本地加密包
 	pendingFile := status.PendingFile
 	objectKey := status.PendingObject
 	meta := map[string]string{}
 	if pendingFile != "" {
-		if _, statErr := os.Stat(pendingFile); statErr != nil {
+		_, _, createdAt, _ := parseRemoteKeyMeta(rootObjectPrefix(cfg.S3.Prefix), objectKey)
+		snapshotTime, parseErr := time.Parse(time.RFC3339, createdAt)
+		// 跨周期必须生成新快照，成功生成前保留旧包。
+		if _, statErr := os.Stat(pendingFile); statErr != nil || parseErr != nil || snapshotTime.Before(slot) {
 			pendingFile = ""
 		} else if status.PendingMetaJSON != "" {
 			_ = json.Unmarshal([]byte(status.PendingMetaJSON), &meta)
@@ -843,6 +891,9 @@ func (s *Service) RunS3BackupNow(ctx context.Context) (BackupStatus, error) {
 		}
 	}
 
+	if status.PendingFile != "" && status.PendingFile != pendingFile {
+		_ = os.Remove(status.PendingFile)
+	}
 	if err := backend.PutFile(ctx, objectKey, pendingFile, meta); err != nil {
 		return s.recordUploadFailure(ctx, status, pendingFile, objectKey, meta, fmt.Errorf("上传至 S3 失败: %w", err))
 	}
@@ -850,6 +901,7 @@ func (s *Service) RunS3BackupNow(ctx context.Context) (BackupStatus, error) {
 	// 上传确认成功：立即删除本地暂存包，再独立执行旧备份清理
 	_ = os.Remove(pendingFile)
 	status.LastSuccessAt = s.now().UTC().Format(time.RFC3339)
+	_, _, snapshotAt, _ := parseRemoteKeyMeta(rootObjectPrefix(cfg.S3.Prefix), objectKey)
 	status.UploadStatus = "succeeded"
 	status.UploadMessage = "新备份已加密并上传至 S3"
 	status.PendingFile = ""
@@ -873,7 +925,9 @@ func (s *Service) RunS3BackupNow(ctx context.Context) (BackupStatus, error) {
 			status.CleanupMessage = "当前备份数量未超过保留上限"
 		}
 	}
-	s.saveStatus(status)
+	if err := s.saveStatus(status, snapshotAt); err != nil {
+		return status, err
+	}
 	slog.InfoContext(ctx, "S3 加密备份完成",
 		"component", "backup",
 		"object_key", objectKey,
@@ -897,37 +951,47 @@ func (s *Service) recordUploadFailure(ctx context.Context, status BackupStatus, 
 				status.PendingMetaJSON = string(raw)
 			}
 		}
-		if status.RetryCount < len(retryBackoffs) {
-			delay := retryBackoffs[status.RetryCount]
-			status.RetryCount++
-			status.NextRetryAt = s.now().UTC().Add(delay).Format(time.RFC3339)
-		} else {
-			status.NextRetryAt = ""
-			s.mu.Lock()
-			scheduleTime := s.cfg.S3.ScheduleTime
-			shouldNotify := s.cfg.S3.NotifyOnFailure
-			s.mu.Unlock()
-			if slot, ok := latestScheduleSlot(scheduleTime, s.now()); ok {
-				status.RetryExhaustedSlot = slot.UTC().Format(time.RFC3339)
-			}
-			if shouldNotify && s.notifyFailure != nil {
-				s.notifyFailure("折栈 S3 自动备份失败", err.Error())
-			}
+	}
+	if status.RetryCount < len(retryBackoffs) {
+		delay := retryBackoffs[status.RetryCount]
+		status.RetryCount++
+		status.NextRetryAt = s.now().UTC().Add(delay).Format(time.RFC3339)
+	} else {
+		status.NextRetryAt = ""
+		s.mu.Lock()
+		scheduleTime := s.cfg.S3.ScheduleTime
+		shouldNotify := s.cfg.S3.NotifyOnFailure
+		s.mu.Unlock()
+
+		attempt, _ := time.Parse(time.RFC3339, status.LastAttemptAt)
+		if slot, ok := latestScheduleSlot(scheduleTime, attempt); ok {
+			status.RetryExhaustedSlot = slot.UTC().Format(time.RFC3339)
+		}
+		if shouldNotify && s.notifyFailure != nil {
+			s.notifyFailure("折栈 S3 自动备份失败", err.Error())
 		}
 	}
-	s.saveStatus(status)
-	slog.WarnContext(ctx, "S3 备份上传失败，已保留临时包待重试", "component", "backup", "retry_count", status.RetryCount, "error", err)
+	if saveErr := s.saveStatus(status, ""); saveErr != nil {
+		err = errors.Join(err, saveErr)
+	}
+	slog.WarnContext(ctx, "S3 备份失败", "component", "backup", "retry_count", status.RetryCount, "error", err)
 	return status, err
 }
 
-func (s *Service) saveStatus(status BackupStatus) {
+func (s *Service) saveStatus(status BackupStatus, snapshotAt string) error {
 	s.mu.Lock()
-	s.cfg.Status = status
-	cfg := s.cfg
-	s.mu.Unlock()
-	if s.dataDir != "" {
-		_ = saveConfigFile(s.dataDir, cfg)
+	defer s.mu.Unlock()
+	if snapshotAt != "" {
+		s.cfg.LastSnapshotAt = snapshotAt
 	}
+	s.cfg.Status = status
+	if s.dataDir != "" {
+		if err := saveConfigFile(s.dataDir, s.cfg); err != nil {
+			slog.Error("保存备份状态失败", "component", "backup", "error", err)
+			return fmt.Errorf("保存备份状态失败: %w", err)
+		}
+	}
+	return nil
 }
 
 func (s *Service) ListRemoteBackups(ctx context.Context) ([]RemoteBackupItem, error) {

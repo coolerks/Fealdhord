@@ -1,5 +1,7 @@
 # 最近交接
 
+备份恢复复查后续验证请关注 Windows 文件占用、Linux AppImage 和 macOS 真实退出重启，以及真实对象存储跨周期调度。本地 15 项 Go 定向测试、3 项竞态检查、设置页测试、前端类型检查及 Go 构建通过。未使用用户库或真实凭据。
+
 2026-12-21 完成「备份与恢复 v1」Code Review 全部 11 项问题修复与回归测试补齐（覆盖恢复中间失败原子回滚与回滚后重启、S3 托管对象严格归属校验、重试耗尽防每分钟重跑、改配置作废旧待重试包、保存校验前置与钥匙串补偿、仅库外数据留底、恢复历史会话工作区隔离、概览恢复清旧 `localStorage` 整库替换、失败提醒事件监听及等待 PID 退出/Linux `APPIMAGE` 重启）。`go test -race ./internal/backup`、`internal/database`/`internal/settings`/`internal/chat` 相关测试、`go vet`、`go build ./...`、Wails 绑定、前端 `tsc`/`eslint`/19 项测试与 `npm run build` 通过；沙盒回环端口限制的 `httptest` 用例、三端实机换机与真实 S3 桶待实机验证。
 
 2026-12-21 完成跨平台「备份与恢复 v1」（任务 `12-21-backup-and-restore`，迁移 `00054_backup_restore.sql`）：实现 `.fhbak` 统一备份包与 `Argon2id` + 分块 `AES-256-GCM` 流式加密、SQLite `VACUUM INTO` 快照、概览用户配置迁移入 `app_settings`、恢复前留底（默认保留 3 份可清理）与失败完整回退、恢复后历史 AI 会话永久只读（缺失附件标明「未包含在备份中」）与源 AI 定时任务自动暂停及应用重启、S3 兼容定时云端备份（强制加密密码、测试连接区分读写与删除权限、启动单次补跑、失败复用临时包退避重试、按设备清理且上传/清理状态分离），并在「设置 → 数据与系统 → 备份与恢复」上线完整界面。`go test -race ./internal/backup`、`go test ./internal/database ./internal/settings`、`go vet`、`go build ./...`、Wails 绑定生成、前端 `tsc --noEmit`、ESLint、定向测试（18/18）及生产构建通过；跨三端实机换机、原生文件对话框与真实 S3 对象存储联通待实机复测。

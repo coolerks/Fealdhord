@@ -43,15 +43,15 @@ type S3Config struct {
 }
 
 type BackupStatus struct {
-	LastAttemptAt   string `json:"last_attempt_at,omitempty"`
-	LastSuccessAt   string `json:"last_success_at,omitempty"`
-	UploadStatus    string `json:"upload_status,omitempty"`  // "", "running", "succeeded", "failed"
-	UploadMessage   string `json:"upload_message,omitempty"`
-	CleanupStatus   string `json:"cleanup_status,omitempty"` // "", "succeeded", "failed", "skipped"
-	CleanupMessage  string `json:"cleanup_message,omitempty"`
-	PendingFile     string `json:"pending_file,omitempty"`
-	PendingObject   string `json:"pending_object,omitempty"`
-	PendingDevice   string `json:"pending_device,omitempty"`
+	LastAttemptAt      string `json:"last_attempt_at,omitempty"`
+	LastSuccessAt      string `json:"last_success_at,omitempty"`
+	UploadStatus       string `json:"upload_status,omitempty"` // "", "running", "succeeded", "failed"
+	UploadMessage      string `json:"upload_message,omitempty"`
+	CleanupStatus      string `json:"cleanup_status,omitempty"` // "", "succeeded", "failed", "skipped"
+	CleanupMessage     string `json:"cleanup_message,omitempty"`
+	PendingFile        string `json:"pending_file,omitempty"`
+	PendingObject      string `json:"pending_object,omitempty"`
+	PendingDevice      string `json:"pending_device,omitempty"`
 	PendingMetaJSON    string `json:"pending_meta_json,omitempty"`
 	RetryCount         int    `json:"retry_count,omitempty"`
 	NextRetryAt        string `json:"next_retry_at,omitempty"`
@@ -59,6 +59,7 @@ type BackupStatus struct {
 }
 
 type StoredConfig struct {
+	LastSnapshotAt        string       `json:"last_snapshot_at,omitempty"` // 最近成功上传的快照时间，独立于上传完成时间
 	DeviceID              string       `json:"device_id"`
 	DeviceName            string       `json:"device_name"`
 	LocalRestoreKeepCount int          `json:"local_restore_keep_count"`

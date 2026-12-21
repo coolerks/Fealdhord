@@ -230,6 +230,14 @@ export function BackupRestoreSettings() {
     }
   }
 
+  async function restartAfterRestore() {
+    try {
+      await backupAPI.RestartApp()
+    } catch (err) {
+      toast.add({ title: '无法自动重启，请手动重启折栈', description: String(err), type: 'error' })
+    }
+  }
+
   async function handleConfirmRestore() {
     if (!restoreTarget) return
     setRestoring(true)
@@ -238,7 +246,13 @@ export function BackupRestoreSettings() {
         restoreTarget.kind === 'local'
           ? await backupAPI.RestoreLocalBackup({ file_path: restoreTarget.filePath, password: restorePassword })
           : await backupAPI.RestoreRemoteBackup({ key: restoreTarget.key, password: restorePassword })
-      if (!res.success && res.rolled_back) {
+      if (!res.success && !res.rolled_back) {
+        setRestorePreview(null)
+        setPreviewError(res.message)
+        toast.add({ title: '恢复中止，请核对原始数据', description: res.message, type: 'error' })
+        return
+      }
+      if (res.rolled_back) {
         toast.add({
           title: '恢复失败，已完整还原原有数据',
           description: res.message || '即将重启折栈以恢复全部服务。',
@@ -246,7 +260,7 @@ export function BackupRestoreSettings() {
         })
         setRestoreTarget(null)
         if (res.requires_restart) {
-          await backupAPI.RestartApp()
+          await restartAfterRestore()
         }
         return
       }
@@ -259,10 +273,10 @@ export function BackupRestoreSettings() {
         type: 'success',
       })
       setRestoreTarget(null)
-      await backupAPI.RestartApp()
+      await restartAfterRestore()
     } catch (err) {
       setPreviewError(String(err))
-      toast.add({ title: '恢复失败，未改动现有数据', description: String(err), type: 'error' })
+      toast.add({ title: '恢复失败，请查看详情', description: String(err), type: 'error' })
     } finally {
       setRestoring(false)
     }

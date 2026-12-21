@@ -171,3 +171,18 @@ func TestCustomDefaultWorkspaceRootAndWatcher(t *testing.T) {
 		t.Fatal("timed out waiting for workspace change event")
 	}
 }
+
+func TestWorkspaceUnavailableOnReadOnlyQueryError(t *testing.T) {
+	ctx := context.Background()
+	store, err := database.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := &Service{store: store}
+	if err := store.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.WorkspaceInfo(ctx, "history"); err == nil {
+		t.Fatal("只读状态不可用时不应打开工作区")
+	}
+}
