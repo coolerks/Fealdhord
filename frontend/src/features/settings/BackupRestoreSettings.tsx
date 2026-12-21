@@ -11,12 +11,15 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react'
+import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldLabel } from '@/components/ui/field'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { toast } from '@/components/ui/toast-manager'
 import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 import * as backupAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/backup/service'
@@ -510,18 +513,35 @@ export function BackupRestoreSettings() {
           </SettingRow>
 
           <SettingRow>
-            <FieldLabel htmlFor="backup-s3-endpoint" className="font-normal">
-              接口地址
-            </FieldLabel>
-            <div className="w-full max-w-72 space-y-1">
-              <Input
-                id="backup-s3-endpoint"
-                placeholder="https://<account>.r2.cloudflarestorage.com"
-                value={endpoint}
-                onChange={e => setEndpoint(e.target.value)}
-              />
-              <p className="text-[11px] text-muted-foreground">AWS S3 留空；R2、B2、OSS、MinIO 等填 S3 API 地址。</p>
+            <div className="flex items-center gap-1.5">
+              <FieldLabel htmlFor="backup-s3-endpoint" className="font-normal">
+                接口地址
+              </FieldLabel>
+              <HoverCard openDelay={150} closeDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="接口地址说明"
+                    className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
+                  <div className="font-medium text-foreground">S3 接口地址</div>
+                  <p className="text-muted-foreground">
+                    使用 AWS S3 官方服务时留空；使用 Cloudflare R2、Backblaze B2、阿里云 OSS、MinIO 或自建 NAS 时，填写对应的 S3 API 地址。
+                  </p>
+                </HoverCardContent>
+              </HoverCard>
             </div>
+            <Input
+              id="backup-s3-endpoint"
+              className="max-w-72"
+              placeholder="https://<account>.r2.cloudflarestorage.com"
+              value={endpoint}
+              onChange={e => setEndpoint(e.target.value)}
+            />
           </SettingRow>
 
           <SettingRow>
@@ -538,18 +558,35 @@ export function BackupRestoreSettings() {
           </SettingRow>
 
           <SettingRow>
-            <FieldLabel htmlFor="backup-s3-prefix" className="font-normal">
-              前缀
-            </FieldLabel>
-            <div className="w-full max-w-72 space-y-1">
-              <Input
-                id="backup-s3-prefix"
-                placeholder="可不填"
-                value={prefix}
-                onChange={e => setPrefix(e.target.value)}
-              />
-              <p className="text-[11px] text-muted-foreground">备份存放在该前缀下 fealdhord/&lt;设备ID&gt;/ 目录中。</p>
+            <div className="flex items-center gap-1.5">
+              <FieldLabel htmlFor="backup-s3-prefix" className="font-normal">
+                前缀
+              </FieldLabel>
+              <HoverCard openDelay={150} closeDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="前缀说明"
+                    className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
+                  <div className="font-medium text-foreground">对象存储前缀（可选）</div>
+                  <p className="text-muted-foreground">
+                    备份文件固定存放在 <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{'<前缀>/fealdhord/<设备ID>/'}</code> 下，与其他应用共用同一存储桶时互不干扰。
+                  </p>
+                </HoverCardContent>
+              </HoverCard>
             </div>
+            <Input
+              id="backup-s3-prefix"
+              className="max-w-72"
+              placeholder="可不填"
+              value={prefix}
+              onChange={e => setPrefix(e.target.value)}
+            />
           </SettingRow>
 
           <SettingRow>
@@ -593,19 +630,55 @@ export function BackupRestoreSettings() {
           </SettingRow>
 
           <SettingRow>
-            <div className="flex items-start gap-2.5">
-              <Checkbox
-                id="backup-s3-path-style"
-                checked={pathStyle}
-                onCheckedChange={checked => setPathStyle(checked === true)}
-              />
-              <div className="space-y-0.5">
-                <FieldLabel htmlFor="backup-s3-path-style" className="font-normal">
-                  路径风格：存储桶放在路径里，而不是域名里
-                </FieldLabel>
-                <p className="text-[11px] text-muted-foreground">MinIO 和大多数自建 NAS 需要勾选。</p>
-              </div>
+            <div className="flex items-center gap-1.5">
+              <FieldLabel id="backup-s3-path-style-label" className="font-normal">
+                访问方式
+              </FieldLabel>
+              <HoverCard openDelay={150} closeDelay={100}>
+                <HoverCardTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="访问方式说明"
+                    className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                  </button>
+                </HoverCardTrigger>
+                <HoverCardContent align="start" className="w-80 space-y-2.5 text-xs leading-relaxed">
+                  <div className="font-medium text-foreground">存储桶在请求地址中的位置</div>
+                  <div className="space-y-1.5">
+                    <div>
+                      <div className="font-medium text-foreground">虚拟域名（默认）</div>
+                      <code className="block truncate rounded bg-muted px-1.5 py-1 text-[11px] text-muted-foreground">
+                        https://bucket.s3.example.com/backup.fhbak
+                      </code>
+                      <p className="mt-0.5 text-muted-foreground">适用于 AWS S3、阿里云 OSS、腾讯云 COS、华为云 OBS、Cloudflare R2 等公有云。</p>
+                    </div>
+                    <div>
+                      <div className="font-medium text-foreground">路径模式</div>
+                      <code className="block truncate rounded bg-muted px-1.5 py-1 text-[11px] text-muted-foreground">
+                        https://s3.example.com/bucket/backup.fhbak
+                      </code>
+                      <p className="mt-0.5 text-muted-foreground">适用于自建 MinIO、群晖/NAS 或通过局域网 IP 访问的 S3 服务。</p>
+                    </div>
+                  </div>
+                </HoverCardContent>
+              </HoverCard>
             </div>
+            <ChoiceTabs
+              aria-labelledby="backup-s3-path-style-label"
+              value={pathStyle ? 'path' : 'vhost'}
+              onValueChange={value => setPathStyle(value === 'path')}
+            >
+              <TabsTrigger value="vhost">
+                <AnimatedGlyph meaning="earth" />
+                虚拟域名
+              </TabsTrigger>
+              <TabsTrigger value="path">
+                <AnimatedGlyph meaning="folder-root" />
+                路径模式
+              </TabsTrigger>
+            </ChoiceTabs>
           </SettingRow>
 
           <SettingRow>

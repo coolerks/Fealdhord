@@ -20,7 +20,7 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { motion } from 'motion/react'
 import { DURATION_FAST, EASE_STANDARD_CSS, SHIFT_SM, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import {
-  Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Database, FolderTree, HardDrive, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Cloud, Database, FolderTree, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -133,7 +133,7 @@ const sectionGroups: SectionGroup[] = [
     label: '数据与系统',
     items: [
       { id: 'data', title: '数据与存储', icon: Database, meaning: 'database-backup' },
-      { id: 'backup', title: '备份与恢复', icon: HardDrive, meaning: 'database-backup' },
+      { id: 'backup', title: '备份与恢复', icon: Cloud, meaning: 'cloud-backup' },
       { id: 'archives', title: '归档管理', icon: Archive, meaning: 'box' },
       { id: 'stats', title: '统计', icon: ChartSpline, meaning: 'chart-spline' },
       { id: 'logs', title: '日志', icon: ScrollText, meaning: 'file-text' },
