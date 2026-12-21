@@ -38,3 +38,19 @@ it('侧栏计数来自全库，展开分类和选择订阅保存正确 scope ID'
  await userEvent.click(all)
  expect(useWorkspace.getState().preferences).toEqual(expect.objectContaining({selected_scope:'all',selected_scope_id:''}))
 })
+
+it('侧栏各阅读视图使用各自对应的动态图标语义',()=>{
+ render(<QueryClientProvider client={new QueryClient()}><TooltipProvider><Sidebar motionMode="off"/></TooltipProvider></QueryClientProvider>)
+ const expected = [
+  ['今天', 'sun'],
+  ['全部文章', 'book'],
+  ['精选', 'ai'],
+  ['未读', 'unread'],
+  ['收藏', 'favorite'],
+  ['笔记', 'file-pen-line'],
+ ] as const
+ for (const [name, meaning] of expected) {
+  const button = screen.getByRole('button', { name })
+  expect(button.querySelector('[data-meaning]')?.getAttribute('data-meaning')).toBe(meaning)
+ }
+})

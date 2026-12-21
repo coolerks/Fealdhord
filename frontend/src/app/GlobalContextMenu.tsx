@@ -211,8 +211,8 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
   onSelect={() => { findAfterClose.current = target.find ?? null }}><ReaderFindPresentation /></ContextMenuItem>}
  {commands(['favorite','read'],true)}
  {targetArticle && <>
-  <ContextMenuItem onSelect={() => onArchiveArticle(targetArticle)}><AnimatedGlyph icon={Archive} />归档文章</ContextMenuItem>
-  <ContextMenuItem variant="destructive" onSelect={() => onDeleteArticle(targetArticle)}><AnimatedGlyph icon={Trash2} />永久删除</ContextMenuItem>
+  <ContextMenuItem onSelect={() => onArchiveArticle(targetArticle)}><AnimatedGlyph icon={Archive} meaning="archive" />归档文章</ContextMenuItem>
+  <ContextMenuItem variant="destructive" onSelect={() => onDeleteArticle(targetArticle)}><AnimatedGlyph icon={Trash2} meaning="delete" />永久删除</ContextMenuItem>
  </>}
  </ContextMenuGroup><ContextMenuSeparator/></>}
  {!target.inChat && <><ContextMenuGroup aria-label="视图">{commands(target.find ? ['list','masonry','sidebar'] : ['search','list','masonry','sidebar'])}</ContextMenuGroup><ContextMenuSeparator/></>}

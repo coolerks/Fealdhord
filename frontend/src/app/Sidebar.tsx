@@ -17,6 +17,7 @@ import { runCommand } from '@/lib/commands'
 import { native } from '@/lib/native'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { AnimatedGlyph } from '@/components/animated-glyph'
+import type { IconMeaning } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { SemanticButton } from '@/components/semantic-button'
@@ -24,13 +25,13 @@ import { useWorkspace } from '@/stores/workspace'
 import { cn } from '@/lib/utils'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 
-export const scopes = [
-  { id: 'today', title: '今天', short: '今天', icon: Sun },
-  { id: 'all', title: '全部文章', short: '全部', icon: LibraryBig },
-  { id: 'featured', title: '精选', short: '精选', icon: Sparkles },
-  { id: 'unread', title: '未读', short: '未读', icon: Circle },
-  { id: 'favorites', title: '收藏', short: '收藏', icon: Star },
-  { id: 'notes', title: '笔记', short: '笔记', icon: Highlighter },
+export const scopes: { id: string; title: string; short: string; icon: typeof Sun; meaning: IconMeaning }[] = [
+  { id: 'today', title: '今天', short: '今天', icon: Sun, meaning: 'sun' },
+  { id: 'all', title: '全部文章', short: '全部', icon: LibraryBig, meaning: 'book' },
+  { id: 'featured', title: '精选', short: '精选', icon: Sparkles, meaning: 'ai' },
+  { id: 'unread', title: '未读', short: '未读', icon: Circle, meaning: 'unread' },
+  { id: 'favorites', title: '收藏', short: '收藏', icon: Star, meaning: 'favorite' },
+  { id: 'notes', title: '笔记', short: '笔记', icon: Highlighter, meaning: 'file-pen-line' },
 ]
 function Section({ title, onAdd,children }: { title: string; onAdd: () => void;children?:ReactNode }) {
   return <section className="nav-section"><div className="nav-section-heading"><h2>{title}</h2><SemanticButton icon={Plus} label={`管理${title}`} meaning="add" onClick={onAdd} /></div>{children}</section>
@@ -55,11 +56,11 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
     <div className="sidebar-titlebar" />
     <nav className="system-nav" aria-label="阅读视图" onKeyDown={moveSidebarFocus}>
     <SidebarAction id="open-command" label="命令面板" meaning="search" shortcut={native.isMac() ? 'Meta+K' : 'Control+K'} aria-haspopup="dialog" onClick={openCommands} />
-    {scopes.map(({ id, title, short, icon: Icon }) => {
+    {scopes.map(({ id, title, short, icon: Icon, meaning }) => {
       const count = id==='all'||id==='unread' ? navigation.data?.totals.unread ?? 0 : id==='favorites' ? navigation.data?.totals.favorites ?? 0 : 0
       return <ContextMenu key={id}>
         <ContextMenuTrigger asChild>
-          <Button data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?SPRING_SNAPPY:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={id==='all'?'book':id==='featured'?'ai':id==='unread'?'unread':'favorite'} /><span>{short}</span>{count > 0 && <AnimatedNumber value={count} className="nav-count" />}</Button>
+          <Button data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?SPRING_SNAPPY:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={meaning} /><span>{short}</span>{count > 0 && <AnimatedNumber value={count} className="nav-count" />}</Button>
         </ContextMenuTrigger>
         <ContextMenuContent aria-label={`${title}操作`} className="action-menu">
           <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: id, id: '' }, sort: 'published_desc' }, { label: title }) }}>
