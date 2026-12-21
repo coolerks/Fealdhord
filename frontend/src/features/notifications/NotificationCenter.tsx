@@ -394,7 +394,12 @@ function InboxRow({
             <span className={cn('truncate text-sm', unread || pending ? 'font-medium text-foreground' : 'text-foreground/85')}>
               {item.title}
             </span>
-            <span className="shrink-0 text-[11px] text-muted-foreground">
+            <span
+              className={cn(
+                'shrink-0 text-[11px] text-muted-foreground transition-opacity',
+                !pending && 'group-hover:opacity-0 group-focus-within:opacity-0',
+              )}
+            >
               {formatRelativeTime(item.updated_at || item.created_at)}
             </span>
           </div>
@@ -449,7 +454,7 @@ function InboxRow({
       )}
 
       {!pending && (
-        <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <div className="pointer-events-none absolute top-2 right-2 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
           {unread && (
             <Button
               type="button"
