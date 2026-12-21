@@ -1,0 +1,31 @@
+{
+  "id": "backup-and-restore",
+  "name": "backup-and-restore",
+  "title": "备份与恢复 v1（本地导出恢复与定时 S3 备份）",
+  "description": "实现跨平台（Windows/macOS/Linux）整库备份与恢复 v1：统一备份包格式与标准加密、SQLite 一致性快照、库外文件与概览配置迁移、恢复后历史 AI 聊天只读与 AI 定时任务暂停、本地留底与回退重启，以及 S3 兼容云端定时备份、重试与按设备保留清理。",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "moyok",
+  "assignee": "moyok",
+  "createdAt": "2026-12-21",
+  "completedAt": null,
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "docs/04-specs/backup-restore.md",
+    "internal/backup/",
+    "migrations/00054_backup_restore.sql",
+    "frontend/src/features/settings/BackupRestoreSettings.tsx"
+  ],
+  "notes": "",
+  "meta": {}
+}
