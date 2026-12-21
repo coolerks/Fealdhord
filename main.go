@@ -19,6 +19,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/applog"
 	"github.com/coolerks/Fealdhord/internal/articleai"
 	"github.com/coolerks/Fealdhord/internal/articlesummary"
+	"github.com/coolerks/Fealdhord/internal/backup"
 	"github.com/coolerks/Fealdhord/internal/chat"
 	"github.com/coolerks/Fealdhord/internal/database"
 	desktopintegration "github.com/coolerks/Fealdhord/internal/desktop"
@@ -557,6 +558,61 @@ func main() {
 		desktop.RegisterService(boundService)
 	}
 	stopAutoRead := func() {}
+	var backupService *backup.Service
+	if pathErr == nil {
+		backupService = backup.NewService(backup.Options{
+			DataDir:       proxyConfigDir,
+			CacheDir:      updaterCacheDir,
+			DBPath:        filepath.Join(proxyConfigDir, "fealdhord.db"),
+			ThemesDir:     themesDirectory,
+			AIPlatformDir: platformDirectory,
+			MediaCacheDir: cacheDir,
+			AppVersion:    fealdhord.Version(),
+			Store:         toolStore,
+			Credentials:   aiconfig.SystemCredentials{},
+			BeforeSwap: func() {
+				themeService.Close()
+				platform.Shutdown()
+				transferService.Close()
+				refreshService.Close()
+				stopAutoRead()
+				stopNotifications()
+				if mediaService != nil {
+					mediaService.Close()
+				}
+			},
+			RestartFunc: func() {
+				backup.RelaunchCurrentApp(desktop.Quit)
+			},
+			NotifyFailure: func(title, body string) {
+				desktop.Event.Emit("fealdhord:backup-notice", map[string]string{"title": title, "body": body})
+			},
+			PickSaveFile: func(ctx context.Context, defaultFilename string) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+					Title:    "导出折栈备份",
+					Filename: defaultFilename,
+					Filters:  []application.FileFilter{{DisplayName: "折栈备份包 (*.fhbak)", Pattern: "*.fhbak"}},
+					Window:   mainWindow,
+				}).PromptForSingleSelection()
+			},
+			PickOpenFile: func(ctx context.Context) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.OpenFile().
+					SetTitle("选择折栈备份包").
+					CanChooseFiles(true).
+					CanChooseDirectories(false).
+					AddFilter("折栈备份包 (*.fhbak)", "*.fhbak").
+					AttachToWindow(mainWindow).
+					PromptForSingleSelection()
+			},
+		})
+		desktop.RegisterService(application.NewService(backupService))
+	}
 	if toolStore != nil {
 		stopAutoRead = library.StartAutoRead(context.Background(), libraryService, autoReadWake, func(ctx context.Context) (database.AutoReadPolicy, bool) {
 			result := settingsService.Get(ctx)
@@ -569,6 +625,9 @@ func main() {
 	defer stopAutoRead()
 	desktop.OnShutdown(func() {
 		reopenWindow.Store(nil)
+		if backupService != nil {
+			backupService.Close()
+		}
 		_ = updaterService.CancelDownload(context.Background())
 		themeService.Close()
 		platform.Shutdown()
@@ -592,6 +651,9 @@ func main() {
 	}
 	if translationService != nil {
 		defer translationService.Start(context.Background())()
+	}
+	if backupService != nil {
+		backupService.StartScheduler(context.Background())
 	}
 	mainWindow = desktop.Window.NewWithOptions(desktopintegration.WindowOptions())
 	slog.Info("后端服务初始化完成", "component", "app")
