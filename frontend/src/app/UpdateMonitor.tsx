@@ -212,6 +212,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
       setReadyPrompt(null)
       toast.add({ title: res.message })
     } catch (err) {
+      setReadyPrompt(null)
       toast.add({ title: '启动更新失败', description: String(err), type: 'error' })
     } finally {
       setApplying(false)

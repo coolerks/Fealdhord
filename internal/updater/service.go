@@ -32,6 +32,7 @@ type Options struct {
 }
 
 type Service struct {
+	install        func(context.Context, string, string, func()) (ApplyResult, error)
 	mu             sync.Mutex
 	configDir      string
 	cacheDir       string
@@ -74,6 +75,7 @@ func NewService(opts Options) *Service {
 		defaultBase = "https://fealdhord.vercel.app"
 	}
 	s := &Service{
+		install:        applyDownloaded,
 		configDir:      opts.ConfigDir,
 		cacheDir:       opts.CacheDir,
 		currentVersion: strings.TrimSpace(opts.CurrentVersion),
@@ -626,14 +628,32 @@ func (s *Service) Apply(ctx context.Context) (ApplyResult, error) {
 	filePath := s.downloadedPath
 	version := s.downloadedVer
 	installKind := s.installKind
-	if s.lastCheck != nil && s.lastCheck.Asset != nil && installKind == "" {
-		installKind = s.lastCheck.Asset.InstallKind
+	// 重启后尚未检查时，仅使用与该版本和路径绑定的已验证摘要。
+	var expected string
+	if s.lastCheck != nil && s.lastCheck.LatestVersion == version && s.lastCheck.Asset != nil {
+		expected = s.lastCheck.Asset.SHA256
+		if installKind == "" {
+			installKind = s.lastCheck.Asset.InstallKind
+		}
+	} else if s.cfg.DownloadedVersion == version && s.cfg.DownloadedPath == filePath {
+		expected = s.cfg.DownloadedSHA256
+	}
+	_, verifyErr := verifyPackage(filePath, expected)
+	if verifyErr != nil {
+		s.downloadedPath, s.downloadedVer = "", ""
+		if s.cfg.DownloadedPath == filePath {
+			s.cfg.DownloadedPath, s.cfg.DownloadedVersion, s.cfg.DownloadedSHA256 = "", "", ""
+			if err := s.writeConfigLocked(s.cfg); err != nil {
+				slog.Error("清除失效更新包记录失败", "component", "updater", "error", err)
+			}
+		}
+		s.mu.Unlock()
+		slog.Warn("安装前更新包校验失败", "component", "updater", "version", version, "error", verifyErr)
+		err := fmt.Errorf("更新包无法验证，请重新下载：%w", verifyErr)
+		s.setProgress(ProgressEvent{Phase: "error", Version: version, Error: err.Error()})
+		return ApplyResult{}, err
 	}
 	s.mu.Unlock()
-
-	if filePath == "" {
-		return ApplyResult{}, ErrNotDownloaded
-	}
 
 	s.setProgress(ProgressEvent{
 		Phase:          "applying",
@@ -643,7 +663,7 @@ func (s *Service) Apply(ctx context.Context) (ApplyResult, error) {
 		CanSelfReplace: CanSelfReplace(s.platform, installKind),
 	})
 
-	res, err := applyDownloaded(ctx, filePath, installKind, s.quitFunc)
+	res, err := s.install(ctx, filePath, installKind, s.quitFunc)
 	if err != nil {
 		slog.Error("应用软件更新失败", "component", "updater", "version", version, "error", err)
 		s.setProgress(ProgressEvent{Phase: "error", Version: version, Error: err.Error()})
@@ -775,25 +795,38 @@ func (s *Service) verifyCachedDownloadLocked(version string, asset *Asset) (stri
 	} else {
 		candidate = filepath.Join(s.updateDownloadDir(version), filepath.Base(asset.Name))
 	}
-	info, err := os.Stat(candidate)
-	if err != nil || !info.Mode().IsRegular() {
-		return "", 0, false
+	size, err := verifyPackage(candidate, asset.SHA256)
+	if errors.Is(err, ErrChecksumMismatch) {
+		_ = os.Remove(candidate)
 	}
-	f, err := os.Open(candidate)
+	return candidate, size, err == nil
+}
+
+func verifyPackage(path, expected string) (int64, error) {
+	if path == "" {
+		return 0, ErrNotDownloaded
+	}
+	if strings.TrimSpace(expected) == "" {
+		return 0, ErrChecksumMissing
+	}
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return 0, ErrNotDownloaded
+	}
+	f, err := os.Open(path)
 	if err != nil {
-		return "", 0, false
+		return 0, ErrNotDownloaded
 	}
 	defer f.Close()
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", 0, false
+	n, err := io.Copy(h, f)
+	if err != nil {
+		return 0, ErrNotDownloaded
 	}
-	actual := hex.EncodeToString(h.Sum(nil))
-	if !strings.EqualFold(actual, strings.TrimSpace(asset.SHA256)) {
-		_ = os.Remove(candidate)
-		return "", 0, false
+	if !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), strings.TrimSpace(expected)) {
+		return 0, ErrChecksumMismatch
 	}
-	return candidate, info.Size(), true
+	return n, nil
 }
 
 func (s *Service) writeConfigLocked(cfg Config) error {

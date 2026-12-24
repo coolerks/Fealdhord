@@ -148,7 +148,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
       toast.add({ title: res.message })
     },
     onError: (err) => {
-      setErrorText(String(err))
+      toast.add({ title: '启动更新失败', description: String(err), type: 'error' })
     },
   })
 

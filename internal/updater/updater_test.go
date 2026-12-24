@@ -449,3 +449,54 @@ func TestAutoDownloadDisabledOnlyNotifies(t *testing.T) {
 		t.Fatalf("关闭自动下载发现新版本后应处于 available，实际: %+v", st.Progress)
 	}
 }
+
+func TestApplyRechecksDownloadedPackage(t *testing.T) {
+	ctx := context.Background()
+	payload := []byte("valid")
+	sum := sha256.Sum256(payload)
+	expected := hex.EncodeToString(sum[:])
+	for _, tc := range []struct {
+		name, content string
+		valid         bool
+	}{
+		{"完好", "valid", true}, {"同长度损坏", "wrong", false}, {"缺失", "", false}, {"不可读的目录", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			svc := NewService(Options{ConfigDir: dir, CacheDir: dir, CurrentVersion: "1.0.0", HTTPClient: &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(payload)), ContentLength: int64(len(payload))}, nil
+			})}})
+			svc.lastCheck = &CheckResult{HasUpdate: true, LatestVersion: "2.0.0", Asset: &Asset{Name: "update.zip", URL: "https://example.org/update.zip", SHA256: expected, Size: int64(len(payload))}}
+			calls := 0
+			svc.install = func(context.Context, string, string, func()) (ApplyResult, error) { calls++; return ApplyResult{}, nil }
+			dl, err := svc.Download(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.valid {
+				if err := os.Remove(dl.FilePath); err != nil {
+					t.Fatal(err)
+				}
+				if tc.content != "" {
+					err = os.WriteFile(dl.FilePath, []byte(tc.content), 0600)
+				} else if tc.name == "不可读的目录" {
+					err = os.Mkdir(dl.FilePath, 0700)
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err = svc.Apply(ctx)
+			if tc.valid {
+				if err != nil || calls != 1 {
+					t.Fatalf("有效包安装次数 %d，错误 %v", calls, err)
+				}
+				return
+			}
+			st := svc.GetStatus(ctx)
+			if err == nil || !strings.Contains(err.Error(), "重新下载") || calls != 0 || st.Progress.Phase != "error" || st.Config.DownloadedPath != "" || svc.downloadedPath != "" {
+				t.Fatalf("失效包未正确拦截: %v, calls=%d, %+v", err, calls, st)
+			}
+		})
+	}
+}
