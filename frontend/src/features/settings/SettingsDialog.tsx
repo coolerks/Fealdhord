@@ -7,7 +7,7 @@ import { Authorize } from '../../../bindings/github.com/coolerks/Fealdhord/inter
 import { toast } from '@/components/ui/toast-manager'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import type { IconMeaning } from '@/components/animated-glyph'
-import { lazy, Suspense, useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SemanticButton } from '@/components/semantic-button'
 import { Splitter } from '@/components/splitter'
@@ -20,8 +20,10 @@ import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { motion } from 'motion/react'
 import { DURATION_FAST, EASE_STANDARD_CSS, SHIFT_SM, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import {
-  Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Cloud, Database, FolderTree, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, ShieldCheck, SlidersHorizontal, Sparkles,
+  Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Cloud, Database, FolderTree, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, Search, ShieldCheck, SlidersHorizontal, Sparkles, X,
 } from 'lucide-react'
+import { HighlightText } from '@/components/HighlightText'
+import { searchSettingsRegistry } from './settings-registry'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldLabel } from '@/components/ui/field'
@@ -156,6 +158,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const fullscreen = useWorkspace(state => state.settingsPresentation === 'full')
   const close = useWorkspace(state => state.closeSettings)
   const tab = useWorkspace(state => state.settingsTab)
+  const settingsHighlight = useWorkspace(state => state.settingsHighlight)
+  const clearSettingsHighlight = useWorkspace(state => state.clearSettingsHighlight)
   const patch = useWorkspace(state => state.patch)
   const saveStatus = useWorkspace(state => state.saveStatus)
   const saveError = useWorkspace(state => state.saveError)
@@ -163,6 +167,9 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const initialize = useWorkspace(state => state.initialize)
   const [reloadError, setReloadError] = useState('')
   const [sidebarDraft, setSidebarDraft] = useState<number | null>(null)
+  const [settingsSearch, setSettingsSearch] = useState('')
+  const [searchActiveIndex, setSearchActiveIndex] = useState(0)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const workspaceSidebar = useRef<HTMLElement>(null)
   const workspaceMain = useRef<HTMLElement>(null)
   const [contentHost] = useState(() => document.createElement('div'))
@@ -172,6 +179,77 @@ export function SettingsDialog({ sidebar, motionMode }: {
     bodySectionRef.current = section
     section?.append(contentHost)
   }, [contentHost])
+
+  const trimmedSettingsSearch = settingsSearch.trim()
+  const matchedSettings = useMemo(
+    () => (trimmedSettingsSearch ? searchSettingsRegistry(trimmedSettingsSearch) : []),
+    [trimmedSettingsSearch],
+  )
+
+  // 设置页内按 Cmd/Ctrl+F 或 / 快速聚焦侧栏搜索框
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.defaultPrevented) return
+      const mod = desktopPlatform() === 'mac' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+      if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+        return
+      }
+      if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === '/') {
+        const target = event.target
+        if (target instanceof Element && target.closest('input, textarea, select, [contenteditable=true]')) return
+        event.preventDefault()
+        searchInputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  // 选中具体设置项后自动滚动并短暂高亮定位
+  useEffect(() => {
+    if (!settingsHighlight || settingsHighlight.tab !== tab) return
+    let flashTimer: number | undefined
+    let flashedEl: HTMLElement | null = null
+    const raf = requestAnimationFrame(() => {
+      const container = bodySectionRef.current
+      if (!container) return
+      let targetEl: HTMLElement | null = null
+      if (settingsHighlight.settingId) {
+        targetEl = container.querySelector<HTMLElement>(`[data-setting-id="${CSS.escape(settingsHighlight.settingId)}"]`)
+      }
+      if (!targetEl && settingsHighlight.matchText) {
+        const needle = settingsHighlight.matchText.toLowerCase()
+        const candidates = container.querySelectorAll<HTMLElement>('h2, h3, label, [data-slot="field-label"], span, p')
+        for (const el of candidates) {
+          if (el.textContent?.trim().toLowerCase().includes(needle)) {
+            targetEl = el.closest<HTMLElement>('[data-setting-row], section') ?? el
+            break
+          }
+        }
+      }
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: motionMode === 'off' ? 'auto' : 'smooth', block: 'center' })
+        if (motionMode !== 'off') {
+          flashedEl = targetEl
+          targetEl.classList.remove('setting-search-flash')
+          void targetEl.offsetWidth
+          targetEl.classList.add('setting-search-flash')
+          flashTimer = window.setTimeout(() => {
+            targetEl?.classList.remove('setting-search-flash')
+          }, 1350)
+        }
+      }
+      clearSettingsHighlight()
+    })
+    return () => {
+      cancelAnimationFrame(raf)
+      if (flashTimer) window.clearTimeout(flashTimer)
+      flashedEl?.classList.remove('setting-search-flash')
+    }
+  }, [settingsHighlight, tab, motionMode, clearSettingsHighlight])
   useLayoutEffect(() => {
     if (previousTab.current === tab) return
     previousTab.current = tab
@@ -209,7 +287,95 @@ export function SettingsDialog({ sidebar, motionMode }: {
     label={dialogCollapsed ? '展开设置侧栏' : '收起设置侧栏'} meaning={dialogCollapsed ? 'expand' : 'collapse'}
     aria-expanded={!dialogCollapsed} aria-controls="settings-dialog-sidebar"
     onClick={() => set('settings_sidebar_collapsed', !dialogCollapsed)} />
-  const navigation = (
+  const selectMatchedSetting = (entry: (typeof matchedSettings)[number]['item']) => {
+    useWorkspace.getState().showSettings(entry.tab, { settingId: entry.id, matchText: entry.matchText })
+  }
+
+  const settingsSearchBox = (
+    <div className={fullscreen ? 'px-2.5 pt-1 pb-2' : 'px-1 pb-2'}>
+      <div className="relative flex items-center">
+        <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" aria-hidden="true" />
+        <Input
+          ref={searchInputRef}
+          id="settings-search"
+          type="text"
+          value={settingsSearch}
+          onChange={e => {
+            setSettingsSearch(e.target.value)
+            setSearchActiveIndex(0)
+          }}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return
+            if (event.key === 'Escape') {
+              if (settingsSearch) {
+                event.preventDefault()
+                event.stopPropagation()
+                setSettingsSearch('')
+              }
+              return
+            }
+            if (!matchedSettings.length) return
+            if (event.key === 'ArrowDown') {
+              event.preventDefault()
+              setSearchActiveIndex(i => (i + 1) % matchedSettings.length)
+            } else if (event.key === 'ArrowUp') {
+              event.preventDefault()
+              setSearchActiveIndex(i => (i - 1 + matchedSettings.length) % matchedSettings.length)
+            } else if (event.key === 'Enter') {
+              event.preventDefault()
+              const target = matchedSettings[searchActiveIndex] ?? matchedSettings[0]
+              if (target) selectMatchedSetting(target.item)
+            }
+          }}
+          placeholder="搜索设置项…"
+          aria-label="搜索设置项"
+          className="h-8 pl-8 pr-7 text-[13px]"
+        />
+        {settingsSearch && (
+          <button
+            type="button"
+            aria-label="清除搜索"
+            onClick={() => {
+              setSettingsSearch('')
+              setSearchActiveIndex(0)
+              searchInputRef.current?.focus()
+            }}
+            className="absolute right-1.5 inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  )
+
+  const navigation = trimmedSettingsSearch ? (
+    <nav aria-label="设置搜索结果" className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'}>
+      {matchedSettings.length === 0 ? (
+        <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">未找到匹配的设置项</p>
+      ) : (
+        <div className="settings-nav-items space-y-0.5">
+          {matchedSettings.map(({ item, ranges }, index) => {
+            const active = index === searchActiveIndex
+            return (
+              <Button
+                key={item.id}
+                variant={active ? 'secondary' : 'ghost'}
+                className="h-auto w-full flex-col items-start gap-0.5 px-2.5 py-1.5 text-left font-normal"
+                onMouseEnter={() => setSearchActiveIndex(index)}
+                onClick={() => selectMatchedSetting(item)}
+              >
+                <HighlightText text={item.label} ranges={ranges} className="w-full truncate text-[13px]" />
+                <span className="text-[11px] text-muted-foreground">
+                  {item.groupLabel} · {item.tabTitle}
+                </span>
+              </Button>
+            )
+          })}
+        </div>
+      )}
+    </nav>
+  ) : (
     <nav aria-label="设置分区" className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'} onKeyDown={moveSidebarFocus}>
       {sectionGroups.map(group => (
         <div key={group.label} className="settings-nav-group">
@@ -267,6 +433,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <ChoiceRow name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
               choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
               onChange={value => set('quit_on_window_close', value === 'quit')} />
+            <SettingRow>
+              <FieldLabel htmlFor="command-palette-show-tabs" className="font-normal">命令面板显示分类标签栏</FieldLabel>
+              <Switch id="command-palette-show-tabs" checked={preferences.command_palette_show_tabs ?? true}
+                onCheckedChange={value => set('command_palette_show_tabs', value)} />
+            </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">划词悬浮工具栏</FieldLabel>
               <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
@@ -752,6 +923,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
           <div className="system-nav">
             <SidebarAction id="settings-back" label="返回" meaning="chevron-left" shortcut="Escape" onClick={close} />
           </div>
+          {settingsSearchBox}
           {navigation}
         </aside>,
         sidebar,
@@ -776,7 +948,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
           <div className="settings-layout" data-sidebar-collapsed={dialogCollapsed}
             style={{ '--settings-sidebar-width': `${width}px` } as CSSProperties}>
             {!dialogCollapsed && <>
-              <div id="settings-dialog-sidebar" className="settings-dialog-sidebar">{navigation}</div>
+              <div id="settings-dialog-sidebar" className="settings-dialog-sidebar">
+                {settingsSearchBox}
+                {navigation}
+              </div>
               <Splitter label="调整设置侧栏宽度" value={width} min={160} max={300} onResize={setSidebarDraft} onCommit={next => {
                 set('settings_sidebar_width', next)
                 setSidebarDraft(null)

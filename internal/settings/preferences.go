@@ -98,6 +98,7 @@ type Preferences struct {
 	ChatCopyFormat              string                  `json:"chat_copy_format"`
 	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
 	WindowTranslucentMaterial   bool                    `json:"window_translucent_material"`
+	CommandPaletteShowTabs      bool                    `json:"command_palette_show_tabs"`
 	DefaultThemeRadius          string                  `json:"default_theme_radius"`
 	DefaultThemeAccent          string                  `json:"default_theme_accent"`
 	DefaultThemeSurface         string                  `json:"default_theme_surface"`
@@ -134,6 +135,7 @@ func Defaults() Preferences {
 		AutoReadEnabled:  false, AutoReadDays: 7, AutoReadBasis: "fetched_at", AutoReadSkipFavorites: true,
 		HighlightHoverNoteEnabled: true,
 		WindowTranslucentMaterial: true,
+		CommandPaletteShowTabs:    true,
 		DefaultThemeRadius:        "default",
 		DefaultThemeAccent:        "default",
 		DefaultThemeSurface:       "default",

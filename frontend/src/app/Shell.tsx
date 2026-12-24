@@ -493,6 +493,15 @@ export function Shell() {
     const keyboard = (event: KeyboardEvent) => {
       if (event.isComposing || event.defaultPrevented) return
       const settings = useWorkspace.getState()
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        if (settings.paletteOpen) {
+          useWorkspace.setState({ paletteOpen: false })
+        } else {
+          settings.openPalette('all')
+        }
+        return
+      }
       if (settings.settingsOpen) {
         if (settings.settingsPresentation === 'full' && event.key === 'Escape' &&
           !(event.target instanceof Element && event.target.closest('[role=dialog], [role=menu]'))) {
@@ -537,9 +546,6 @@ export function Shell() {
       if ((event.metaKey||event.ctrlKey) && !native.isMac()) {
         const id=event.key===','?'settings':event.key==='1'?'all':event.key==='2'?'unread':event.key==='3'?'favorites':event.key==='4'?'featured':null
         if(id){event.preventDefault();runCommand(id,client);return}
-      }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault(); useWorkspace.setState({ paletteOpen: !useWorkspace.getState().paletteOpen }); return
       }
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target

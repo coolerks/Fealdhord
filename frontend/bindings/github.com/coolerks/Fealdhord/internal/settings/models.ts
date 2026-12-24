@@ -108,6 +108,7 @@ export interface Preferences {
     "chat_copy_format": string;
     "clipboard_watch_enabled": boolean;
     "window_translucent_material": boolean;
+    "command_palette_show_tabs": boolean;
     "default_theme_radius": string;
     "default_theme_accent": string;
     "default_theme_surface": string;

@@ -98,6 +98,7 @@ export function createInitialDemoPreferences(): Preferences {
     chat_copy_format: 'markdown',
     clipboard_watch_enabled: false,
     window_translucent_material: true,
+    command_palette_show_tabs: true,
     default_theme_radius: 'default',
     default_theme_accent: 'default',
     default_theme_surface: 'default',

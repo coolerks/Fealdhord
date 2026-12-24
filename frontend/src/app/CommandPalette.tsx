@@ -1,34 +1,609 @@
-import { useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  Blocks,
+  BookmarkPlus,
+  Check,
+  Clock,
+  FileText,
+  Folder,
+  Highlighter,
+  Loader2,
+  MessageSquare,
+  Palette,
+  Rss,
+  Settings,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
+import { HighlightText } from '@/components/HighlightText'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Kbd } from '@/components/ui/kbd'
 import { useWorkspace } from '@/stores/workspace'
-import { runCommand } from '@/lib/commands'
-import type { CommandID } from '@/lib/commands'
-import { CommandPresentation } from '@/components/command-presentation'
-import { commandShortcut } from '@/lib/command-presentation'
-import { askGlobalAI, useChatTarget } from '@/features/chat/chat-scope'
-import { native } from '@/lib/native'
-import { markQueryReadWithUndo } from '@/lib/batch-read'
-import { BookmarkPlus, CircleCheck } from 'lucide-react'
+import { askGlobalAI, openChat, openGlobalConversation, useChatTarget } from '@/features/chat/chat-scope'
+import { buildContextCommands, buildStaticCommands } from '@/lib/command-registry'
+import type { CommandDescriptor, PaletteSubmenu } from '@/lib/command-registry'
+import { getFrecencyBoost, getRecentPaletteEntries, recordPaletteUsage } from '@/lib/command-history'
+import type { RecentPaletteEntry } from '@/lib/command-history'
+import { scoreSearchableItem } from '@/lib/fuzzy-search'
+import type { MatchRange } from '@/lib/fuzzy-search'
+import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
+import { libraryAPI } from '@/lib/library-api'
+import { cacheArticle } from '@/lib/library-query'
+import type { Article } from '@/lib/library'
+import { readerAPI } from '@/lib/reader-api'
+import { applyActiveThemeCSS, themesAPI } from '@/lib/themes'
+import { useMediaQuery } from '@/lib/environment'
+import { searchSettingsRegistry } from '@/features/settings/settings-registry'
+import * as ChatAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
+import * as NotificationAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
+import * as LibraryService from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
+import { Skills as listSkills } from '../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
+import type { Highlight } from '../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
+import type { Conversation } from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
+import type { Task as ScheduledTask } from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
+import type { Skill } from '../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
+
+type PaletteTab = 'all' | 'commands' | 'articles' | 'subscriptions' | 'ai' | 'notes' | 'settings'
+
+const TABS: ReadonlyArray<{ id: PaletteTab; label: string; prefix?: string }> = [
+  { id: 'all', label: '全部' },
+  { id: 'commands', label: '命令', prefix: '>' },
+  { id: 'articles', label: '文章' },
+  { id: 'subscriptions', label: '订阅', prefix: '#' },
+  { id: 'ai', label: 'AI', prefix: '@' },
+  { id: 'notes', label: '笔记' },
+  { id: 'settings', label: '设置', prefix: ',' },
+]
+
+const PREFIX_TO_TAB: Record<string, PaletteTab> = {
+  '>': 'commands',
+  '#': 'subscriptions',
+  '@': 'ai',
+  ',': 'settings',
+  '，': 'settings',
+}
+
+const TODAY_STYLES: ReadonlyArray<{ id: string; label: string; keywords: string[] }> = [
+  { id: 'bento', label: 'Bento 工作台', keywords: ['bento', '工作台', '卡片'] },
+  { id: 'editorial', label: '报刊头版', keywords: ['editorial', '报刊', '头版', '报纸'] },
+  { id: 'digest', label: '极简简报', keywords: ['digest', '简报', '极简'] },
+  { id: 'focus', label: '聚焦清流', keywords: ['focus', '聚焦', '清流'] },
+]
 
 const urlPattern = /^https?:\/\/\S+$/i
 
-const entries: CommandID[] = ['all', 'unread', 'favorites', 'featured', 'search', 'masonry', 'chat', 'notification-center', 'settings', 'refresh', 'feeds', 'categories', 'import-opml', 'export-opml', 'reader-mode', 'open-original', 'ai', 'article-ai', 'translation', 'notifications', 'logs', 'theme-light', 'theme-dark', 'theme-reset', 'help']
+function ShortcutBadge({ label }: { label?: string }) {
+  if (!label) return null
+  const parts = label.includes('+') ? label.split('+') : [label]
+  return (
+    <CommandShortcut aria-hidden="true" className="ml-auto inline-flex items-center gap-0.5 tracking-normal">
+      {parts.map((part, index) => (
+        <span key={`${part}-${index}`} className="inline-flex items-center gap-0.5">
+          {index > 0 && <span className="text-muted-foreground/70">+</span>}
+          <Kbd>{part}</Kbd>
+        </span>
+      ))}
+    </CommandShortcut>
+  )
+}
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delayMs)
+    return () => window.clearTimeout(timer)
+  }, [value, delayMs])
+  return debounced
+}
 
 export function CommandPalette() {
   const open = useWorkspace(state => state.paletteOpen)
+  const initialTab = useWorkspace(state => state.paletteInitialTab)
+  const preferences = useWorkspace(state => state.preferences)
+  const categoryPage = useWorkspace(state => state.categoryPage)
+  const chatTarget = useChatTarget(state => state.target)
   const client = useQueryClient()
+  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
+
+  const [activeTab, setActiveTab] = useState<PaletteTab>(initialTab)
+  const [submenu, setSubmenu] = useState<PaletteSubmenu | null>(null)
   const [query, setQuery] = useState('')
+  const [selectedValue, setSelectedValue] = useState('')
+
   const listRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const themePreviewedRef = useRef(false)
+  const themeCommittedRef = useRef(false)
+  const previewReqRef = useRef(0)
+
+  const showTabs = preferences?.command_palette_show_tabs ?? true
   const trimmed = query.trim()
+  const debouncedQuery = useDebouncedValue(trimmed, 150)
   const isURL = urlPattern.test(trimmed)
 
-  function closePalette() {
+  const effectiveDark = preferences?.theme === 'dark' || ((preferences?.theme || 'system') === 'system' && systemDark)
+  const activeThemeId = (effectiveDark ? preferences?.dark_theme_id : preferences?.light_theme_id) || 'default'
+
+  const restoreThemeIfPreviewed = useCallback(() => {
+    if (!themePreviewedRef.current || themeCommittedRef.current) return
+    themePreviewedRef.current = false
+    void themesAPI.activeCSS().then(active => {
+      const id = effectiveDark ? active.darkThemeId : active.lightThemeId
+      const css = effectiveDark ? active.darkCss : active.lightCss
+      applyActiveThemeCSS(id || 'default', css || '')
+    }).catch(() => {})
+  }, [effectiveDark])
+
+  // 卸载或关闭时还原未确认的主题预览
+  useEffect(() => {
+    if (!open) restoreThemeIfPreviewed()
+    return () => restoreThemeIfPreviewed()
+  }, [open, restoreThemeIfPreviewed])
+
+  const closePalette = useCallback(() => {
+    restoreThemeIfPreviewed()
     setQuery('')
+    setSubmenu(null)
     useWorkspace.setState({ paletteOpen: false })
+  }, [restoreThemeIfPreviewed])
+
+  // ── 数据源查询 ──
+  const navQuery = useQuery({
+    queryKey: navigationQueryKey,
+    queryFn: () => navigationAPI.list(),
+    enabled: open,
+    staleTime: 30_000,
+  })
+
+  const conversationsQuery = useQuery({
+    queryKey: ['chat', 'conversations', 'global', ''],
+    queryFn: async () => (await ChatAPI.List({ kind: 'global', id: '' })) ?? [],
+    enabled: open && (activeTab === 'all' || activeTab === 'ai'),
+    staleTime: 15_000,
+    retry: false,
+  })
+
+  const tasksQuery = useQuery({
+    queryKey: ['scheduled-tasks'],
+    queryFn: async () => (await NotificationAPI.ListTasks()) ?? [],
+    enabled: open && (activeTab === 'all' || activeTab === 'ai'),
+    staleTime: 30_000,
+    retry: false,
+  })
+
+  const skillsQuery = useQuery({
+    queryKey: ['appagent', 'skills'],
+    queryFn: async () => (await listSkills()) ?? [],
+    enabled: open && (activeTab === 'all' || activeTab === 'ai'),
+    staleTime: 60_000,
+    retry: false,
+  })
+
+  const themesQuery = useQuery({
+    queryKey: ['themes', 'list'],
+    queryFn: () => themesAPI.list(),
+    enabled: open && submenu === 'themes',
+    staleTime: 60_000,
+    retry: false,
+  })
+
+  const shouldSearchArticles = open && !submenu && debouncedQuery.length > 0 && (activeTab === 'all' || activeTab === 'articles')
+  const articlesQuery = useQuery({
+    queryKey: ['palette', 'articles', debouncedQuery, activeTab],
+    queryFn: ({ signal }) =>
+      libraryAPI.list(
+        {
+          scope: { kind: 'all' },
+          search: debouncedQuery,
+          sort: 'relevance',
+          limit: activeTab === 'articles' ? 20 : 5,
+        },
+        signal,
+      ),
+    enabled: shouldSearchArticles,
+    placeholderData: prev => prev,
+    staleTime: 10_000,
+    retry: false,
+  })
+
+  const shouldSearchNotes = open && !submenu && (activeTab === 'notes' || (activeTab === 'all' && debouncedQuery.length > 0))
+  const notesQuery = useQuery({
+    queryKey: ['palette', 'notes', debouncedQuery, activeTab],
+    queryFn: async () => {
+      const res = await LibraryService.ListHighlights({
+        search: debouncedQuery,
+        limit: activeTab === 'notes' ? 20 : 5,
+        offset: 0,
+      })
+      return res.data?.items ?? []
+    },
+    enabled: shouldSearchNotes,
+    placeholderData: prev => prev,
+    staleTime: 10_000,
+    retry: false,
+  })
+
+  const asyncLoading =
+    (shouldSearchArticles && articlesQuery.isFetching) ||
+    (shouldSearchNotes && notesQuery.isFetching)
+
+  // ── 实时主题预览（themes 子菜单方向键切换） ──
+  useEffect(() => {
+    if (!open || submenu !== 'themes') return
+    if (!selectedValue.startsWith('theme:')) return
+    const themeId = selectedValue.slice('theme:'.length)
+    const reqId = ++previewReqRef.current
+    if (themeId === 'default') {
+      themePreviewedRef.current = true
+      applyActiveThemeCSS('default', '')
+      return
+    }
+    void themesAPI.get(themeId).then(detail => {
+      if (previewReqRef.current !== reqId) return
+      themePreviewedRef.current = true
+      const css = effectiveDark ? detail.darkCss : detail.lightCss
+      applyActiveThemeCSS(themeId, css || '')
+    }).catch(() => {})
+  }, [open, submenu, selectedValue, effectiveDark])
+
+  // ── 上下文与静态命令 ──
+  const staticCommands = useMemo(() => buildStaticCommands(), [])
+  const contextCommands = useMemo(() => {
+    const selectedArticleId = preferences?.reader_open ? preferences.selected_article_id : ''
+    const cachedArticle = selectedArticleId ? client.getQueryData<Article>(['article', selectedArticleId]) : undefined
+    return buildContextCommands({
+      articleId: selectedArticleId || undefined,
+      articleTitle: cachedArticle?.title,
+      inCategoryOrFeed: preferences?.selected_scope === 'category' || preferences?.selected_scope === 'feed',
+      categoryPage,
+      inGlobalChat: chatTarget?.kind === 'global',
+    })
+  }, [preferences, categoryPage, chatTarget, client])
+
+  const allCommands = useMemo(() => {
+    const visibleStatic = staticCommands.filter(cmd => !cmd.when || cmd.when())
+    return [...contextCommands, ...visibleStatic]
+  }, [contextCommands, staticCommands])
+
+  // ── 各实体匹配计算 ──
+  const matchedCommands = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'commands') return []
+    if (!trimmed) {
+      return activeTab === 'commands'
+        ? allCommands.map(cmd => ({ cmd, score: getFrecencyBoost(cmd.id), ranges: [] as MatchRange[] }))
+        : []
+    }
+    const results: Array<{ cmd: CommandDescriptor; score: number; ranges: MatchRange[] }> = []
+    for (const cmd of allCommands) {
+      const m = scoreSearchableItem(trimmed, cmd.label, undefined, cmd.keywords)
+      if (!m) continue
+      results.push({ cmd, score: m.score + getFrecencyBoost(cmd.id), ranges: m.ranges })
+    }
+    results.sort((a, b) => b.score - a.score)
+    return activeTab === 'all' ? results.slice(0, 6) : results
+  }, [submenu, activeTab, trimmed, allCommands])
+
+  const matchedSubscriptions = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'subscriptions') return []
+    const categories = navQuery.data?.categories ?? []
+    const feeds = navQuery.data?.feeds ?? []
+    const items: Array<{
+      kind: 'category' | 'feed'
+      id: string
+      title: string
+      unread: number
+      iconData?: string
+      score: number
+      ranges: MatchRange[]
+    }> = []
+
+    for (const cat of categories) {
+      const m = trimmed ? scoreSearchableItem(trimmed, cat.name, '分类', [cat.description]) : { score: 0, ranges: [] as MatchRange[] }
+      if (!m) continue
+      items.push({
+        kind: 'category',
+        id: cat.id,
+        title: cat.name,
+        unread: cat.unread,
+        score: m.score + getFrecencyBoost(`category:${cat.id}`),
+        ranges: m.ranges,
+      })
+    }
+    for (const feed of feeds) {
+      const m = trimmed ? scoreSearchableItem(trimmed, feed.title, '订阅源') : { score: 0, ranges: [] as MatchRange[] }
+      if (!m) continue
+      items.push({
+        kind: 'feed',
+        id: feed.id,
+        title: feed.title,
+        unread: feed.unread,
+        iconData: feed.icon_data,
+        score: m.score + getFrecencyBoost(`feed:${feed.id}`),
+        ranges: m.ranges,
+      })
+    }
+    items.sort((a, b) => b.score - a.score || b.unread - a.unread)
+    if (!trimmed && activeTab === 'all') return []
+    return activeTab === 'all' ? items.slice(0, 6) : items.slice(0, 40)
+  }, [submenu, activeTab, trimmed, navQuery.data])
+
+  const matchedConversations = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'ai') return []
+    const list = conversationsQuery.data ?? []
+    const results: Array<{ conv: Conversation; score: number; ranges: MatchRange[] }> = []
+    for (const conv of list) {
+      const title = conv.title || '未命名对话'
+      const m = trimmed ? scoreSearchableItem(trimmed, title, 'AI 会话') : { score: 0, ranges: [] as MatchRange[] }
+      if (!m) continue
+      results.push({ conv, score: m.score + getFrecencyBoost(`conversation:${conv.id}`), ranges: m.ranges })
+    }
+    if (trimmed) results.sort((a, b) => b.score - a.score)
+    if (!trimmed && activeTab === 'all') return []
+    return activeTab === 'all' ? results.slice(0, 4) : results.slice(0, 20)
+  }, [submenu, activeTab, trimmed, conversationsQuery.data])
+
+  const matchedTasks = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'ai') return []
+    const list = tasksQuery.data ?? []
+    const results: Array<{ task: ScheduledTask; score: number; ranges: MatchRange[] }> = []
+    for (const task of list) {
+      const m = trimmed
+        ? scoreSearchableItem(trimmed, task.name, task.text, ['定时任务', 'schedule', task.enabled ? '启用' : '暂停'])
+        : { score: 0, ranges: [] as MatchRange[] }
+      if (!m) continue
+      results.push({ task, score: m.score + getFrecencyBoost(`task:${task.id}`), ranges: m.ranges })
+    }
+    if (trimmed) results.sort((a, b) => b.score - a.score)
+    if (!trimmed && activeTab === 'all') return []
+    return activeTab === 'all' ? results.slice(0, 3) : results.slice(0, 15)
+  }, [submenu, activeTab, trimmed, tasksQuery.data])
+
+  const matchedSkills = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'ai') return []
+    const list = skillsQuery.data ?? []
+    const results: Array<{ skill: Skill; score: number; ranges: MatchRange[] }> = []
+    for (const skill of list) {
+      const m = trimmed
+        ? scoreSearchableItem(trimmed, skill.name, skill.description, ['skill', '技能', skill.builtin ? '内置' : '自定义'])
+        : { score: 0, ranges: [] as MatchRange[] }
+      if (!m) continue
+      results.push({ skill, score: m.score + getFrecencyBoost(`skill:${skill.name}`), ranges: m.ranges })
+    }
+    if (trimmed) results.sort((a, b) => b.score - a.score)
+    if (!trimmed && activeTab === 'all') return []
+    return activeTab === 'all' ? results.slice(0, 3) : results.slice(0, 15)
+  }, [submenu, activeTab, trimmed, skillsQuery.data])
+
+  const matchedSettings = useMemo(() => {
+    if (submenu) return []
+    if (activeTab !== 'all' && activeTab !== 'settings') return []
+    if (!trimmed && activeTab === 'all') return []
+    const res = searchSettingsRegistry(trimmed)
+    return activeTab === 'all' ? res.slice(0, 5) : res
+  }, [submenu, activeTab, trimmed])
+
+  const matchedArticles = useMemo(() => {
+    if (submenu || !shouldSearchArticles) return []
+    return articlesQuery.data?.items ?? []
+  }, [submenu, shouldSearchArticles, articlesQuery.data])
+
+  const matchedNotes = useMemo(() => {
+    if (submenu || !shouldSearchNotes) return []
+    return notesQuery.data ?? []
+  }, [submenu, shouldSearchNotes, notesQuery.data])
+
+  const matchedThemes = useMemo(() => {
+    if (submenu !== 'themes') return []
+    const list = themesQuery.data ?? []
+    const items = list.map(theme => {
+      const m = trimmed ? scoreSearchableItem(trimmed, theme.manifest.name, theme.manifest.id, [theme.manifest.author || '', theme.builtin ? '内置' : '自定义']) : { score: 0, ranges: [] as MatchRange[] }
+      return m ? { theme, score: m.score, ranges: m.ranges } : null
+    }).filter((x): x is NonNullable<typeof x> => x !== null)
+    if (trimmed) items.sort((a, b) => b.score - a.score)
+    return items
+  }, [submenu, themesQuery.data, trimmed])
+
+  const matchedTodayStyles = useMemo(() => {
+    if (submenu !== 'today-style') return []
+    return TODAY_STYLES.map(style => {
+      const m = trimmed ? scoreSearchableItem(trimmed, style.label, style.id, style.keywords) : { score: 0, ranges: [] as MatchRange[] }
+      return m ? { style, score: m.score, ranges: m.ranges } : null
+    }).filter((x): x is NonNullable<typeof x> => x !== null)
+  }, [submenu, trimmed])
+
+  const recentEntries = useMemo(() => {
+    if (!open || submenu || trimmed || activeTab !== 'all') return []
+    return getRecentPaletteEntries(6)
+  }, [open, submenu, trimmed, activeTab])
+
+  const recentKeys = useMemo(() => new Set(recentEntries.map(entry => entry.key)), [recentEntries])
+
+  const quickNavCommands = useMemo(
+    () => allCommands.filter(c => c.group === 'navigation' && !recentKeys.has(c.id)),
+    [allCommands, recentKeys],
+  )
+  const quickActionCommands = useMemo(
+    () => allCommands.filter(c => (c.group === 'actions' || c.group === 'appearance' || c.group === 'system') && !recentKeys.has(c.id)),
+    [allCommands, recentKeys],
+  )
+
+  // ── 执行动作封装 ──
+  function leaveSettingsAndChat() {
+    const ws = useWorkspace.getState()
+    if (ws.settingsOpen) ws.closeSettings()
+    if (useChatTarget.getState().target?.kind === 'global') {
+      useChatTarget.setState({ target: null })
+    }
+  }
+
+  function executeCommand(cmd: CommandDescriptor) {
+    if (cmd.submenu) {
+      setSubmenu(cmd.submenu)
+      setQuery('')
+      setSelectedValue('')
+      requestAnimationFrame(() => inputRef.current?.focus())
+      return
+    }
+    recordPaletteUsage({ key: cmd.id, kind: 'command', id: cmd.id, title: cmd.label })
+    closePalette()
+    cmd.execute(client)
+  }
+
+  function openArticleItem(article: Article, inBrowser = false) {
+    recordPaletteUsage({
+      key: `article:${article.id}`,
+      kind: 'article',
+      id: article.id,
+      title: article.translatedTitle || article.title,
+      subtitle: article.feedTitle,
+    })
+    closePalette()
+    if (inBrowser) {
+      void readerAPI.open(article.id)
+      return
+    }
+    leaveSettingsAndChat()
+    cacheArticle(client, article)
+    useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+  }
+
+  function openSubscription(kind: 'category' | 'feed', id: string, title: string, toggleView = false) {
+    recordPaletteUsage({
+      key: `${kind}:${id}`,
+      kind,
+      id,
+      title,
+      subtitle: kind === 'category' ? '分类' : '订阅源',
+    })
+    closePalette()
+    leaveSettingsAndChat()
+    const ws = useWorkspace.getState()
+    ws.selectScope(kind, id)
+    if (toggleView) {
+      ws.patch({ reader_open: false })
+      useWorkspace.setState({ categoryPage: kind === 'category' ? 'articles' : 'overview' })
+    }
+  }
+
+  function openConversationItem(conv: Conversation) {
+    const title = conv.title || '未命名对话'
+    recordPaletteUsage({ key: `conversation:${conv.id}`, kind: 'conversation', id: conv.id, title, subtitle: 'AI 会话' })
+    closePalette()
+    if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
+    openGlobalConversation(conv.id)
+  }
+
+  function openTaskItem(task: ScheduledTask) {
+    recordPaletteUsage({ key: `task:${task.id}`, kind: 'task', id: task.id, title: task.name, subtitle: '定时任务' })
+    closePalette()
+    if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
+    void ChatAPI.ListScheduledConversations(task.id)
+      .then(convs => {
+        if (convs && convs.length > 0) {
+          openGlobalConversation(convs[0].id)
+        } else {
+          openChat({ kind: 'global', id: '', label: 'AI 助手' })
+        }
+      })
+      .catch(() => openChat({ kind: 'global', id: '', label: 'AI 助手' }))
+  }
+
+  function openSkillItem(skill: Skill, useInChat = false) {
+    recordPaletteUsage({ key: `skill:${skill.name}`, kind: 'skill', id: skill.name, title: skill.name, subtitle: 'Skill' })
+    closePalette()
+    if (useInChat) {
+      if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
+      askGlobalAI(`/${skill.name} `)
+      return
+    }
+    useWorkspace.getState().showSettings('skills', { matchText: skill.name })
+  }
+
+  function openNoteItem(note: Highlight) {
+    closePalette()
+    leaveSettingsAndChat()
+    void libraryAPI.article(note.article_id).then(article => {
+      cacheArticle(client, article)
+      useWorkspace.setState({ overviewNote: { article: note.article_id, id: note.id } })
+      useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+    }).catch(() => {
+      useWorkspace.getState().selectScope('notes')
+    })
+  }
+
+  function openSettingItem(tab: Parameters<ReturnType<typeof useWorkspace.getState>['showSettings']>[0], id: string, label: string, matchText?: string) {
+    recordPaletteUsage({ key: `setting:${id}`, kind: 'setting', id, title: label, subtitle: '设置' })
+    closePalette()
+    useWorkspace.getState().showSettings(tab, { settingId: id, matchText })
+  }
+
+  function executeRecent(entry: RecentPaletteEntry) {
+    if (entry.kind === 'command') {
+      const found = allCommands.find(c => c.id === entry.id)
+      if (found) executeCommand(found)
+      return
+    }
+    if (entry.kind === 'category' || entry.kind === 'feed') {
+      openSubscription(entry.kind, entry.id, entry.title)
+      return
+    }
+    if (entry.kind === 'conversation') {
+      closePalette()
+      if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
+      openGlobalConversation(entry.id)
+      return
+    }
+    if (entry.kind === 'article') {
+      closePalette()
+      leaveSettingsAndChat()
+      void libraryAPI.article(entry.id).then(article => {
+        cacheArticle(client, article)
+        useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+      }).catch(() => {})
+      return
+    }
+    if (entry.kind === 'skill') {
+      closePalette()
+      useWorkspace.getState().showSettings('skills', { matchText: entry.id })
+      return
+    }
+    if (entry.kind === 'task') {
+      const task = tasksQuery.data?.find(t => t.id === entry.id)
+      if (task) openTaskItem(task)
+      else {
+        closePalette()
+        openChat({ kind: 'global', id: '', label: 'AI 助手' })
+      }
+      return
+    }
+    if (entry.kind === 'setting') {
+      const found = searchSettingsRegistry('').find(s => s.item.id === entry.id)
+      if (found) openSettingItem(found.item.tab, found.item.id, found.item.label, found.item.matchText)
+    }
+  }
+
+  function commitTheme(themeId: string) {
+    themeCommittedRef.current = true
+    themePreviewedRef.current = false
+    const key = effectiveDark ? 'dark_theme_id' : 'light_theme_id'
+    useWorkspace.getState().patch({ [key]: themeId })
+    closePalette()
+  }
+
+  function commitTodayStyle(styleId: string) {
+    useWorkspace.getState().patch({ today_style: styleId })
+    closePalette()
   }
 
   function saveURL(url: string) {
@@ -36,32 +611,129 @@ export function CommandPalette() {
     useWorkspace.getState().openSaveURL(url)
   }
 
-  function askAI() {
-    if (!trimmed) return
+  function askAI(text: string) {
+    const q = text.trim()
+    if (!q) return
     closePalette()
     if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
-    askGlobalAI(trimmed)
+    askGlobalAI(q)
   }
 
-  const items = (start: number, end: number) => entries.slice(start, end).map(id => (
-    <CommandItem
-      key={id}
-      aria-keyshortcuts={commandShortcut(id, native.isMac())?.keys}
-      onSelect={() => {
-        closePalette()
-        runCommand(id, client)
-      }}
-    >
-      <CommandPresentation id={id} label={id === 'settings' ? '打开设置' : undefined} />
-    </CommandItem>
-  ))
+  // ── 输入变更：支持前缀自动切换 Tab ──
+  function handleQueryChange(next: string) {
+    if (!submenu && activeTab === 'all' && next.length === 1 && PREFIX_TO_TAB[next]) {
+      setActiveTab(PREFIX_TO_TAB[next])
+      setQuery('')
+      return
+    }
+    setQuery(next)
+  }
+
+  // ── 键盘增强：Tab 切页、Backspace 退回、Esc 逐级返回、Cmd/Ctrl+Enter 扩展动作 ──
+  function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing) return
+
+    if (event.key === 'Tab' && !submenu) {
+      event.preventDefault()
+      const idx = TABS.findIndex(t => t.id === activeTab)
+      const nextIdx = (idx + (event.shiftKey ? -1 : 1) + TABS.length) % TABS.length
+      setActiveTab(TABS[nextIdx].id)
+      return
+    }
+
+    if (event.key === 'Backspace' && query === '') {
+      if (submenu) {
+        event.preventDefault()
+        restoreThemeIfPreviewed()
+        setSubmenu(null)
+        return
+      }
+      if (activeTab !== 'all') {
+        event.preventDefault()
+        setActiveTab('all')
+        return
+      }
+    }
+
+    if (event.key === 'Escape' && submenu) {
+      event.preventDefault()
+      event.stopPropagation()
+      restoreThemeIfPreviewed()
+      setSubmenu(null)
+      setQuery('')
+      return
+    }
+
+    // Cmd/Ctrl + Enter 扩展动作
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault()
+      if (selectedValue.startsWith('article:')) {
+        const id = selectedValue.slice('article:'.length)
+        const art = matchedArticles.find(a => a.id === id)
+        if (art) {
+          openArticleItem(art, true)
+          return
+        }
+      }
+      if (selectedValue.startsWith('category:') || selectedValue.startsWith('feed:')) {
+        const [kind, id] = selectedValue.split(':') as ['category' | 'feed', string]
+        const sub = matchedSubscriptions.find(s => s.kind === kind && s.id === id)
+        if (sub) {
+          openSubscription(kind, id, sub.title, true)
+          return
+        }
+      }
+      if (selectedValue.startsWith('skill:')) {
+        const name = selectedValue.slice('skill:'.length)
+        const skill = matchedSkills.find(s => s.skill.name === name)?.skill
+        if (skill) {
+          openSkillItem(skill, true)
+          return
+        }
+      }
+      if (trimmed) {
+        askAI(trimmed)
+      }
+      return
+    }
+
+    // 空结果直接回车询问 AI
+    if (event.key === 'Enter' && trimmed && listRef.current?.querySelector('[data-slot="command-empty"]')) {
+      event.preventDefault()
+      askAI(trimmed)
+    }
+  }
+
+  const hasAnyResults = submenu
+    ? (submenu === 'themes' ? matchedThemes.length > 0 : matchedTodayStyles.length > 0)
+    : (
+        isURL ||
+        matchedCommands.length > 0 ||
+        matchedSubscriptions.length > 0 ||
+        matchedArticles.length > 0 ||
+        matchedConversations.length > 0 ||
+        matchedTasks.length > 0 ||
+        matchedSkills.length > 0 ||
+        matchedNotes.length > 0 ||
+        matchedSettings.length > 0 ||
+        (!trimmed && activeTab === 'all' && (contextCommands.length > 0 || recentEntries.length > 0 || allCommands.length > 0))
+      )
+
+  const currentTabMeta = TABS.find(t => t.id === activeTab)
+  const placeholder = submenu === 'themes'
+    ? `搜索${effectiveDark ? '深色' : '浅色'}主题（方向键实时预览）…`
+    : submenu === 'today-style'
+      ? '选择 Today 视图风格…'
+      : activeTab === 'all'
+        ? '搜索命令、文章、订阅、AI、笔记或设置…'
+        : `搜索${currentTabMeta?.label ?? ''}…`
 
   return (
     <Dialog
       open={open}
       onOpenChange={value => {
-        if (!value) setQuery('')
-        useWorkspace.setState({ paletteOpen: value })
+        if (!value) closePalette()
+        else useWorkspace.setState({ paletteOpen: true })
       }}
     >
       <DialogContent
@@ -77,84 +749,422 @@ export function CommandPalette() {
       >
         <DialogHeader className="sr-only">
           <DialogTitle>命令面板</DialogTitle>
-          <DialogDescription>搜索视图、设置与操作，方向键选择，回车执行。</DialogDescription>
+          <DialogDescription>搜索命令、文章、订阅、AI 会话、定时任务、Skills、笔记与设置。</DialogDescription>
         </DialogHeader>
-        <Command label="搜索命令">
-          <CommandInput
-            placeholder="搜索命令…"
-            aria-label="搜索命令"
-            value={query}
-            onValueChange={setQuery}
-            onKeyDown={event => {
-              if (
-                event.key === 'Enter'
-                && !event.nativeEvent.isComposing
-                && trimmed
-                && listRef.current?.querySelector('[data-slot="command-empty"]')
-              ) {
-                event.preventDefault()
-                askAI()
-              }
-            }}
-          />
-          <CommandList ref={listRef} aria-label="可用命令">
-            <CommandEmpty className={trimmed ? 'p-1.5 text-left' : undefined}>
-              {trimmed ? (
-                <div className="space-y-1">
-                  <p className="px-2 pt-1 text-xs text-muted-foreground">没有找到匹配命令</p>
-                  {isURL && (
+
+        <Command
+          label="搜索命令"
+          shouldFilter={false}
+          value={selectedValue}
+          onValueChange={setSelectedValue}
+          className="rounded-xl! p-0!"
+        >
+          {/* 顶部输入区 */}
+          <div className="flex items-center gap-1.5 border-b border-border/60 px-2.5 py-2">
+            {submenu && (
+              <button
+                type="button"
+                onClick={() => {
+                  restoreThemeIfPreviewed()
+                  setSubmenu(null)
+                  setQuery('')
+                  inputRef.current?.focus()
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+              >
+                <ArrowLeft className="size-3" />
+                <span>{submenu === 'themes' ? '切换主题' : 'Today 风格'}</span>
+              </button>
+            )}
+            {!submenu && !showTabs && activeTab !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('all')}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/12 px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+              >
+                <span>{currentTabMeta?.label}</span>
+                <X className="size-3" />
+              </button>
+            )}
+            <div className="min-w-0 flex-1 [&_[data-slot=command-input-wrapper]]:p-0! [&_[data-slot=input-group]]:border-0! [&_[data-slot=input-group]]:bg-transparent! [&_[data-slot=input-group]]:h-8!">
+              <CommandInput
+                ref={inputRef}
+                placeholder={placeholder}
+                aria-label="搜索命令"
+                value={query}
+                onValueChange={handleQueryChange}
+                onKeyDown={handleInputKeyDown}
+              />
+            </div>
+            {asyncLoading && <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />}
+          </div>
+
+          {/* 顶部紧凑分类 Tab 栏（IDEA Search Everywhere 风格，可在设置中隐藏） */}
+          {!submenu && showTabs && (
+            <div className="border-b border-border/60 px-2.5 py-1.5">
+              <Tabs value={activeTab} onValueChange={v => setActiveTab(v as PaletteTab)} className="gap-0">
+                <TabsList className="h-7 w-full justify-start gap-0.5 bg-transparent p-0">
+                  {TABS.map(tab => (
+                    <TabsTrigger
+                      key={tab.id}
+                      value={tab.id}
+                      className="h-7 flex-none px-2.5 text-xs font-normal data-[state=active]:font-medium"
+                      onMouseDown={e => e.preventDefault()}
+                    >
+                      {tab.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+            </div>
+          )}
+
+          {/* 结果列表 */}
+          <CommandList ref={listRef} aria-label="搜索结果" className="max-h-[min(420px,54vh)] p-1.5">
+            {!hasAnyResults && (
+              <CommandEmpty className={trimmed ? 'p-1.5 text-left' : 'py-8 text-center text-sm text-muted-foreground'}>
+                {trimmed ? (
+                  <div className="space-y-1">
+                    <p className="px-2 pt-1 text-xs text-muted-foreground">没有找到匹配项</p>
+                    {isURL && (
+                      <button
+                        type="button"
+                        onClick={() => saveURL(trimmed)}
+                        className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                      >
+                        <BookmarkPlus className="size-4 shrink-0 text-primary" />
+                        <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => saveURL(trimmed)}
-                      className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => askAI(trimmed)}
+                      className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
                     >
-                      <BookmarkPlus className="size-4 shrink-0 text-primary" />
-                      <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
+                      <AnimatedGlyph meaning="ai" className="size-4 shrink-0 text-primary [&_svg]:size-4" />
+                      <span className="min-w-0 flex-1 truncate">询问 AI：“{trimmed}”</span>
+                      <Kbd data-slot="command-shortcut" aria-hidden="true" className="ml-auto shrink-0">Enter</Kbd>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={askAI}
-                    className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <AnimatedGlyph meaning="ai" className="size-4 shrink-0 text-primary [&_svg]:size-4" />
-                    <span className="min-w-0 flex-1 truncate">询问 AI：“{trimmed}”</span>
-                    <Kbd className="ml-auto shrink-0">Enter</Kbd>
-                  </button>
-                </div>
-              ) : '没有找到匹配命令'}
-            </CommandEmpty>
-            <CommandGroup heading="阅读与导航">
-              {isURL && (
-                <CommandItem value={`保存网页到稍后读 ${trimmed}`} onSelect={() => saveURL(trimmed)}>
-                  <BookmarkPlus className="size-4" />
-                  <span className="truncate">保存网页到稍后读：{trimmed}</span>
+                  </div>
+                ) : '暂无内容'}
+              </CommandEmpty>
+            )}
+
+            {/* ── 二级子菜单：切换主题 ── */}
+            {submenu === 'themes' && (
+              <CommandGroup heading={`${effectiveDark ? '深色' : '浅色'}主题`}>
+                {matchedThemes.map(({ theme, ranges }) => {
+                  const themeId = theme.manifest.id
+                  const isActive = themeId === activeThemeId
+                  return (
+                    <CommandItem
+                      key={themeId}
+                      value={`theme:${themeId}`}
+                      onSelect={() => commitTheme(themeId)}
+                    >
+                      <Palette className="size-4 shrink-0 text-muted-foreground" />
+                      <HighlightText text={theme.manifest.name} ranges={ranges} className="truncate" />
+                      <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+                        {!theme.builtin && <span>自定义</span>}
+                        {isActive && <Check className="size-3.5 text-primary" />}
+                      </span>
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            )}
+
+            {/* ── 二级子菜单：Today 风格 ── */}
+            {submenu === 'today-style' && (
+              <CommandGroup heading="Today 风格">
+                {matchedTodayStyles.map(({ style, ranges }) => {
+                  const isActive = (preferences?.today_style || 'bento') === style.id
+                  return (
+                    <CommandItem
+                      key={style.id}
+                      value={`today-style:${style.id}`}
+                      onSelect={() => commitTodayStyle(style.id)}
+                    >
+                      <Sun className="size-4 shrink-0 text-muted-foreground" />
+                      <HighlightText text={style.label} ranges={ranges} className="truncate" />
+                      {isActive && <Check className="ml-auto size-3.5 text-primary" />}
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            )}
+
+            {/* ── URL 智能识别 ── */}
+            {!submenu && isURL && (activeTab === 'all' || activeTab === 'commands') && (
+              <CommandGroup heading="链接操作">
+                <CommandItem value={`url:save:${trimmed}`} onSelect={() => saveURL(trimmed)}>
+                  <BookmarkPlus className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
                 </CommandItem>
-              )}
-              {items(0, 6)}
-              <CommandItem onSelect={() => saveURL('')}>
-                <BookmarkPlus className="size-4" />
-                <span>保存网页到稍后读…</span>
-              </CommandItem>
-              <CommandItem onSelect={() => {
-                closePalette()
-                const ws = useWorkspace.getState()
-                const prefs = ws.preferences
-                if (!prefs) return
-                void markQueryReadWithUndo(client, {
-                  scope: { kind: prefs.selected_scope, id: prefs.selected_scope_id },
-                  search: ws.search.trim(),
-                  read: ws.readFilter,
-                  favorite: ws.favoriteFilter === 'favorites' ? true : ws.favoriteFilter === 'unstarred' ? false : undefined,
-                  sort: ws.sort === 'oldest' ? 'published_asc' : ws.sort === 'relevance' ? 'relevance' : 'published_desc',
-                })
-              }}>
-                <CircleCheck className="size-4" />
-                <span>将当前视图全部标为已读</span>
-              </CommandItem>
-            </CommandGroup>
-            <CommandSeparator />
-            <CommandGroup heading="应用">{items(6, entries.length)}</CommandGroup>
+                <CommandItem
+                  value={`url:feed:${trimmed}`}
+                  onSelect={() => {
+                    closePalette()
+                    useWorkspace.getState().showSettings('feeds')
+                  }}
+                >
+                  <Rss className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1 truncate">前往添加为 RSS 订阅</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
+
+            {/* ── 空态（全部）：当前上下文 + 最近访问 + 常用导航 ── */}
+            {!submenu && !trimmed && activeTab === 'all' && (
+              <>
+                {contextCommands.length > 0 && (
+                  <CommandGroup heading="当前上下文">
+                    {contextCommands.map(cmd => (
+                      <CommandItem
+                        key={cmd.id}
+                        value={cmd.id}
+                        aria-keyshortcuts={cmd.shortcutKeys}
+                        onSelect={() => executeCommand(cmd)}
+                      >
+                        <AnimatedGlyph meaning={cmd.icon} className="size-4 shrink-0 [&_svg]:size-4" />
+                        <span className="truncate">{cmd.label}</span>
+                        <ShortcutBadge label={cmd.shortcut} />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+
+                {recentEntries.length > 0 && (
+                  <>
+                    {contextCommands.length > 0 && <CommandSeparator />}
+                    <CommandGroup heading="最近访问">
+                      {recentEntries.map(entry => {
+                        const recentCmd = entry.kind === 'command' ? allCommands.find(c => c.id === entry.id) : undefined
+                        return (
+                          <CommandItem
+                            key={entry.key}
+                            value={`recent:${entry.key}`}
+                            aria-keyshortcuts={recentCmd?.shortcutKeys}
+                            onSelect={() => executeRecent(entry)}
+                          >
+                            <Clock className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+                            {recentCmd?.shortcut ? (
+                              <ShortcutBadge label={recentCmd.shortcut} />
+                            ) : entry.subtitle ? (
+                              <span className="ml-2 shrink-0 text-xs text-muted-foreground">{entry.subtitle}</span>
+                            ) : null}
+                          </CommandItem>
+                        )
+                      })}
+                    </CommandGroup>
+                  </>
+                )}
+
+                {(contextCommands.length > 0 || recentEntries.length > 0) && <CommandSeparator />}
+                <CommandGroup heading="常用入口">
+                  {quickNavCommands.map(cmd => (
+                    <CommandItem
+                      key={cmd.id}
+                      value={cmd.id}
+                      aria-keyshortcuts={cmd.shortcutKeys}
+                      onSelect={() => executeCommand(cmd)}
+                    >
+                      <AnimatedGlyph meaning={cmd.icon} className="size-4 shrink-0 [&_svg]:size-4" />
+                      <span className="truncate">{cmd.label}</span>
+                      <ShortcutBadge label={cmd.shortcut} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+                <CommandSeparator />
+                <CommandGroup heading="应用与操作">
+                  {quickActionCommands.map(cmd => (
+                    <CommandItem
+                      key={cmd.id}
+                      value={cmd.id}
+                      aria-keyshortcuts={cmd.shortcutKeys}
+                      onSelect={() => executeCommand(cmd)}
+                    >
+                      <AnimatedGlyph meaning={cmd.icon} className="size-4 shrink-0 [&_svg]:size-4" />
+                      <span className="truncate">{cmd.label}</span>
+                      <ShortcutBadge label={cmd.shortcut} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </>
+            )}
+
+            {/* ── 命令 ── */}
+            {!submenu && matchedCommands.length > 0 && (
+              <CommandGroup heading="命令">
+                {matchedCommands.map(({ cmd, ranges }) => (
+                  <CommandItem
+                    key={cmd.id}
+                    value={cmd.id}
+                    aria-keyshortcuts={cmd.shortcutKeys}
+                    onSelect={() => executeCommand(cmd)}
+                  >
+                    <AnimatedGlyph meaning={cmd.icon} className="size-4 shrink-0 [&_svg]:size-4" />
+                    <HighlightText text={cmd.label} ranges={ranges} className="min-w-0 flex-1 truncate" />
+                    <ShortcutBadge label={cmd.shortcut} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 订阅与分类 ── */}
+            {!submenu && matchedSubscriptions.length > 0 && (
+              <CommandGroup heading="订阅与分类">
+                {matchedSubscriptions.map(item => (
+                  <CommandItem
+                    key={`${item.kind}:${item.id}`}
+                    value={`${item.kind}:${item.id}`}
+                    onSelect={() => openSubscription(item.kind, item.id, item.title)}
+                  >
+                    {item.kind === 'category' ? (
+                      <Folder className="size-4 shrink-0 text-muted-foreground" />
+                    ) : item.iconData ? (
+                      <img src={item.iconData} alt="" className="size-4 shrink-0 rounded-sm object-cover" />
+                    ) : (
+                      <Rss className="size-4 shrink-0 text-muted-foreground" />
+                    )}
+                    <HighlightText text={item.title} ranges={item.ranges} className="min-w-0 flex-1 truncate" />
+                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                      {item.unread > 0 ? `${item.unread} 未读` : item.kind === 'category' ? '分类' : '订阅'}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 文章 ── */}
+            {!submenu && matchedArticles.length > 0 && (
+              <CommandGroup heading="文章">
+                {matchedArticles.map(article => {
+                  const displayTitle = article.translatedTitle || article.title
+                  return (
+                    <CommandItem
+                      key={article.id}
+                      value={`article:${article.id}`}
+                      onSelect={() => openArticleItem(article)}
+                    >
+                      <FileText className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
+                      <span className="ml-2 max-w-36 shrink-0 truncate text-xs text-muted-foreground">
+                        {article.feedTitle}
+                      </span>
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            )}
+
+            {/* ── AI 会话 ── */}
+            {!submenu && matchedConversations.length > 0 && (
+              <CommandGroup heading="AI 会话">
+                {matchedConversations.map(({ conv, ranges }) => (
+                  <CommandItem
+                    key={conv.id}
+                    value={`conv:${conv.id}`}
+                    onSelect={() => openConversationItem(conv)}
+                  >
+                    <MessageSquare className="size-4 shrink-0 text-muted-foreground" />
+                    <HighlightText text={conv.title || '未命名对话'} ranges={ranges} className="min-w-0 flex-1 truncate" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 定时任务 ── */}
+            {!submenu && matchedTasks.length > 0 && (
+              <CommandGroup heading="定时任务">
+                {matchedTasks.map(({ task, ranges }) => (
+                  <CommandItem
+                    key={task.id}
+                    value={`task:${task.id}`}
+                    onSelect={() => openTaskItem(task)}
+                  >
+                    <Clock className="size-4 shrink-0 text-muted-foreground" />
+                    <HighlightText text={task.name} ranges={ranges} className="min-w-0 flex-1 truncate" />
+                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                      {task.enabled ? '已启用' : '已暂停'}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── Skills ── */}
+            {!submenu && matchedSkills.length > 0 && (
+              <CommandGroup heading="Skills">
+                {matchedSkills.map(({ skill, ranges }) => (
+                  <CommandItem
+                    key={skill.name}
+                    value={`skill:${skill.name}`}
+                    onSelect={() => openSkillItem(skill)}
+                  >
+                    <Blocks className="size-4 shrink-0 text-muted-foreground" />
+                    <HighlightText text={skill.name} ranges={ranges} className="shrink-0" />
+                    {skill.description && (
+                      <span className="ml-2 min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                        {skill.description}
+                      </span>
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 高亮与笔记 ── */}
+            {!submenu && matchedNotes.length > 0 && (
+              <CommandGroup heading="高亮与笔记">
+                {matchedNotes.map(note => (
+                  <CommandItem
+                    key={note.id}
+                    value={`note:${note.id}`}
+                    onSelect={() => openNoteItem(note)}
+                  >
+                    <Highlighter className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{note.note || note.exact}</span>
+                    <span className="ml-2 max-w-36 shrink-0 truncate text-xs text-muted-foreground">
+                      {note.article_title}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 设置 ── */}
+            {!submenu && matchedSettings.length > 0 && (
+              <CommandGroup heading="设置">
+                {matchedSettings.map(({ item, ranges }) => (
+                  <CommandItem
+                    key={item.id}
+                    value={`setting:${item.id}`}
+                    onSelect={() => openSettingItem(item.tab, item.id, item.label, item.matchText)}
+                  >
+                    <Settings className="size-4 shrink-0 text-muted-foreground" />
+                    <HighlightText text={item.label} ranges={ranges} className="min-w-0 flex-1 truncate" />
+                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                      {item.tabTitle}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+
+            {/* ── 兜底：直接询问 AI ── */}
+            {!submenu && trimmed && hasAnyResults && (activeTab === 'all' || activeTab === 'ai') && (
+              <>
+                <CommandSeparator />
+                <CommandGroup>
+                  <CommandItem value={`ask-ai:${trimmed}`} onSelect={() => askAI(trimmed)}>
+                    <Sparkles className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 truncate">询问 AI：“{trimmed}”</span>
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
           </CommandList>
         </Command>
       </DialogContent>

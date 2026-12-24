@@ -8,6 +8,12 @@ type SettingsPresentation = 'full' | 'dialog'
 export type ArchivesTab = 'articles' | 'conversations' | 'groups'
 export type SettingsTab = 'general' | 'appearance' | 'notifications' | 'reader' | 'feeds' | 'categories' | 'ai' | 'chat' | 'article-ai' | 'translation' | 'tool-permissions' | 'mcp' | 'skills' | 'data' | 'backup' | 'archives' | 'stats' | 'logs' | 'about'
 export type SettingsTabTarget = SettingsTab | 'archived-articles' | 'archived-chat' | 'archived-groups'
+export type SettingsHighlightTarget = {
+  tab: SettingsTab
+  settingId?: string
+  matchText?: string
+  nonce: number
+}
 type Workspace = {
   overviewNote?: { article: string; id: string }
   categoryPage?: 'articles' | 'overview'
@@ -27,10 +33,12 @@ type Workspace = {
   activeArticleQueryKey:readonly unknown[]|null
   settingsTab: SettingsTab
   archivesTab: ArchivesTab
+  settingsHighlight: SettingsHighlightTarget | null
   settingsOpen: boolean
   settingsPresentation: SettingsPresentation
   notificationsOpen: boolean
   paletteOpen: boolean
+  paletteInitialTab: 'all' | 'commands' | 'articles' | 'subscriptions' | 'ai' | 'notes' | 'settings'
   searchOpen: boolean
   helpOpen: boolean
   diagnosticsOpen: boolean
@@ -43,7 +51,9 @@ type Workspace = {
   initialize: (snapshot: Snapshot) => void
   synchronizePreferences: () => Promise<void>
   retrySave: () => void
-  showSettings: (tab?: SettingsTabTarget) => void
+  showSettings: (tab?: SettingsTabTarget, highlight?: { settingId?: string; matchText?: string }) => void
+  clearSettingsHighlight: () => void
+  openPalette: (tab?: Workspace['paletteInitialTab']) => void
   closeSettings: () => void
   setNotificationsOpen: (open: boolean) => void
   openSaveURL: (url?: string) => void
@@ -62,7 +72,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -105,20 +115,29 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     const { preferences, version } = get()
     if (preferences) { set({ saveError: null, saveStatus: 'saving' }); writer?.enqueue({}, version) }
   },
-  showSettings(tab = 'general') {
+  showSettings(tab = 'general', highlight) {
     const resolved: { settingsTab: SettingsTab; archivesTab?: ArchivesTab } =
       tab === 'archived-articles' ? { settingsTab: 'archives', archivesTab: 'articles' } :
       tab === 'archived-chat' ? { settingsTab: 'archives', archivesTab: 'conversations' } :
       tab === 'archived-groups' ? { settingsTab: 'archives', archivesTab: 'groups' } :
       { settingsTab: tab }
+    const nextHighlight: SettingsHighlightTarget | null = highlight
+      ? { tab: resolved.settingsTab, settingId: highlight.settingId, matchText: highlight.matchText, nonce: Date.now() + Math.random() }
+      : null
     if (get().settingsOpen) {
-      set(resolved)
+      set({ ...resolved, settingsHighlight: nextHighlight })
       return
     }
     const active = document.activeElement
     settingsFocusReturn = active instanceof HTMLElement && active !== document.body ? active : null
     const settingsPresentation = get().preferences?.settings_open_mode === 'dialog' ? 'dialog' : 'full'
-    set({ settingsOpen: true, settingsPresentation, ...resolved })
+    set({ settingsOpen: true, settingsPresentation, ...resolved, settingsHighlight: nextHighlight })
+  },
+  clearSettingsHighlight() {
+    set({ settingsHighlight: null })
+  },
+  openPalette(tab = 'all') {
+    set({ paletteOpen: true, paletteInitialTab: tab })
   },
   closeSettings() {
     set({ settingsOpen: false })
