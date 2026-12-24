@@ -166,7 +166,7 @@ export function NetworkProxySettings() {
   const errorText = save.error ? saveErrorMessage(save.error) : ''
 
   return (
-    <SettingSection title="网络代理">
+    <SettingSection settingId="general:network-proxy" title="网络代理">
       <SettingCard>
         <SettingRow>
           <FieldLabel id="network-proxy-mode-label" className="font-normal">代理模式</FieldLabel>

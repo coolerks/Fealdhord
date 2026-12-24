@@ -69,12 +69,13 @@ import { BackupRestoreSettings } from './BackupRestoreSettings'
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
 type ChoiceRowProps = {
+  settingId?: string
   name: string; label: string; value: string; choices: [string, string, IconMeaning][]; onChange: (value: string) => void; disabled?: boolean
 }
 
-function ChoiceRow({ name, label, value, choices, onChange, disabled }: ChoiceRowProps) {
+function ChoiceRow({ settingId, name, label, value, choices, onChange, disabled }: ChoiceRowProps) {
   return (
-    <SettingRow>
+    <SettingRow settingId={settingId}>
       <FieldLabel id={`${name}-label`} className="font-normal">{label}</FieldLabel>
       <ChoiceTabs disabled={disabled} value={value} onValueChange={onChange} aria-labelledby={`${name}-label`}>
         {choices.map(([key, title, icon]) => <TabsTrigger key={key} value={key}><AnimatedGlyph meaning={icon} />{title}</TabsTrigger>)}
@@ -458,13 +459,13 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'general' && <>
         <SettingSection title="窗口与交互">
           <SettingCard>
-            <ChoiceRow name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
+            <ChoiceRow settingId="general:open-mode" name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
               choices={[['full', '全屏', 'maximize'], ['dialog', '对话框', 'layers']]}
               onChange={value => set('settings_open_mode', value)} />
-            <ChoiceRow name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
+            <ChoiceRow settingId="general:window-close" name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
               choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
               onChange={value => set('quit_on_window_close', value === 'quit')} />
-            <SettingRow>
+            <SettingRow settingId="general:command-palette-tabs">
               <FieldLabel htmlFor="command-palette-show-tabs" className="font-normal">命令面板显示分类标签栏</FieldLabel>
               <Switch id="command-palette-show-tabs" checked={preferences.command_palette_show_tabs ?? true}
                 onCheckedChange={value => set('command_palette_show_tabs', value)} />
@@ -474,7 +475,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
                 onCheckedChange={value => set('selection_toolbar_enabled', value)} />
             </SettingRow>
-            <SettingRow>
+            <SettingRow settingId="general:clipboard-watch">
               <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">窗口聚焦时检测剪贴板链接</FieldLabel>
               <Switch id="clipboard-watch-enabled" checked={Boolean(preferences.clipboard_watch_enabled)}
                 onCheckedChange={value => set('clipboard_watch_enabled', value)} />
@@ -486,10 +487,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">
           <SettingCard>
-            <ChoiceRow name="theme" label="主题" value={preferences.theme}
+            <ChoiceRow settingId="appearance:theme-mode" name="theme" label="主题" value={preferences.theme}
               choices={[['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['system', '跟随系统', 'monitor-cog']]}
               onChange={value => set('theme', value)} />
-            <ChoiceRow name="animation" label="动画" value={preferences.animation}
+            <ChoiceRow settingId="appearance:animation" name="animation" label="动画" value={preferences.animation}
               choices={[['full', '完整', 'sparkles'], ['subtle', '轻微', 'circle-dashed'], ['off', '关闭', 'x']]}
               onChange={value => set('animation', value)} />
             <SettingRow>
@@ -501,7 +502,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         </SettingSection>
         {isDefaultThemeActive && (
           <SettingSection
-            title="默认主题样式"
+            settingId="appearance:default-theme" title="默认主题样式"
             actions={
               <Button
                 size="sm"
@@ -629,7 +630,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         />
       </>}
       {tab === 'reader' && <>
-        <SettingSection title="启动与 Today">
+        <SettingSection settingId="reader:startup" title="启动与 Today">
           <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="default-startup-scope" className="font-normal">启动默认视图</FieldLabel>
@@ -660,7 +661,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection title="列表与瀑布流">
+        <SettingSection settingId="reader:list-view" title="列表与瀑布流">
           <SettingCard>
             <ChoiceRow name="view" label="默认文章视图" value={preferences.article_view_mode}
               choices={[['list', '列表', 'list'], ['masonry', '瀑布流', 'grid']]}
@@ -678,7 +679,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection title="阅读方式与排版">
+        <SettingSection settingId="reader:typography" title="阅读方式与排版">
           <SettingCard>
             <ChoiceRow name="reader-open-mode" label="点击文章时" value={preferences.reader_open_mode}
               choices={[['feed', '订阅预览', 'book-text'], ['full', '阅读模式', 'scan-text']]}
@@ -711,7 +712,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection title="阅读交互与已读">
+        <SettingSection settingId="reader:auto-read" title="阅读交互与已读">
           <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="article-copy-format" className="font-normal">默认复制格式</FieldLabel>
@@ -742,7 +743,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
           </SettingCard>
         </SettingSection>
         <AutoReadSettingsSection preferences={preferences} onPatch={set} />
-        <SettingSection title="目录与工具栏">
+        <SettingSection settingId="reader:outline-toolbar" title="目录与工具栏">
           <SettingCard>
             <ChoiceRow name="reader-outline" label="文章目录" value={preferences.reader_outline}
               choices={[['ticks', '刻度', 'list'], ['auto', '自适应', 'maximize'], ['fixed', '固定面板', 'panel-right-open'], ['hidden', '隐藏', 'x']]}
@@ -761,7 +762,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection title="图片查看">
+        <SettingSection settingId="reader:image-viewer" title="图片查看">
           <SettingCard>
             <ChoiceRow name="reader-image-wheel" label="看图时滚动鼠标" value={preferences.reader_image_wheel}
               choices={[['zoom', '缩放', 'scan-text'], ['navigate', '切换图片', 'layers']]}
@@ -787,7 +788,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
           autoDismiss={preferences.refresh_toast_auto_dismiss}
           patch={patch}
         />
-        <SettingSection title="文章发送">
+        <SettingSection settingId="notifications:share" title="文章发送">
           <SettingCard>
             <IntegerPreference id="article-share-default-count" label="默认发送条数"
               value={preferences.article_share_count} max={maxArticleShareCount} onChange={value => set('article_share_count', value)} />
@@ -806,7 +807,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'categories' && <CategoryManager />}
       {tab === 'ai' && <AISettings />}
       {tab === 'chat' && <>
-        <SettingSection title="聊天显示">
+        <SettingSection settingId="chat:display" title="聊天显示">
           <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="chat-code-theme" className="font-normal">聊天代码块主题</FieldLabel>
@@ -851,7 +852,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection title="对话与运行">
+        <SettingSection settingId="chat:runtime" title="对话与运行">
           <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="chat-busy-send-mode" className="font-normal">执行中发送消息方式</FieldLabel>
@@ -1056,7 +1057,7 @@ function NotificationPreferences({
   }
 
   return (
-    <SettingSection title="通知中心与系统提醒">
+    <SettingSection settingId="notifications:system" title="通知中心与系统提醒">
       <SettingCard>
         <ChoiceRow
           name="system-notification-mode"

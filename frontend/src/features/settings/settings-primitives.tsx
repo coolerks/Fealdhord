@@ -10,17 +10,19 @@ export function SettingSection({
   title,
   actions,
   ariaLabel,
+  settingId,
   className,
   children,
 }: {
   title?: string
   actions?: ReactNode
   ariaLabel?: string
+  settingId?: string
   className?: string
   children: ReactNode
 }) {
   return (
-    <section className={cn('space-y-2.5', className)} aria-label={ariaLabel ?? title}>
+    <section data-setting-id={settingId} className={cn('space-y-2.5', className)} aria-label={ariaLabel ?? title}>
       {(title || actions) && (
         <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
           {title && <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>}
@@ -56,14 +58,16 @@ export function SettingCard({
 }
 
 export function SettingRow({
+  settingId,
   className,
   children,
 }: {
+  settingId?: string
   className?: string
   children: ReactNode
 }) {
   return (
-    <div data-setting-row="" className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 has-[[data-slot=switch]]:min-h-13', className)}>
+    <div data-setting-id={settingId} data-setting-row="" className={cn('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3.5 py-2.5 has-[[data-slot=switch]]:min-h-13', className)}>
       {children}
     </div>
   )

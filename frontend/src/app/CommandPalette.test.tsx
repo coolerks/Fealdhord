@@ -1,15 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { APIError } from '@/lib/api'
 import { CommandPalette } from './CommandPalette'
 import { useWorkspace } from '@/stores/workspace'
-import { useChatTarget } from '@/features/chat/chat-scope'
-import { clearRecentPaletteEntries, recordPaletteUsage } from '@/lib/command-history'
+import { addChatSkill, useChatTarget } from '@/features/chat/chat-scope'
+import { getRecentPaletteEntries, clearRecentPaletteEntries, recordPaletteUsage } from '@/lib/command-history'
 import { preferencesFixture } from '@/test/fixtures'
 
 const mocks = vi.hoisted(() => ({
   navList: vi.fn(),
+  open: vi.fn(),
+  article: vi.fn(),
+  applyCSS: vi.fn(),
   articlesList: vi.fn(),
   highlightsList: vi.fn(),
   chatList: vi.fn(),
@@ -20,6 +24,9 @@ const mocks = vi.hoisted(() => ({
   themeActiveCSS: vi.fn(),
 }))
 
+vi.mock('@/lib/reader-api', () => ({ readerAPI: { open: mocks.open } }))
+vi.mock('@/lib/notifications', () => ({ toastFeedback: vi.fn() }))
+
 vi.mock('@/lib/navigation-api', () => ({
   navigationQueryKey: ['navigation'],
   navigationAPI: { list: mocks.navList },
@@ -28,7 +35,7 @@ vi.mock('@/lib/navigation-api', () => ({
 vi.mock('@/lib/library-api', () => ({
   libraryAPI: {
     list: mocks.articlesList,
-    article: vi.fn(),
+    article: mocks.article,
   },
 }))
 
@@ -55,7 +62,7 @@ vi.mock('@/lib/themes', () => ({
     get: mocks.themeGet,
     activeCSS: mocks.themeActiveCSS,
   },
-  applyActiveThemeCSS: vi.fn(),
+  applyActiveThemeCSS: mocks.applyCSS,
 }))
 
 function renderPalette(prefPatch: Partial<ReturnType<typeof preferencesFixture>> = {}) {
@@ -85,6 +92,7 @@ function renderPalette(prefPatch: Partial<ReturnType<typeof preferencesFixture>>
 
 describe('CommandPalette regressions', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     clearRecentPaletteEntries()
     mocks.navList.mockResolvedValue({ categories: [], feeds: [], totals: { total: 0, unread: 0, favorites: 0 } })
     mocks.articlesList.mockResolvedValue({ items: [], hasMore: false, nextCursor: '', snapshotID: '', searchLimited: false })
@@ -150,9 +158,13 @@ describe('CommandPalette regressions', () => {
     renderPalette()
 
     const dialog = screen.getByRole('dialog', { name: '命令面板' })
-    await user.click(within(dialog).getByRole('tab', { name: '文章' }))
+    const tab = within(dialog).getByRole('tab', { name: '文章' })
+    await user.click(tab)
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
     const input = within(dialog).getByRole('combobox', { name: '搜索命令' })
     await user.type(input, '未完成搜索的私有关键词')
+    await waitFor(() => expect(mocks.articlesList).toHaveBeenCalled())
     await user.keyboard('{Enter}')
 
     expect(useChatTarget.getState().pendingPrompt).toBeNull()
@@ -176,7 +188,10 @@ describe('CommandPalette regressions', () => {
     renderPalette()
 
     const dialog = screen.getByRole('dialog', { name: '命令面板' })
-    await user.click(within(dialog).getByRole('tab', { name: 'AI' }))
+    const tab = within(dialog).getByRole('tab', { name: 'AI' })
+    await user.click(tab)
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
     const input = within(dialog).getByRole('combobox', { name: '搜索命令' })
     await user.type(input, 'weekly')
 
@@ -187,5 +202,99 @@ describe('CommandPalette regressions', () => {
     fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
     expect(useChatTarget.getState().pendingPrompt).toBeNull()
     expect(useChatTarget.getState().pendingSkill?.name).toBe('weekly-highlight-review')
+  })
+
+  it.each(['文章', '笔记'])('%s 仍显示占位结果时，回车和扩展快捷键均不执行旧项', async tab => {
+    const articles = tab === '文章'
+    const list = articles ? mocks.articlesList : mocks.highlightsList
+    const items = [{ id: 'old', title: '旧结果', note: '旧结果', article_id: 'a' }]
+    list.mockImplementation(({ search }) => {
+      if (search === '新搜索') return new Promise(() => {})
+      const page = { items: search ? items : [] }
+      return Promise.resolve(articles ? page : { data: page })
+    })
+    renderPalette()
+    await userEvent.click(screen.getByRole('tab', { name: tab }))
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: '旧结果' } })
+    const old = await screen.findByRole('option', { name: /旧结果/ })
+    expect(old.querySelector('mark')).toHaveTextContent('旧结果')
+    fireEvent.pointerMove(old)
+    fireEvent.change(input, { target: { value: '新搜索' } })
+    await waitFor(() => expect(list.mock.calls.some(([q]) => q.search === '新搜索')).toBe(true))
+    expect(old).toHaveAttribute('aria-selected', 'true')
+    for (const modifier of [{}, { ctrlKey: true }, { metaKey: true }]) {
+      fireEvent.keyDown(input, { key: 'Enter', ...modifier })
+      expect(useWorkspace.getState().paletteOpen).toBe(true)
+      expect(useChatTarget.getState().pendingPrompt).toBeNull()
+    }
+    expect(mocks.open).not.toHaveBeenCalled()
+    expect(mocks.article).not.toHaveBeenCalled()
+  })
+
+  it.each(['pending', 'failed', 'missing'])('仅在任务列表确认不存在后移除历史：%s', async state => {
+    if (state === 'pending') mocks.tasksList.mockImplementation(() => new Promise(() => {}))
+    if (state === 'failed') mocks.tasksList.mockRejectedValue(new Error('busy'))
+    recordPaletteUsage({ key: 'task:t', kind: 'task', id: 't', title: '历史任务' })
+    renderPalette()
+    const item = screen.getByRole('option', { name: /历史任务/ })
+    await waitFor(() => expect(mocks.tasksList).toHaveBeenCalled())
+    await userEvent.click(item)
+    expect(getRecentPaletteEntries()).toHaveLength(state === 'missing' ? 0 : 1)
+    expect(useChatTarget.getState().target).toBeNull()
+  })
+
+  it('已选择三项 Skill 时保留原有选择', () => {
+    const full = ['a', 'b', 'c']
+    expect(addChatSkill(full, 'd')).toEqual(['a', 'b', 'c'])
+    expect(addChatSkill(['a'], 'a')).toEqual(['a'])
+    expect(addChatSkill(['a'], 'b')).toEqual(['a', 'b'])
+  })
+
+  it('禁用 Skill 不能快捷加入，也不触发 AI 发送', async () => {
+    mocks.skillsList.mockResolvedValue([{ name: 'disabled-skill', enabled: false }])
+    renderPalette()
+    await userEvent.click(screen.getByRole('tab', { name: 'AI' }))
+    const option = await screen.findByRole('option', { name: /disabled-skill/ })
+    fireEvent.pointerMove(option)
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', metaKey: true })
+    expect(useChatTarget.getState().pendingSkill).toBeNull()
+    expect(useChatTarget.getState().pendingPrompt).toBeNull()
+    expect(useWorkspace.getState().paletteOpen).toBe(true)
+  })
+
+  it('上一次还原请求晚返回时不覆盖新预览', async () => {
+    let resolve!: (value: object) => void
+    mocks.themeActiveCSS.mockReturnValueOnce(new Promise(done => { resolve = done }))
+    renderPalette()
+    const preview = async () => {
+      await userEvent.click(screen.getByRole('option', { name: '切换主题…' }))
+      fireEvent.pointerMove(await screen.findByRole('option', { name: /默认/ }))
+      await waitFor(() => expect(mocks.applyCSS).toHaveBeenCalledWith('default', ''))
+    }
+    await preview()
+    await userEvent.keyboard('{Escape}')
+    expect(mocks.themeActiveCSS).toHaveBeenCalled()
+    mocks.applyCSS.mockClear()
+    await preview()
+    await act(async () => resolve({ lightThemeId: 'old', darkThemeId: 'old' }))
+    expect(mocks.applyCSS).toHaveBeenLastCalledWith('default', '')
+  })
+
+  it.each(['NotFound', 'TransportError'])('文章读取失败仅对明确不存在的记录清理历史：%s', async code => {
+    mocks.article.mockRejectedValue(new APIError({ code, message: '读取失败', retryable: false }))
+    recordPaletteUsage({ key: 'article:a', kind: 'article', id: 'a', title: '历史文章' })
+    renderPalette()
+    await userEvent.click(screen.getByRole('option', { name: /历史文章/ }))
+    expect(mocks.article).toHaveBeenCalledWith('a')
+    expect(getRecentPaletteEntries()).toHaveLength(code === 'NotFound' ? 0 : 1)
+  })
+
+  it('没有选中旧结果时仍可主动询问 AI', async () => {
+    renderPalette()
+    const input = screen.getByRole('combobox')
+    fireEvent.change(input, { target: { value: '主动提问' } })
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
+    expect(useChatTarget.getState().pendingPrompt?.text).toBe('主动提问')
   })
 })

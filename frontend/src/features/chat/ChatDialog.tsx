@@ -40,7 +40,7 @@ import { native } from '@/lib/native'
 import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import { libraryAPI } from '@/lib/library-api'
 import { cacheArticle } from '@/lib/library-query'
-import { contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
+import { addChatSkill, contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
 import { errorLabels, errorText } from './chat-errors'
 import { sendChatTurn } from './chat-turn'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
@@ -741,7 +741,11 @@ function ChatSession({ target, close, workspace, inline }: {
 
   const pendingSkill = useChatTarget(state => workspace ? state.pendingSkill : null)
   const applyPendingSkill = useEffectEvent((name: string) => {
-    setSelectedSkills(current => current.includes(name) ? current : current.length < 3 ? [...current, name] : [...current.slice(1), name])
+    if (selectedSkills.length >= 3 && !selectedSkills.includes(name)) {
+      void notify('最多选择 3 个 Skill，请先移除一个。')
+      return
+    }
+    setSelectedSkills(current => addChatSkill(current, name))
     requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
   })
   useEffect(() => {
@@ -783,7 +787,7 @@ function ChatSession({ target, close, workspace, inline }: {
   }, [inWorkspace])
   function toggleSkill(name: string) {
     setSelectedSkills(current => current.includes(name) ? current.filter(item => item !== name) :
-      current.length < 3 ? [...current, name] : current)
+      addChatSkill(current, name))
   }
   const skillCommands: SlashItem[] = (skills.data ?? []).filter(skill => skill.enabled)
     .filter(skill => selectedSkills.length < 3 || selectedSkills.includes(skill.name))

@@ -39,8 +39,10 @@ import type { Article } from '@/lib/library'
 import { readerAPI } from '@/lib/reader-api'
 import { applyActiveThemeCSS, themesAPI } from '@/lib/themes'
 import { useMediaQuery } from '@/lib/environment'
-import { notify } from '@/lib/notifications'
+import { APIError } from '@/lib/api'
+import { toastFeedback } from '@/lib/notifications'
 import { effective, landingFor, newTracking, useTracking } from '@/features/categories/tracking'
+import { skillsKey } from '@/features/settings/AIPlatformSettings'
 import { SETTINGS_REGISTRY, searchSettingsRegistry } from '@/features/settings/settings-registry'
 import * as ChatAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
 import * as NotificationAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
@@ -104,6 +106,9 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
   return debounced
 }
 
+// 面板关闭后会卸载，下一次打开的预览也应使之前的恢复请求失效。
+let themeRequest = 0
+
 export function CommandPalette() {
   const open = useWorkspace(state => state.paletteOpen)
   const initialTab = useWorkspace(state => state.paletteInitialTab)
@@ -122,7 +127,6 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null)
   const themePreviewedRef = useRef(false)
   const themeCommittedRef = useRef(false)
-  const previewReqRef = useRef(0)
 
   const showTabs = preferences?.command_palette_show_tabs ?? true
   const trimmed = query.trim()
@@ -149,10 +153,11 @@ export function CommandPalette() {
 
   const restoreThemeIfPreviewed = useCallback(() => {
     // 立即作废所有在途的主题预览异步请求，防止取消后慢请求回写
-    previewReqRef.current += 1
     if (!themePreviewedRef.current || themeCommittedRef.current) return
     themePreviewedRef.current = false
+    const request = ++themeRequest
     void themesAPI.activeCSS().then(active => {
+      if (request !== themeRequest) return
       const id = effectiveDark ? active.darkThemeId : active.lightThemeId
       const css = effectiveDark ? active.darkCss : active.lightCss
       applyActiveThemeCSS(id || 'default', css || '')
@@ -197,7 +202,7 @@ export function CommandPalette() {
   })
 
   const skillsQuery = useQuery({
-    queryKey: ['appagent', 'skills'],
+    queryKey: skillsKey,
     queryFn: async () => (await listSkills()) ?? [],
     enabled: open && (activeTab === 'all' || activeTab === 'ai'),
     staleTime: 60_000,
@@ -254,7 +259,7 @@ export function CommandPalette() {
 
   const needsAsyncSearch =
     !submenu &&
-    trimmed.length > 0 &&
+    (trimmed.length > 0 || debouncedQuery.length > 0 || activeTab === 'notes') &&
     (activeTab === 'all' || activeTab === 'articles' || activeTab === 'notes')
 
   const isAsyncPending =
@@ -268,14 +273,14 @@ export function CommandPalette() {
     if (!open || submenu !== 'themes') return
     if (!selectedValue.startsWith('theme:')) return
     const themeId = selectedValue.slice('theme:'.length)
-    const reqId = ++previewReqRef.current
+    const reqId = ++themeRequest
     themePreviewedRef.current = true
     if (themeId === 'default') {
       applyActiveThemeCSS('default', '')
       return
     }
     void themesAPI.get(themeId).then(detail => {
-      if (previewReqRef.current !== reqId || themeCommittedRef.current) return
+      if (themeRequest !== reqId || themeCommittedRef.current) return
       const css = effectiveDark ? detail.darkCss : detail.lightCss
       applyActiveThemeCSS(themeId, css || '')
     }).catch(() => {})
@@ -555,6 +560,14 @@ export function CommandPalette() {
   }
 
   function openSkillItem(skill: Skill, useInChat = false) {
+    if (useInChat && (skillsQuery.isFetching || !skillsQuery.isSuccess)) {
+      toastFeedback('暂时无法确认 Skill 状态，请稍后重试。')
+      return
+    }
+    if (useInChat && !skill.enabled) {
+      toastFeedback('请先在设置中启用该 Skill')
+      return
+    }
     recordPaletteUsage({ key: `skill:${skill.name}`, kind: 'skill', id: skill.name, title: skill.name, subtitle: 'Skill' })
     closePalette()
     if (useInChat) {
@@ -605,9 +618,13 @@ export function CommandPalette() {
       void libraryAPI.article(entry.id).then(article => {
         cacheArticle(client, article)
         useWorkspace.getState().requestOpenArticle(article.id)
-      }).catch(() => {
-        removePaletteEntry(entry.key)
-        void notify('该文章已不存在，已从最近访问中移除。')
+      }).catch(error => {
+        if (error instanceof APIError && error.code === 'NotFound') {
+          removePaletteEntry(entry.key)
+          toastFeedback('该文章已不存在，已从最近访问中移除。')
+        } else {
+          toastFeedback('暂时无法读取文章，请稍后重试。')
+        }
       })
       return
     }
@@ -617,12 +634,21 @@ export function CommandPalette() {
       return
     }
     if (entry.kind === 'task') {
-      const task = tasksQuery.data?.find(t => t.id === entry.id)
+      if (tasksQuery.isFetching) {
+        toastFeedback('正在读取定时任务，请稍后重试。')
+        return
+      }
+      if (!tasksQuery.isSuccess) {
+        toastFeedback('暂时无法读取定时任务，请重试。')
+        void tasksQuery.refetch()
+        return
+      }
+      const task = tasksQuery.data.find(t => t.id === entry.id)
       if (task) openTaskItem(task)
       else {
         removePaletteEntry(entry.key)
         closePalette()
-        openChat({ kind: 'global', id: '', label: 'AI 助手' })
+        toastFeedback('该任务已不存在，已从最近访问中移除。')
       }
       return
     }
@@ -634,7 +660,7 @@ export function CommandPalette() {
   }
 
   function commitTheme(themeId: string) {
-    previewReqRef.current += 1
+    themeRequest += 1
     themeCommittedRef.current = true
     themePreviewedRef.current = false
     const key = effectiveDark ? 'dark_theme_id' : 'light_theme_id'
@@ -705,6 +731,13 @@ export function CommandPalette() {
       return
     }
 
+    // 旧占位项不参与普通回车和扩展操作。未选中旧结果时仍可主动询问 AI。
+    if (event.key === 'Enter' && isAsyncPending &&
+        (selectedValue.startsWith('article:') || selectedValue.startsWith('note:'))) {
+      event.preventDefault()
+      return
+    }
+
     // Cmd/Ctrl + Enter 扩展动作
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault()
@@ -744,8 +777,6 @@ export function CommandPalette() {
       if (
         activeTab === 'articles' ||
         activeTab === 'notes' ||
-        selectedValue.startsWith('article:') ||
-        selectedValue.startsWith('note:') ||
         !hasAnyResults
       ) {
         event.preventDefault()
@@ -868,14 +899,17 @@ export function CommandPalette() {
           {/* 顶部紧凑分类 Tab 栏（IDEA Search Everywhere 风格，可在设置中隐藏） */}
           {!submenu && showTabs && (
             <div className="border-b border-border/60 px-2.5 py-1.5">
-              <Tabs value={activeTab} onValueChange={v => setActiveTab(v as PaletteTab)} className="gap-0">
+              <Tabs value={activeTab} onValueChange={value => {
+                setActiveTab(value as PaletteTab)
+                requestAnimationFrame(() => inputRef.current?.focus())
+              }} className="gap-0">
                 <TabsList className="h-7 w-full justify-start gap-0.5 bg-transparent p-0">
                   {TABS.map(tab => (
                     <TabsTrigger
                       key={tab.id}
                       value={tab.id}
+                      onClick={() => inputRef.current?.focus()}
                       className="h-7 flex-none px-2.5 text-xs font-normal data-[state=active]:font-medium"
-                      onMouseDown={e => e.preventDefault()}
                     >
                       {tab.label}
                     </TabsTrigger>
@@ -1192,7 +1226,7 @@ export function CommandPalette() {
                     onSelect={() => openNoteItem(note)}
                   >
                     <Highlighter className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{note.note || note.exact}</span>
+                    <HighlightText text={note.note || note.exact} ranges={trimmed ? fuzzyMatchText(note.note || note.exact, trimmed)?.ranges : undefined} className="min-w-0 flex-1 truncate" />
                     <span className="ml-2 max-w-36 shrink-0 truncate text-xs text-muted-foreground">
                       {note.article_title}
                     </span>

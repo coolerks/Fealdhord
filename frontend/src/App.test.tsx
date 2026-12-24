@@ -2754,3 +2754,66 @@ it('首次直接进入未读页面打开文章并自动标为已读后，阅读�
   await waitFor(() => expect(library.setFavorite).toHaveBeenCalledWith('a-0', true))
   expect(favoriteBtn).toHaveAttribute('aria-pressed', 'true')
 })
+
+describe('命令面板跨工作区跳转', () => {
+  it.each(['today', 'category'])('在 %s 打开全库检索的文章', async scope => {
+    const user = userEvent.setup()
+    const { client } = setup(true)
+    await screen.findByRole('button', { name: '打开文章：测试文章 0' })
+    if (scope === 'category') {
+      act(() => client.setQueryData(['navigation'], {
+        categories: [{ id: 'track', parent_id: '', name: '科技', icon: 'folder', unread: 1 }],
+        feeds: [], totals: { total: 20, unread: 10, favorites: 3 },
+      }))
+      await user.click(await screen.findByRole('button', { name: '浏览分类 科技' }))
+      await screen.findByRole('region', { name: '分类概览' })
+    } else {
+      act(() => useWorkspace.getState().selectScope('today'))
+    }
+    await user.keyboard('{Control>}k{/Control}')
+    const input = await screen.findByRole('combobox', { name: '搜索命令' })
+    fireEvent.keyDown(input, { key: 'k', ctrlKey: true })
+    await waitFor(() => expect(useWorkspace.getState().paletteOpen).toBe(false))
+    await user.keyboard('{Control>}k{/Control}')
+    const dialog = await screen.findByRole('dialog', { name: '命令面板' })
+    await user.click(within(dialog).getByRole('tab', { name: '文章' }))
+    library.list.mockResolvedValueOnce({ items: [{ ...articleFixtures(1)[0], id: 'outside', title: '跨范围检索' }], hasMore: false })
+    await user.type(within(dialog).getByRole('combobox'), '跨范围检索')
+    await user.click(await within(dialog).findByRole('option', { name: /跨范围检索/ }))
+    expect(await screen.findByRole('heading', { name: '跨范围检索' })).toBeInTheDocument()
+  })
+
+  it('按稳定 ID 定位设置行，消费定位请求后仍保留高亮', async () => {
+    setup()
+    await screen.findByRole('button', { name: '命令面板' })
+    act(() => useWorkspace.getState().showSettings('general', { settingId: 'general:command-palette-tabs' }))
+    const row = (await screen.findByText('命令面板显示分类标签栏')).closest('[data-setting-id]')
+    expect(row).toHaveAttribute('data-setting-id', 'general:command-palette-tabs')
+    await waitFor(() => expect(useWorkspace.getState().settingsHighlight).toBeNull())
+    expect(row).toHaveClass('setting-search-flash')
+  })
+
+  it('连续快捷加入四个 Skill，输入框保留前三个且不发送', async () => {
+    const user = userEvent.setup()
+    const names = ['alpha', 'beta', 'gamma', 'delta']
+    listSkills.mockResolvedValue(names.map(name => ({ name, description: name, enabled: true })))
+    chat.List.mockResolvedValue([])
+    chat.Messages.mockResolvedValue([])
+    setup()
+    await screen.findByRole('button', { name: '命令面板' })
+    for (const name of names) {
+      await user.keyboard('{Control>}k{/Control}')
+      const dialog = await screen.findByRole('dialog', { name: '命令面板' })
+      await user.click(within(dialog).getByRole('tab', { name: 'AI' }))
+      const option = await within(dialog).findByRole('option', { name: new RegExp(name) })
+      fireEvent.pointerMove(option)
+      fireEvent.keyDown(within(dialog).getByRole('combobox'), { key: 'Enter', ctrlKey: true })
+      await waitFor(() => expect(useWorkspace.getState().paletteOpen).toBe(false))
+      await waitFor(() => expect(useChatTarget.getState().pendingSkill).toBeNull())
+      if (name !== 'delta') await screen.findByRole('button', { name: '移除技能 ' + name })
+    }
+    expect(screen.getAllByRole('button', { name: /移除技能/ }).map(el => el.getAttribute('aria-label')))
+      .toEqual(['移除技能 alpha', '移除技能 beta', '移除技能 gamma'])
+    expect(chat.Send).not.toHaveBeenCalled()
+  })
+})

@@ -152,6 +152,10 @@ export function startNewGlobalConversation() {
   }))
 }
 
+export function addChatSkill(current: string[], name: string) {
+  return current.includes(name) || current.length >= 3 ? current : [...current, name]
+}
+
 export function openGlobalChatWithSkill(skillName: string) {
   const name = skillName.trim()
   if (!name) return
