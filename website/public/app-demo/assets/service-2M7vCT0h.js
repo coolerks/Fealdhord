@@ -1,0 +1,1 @@
+import{n as e}from"./wails-proxy-DzPf7ElY.js";function t(){return e.ByID(2558557673)}function n(){return e.ByID(3276359124)}function r(){return e.ByID(3057982860)}function i(t){return e.ByID(2632847481,t)}function a(t){return e.ByID(1990894110,t)}export{a,i,n,r,t};
