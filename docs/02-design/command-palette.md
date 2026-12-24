@@ -20,7 +20,7 @@
 ## 2. 唤起、焦点与全局可用性
 
 1. **全局快捷键**：
-   - 保持 `Cmd/Ctrl + K`（`!altKey && !shiftKey`）开关命令面板。
+   - 保持 `Cmd/Ctrl + K`（`!altKey && !shiftKey`）开关命令面板，并在 `<Command>` 上显式设置 `vimBindings={false}`，避免 `cmdk` 默认 Vim 快捷键在 Windows/Linux 下消费 `Ctrl+K` 导致无法二次关闭。
    - 在 [Shell.tsx](../../frontend/src/app/Shell.tsx) 的全局键盘监听中，`Cmd/Ctrl + K` 必须在 `settingsOpen` 与 `globalChat` 的提前返回逻辑**之前**处理，确保在阅读器、Today、分类/订阅概览、全局 AI、全屏/弹窗设置页任意场景均可随时唤起与关闭。
    - 输入法组字状态（`event.isComposing`）或已被消费事件（`event.defaultPrevented`）不触发。
 2. **焦点恢复**：
@@ -64,7 +64,7 @@
 - **前缀自动跳转**：在 `all` Tab 且非二级子菜单时，输入单字符 `>`、`#`、`@`、`,`、`，` 立即切换到对应 Tab 并清空该前缀字符。
 - **逐级退回**：
   - 输入为空时按 `Backspace`：若在二级子菜单则退出子菜单；否则若不在 `all` Tab 则退回 `all`。
-  - 按 `Escape`：若在二级子菜单则先退出子菜单（并还原未保存的主题预览），再次按 `Escape` 关闭面板。
+  - 按 `Escape`：在 `DialogContent` 的 `onEscapeKeyDown` 中拦截——若在二级子菜单则阻止 Dialog 关闭、还原未保存的主题预览并退回上一级；顶层再按 `Escape` 关闭面板。
 - **Tab 栏显隐偏好**：
   - 后端 [preferences.go](../../internal/settings/preferences.go) 新增 `CommandPaletteShowTabs bool`（JSON 字段 `command_palette_show_tabs`，`Defaults()` 为 `true`）。
   - 前端 [preferences.ts](../../frontend/src/lib/preferences.ts) 归一化缺省值为 `true`，在「设置 → 通用 → 窗口与交互」提供 `Switch` 开关。
@@ -88,14 +88,14 @@
 - **本地 0ms 检索**：命令、分类、订阅源（`navigationAPI.list`）、AI 会话（`ChatAPI.List`）、定时任务（`NotificationAPI.ListTasks`）、Skills（`appagent.Skills`）、设置项（`SETTINGS_REGISTRY`）、主题与 Today 风格。
   - 所有 React Query `queryFn` 对空返回执行 `?? []` 兜底，避免 mock 或空响应触发 `undefined` 异常。
 - **后端防抖检索（150ms）**：
-  - 文章：`libraryAPI.list({ scope: { kind: 'all' }, search, sort: 'relevance', limit })`（`all` 限 5 条，`articles` 限 20 条），透传 `AbortSignal` 取消过期请求。
+  - 文章：`libraryAPI.list({ scope: { kind: 'all' }, search, sort: 'relevance', limit })`（`all` 限 5 条，`articles` 限 20 条），透传 `AbortSignal` 取消过期请求，标题命中复用 `HighlightText` 高亮。
   - 笔记：`LibraryService.ListHighlights({ search, limit, offset: 0 })`（`all` 限 5 条，`notes` 限 20 条）。
-  - 使用 `placeholderData: prev => prev` 避免输入期间列表闪烁，输入区右侧显示轻量 `Loader2` 加载指示。
+  - 使用 `placeholderData: prev => prev` 避免输入期间列表闪烁，输入区右侧显示轻量 `Loader2` 加载指示；当防抖未触发、请求在途或仍在展示占位数据时（`isAsyncPending`），拦截回车避免误打开旧结果或误发给 AI。
 
 ### 5.3 最近访问与 Frecency（[command-history.ts](../../frontend/src/lib/command-history.ts)）
 - 持久化至 `localStorage`（键 `fealdhord.command-palette.recent.v1`，上限 30 条），读写异常静默降级。
 - 根据最近使用时间与次数计算 `0 ~ 35` 的 Frecency 加分叠加至本地检索得分。
-- 空态（`all` Tab）下展示最近访问 Top 6，并自动从下方的「常用入口 / 应用与操作」中去重已出现在最近访问中的同一命令，避免重复渲染与选项名冲突。
+- 空态（`all` Tab）下展示最近访问 Top 6，自动过滤已失效的上下文命令，并从下方的「常用入口 / 应用与操作」中去重已出现在最近访问中的同一命令；点击最近访问中的具体设置项直接检索完整 `SETTINGS_REGISTRY`，历史文章/任务失效时清理记录并轻提示。
 
 ---
 
@@ -110,11 +110,12 @@
    - `today-style`（切换 Today 风格…）：列出 4 套风格（`bento` / `editorial` / `digest` / `focus`），回车即保存 `today_style`。
 3. **粘贴 URL 智能识别**：
    - 匹配 `/^https?:\/\/\S+$/i` 时，在 `all` / `commands` 顶部置顶「保存网页到稍后读」与「前往添加为 RSS 订阅」。
-4. **`Cmd/Ctrl + Enter` 扩展动作**：
-   - 选中文章：在系统浏览器打开原文；
+4. **`Cmd/Ctrl + Enter` 扩展动作与文章/对话衔接**：
+   - 选中文章：`Enter` 经 `requestOpenArticle` 由 `Shell` 统一消费（Today / 概览下复用 `openFromToday` / `openFromOverview` 原地打开阅读器）；`Cmd/Ctrl + Enter` 在系统浏览器打开原文；
    - 选中订阅/分类：打开另一视图（分类默认概览 → 文章，订阅默认文章 → 概览）；
-   - 选中 Skill：关闭设置并带入 `/${skill.name} ` 打开全局 AI；
-   - 其他有输入场景或空结果直接按 `Enter`：将当前输入发给全局 AI 提问。
+   - 选中 Skill：调用 `openGlobalChatWithSkill` 打开全局 AI、选中该 Skill 胶囊并聚焦输入框（不自动发送）；
+   - 「新建 AI 对话」：调用 `startNewGlobalConversation` 触发 `ChatDialog` 内部 `newConversation()` 真正清空当前会话；阅读导航类静态命令执行前自动退出设置与全局 AI；
+   - 其他有输入场景按 `Cmd/Ctrl + Enter`（或全部检索完成且无匹配时按 `Enter`）：将当前输入发给全局 AI 提问。
 
 ---
 
@@ -129,7 +130,7 @@
 3. **精准滚动与闪烁高亮**：
    - [workspace.ts](../../frontend/src/stores/workspace.ts) 扩展 `showSettings(tab?, highlight?)` 与 `settingsHighlight` 状态。
    - 切换分区后在下一帧于设置内容区优先查找 `[data-setting-id="..."]`，未命中则按 `matchText` 查找匹配元素并向上取最近的 `[data-setting-row]`（由 [settings-primitives.tsx](../../frontend/src/features/settings/settings-primitives.tsx) 标记）或 `section`。
-   - 调用 `scrollIntoView({ block: 'center' })` 并在非 `off` 动效模式下添加 `.setting-search-flash` 轮廓淡出动画（1.35s 后自动清理，卸载时取消动画帧与定时器），完成后立即清空 `settingsHighlight`。
+   - 调用 `scrollIntoView({ block: 'center' })` 并在非 `off` 动效模式下添加 `.setting-search-flash` 轮廓淡出动画（由独立 `ref` 管理 1.35s 清理，避免 `clearSettingsHighlight` 触发 cleanup 提前清除；异步子页最多重试 6 帧，设置页快捷键在 `paletteOpen` 时不穿透）。
 
 ---
 
