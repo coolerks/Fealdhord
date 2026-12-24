@@ -190,6 +190,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || event.defaultPrevented) return
+      if (useWorkspace.getState().paletteOpen) return
       const mod = desktopPlatform() === 'mac' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
       if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
         event.preventDefault()
@@ -208,46 +209,76 @@ export function SettingsDialog({ sidebar, motionMode }: {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
-  // 选中具体设置项后自动滚动并短暂高亮定位
+  // 独立管理设置项闪烁高亮的生命周期，避免 clearSettingsHighlight() 触发 cleanup 提前移除动画
+  const flashStateRef = useRef<{ el: HTMLElement | null; timer?: number }>({ el: null })
+  useEffect(() => {
+    const state = flashStateRef.current
+    return () => {
+      if (state.timer) window.clearTimeout(state.timer)
+      state.el?.classList.remove('setting-search-flash')
+      state.el = null
+    }
+  }, [])
+
+  // 选中具体设置项后自动滚动并短暂高亮定位（异步子页最多重试 6 帧）
   useEffect(() => {
     if (!settingsHighlight || settingsHighlight.tab !== tab) return
-    let flashTimer: number | undefined
-    let flashedEl: HTMLElement | null = null
-    const raf = requestAnimationFrame(() => {
+    let cancelled = false
+    let rafId = 0
+    let attempts = 0
+    const maxAttempts = 6
+
+    const locate = () => {
+      if (cancelled) return
       const container = bodySectionRef.current
-      if (!container) return
       let targetEl: HTMLElement | null = null
-      if (settingsHighlight.settingId) {
-        targetEl = container.querySelector<HTMLElement>(`[data-setting-id="${CSS.escape(settingsHighlight.settingId)}"]`)
-      }
-      if (!targetEl && settingsHighlight.matchText) {
-        const needle = settingsHighlight.matchText.toLowerCase()
-        const candidates = container.querySelectorAll<HTMLElement>('h2, h3, label, [data-slot="field-label"], span, p')
-        for (const el of candidates) {
-          if (el.textContent?.trim().toLowerCase().includes(needle)) {
-            targetEl = el.closest<HTMLElement>('[data-setting-row], section') ?? el
-            break
+      if (container) {
+        if (settingsHighlight.settingId) {
+          targetEl = container.querySelector<HTMLElement>(`[data-setting-id="${CSS.escape(settingsHighlight.settingId)}"]`)
+        }
+        if (!targetEl && settingsHighlight.matchText) {
+          const needle = settingsHighlight.matchText.toLowerCase()
+          const candidates = container.querySelectorAll<HTMLElement>('h2, h3, label, [data-slot="field-label"], span, p')
+          for (const el of candidates) {
+            if (el.textContent?.trim().toLowerCase().includes(needle)) {
+              targetEl = el.closest<HTMLElement>('[data-setting-row], section') ?? el
+              break
+            }
           }
         }
+      }
+      if (!targetEl && attempts < maxAttempts) {
+        attempts += 1
+        rafId = requestAnimationFrame(locate)
+        return
       }
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: motionMode === 'off' ? 'auto' : 'smooth', block: 'center' })
         if (motionMode !== 'off') {
-          flashedEl = targetEl
+          const prev = flashStateRef.current
+          if (prev.timer) window.clearTimeout(prev.timer)
+          prev.el?.classList.remove('setting-search-flash')
+
           targetEl.classList.remove('setting-search-flash')
           void targetEl.offsetWidth
           targetEl.classList.add('setting-search-flash')
-          flashTimer = window.setTimeout(() => {
-            targetEl?.classList.remove('setting-search-flash')
+          prev.el = targetEl
+          prev.timer = window.setTimeout(() => {
+            if (prev.el === targetEl) {
+              targetEl.classList.remove('setting-search-flash')
+              prev.el = null
+              prev.timer = undefined
+            }
           }, 1350)
         }
       }
       clearSettingsHighlight()
-    })
+    }
+
+    rafId = requestAnimationFrame(locate)
     return () => {
-      cancelAnimationFrame(raf)
-      if (flashTimer) window.clearTimeout(flashTimer)
-      flashedEl?.classList.remove('setting-search-flash')
+      cancelled = true
+      cancelAnimationFrame(rafId)
     }
   }, [settingsHighlight, tab, motionMode, clearSettingsHighlight])
   useLayoutEffect(() => {

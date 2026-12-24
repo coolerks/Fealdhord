@@ -732,6 +732,24 @@ function ChatSession({ target, close, workspace, inline }: {
     }
   }
   const openNewConversation = useEffectEvent(newConversation)
+  const newConversationRequestId = useChatTarget(state => workspace ? state.newConversationRequestId : 0)
+  useEffect(() => {
+    if (!workspace?.present || !newConversationRequestId) return
+    useChatTarget.setState(state => state.newConversationRequestId === newConversationRequestId ? { newConversationRequestId: 0 } : state)
+    openNewConversation()
+  }, [workspace, newConversationRequestId])
+
+  const pendingSkill = useChatTarget(state => workspace ? state.pendingSkill : null)
+  const applyPendingSkill = useEffectEvent((name: string) => {
+    setSelectedSkills(current => current.includes(name) ? current : current.length < 3 ? [...current, name] : [...current.slice(1), name])
+    requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
+  })
+  useEffect(() => {
+    if (!workspace?.present || !pendingSkill) return
+    useChatTarget.setState(state => state.pendingSkill?.id === pendingSkill.id ? { pendingSkill: null } : state)
+    applyPendingSkill(pendingSkill.name)
+  }, [workspace, pendingSkill])
+
   const pendingPrompt = useChatTarget(state => state.pendingPrompt)
   const submitPendingPrompt = useEffectEvent((text: string, evidence?: string) => {
     choose('')

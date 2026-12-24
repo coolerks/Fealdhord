@@ -34,6 +34,7 @@ type Workspace = {
   settingsTab: SettingsTab
   archivesTab: ArchivesTab
   settingsHighlight: SettingsHighlightTarget | null
+  openArticleRequest: { articleId: string; nonce: number } | null
   settingsOpen: boolean
   settingsPresentation: SettingsPresentation
   notificationsOpen: boolean
@@ -53,6 +54,8 @@ type Workspace = {
   retrySave: () => void
   showSettings: (tab?: SettingsTabTarget, highlight?: { settingId?: string; matchText?: string }) => void
   clearSettingsHighlight: () => void
+  requestOpenArticle: (articleId: string) => void
+  clearOpenArticleRequest: () => void
   openPalette: (tab?: Workspace['paletteInitialTab']) => void
   closeSettings: () => void
   setNotificationsOpen: (open: boolean) => void
@@ -72,7 +75,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, openArticleRequest: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -135,6 +138,12 @@ export const useWorkspace = create<Workspace>((set, get) => ({
   },
   clearSettingsHighlight() {
     set({ settingsHighlight: null })
+  },
+  requestOpenArticle(articleId) {
+    set({ openArticleRequest: { articleId, nonce: Date.now() + Math.random() } })
+  },
+  clearOpenArticleRequest() {
+    set({ openArticleRequest: null })
   },
   openPalette(tab = 'all') {
     set({ paletteOpen: true, paletteInitialTab: tab })

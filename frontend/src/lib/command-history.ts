@@ -84,6 +84,14 @@ export function getFrecencyBoost(key: string): number {
   return recency + frequency
 }
 
+export function removePaletteEntry(key: string) {
+  const existing = loadEntries()
+  const next = existing.filter(item => item.key !== key)
+  if (next.length !== existing.length) {
+    saveEntries(next)
+  }
+}
+
 export function clearRecentPaletteEntries() {
   saveEntries([])
 }

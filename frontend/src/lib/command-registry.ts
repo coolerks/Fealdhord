@@ -6,7 +6,7 @@ import { commandIcons, commandShortcut } from '@/lib/command-presentation'
 import { native } from '@/lib/native'
 import { useWorkspace } from '@/stores/workspace'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
-import { openChat, useChatTarget } from '@/features/chat/chat-scope'
+import { openChat, startNewGlobalConversation, useChatTarget } from '@/features/chat/chat-scope'
 
 export type PaletteSubmenu = 'themes' | 'today-style'
 
@@ -20,6 +20,8 @@ export type CommandDescriptor = {
   shortcut?: string
   shortcutKeys?: string
   submenu?: PaletteSubmenu
+  /** 执行前是否需要先退出设置页和全局 AI 工作区回到阅读主界面。 */
+  requiresReadingWorkspace?: boolean
   /** 仅在满足条件时展示（如开发者模式、有当前文章等）。 */
   when?: () => boolean
   execute: (client: QueryClient) => void
@@ -37,7 +39,7 @@ export function buildStaticCommands(): CommandDescriptor[] {
     label: string,
     group: CommandDescriptor['group'],
     keywords: string[],
-    when?: () => boolean,
+    options?: { when?: () => boolean; requiresReadingWorkspace?: boolean },
   ): CommandDescriptor => ({
     id: `cmd:${id}`,
     commandId: id,
@@ -46,17 +48,18 @@ export function buildStaticCommands(): CommandDescriptor[] {
     icon: commandIcons[id],
     keywords,
     ...shortcutMeta(id),
-    when,
+    requiresReadingWorkspace: options?.requiresReadingWorkspace,
+    when: options?.when,
     execute: client => runCommand(id, client),
   })
 
   return [
     // ── 导航 ──
-    std('today', '今天 (Today)', 'navigation', ['today', 'daily', '简报', '今日', '首页']),
-    std('all', '全部文章', 'navigation', ['all', 'articles', 'library', '文章']),
-    std('unread', '未读文章', 'navigation', ['unread', '未读']),
-    std('favorites', '收藏文章', 'navigation', ['favorites', 'starred', '收藏', '星标']),
-    std('featured', '精选文章', 'navigation', ['featured', 'ai', '精选', '推荐']),
+    std('today', '今天 (Today)', 'navigation', ['today', 'daily', '简报', '今日', '首页'], { requiresReadingWorkspace: true }),
+    std('all', '全部文章', 'navigation', ['all', 'articles', 'library', '文章'], { requiresReadingWorkspace: true }),
+    std('unread', '未读文章', 'navigation', ['unread', '未读'], { requiresReadingWorkspace: true }),
+    std('favorites', '收藏文章', 'navigation', ['favorites', 'starred', '收藏', '星标'], { requiresReadingWorkspace: true }),
+    std('featured', '精选文章', 'navigation', ['featured', 'ai', '精选', '推荐'], { requiresReadingWorkspace: true }),
     {
       id: 'cmd:notes',
       label: '高亮与笔记',
@@ -103,9 +106,9 @@ export function buildStaticCommands(): CommandDescriptor[] {
         })
       },
     },
-    std('search', '在文章列表中搜索', 'actions', ['search', 'find', '搜索文章', '查找']),
-    std('list', '切换为列表视图', 'actions', ['list', 'view', '列表']),
-    std('masonry', '切换为瀑布流视图', 'actions', ['masonry', 'grid', '瀑布流', '卡片']),
+    std('search', '在文章列表中搜索', 'actions', ['search', 'find', '搜索文章', '查找'], { requiresReadingWorkspace: true }),
+    std('list', '切换为列表视图', 'actions', ['list', 'view', '列表'], { requiresReadingWorkspace: true }),
+    std('masonry', '切换为瀑布流视图', 'actions', ['masonry', 'grid', '瀑布流', '卡片'], { requiresReadingWorkspace: true }),
     std('sidebar', '显示/隐藏侧栏', 'actions', ['sidebar', 'collapse', '侧边栏', '折叠']),
     std('import-opml', '导入 OPML…', 'actions', ['import', 'opml', '导入订阅']),
     std('export-opml', '导出 OPML…', 'actions', ['export', 'opml', '导出订阅']),
@@ -172,8 +175,8 @@ export function buildStaticCommands(): CommandDescriptor[] {
     std('diagnostics', '连接诊断…', 'system', ['diagnostics', 'network', '诊断']),
     std('help', '键盘快捷键', 'system', ['help', 'shortcuts', 'keyboard', '快捷键', '帮助']),
     std('about', '关于折栈与检查更新', 'system', ['about', 'update', '关于', '更新']),
-    std('devtools', '打开开发者工具', 'system', ['devtools', 'inspect', '开发者工具'], () => Boolean(useWorkspace.getState().preferences?.developer_mode)),
-    std('openui-devtools', '切换 OpenUI 调试器', 'system', ['openui', 'devtools', '调试'], () => Boolean(useWorkspace.getState().preferences?.developer_mode)),
+    std('devtools', '打开开发者工具', 'system', ['devtools', 'inspect', '开发者工具'], { when: () => Boolean(useWorkspace.getState().preferences?.developer_mode) }),
+    std('openui-devtools', '切换 OpenUI 调试器', 'system', ['openui', 'devtools', '调试'], { when: () => Boolean(useWorkspace.getState().preferences?.developer_mode) }),
   ]
 }
 
@@ -182,7 +185,7 @@ export function buildContextCommands(context: {
   articleId?: string
   articleTitle?: string
   inCategoryOrFeed?: boolean
-  categoryPage?: 'articles' | 'overview'
+  isOverviewActive?: boolean
   inGlobalChat?: boolean
 }): CommandDescriptor[] {
   const list: CommandDescriptor[] = []
@@ -241,13 +244,14 @@ export function buildContextCommands(context: {
   }
 
   if (context.inCategoryOrFeed) {
-    const nextPage = context.categoryPage === 'overview' ? 'articles' : 'overview'
+    const nextPage = context.isOverviewActive ? 'articles' : 'overview'
     list.push({
       id: 'ctx:toggle-overview',
       label: nextPage === 'overview' ? '切换到概览视图' : '切换到文章列表',
       group: 'context',
       icon: 'grid',
       keywords: ['overview', 'articles', '概览', '文章列表'],
+      requiresReadingWorkspace: true,
       execute: () => useWorkspace.setState({ categoryPage: nextPage }),
     })
   }
@@ -259,7 +263,7 @@ export function buildContextCommands(context: {
       group: 'context',
       icon: 'ai',
       keywords: ['new', 'chat', 'conversation', '新建对话'],
-      execute: () => openChat({ kind: 'global', id: '', label: 'AI 助手' }),
+      execute: () => startNewGlobalConversation(),
     })
   }
 

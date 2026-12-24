@@ -25,12 +25,12 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Kbd } from '@/components/ui/kbd'
 import { useWorkspace } from '@/stores/workspace'
-import { askGlobalAI, openChat, openGlobalConversation, useChatTarget } from '@/features/chat/chat-scope'
+import { askGlobalAI, openChat, openGlobalChatWithSkill, openGlobalConversation, useChatTarget } from '@/features/chat/chat-scope'
 import { buildContextCommands, buildStaticCommands } from '@/lib/command-registry'
 import type { CommandDescriptor, PaletteSubmenu } from '@/lib/command-registry'
-import { getFrecencyBoost, getRecentPaletteEntries, recordPaletteUsage } from '@/lib/command-history'
+import { getFrecencyBoost, getRecentPaletteEntries, recordPaletteUsage, removePaletteEntry } from '@/lib/command-history'
 import type { RecentPaletteEntry } from '@/lib/command-history'
-import { scoreSearchableItem } from '@/lib/fuzzy-search'
+import { fuzzyMatchText, scoreSearchableItem } from '@/lib/fuzzy-search'
 import type { MatchRange } from '@/lib/fuzzy-search'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { libraryAPI } from '@/lib/library-api'
@@ -39,7 +39,9 @@ import type { Article } from '@/lib/library'
 import { readerAPI } from '@/lib/reader-api'
 import { applyActiveThemeCSS, themesAPI } from '@/lib/themes'
 import { useMediaQuery } from '@/lib/environment'
-import { searchSettingsRegistry } from '@/features/settings/settings-registry'
+import { notify } from '@/lib/notifications'
+import { effective, landingFor, newTracking, useTracking } from '@/features/categories/tracking'
+import { SETTINGS_REGISTRY, searchSettingsRegistry } from '@/features/settings/settings-registry'
 import * as ChatAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
 import * as NotificationAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import * as LibraryService from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -130,7 +132,24 @@ export function CommandPalette() {
   const effectiveDark = preferences?.theme === 'dark' || ((preferences?.theme || 'system') === 'system' && systemDark)
   const activeThemeId = (effectiveDark ? preferences?.dark_theme_id : preferences?.light_theme_id) || 'default'
 
+  const feedScope = preferences?.selected_scope === 'feed'
+  const topicId = feedScope
+    ? 'feed:' + (preferences?.selected_scope_id ?? '')
+    : preferences?.selected_scope === 'category'
+      ? (preferences?.selected_scope_id ?? '')
+      : ''
+  const trackingEntry = useTracking(s => s.entries[topicId] ?? newTracking)
+  const trackingGlobal = useTracking(s => s.global)
+  const trackingLanding = useTracking(s => (feedScope ? s.global.feedLanding : s.landing))
+  const isOverviewActive = Boolean(
+    topicId &&
+    effective(trackingEntry, trackingGlobal, Boolean(feedScope)).enabled &&
+    (categoryPage ?? landingFor(trackingEntry, trackingLanding)) === 'overview',
+  )
+
   const restoreThemeIfPreviewed = useCallback(() => {
+    // 立即作废所有在途的主题预览异步请求，防止取消后慢请求回写
+    previewReqRef.current += 1
     if (!themePreviewedRef.current || themeCommittedRef.current) return
     themePreviewedRef.current = false
     void themesAPI.activeCSS().then(active => {
@@ -233,20 +252,30 @@ export function CommandPalette() {
     (shouldSearchArticles && articlesQuery.isFetching) ||
     (shouldSearchNotes && notesQuery.isFetching)
 
+  const needsAsyncSearch =
+    !submenu &&
+    trimmed.length > 0 &&
+    (activeTab === 'all' || activeTab === 'articles' || activeTab === 'notes')
+
+  const isAsyncPending =
+    needsAsyncSearch &&
+    (trimmed !== debouncedQuery ||
+      (shouldSearchArticles && (articlesQuery.isFetching || articlesQuery.isPlaceholderData)) ||
+      (shouldSearchNotes && (notesQuery.isFetching || notesQuery.isPlaceholderData)))
+
   // ── 实时主题预览（themes 子菜单方向键切换） ──
   useEffect(() => {
     if (!open || submenu !== 'themes') return
     if (!selectedValue.startsWith('theme:')) return
     const themeId = selectedValue.slice('theme:'.length)
     const reqId = ++previewReqRef.current
+    themePreviewedRef.current = true
     if (themeId === 'default') {
-      themePreviewedRef.current = true
       applyActiveThemeCSS('default', '')
       return
     }
     void themesAPI.get(themeId).then(detail => {
-      if (previewReqRef.current !== reqId) return
-      themePreviewedRef.current = true
+      if (previewReqRef.current !== reqId || themeCommittedRef.current) return
       const css = effectiveDark ? detail.darkCss : detail.lightCss
       applyActiveThemeCSS(themeId, css || '')
     }).catch(() => {})
@@ -261,10 +290,10 @@ export function CommandPalette() {
       articleId: selectedArticleId || undefined,
       articleTitle: cachedArticle?.title,
       inCategoryOrFeed: preferences?.selected_scope === 'category' || preferences?.selected_scope === 'feed',
-      categoryPage,
+      isOverviewActive,
       inGlobalChat: chatTarget?.kind === 'global',
     })
-  }, [preferences, categoryPage, chatTarget, client])
+  }, [preferences, isOverviewActive, chatTarget, client])
 
   const allCommands = useMemo(() => {
     const visibleStatic = staticCommands.filter(cmd => !cmd.when || cmd.when())
@@ -424,8 +453,11 @@ export function CommandPalette() {
 
   const recentEntries = useMemo(() => {
     if (!open || submenu || trimmed || activeTab !== 'all') return []
-    return getRecentPaletteEntries(6)
-  }, [open, submenu, trimmed, activeTab])
+    const validCommandIds = new Set(allCommands.map(cmd => cmd.id))
+    return getRecentPaletteEntries(12)
+      .filter(entry => entry.kind !== 'command' || validCommandIds.has(entry.id))
+      .slice(0, 6)
+  }, [open, submenu, trimmed, activeTab, allCommands])
 
   const recentKeys = useMemo(() => new Set(recentEntries.map(entry => entry.key)), [recentEntries])
 
@@ -457,6 +489,9 @@ export function CommandPalette() {
     }
     recordPaletteUsage({ key: cmd.id, kind: 'command', id: cmd.id, title: cmd.label })
     closePalette()
+    if (cmd.requiresReadingWorkspace) {
+      leaveSettingsAndChat()
+    }
     cmd.execute(client)
   }
 
@@ -475,7 +510,7 @@ export function CommandPalette() {
     }
     leaveSettingsAndChat()
     cacheArticle(client, article)
-    useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+    useWorkspace.getState().requestOpenArticle(article.id)
   }
 
   function openSubscription(kind: 'category' | 'feed', id: string, title: string, toggleView = false) {
@@ -524,7 +559,7 @@ export function CommandPalette() {
     closePalette()
     if (useInChat) {
       if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
-      askGlobalAI(`/${skill.name} `)
+      openGlobalChatWithSkill(skill.name)
       return
     }
     useWorkspace.getState().showSettings('skills', { matchText: skill.name })
@@ -536,7 +571,7 @@ export function CommandPalette() {
     void libraryAPI.article(note.article_id).then(article => {
       cacheArticle(client, article)
       useWorkspace.setState({ overviewNote: { article: note.article_id, id: note.id } })
-      useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
+      useWorkspace.getState().requestOpenArticle(article.id)
     }).catch(() => {
       useWorkspace.getState().selectScope('notes')
     })
@@ -569,8 +604,11 @@ export function CommandPalette() {
       leaveSettingsAndChat()
       void libraryAPI.article(entry.id).then(article => {
         cacheArticle(client, article)
-        useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
-      }).catch(() => {})
+        useWorkspace.getState().requestOpenArticle(article.id)
+      }).catch(() => {
+        removePaletteEntry(entry.key)
+        void notify('该文章已不存在，已从最近访问中移除。')
+      })
       return
     }
     if (entry.kind === 'skill') {
@@ -582,18 +620,21 @@ export function CommandPalette() {
       const task = tasksQuery.data?.find(t => t.id === entry.id)
       if (task) openTaskItem(task)
       else {
+        removePaletteEntry(entry.key)
         closePalette()
         openChat({ kind: 'global', id: '', label: 'AI 助手' })
       }
       return
     }
     if (entry.kind === 'setting') {
-      const found = searchSettingsRegistry('').find(s => s.item.id === entry.id)
-      if (found) openSettingItem(found.item.tab, found.item.id, found.item.label, found.item.matchText)
+      const found = SETTINGS_REGISTRY.find(s => s.id === entry.id)
+      if (found) openSettingItem(found.tab, found.id, found.label, found.matchText)
+      else removePaletteEntry(entry.key)
     }
   }
 
   function commitTheme(themeId: string) {
+    previewReqRef.current += 1
     themeCommittedRef.current = true
     themePreviewedRef.current = false
     const key = effectiveDark ? 'dark_theme_id' : 'light_theme_id'
@@ -676,7 +717,8 @@ export function CommandPalette() {
         }
       }
       if (selectedValue.startsWith('category:') || selectedValue.startsWith('feed:')) {
-        const [kind, id] = selectedValue.split(':') as ['category' | 'feed', string]
+        const kind: 'category' | 'feed' = selectedValue.startsWith('category:') ? 'category' : 'feed'
+        const id = selectedValue.slice(kind.length + 1)
         const sub = matchedSubscriptions.find(s => s.kind === kind && s.id === id)
         if (sub) {
           openSubscription(kind, id, sub.title, true)
@@ -697,8 +739,22 @@ export function CommandPalette() {
       return
     }
 
-    // 空结果直接回车询问 AI
-    if (event.key === 'Enter' && trimmed && listRef.current?.querySelector('[data-slot="command-empty"]')) {
+    // 异步检索进行中（防抖未触发 / 请求未完成 / 仍在展示旧占位数据）时，阻止按 Enter 误打开旧文章或误发 AI
+    if (event.key === 'Enter' && isAsyncPending) {
+      if (
+        activeTab === 'articles' ||
+        activeTab === 'notes' ||
+        selectedValue.startsWith('article:') ||
+        selectedValue.startsWith('note:') ||
+        !hasAnyResults
+      ) {
+        event.preventDefault()
+        return
+      }
+    }
+
+    // 仅在全部检索均已完成且无匹配结果时，回车兜底询问 AI
+    if (event.key === 'Enter' && trimmed && !isAsyncPending && listRef.current?.querySelector('[data-slot="command-empty"]')) {
       event.preventDefault()
       askAI(trimmed)
     }
@@ -739,6 +795,15 @@ export function CommandPalette() {
       <DialogContent
         className="command-dialog"
         showCloseButton={false}
+        onEscapeKeyDown={event => {
+          if (submenu) {
+            event.preventDefault()
+            restoreThemeIfPreviewed()
+            setSubmenu(null)
+            setQuery('')
+            requestAnimationFrame(() => inputRef.current?.focus())
+          }
+        }}
         onCloseAutoFocus={event => {
           event.preventDefault()
           const state = useWorkspace.getState()
@@ -755,6 +820,7 @@ export function CommandPalette() {
         <Command
           label="搜索命令"
           shouldFilter={false}
+          vimBindings={false}
           value={selectedValue}
           onValueChange={setSelectedValue}
           className="rounded-xl! p-0!"
@@ -1042,6 +1108,7 @@ export function CommandPalette() {
               <CommandGroup heading="文章">
                 {matchedArticles.map(article => {
                   const displayTitle = article.translatedTitle || article.title
+                  const titleRanges = trimmed ? fuzzyMatchText(displayTitle, trimmed)?.ranges : undefined
                   return (
                     <CommandItem
                       key={article.id}
@@ -1049,7 +1116,7 @@ export function CommandPalette() {
                       onSelect={() => openArticleItem(article)}
                     >
                       <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="min-w-0 flex-1 truncate">{displayTitle}</span>
+                      <HighlightText text={displayTitle} ranges={titleRanges} className="min-w-0 flex-1 truncate" />
                       <span className="ml-2 max-w-36 shrink-0 truncate text-xs text-muted-foreground">
                         {article.feedTitle}
                       </span>

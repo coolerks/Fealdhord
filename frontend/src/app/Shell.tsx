@@ -278,6 +278,18 @@ export function Shell() {
     setTodayReaderArticle(id)
     open(id)
   }, [open])
+  const openArticleRequest = useWorkspace(state => state.openArticleRequest)
+  const clearOpenArticleRequest = useWorkspace(state => state.clearOpenArticleRequest)
+  const handleOpenArticleRequest = useEffectEvent((articleId: string) => {
+    if (todayScope) openFromToday(articleId)
+    else if (overview) openFromOverview(articleId)
+    else open(articleId)
+  })
+  useEffect(() => {
+    if (!openArticleRequest) return
+    clearOpenArticleRequest()
+    handleOpenArticleRequest(openArticleRequest.articleId)
+  }, [openArticleRequest, clearOpenArticleRequest])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)
   const selectionKey = JSON.stringify([queryKey, search])

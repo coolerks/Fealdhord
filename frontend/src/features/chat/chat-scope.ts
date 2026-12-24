@@ -15,6 +15,7 @@ export type ChatTarget = Scope & {
 
 export type PendingPrompt = { id: number; text: string; inlineKey?: string; evidence?: string }
 export type PendingQuote = { id: number; text: string; target: 'inline' | 'global' }
+export type PendingSkill = { id: number; name: string }
 export type ChatFindTarget = 'inline' | 'global'
 type ChatFindRequest = { id: number; query: string; target: ChatFindTarget }
 
@@ -25,6 +26,8 @@ export function contextKey(kind: 'article' | 'category', id: string) {
 let nextPromptId = 1
 let nextQuoteId = 1
 let nextFindId = 1
+let nextNewConversationId = 1
+let nextSkillId = 1
 
 function clearInlineFind(request: ChatFindRequest | null) {
   return request?.target === 'inline' ? null : request
@@ -36,6 +39,8 @@ export const useChatTarget = create<{
   inlineOpen: boolean
   inlineContext: InlineChatContext | null
   pendingQuote: PendingQuote | null
+  pendingSkill: PendingSkill | null
+  newConversationRequestId: number
   chatFindRequest: ChatFindRequest | null
   readerGalleryOpen: boolean
   runningConversations: Record<string, boolean>
@@ -50,6 +55,8 @@ export const useChatTarget = create<{
   inlineOpen: false,
   inlineContext: null,
   pendingQuote: null,
+  pendingSkill: null,
+  newConversationRequestId: 0,
   chatFindRequest: null,
   readerGalleryOpen: false,
   runningConversations: {},
@@ -133,6 +140,26 @@ export function openGlobalConversation(conversationId?: string) {
     inlineOpen: false,
     chatFindRequest: clearInlineFind(state.chatFindRequest),
     target: { kind: 'global', id: '', label: 'AI 助手', conversationId },
+  }))
+}
+
+export function startNewGlobalConversation() {
+  useChatTarget.setState(state => ({
+    inlineOpen: false,
+    chatFindRequest: clearInlineFind(state.chatFindRequest),
+    target: { kind: 'global', id: '', label: 'AI 助手' },
+    newConversationRequestId: nextNewConversationId++,
+  }))
+}
+
+export function openGlobalChatWithSkill(skillName: string) {
+  const name = skillName.trim()
+  if (!name) return
+  useChatTarget.setState(state => ({
+    inlineOpen: false,
+    chatFindRequest: clearInlineFind(state.chatFindRequest),
+    target: { kind: 'global', id: '', label: 'AI 助手' },
+    pendingSkill: { id: nextSkillId++, name },
   }))
 }
 
