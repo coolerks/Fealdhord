@@ -13,38 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: 构建 ${{ matrix.target }}
-    runs-on: ${{ matrix.runner }}
+  frontend:
+    name: 生成绑定并构建公共前端
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: windows-amd64
-            arch: amd64
-            runner: windows-latest
-          - target: windows-arm64
-            arch: arm64
-            runner: windows-latest
-          - target: macos-arm64
-            arch: arm64
-            runner: macos-26
-          - target: macos-amd64
-            arch: amd64
-            runner: macos-26
-          - target: macos-universal
-            arch: universal
-            runner: macos-26
-          - target: linux-amd64
-            arch: amd64
-            runner: ubuntu-24.04
-          - target: linux-arm64
-            arch: arm64
-            runner: ubuntu-24.04-arm
     env:
       VERSION: ${{ github.ref_name }}
-      APP_PKG: github.com/coolerks/Fealdhord/internal/app
     steps:
       - uses: actions/checkout@v4
 
@@ -63,13 +37,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: 安装 Linux 构建与打包依赖
-        if: runner.os == 'Linux'
-        shell: bash
+      - name: 安装 Wails 绑定生成依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev imagemagick gettext-base libfuse2
-          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.2
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev
 
       - name: 生成绑定并构建前端
         shell: bash
@@ -78,12 +49,67 @@ jobs:
           npm ci --prefix frontend
           "$(go env GOPATH)/bin/wails3" task bindings
           npm --prefix frontend run build
-          mkdir -p bin/release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  build:
+    needs: frontend
+    name: 构建 ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-amd64
+            arch: amd64
+            runner: windows-latest
+          - target: windows-arm64
+            arch: arm64
+            runner: windows-latest
+          - target: linux-amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      VERSION: ${{ github.ref_name }}
+      APP_PKG: github.com/coolerks/Fealdhord/internal/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: 安装 Linux 构建与打包依赖
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libfontconfig-dev libgtk-4-dev libwebkitgtk-6.0-dev libx11-dev imagemagick gettext-base libfuse2
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.2
+
+      - name: 准备打包目录
+        shell: bash
+        run: mkdir -p bin/release
 
       - name: 构建并打包 Windows (${{ matrix.arch }})
         if: runner.os == 'Windows'
         shell: bash
         run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
           wails="$(go env GOPATH)/bin/wails3"
           "$wails" task icons:windows
           arch="${{ matrix.arch }}"
@@ -147,41 +173,6 @@ jobs:
             -o "bin/release/Fealdhord-${VERSION}-windows-${arch}.msi"
           rm -f bin/release/*.wixpdb
 
-      - name: 构建并打包 macOS (${{ matrix.arch }})
-        if: runner.os == 'macOS'
-        shell: bash
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-          MACOSX_DEPLOYMENT_TARGET: '13.0'
-          CGO_ENABLED: '1'
-        run: |
-          arch="${{ matrix.arch }}"
-          ldflags="-X ${APP_PKG}.version=${VERSION#v} -X ${APP_PKG}.installKind=app_bundle -s -w -extldflags=-mmacosx-version-min=13.0"
-          if [ "$arch" = "universal" ]; then
-            for a in arm64 amd64; do
-              GOARCH="$a" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="$ldflags" -o "bin/Fealdhord-$a" .
-            done
-            lipo -create bin/Fealdhord-arm64 bin/Fealdhord-amd64 -output bin/Fealdhord
-            architectures=" $(lipo -archs bin/Fealdhord) "
-            [[ "$architectures" == *" arm64 "* && "$architectures" == *" x86_64 "* ]]
-          else
-            GOARCH="$arch" go build -tags production,devtools,private_mac_apis -trimpath -ldflags="$ldflags" -o bin/Fealdhord .
-          fi
-          "$(go env GOPATH)/bin/wails3" task bundle:mac OUTPUT_DIR=bin
-          # AppKit 根据链接 SDK 选择窗口样式，逐架构检查最终应用。
-          binary=bin/Fealdhord.app/Contents/MacOS/Fealdhord
-          slices=$(lipo -archs "$binary")
-          for slice in $slices; do
-            sdk=$(xcrun vtool -arch "$slice" -show-build "$binary" | awk '$1 == "sdk" {print $2}')
-            echo "$slice macOS SDK: $sdk"
-            if [[ ! "$sdk" =~ ^[0-9]+([.][0-9]+)*$ ]] || (( ${sdk%%.*} < 26 )); then
-              echo "::error::$slice 需要链接 macOS SDK 26 或更高版本"
-              exit 1
-            fi
-          done
-          chmod +x build/darwin/package-dmg-pkg.sh
-          build/darwin/package-dmg-pkg.sh bin/Fealdhord.app "$VERSION" "$arch" bin/release
-
       - name: 构建并打包 Linux (${{ matrix.arch }})
         if: runner.os == 'Linux'
         shell: bash
@@ -235,9 +226,57 @@ jobs:
           path: bin/release/*
           if-no-files-found: error
 
+  macos:
+    name: 构建 macOS（ARM64、AMD64、Universal）
+    needs: frontend
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      VERSION: ${{ github.ref_name }}
+      APP_PKG: github.com/coolerks/Fealdhord/internal/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: 构建并打包 macOS
+        shell: bash
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+          MACOSX_DEPLOYMENT_TARGET: '13.0'
+          CGO_ENABLED: '1'
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          bash build/darwin/release.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: bin/release/*-macos-arm64.*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-amd64
+          path: bin/release/*-macos-amd64.*
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: bin/release/*-macos-universal.*
+          if-no-files-found: error
+
   publish:
     name: 发布到 GitHub Releases 并刷新官网清单
-    needs: build
+    needs: [build, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -254,6 +293,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release
+          pattern: '{windows,linux,macos}-*'
           merge-multiple: true
 
       - name: 生成可读更新日志与校验和并发布安装包
