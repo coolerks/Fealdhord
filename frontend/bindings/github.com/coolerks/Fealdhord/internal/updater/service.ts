@@ -43,6 +43,13 @@ export function IgnoreVersion(version: string): $CancellablePromise<$models.Conf
     return $Call.ByID(3387116685, version);
 }
 
+/**
+ * RunBackgroundCheck 执行一次后台定时检查；若已开启自动下载且存在未忽略的新版本，则自动下载（已缓存且校验一致时直接复用）。
+ */
+export function RunBackgroundCheck(): $CancellablePromise<void> {
+    return $Call.ByID(2540396938);
+}
+
 export function SaveConfig(input: $models.UpdateInput): $CancellablePromise<$models.Config> {
     return $Call.ByID(4124464342, input);
 }

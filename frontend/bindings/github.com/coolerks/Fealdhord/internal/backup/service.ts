@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -25,27 +25,19 @@ export function DeleteRestoreBackup(id: string): $CancellablePromise<void> {
  * ExportLocal 导出完整备份包至用户指定的本地路径（默认加密，可显式关闭加密）。
  */
 export function ExportLocal(req: $models.LocalExportRequest): $CancellablePromise<$models.ExportResult> {
-    return $Call.ByID(3057256847, req).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3057256847, req);
 }
 
 export function GetConfig(): $CancellablePromise<$models.ConfigView> {
-    return $Call.ByID(3177523396).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3177523396);
 }
 
-export function ListRemoteBackups(): $CancellablePromise<$models.RemoteBackupItem[]> {
-    return $Call.ByID(1066366439).then(($result: any) => {
-        return $$createType3($result);
-    });
+export function ListRemoteBackups(): $CancellablePromise<$models.RemoteBackupItem[] | null> {
+    return $Call.ByID(1066366439);
 }
 
-export function ListRestoreBackups(): $CancellablePromise<$models.RestoreBackupItem[]> {
-    return $Call.ByID(307089911).then(($result: any) => {
-        return $$createType5($result);
-    });
+export function ListRestoreBackups(): $CancellablePromise<$models.RestoreBackupItem[] | null> {
+    return $Call.ByID(307089911);
 }
 
 /**
@@ -66,18 +58,14 @@ export function PickRestorePath(): $CancellablePromise<string> {
  * PreviewLocalBackup 检查本地备份文件是否加密；若未加密或已提供正确密码，返回完整校验后的元数据预览。
  */
 export function PreviewLocalBackup(filePath: string, password: string): $CancellablePromise<$models.PreviewResult> {
-    return $Call.ByID(2944733563, filePath, password).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(2944733563, filePath, password);
 }
 
 /**
  * PreviewRemoteBackup 先下载云端对象到本地暂存，再用用户输入的密码解密校验并返回预览。
  */
 export function PreviewRemoteBackup(req: $models.RemoteRestoreRequest): $CancellablePromise<$models.PreviewResult> {
-    return $Call.ByID(3505386438, req).then(($result: any) => {
-        return $$createType6($result);
-    });
+    return $Call.ByID(3505386438, req);
 }
 
 /**
@@ -91,33 +79,25 @@ export function RestartApp(): $CancellablePromise<void> {
  * RestoreLocalBackup 校验、留底并执行本地备份整库替换恢复；校验失败或换入失败均不破坏现有库。
  */
 export function RestoreLocalBackup(req: $models.RestoreRequest): $CancellablePromise<$models.RestoreResult> {
-    return $Call.ByID(22554797, req).then(($result: any) => {
-        return $$createType7($result);
-    });
+    return $Call.ByID(22554797, req);
 }
 
 /**
  * RestoreRemoteBackup 下载云端备份到本地暂存，然后走完全相同的本地校验、留底与原子恢复流程。
  */
 export function RestoreRemoteBackup(req: $models.RemoteRestoreRequest): $CancellablePromise<$models.RestoreResult> {
-    return $Call.ByID(650477596, req).then(($result: any) => {
-        return $$createType7($result);
-    });
+    return $Call.ByID(650477596, req);
 }
 
 /**
  * RunS3BackupNow 立即执行一次 S3 加密备份（若存在上次失败留存的临时包则直接复用重试）。
  */
 export function RunS3BackupNow(): $CancellablePromise<$models.BackupStatus> {
-    return $Call.ByID(1613519569).then(($result: any) => {
-        return $$createType8($result);
-    });
+    return $Call.ByID(1613519569);
 }
 
 export function SaveConfig(req: $models.SaveConfigRequest): $CancellablePromise<$models.ConfigView> {
-    return $Call.ByID(3894345449, req).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(3894345449, req);
 }
 
 /**
@@ -128,19 +108,5 @@ export function StartScheduler(): $CancellablePromise<void> {
 }
 
 export function TestS3Connection(req: $models.SaveConfigRequest): $CancellablePromise<$models.S3TestResult> {
-    return $Call.ByID(2371150820, req).then(($result: any) => {
-        return $$createType9($result);
-    });
+    return $Call.ByID(2371150820, req);
 }
-
-// Private type creation functions
-const $$createType0 = $models.ExportResult.createFrom;
-const $$createType1 = $models.ConfigView.createFrom;
-const $$createType2 = $models.RemoteBackupItem.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = $models.RestoreBackupItem.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $models.PreviewResult.createFrom;
-const $$createType7 = $models.RestoreResult.createFrom;
-const $$createType8 = $models.BackupStatus.createFrom;
-const $$createType9 = $models.S3TestResult.createFrom;
