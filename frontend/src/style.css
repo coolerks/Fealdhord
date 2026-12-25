@@ -552,7 +552,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-workspace .settings-save { grid-row: 4; padding-block-end: 12px; }
 .settings-layout { display: grid; grid-template-columns: var(--settings-sidebar-width) 4px minmax(0,1fr); flex: 1; min-height: 0; gap: 8px; }
 .settings-layout[data-sidebar-collapsed=true] { grid-template-columns: minmax(0,1fr); }
-.settings-dialog-sidebar { display: flex; min-height: 0; min-width: 0; }
+.settings-dialog-sidebar { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .settings-dialog-sidebar .settings-nav { flex: 1; }
 [data-sidebar-collapsed=true] .settings-workspace-heading { padding-inline-start: var(--collapsed-toolbar-inset); }
 .settings-nav { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding-inline-end: 4px; }

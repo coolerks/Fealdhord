@@ -324,8 +324,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
   }
 
   const settingsSearchBox = (
-    <div className={fullscreen ? 'px-2.5 pt-1 pb-2' : 'px-1 pb-2'}>
-      <div className="relative flex items-center">
+    <div className={fullscreen ? 'px-3 pt-1 pb-2' : 'pe-1 pb-2'}>
+      <div className={fullscreen ? 'relative mx-[1px] flex items-center' : 'relative flex items-center'}>
         <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" aria-hidden="true" />
         <Input
           ref={searchInputRef}
