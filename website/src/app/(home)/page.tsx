@@ -1,18 +1,23 @@
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BookOpen,
-  Cpu,
-  Download,
-  ExternalLink,
-  Palette,
-  Plug,
-  Rss,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { ArrowUpRight, Check, ExternalLink } from 'lucide-react';
 import { RealAppEmbed } from '@/components/RealAppEmbed';
+import { HeroDownloadActions } from '@/components/HeroDownloadActions';
+import { FeatureShowcase } from '@/components/FeatureShowcase';
+import { ThemeGallery } from '@/components/ThemeGallery';
 import { AITestimonialMarquee } from '@/components/AITestimonialMarquee';
+import { HomeFaq } from '@/components/HomeFaq';
+import { HomeFooter } from '@/components/HomeFooter';
+import {
+  RisoCornerBird,
+  RisoHeroLeft,
+  RisoHeroRight,
+  RisoMcpArt,
+  RisoOwnershipArt,
+  RisoSpecBilingual,
+  RisoSpecLocal,
+  RisoSpecSpeed,
+  RisoSpecTheme,
+} from '@/components/RisoIllustrations';
 import releasesData from '@/data/releases.json';
 
 const isPrerelease = !releasesData.channels?.stable;
@@ -22,37 +27,53 @@ const latestVersion =
   releasesData.channels?.alpha ||
   '0.1.0-alpha';
 
-const CAPABILITIES = [
+const SPECS = [
   {
-    icon: Zap,
-    title: '轻量快速，开源免费',
-    desc: '安装包约 20MB，启动和翻页响应快。代码完全开源，无订阅费、无账号绑定，文章与批注只保存在你自己的电脑里。',
+    badge: 'LIGHTWEIGHT',
+    Art: RisoSpecSpeed,
+    value: '~20 MB',
+    title: '原生轻量，启动飞快',
+    desc: 'Go 与原生 WebView 构建，翻页与检索跟手，没有沉重的内存负担。',
   },
   {
-    icon: Sparkles,
-    title: '细腻的交互与图标动效',
-    desc: '页面切换、数字变化与图标反馈都有克制的过渡动画，操作更跟手；也可以随时在设置中调柔和或关闭。',
+    badge: 'LOCAL-FIRST',
+    Art: RisoSpecLocal,
+    value: '0 账号',
+    title: '数据全留在本机',
+    desc: '不强制登录，文章、批注与凭据只存硬盘，支持端到端加密备份与 S3。',
   },
   {
-    icon: Palette,
-    title: '18 套内置主题，支持 AI 生成',
-    desc: '内置素笺、刊物、电子墨水等 18 套双模式主题，浅色与深色可分别搭配；也能直接描述偏好，让 AI 生成专属主题并一键应用。',
+    badge: 'THEMES',
+    Art: RisoSpecTheme,
+    value: '18 套',
+    title: '双模式美学皮肤',
+    desc: '浅深色可分别搭配，也能在软件内直接让 AI 现场生成你的专属主题。',
   },
   {
-    icon: Rss,
-    title: '补齐 RSS 的常见短板',
-    desc: '找不到好源时，让 AI 按主题搜索并一键订阅；只提供摘要的源可自动抓取全文；也能借助内置 AI 批量导入某个博客的全部历史文章。',
+    badge: 'BILINGUAL',
+    Art: RisoSpecBilingual,
+    value: '9 引擎',
+    title: '抓全文与双语对照',
+    desc: '残缺摘要源一键抓完整正文，原文与译文均可划词高亮记批注。',
   },
-  {
-    icon: Cpu,
-    title: '生成式 UI 与内置工具',
-    desc: 'AI 回复不只是纯文本，可在本地直接渲染评分卡、8 类图表、对比表与交互表单；支持检索文章、加订阅、定时发早报到微信、飞书、钉钉、Telegram 等 9 个平台。',
-  },
-  {
-    icon: Plug,
-    title: '开放 MCP，连接外部 Agent',
-    desc: '开启内置 MCP 服务端并按分类或订阅签发令牌，让 Claude、Cursor 或其他外部 Agent 直接检索你收藏的文章与批注。',
-  },
+];
+
+const MCP_SNIPPET = `{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:43210/mcp",
+      "headers": {
+        "Authorization": "Bearer fh_scope_tech_read"
+      }
+    }
+  }
+}`;
+
+const DATA_PRINCIPLES = [
+  '完整开源免费，无会员订阅墙、无遥测追踪',
+  'OPML 一键迁入与导出，不锁定你的订阅列表',
+  '文章、高亮与设置支持 .fhbak 端到端加密备份',
+  '兼容自定义 S3 存储桶，跨设备换机自主掌控',
 ];
 
 const softwareJsonLd = {
@@ -73,248 +94,229 @@ const softwareJsonLd = {
 
 export default function HomePage() {
   return (
-    <main className="relative overflow-hidden pb-24">
+    <main className="fh-riso relative overflow-x-clip">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareJsonLd) }}
       />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(120,119,198,0.12),transparent_65%)] dark:bg-[radial-gradient(ellipse_at_top,rgba(120,119,198,0.18),transparent_65%)]"
-      />
+      {/* 首屏杂志封面区：两侧定制孔版印刷插画 + 中央封面排版 + 画册展框窗口 */}
+      <section className="relative isolate pt-14 pb-20 sm:pt-18 sm:pb-24">
+        <div
+          aria-hidden="true"
+          className="riso-halftone-bg pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [mask-image:linear-gradient(180deg,black_0%,transparent_100%)]"
+        />
 
-      <div className="mx-auto w-full max-w-6xl px-4 pt-12 sm:px-6">
-        {/* Hero */}
-        <section className="flex flex-col items-center text-center">
-          <Link
-            href="/download"
-            className="mb-5 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/80 px-3.5 py-1 text-xs font-medium text-fd-muted-foreground backdrop-blur transition hover:border-fd-foreground/30 hover:text-fd-foreground"
-          >
-            <span
-              className={`size-1.5 rounded-full ${isPrerelease ? 'bg-amber-500' : 'bg-emerald-500'}`}
-            />
-            <span>
-              {isPrerelease ? `预览版 v${latestVersion}` : `最新版本 v${latestVersion}`} · 开源免费 · macOS / Windows / Linux
-            </span>
-            <ArrowRight className="size-3" />
-          </Link>
+        <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+          <div className="grid items-center gap-6 lg:grid-cols-12">
+            {/* 左侧定制插画：翻开的书页化作丘陵 + 衔着信笺的折纸鸟 */}
+            <div className="hidden lg:col-span-3 lg:flex lg:justify-start">
+              <RisoHeroLeft className="h-[195px] w-[235px]" />
+            </div>
 
-          <div className="mb-4 flex items-center gap-3">
-            <img
-              src="/appicon.png"
-              alt="折栈"
-              className="size-12 rounded-2xl shadow-sm"
-            />
-            <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-              折栈 · 轻量开源的本地阅读器
-            </h1>
-          </div>
-
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fd-muted-foreground sm:text-base">
-            安装包约 20MB，启动和翻页都很快，文章和批注全部保存在本机。订阅与阅读无需配置 AI；开启后可辅助找源、抓全文、做简报，并开放给外部 Agent 调用。
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/download"
-              className="inline-flex items-center gap-2 rounded-xl bg-fd-primary px-5 py-2.5 text-sm font-medium text-fd-primary-foreground shadow-xs transition hover:opacity-90"
-            >
-              <Download className="size-4" />
-              立即下载
-            </Link>
-            <Link
-              href="/docs"
-              className="inline-flex items-center gap-2 rounded-xl border border-fd-border bg-fd-card px-5 py-2.5 text-sm font-medium transition hover:bg-fd-muted"
-            >
-              <BookOpen className="size-4" />
-              阅读文档
-              <ArrowRight className="size-3.5" />
-            </Link>
-            <a
-              href="https://github.com/coolerks/Fealdhord"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-fd-border bg-fd-card px-4 py-2.5 text-sm font-medium text-fd-muted-foreground transition hover:bg-fd-muted hover:text-fd-foreground"
-            >
-              GitHub
-              <ExternalLink className="size-3.5" />
-            </a>
-          </div>
-        </section>
-
-        {/* 首屏完整桌面窗口 */}
-        <section className="mt-8">
-          <RealAppEmbed
-            eager
-            embedMode="full"
-            scene="today"
-            todayStyle="bento"
-            showSceneTabs
-            height={720}
-            title="折栈工作台"
-          />
-        </section>
-
-        {/* 六张核心特点卡片 */}
-        <section className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-2xl border border-fd-border/80 bg-fd-card p-5 transition hover:border-fd-foreground/25"
+            {/* 中央独立杂志封面主文案 */}
+            <div className="flex flex-col items-center text-center lg:col-span-6">
+              <Link
+                href="/changelog"
+                className="riso-card group mb-6 inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1.5 text-xs font-medium text-[var(--riso-muted)] transition hover:border-[var(--riso-ink)] hover:text-[var(--riso-ink)]"
               >
-                <div className="flex items-center gap-2.5">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-fd-primary/10 text-fd-primary">
-                    <Icon className="size-4" />
-                  </div>
-                  <h2 className="text-sm font-semibold">{item.title}</h2>
-                </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-fd-muted-foreground">
-                  {item.desc}
-                </p>
+                <span className="rounded-full bg-[var(--riso-blue)] px-2.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  {isPrerelease ? `v${latestVersion}` : `v${latestVersion}`}
+                </span>
+                <span>开源免费 · 看看更新了什么</span>
+                <ArrowUpRight className="size-3.5 opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Link>
+
+              <h1 className="text-balance text-4xl font-extrabold tracking-[-0.04em] text-[var(--riso-ink)] sm:text-6xl sm:leading-[1.1]">
+                静下来，
+                <br />
+                把好内容<span className="riso-highlight">读透</span>。
+              </h1>
+
+              <p className="mt-5 max-w-xl text-balance text-[15px] leading-relaxed text-[var(--riso-muted)] sm:text-base">
+                安静、轻快的本地优先桌面阅读工作台。无需配置 AI 即可顺手订阅与精读；开启后可辅助找源、抓全文、做简报，并开放给外部 Agent 调用。
+              </p>
+
+              <div className="mt-8">
+                <HeroDownloadActions tone="riso" />
               </div>
-            );
-          })}
-        </section>
 
-        {/* 展区 1：18 套主题 + AI 生成主题 */}
-        <section className="mt-20">
-          <div className="mb-3 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">18 套内置主题，也能用 AI 生成专属皮肤</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-fd-muted-foreground">
-              内置素笺、电子墨水、刊物、包豪斯、终端等 18 套双模式主题，浅色与深色可分别绑定不同风格，代码块高亮同步联动。如果还想更贴合个人审美，可以在软件内直接向 AI 描述你喜欢的纸感、配色与圆角，实时生成并一键应用，也支持导入导出离线主题包。
-            </p>
-          </div>
-          <RealAppEmbed
-            embedMode="full"
-            scene="articles"
-            initialTheme="builtin:sujian"
-            showThemePicker
-            clickToInteract
-            height={660}
-            title="18 套内置主题"
-          />
-        </section>
-
-        {/* 展区 2：Today 每日阅读台 */}
-        <section className="mt-20">
-          <div className="mb-3 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">Today 每日阅读台</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-fd-muted-foreground">
-              每天打开折栈的第一屏，将今日精选、低频宝藏源上新、稍后读、阅读进度与 AI 每日简报聚合在一起。提供工作台、报刊、杂志、聚焦 4 种排版风格，支持按需隐藏模块、回溯历史日期快照以及导出 Markdown 日报。
-            </p>
-          </div>
-          <RealAppEmbed
-            embedMode="panel"
-            scene="today"
-            todayStyle="editorial"
-            clickToInteract
-            height={620}
-            title="Today 每日阅读台"
-          />
-        </section>
-
-        {/* 展区 3：分类与订阅概览 */}
-        <section className="mt-20">
-          <div className="mb-3 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">分类与订阅概览</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-fd-muted-foreground">
-              点开左侧任意分类或订阅源时，默认呈现该领域的专题概览：近期综述、核心主题标签、延伸问题、精选推荐、来源分布与你的历史批注一目了然。点击主题即可交叉筛选，也可以随时切回瀑布流或列表逐篇浏览。
-            </p>
-          </div>
-          <RealAppEmbed
-            embedMode="full"
-            scene="category"
-            clickToInteract
-            height={680}
-            title="分类与订阅概览"
-          />
-        </section>
-
-        {/* 展区 4：沉浸阅读器与全文抓取 */}
-        <section className="mt-20">
-          <div className="mb-3 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">沉浸阅读、全文抓取与双语批注</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-fd-muted-foreground">
-              遇到只输出两行摘要的残缺订阅源，点击顶栏即可自动抓取网页完整正文，也能为单个源设为默认抓取全文。右侧默认提供刻度目录方便长文跳转，内置 9 种免费与 AI 双语对照翻译引擎，划词即可在原文或译文上高亮并记录批注。
-            </p>
-          </div>
-          <RealAppEmbed
-            embedMode="full"
-            scene="reader"
-            clickToInteract
-            height={680}
-            title="沉浸阅读器"
-          />
-        </section>
-
-        {/* 展区 5：AI 助手、生成式 UI 与内置工具 */}
-        <section className="mt-20">
-          <div className="mb-3 max-w-3xl">
-            <h2 className="text-2xl font-bold tracking-tight">AI 助手、生成式 UI 与内置工具</h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-fd-muted-foreground">
-              对话回复不再只有大段纯文本，支持在本地直接渲染五维评分卡、8 类图表、对比矩阵、时间线与交互表单，点文章卡即可进入阅读器。助手还内置多种工具：找不到好源时帮你全网搜索并一键订阅、把博客的全部历史文章批量导入本地、读写工作区文件或定时发早报到微信/飞书/钉钉/Telegram 等 9 个平台，写入与执行类操作前均需你的审批确认。
-            </p>
-          </div>
-          <RealAppEmbed
-            embedMode="full"
-            scene="chat"
-            clickToInteract
-            height={720}
-            title="AI 助手"
-          />
-        </section>
-
-        {/* 底部双栏收尾：MCP 开放 + 开源与数据自由 */}
-        <section className="mt-20 grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl border border-fd-border bg-fd-card p-6">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight">开放给外部 Agent 的本地知识库</h2>
-              <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">
-                开启内置 MCP 服务端，按分类或单个订阅源签发访问令牌，让 Claude Desktop、Cursor 或其他外部 Agent 直接检索并引用你在折栈中收藏的文章与批注。
+              <p className="mt-5 font-mono text-[11px] tracking-[0.06em] text-[var(--riso-faint)]">
+                MACOS · WINDOWS · LINUX · ~20MB · NO ACCOUNT REQUIRED
               </p>
             </div>
-            <div className="mt-5">
+
+            {/* 右侧定制插画：阅读台灯 + 书栈 + 热咖啡杯 */}
+            <div className="hidden lg:col-span-3 lg:flex lg:justify-end">
+              <RisoHeroRight className="h-[195px] w-[235px]" />
+            </div>
+          </div>
+
+          {/* 真实桌面工作台（左上角停驻一只折纸小鸟） */}
+          <div className="relative mt-12 sm:mt-14">
+            <RisoCornerBird className="pointer-events-none absolute -top-11 left-6 z-10 hidden h-[56px] w-[82px] sm:block" />
+            <RealAppEmbed
+              variant="riso"
+              eager
+              embedMode="full"
+              scene="today"
+              todayStyle="bento"
+              showSceneTabs
+              height={700}
+              title="折栈工作台"
+            />
+          </div>
+
+          {/* 四格孔版三套色核心特质卡（每卡配专属迷你插画） */}
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SPECS.map((item) => {
+              const ArtComp = item.Art;
+              return (
+                <div
+                  key={item.badge}
+                  className="riso-card flex flex-col justify-between rounded-2xl p-5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[var(--riso-faint)] uppercase">
+                      {item.badge}
+                    </span>
+                    <ArtComp className="h-[44px] w-[58px] shrink-0" />
+                  </div>
+                  <div className="mt-2">
+                    <div className="text-3xl font-extrabold tracking-[-0.035em] tabular-nums text-[var(--riso-ink)]">
+                      {item.value}
+                    </div>
+                    <div className="mt-1.5 text-sm font-bold text-[var(--riso-ink)]">
+                      {item.title}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--riso-muted)]">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 01 · 左右非对称联动工作流（含 4 幅专属叙事插画） */}
+      <FeatureShowcase />
+
+      {/* 02 · 18 套主题色票画廊（含色卡扇插画） */}
+      <ThemeGallery />
+
+      {/* 03 · 开放 MCP 与数据主权 */}
+      <section className="mx-auto w-full max-w-[1240px] border-t border-[var(--riso-line)] px-5 py-24 sm:px-8 sm:py-28">
+        <div className="max-w-2xl">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.14em] text-[var(--riso-blue)] uppercase">
+            <span className="size-2 rounded-full bg-[var(--riso-blue)] ring-1 ring-[var(--riso-ink)]" />
+            <span>03 · OPENNESS &amp; OWNERSHIP</span>
+          </div>
+          <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-[-0.035em] text-[var(--riso-ink)] sm:text-5xl sm:leading-[1.12]">
+            你的阅读资产，只属于你。
+          </h2>
+        </div>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          {/* 左卡：内置 MCP 服务端 + 插画 + 配置示例 */}
+          <div className="riso-card flex flex-col justify-between rounded-[22px] p-7 sm:p-8">
+            <div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="rounded border border-[var(--riso-ink)] bg-[var(--riso-blue-soft)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--riso-blue)] uppercase">
+                    MCP SERVER
+                  </span>
+                  <h3 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[var(--riso-ink)]">
+                    开放给外部 Agent 的本地知识库
+                  </h3>
+                </div>
+                <RisoMcpArt className="hidden h-[72px] w-[110px] shrink-0 sm:block" />
+              </div>
+
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--riso-muted)]">
+                开启内置 MCP 服务并按分类或订阅源签发只读令牌，让 Claude Desktop、Cursor 或其他 Agent 直接检索你收藏的文章与批注。
+              </p>
+
+              <pre className="mt-6 overflow-x-auto rounded-xl border-[1.25px] border-[var(--riso-line-strong)] bg-[var(--riso-paper)] p-4 font-mono text-[12px] leading-relaxed text-[var(--riso-ink)]">
+                <code>{MCP_SNIPPET}</code>
+              </pre>
+            </div>
+
+            <div className="mt-6 border-t border-[var(--riso-line)] pt-5">
               <Link
                 href="/docs/extensions/mcp-server"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-fd-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--riso-blue)] transition hover:opacity-80"
               >
-                查看 MCP 服务端接入指南
-                <ArrowRight className="size-3.5" />
+                <span>查看 MCP 服务端接入指南</span>
+                <ArrowUpRight className="size-4" />
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-fd-border bg-fd-card p-6">
+          {/* 右卡：开源与数据主权 */}
+          <div className="riso-card flex flex-col justify-between rounded-[22px] p-7 sm:p-8">
             <div>
-              <h2 className="text-lg font-bold tracking-tight">完全开源，数据随时可导出</h2>
-              <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">
-                源码在 GitHub 完全公开，不绑账号、不锁定数据。支持通过 OPML 从其他阅读器一键迁入，也可以随时完整导出你的订阅列表与本地数据。
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="rounded border border-[var(--riso-ink)] bg-[var(--riso-green-soft)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--riso-green)] uppercase">
+                    OPEN SOURCE · LOCAL-FIRST
+                  </span>
+                  <h3 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-[var(--riso-ink)]">
+                    零云端围墙，随时迁入迁出
+                  </h3>
+                </div>
+                <RisoOwnershipArt className="hidden h-[72px] w-[110px] shrink-0 sm:block" />
+              </div>
+              <p className="mt-2.5 text-sm leading-relaxed text-[var(--riso-muted)]">
+                不绑定账号，不把你的阅读历史锁在私有服务器里。代码在 GitHub 完全公开，随时可迁移、可备份、可审计。
               </p>
+
+              <ul className="mt-7 divide-y divide-[var(--riso-line)] border-y border-[var(--riso-line)]">
+                {DATA_PRINCIPLES.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-center gap-3 py-3.5 text-sm font-medium text-[var(--riso-ink)]/90"
+                  >
+                    <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md border border-[var(--riso-ink)] bg-[var(--riso-yellow)] text-[#131722]">
+                      <Check className="size-3" />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link
-                href="/download"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-fd-primary px-4 py-2 text-xs font-medium text-fd-primary-foreground transition hover:opacity-90"
-              >
-                <Download className="size-3.5" />
-                立即下载
-              </Link>
+
+            <div className="mt-6 flex flex-wrap items-center gap-5 border-t border-[var(--riso-line)] pt-5">
               <Link
                 href="/docs/getting-started/migrate"
-                className="inline-flex items-center gap-1 text-xs font-medium text-fd-muted-foreground hover:text-fd-foreground"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--riso-blue)] transition hover:opacity-80"
               >
-                从其他阅读器迁移 →
+                <span>从其他阅读器迁移</span>
+                <ArrowUpRight className="size-4" />
               </Link>
+              <a
+                href="https://github.com/coolerks/Fealdhord"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--riso-muted)] transition hover:text-[var(--riso-ink)]"
+              >
+                <span>浏览 GitHub 源码</span>
+                <ExternalLink className="size-3.5" />
+              </a>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
-      {/* 底部 3 行 AI 头像轮播夸夸墙（全宽流式展示） */}
+      {/* 04 · 保留底部 3 行 AI 夸夸墙 */}
       <AITestimonialMarquee />
+
+      {/* 05 · 左右两栏常见问题 */}
+      <HomeFaq />
+
+      {/* 深夜印厂墨蓝夜读收尾 CTA + 页脚 */}
+      <HomeFooter version={latestVersion} />
     </main>
   );
 }

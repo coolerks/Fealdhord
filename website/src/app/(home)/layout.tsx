@@ -1,7 +1,11 @@
-import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactNode } from 'react';
-import { baseOptions } from '@/lib/layout.shared';
+import { HomeHeader } from '@/components/HomeHeader';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <HomeLayout {...baseOptions()}>{children}</HomeLayout>;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <HomeHeader />
+      <div className="flex-1">{children}</div>
+    </div>
+  );
 }

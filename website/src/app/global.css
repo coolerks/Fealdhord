@@ -10,7 +10,136 @@
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+}
+
+/* ==========================================================================
+   折栈 Fealdhord — Risograph Press & Editorial Illustration System (Home Only)
+   画廊纯白纸面 / 深夜印厂墨蓝 · 群青蓝 / 暖姜黄 / 鼠尾草绿三色套印
+   ========================================================================== */
+.fh-riso {
+  --riso-bg: #fdfdfc;
+  --riso-surface: #ffffff;
+  --riso-paper: #f4f6fa;
+  --riso-ink: #131722;
+  --riso-muted: #525969;
+  --riso-faint: #848c9c;
+  --riso-line: rgba(19, 23, 34, 0.13);
+  --riso-line-strong: rgba(19, 23, 34, 0.28);
+  --riso-blue: #2554d7;
+  --riso-blue-soft: rgba(37, 84, 215, 0.11);
+  --riso-yellow: #f2b138;
+  --riso-yellow-soft: rgba(242, 177, 56, 0.28);
+  --riso-green: #2e856e;
+  --riso-green-soft: rgba(46, 133, 110, 0.12);
+  background-color: var(--riso-bg);
+  color: var(--riso-ink);
+}
+
+.dark .fh-riso {
+  --riso-bg: #0d111a;
+  --riso-surface: #131926;
+  --riso-paper: #182032;
+  --riso-ink: #edf1f7;
+  --riso-muted: #9aa4b8;
+  --riso-faint: #677289;
+  --riso-line: rgba(237, 241, 247, 0.13);
+  --riso-line-strong: rgba(237, 241, 247, 0.26);
+  --riso-blue: #608eff;
+  --riso-blue-soft: rgba(96, 142, 255, 0.16);
+  --riso-yellow: #f6c453;
+  --riso-yellow-soft: rgba(246, 196, 83, 0.22);
+  --riso-green: #4cc2a1;
+  --riso-green-soft: rgba(76, 194, 161, 0.15);
+}
+
+/* 极淡孔版网点背景带 */
+.riso-halftone-bg {
+  background-image: radial-gradient(rgba(37, 84, 215, 0.11) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.dark .riso-halftone-bg {
+  background-image: radial-gradient(rgba(96, 142, 255, 0.12) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* 孔版套印卡片：干净 1.5px 墨线 + 极克制的错位软实影 */
+.riso-card {
+  background: var(--riso-surface);
+  border: 1.25px solid var(--riso-line);
+  box-shadow: 4px 4px 0 0 rgba(19, 23, 34, 0.045);
+}
+
+.dark .riso-card {
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.35);
+}
+
+/* 真实桌面窗口的画册展框 */
+.riso-frame {
+  background: var(--riso-paper);
+  border: 1.5px solid rgba(19, 23, 34, 0.18);
+  box-shadow:
+    6px 6px 0 0 rgba(37, 84, 215, 0.1),
+    0 24px 54px -26px rgba(19, 23, 34, 0.18);
+}
+
+.dark .riso-frame {
+  border: 1.5px solid rgba(237, 241, 247, 0.16);
+  box-shadow:
+    6px 6px 0 0 rgba(96, 142, 255, 0.14),
+    0 28px 64px -26px rgba(0, 0, 0, 0.72);
+}
+
+/* 划词荧光笔错位高光（呼应阅读器高亮功能） */
+.riso-highlight {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+
+.riso-highlight::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: 0.06em;
+  height: 0.36em;
+  background-color: var(--riso-yellow-soft);
+  border-radius: 3px;
+  transform: rotate(-0.8deg);
+  z-index: -1;
+}
+
+/* 印刷风主按钮（按压微回弹） */
+.riso-btn-primary {
+  background-color: #131722;
+  color: #fdfdfc;
+  border: 1.5px solid #131722;
+  box-shadow: 3px 3px 0 0 var(--riso-blue);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.riso-btn-primary:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 var(--riso-blue);
+}
+
+.riso-btn-primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 var(--riso-blue);
+}
+
+.dark .riso-btn-primary {
+  background-color: #edf1f7;
+  color: #0d111a;
+  border-color: #edf1f7;
+  box-shadow: 3px 3px 0 0 var(--riso-blue);
+}
+
+.dark .riso-btn-primary:hover {
+  box-shadow: 4px 4px 0 0 var(--riso-blue);
 }
 
 /* 三行无缝无限轮播动画（GPU 合成 + 悬停暂停 + 尊重减弱动效） */
@@ -36,15 +165,15 @@
   mask-image: linear-gradient(
     to right,
     transparent 0%,
-    black 7%,
-    black 93%,
+    black 8%,
+    black 92%,
     transparent 100%
   );
   -webkit-mask-image: linear-gradient(
     to right,
     transparent 0%,
-    black 7%,
-    black 93%,
+    black 8%,
+    black 92%,
     transparent 100%
   );
 }
