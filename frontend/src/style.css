@@ -580,7 +580,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .range-value { margin-left: auto; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; color: var(--muted-foreground); font-size: 11px; }
 .settings-save p { color: var(--destructive); margin: 0; }
-.command-dialog { top: 14vh !important; transform: translate(-50%, 0) !important; width: min(640px, calc(100vw - 32px)); max-width: min(640px, calc(100vw - 32px)) !important; max-height: min(76vh, 600px); padding: 0; overflow: hidden; --duration-normal: var(--duration-fast); --duration-normal-exit: var(--duration-fast-exit); }
+.command-dialog { top: 14vh !important; translate: -50% 0 !important; width: min(640px, calc(100vw - 32px)); max-width: min(640px, calc(100vw - 32px)) !important; max-height: min(76vh, 600px); padding: 0; overflow: hidden; --duration-normal: var(--duration-fast); --duration-normal-exit: var(--duration-fast-exit); }
 .setting-search-flash { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-md); animation: setting-search-flash-fade 1.3s ease-out forwards; }
 @keyframes setting-search-flash-fade { 0% { outline-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 10%, transparent); } 100% { outline-color: transparent; background-color: transparent; } }
 @keyframes ui-skeleton-shimmer {
