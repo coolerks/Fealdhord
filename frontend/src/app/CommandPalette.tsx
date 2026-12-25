@@ -903,13 +903,13 @@ export function CommandPalette() {
                 setActiveTab(value as PaletteTab)
                 requestAnimationFrame(() => inputRef.current?.focus())
               }} className="gap-0">
-                <TabsList className="h-7 w-full justify-start gap-0.5 bg-transparent p-0">
+                <TabsList aria-label="搜索分类" className="w-full justify-start">
                   {TABS.map(tab => (
                     <TabsTrigger
                       key={tab.id}
                       value={tab.id}
                       onClick={() => inputRef.current?.focus()}
-                      className="h-7 flex-none px-2.5 text-xs font-normal data-[state=active]:font-medium"
+                      className="flex-none px-2.5 py-1 text-xs font-normal data-[state=active]:font-medium"
                     >
                       {tab.label}
                     </TabsTrigger>
