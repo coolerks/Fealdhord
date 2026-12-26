@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
@@ -16,7 +17,7 @@ export function useInlineQuestion(conversationId: string, enabled: boolean) {
   const query = useQuery({
     queryKey: pendingQuestionsKey,
     queryFn: () => PendingQuestions(),
-    enabled: enabled && Boolean(conversationId),
+    enabled: !webMode && enabled && Boolean(conversationId),
     refetchInterval: enabled ? 1000 : false,
     retry: false,
   })

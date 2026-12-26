@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { CategoryOverview, CategoryTabs } from '@/features/categories/CategoryOverview'
 import { useOverviewTimer } from '@/features/categories/overview-data'
 import { effective, newTracking, landingFor, useTracking } from '@/features/categories/tracking'
@@ -616,7 +617,7 @@ export function Shell() {
   return <MotionConfig reducedMotion={mode === 'full' ? 'never' : 'always'} transition={{ duration: mode === 'off' ? 0 : mode === 'subtle' ? .1 : DURATION_NORMAL / 1000, ease: EASE_STANDARD }}>
     <GlobalContextMenu onArchiveArticle={article => { void archiveArticle(article) }} onDeleteArticle={setDeletingArticle}>
     <div className="desktop-shell" data-platform={platform}>
-      {platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
+      {!webMode && platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
       <div ref={shell} className="app-shell" style={{ '--sidebar-width': `${sidebarWidth}px`, '--list-width': `${listWidth}px`, '--list-width-cap': `${listMaxShare * 100}%` } as CSSProperties} data-view={preferences.article_view_mode} data-sidebar-collapsed={sidebarCollapsed} data-sidebar-resizing={sidebarDraft !== null}>
       {platform === 'mac' && isDemoMode() && (
         <div className="demo-mac-traffic-lights" role="group" aria-label="窗口控制">

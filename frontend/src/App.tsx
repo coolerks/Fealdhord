@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { AIApprovals } from '@/features/chat/AIApprovals'
 import { Toaster } from '@/components/ui/toast'
 import { useEffect, useState } from 'react'
@@ -71,5 +72,5 @@ function PreferencesGate() {
 
 export default function App({ client }: { client?: QueryClient }) {
   const [defaultClient] = useState(() => new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: false }, mutations: { retry: false } } }))
-  return <QueryClientProvider client={client ?? defaultClient}><TooltipProvider delayDuration={450}><IconMotionProvider><PreferencesGate /><AIApprovals /><Toaster timeout={5000} limit={3} /></IconMotionProvider></TooltipProvider></QueryClientProvider>
+  return <QueryClientProvider client={client ?? defaultClient}><TooltipProvider delayDuration={450}><IconMotionProvider><PreferencesGate />{!webMode && <AIApprovals />}<Toaster timeout={5000} limit={3} /></IconMotionProvider></TooltipProvider></QueryClientProvider>
 }

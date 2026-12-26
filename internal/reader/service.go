@@ -66,6 +66,7 @@ type Result struct {
 	RequestID string        `json:"request_id"`
 }
 type OpenResult struct {
+	URL       string        `json:"url,omitempty"`
 	OK        bool          `json:"ok"`
 	Error     *app.AppError `json:"error,omitempty"`
 	RequestID string        `json:"request_id"`
@@ -246,6 +247,11 @@ func (s *Service) OpenLink(ctx context.Context, request LinkRequest) OpenResult 
 	}
 	if err != nil {
 		out.Error = safeError(err)
+		return out
+	}
+	if browserLinks && ctx.Err() == nil {
+		out.OK = true
+		out.URL = target
 		return out
 	}
 	if s.open == nil || ctx.Err() != nil {

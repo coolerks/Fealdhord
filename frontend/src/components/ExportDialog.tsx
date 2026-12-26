@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -133,7 +134,7 @@ export function ExportDialog({
         const content = payload.kind === 'article'
           ? buildArticleMarkdown(payload)
           : buildChatMarkdown(payload, chatOpts)
-        const res = await libraryAPI.SaveExportFile({
+        const res = await saveExport({
           title: '导出为 Markdown',
           filename: sanitizeFilename(payload.title, 'md'),
           filter_name: 'Markdown 文件',
@@ -180,7 +181,7 @@ export function ExportDialog({
         return
       }
 
-      const res = await libraryAPI.SaveExportFile({
+      const res = await saveExport({
         title: '导出为单文件 HTML',
         filename: sanitizeFilename(payload.title, 'html'),
         filter_name: 'HTML 网页文件',
@@ -268,4 +269,14 @@ export function ExportDialog({
       )}
     </Dialog>
   )
+}
+
+async function saveExport(input: Parameters<typeof libraryAPI.SaveExportFile>[0]): Promise<Awaited<ReturnType<typeof libraryAPI.SaveExportFile>>> {
+  if (!webMode) return libraryAPI.SaveExportFile(input)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([input.content], { type: 'application/octet-stream' }))
+  link.download = input.filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  return { ok: true, request_id: '', data: { path: input.filename } }
 }

@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ClipboardList, MessageSquare, X } from 'lucide-react'
@@ -12,7 +13,7 @@ export function useInlinePlan(conversationId: string, enabled: boolean, active: 
   const query = useQuery({
     queryKey: pendingPlansKey,
     queryFn: () => PendingPlans(),
-    enabled: Boolean(conversationId && enabled && active),
+    enabled: !webMode && Boolean(conversationId && enabled && active),
     refetchInterval: enabled && active ? 450 : false,
     retry: false,
   })

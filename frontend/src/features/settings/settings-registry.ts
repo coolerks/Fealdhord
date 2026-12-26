@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import type { SettingsTab } from '@/stores/workspace'
 import { scoreSearchableItem } from '@/lib/fuzzy-search'
 import type { MatchRange } from '@/lib/fuzzy-search'
@@ -14,7 +15,12 @@ export type SettingRegistryItem = {
   isSection?: boolean
 }
 
+export function availableSetting(tab: SettingsTab) {
+  return !webMode || !['backup','logs','about','skills','mcp','tool-permissions','notifications'].includes(tab)
+}
+
 export const SETTINGS_REGISTRY: SettingRegistryItem[] = [
+  { id:'general:access',tab:'general',tabTitle:'通用',groupLabel:'常规',label:'安全与访问',keywords:['密码','锁定','登录','Host','Origin'] },
   // ── 常规 · 通用 ──
   { id: 'tab:general', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '通用设置', keywords: ['general', '窗口', '交互', '代理', '快捷键'], isSection: true },
   { id: 'general:open-mode', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '设置打开方式', matchText: '设置打开方式', keywords: ['全屏', '弹窗', 'dialog', 'full', 'settings'] },
@@ -75,12 +81,13 @@ export type MatchedSetting = {
 }
 
 export function searchSettingsRegistry(query: string): MatchedSetting[] {
+  const entries = SETTINGS_REGISTRY.filter(item => availableSetting(item.tab) && (!webMode || !['general:network-proxy','general:window-close'].includes(item.id)))
   const trimmed = query.trim()
   if (!trimmed) {
-    return SETTINGS_REGISTRY.filter(item => item.isSection).map(item => ({ item, score: 0, ranges: [] }))
+    return entries.filter(item => item.isSection).map(item => ({ item, score: 0, ranges: [] }))
   }
   const matched: MatchedSetting[] = []
-  for (const item of SETTINGS_REGISTRY) {
+  for (const item of entries) {
     const res = scoreSearchableItem(trimmed, item.label, `${item.groupLabel} · ${item.tabTitle}`, item.keywords)
     if (!res) continue
     // 具体设置项稍微加一点权，避免只搜出模糊大类

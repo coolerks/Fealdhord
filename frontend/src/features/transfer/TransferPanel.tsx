@@ -1,3 +1,5 @@
+import { webMode } from '@/lib/access'
+import { Input } from '@/components/ui/input'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -7,7 +9,7 @@ import { FieldError } from '@/components/ui/field'
 import { SettingCard, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
 import { notify } from '@/lib/notifications'
 import { invalidateRSS } from '@/lib/refresh'
-import { transferAPI } from '@/lib/transfer-api'
+import { transferAPI, previewUpload } from '@/lib/transfer-api'
 import type { PreviewData } from '@/lib/transfer-api'
 import { useWorkspace } from '@/stores/workspace'
 import { selectOutline } from './selection'
@@ -22,6 +24,7 @@ const statuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warn
 }
 
 export function TransferPanel() {
+  const fileInput = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const intent = useWorkspace(state => state.transferIntent)
   const [preview, setPreview] = useState<PreviewData | null>(null)
@@ -53,7 +56,8 @@ export function TransferPanel() {
     setPage(0)
   }, [])
 
-  const choose = useCallback(async (kind: 'import' | 'export') => {
+  const choose = useCallback(async (kind: 'import' | 'export', file?:File) => {
+    if(webMode && kind==='import' && !file){fileInput.current?.click();return}
     if (active.current) return
     const operation = { controller: new AbortController(), token: '', previewID: '', kind }
     active.current = operation
@@ -62,12 +66,12 @@ export function TransferPanel() {
     clearPreview()
     const current = () => alive.current && active.current === operation && !operation.controller.signal.aborted
     try {
-      const grant = await transferAPI.choose(kind)
+      const grant = webMode ? {token:'',cancelled:false} : await transferAPI.choose(kind)
       operation.token = grant.token
       if (!current()) { void transferAPI.discard(grant.token).catch(() => {}); return }
       if (grant.cancelled) return
       if (kind === 'import') {
-        const result = await transferAPI.preview(grant.token, operation.controller.signal)
+        const result = file ? await previewUpload(file,operation.controller.signal) : await transferAPI.preview(grant.token, operation.controller.signal)
         if (!current()) { void transferAPI.discard(grant.token, result.preview_id).catch(() => {}); return }
         operation.previewID = result.preview_id
         previewID.current = result.preview_id
@@ -156,6 +160,11 @@ export function TransferPanel() {
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
   return <SettingSection title="OPML 导入与导出">
+    {webMode && <Input type="file" hidden className="hidden" aria-label="选择 OPML 文件" ref={fileInput} accept=".xml,.opml" onChange={e=>{
+      const file=e.target.files?.[0]
+      e.target.value=''
+      if(file)void choose('import',file)
+    }} />}
     <SettingCard>
       <SettingRow>
         <span className="text-[13px]">导入或导出订阅与分类结构</span>

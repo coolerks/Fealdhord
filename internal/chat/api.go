@@ -242,6 +242,13 @@ func (a *API) Send(ctx context.Context, input SendInput) error {
 	if a.service == nil {
 		return modelError("StorageError")
 	}
+	if browserChat {
+		if len(input.Attachments) > 0 {
+			return modelError("Unavailable")
+		}
+		input.DisableTools = true
+		input.DisableInteractiveTools = true
+	}
 	return a.service.Send(ctx, input)
 }
 

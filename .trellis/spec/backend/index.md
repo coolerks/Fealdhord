@@ -4,6 +4,7 @@
 
 | 规范 | 内容 |
 | --- | --- |
+| [Web 访问控制](web-access.md) | 服务端入口、登录、平台绑定和文件传输 |
 | [后端目录与依赖边界](directory-structure.md) | 对应行为与验证门禁 |
 | [数据库、迁移与身份](database-guidelines.md) | 对应行为与验证门禁 |
 | [OPML 文件能力与事务](opml-guidelines.md) | 一次性授权、预览、事务导入及安全导出 |

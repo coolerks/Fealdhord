@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
@@ -185,7 +186,7 @@ export function useInboxMonitor(queryClient: QueryClient) {
     let cancelled = false
 
     const syncPendingAI = async () => {
-      if (syncing) return
+      if (webMode || syncing) return
       syncing = true
       let expiredAny = false
       try {

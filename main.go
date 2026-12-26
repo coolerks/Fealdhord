@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/access"
 	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
 	fealdhord "github.com/coolerks/Fealdhord/internal/app"
@@ -86,7 +87,37 @@ func main() {
 		// GTK 的应用 ID 对应已安装 .desktop 文件去掉扩展名后的名称。
 		options.Linux.ApplicationID = "io.fealdhord"
 	}
+	dataDir, pathErr := os.UserConfigDir()
+	if webMode {
+		dataDir = os.Getenv("FEALDHORD_DATA_DIR")
+		if dataDir == "" {
+			dataDir = "data"
+		}
+		dataDir, pathErr = filepath.Abs(dataDir)
+	} else {
+		dataDir = filepath.Join(dataDir, "Fealdhord")
+	}
+	if pathErr != nil {
+		slog.Error("无法定位应用目录", "component", "app")
+		return
+	}
+	gate, err := access.New(filepath.Join(dataDir, "config"), webMode)
+	if err != nil {
+		slog.Error("访问配置加载失败", "component", "access", "error", err)
+		os.Exit(1)
+	}
+	var credentials aiconfig.CredentialStore = aiconfig.SystemCredentials{}
+	if webMode {
+		credentials, err = gate.Secrets()
+		if err != nil {
+			slog.Error("凭据存储初始化失败", "component", "access")
+			return
+		}
+	}
+	var files http.Handler
+	install := configureAccess(&options, gate, &files)
 	desktop := application.New(options)
+	install(desktop)
 	var mainWindow *application.WebviewWindow
 	service, stop := fealdhord.NewBootstrapService(context.Background(), func(event fealdhord.OperationEvent) {
 		desktop.Event.Emit(fealdhord.EventName, event)
@@ -107,31 +138,37 @@ func main() {
 	var aiConfig *aiconfig.Service
 	var chatService *chat.Service
 	var toolStore *database.Store
-	dataDir, pathErr := os.UserConfigDir()
+
 	defaultLogDir := ""
 	if pathErr == nil {
-		defaultLogDir = filepath.Join(dataDir, "Fealdhord", "logs")
+		defaultLogDir = filepath.Join(dataDir, "logs")
 	}
 	logService := applog.New(defaultLogDir, os.Stderr)
-	logService.SetEmitter(func(entry applog.Entry) {
-		desktop.Event.Emit(applog.EntryEventName, entry)
-	})
-	logService.SetStorageEmitter(func(status applog.StorageStatus) {
-		desktop.Event.Emit(applog.StorageEventName, status)
-	})
+	if !webMode {
+		logService.SetEmitter(func(entry applog.Entry) {
+			desktop.Event.Emit(applog.EntryEventName, entry)
+		})
+		logService.SetStorageEmitter(func(status applog.StorageStatus) {
+			desktop.Event.Emit(applog.StorageEventName, status)
+		})
+	}
 	slog.SetDefault(slog.New(logService.Handler()))
 	proxyConfigDir := ""
 	if pathErr == nil {
-		proxyConfigDir = filepath.Join(dataDir, "Fealdhord")
+		proxyConfigDir = dataDir
 	}
-	netproxyService := netproxy.NewService(proxyConfigDir, aiconfig.SystemCredentials{}, netproxy.Default())
+	netproxyService := netproxy.NewService(proxyConfigDir, credentials, netproxy.Default())
 	if defaultTransport, ok := http.DefaultTransport.(*http.Transport); ok {
 		defaultTransport.Proxy = netproxy.ProxyFunc
 		netproxy.Default().OnChange(defaultTransport.CloseIdleConnections)
 	}
-	updater.CleanupStaleBinary()
+	if !webMode {
+		updater.CleanupStaleBinary()
+	}
 	updaterCacheDir := ""
-	if userCache, cacheErr := os.UserCacheDir(); cacheErr == nil {
+	if webMode {
+		updaterCacheDir = filepath.Join(dataDir, "cache")
+	} else if userCache, cacheErr := os.UserCacheDir(); cacheErr == nil {
 		updaterCacheDir = filepath.Join(userCache, "Fealdhord")
 	}
 	updaterService := updater.NewService(updater.Options{
@@ -147,10 +184,13 @@ func main() {
 	})
 	if pathErr == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		store, err := database.Open(ctx, filepath.Join(dataDir, "Fealdhord", "fealdhord.db"))
+		store, err := database.Open(ctx, filepath.Join(dataDir, "fealdhord.db"))
 		cancel()
 		if err != nil {
 			slog.Error("本地设置初始化失败", "error", err)
+			if webMode {
+				return
+			}
 		} else {
 			toolStore = store
 			settingsRepository = store
@@ -161,8 +201,8 @@ func main() {
 			feedRepository = store
 			refreshRepository = store
 			mediaRepository = store
-			aiConfig = aiconfig.New(store.AIProviderQueries(), aiconfig.SystemCredentials{})
-			catalog := ai.NewCatalogIndex(filepath.Join(dataDir, "Fealdhord", "model-catalog"))
+			aiConfig = aiconfig.New(store.AIProviderQueries(), credentials)
+			catalog := ai.NewCatalogIndex(filepath.Join(dataDir, "model-catalog"))
 			aiConfig.SetCatalog(catalog)
 			go catalog.Load(context.Background())
 			defer func() {
@@ -183,7 +223,7 @@ func main() {
 	} else {
 		slog.Error("无法定位用户数据目录", "error", pathErr)
 	}
-	notifications := notification.New(toolStore, aiconfig.SystemCredentials{}, notification.ArticleSummarizer(aiConfig))
+	notifications := notification.New(toolStore, credentials, notification.ArticleSummarizer(aiConfig))
 	var stopNotifications func()
 	notifications.SetLocalNotice(func(event notification.LocalNotice) { desktop.Event.Emit(notification.EventName, event) })
 	notifications.SetInboxEmitter(func(event notification.InboxEvent) { desktop.Event.Emit(notification.InboxEventName, event) })
@@ -216,6 +256,9 @@ func main() {
 			setDeveloperMenu(enabled, revision)
 		}
 	}, WindowCloseSaved: windowClose.Update, AutoReadChanged: wakeAutoRead, LogPreferencesSaved: func(prefs settings.Preferences, revision int64) {
+		if webMode {
+			prefs.LogDir = ""
+		}
 		if logService.Configure(prefs.LogDir, prefs.LogRetentionDays, prefs.DeveloperMode, revision) {
 			slog.Info("日志配置已更新", "component", "applog", "custom_directory", prefs.LogDir != "", "retention_days", prefs.LogRetentionDays)
 		}
@@ -223,6 +266,9 @@ func main() {
 	initialSettings := settingsService.Get(context.Background())
 	if initialSettings.OK {
 		prefs := initialSettings.Data.Preferences
+		if webMode {
+			prefs.LogDir = ""
+		}
 		windowClose.Update(prefs.QuitOnWindowClose, initialSettings.Data.Revision)
 		logService.Configure(prefs.LogDir, prefs.LogRetentionDays, prefs.DeveloperMode, initialSettings.Data.Revision)
 	} else {
@@ -238,7 +284,9 @@ func main() {
 	}
 	notifications.SetImageFetcher(client, func(ctx context.Context) bool { return policy(ctx).RemoteImages != "never" })
 	cacheDir := ""
-	if directory, err := os.UserCacheDir(); err == nil {
+	if webMode {
+		cacheDir = filepath.Join(dataDir, "media")
+	} else if directory, err := os.UserCacheDir(); err == nil {
 		cacheDir = filepath.Join(directory, "Fealdhord", "media")
 	}
 	var mediaErr error
@@ -282,6 +330,9 @@ func main() {
 		value := policy(ctx)
 		return value.RemoteImages == "always" || (value.RemoteImages == "subscriptions" && !article.Archived)
 	}, func(target string) error {
+		if webMode {
+			return fmt.Errorf("请在浏览器打开链接")
+		}
 		return desktop.Browser.OpenURL(target)
 	})
 	transferService := transfer.NewService(transferRepository, func(ctx context.Context) (string, error) {
@@ -329,6 +380,9 @@ func main() {
 		}).PromptForSingleSelection()
 	})
 	transferAPI := transfer.NewAPI(transferService)
+	if webMode {
+		files = transfer.WebFiles(transferService)
+	}
 	articleAIAPI := articleai.NewAPI(articleAIService)
 	var translationService *translation.Service
 	if toolStore != nil && aiConfig != nil {
@@ -340,8 +394,8 @@ func main() {
 	var platformDirectory string
 	var themesDirectory string
 	if pathErr == nil {
-		platformDirectory = filepath.Join(dataDir, "Fealdhord", "ai-platform")
-		themesDirectory = filepath.Join(dataDir, "Fealdhord", "themes")
+		platformDirectory = filepath.Join(dataDir, "ai-platform")
+		themesDirectory = filepath.Join(dataDir, "themes")
 	}
 	updateThemePreferences := func(ctx context.Context, apply func(*settings.Preferences) bool) error {
 		for attempt := 0; attempt < 3; attempt++ {
@@ -443,7 +497,7 @@ func main() {
 		Themes: themeService,
 	})
 	platform := appagent.NewPlatform(toolRegistry, platformDirectory)
-	if chatService != nil {
+	if chatService != nil && !webMode {
 		chatService.SetToolSessionSource(platform.RunToolSession)
 		chatService.SetSkillReferences(platform.SkillReferences)
 		chatService.SetToolPermissions(platform)
@@ -557,11 +611,22 @@ func main() {
 		}), application.ServiceOptions{Route: "/media/"}),
 		application.NewServiceWithOptions(themeAPI, application.ServiceOptions{Route: "/themes/"}),
 	} {
+		if webMode {
+			switch boundService.Instance() {
+			case transferAPI, articleAIAPI, translationAPI, themeAPI, service, settingsService, readerService, todayService, navigationService, libraryService, feedService:
+			default:
+				switch boundService.Instance().(type) {
+				case *refresh.API, *media.API, *aiconfig.API, *chat.API, *notification.API, *articlesummary.Service:
+				default:
+					continue
+				}
+			}
+		}
 		desktop.RegisterService(boundService)
 	}
 	stopAutoRead := func() {}
 	var backupService *backup.Service
-	if pathErr == nil {
+	if !webMode && pathErr == nil {
 		backupService = backup.NewService(backup.Options{
 			DataDir:       proxyConfigDir,
 			CacheDir:      updaterCacheDir,
@@ -571,7 +636,7 @@ func main() {
 			MediaCacheDir: cacheDir,
 			AppVersion:    fealdhord.Version(),
 			Store:         toolStore,
-			Credentials:   aiconfig.SystemCredentials{},
+			Credentials:   credentials,
 			BeforeSwap: func() {
 				themeService.Close()
 				platform.Shutdown()
@@ -673,6 +738,14 @@ func main() {
 	}
 	if backupService != nil {
 		backupService.StartScheduler(context.Background())
+	}
+	if webMode {
+		slog.Info("Web 服务初始化完成", "component", "server")
+		if err := desktop.Run(); err != nil {
+			slog.Error("Web 服务启动失败", "component", "server", "error", err)
+			os.Exit(1)
+		}
+		return
 	}
 	mainWindow = desktop.Window.NewWithOptions(desktopintegration.WindowOptions())
 	slog.Info("后端服务初始化完成", "component", "app")

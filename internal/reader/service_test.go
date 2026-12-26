@@ -69,7 +69,7 @@ func TestSafeHTMLAndVersionedRegisteredResources(t *testing.T) {
 	if err != nil || image.URL != "https://images.test/picture.png" {
 		t.Fatal(image, err)
 	}
-	if openedResult := service.OpenLink(ctx, LinkRequest{ArticleID: id, ResourceID: linkID}); !openedResult.OK || opened != "https://example.test/relative" {
+	if openedResult := service.OpenLink(ctx, LinkRequest{ArticleID: id, ResourceID: linkID}); !openedResult.OK || (!browserLinks && opened != "https://example.test/relative") || (browserLinks && (opened != "" || openedResult.URL != "https://example.test/relative")) {
 		t.Fatal(openedResult, opened)
 	}
 	if openedResult := service.OpenLink(ctx, LinkRequest{ArticleID: id, ResourceID: imageID}); openedResult.OK {

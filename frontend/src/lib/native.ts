@@ -1,13 +1,14 @@
+import { webMode } from './access'
 import { Application, Browser, Clipboard, Events, System, Window } from '@wailsio/runtime'
 import '../../bindings/events'
 
 export const native = {
-  isWindows: () => System.IsWindows(),
-  isLinux: () => System.IsLinux(),
-  isMac: () => System.IsMac(),
+  isWindows: () => !webMode && System.IsWindows(),
+  isLinux: () => !webMode && System.IsLinux(),
+  isMac: () => !webMode && System.IsMac(),
   onCommand: (listener: (id: string) => void) => Events.On('fealdhord:command', event => listener(event.data.id)),
-  copy: (text: string) => Clipboard.SetText(text),
-  paste: () => Clipboard.Text(),
+  copy: (text: string) => webMode ? navigator.clipboard.writeText(text) : Clipboard.SetText(text),
+  paste: () => webMode ? navigator.clipboard.readText() : Clipboard.Text(),
   close: () => Window.Close(),
   minimize: () => Window.Minimise(),
   isMaximized: () => Window.IsMaximised(),
@@ -19,7 +20,11 @@ export const native = {
   },
   maximize: () => Window.ToggleMaximise(),
   fullscreen: () => Window.ToggleFullscreen(),
-  openURL: (url: string) => Browser.OpenURL(url),
+  openURL: (url: string) => {
+    if (!webMode) return Browser.OpenURL(url)
+    if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer')
+    return Promise.resolve()
+  },
   openDevTools: () => Window.OpenDevTools(),
   quit: () => Application.Quit(),
 }

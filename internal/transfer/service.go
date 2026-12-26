@@ -271,6 +271,10 @@ func (s *Service) preview(ctx context.Context, request TokenRequest) PreviewResu
 		out.Error = safeError(err)
 		return out
 	}
+	return s.previewBytes(ctx, data, request.Token, filepath.Base(value.path))
+}
+func (s *Service) previewBytes(ctx context.Context, data []byte, token, name string) PreviewResult {
+	out := PreviewResult{RequestID: rand.Text()}
 	items, err := parseOPML(ctx, data)
 	if err != nil {
 		out.Error = safeError(err)
@@ -297,9 +301,9 @@ func (s *Service) preview(ctx context.Context, request TokenRequest) PreviewResu
 		return out
 	}
 	id := rand.Text()
-	s.previews[id] = preview{token: request.Token, plan: plan, name: filepath.Base(value.path), expires: s.now().Add(10 * time.Minute)}
+	s.previews[id] = preview{token: token, plan: plan, name: name, expires: s.now().Add(10 * time.Minute)}
 	out.OK = true
-	out.Data = &PreviewData{ID: id, Name: filepath.Base(value.path), Items: plan.Items}
+	out.Data = &PreviewData{ID: id, Name: name, Items: plan.Items}
 	return out
 }
 func (s *Service) importOPML(ctx context.Context, request ImportRequest) ImportResult {

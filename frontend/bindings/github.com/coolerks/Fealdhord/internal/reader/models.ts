@@ -23,6 +23,7 @@ export interface LinkRequest {
 }
 
 export interface OpenResult {
+    "url"?: string;
     "ok": boolean;
     "error"?: app$0.AppError | null;
     "request_id": string;

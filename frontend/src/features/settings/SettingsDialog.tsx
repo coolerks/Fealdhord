@@ -1,3 +1,5 @@
+import { AccessSettings } from './Access'
+import { webMode } from '@/lib/access'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { FeedPreferences } from './FeedPreferences'
 import { MediaPreferences } from './MediaPreferences'
@@ -23,7 +25,7 @@ import {
   Archive, Bell, Blocks, BookOpen, Bot, ChartSpline, Cloud, Database, FolderTree, Info, Languages, Maximize, MessageSquare, Palette, PanelLeftClose, PanelLeftOpen, Plug, Rss, ScrollText, Search, ShieldCheck, SlidersHorizontal, Sparkles, X,
 } from 'lucide-react'
 import { HighlightText } from '@/components/HighlightText'
-import { searchSettingsRegistry } from './settings-registry'
+import { availableSetting, searchSettingsRegistry } from './settings-registry'
 import type { LucideIcon } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldLabel } from '@/components/ui/field'
@@ -158,7 +160,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const preferences = useWorkspace(state => state.preferences)
   const fullscreen = useWorkspace(state => state.settingsPresentation === 'full')
   const close = useWorkspace(state => state.closeSettings)
-  const tab = useWorkspace(state => state.settingsTab)
+  const tab = useWorkspace(state => availableSetting(state.settingsTab) ? state.settingsTab : 'general')
   const settingsHighlight = useWorkspace(state => state.settingsHighlight)
   const clearSettingsHighlight = useWorkspace(state => state.clearSettingsHighlight)
   const patch = useWorkspace(state => state.patch)
@@ -413,7 +415,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         <div key={group.label} className="settings-nav-group">
           <div className="settings-nav-heading">{group.label}</div>
           <div className="settings-nav-items">
-            {group.items.map(({ id, title: itemTitle, icon: Icon, meaning }) => (
+            {group.items.filter(item => availableSetting(item.id)).map(({ id, title: itemTitle, icon: Icon, meaning }) => (
               <Button
                 key={id}
                 variant={fullscreen ? 'ghost' : (tab === id ? 'secondary' : 'ghost')}
@@ -457,14 +459,15 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const content = createPortal(
     <div className="space-y-6">
       {tab === 'general' && <>
+        <AccessSettings />
         <SettingSection title="窗口与交互">
           <SettingCard>
             <ChoiceRow settingId="general:open-mode" name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
               choices={[['full', '全屏', 'maximize'], ['dialog', '对话框', 'layers']]}
               onChange={value => set('settings_open_mode', value)} />
-            <ChoiceRow settingId="general:window-close" name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
+            {!webMode && <ChoiceRow settingId="general:window-close" name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
               choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
-              onChange={value => set('quit_on_window_close', value === 'quit')} />
+              onChange={value => set('quit_on_window_close', value === 'quit')} />}
             <SettingRow settingId="general:command-palette-tabs">
               <FieldLabel htmlFor="command-palette-show-tabs" className="font-normal">命令面板显示分类标签栏</FieldLabel>
               <Switch id="command-palette-show-tabs" checked={preferences.command_palette_show_tabs ?? true}
@@ -482,7 +485,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <NetworkProxySettings />
+        {!webMode && <NetworkProxySettings />}
       </>}
       {tab === 'appearance' && <>
         <SettingSection title="外观与动效">

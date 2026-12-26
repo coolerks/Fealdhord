@@ -1,3 +1,4 @@
+import { webMode } from '@/lib/access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { RotateCw, ShieldCheck } from 'lucide-react'
@@ -67,7 +68,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   }, [settingsOpen, settingsTab])
 
   const refreshStatus = useCallback(async (): Promise<StatusSnapshot | null> => {
-    if (isDemoMode()) return null
+    if (webMode || isDemoMode()) return null
     try {
       const next = await client.getStatus()
       setStatus(next)
@@ -79,7 +80,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   }, [client])
 
   useEffect(() => {
-    if (isDemoMode()) return
+    if (webMode || isDemoMode()) return
     let active = true
     void refreshStatus()
 
