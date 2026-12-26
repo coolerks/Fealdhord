@@ -1,0 +1,1 @@
+规划中，尚未实施。见[需求与验收](../../../.trellis/tasks/12-26-self-hosted-web/prd.md)、[设计](../../../.trellis/tasks/12-26-self-hosted-web/design.md)和[实施顺序](../../../.trellis/tasks/12-26-self-hosted-web/implement.md)。

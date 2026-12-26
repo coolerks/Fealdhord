@@ -1,5 +1,7 @@
 # 最近交接
 
+- 2026-12-26 [自托管 Web 版与桌面密码保护](../01-status/active/self-hosted-web.md)已建任务，处于规划阶段。首次设密验证方式待确认，尚未执行服务端构建或验收。
+
 2026-12-24 修复命令面板与设置搜索 Code Review 全部 13 项问题（P1 2 项、P2 8 项、P3 3 项）：覆盖 Today/概览通过 `Shell` 统一打开文章、异步搜索防抖与占位期间防回车误发 AI、`cmdk` 关闭 `vimBindings` 恢复 `Ctrl+K` 二次关闭、`DialogContent.onEscapeKeyDown` 二级菜单返回、最近访问具体设置项回跳与失效过滤、设置高亮独立生命周期与异步定位重试、阅读导航退出设置/AI、真正新建 AI 对话、Skill 选中胶囊不自动发送、主题预览竞态作废、概览真实落地页判断及文章标题高亮。前端 `tsc --noEmit`、修改文件 ESLint、新增 `CommandPalette.test.tsx`（6/6）、`fuzzy-search.test.ts`（4/4）、`command-icon-motion.test.tsx`（2/2）、`App.test.tsx` 定向用例（3/3）与 `npm run build` 全部通过；原生桌面窗口与中文输入法组字交互待实机复测。
 
 2026-12-24 重构命令面板（保持 `Cmd/Ctrl+K` 唤起并修复设置页/全局 AI 拦截）并新增设置页侧栏搜索：1）命令面板改为固定顶部锚点与 640px 宽，顶部新增可开关的 7 档分类 Tab（`全部 / 命令 / 文章 / 订阅 / AI / 笔记 / 设置`，偏好 `command_palette_show_tabs` 默认开启）及 `>` / `#` / `@` / `,` 前缀联动，支持中文拼音首字母与模糊匹配高亮、Frecency 最近访问去重、当前上下文动作、跨实体聚合检索（含文章 FTS、订阅与分类、AI 会话、定时任务、Skills、笔记、设置）、粘贴 URL 识别及二级快切（主题方向键实时预览与 Esc 还原、Today 风格）；2）在设置页返回按钮下方（弹窗模式在侧栏顶部）新增设置项搜索框（`Cmd/Ctrl+F` 或 `/` 聚焦），与命令面板共用 `settings-registry.ts` 索引，选中后自动切分区、平滑滚动并短暂高亮目标设置项。`go test -race ./internal/settings/...`、`go vet ./internal/settings/...`、前端 `tsc --noEmit`、修改文件 ESLint、`fuzzy-search.test.ts`（4/4）、`command-icon-motion.test.tsx`（2/2）、`App.test.tsx` 命令面板定向用例（3/3）及 `npm run build` 均通过；原生桌面窗口交互待实机复测。
