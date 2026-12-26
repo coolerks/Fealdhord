@@ -133,3 +133,34 @@ func TestSecretsBoundToReference(t *testing.T) {
 		t.Fatal("reference substitution")
 	}
 }
+
+func TestMaintenancePreservesListener(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "server.yaml")
+	if err := os.WriteFile(file, []byte("server:\n  host: localhost\n  port: 8123\n  tls:\n    enabled: true\n    cert_file: cert.pem\n    key_file: key.pem\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	g := gate(t, dir, true)
+	c := request(g, "setup", pw, nil).Result().Cookies()[0]
+	if r := request(g, "rules", `{"rules":{"hosts":["other.test"]}}`, c); r.Code != 204 {
+		t.Fatal(r.Code)
+	}
+	cfg, err := LoadConfig(dir)
+	if err != nil || len(cfg.Hosts) != 1 || cfg.Server.TLS.KeyFile != "key.pem" {
+		t.Fatal(cfg, err)
+	}
+	if err = ResetRules(dir); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = LoadConfig(dir)
+	if err != nil || len(cfg.Hosts) != 0 || cfg.Server.Port == nil || *cfg.Server.Port != 8123 || cfg.Server.TLS.Enabled == nil || !*cfg.Server.TLS.Enabled {
+		t.Fatal(cfg, err)
+	}
+	if err = ResetPassword(dir, []byte("new-test-password")); err != nil {
+		t.Fatal(err)
+	}
+	g = gate(t, dir, true)
+	if request(g, "login", pw, nil).Code != 401 || request(g, "login", `{"password":"new-test-password"}`, nil).Code != 204 {
+		t.Fatal("重置密码失败")
+	}
+}

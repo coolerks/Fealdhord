@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+go mod download github.com/wailsapp/wails/v3
 src=$(go list -m -f '{{.Dir}}' github.com/wailsapp/wails/v3)/pkg/application/application_server.go
 cp -R "${src%/pkg/application/application_server.go}" "$tmp/wails"
 chmod -R u+w "$tmp/wails"
@@ -31,4 +32,34 @@ if code.count(needle) != 1:
     sys.exit('Wails 绑定注册已变化，请复核服务端方法白名单')
 binding.write_text(code.replace(needle,'if !allowWebMethod(namedValue.Interface(),methodName) || internalServiceMethods[methodName] {'))
 PY
-go build -modfile="$tmp/server.mod" -tags server -o "${1:-fealdhord-server}" .
+test -s frontend/dist/index.html || { echo '请先执行 npm --prefix frontend run build' >&2; exit 1; }
+# 固定本轮嵌入的资源，避免桌面开发服务器同时重建 dist 造成跨平台产物不一致。
+mkdir -p "$tmp/project/frontend" "$tmp/project/build/windows"
+cp -R frontend/dist "$tmp/project/frontend/"
+cp *.go go.mod go.sum "$tmp/project/"
+cp build/appicon.png build/tray-template.png build/tray-contrast.png "$tmp/project/build/"
+cp build/windows/appicon.png "$tmp/project/build/windows/"
+ln -s "$PWD/internal" "$tmp/project/internal"
+ln -s "$PWD/migrations" "$tmp/project/migrations"
+build_target() {
+  case "$1" in /*) output="$1" ;; *) output="$PWD/$1" ;; esac
+  flags="-s -w"
+  if [ -n "${VERSION:-}" ]; then
+    flags="$flags -X github.com/coolerks/Fealdhord/internal/app.version=${VERSION#v}"
+  fi
+  go build -C "$tmp/project" -modfile="$tmp/server.mod" -tags server -ldflags="$flags" -o "$output" .
+}
+if [ "${1:-}" = "--all" ]; then
+  dest=${2:-bin/server}
+  mkdir -p "$dest"
+  export CGO_ENABLED=0
+  for target in linux-arm64 linux-amd64 darwin-arm64 darwin-amd64 windows-amd64; do
+    export GOOS=${target%-*} GOARCH=${target#*-}
+    suffix=""
+    if [ "$GOOS" = windows ]; then suffix=.exe; fi
+    echo "构建 $target"
+    build_target "$dest/Fealdhord-server-$target$suffix"
+  done
+else
+  build_target "${1:-fealdhord-server}"
+fi

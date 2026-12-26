@@ -14,7 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"go.yaml.in/yaml/v4"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -53,19 +52,15 @@ func New(dir string, web bool) (*Gate, error) {
 		return nil, err
 	}
 	if web {
-		b, err = os.ReadFile(filepath.Join(dir, "server.yaml"))
-		if errors.Is(err, os.ErrNotExist) {
-			err = g.saveRules(Rules{Hosts: []string{}, Origins: []string{}})
-		} else if err == nil {
-			d := yaml.NewDecoder(strings.NewReader(string(b)))
-			d.KnownFields(true)
-			err = d.Decode(&g.rules)
-			if err == nil && !g.rules.valid() {
-				return nil, errors.New("访问规则无效")
-			}
+		cfg, e := LoadConfig(dir)
+		if e != nil {
+			return nil, e
 		}
-		if err != nil {
-			return nil, err
+		g.rules = cfg.Rules
+		if _, e = os.Stat(filepath.Join(dir, "server.yaml")); errors.Is(e, os.ErrNotExist) {
+			if e = cfg.save(dir); e != nil {
+				return nil, e
+			}
 		}
 	}
 	return g, nil
@@ -109,11 +104,12 @@ func writeFile(dir, name string, b []byte, first bool) error {
 	return os.Rename(f.Name(), dest)
 }
 func (g *Gate) saveRules(r Rules) error {
-	b, e := yaml.Marshal(r)
+	cfg, e := readConfig(g.dir)
 	if e != nil {
 		return e
 	}
-	if e = g.write("server.yaml", b, false); e == nil {
+	cfg.Rules = r
+	if e = cfg.save(g.dir); e == nil {
 		g.rules = r
 	}
 	return e

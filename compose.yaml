@@ -1,0 +1,20 @@
+services:
+  fealdhord:
+    image: ${FEALDHORD_IMAGE:-ghcr.io/coolerks/fealdhord:latest}
+    restart: unless-stopped
+    stop_grace_period: 45s
+    ports:
+      - "${FEALDHORD_BIND:-127.0.0.1}:${FEALDHORD_PORT:-8080}:8080"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      WAILS_SERVER_PORT: "8080"
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10001,gid=10001,mode=0700
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  data:

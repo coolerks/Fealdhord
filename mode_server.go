@@ -4,10 +4,12 @@ package main
 
 import (
 	"github.com/coolerks/Fealdhord/internal/access"
+	"github.com/coolerks/Fealdhord/internal/app"
 	"github.com/coolerks/Fealdhord/internal/chat"
 	"github.com/coolerks/Fealdhord/internal/library"
 	"github.com/coolerks/Fealdhord/internal/media"
 	"github.com/coolerks/Fealdhord/internal/notification"
+	"github.com/coolerks/Fealdhord/internal/servercli"
 	"github.com/coolerks/Fealdhord/internal/theme"
 	"github.com/coolerks/Fealdhord/internal/transfer"
 	"github.com/gin-gonic/gin"
@@ -15,6 +17,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -23,7 +26,7 @@ const webMode = true
 func configureAccess(options *application.Options, g *access.Gate, files *http.Handler) func(*application.App) {
 	options.Assets.Middleware = nil
 	options.SingleInstance = nil
-	options.Server.Host = "127.0.0.1"
+
 	gin.SetMode(gin.ReleaseMode)
 	router := gin.New()
 	router.SetTrustedProxies(nil)
@@ -84,4 +87,29 @@ func allowWebMethod(service any, method string) bool {
 		return false
 	}
 	return true
+}
+
+func prepareStartup(options *application.Options) (string, error) {
+	cfg, err := servercli.Run(os.Args[1:], app.Version())
+	if err != nil || cfg.Dir == "" {
+		return "", err
+	}
+	// Wails 会再次读取这两个环境变量，统一为解析后的值以保证命令行优先。
+	host := cfg.Host
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	options.Server.Host = host
+	options.Server.Port = cfg.Port
+	if err = os.Setenv("WAILS_SERVER_HOST", host); err != nil {
+		return "", err
+	}
+	if err = os.Setenv("WAILS_SERVER_PORT", strconv.Itoa(cfg.Port)); err != nil {
+		return "", err
+	}
+	if cfg.Cert != "" {
+		options.Server.TLS = &application.TLSOptions{CertFile: cfg.Cert, KeyFile: cfg.Key}
+	}
+	slog.Info("服务端配置已加载", "component", "server", "host", host, "port", cfg.Port, "tls", cfg.Cert != "")
+	return cfg.Dir, nil
 }

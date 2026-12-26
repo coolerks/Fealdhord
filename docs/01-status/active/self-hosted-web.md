@@ -1,1 +1,1 @@
-阶段一至四已实施并完成部分验证，阶段五待实施。参阅[使用说明](../../04-specs/self-hosted-web.md)。见[需求与验收](../../../.trellis/tasks/12-26-self-hosted-web/prd.md)、[设计](../../../.trellis/tasks/12-26-self-hosted-web/design.md)和[实施顺序](../../../.trellis/tasks/12-26-self-hosted-web/implement.md)。
+阶段五前五项已实现，待完整部署验收，未发布。参阅[使用说明](../../04-specs/self-hosted-web.md)。见[需求与验收](../../../.trellis/tasks/12-26-self-hosted-web/prd.md)、[设计](../../../.trellis/tasks/12-26-self-hosted-web/design.md)和[实施顺序](../../../.trellis/tasks/12-26-self-hosted-web/implement.md)。

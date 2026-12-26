@@ -87,18 +87,12 @@ func main() {
 		// GTK 的应用 ID 对应已安装 .desktop 文件去掉扩展名后的名称。
 		options.Linux.ApplicationID = "io.fealdhord"
 	}
-	dataDir, pathErr := os.UserConfigDir()
-	if webMode {
-		dataDir = os.Getenv("FEALDHORD_DATA_DIR")
-		if dataDir == "" {
-			dataDir = "data"
-		}
-		dataDir, pathErr = filepath.Abs(dataDir)
-	} else {
-		dataDir = filepath.Join(dataDir, "Fealdhord")
-	}
+	dataDir, pathErr := prepareStartup(&options)
 	if pathErr != nil {
-		slog.Error("无法定位应用目录", "component", "app")
+		slog.Error("应用启动失败", "component", "startup", "error", pathErr)
+		os.Exit(1)
+	}
+	if dataDir == "" {
 		return
 	}
 	gate, err := access.New(filepath.Join(dataDir, "config"), webMode)
@@ -111,7 +105,7 @@ func main() {
 		credentials, err = gate.Secrets()
 		if err != nil {
 			slog.Error("凭据存储初始化失败", "component", "access")
-			return
+			os.Exit(1)
 		}
 	}
 	var files http.Handler
@@ -189,7 +183,7 @@ func main() {
 		if err != nil {
 			slog.Error("本地设置初始化失败", "error", err)
 			if webMode {
-				return
+				os.Exit(1)
 			}
 		} else {
 			toolStore = store
@@ -554,7 +548,6 @@ func main() {
 			},
 			OpenPath: desktopintegration.OpenPath,
 		})),
-		application.NewService(desktopintegration.NewNotifier()),
 		application.NewService(netproxyService),
 		application.NewService(updaterService),
 		application.NewService(readerService),

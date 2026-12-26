@@ -20,3 +20,10 @@ status 返回 web、configured、authenticated，已登录的 Web 用户还可�
 
 ## 7. 入口约束
 仅保护 Assets.Middleware 会遗漏 /wails/events 与 /wails/stream/ws。通过 scripts/build-server.sh 在总处理器前鉴权，另在注册时剔除主机方法。新增敏感服务必须审查 main.go 服务集合和 mode_server.go 方法筛选，界面隐藏不能替代后端限制。
+
+## 阶段五服务端契约
+
+- internal/servercli.Run 在打开业务库前解析模式。空目录返回表示维护命令已完成，禁止继续启动。命令行覆盖环境变量，再覆盖文件值。Wails 二次读取环境变量时应使用最终解析值。
+- config/server.yaml 将 hosts、origins 与 server 并列。浏览器仅能修改访问规则，写回时保留监听和证书。无效端口、未知字段、多份 YAML 或 TLS 配对错误均应失败，禁止自动回退明文。
+- admin reset-password、security reset-access、data migrate 必须获得 fealdhord.db.lock，避免与数据库进程并发。迁移先复制到同卷临时目录，再改名发布，禁止递归或覆盖。
+- 发布前执行服务端配置及访问控制竞态测试、跨平台构建、Compose 校验和工作流语法检查。确认 TLS 健康检查、SIGTERM 退出、迁移后登录、升级前快照和未来版本拒绝。
