@@ -402,3 +402,25 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 94: 折栈自托管 Web 与桌面密码保护阶段一至四
+<!-- trellis-session: v=2 fp=d2a5f028fdf9bdb1 -->
+
+**Date**: 2026-12-26
+**Task**: 折栈自托管 Web 与桌面密码保护阶段一至四
+**Branch**: `main`
+
+### Summary
+
+接入 Gin 和 Wails 总入口鉴权，浏览器实测设密、文章绑定、刷新事件、OPML 及注销。Linux 静态交叉构建通过。Chat 原有预算断言失败，阶段五未实施。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `e8fca278` | feat: 支持折栈自托管 Web 服务、单管理员认证及桌面密码保护 |
+
+### Status
+
+[OK] **Completed**
