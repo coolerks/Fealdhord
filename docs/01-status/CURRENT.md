@@ -1,6 +1,6 @@
 # 当前状态
 
-- 2026-12-26 [自托管 Web 版与桌面密码保护](active/self-hosted-web.md)已建任务，处于规划阶段。首次设密验证方式待确认，尚未执行服务端构建或验收。
+- 2026-12-26 [自托管 Web 版与桌面密码保护](active/self-hosted-web.md)已建任务，处于规划阶段。已确定首次直接设密，无需初始化码，尚未执行服务端构建或验收。
 
 - 修复命令面板与设置搜索 Code Review 全部 13 项问题（2 项 P1、8 项 P2、3 项 P3）：1）统一文章打开请求经 `Shell` 消费，在 Today 与分类概览下复用原地抽屉打开阅读器；2）异步文章/笔记检索防抖与占位期间禁止回车误打开旧结果或误发给 AI；3）关闭 `cmdk` 默认 `vimBindings` 恢复 Win/Linux 下 `Ctrl+K` 二次关闭，并将二级菜单 `Escape` 返回移至 `DialogContent.onEscapeKeyDown`；4）修复最近访问具体子设置项点击无效、过滤已失效上下文命令并在历史实体失效时清理提示；5）设置页搜索高亮改为独立生命周期管理避免被 `clearSettingsHighlight` cleanup 提前清除，并补齐异步子页最多 6 帧重试与命令面板打开时防快捷键穿透；6）阅读导航类静态命令执行前自动退出设置与全局 AI，「新建 AI 对话」接入 `startNewGlobalConversation` 真正清空当前会话，Skill `Cmd/Ctrl+Enter` 改为选中 Skill 胶囊并聚焦输入框而非自动发送；7）主题预览取消/关闭/提交时同步作废在途请求消除竞态，概览切换命令复用 `landingFor` 真实落地页，文章结果补齐标题高亮。前端 `tsc --noEmit`、修改文件 ESLint、`CommandPalette.test.tsx`（6/6）、`fuzzy-search.test.ts`（4/4）、`command-icon-motion.test.tsx`（2/2）、`App.test.tsx` 命令面板定向用例（3/3）及生产构建全部通过；原生桌面窗口交互待实机复测。
 

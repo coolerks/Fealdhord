@@ -1,6 +1,6 @@
 # 最近交接
 
-- 2026-12-26 [自托管 Web 版与桌面密码保护](../01-status/active/self-hosted-web.md)已建任务，处于规划阶段。首次设密验证方式待确认，尚未执行服务端构建或验收。
+- 2026-12-26 [自托管 Web 版与桌面密码保护](../01-status/active/self-hosted-web.md)已建任务，处于规划阶段。已确定首次直接设密，无需初始化码，尚未执行服务端构建或验收。
 
 2026-12-24 修复命令面板与设置搜索 Code Review 全部 13 项问题（P1 2 项、P2 8 项、P3 3 项）：覆盖 Today/概览通过 `Shell` 统一打开文章、异步搜索防抖与占位期间防回车误发 AI、`cmdk` 关闭 `vimBindings` 恢复 `Ctrl+K` 二次关闭、`DialogContent.onEscapeKeyDown` 二级菜单返回、最近访问具体设置项回跳与失效过滤、设置高亮独立生命周期与异步定位重试、阅读导航退出设置/AI、真正新建 AI 对话、Skill 选中胶囊不自动发送、主题预览竞态作废、概览真实落地页判断及文章标题高亮。前端 `tsc --noEmit`、修改文件 ESLint、新增 `CommandPalette.test.tsx`（6/6）、`fuzzy-search.test.ts`（4/4）、`command-icon-motion.test.tsx`（2/2）、`App.test.tsx` 定向用例（3/3）与 `npm run build` 全部通过；原生桌面窗口与中文输入法组字交互待实机复测。
 
