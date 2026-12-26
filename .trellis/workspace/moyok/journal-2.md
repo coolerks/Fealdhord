@@ -424,3 +424,26 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 95: Web 服务端发行与维护
+<!-- trellis-session: v=2 fp=d373c03aba7160ec -->
+
+**Date**: 2026-12-26
+**Task**: Web 服务端发行与维护
+**Branch**: `main`
+
+### Summary
+
+五平台交叉构建、双架构容器、HTTPS、离线维护及发布自动化。Docker 重建、认证、TLS 和升级回归通过，未发布，完整部署验收待做。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4795d230` | test: 补齐旧库升级夹具中的通知中心回退步骤 |
+| `3bfbf1a1` | feat: 支持自托管服务五平台发行、HTTPS、离线维护与多架构容器发布 |
+
+### Status
+
+[OK] **Completed**
