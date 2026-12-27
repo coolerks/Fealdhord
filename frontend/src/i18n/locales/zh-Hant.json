@@ -774,5 +774,12 @@
   "palette_articles": "切換至文章清單",
   "palette_newChat": "新增 AI 對話",
   "palette_stats": "閱讀與 AI 統計…",
-  "palette_markView": "將目前檢視全部標為已讀"
+  "palette_markView": "將目前檢視全部標為已讀",
+  "day_choose": "選擇日期",
+  "day_prev": "上個月",
+  "day_next": "下個月",
+  "day_read": "閱讀",
+  "day_back": "回到今天",
+  "day_articles": "{{n}} 篇文章",
+  "day_notes": "{{n}} 則筆記"
 }

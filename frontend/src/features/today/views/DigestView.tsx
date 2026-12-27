@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, Check, CheckCheck, LoaderCircle, MessageSquareText, RefreshCw, Shuffle, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../t
  */
 export function DigestView(props: TodayViewSharedProps) {
   const uiText = useUI()
+  const locale = useLocale()
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -87,7 +88,7 @@ export function DigestView(props: TodayViewSharedProps) {
         <span className="font-semibold text-foreground">FEALDHORD MAGAZINE</span>
         <span className="tabular-nums">ISSUE {monthYear}.{dayNum} · {snapshot.weekday}</span>
         <span className="tabular-nums">
-          {snapshot.stats.total_articles} 篇收录 · {formatDuration(snapshot.stats.reading_seconds)}
+          {snapshot.stats.total_articles} 篇收录 · {formatDuration(snapshot.stats.reading_seconds, locale)}
         </span>
       </header>
 
@@ -577,7 +578,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   {article.title}
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
-                  {article.feed_title} · {formatTimeShort(article.sort_at)}
+                  {article.feed_title} · {formatTimeShort(article.sort_at, locale)}
                 </span>
               </button>
             ))}

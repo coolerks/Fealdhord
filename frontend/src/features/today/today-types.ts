@@ -80,7 +80,16 @@ export function briefingOptions(t: ReturnType<typeof useUI>) {
   }))
 }
 
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number, locale = 'zh-Hans'): string {
+  if (locale !== 'zh-Hans') {
+    const unit = (value: number, unit: string) =>
+      value.toLocaleString(locale, { style: 'unit', unit, unitDisplay: 'short' })
+    if (seconds > 0 && seconds < 60) return unit(seconds, 'second')
+    const minutes = Math.max(0, Math.round(seconds / 60))
+    if (minutes < 60) return unit(minutes, 'minute')
+    const hours = unit(Math.floor(minutes / 60), 'hour')
+    return minutes % 60 ? hours + ' ' + unit(minutes % 60, 'minute') : hours
+  }
   if (!seconds || seconds < 60) return seconds > 0 ? `${seconds} 秒` : '0 分钟'
   const mins = Math.round(seconds / 60)
   if (mins < 60) return `${mins} 分钟`
@@ -89,28 +98,24 @@ export function formatDuration(seconds: number): string {
   return rem > 0 ? `${hours} 小时 ${rem} 分` : `${hours} 小时`
 }
 
-export function formatTimeShort(ms: number): string {
-  if (!ms) return ''
-  const d = new Date(ms)
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
+export function formatTimeShort(ms: number, locale: string): string {
+  return ms ? new Date(ms).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : ''
 }
 
-export function formatRelativeDayLabel(ms: number): string {
+export function formatRelativeDayLabel(ms: number, locale: string): string {
   if (!ms) return ''
   const target = new Date(ms)
   const now = new Date()
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   const targetStart = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime()
   const diffDays = Math.round((todayStart - targetStart) / 86_400_000)
-  if (diffDays === 0) return '今天'
-  if (diffDays === 1) return '昨天'
-  if (diffDays === 2) return '前天'
-  if (target.getFullYear() === now.getFullYear()) {
-    return `${target.getMonth() + 1}月${target.getDate()}日`
+  if (diffDays >= 0 && diffDays <= 2) {
+    return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-diffDays, 'day')
   }
-  return `${target.getFullYear()}/${target.getMonth() + 1}/${target.getDate()}`
+  return target.toLocaleDateString(locale, {
+    year: target.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+    month: 'short', day: 'numeric',
+  })
 }
 
 export function displayArticleTitle(article: ArticleItem, showTranslated: boolean): string {

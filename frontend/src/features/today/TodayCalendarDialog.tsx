@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -7,8 +7,6 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/
 import { cn } from '@/lib/utils'
 import type { TodayDayMark } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
 import { formatDateKey } from './today-types'
-
-const WEEK_HEADERS = ['一', '二', '三', '四', '五', '六', '日']
 
 export function TodayCalendarDialog({
   open,
@@ -24,6 +22,9 @@ export function TodayCalendarDialog({
   onSelectDate: (dateKey: string) => void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
+  const weekdays = new Intl.DateTimeFormat(locale, { weekday: locale.startsWith('zh') ? 'narrow' : 'short' })
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'long' })
   const todayKey = useMemo(() => formatDateKey(new Date()), [])
   const [viewMonth, setViewMonth] = useState(() => {
     const [y, m] = selectedDateKey.split('-').map(Number)
@@ -54,7 +55,7 @@ export function TodayCalendarDialog({
     return list
   }, [viewMonth])
 
-  const monthLabel = `${viewMonth.getFullYear()} 年 ${viewMonth.getMonth() + 1} 月`
+  const monthLabel = viewMonth.toLocaleDateString(locale, { year: 'numeric', month: 'long' })
 
   const moveMonth = (delta: number) => {
     setViewMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1))
@@ -66,23 +67,23 @@ export function TodayCalendarDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <CalendarDays className="size-4 text-primary" />
-            <span>选择日期</span>
+            <span>{uiText('day_choose')}</span>
           </DialogTitle>
         </DialogHeader>
         <DialogBody className="space-y-3 pt-1">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" size="icon" aria-label="上个月" onClick={() => moveMonth(-1)}>
+            <Button variant="ghost" size="icon" aria-label={uiText('day_prev')} onClick={() => moveMonth(-1)}>
               <ChevronLeft className="size-4" />
             </Button>
             <span className="text-sm font-medium tabular-nums">{monthLabel}</span>
-            <Button variant="ghost" size="icon" aria-label="下个月" onClick={() => moveMonth(1)}>
+            <Button variant="ghost" size="icon" aria-label={uiText('day_next')} onClick={() => moveMonth(1)}>
               <ChevronRight className="size-4" />
             </Button>
           </div>
 
           <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-            {WEEK_HEADERS.map(w => (
-              <div key={w} className="py-1 font-medium">{w}</div>
+            {Array.from({ length: 7 }, (_, i) => (
+              <div key={i} className="py-1 font-medium">{weekdays.format(new Date(2024, 0, 1 + i))}</div>
             ))}
           </div>
 
@@ -96,13 +97,16 @@ export function TodayCalendarDialog({
               const hasArticles = (mark?.article_count ?? 0) > 0
               const hasReading = (mark?.read_seconds ?? 0) > 0
               const hasNotes = (mark?.note_count ?? 0) > 0
-              const dayTitle = mark
-                ? `${cell.dateKey}：${mark.article_count} 篇文章${hasNotes ? ` · ${mark.note_count} 条笔记` : ''}`
-                : cell.dateKey
+              const dayTitle = [
+                dates.format(new Date(viewMonth.getFullYear(), viewMonth.getMonth(), cell.day)),
+                mark && uiText('day_articles', { n: mark.article_count.toLocaleString(locale) }),
+                mark && hasNotes && uiText('day_notes', { n: mark.note_count.toLocaleString(locale) }),
+              ].filter(Boolean).join(' · ')
               return (
                 <SimpleTooltip key={cell.dateKey} content={dayTitle}>
                   <button
                     type="button"
+                    aria-label={dayTitle}
                     disabled={isFuture}
                     onClick={() => {
                       onSelectDate(cell.dateKey)
@@ -141,7 +145,7 @@ export function TodayCalendarDialog({
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-primary" />{uiText('menu_article')}</span>
-              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-emerald-500" />阅读</span>
+              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-emerald-500" />{uiText('day_read')}</span>
               <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" />{uiText('nav_notes')}</span>
             </div>
             <Button
@@ -153,7 +157,7 @@ export function TodayCalendarDialog({
                 onOpenChange(false)
               }}
             >
-              回到今天
+              {uiText('day_back')}
             </Button>
           </div>
         </DialogBody>

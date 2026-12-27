@@ -10,6 +10,8 @@ describe('Today helpers & OpenUI integration', () => {
   })
 
   it('formats durations and shifts date keys accurately', () => {
+    expect(formatDuration(4500, 'en')).toBe('1 hr 15 min')
+    expect(formatDuration(45, 'ja')).toContain('秒')
     expect(formatDuration(0)).toBe('0 分钟')
     expect(formatDuration(45)).toBe('45 秒')
     expect(formatDuration(300)).toBe('5 分钟')

@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -95,6 +95,7 @@ function featuredStateLabel(state?: string): { text: string; active: boolean } {
  */
 export function BentoView(props: TodayViewSharedProps) {
   const uiText = useUI()
+  const locale = useLocale()
   const { snapshot, visibleModules, onOpenArticle, onToggleRead, onToggleFavorite } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -289,10 +290,10 @@ export function BentoView(props: TodayViewSharedProps) {
             <span className="tabular-nums">连续 {snapshot.stats.streak_days} 天</span>
           </div>
           <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            {formatDuration(snapshot.stats.reading_seconds)}
+            {formatDuration(snapshot.stats.reading_seconds, locale)}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            本周累计 {formatDuration(weekTotalSeconds)}
+            本周累计 {formatDuration(weekTotalSeconds, locale)}
           </div>
         </button>
 
@@ -398,7 +399,7 @@ export function BentoView(props: TodayViewSharedProps) {
                   <h2 className="text-sm font-semibold text-foreground">{uiText('module_briefing')}</h2>
                   {snapshot.briefing?.generated_at ? (
                     <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {formatTimeShort(snapshot.briefing.generated_at)}
+                      {formatTimeShort(snapshot.briefing.generated_at, locale)}
                       {snapshot.briefing.stale ? ' · 有新文章' : ''}
                     </span>
                   ) : null}
@@ -631,7 +632,7 @@ export function BentoView(props: TodayViewSharedProps) {
                               <Clock className="size-3" />
                               {article.read_minutes}m
                             </span>
-                            <span className="tabular-nums">· {formatTimeShort(article.sort_at)}</span>
+                            <span className="tabular-nums">· {formatTimeShort(article.sort_at, locale)}</span>
                           </div>
                         </div>
 
@@ -899,7 +900,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     {snapshot.stats.week_days.map(day => {
                       const h = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
                       return (
-                        <SimpleTooltip key={day.date_key} content={`${day.date_key} · ${formatDuration(day.reading_seconds)}`}>
+                        <SimpleTooltip key={day.date_key} content={`${day.date_key} · ${formatDuration(day.reading_seconds, locale)}`}>
                           <div className="flex flex-col items-center gap-1">
                             <div className="flex h-10 w-full items-end justify-center">
                               <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />

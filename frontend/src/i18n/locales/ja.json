@@ -774,5 +774,12 @@
   "palette_articles": "記事一覧に切り替え",
   "palette_newChat": "新しい AI チャット",
   "palette_stats": "読書と AI の統計…",
-  "palette_markView": "このビューをすべて既読にする"
+  "palette_markView": "このビューをすべて既読にする",
+  "day_choose": "日付を選択",
+  "day_prev": "前月",
+  "day_next": "翌月",
+  "day_read": "読書",
+  "day_back": "今日に戻る",
+  "day_articles": "記事 {{n}} 件",
+  "day_notes": "ノート {{n}} 件"
 }

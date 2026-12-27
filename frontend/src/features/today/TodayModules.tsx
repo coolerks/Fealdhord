@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -130,6 +130,7 @@ export function BriefingModule({
   variant?: 'card' | 'editorial' | 'minimal'
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const report = briefing?.report
   const sources = briefing?.sources ?? []
 
@@ -160,7 +161,7 @@ export function BriefingModule({
       badge={
         briefing?.generated_at ? (
           <span className="text-[11px] text-muted-foreground tabular-nums">
-            {formatTimeShort(briefing.generated_at)}
+            {formatTimeShort(briefing.generated_at, locale)}
             {briefing.stale ? ' · 有新文章' : ''}
           </span>
         ) : null
@@ -299,6 +300,7 @@ export function PicksModule({
   columns?: 1 | 2 | 3
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   return (
     <SectionFrame
       icon={<Star className="size-4" />}
@@ -371,7 +373,7 @@ export function PicksModule({
                   )}
 
                   <div className="mt-auto flex items-center justify-between pt-1.5">
-                    <span className="text-[11px] text-muted-foreground tabular-nums">{formatTimeShort(article.sort_at)}</span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">{formatTimeShort(article.sort_at, locale)}</span>
                     <div className="flex items-center gap-1 opacity-80 transition-opacity group-hover:opacity-100">
                       <Button
                         variant="ghost"
@@ -520,6 +522,7 @@ export function ReadingPaceModule({
   className?: string
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const readPercent = stats.total_articles > 0 ? Math.round((stats.read_articles / stats.total_articles) * 100) : 0
   const maxWeekSec = Math.max(60, ...(stats.week_days ?? []).map(d => d.reading_seconds))
 
@@ -547,7 +550,7 @@ export function ReadingPaceModule({
           <div className="rounded-xl bg-muted/45 p-2.5">
             <div className="text-[11px] text-muted-foreground">阅读时长</div>
             <div className="mt-0.5 text-base font-semibold tabular-nums text-foreground">
-              {formatDuration(stats.reading_seconds)}
+              {formatDuration(stats.reading_seconds, locale)}
             </div>
           </div>
           <div className="rounded-xl bg-muted/45 p-2.5">
@@ -574,7 +577,7 @@ export function ReadingPaceModule({
               return (
                 <SimpleTooltip
                   key={day.date_key}
-                  content={`${day.date_key}：${formatDuration(day.reading_seconds)} · ${day.articles_read} 篇`}
+                  content={`${day.date_key}：${formatDuration(day.reading_seconds, locale)} · ${day.articles_read} 篇`}
                 >
                   <div className="flex flex-col items-center gap-1">
                     <div className="flex h-10 w-full items-end justify-center rounded-md bg-muted/40 p-1">
@@ -850,6 +853,7 @@ export function ArticleStreamModule({
   className?: string
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const [filter, setFilter] = useState<StreamFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('')
 
@@ -990,7 +994,7 @@ export function ArticleStreamModule({
                   </span>
                   {article.category_name && <span>· {article.category_name}</span>}
                   <span className="tabular-nums">· {article.read_minutes} 分钟</span>
-                  <span className="tabular-nums">· {formatTimeShort(article.sort_at)}</span>
+                  <span className="tabular-nums">· {formatTimeShort(article.sort_at, locale)}</span>
                 </div>
               </div>
 

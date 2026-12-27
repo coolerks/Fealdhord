@@ -774,5 +774,12 @@
   "palette_articles": "글 목록으로 전환",
   "palette_newChat": "새 AI 대화",
   "palette_stats": "읽기 및 AI 통계…",
-  "palette_markView": "현재 보기의 모든 글을 읽음으로 표시"
+  "palette_markView": "현재 보기의 모든 글을 읽음으로 표시",
+  "day_choose": "날짜 선택",
+  "day_prev": "이전 달",
+  "day_next": "다음 달",
+  "day_read": "읽기",
+  "day_back": "오늘로 돌아가기",
+  "day_articles": "글 {{n}}개",
+  "day_notes": "노트 {{n}}개"
 }

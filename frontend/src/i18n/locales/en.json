@@ -774,5 +774,12 @@
   "palette_articles": "Switch to article list",
   "palette_newChat": "New AI chat",
   "palette_stats": "Reading and AI statistics…",
-  "palette_markView": "Mark all in this view as read"
+  "palette_markView": "Mark all in this view as read",
+  "day_choose": "Choose date",
+  "day_prev": "Previous month",
+  "day_next": "Next month",
+  "day_read": "Reading",
+  "day_back": "Back to today",
+  "day_articles": "Articles: {{n}}",
+  "day_notes": "Notes: {{n}}"
 }

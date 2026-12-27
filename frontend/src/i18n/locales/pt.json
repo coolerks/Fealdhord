@@ -774,5 +774,12 @@
   "palette_articles": "Ver lista de artigos",
   "palette_newChat": "Nova conversa de IA",
   "palette_stats": "Estatísticas de leitura e IA…",
-  "palette_markView": "Marcar tudo nesta visualização como lido"
+  "palette_markView": "Marcar tudo nesta visualização como lido",
+  "day_choose": "Escolher data",
+  "day_prev": "Mês anterior",
+  "day_next": "Próximo mês",
+  "day_read": "Leitura",
+  "day_back": "Voltar para hoje",
+  "day_articles": "Artigos: {{n}}",
+  "day_notes": "Notas: {{n}}"
 }

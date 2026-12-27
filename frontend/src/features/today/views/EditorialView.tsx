@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { Check, CheckCheck, Clock, LoaderCircle, MessageSquareText, RefreshCw, Shuffle, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../t
  */
 export function EditorialView(props: TodayViewSharedProps) {
   const uiText = useUI()
+  const locale = useLocale()
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -37,7 +38,7 @@ export function EditorialView(props: TodayViewSharedProps) {
           <div className="hidden border border-foreground/25 px-3 py-2 text-[11px] leading-relaxed md:col-span-3 md:block">
             <div className="font-semibold tracking-wider text-foreground/80">今日阅读</div>
             <div className="tabular-nums text-muted-foreground">
-              {uiText('article_read')} {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds)}
+              {uiText('article_read')} {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds, locale)}
             </div>
             <div className="tabular-nums text-muted-foreground">连续阅读第 {snapshot.stats.streak_days} 天</div>
           </div>
@@ -151,7 +152,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                 <span className="font-semibold text-primary">头版头条 · {lead.category_name || '精选'}</span>
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Clock className="size-3" />
-                  {lead.read_minutes} 分钟 · {formatTimeShort(lead.sort_at)}
+                  {lead.read_minutes} 分钟 · {formatTimeShort(lead.sort_at, locale)}
                 </span>
               </div>
 
@@ -456,7 +457,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                         {article.title}
                       </div>
                       <div className="mt-0.5 text-[11px] text-muted-foreground">
-                        {article.feed_title} · {article.read_minutes}m · {formatTimeShort(article.sort_at)}
+                        {article.feed_title} · {article.read_minutes}m · {formatTimeShort(article.sort_at, locale)}
                       </div>
                     </div>
                   </button>

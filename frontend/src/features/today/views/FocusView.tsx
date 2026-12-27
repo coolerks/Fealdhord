@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
@@ -73,6 +73,7 @@ interface LocalTranslation {
  */
 export function FocusView(props: TodayViewSharedProps) {
   const uiText = useUI()
+  const locale = useLocale()
   const { snapshot, visibleModules, onOpenArticle, onToggleRead, onToggleFavorite } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
   const motionMode = useMotionMode()
@@ -440,7 +441,7 @@ export function FocusView(props: TodayViewSharedProps) {
           {feed.length > 0 && (
             <span className="text-muted-foreground/80">
               第 {safeIndex + 1} / {feed.length}{activeEarlier.hasMore ? '+' : ''} 篇
-              {currentItem?.tier === 'earlier' ? ` · 往期（${formatRelativeDayLabel(currentItem.article.sort_at)}）` : ''}
+              {currentItem?.tier === 'earlier' ? ` · 往期（${formatRelativeDayLabel(currentItem.article.sort_at, locale)}）` : ''}
             </span>
           )}
           {activeEarlier.loading && (
@@ -537,14 +538,14 @@ export function FocusView(props: TodayViewSharedProps) {
                         {currentItem.tier === 'pick' && <span className="font-medium text-primary">今日精选</span>}
                         {currentItem.tier === 'earlier' && (
                           <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground/80">
-                            {formatRelativeDayLabel(currentItem.article.sort_at)}
+                            {formatRelativeDayLabel(currentItem.article.sort_at, locale)}
                           </span>
                         )}
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-3.5" />
                           {currentItem.article.read_minutes} 分钟
                         </span>
-                        <span>{formatTimeShort(currentItem.article.sort_at)}</span>
+                        <span>{formatTimeShort(currentItem.article.sort_at, locale)}</span>
                       </span>
                     </div>
 
@@ -737,7 +738,7 @@ export function FocusView(props: TodayViewSharedProps) {
             <div className="space-y-1">
               <h2 className="text-xl font-semibold text-foreground">全部未读已刷完</h2>
               <p className="text-sm text-muted-foreground tabular-nums">
-                今天专注阅读 {formatDuration(snapshot.stats.reading_seconds)} · 连续打卡第 {snapshot.stats.streak_days} 天
+                今天专注阅读 {formatDuration(snapshot.stats.reading_seconds, locale)} · 连续打卡第 {snapshot.stats.streak_days} 天
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

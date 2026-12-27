@@ -774,5 +774,12 @@
   "palette_articles": "Zur Artikelliste wechseln",
   "palette_newChat": "Neuer KI-Chat",
   "palette_stats": "Lese- und KI-Statistik…",
-  "palette_markView": "Alles in dieser Ansicht als gelesen markieren"
+  "palette_markView": "Alles in dieser Ansicht als gelesen markieren",
+  "day_choose": "Datum wählen",
+  "day_prev": "Voriger Monat",
+  "day_next": "Nächster Monat",
+  "day_read": "Lesen",
+  "day_back": "Zurück zu heute",
+  "day_articles": "Artikel: {{n}}",
+  "day_notes": "Notizen: {{n}}"
 }
