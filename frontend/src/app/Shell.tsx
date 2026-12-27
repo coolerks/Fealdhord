@@ -148,12 +148,12 @@ export function Shell() {
         if (!/^https?:\/\/\S+$/i.test(text) || text === lastClipboardURL.current) return
         lastClipboardURL.current = text
         const toastId = toast.add({
-          title: '检测到剪贴板链接',
+          title: uiText('shell_clipboard'),
           description: text.length > 80 ? `${text.slice(0, 77)}…` : text,
           type: 'info',
           timeout: 8000,
           actionProps: {
-            children: '保存到稍后读',
+            children: uiText('shell_later'),
             onClick: () => {
               toast.close(toastId)
               openSaveURL(text)
@@ -167,10 +167,10 @@ export function Shell() {
     const onFocus = () => { void checkClipboard() }
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
-  }, [openSaveURL, preferences.clipboard_watch_enabled])
+  }, [openSaveURL, preferences.clipboard_watch_enabled, uiText])
   useEffect(() => {
-    if (saveStatus === 'error') void notify('偏好保存失败', '可在设置中重试保存。', true)
-  }, [saveStatus])
+    if (saveStatus === 'error') void notify(uiText('shell_prefs'), uiText('shell_retryPrefs'), true)
+  }, [saveStatus, uiText])
   const client = useQueryClient()
   useInboxMonitor(client)
   const library=useLibraryQuery()
@@ -351,16 +351,16 @@ export function Shell() {
     try {
       const res = await libraryAPI.BatchSetFavorite({ article_ids: ids, value: fav })
       if (!res.ok) {
-        void notify(res.error?.message || '批量收藏操作失败', undefined, true)
+        void notify(res.error?.message || uiText('shell_favFail'), undefined, true)
         return
       }
       invalidateRSS(client)
-      void notify(fav ? `已收藏 ${ids.length} 篇文章` : `已取消收藏 ${ids.length} 篇文章`)
+      void notify(fav ? uiText('shell_favDone', { n: String(ids.length) }) : uiText('shell_unfavDone', { n: String(ids.length) }))
       exitSelectionMode()
     } finally {
       setBatchBusy(false)
     }
-  }, [batchBusy, client, exitSelectionMode, selectedIDs])
+  }, [batchBusy, client, exitSelectionMode, selectedIDs, uiText])
 
   const runBatchRead = useCallback(async (isRead: boolean) => {
     const ids = Array.from(selectedIDs)
@@ -382,7 +382,7 @@ export function Shell() {
         ? await libraryAPI.ArchiveArticles({ article_ids: batchConfirm.ids })
         : await libraryAPI.DeleteArticlesPermanently({ article_ids: batchConfirm.ids })
       if (!res.ok) {
-        void notify(res.error?.message || '批量操作失败', undefined, true)
+        void notify(res.error?.message || uiText('shell_batchFail'), undefined, true)
         return
       }
       for (const id of batchConfirm.ids) removeCachedArticle(client, id)
@@ -396,12 +396,12 @@ export function Shell() {
       void client.invalidateQueries({ queryKey: archivedArticlesKey })
       void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
       void notify(batchConfirm.action === 'archive'
-        ? `已归档 ${res.data?.affected ?? batchConfirm.ids.length} 篇文章`
-        : `已永久删除 ${res.data?.affected ?? batchConfirm.ids.length} 篇文章`)
+        ? uiText('shell_archiveDone', { n: String(res.data?.affected ?? batchConfirm.ids.length) })
+        : uiText('shell_deleteDone', { n: String(res.data?.affected ?? batchConfirm.ids.length) }))
     } finally {
       setBatchBusy(false)
     }
-  }, [batchBusy, batchConfirm, client, exitSelectionMode, patch])
+  }, [batchBusy, batchConfirm, client, exitSelectionMode, patch, uiText])
   const archiveArticle = useCallback(async (article: Article) => {
     const row = workspace.current?.querySelector<HTMLElement>(`[data-article-id="${CSS.escape(article.id)}"]`)
     const exitAnim = mode !== 'off' && row?.animate
@@ -410,7 +410,7 @@ export function Shell() {
     const res = await libraryAPI.ArchiveArticles({ article_ids: [article.id] })
     if (!res.ok) {
       exitAnim?.cancel()
-      void notify(res.error?.message || '归档文章失败', undefined, true)
+      void notify(res.error?.message || uiText('shell_archiveFail'), undefined, true)
       return
     }
     removeCachedArticle(client, article.id)
@@ -420,8 +420,8 @@ export function Shell() {
     invalidateRSS(client)
     void client.invalidateQueries({ queryKey: archivedArticlesKey })
     void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-    void notify('文章已归档，可在设置 → 归档管理中恢复')
-  }, [client, mode, patch])
+    void notify(uiText('shell_archived'))
+  }, [client, mode, patch, uiText])
   const confirmDeleteArticle = useCallback(async () => {
     if (!deletingArticle || deletingArticleBusy) return
     setDeletingArticleBusy(true)
@@ -433,7 +433,7 @@ export function Shell() {
       const res = await libraryAPI.DeleteArticlesPermanently({ article_ids: [deletingArticle.id] })
       if (!res.ok) {
         exitAnim?.cancel()
-        void notify(res.error?.message || '永久删除文章失败', undefined, true)
+        void notify(res.error?.message || uiText('shell_deleteFail'), undefined, true)
         return
       }
       removeCachedArticle(client, deletingArticle.id)
@@ -444,11 +444,11 @@ export function Shell() {
       invalidateRSS(client)
       void client.invalidateQueries({ queryKey: archivedArticlesKey })
       void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-      void notify('文章已永久删除')
+      void notify(uiText('shell_deleted'))
     } finally {
       setDeletingArticleBusy(false)
     }
-  }, [client, deletingArticle, deletingArticleBusy, mode, patch])
+  }, [client, deletingArticle, deletingArticleBusy, mode, patch, uiText])
   const saveAnchor = useCallback((key: string, anchor: { article_id: string; offset: number }) => {
     const prefs = useWorkspace.getState().preferences
     if (!prefs) return
@@ -498,11 +498,11 @@ export function Shell() {
   const selectedArticleTitle = selected?.title
   useEffect(() => {
     if (readerVisible && selectedArticleId) {
-      syncInlineContext({ kind: 'article', id: selectedArticleId, label: selectedArticleTitle ?? '当前文章' })
+      syncInlineContext({ kind: 'article', id: selectedArticleId, label: selectedArticleTitle ?? uiText('shell_current') })
     } else {
       syncInlineContext(null)
     }
-  }, [readerVisible, selectedArticleId, selectedArticleTitle, preferences?.selected_scope, preferences?.selected_scope_id])
+  }, [readerVisible, selectedArticleId, selectedArticleTitle, preferences?.selected_scope, preferences?.selected_scope_id, uiText])
 
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -613,7 +613,7 @@ export function Shell() {
     return animateWorkspaceEntry([sidebarCollapsed ? null : sidebar, content], mode, -6)
   }, [settingsWorkspace, chatVisible, sidebarCollapsed, mode])
   const sidebarToggle = <SemanticButton id="sidebar-toggle" icon={sidebarCollapsed ? PanelLeftOpen : PanelLeftClose}
-    label={sidebarCollapsed ? '展开侧栏' : '折叠侧栏'} meaning={sidebarCollapsed ? 'expand' : 'collapse'}
+    label={sidebarCollapsed ? uiText('shell_expand') : uiText('shell_collapse')} meaning={sidebarCollapsed ? 'expand' : 'collapse'}
     aria-expanded={!sidebarCollapsed} aria-controls="workspace-sidebar"
     onClick={() => runCommand('sidebar', client)} />
   return <MotionConfig reducedMotion={mode === 'full' ? 'never' : 'always'} transition={{ duration: mode === 'off' ? 0 : mode === 'subtle' ? .1 : DURATION_NORMAL / 1000, ease: EASE_STANDARD }}>
@@ -628,8 +628,8 @@ export function Shell() {
           <button
             type="button"
             className="demo-traffic-dot demo-traffic-green"
-            title="全屏体验"
-            aria-label="切换全屏体验"
+            title={uiText('shell_full')}
+            aria-label={uiText('shell_toggle')}
             onClick={() => {
               if (window.parent && window.parent !== window) {
                 window.parent.postMessage({ type: 'fealdhord:demo-toggle-fullscreen' }, '*')
@@ -644,7 +644,7 @@ export function Shell() {
       )}
       {!customTitleBar && <div className="sidebar-toggle">{sidebarToggle}</div>}
       <Tabs asChild value={globalChat ? 'ai' : 'articles'} activationMode="manual" onValueChange={value => {
-        if (value === 'ai') openChat({ kind: 'global', id: '', label: 'AI 助手' })
+        if (value === 'ai') openChat({ kind: 'global', id: '', label: uiText('chat') })
         else if (value === 'articles') useChatTarget.setState({ target: null })
       }}>
         <div className="sidebar-track">
@@ -661,7 +661,7 @@ export function Shell() {
           <div ref={setSettingsSidebar} className="settings-sidebar-host" hidden={!settingsWorkspace} />
           <footer className="workspace-footer" inert={sidebarCollapsed || settingsWorkspace}
             aria-hidden={sidebarCollapsed || settingsWorkspace || undefined} hidden={settingsWorkspace}>
-            <TabsList aria-label="工作区" indicator={false} className="workspace-tabs workspace-tab-list"
+            <TabsList aria-label={uiText('shell_space')} indicator={false} className="workspace-tabs workspace-tab-list"
               onPointerDownCapture={event => { event.currentTarget.dataset.pointerFocus = '' }}
               onKeyDownCapture={event => { delete event.currentTarget.dataset.pointerFocus }}
               onBlur={event => {
@@ -687,7 +687,7 @@ export function Shell() {
             <div className="flex items-center gap-1">
               <NotificationBell />
               <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
-                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : uiText('open'))}
+                label={updaterMonitor.downloadTooltip ?? (chatVisible ? uiText('shell_ai') : uiText('open'))}
                 meaning="settings"
                 spinning={updaterMonitor.downloading}
                 onClick={() => showSettings(updaterMonitor.downloading ? 'about' : (chatVisible ? 'ai' : undefined))} />
@@ -695,7 +695,7 @@ export function Shell() {
           </footer>
         </div>
       </Tabs>
-      {!sidebarCollapsed && <Splitter label="调整侧栏宽度"
+      {!sidebarCollapsed && <Splitter label={uiText('shell_resize')}
         value={sidebarWidth} min={220} max={360} onResize={setSidebarDraft}
         onCollapse={() => {
           patch({ sidebar_collapsed: true })
@@ -716,7 +716,7 @@ export function Shell() {
               <NotesView onOpenArticle={articleId => patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: articleId, reader_open: true })} />
             </Suspense>
           ) : <>
-          <section className="article-pane relative" aria-label="文章浏览" inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
+          <section className="article-pane relative" aria-label={uiText('shell_browse')} inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
             <Toolbar categoryTabs={enabled ? <CategoryTabs feed={feedScope} page="articles"/> : null} count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
               selectionMode={selectionMode}
@@ -740,10 +740,10 @@ export function Shell() {
               >
                 <div
                   role="toolbar"
-                  aria-label="批量选择操作"
+                  aria-label={uiText('shell_batch')}
                   className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full border border-border/80 bg-popover/95 px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg backdrop-blur-md"
                 >
-                  <span className="shrink-0 pl-1 font-medium tabular-nums">已选 <AnimatedNumber value={selectedIDs.size} /></span>
+                  <span className="shrink-0 pl-1 font-medium tabular-nums">{uiText('shell_selected')} <AnimatedNumber value={selectedIDs.size} /></span>
                   <AssessmentShortcut ids={Array.from(selectedIDs)} disabled={batchBusy} />
                   <Button
                     type="button"
@@ -756,7 +756,7 @@ export function Shell() {
                       setSelection(current => ({ ...current, ids, anchor: '' }))
                     }}
                   >
-                    {allLoadedSelected ? '取消全选' : '全选'}
+                    {allLoadedSelected ? uiText('shell_deselect') : uiText('menu_selectAll')}
                   </Button>
                   <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
                   <SimpleTooltip content={uiText('list_mark')}>
@@ -825,14 +825,14 @@ export function Shell() {
                     </Button>
                   </SimpleTooltip>
                   <DropdownMenu>
-                    <SimpleTooltip content="更多批量操作">
+                    <SimpleTooltip content={uiText('shell_more')}>
                       <DropdownMenuTrigger asChild>
                         <Button
                           type="button"
                           size="icon-xs"
                           variant="ghost"
                           className="size-6 rounded-full"
-                          aria-label="更多批量操作"
+                          aria-label={uiText('shell_more')}
                           disabled={batchBusy || selectedIDs.size === 0}
                         >
                           <MoreHorizontal className="size-3.5" />
@@ -840,17 +840,17 @@ export function Shell() {
                       </DropdownMenuTrigger>
                     </SimpleTooltip>
                     <DropdownMenuContent align="end" side="top" sideOffset={8}>
-                      <DropdownMenuItem onSelect={() => { void runBatchFavorite(false) }}>取消收藏所选文章</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => { void runBatchFavorite(false) }}>{uiText('shell_unfav')}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
-                  <SimpleTooltip content="退出选择模式 (Esc)">
+                  <SimpleTooltip content={uiText('shell_exit') + ' (Esc)'}>
                     <Button
                       type="button"
                       size="icon-xs"
                       variant="ghost"
                       className="size-6 rounded-full"
-                      aria-label="退出选择模式"
+                      aria-label={uiText('shell_exit')}
                       disabled={batchBusy}
                       onClick={exitSelectionMode}
                     >
@@ -861,12 +861,12 @@ export function Shell() {
               </motion.div>
             )}
             </AnimatePresence>
-            {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
-            {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
-            {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}
-            {pageFailed && <p className="library-limit" role="alert">{library.expired ? '列表已变化，请重新载入。' : '继续读取失败。'}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>{uiText('reader_retry')}</Button></p>}
+            {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?uiText('shell_building'):uiText('shell_build')}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
+            {library.searchLimited && <p className="library-limit" role="status">{uiText('shell_narrow')}</p>}
+            {library.searchPending && <p className="library-limit" role="status">{uiText('shell_pending')}</p>}
+            {pageFailed && <p className="library-limit" role="alert">{library.expired ? uiText('shell_changed') : uiText('shell_failed')}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>{uiText('reader_retry')}</Button></p>}
           </section>
-          {!overlay && <><Splitter label="调整文章列表宽度" value={Math.min(listWidth, listLimit)}
+          {!overlay && <><Splitter label={uiText('shell_list')} value={Math.min(listWidth, listLimit)}
             min={Math.min(listMinWidth, listLimit)} max={listLimit} disabled={listLimit <= listMinWidth}
             onResize={setListDraft} onCommit={value => { patch({ list_width: value }); setListDraft(null) }} />
             <div className="reader-slot">
@@ -913,11 +913,11 @@ export function Shell() {
       </Suspense>
       <ConfirmDialog
         open={Boolean(batchConfirm)}
-        title={batchConfirm ? (batchConfirm.action === 'archive' ? `归档所选 ${batchConfirm.ids.length} 篇文章？` : `永久删除所选 ${batchConfirm.ids.length} 篇文章？`) : ''}
+        title={batchConfirm ? (batchConfirm.action === 'archive' ? uiText('shell_askArchive', { n: String(batchConfirm.ids.length) }) : uiText('shell_askDelete', { n: String(batchConfirm.ids.length) })) : ''}
         description={batchConfirm?.action === 'archive'
-          ? '归档后可在设置的「归档管理」中恢复。关联的 AI 会话将变为只读。'
-          : '永久删除后无法恢复，刷新订阅时也不会再次拉取这些文章。关联的 AI 会话将变为只读。'}
-        confirmLabel={batchConfirm?.action === 'archive' ? '确认归档' : '确认永久删除'}
+          ? uiText('shell_archiveInfo')
+          : uiText('shell_deleteInfo')}
+        confirmLabel={batchConfirm?.action === 'archive' ? uiText('shell_confirmArchive') : uiText('shell_confirmDelete')}
         destructive={batchConfirm?.action === 'delete'}
         busy={batchBusy}
         onOpenChange={open => { if (!open && !batchBusy) setBatchConfirm(null) }}
@@ -925,15 +925,15 @@ export function Shell() {
       />
       <ConfirmDialog
         open={Boolean(deletingArticle)}
-        title={deletingArticle ? `永久删除“${deletingArticle.title || '无标题'}”？` : ''}
-        description="永久删除后无法恢复，刷新订阅时也不会再次拉取此文章。关联的 AI 会话将变为只读。"
-        confirmLabel="确认永久删除"
+        title={deletingArticle ? uiText('shell_askOne', { title: deletingArticle.title || uiText('shell_untitled') }) : ''}
+        description={uiText('shell_deleteInfo')}
+        confirmLabel={uiText('shell_confirmDelete')}
         destructive
         busy={deletingArticleBusy}
         onOpenChange={open => { if (!open && !deletingArticleBusy) setDeletingArticle(null) }}
         onConfirm={() => { void confirmDeleteArticle() }}
       />
-      <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? '已切换到瀑布流视图' : '已切换到列表视图'}</div>
+      <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? uiText('shell_masonry') : uiText('shell_rows')}</div>
       <ThemeRuntime motionMode={mode} />
       <UpdateReadyDialog monitor={updaterMonitor} />
       <SelectionToolbar />
