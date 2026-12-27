@@ -206,7 +206,7 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
     ? { text: runningMeta.runningSummary, icon: runningMeta.icon }
     : activeReasoningOnly
       ? { text: '正在思考', icon: 'sparkles' as const }
-      : summarizeToolActivity(toolNames)
+      : summarizeToolActivity(toolNames, uiText)
 
   return <div className="text-sm text-muted-foreground">
     <Button type="button" variant="ghost" size="sm"

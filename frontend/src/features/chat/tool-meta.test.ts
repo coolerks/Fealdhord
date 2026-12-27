@@ -81,3 +81,9 @@ it('评估管理工具兼容内置和 MCP 名称', () => {
   expect(getToolMeta('article_ai_create_job').label).toBe('创建评估任务')
   expect(getToolMeta('article_ai_control_job').label).toBe('管理评估任务')
 })
+
+it('相同译文不会合并不同工具组，别名仍按同组去重', () => {
+  const result = summarizeToolActivity(['article.get', 'article_get', 'article.search'],
+    key => key === 'activity_separator' ? ', ' : 'Done')
+  expect(result).toEqual({ text: 'Done, Done', icon: 'search' })
+})
