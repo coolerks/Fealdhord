@@ -89,92 +89,128 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 		return nil
 	} // Windows/Linux 的菜单由前端 Menubar 实现。
 	menu := application.NewMenu()
-	add := func(target *application.Menu, label, id, key string) {
-		item := target.Add(label).OnClick(func(*application.Context) { app.Event.Emit(CommandEventName, CommandEvent{ID: id}) })
+	items := make(map[*application.MenuItem]string)
+	add := func(target *application.Menu, id, key string) {
+		item := target.Add(MenuText("cmd_" + id)).OnClick(func(*application.Context) { app.Event.Emit(CommandEventName, CommandEvent{ID: id}) })
+		items[item] = "cmd_" + id
 		if key != "" {
 			item.SetAccelerator(key)
 		}
 	}
-	product := menu.AddSubmenu("折栈")
-	add(product, "关于折栈", "about", "")
-	add(product, "设置…", "settings", "Cmd+,")
+	submenu := func(key string) *application.Menu {
+		label := MenuText(key)
+		sub := menu.AddSubmenu(label)
+		items[menu.FindByLabel(label)] = key
+		return sub
+	}
+	product := submenu("menu_product")
+	add(product, "about", "")
+	add(product, "settings", "Cmd+,")
 	product.AddSeparator()
 	product.AddRole(application.ServicesMenu)
 	product.AddSeparator()
 	product.AddRole(application.Hide).AddRole(application.HideOthers).AddRole(application.UnHide)
 	product.AddSeparator()
 	product.AddRole(application.Quit)
-	file := menu.AddSubmenu("文件")
-	add(file, "订阅管理…", "feeds", "Cmd+N")
-	add(file, "分类管理…", "categories", "")
-	add(file, "刷新订阅", "refresh", "Cmd+R")
+	file := submenu("menu_file")
+	add(file, "feeds", "Cmd+N")
+	add(file, "categories", "")
+	add(file, "refresh", "Cmd+R")
 	file.AddSeparator()
-	add(file, "导入 OPML…", "import-opml", "")
-	add(file, "导出 OPML…", "export-opml", "")
+	add(file, "import-opml", "")
+	add(file, "export-opml", "")
 	file.AddSeparator()
 	file.AddRole(application.CloseWindow)
-	edit := menu.AddSubmenu("编辑")
+	edit := submenu("menu_edit")
 	edit.AddRole(application.Undo).AddRole(application.Redo)
 	edit.AddSeparator()
 	edit.AddRole(application.Cut).AddRole(application.Copy).AddRole(application.Paste).AddRole(application.SelectAll)
 	edit.AddSeparator()
-	add(edit, "搜索文章", "search", "Cmd+F")
-	view := menu.AddSubmenu("显示")
-	add(view, "全部文章", "all", "Cmd+1")
-	add(view, "未读文章", "unread", "Cmd+2")
-	add(view, "收藏文章", "favorites", "Cmd+3")
-	add(view, "精选文章", "featured", "Cmd+4")
+	add(edit, "search", "Cmd+F")
+	view := submenu("menu_view")
+	add(view, "all", "Cmd+1")
+	add(view, "unread", "Cmd+2")
+	add(view, "favorites", "Cmd+3")
+	add(view, "featured", "Cmd+4")
 	view.AddSeparator()
-	add(view, "列表视图", "list", "")
-	add(view, "瀑布流视图", "masonry", "")
-	add(view, "显示/隐藏侧栏", "sidebar", "Cmd+Shift+L")
-	add(view, "显示/隐藏阅读面板", "reader", "")
-	add(view, "命令面板…", "palette", "Cmd+K")
+	add(view, "list", "")
+	add(view, "masonry", "")
+	add(view, "sidebar", "Cmd+Shift+L")
+	add(view, "reader", "")
+	add(view, "palette", "Cmd+K")
 	view.AddSeparator()
-	add(view, "跟随系统外观", "theme-system", "")
-	add(view, "浅色外观", "theme-light", "")
-	add(view, "深色外观", "theme-dark", "")
-	add(view, "恢复默认主题", "theme-reset", "")
+	add(view, "theme-system", "")
+	add(view, "theme-light", "")
+	add(view, "theme-dark", "")
+	add(view, "theme-reset", "")
 	view.AddSeparator()
 	view.AddRole(application.ToggleFullscreen)
-	reading := menu.AddSubmenu("文章")
-	add(reading, "上一篇", "previous", "")
-	add(reading, "下一篇", "next", "")
+	reading := submenu("menu_article")
+	add(reading, "previous", "")
+	add(reading, "next", "")
 	reading.AddSeparator()
-	add(reading, "切换阅读模式", "reader-mode", "")
-	add(reading, "在浏览器打开原文", "open-original", "")
+	add(reading, "reader-mode", "")
+	add(reading, "open-original", "")
 	reading.AddSeparator()
-	add(reading, "收藏/取消收藏", "favorite", "")
-	add(reading, "切换已读状态", "read", "")
+	add(reading, "favorite", "")
+	add(reading, "read", "")
 	aiMenu := menu.AddSubmenu("AI")
-	add(aiMenu, "打开 AI 助手", "chat", "")
+	add(aiMenu, "chat", "")
 	aiMenu.AddSeparator()
-	add(aiMenu, "服务与模型…", "ai", "")
-	add(aiMenu, "文章 AI…", "article-ai", "")
-	add(aiMenu, "翻译设置…", "translation", "")
+	add(aiMenu, "ai", "")
+	add(aiMenu, "article-ai", "")
+	add(aiMenu, "translation", "")
 	aiMenu.AddSeparator()
-	add(aiMenu, "工具权限…", "tool-permissions", "")
-	add(aiMenu, "MCP 扩展…", "mcp", "")
-	add(aiMenu, "Skills…", "skills", "")
-	add(aiMenu, "通知设置…", "notifications", "")
-	window := menu.AddSubmenu("窗口")
+	add(aiMenu, "tool-permissions", "")
+	add(aiMenu, "mcp", "")
+	add(aiMenu, "skills", "")
+	add(aiMenu, "notifications", "")
+	window := submenu("menu_window")
 	window.AddRole(application.Minimise).AddRole(application.Zoom)
-	help := menu.AddSubmenu("帮助")
-	add(help, "键盘快捷键与帮助", "help", "")
-	add(help, "运行日志…", "logs", "")
-	add(help, "连接诊断…", "diagnostics", "")
-	add(help, "关于折栈", "about", "")
-	developerItem := help.Add("开发者工具").SetHidden(!developerMode).OnClick(func(*application.Context) { openDeveloperTools() })
-	openUIDevtoolsItem := help.Add("OpenUI 调试器").SetHidden(!developerMode).OnClick(func(*application.Context) {
+	help := submenu("menu_help")
+	add(help, "help", "")
+	add(help, "logs", "")
+	add(help, "diagnostics", "")
+	add(help, "about", "")
+	developerItem := help.Add(MenuText("cmd_devtools")).SetHidden(!developerMode).OnClick(func(*application.Context) { openDeveloperTools() })
+	openUIDevtoolsItem := help.Add(MenuText("cmd_openui-devtools")).SetHidden(!developerMode).OnClick(func(*application.Context) {
 		app.Event.Emit(CommandEventName, CommandEvent{ID: "openui-devtools"})
 	})
 
-	labels := map[application.Role]string{application.Undo: "撤销", application.Redo: "重做", application.Cut: "剪切", application.Copy: "复制", application.Paste: "粘贴", application.SelectAll: "全选", application.Quit: "退出折栈", application.Hide: "隐藏折栈", application.HideOthers: "隐藏其他", application.UnHide: "显示全部", application.ServicesMenu: "服务", application.CloseWindow: "关闭窗口", application.ToggleFullscreen: "切换全屏", application.Minimise: "最小化", application.Zoom: "缩放窗口"}
-	for role, label := range labels {
+	items[developerItem] = "cmd_devtools"
+	items[openUIDevtoolsItem] = "cmd_openui-devtools"
+	roles := map[application.Role]string{
+		application.Undo:             "menu_undo",
+		application.Redo:             "menu_redo",
+		application.Cut:              "menu_cut",
+		application.Copy:             "menu_copy",
+		application.Paste:            "menu_paste",
+		application.SelectAll:        "menu_selectAll",
+		application.Quit:             "cmd_quit",
+		application.Hide:             "menu_hide",
+		application.HideOthers:       "menu_hideOthers",
+		application.UnHide:           "menu_showAll",
+		application.ServicesMenu:     "menu_services",
+		application.CloseWindow:      "cmd_close",
+		application.ToggleFullscreen: "cmd_fullscreen",
+		application.Minimise:         "cmd_minimize",
+		application.Zoom:             "cmd_maximize",
+	}
+	for role, key := range roles {
 		if item := menu.FindByRole(role); item != nil {
-			item.SetLabel(label)
+			items[item] = key
 		}
 	}
+	updateMenuLanguage = func() {
+		for item, key := range items {
+			label := MenuText(key)
+			item.SetLabel(label)
+			if sub := item.GetSubmenu(); sub != nil {
+				sub.SetLabel(label)
+			}
+		}
+	}
+	updateMenuLanguage()
 	app.Menu.SetApplicationMenu(menu)
 	var latestRevision int64
 	return func(enabled bool, revision int64) {

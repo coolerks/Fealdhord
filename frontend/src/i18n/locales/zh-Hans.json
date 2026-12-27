@@ -124,5 +124,9 @@
   "nav_retry": "重试导航",
   "nav_expand": "展开分类 {{title}}",
   "nav_collapse": "收起分类 {{title}}",
-  "nav_category": "浏览分类 {{title}}"
+  "nav_category": "浏览分类 {{title}}",
+  "menu_show": "显示折栈",
+  "menu_import": "导入 OPML",
+  "menu_export": "导出 OPML",
+  "menu_files": "OPML 订阅文件"
 }

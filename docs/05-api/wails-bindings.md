@@ -230,3 +230,6 @@ Filter.ids 可选，传入时与其他范围条件取交集，最多 5000 个 ID
 ### 精选方案
 
 DraftPolicy(message,current) 仅发送要求和当前草案，使用精选模型和滚动预算，返回 policy 与 reason，不存储或触发评估。ApplyPolicy 原子保存偏好、五项权重和 minimumScore、minimumQuality，并使精选游标过期。五个权重须为非负整数、合计 100 且相关性小于 100。门槛为 0 至 100 的整数。新评分 Evidence 包含 kind、sufficiency、flag 和本地计算的 ceiling。旧记录无 Evidence。
+
+## 桌面语言事件
+前端启动和语言变化时向 Go 发送 `fealdhord:ui-language`，data 为单个支持的语言标签字符串。Go 仅加载内嵌资源，忽略非字符串和未知标签，不接受路径或翻译内容。该事件不修改服务端配置、命令 ID 或快捷键。

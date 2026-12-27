@@ -124,5 +124,9 @@
   "nav_retry": "Reintentar navegación",
   "nav_expand": "Expandir categoría {{title}}",
   "nav_collapse": "Contraer categoría {{title}}",
-  "nav_category": "Ver categoría {{title}}"
+  "nav_category": "Ver categoría {{title}}",
+  "menu_show": "Mostrar Fealdhord",
+  "menu_import": "Importar OPML",
+  "menu_export": "Exportar OPML",
+  "menu_files": "Archivos de suscripción OPML"
 }

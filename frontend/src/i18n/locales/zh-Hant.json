@@ -124,5 +124,9 @@
   "nav_retry": "重試導覽",
   "nav_expand": "展開分類 {{title}}",
   "nav_collapse": "收合分類 {{title}}",
-  "nav_category": "瀏覽分類 {{title}}"
+  "nav_category": "瀏覽分類 {{title}}",
+  "menu_show": "顯示折棧",
+  "menu_import": "匯入 OPML",
+  "menu_export": "匯出 OPML",
+  "menu_files": "OPML 訂閱檔案"
 }

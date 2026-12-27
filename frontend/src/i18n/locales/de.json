@@ -124,5 +124,9 @@
   "nav_retry": "Navigation neu laden",
   "nav_expand": "Kategorie {{title}} aufklappen",
   "nav_collapse": "Kategorie {{title}} zuklappen",
-  "nav_category": "Kategorie {{title}} anzeigen"
+  "nav_category": "Kategorie {{title}} anzeigen",
+  "menu_show": "Fealdhord anzeigen",
+  "menu_import": "OPML importieren",
+  "menu_export": "OPML exportieren",
+  "menu_files": "OPML-Abonnementdateien"
 }

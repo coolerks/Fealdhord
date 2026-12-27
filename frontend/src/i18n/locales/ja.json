@@ -124,5 +124,9 @@
   "nav_retry": "ナビゲーションを再読み込み",
   "nav_expand": "カテゴリー {{title}} を展開",
   "nav_collapse": "カテゴリー {{title}} を折りたたむ",
-  "nav_category": "カテゴリー {{title}} を表示"
+  "nav_category": "カテゴリー {{title}} を表示",
+  "menu_show": "Fealdhord を表示",
+  "menu_import": "OPML を読み込む",
+  "menu_export": "OPML を書き出す",
+  "menu_files": "OPML 購読ファイル"
 }

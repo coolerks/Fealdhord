@@ -333,12 +333,12 @@ func main() {
 		if mainWindow == nil || ctx.Err() != nil {
 			return "", context.Canceled
 		}
-		return desktop.Dialog.OpenFile().SetTitle("导入 OPML").AddFilter("OPML 订阅文件", "*.opml;*.xml").AttachToWindow(mainWindow).PromptForSingleSelection()
+		return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("menu_import")).AddFilter(desktopintegration.MenuText("menu_files"), "*.opml;*.xml").AttachToWindow(mainWindow).PromptForSingleSelection()
 	}, func(ctx context.Context) (string, error) {
 		if mainWindow == nil || ctx.Err() != nil {
 			return "", context.Canceled
 		}
-		return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{Title: "导出 OPML", Filename: "Fealdhord.opml", Filters: []application.FileFilter{{DisplayName: "OPML 订阅文件", Pattern: "*.opml;*.xml"}}, Window: mainWindow}).PromptForSingleSelection()
+		return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{Title: desktopintegration.MenuText("menu_export"), Filename: "Fealdhord.opml", Filters: []application.FileFilter{{DisplayName: desktopintegration.MenuText("menu_files"), Pattern: "*.opml;*.xml"}}, Window: mainWindow}).PromptForSingleSelection()
 	}, changed, func(ids []string) error {
 		result := refreshService.Start(context.Background(), refresh.StartRequest{FeedIDs: ids})
 		if !result.OK {

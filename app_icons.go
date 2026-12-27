@@ -31,14 +31,20 @@ func installTray(app *application.App, window *application.WebviewWindow) {
 	showWindow := func() { desktopintegration.RestoreMainWindow(window) }
 
 	menu := app.NewMenu()
-	menu.Add("显示折栈").OnClick(func(*application.Context) { showWindow() })
+	show := menu.Add(desktopintegration.MenuText("menu_show")).OnClick(func(*application.Context) { showWindow() })
 	menu.AddSeparator()
-	menu.Add("退出折栈").OnClick(func(*application.Context) { app.Quit() })
+	quit := menu.Add(desktopintegration.MenuText("cmd_quit")).OnClick(func(*application.Context) { app.Quit() })
 
 	tray := app.SystemTray.New()
 	tray.OnClick(showWindow)
 	tray.SetMenu(menu)
-	tray.SetTooltip("折栈")
+	tray.SetTooltip(desktopintegration.MenuText("menu_product"))
+	desktopintegration.InstallLanguage(app, func() {
+		show.SetLabel(desktopintegration.MenuText("menu_show"))
+		quit.SetLabel(desktopintegration.MenuText("cmd_quit"))
+		tray.SetTooltip(desktopintegration.MenuText("menu_product"))
+		menu.Update()
+	})
 	switch runtime.GOOS {
 	case "darwin":
 		tray.SetTemplateIcon(trayTemplate)

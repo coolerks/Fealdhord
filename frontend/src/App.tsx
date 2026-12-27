@@ -1,3 +1,4 @@
+import { useLocale } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { AIApprovals } from '@/features/chat/AIApprovals'
 import { Toaster } from '@/components/ui/toast'
@@ -30,6 +31,11 @@ function IconMotionProvider({children}:{children:React.ReactNode}) {
 }
 
 function PreferencesGate() {
+  const locale = useLocale()
+  useEffect(() => {
+    if (webMode || isDemoMode() || import.meta.env.MODE === 'test') return
+    void Events.Emit('fealdhord:ui-language', locale).catch(() => console.warn('Desktop menu language update failed'))
+  }, [locale])
   const preferences = useWorkspace(state => state.preferences)
   const initialize = useWorkspace(state => state.initialize)
   const query = useQuery({ queryKey: ['settings', 'preferences'], queryFn: preferencesAPI.get, staleTime: Infinity, retry: false })

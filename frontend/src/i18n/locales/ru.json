@@ -124,5 +124,9 @@
   "nav_retry": "Повторить загрузку меню",
   "nav_expand": "Развернуть категорию {{title}}",
   "nav_collapse": "Свернуть категорию {{title}}",
-  "nav_category": "Открыть категорию {{title}}"
+  "nav_category": "Открыть категорию {{title}}",
+  "menu_show": "Показать Fealdhord",
+  "menu_import": "Импорт OPML",
+  "menu_export": "Экспорт OPML",
+  "menu_files": "Файлы подписок OPML"
 }

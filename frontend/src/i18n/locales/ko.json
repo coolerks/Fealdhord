@@ -124,5 +124,9 @@
   "nav_retry": "탐색 다시 시도",
   "nav_expand": "{{title}} 카테고리 펼치기",
   "nav_collapse": "{{title}} 카테고리 접기",
-  "nav_category": "{{title}} 카테고리 보기"
+  "nav_category": "{{title}} 카테고리 보기",
+  "menu_show": "Fealdhord 보기",
+  "menu_import": "OPML 가져오기",
+  "menu_export": "OPML 내보내기",
+  "menu_files": "OPML 구독 파일"
 }
