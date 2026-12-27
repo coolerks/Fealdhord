@@ -31,44 +31,23 @@ export function CategoryTabs({ page, feed = false }: { page: Landing; feed?: boo
   const uiText = useUI()
   return (
     <ChoiceTabs
-      aria-label={feed ? '订阅视图' : '分类视图'}
+      aria-label={feed ? uiText('overview_feed') : uiText('overview_category')}
       value={page}
       onValueChange={(v) => useWorkspace.setState({ categoryPage: v === 'overview' ? v : 'articles' })}
     >
-      <TabsTrigger value="overview">概览</TabsTrigger>
+      <TabsTrigger value="overview">{uiText('track_overview')}</TabsTrigger>
       <TabsTrigger value="articles">{uiText('menu_article')}</TabsTrigger>
     </ChoiceTabs>
   )
 }
 
-const contentRanges = [
-  {
-    value: 'smart',
-    label: '智能近期',
-    group: '按内容',
-    description: '优先最近 7 天；文章不足 5 篇时自动补齐最新 20 篇',
-  },
-  { value: 'unread', label: '仅未读', group: '按内容', description: '汇总最新未读文章（最多 40 篇）' },
-  { value: 'latest:20', label: '最新 20 篇', group: '按内容' },
-  { value: 'latest:40', label: '最新 40 篇', group: '按内容' },
-]
-
-const timeRanges = [
-  { value: '1', label: '最近 24 小时', group: '按时间' },
-  { value: '3', label: '最近 3 天', group: '按时间' },
-  { value: '7', label: '最近 7 天', group: '按时间' },
-  { value: '30', label: '最近 30 天', group: '按时间' },
-  { value: '90', label: '最近 90 天', group: '按时间' },
-  { value: 'custom', label: '自定义日期', group: '按时间' },
-]
-
-function formatDateSpan(dates: string[]) {
+function formatDateSpan(dates: string[], locale: string) {
   const validDates = dates.filter(Boolean).sort()
   if (!validDates.length) return ''
   const first = validDates[0]
   const last = validDates[validDates.length - 1]
   const sameYear = first.slice(0, 4) === last.slice(0, 4)
-  const fmt = (d: string) => (sameYear ? d.slice(5) : d).replaceAll('-', '/')
+  const fmt = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString(locale, { year: sameYear ? undefined : 'numeric', month: 'short', day: 'numeric' })
   return first === last ? fmt(first) : `${fmt(first)}–${fmt(last)}`
 }
 
@@ -84,7 +63,7 @@ export function CategoryOverview({
   inert?: boolean
 }) {
   const locale = useLocale()
-  const t = useUI()
+  const uiText = useUI()
   const feed = category.id.startsWith('feed:')
   const global = useTracking((s) => s.global)
   const layout = config.layout ?? global.layout ?? {}
@@ -193,26 +172,46 @@ export function CategoryOverview({
   const highlights = recommend(candidates, reading, picks, sources, layout.count ?? 3)
   const remaining = candidates.filter((s) => !highlights.some((h) => h.source.id === s.id))
   const ready = valid && !query.isError && !!snapshot && sources.length > 0
+  const contentRanges = [
+    {
+      value: 'smart',
+      label: uiText('overview_smart'),
+      group: uiText('overview_content'),
+      description: uiText('overview_smartHint'),
+    },
+    { value: 'unread', label: uiText('list_unread'), group: uiText('overview_content'), description: uiText('overview_unreadHint') },
+    { value: 'latest:20', label: uiText('overview_latest', { n: '20' }), group: uiText('overview_content') },
+    { value: 'latest:40', label: uiText('overview_latest', { n: '40' }), group: uiText('overview_content') },
+  ]
+
+  const timeRanges = [
+    { value: '1', label: uiText('overview_hours'), group: uiText('overview_time') },
+    { value: '3', label: uiText('overview_days', { n: '3' }), group: uiText('overview_time') },
+    { value: '7', label: uiText('overview_days', { n: '7' }), group: uiText('overview_time') },
+    { value: '30', label: uiText('overview_days', { n: '30' }), group: uiText('overview_time') },
+    { value: '90', label: uiText('overview_days', { n: '90' }), group: uiText('overview_time') },
+    { value: 'custom', label: uiText('overview_custom'), group: uiText('overview_time') },
+  ]
   const options = [
     ...contentRanges,
-    ...(last ? [{ value: 'last:' + last, label: '自上次查看以来', group: '按时间' }] : []),
+    ...(last ? [{ value: 'last:' + last, label: uiText('overview_since'), group: uiText('overview_time') }] : []),
     ...timeRanges,
   ]
-  const span = formatDateSpan(sources.map((s) => s.date))
+  const span = formatDateSpan(sources.map((s) => s.date), locale)
   const metaParts = snapshot
     ? [
-        `${snapshot.more ? '最近 ' : ''}${sources.length} 篇`,
+        uiText(snapshot.more ? 'overview_latest' : 'brief_count', { n: String(sources.length) }),
         span,
-        feeds.length ? `${feeds.length} 个来源` : '',
+        feeds.length ? uiText('brief_sources', { n: String(feeds.length) }) : '',
         snapshot.updated
-          ? t('reply_updated', {time:new Date(snapshot.updated).toLocaleString(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})
+          ? uiText('reply_updated', {time:new Date(snapshot.updated).toLocaleString(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})
           : '',
       ].filter(Boolean)
     : []
   const metaText = metaParts.join(' · ')
   return (
     <section
-      aria-label={feed ? '订阅概览' : '分类概览'}
+      aria-label={feed ? uiText('overview_feeds') : uiText('preview_category')}
       className="brief isolate flex min-h-0 min-w-0 flex-col"
       inert={inert || undefined}
       aria-hidden={inert || undefined}
@@ -221,13 +220,13 @@ export function CategoryOverview({
         <div className="toolbar-lead">
           <div className="articles-heading">
             <h1>{category.name}</h1>
-            <span>{snapshot ? `本期 ${sources.length} 篇` : '概览'}</span>
+            <span>{snapshot ? uiText('overview_issue', { n: String(sources.length) }) : uiText('track_overview')}</span>
           </div>
           <CategoryTabs feed={feed} page="overview" />
         </div>
-        <div className="toolbar-actions" role="group" aria-label="概览操作">
+        <div className="toolbar-actions" role="group" aria-label={uiText('overview_actions')}>
           <SearchableSelect
-            label="回顾范围"
+            label={uiText('overview_range')}
             variant="ghost"
             className="w-auto gap-2 text-[13px]"
             options={options}
@@ -239,15 +238,15 @@ export function CategoryOverview({
             <SimpleTooltip
               content={
                 snapshot?.added
-                  ? `另有 ${snapshot.added} 篇新文章待更新；发送追踪方向、目标及文章标题、来源、日期和摘要至概览模型`
-                  : '发送追踪方向、目标及文章标题、来源、日期和摘要至概览模型'
+                  ? uiText('overview_added', { n: String(snapshot.added) }) + ' · ' + uiText('overview_disclose')
+                  : uiText('overview_disclose')
               }
             >
               <Button
                 size="sm"
                 variant={report ? 'outline' : 'default'}
                 className="brief-generate h-7 gap-1.5 px-2.5 text-xs"
-                aria-label={generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}
+                aria-label={generate.isPending ? uiText('overview_pending') : report ? uiText('overview_update') : uiText('overview_generate')}
                 disabled={!valid || generate.isPending}
                 onClick={() => generate.mutate()}
               >
@@ -258,9 +257,9 @@ export function CategoryOverview({
                 ) : (
                   <Sparkles className="size-3.5" />
                 )}
-                <span>{generate.isPending ? '生成中…' : report ? '更新概览' : '生成 AI 概览'}</span>
+                <span>{generate.isPending ? uiText('overview_pending') : report ? uiText('overview_update') : uiText('overview_generate')}</span>
                 {!!snapshot?.added && !generate.isPending && (
-                  <span className="brief-added-badge" aria-label={`另有 ${snapshot.added} 篇新文章待更新`}>
+                  <span className="brief-added-badge" aria-label={uiText('overview_added', { n: String(snapshot.added) })}>
                     +{snapshot.added}
                   </span>
                 )}
@@ -272,7 +271,7 @@ export function CategoryOverview({
             <SemanticButton
               icon={Sparkles}
               meaning="ai"
-              label={t('list_category')}
+              label={uiText('list_category')}
               className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
               data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}
               onClick={() =>
@@ -291,16 +290,16 @@ export function CategoryOverview({
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <CalendarDays className="size-4 text-muted-foreground" />
               <Input
-                aria-label="开始日期"
+                aria-label={uiText('overview_start')}
                 className="w-40"
                 type="date"
                 disabled={generate.isPending}
                 value={since}
                 onChange={(e) => setSince(e.target.value)}
               />
-              <span className="text-xs text-muted-foreground">{t('common_to')}</span>
+              <span className="text-xs text-muted-foreground">{uiText('common_to')}</span>
               <Input
-                aria-label="结束日期"
+                aria-label={uiText('shell_end')}
                 className="w-40"
                 type="date"
                 disabled={generate.isPending}
@@ -311,12 +310,12 @@ export function CategoryOverview({
           )}
           {generate.isError && (
             <p role="alert" className="mb-3 text-sm text-destructive">
-              生成失败，请检查概览模型配置、连接和上下文容量后重试。
+              {uiText('overview_error')}
             </p>
           )}
           {jump.isError && (
             <p role="alert" className="mb-3 text-sm text-destructive">
-              原文暂时无法打开，请刷新后重试。
+              {uiText('feedback_unavailable')}
             </p>
           )}
           {ready && (
@@ -353,24 +352,24 @@ export function CategoryOverview({
                     <Inbox className="size-8" strokeWidth={1.4} />
                   )}
                   {!valid
-                    ? '请选择有效的起止日期'
+                    ? uiText('overview_dates')
                     : query.isError
-                      ? '无法读取文章'
+                      ? uiText('palette_readError')
                       : !snapshot
-                        ? '正在读取…'
+                        ? uiText('common_loading')
                         : period === 'unread'
-                          ? '当前没有未读文章'
+                          ? uiText('feedback_none')
                           : period === 'smart' || period.startsWith('latest:')
-                            ? '当前暂无文章'
-                            : '这段时间没有文章'}
+                            ? uiText('press_none')
+                            : uiText('overview_empty')}
                   {query.isError && (
                     <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                      重新加载
+                      {uiText('overview_reload')}
                     </Button>
                   )}
                   {valid && snapshot && !sources.length && period !== 'smart' && (
                     <Button variant="outline" size="sm" onClick={() => choosePeriod('smart')}>
-                      查看智能近期
+                      {uiText('overview_show')}
                     </Button>
                   )}
                 </div>
@@ -378,13 +377,13 @@ export function CategoryOverview({
                 <>
                   {filtered && <ActiveFilters filters={filters} select={select} clear={clear} total={visible.length} />}
                   {filtered && !visible.length && (
-                    <p className="py-8 text-center text-sm text-muted-foreground">没有同时符合这些条件的文章</p>
+                    <p className="py-8 text-center text-sm text-muted-foreground">{uiText('hub_noResults')}</p>
                   )}
                   {!!highlights.length && (
                     <section className="edition-reading">
                       <h2 className="brief-heading mb-4">
                         <BookOpen />
-                        {picks.length || highlights.some((h) => h.score != null) ? '值得阅读' : '近期文章'}
+                        {picks.length || highlights.some((h) => h.score != null) ? uiText('overview_worth') : uiText('overview_recent')}
                       </h2>
                       <div className="edition-grid">
                         {highlights.map(({ source, reason, score }, index) => (
@@ -419,13 +418,13 @@ export function CategoryOverview({
                     <section>
                       <h2 className="brief-heading">
                         <Activity />
-                        重要动态
+                        {uiText('overview_highlights')}
                       </h2>
                       <ol className="mt-5">
                         {events.map(({ item, date }, i) => (
                           <li className="brief-event" key={i}>
                             <time dateTime={date}>
-                              {events[i - 1]?.date !== date && date.slice(5).replace('-', '/')}
+                              {events[i - 1]?.date !== date && formatDateSpan([date], locale)}
                             </time>
                             {renderItem(item)}
                           </li>
@@ -442,7 +441,7 @@ export function CategoryOverview({
                         className="-ml-2 mt-2 text-muted-foreground hover:text-foreground"
                         onClick={() => useWorkspace.setState({ categoryPage: 'articles' })}
                       >
-                        在文章视图中查看全部
+                        {uiText('overview_all')}
                         <ArrowRight className="size-3.5" />
                       </Button>
                     </section>

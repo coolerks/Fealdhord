@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { architecture } from './EditionArchitecture'
 import { abstract, brush, pelican, creatures, curious, nature, studies } from './EditionArt'
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
@@ -242,6 +243,7 @@ function nextScene() {
 }
 
 export function EditionLandscape() {
+  const uiText = useUI()
   const id = useId()
   const [index, setIndex] = useState(nextScene)
   const scene = scenes[index]
@@ -277,12 +279,12 @@ export function EditionLandscape() {
         <g fill={ink}>{scene.art}</g>
         <path filter={'url(#' + id + 'grain)'} opacity=".17" d="M0 0H540V220H0Z" />
       </svg>
-      <SimpleTooltip content={scene.name + ' · ' + (index + 1) + '/' + scenes.length + ' · 切换插画'}>
+      <SimpleTooltip content={scene.name + ' · ' + (index + 1) + '/' + scenes.length + ' · ' + uiText('overview_art')}>
         <Button
           size="icon-sm"
           variant="ghost"
           className="edition-switch"
-          aria-label="切换插画"
+          aria-label={uiText('overview_art')}
           aria-description={scene.name + ' · ' + (index + 1) + '/' + scenes.length}
           onClick={() => setIndex(next)}
         >
