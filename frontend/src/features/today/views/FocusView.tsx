@@ -306,7 +306,7 @@ export function FocusView(props: TodayViewSharedProps) {
     [goStep, onToggleRead, onlyUnread],
   )
 
-  // 键盘沉浸操控：↑/↓ 或 J/K 上下滑刷，Enter/Space 阅读全文，D 标已读并切下一篇，F 收藏，T 切换译文/原文
+  // 键盘沉浸操控：↑/↓ 或 J/K 上下滑刷，Enter/Space 阅读全文，D {uiText('focus_advance')}，F {uiText('favorites')}，T 切换译文/原文
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || drawerOpen) return
@@ -384,14 +384,14 @@ export function FocusView(props: TodayViewSharedProps) {
   const progressPct = feed.length > 0 ? Math.round(((safeIndex + 1) / feed.length) * 100) : 100
 
   const panelTabs: { key: PanelKey; label: string; enabled: boolean }[] = [
-    { key: 'briefing', label: '简报', enabled: show('briefing') },
-    { key: 'gems', label: '低频更新', enabled: show('rare_gems') && snapshot.rare_gems.length > 0 },
-    { key: 'topics', label: '同题', enabled: show('topics') && snapshot.topics.length > 0 },
-    { key: 'read_later', label: '稍后读', enabled: show('read_later') },
-    { key: 'on_this_day', label: '历史上的今天', enabled: show('on_this_day') },
-    { key: 'notes', label: '今日笔记', enabled: show('today_notes') },
-    { key: 'pace', label: '阅读进度', enabled: show('reading_pace') },
-    { key: 'pulse', label: '订阅雷达', enabled: show('feed_pulse') },
+    { key: 'briefing', label: uiText('focus_brief'), enabled: show('briefing') },
+    { key: 'gems', label: uiText('focus_rare'), enabled: show('rare_gems') && snapshot.rare_gems.length > 0 },
+    { key: 'topics', label: uiText('focus_topics'), enabled: show('topics') && snapshot.topics.length > 0 },
+    { key: 'read_later', label: uiText('focus_later'), enabled: show('read_later') },
+    { key: 'on_this_day', label: uiText('module_on_this_day'), enabled: show('on_this_day') },
+    { key: 'notes', label: uiText('focus_notes'), enabled: show('today_notes') },
+    { key: 'pace', label: uiText('focus_pace'), enabled: show('reading_pace') },
+    { key: 'pulse', label: uiText('focus_pulse'), enabled: show('feed_pulse') },
   ]
   const availablePanels = panelTabs.filter(t => t.enabled)
 
@@ -436,18 +436,18 @@ export function FocusView(props: TodayViewSharedProps) {
       <div className="flex shrink-0 items-center justify-between gap-3 px-6 pt-3 pb-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-3 tabular-nums">
           <span>
-            今日已读 <strong className="font-semibold text-foreground"><AnimatedNumber value={snapshot.stats.read_articles} /></strong> / {snapshot.stats.total_articles}
+            {uiText('focus_read')} <strong className="font-semibold text-foreground"><AnimatedNumber value={snapshot.stats.read_articles} /></strong> / {snapshot.stats.total_articles}
           </span>
           {feed.length > 0 && (
             <span className="text-muted-foreground/80">
-              第 {safeIndex + 1} / {feed.length}{activeEarlier.hasMore ? '+' : ''} 篇
-              {currentItem?.tier === 'earlier' ? ` · 往期（${formatRelativeDayLabel(currentItem.article.sort_at, locale)}）` : ''}
+              {safeIndex + 1} / {feed.length}{activeEarlier.hasMore ? '+' : ''}
+              {currentItem?.tier === 'earlier' ? ` · ${formatRelativeDayLabel(currentItem.article.sort_at, locale)}` : ''}
             </span>
           )}
           {activeEarlier.loading && (
             <span className="inline-flex items-center gap-1 text-muted-foreground">
               <LoaderCircle className="size-3 animate-spin" />
-              加载往期
+              {uiText('focus_earlier')}
             </span>
           )}
         </div>
@@ -462,7 +462,7 @@ export function FocusView(props: TodayViewSharedProps) {
             )}
           >
             {isTranslatingCurrent ? <LoaderCircle className="size-3 animate-spin" /> : <Languages className="size-3" />}
-            {showTranslated ? '自动译文' : '仅原文'}
+            {showTranslated ? uiText('focus_translated') : uiText('layout_source')}
           </button>
 
           <button
@@ -473,7 +473,7 @@ export function FocusView(props: TodayViewSharedProps) {
             }}
             className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            {onlyUnread ? '仅刷未读' : '包含已读'}
+            {onlyUnread ? uiText('press_only') : uiText('focus_include')}
           </button>
 
           {availablePanels.length > 0 && (
@@ -489,7 +489,7 @@ export function FocusView(props: TodayViewSharedProps) {
               }}
             >
               <Layers className="size-3.5" />
-              简报与更多
+              {uiText('focus_more')}
             </Button>
           )}
         </div>
@@ -535,7 +535,7 @@ export function FocusView(props: TodayViewSharedProps) {
                         {currentItem.article.category_name && <span>· {currentItem.article.category_name}</span>}
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-2 tabular-nums">
-                        {currentItem.tier === 'pick' && <span className="font-medium text-primary">今日精选</span>}
+                        {currentItem.tier === 'pick' && <span className="font-medium text-primary">{uiText('focus_picks')}</span>}
                         {currentItem.tier === 'earlier' && (
                           <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground/80">
                             {formatRelativeDayLabel(currentItem.article.sort_at, locale)}
@@ -543,7 +543,7 @@ export function FocusView(props: TodayViewSharedProps) {
                         )}
                         <span className="inline-flex items-center gap-1">
                           <Clock className="size-3.5" />
-                          {currentItem.article.read_minutes} 分钟
+                          {currentItem.article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}
                         </span>
                         <span>{formatTimeShort(currentItem.article.sort_at, locale)}</span>
                       </span>
@@ -580,7 +580,7 @@ export function FocusView(props: TodayViewSharedProps) {
                           onClick={() => onOpenArticle(currentItem.article.id)}
                         >
                           <BookOpen className="size-4" />
-                          读全文
+                          {uiText('focus_full')}
                         </Button>
                         <Button
                           variant="secondary"
@@ -588,7 +588,7 @@ export function FocusView(props: TodayViewSharedProps) {
                           onClick={() => markReadAndAdvance(currentItem.article)}
                         >
                           <Check className="size-4" />
-                          {currentItem.article.is_read ? '下一篇' : '已读并下一篇'}
+                          {currentItem.article.is_read ? uiText('cmd_next') : uiText('focus_advance')}
                         </Button>
                       </div>
 
@@ -598,7 +598,7 @@ export function FocusView(props: TodayViewSharedProps) {
                           onClick={() => goStep(1)}
                           className="group hidden max-w-[260px] items-center gap-1.5 text-right text-xs text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
                         >
-                          <span className="truncate">下一篇：{resolveTitle(nextItem.article)}</span>
+                          <span className="truncate">{uiText('cmd_next')} · {resolveTitle(nextItem.article)}</span>
                           <ChevronDown className="size-3.5 shrink-0 transition-transform group-hover:translate-y-0.5" />
                         </button>
                       ) : activeEarlier.hasMore ? (
@@ -609,7 +609,7 @@ export function FocusView(props: TodayViewSharedProps) {
                           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                         >
                           {activeEarlier.loading ? <LoaderCircle className="size-3.5 animate-spin" /> : <ChevronDown className="size-3.5" />}
-                          继续加载之前的文章
+                          {uiText('focus_load')}
                         </button>
                       ) : null}
                     </div>
@@ -619,7 +619,7 @@ export function FocusView(props: TodayViewSharedProps) {
             </div>
 
             {/* 右侧极简竖向操作栏 */}
-            <aside className="hidden shrink-0 flex-col items-center gap-2 sm:flex" aria-label="聚焦快捷操作">
+            <aside className="hidden shrink-0 flex-col items-center gap-2 sm:flex" aria-label={uiText('focus_actions')}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -633,7 +633,7 @@ export function FocusView(props: TodayViewSharedProps) {
                     <ChevronUp className="size-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="left">上一篇 (↑ / K)</TooltipContent>
+                <TooltipContent side="left">{uiText('cmd_previous')} (↑ / K)</TooltipContent>
               </Tooltip>
 
               <Tooltip>
@@ -642,13 +642,13 @@ export function FocusView(props: TodayViewSharedProps) {
                     variant="outline"
                     size="icon"
                     className="size-10 rounded-full"
-                    aria-label={currentItem.article.is_favorite ? '取消收藏' : '收藏'}
+                    aria-label={currentItem.article.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                     onClick={() => onToggleFavorite(currentItem.article)}
                   >
                     <Star className={cn('size-4', currentItem.article.is_favorite && 'fill-amber-400 text-amber-500')} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="left">收藏 (F)</TooltipContent>
+                <TooltipContent side="left">{uiText('favorites')} (F)</TooltipContent>
               </Tooltip>
 
               <Tooltip>
@@ -657,13 +657,13 @@ export function FocusView(props: TodayViewSharedProps) {
                     variant="outline"
                     size="icon"
                     className="size-10 rounded-full"
-                    aria-label="标已读并切下一篇"
+                    aria-label={uiText('focus_advance')}
                     onClick={() => markReadAndAdvance(currentItem.article)}
                   >
                     <Check className={cn('size-4', currentItem.article.is_read && 'text-emerald-500')} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="left">已读并下一篇 (D)</TooltipContent>
+                <TooltipContent side="left">{uiText('focus_advance')} (D)</TooltipContent>
               </Tooltip>
 
               <Tooltip>
@@ -672,7 +672,7 @@ export function FocusView(props: TodayViewSharedProps) {
                     variant="outline"
                     size="icon"
                     className="size-10 rounded-full"
-                    aria-label="切换译文或重新翻译"
+                    aria-label={uiText('focus_switch')}
                     onClick={() => {
                       if (!showTranslated) {
                         setShowTranslated(true)
@@ -692,7 +692,7 @@ export function FocusView(props: TodayViewSharedProps) {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="left">
-                  {showTranslated ? '切换原文 (T)' : '显示译文 (T)'}
+                  {showTranslated ? uiText('notes_original') + ' (T)' : uiText('notes_translation') + ' (T)'}
                 </TooltipContent>
               </Tooltip>
 
@@ -715,14 +715,14 @@ export function FocusView(props: TodayViewSharedProps) {
                     <ChevronDown className="size-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="left">下一篇 (↓ / J)</TooltipContent>
+                <TooltipContent side="left">{uiText('cmd_next')} (↓ / J)</TooltipContent>
               </Tooltip>
             </aside>
           </div>
         ) : activeEarlier.loading ? (
           <div className="flex flex-col items-center gap-3 text-xs text-muted-foreground">
             <LoaderCircle className="size-6 animate-spin text-primary" />
-            <span>正在为你衔接更早的文章…</span>
+            <span>{uiText('focus_loading')}</span>
           </div>
         ) : snapshot.window_mode === 'empty' && activeEarlier.items.length === 0 ? (
           <div className="w-full max-w-xl">
@@ -736,9 +736,9 @@ export function FocusView(props: TodayViewSharedProps) {
           <div className="flex max-w-md flex-col items-center gap-4 text-center">
             <CheckCircle2 className="size-10 text-emerald-500" />
             <div className="space-y-1">
-              <h2 className="text-xl font-semibold text-foreground">全部未读已刷完</h2>
+              <h2 className="text-xl font-semibold text-foreground">{uiText('focus_done')}</h2>
               <p className="text-sm text-muted-foreground tabular-nums">
-                今天专注阅读 {formatDuration(snapshot.stats.reading_seconds, locale)} · 连续打卡第 {snapshot.stats.streak_days} 天
+                {uiText('press_reading')} · {formatDuration(snapshot.stats.reading_seconds, locale)} · {uiText('press_streak', { days: snapshot.stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' }) })}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -753,7 +753,7 @@ export function FocusView(props: TodayViewSharedProps) {
                 }}
               >
                 <RotateCcw className="size-3.5" />
-                重温今日与往期（包含已读）
+                {uiText('focus_revisit')}
               </Button>
               {availablePanels.length > 0 && (
                 <Button
@@ -766,7 +766,7 @@ export function FocusView(props: TodayViewSharedProps) {
                   }}
                 >
                   <Sparkles className="size-3.5" />
-                  看看简报与历史
+                  {uiText('focus_history')}
                 </Button>
               )}
             </div>
@@ -777,15 +777,15 @@ export function FocusView(props: TodayViewSharedProps) {
       {/* 底部极轻手势提示 */}
       {currentItem && (
         <footer className="flex shrink-0 items-center justify-center gap-4 pb-3 text-[11px] text-muted-foreground/75">
-          <span>滚轮 / ↑↓ 切换</span>
+          <span>{uiText('focus_wheel')}</span>
           <span>·</span>
-          <span>Enter 读全文</span>
+          <span>Enter {uiText('focus_full')}</span>
           <span>·</span>
-          <span>D 已读并下一篇</span>
+          <span>D {uiText('focus_advance')}</span>
           <span>·</span>
-          <span>T 原/译文</span>
+          <span>T {uiText('notes_original')}/{uiText('notes_translation')}</span>
           <span>·</span>
-          <span>F 收藏</span>
+          <span>F {uiText('favorites')}</span>
         </footer>
       )}
 
@@ -826,7 +826,7 @@ export function FocusView(props: TodayViewSharedProps) {
                     </button>
                   ))}
                 </div>
-                <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label="关闭抽屉" onClick={() => setDrawerOpen(false)}>
+                <Button variant="ghost" size="icon" className="size-7 shrink-0" aria-label={uiText('focus_drawer')} onClick={() => setDrawerOpen(false)}>
                   <X className="size-4" />
                 </Button>
               </header>
