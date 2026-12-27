@@ -56,16 +56,6 @@ import type { Skill } from '../../bindings/github.com/coolerks/Fealdhord/interna
 
 type PaletteTab = 'all' | 'commands' | 'articles' | 'subscriptions' | 'ai' | 'notes' | 'settings'
 
-const TABS: ReadonlyArray<{ id: PaletteTab; label: string; prefix?: string }> = [
-  { id: 'all', label: '全部' },
-  { id: 'commands', label: '命令', prefix: '>' },
-  { id: 'articles', label: '文章' },
-  { id: 'subscriptions', label: '订阅', prefix: '#' },
-  { id: 'ai', label: 'AI', prefix: '@' },
-  { id: 'notes', label: '笔记' },
-  { id: 'settings', label: '设置', prefix: ',' },
-]
-
 const PREFIX_TO_TAB: Record<string, PaletteTab> = {
   '>': 'commands',
   '#': 'subscriptions',
@@ -74,11 +64,11 @@ const PREFIX_TO_TAB: Record<string, PaletteTab> = {
   '，': 'settings',
 }
 
-const TODAY_STYLES: ReadonlyArray<{ id: string; label: string; keywords: string[] }> = [
-  { id: 'bento', label: 'Bento 工作台', keywords: ['bento', '工作台', '卡片'] },
-  { id: 'editorial', label: '报刊头版', keywords: ['editorial', '报刊', '头版', '报纸'] },
-  { id: 'digest', label: '极简简报', keywords: ['digest', '简报', '极简'] },
-  { id: 'focus', label: '聚焦清流', keywords: ['focus', '聚焦', '清流'] },
+const TODAY_STYLES = [
+  { id: 'bento', key: 'layout_bento' as const, keywords: ['Bento 工作台', 'bento', '工作台', '卡片'] },
+  { id: 'editorial', key: 'layout_editorial' as const, keywords: ['报刊头版', 'editorial', '报刊', '头版', '报纸'] },
+  { id: 'digest', key: 'layout_digest' as const, keywords: ['极简简报', 'digest', '简报', '极简'] },
+  { id: 'focus', key: 'layout_focus' as const, keywords: ['聚焦清流', 'focus', '聚焦', '清流'] },
 ]
 
 const urlPattern = /^https?:\/\/\S+$/i
@@ -290,9 +280,35 @@ export function CommandPalette() {
   // ── 上下文与静态命令 ──
   const t = useUI()
   const locale = useLocale()
-  const staticCommands = useMemo(() => buildStaticCommands().map(item => locale !== 'zh-Hans' && item.commandId
-    ? { ...item, label: t(`cmd_${item.commandId}`), keywords: [...item.keywords, item.label] }
-    : item), [locale, t])
+  const tabs: ReadonlyArray<{ id: PaletteTab; label: string; prefix?: string }> = [
+    { id: 'all', label: t('nav_shortAll') },
+    { id: 'commands', label: t('palette_commands'), prefix: '>' },
+    { id: 'articles', label: t('menu_article') },
+    { id: 'subscriptions', label: t('feeds'), prefix: '#' },
+    { id: 'ai', label: 'AI', prefix: '@' },
+    { id: 'notes', label: t('nav_notes') },
+    { id: 'settings', label: t('settings'), prefix: ',' },
+  ]
+  const localizeCommand = useCallback((item: CommandDescriptor) => {
+    if (locale === 'zh-Hans') return item
+    const labels: Partial<Record<string, Parameters<typeof t>[0]>> = {
+      'cmd:notes': 'notes_title',
+      'cmd:save-url': 'shell_later',
+      'cmd:mark-view-read': 'palette_markView',
+      'cmd:switch-theme': 'palette_theme',
+      'cmd:switch-today-style': 'palette_style',
+      'cmd:backup': 'backup',
+      'cmd:archives': 'archives',
+      'cmd:stats': 'palette_stats',
+      'ctx:ask-article-ai': 'palette_askArticle',
+      'ctx:toggle-overview': isOverviewActive ? 'palette_articles' : 'palette_overview',
+      'ctx:new-chat': 'palette_newChat',
+    }
+    const key = labels[item.id]
+    const label = item.commandId ? t(`cmd_${item.commandId}`) : key ? t(key) : item.label
+    return { ...item, label, keywords: [...item.keywords, item.label] }
+  }, [locale, t, isOverviewActive])
+  const staticCommands = useMemo(() => buildStaticCommands().map(localizeCommand), [localizeCommand])
   const contextCommands = useMemo(() => {
     const selectedArticleId = preferences?.reader_open ? preferences.selected_article_id : ''
     const cachedArticle = selectedArticleId ? client.getQueryData<Article>(['article', selectedArticleId]) : undefined
@@ -302,8 +318,8 @@ export function CommandPalette() {
       inCategoryOrFeed: preferences?.selected_scope === 'category' || preferences?.selected_scope === 'feed',
       isOverviewActive,
       inGlobalChat: chatTarget?.kind === 'global',
-    })
-  }, [preferences, isOverviewActive, chatTarget, client])
+    }).map(localizeCommand)
+  }, [preferences, isOverviewActive, chatTarget, client, localizeCommand])
 
   const allCommands = useMemo(() => {
     const visibleStatic = staticCommands.filter(cmd => !cmd.when || cmd.when())
@@ -345,7 +361,7 @@ export function CommandPalette() {
     }> = []
 
     for (const cat of categories) {
-      const m = trimmed ? scoreSearchableItem(trimmed, cat.name, '分类', [cat.description]) : { score: 0, ranges: [] as MatchRange[] }
+      const m = trimmed ? scoreSearchableItem(trimmed, cat.name, t('categories'), [cat.description]) : { score: 0, ranges: [] as MatchRange[] }
       if (!m) continue
       items.push({
         kind: 'category',
@@ -357,7 +373,7 @@ export function CommandPalette() {
       })
     }
     for (const feed of feeds) {
-      const m = trimmed ? scoreSearchableItem(trimmed, feed.title, '订阅源') : { score: 0, ranges: [] as MatchRange[] }
+      const m = trimmed ? scoreSearchableItem(trimmed, feed.title, t('palette_feed')) : { score: 0, ranges: [] as MatchRange[] }
       if (!m) continue
       items.push({
         kind: 'feed',
@@ -372,7 +388,7 @@ export function CommandPalette() {
     items.sort((a, b) => b.score - a.score || b.unread - a.unread)
     if (!trimmed && activeTab === 'all') return []
     return activeTab === 'all' ? items.slice(0, 6) : items.slice(0, 40)
-  }, [submenu, activeTab, trimmed, navQuery.data])
+  }, [submenu, activeTab, trimmed, navQuery.data, t])
 
   const matchedConversations = useMemo(() => {
     if (submenu) return []
@@ -380,15 +396,15 @@ export function CommandPalette() {
     const list = conversationsQuery.data ?? []
     const results: Array<{ conv: Conversation; score: number; ranges: MatchRange[] }> = []
     for (const conv of list) {
-      const title = conv.title || '未命名对话'
-      const m = trimmed ? scoreSearchableItem(trimmed, title, 'AI 会话') : { score: 0, ranges: [] as MatchRange[] }
+      const title = conv.title || t('palette_unnamed')
+      const m = trimmed ? scoreSearchableItem(trimmed, title, t('palette_chats')) : { score: 0, ranges: [] as MatchRange[] }
       if (!m) continue
       results.push({ conv, score: m.score + getFrecencyBoost(`conversation:${conv.id}`), ranges: m.ranges })
     }
     if (trimmed) results.sort((a, b) => b.score - a.score)
     if (!trimmed && activeTab === 'all') return []
     return activeTab === 'all' ? results.slice(0, 4) : results.slice(0, 20)
-  }, [submenu, activeTab, trimmed, conversationsQuery.data])
+  }, [submenu, activeTab, trimmed, conversationsQuery.data, t])
 
   const matchedTasks = useMemo(() => {
     if (submenu) return []
@@ -397,7 +413,7 @@ export function CommandPalette() {
     const results: Array<{ task: ScheduledTask; score: number; ranges: MatchRange[] }> = []
     for (const task of list) {
       const m = trimmed
-        ? scoreSearchableItem(trimmed, task.name, task.text, ['定时任务', 'schedule', task.enabled ? '启用' : '暂停'])
+        ? scoreSearchableItem(trimmed, task.name, task.text, [t('common_tasks'), 'schedule', t(task.enabled ? 'palette_enabled' : 'palette_paused'), task.enabled ? '启用' : '暂停'])
         : { score: 0, ranges: [] as MatchRange[] }
       if (!m) continue
       results.push({ task, score: m.score + getFrecencyBoost(`task:${task.id}`), ranges: m.ranges })
@@ -405,7 +421,7 @@ export function CommandPalette() {
     if (trimmed) results.sort((a, b) => b.score - a.score)
     if (!trimmed && activeTab === 'all') return []
     return activeTab === 'all' ? results.slice(0, 3) : results.slice(0, 15)
-  }, [submenu, activeTab, trimmed, tasksQuery.data])
+  }, [submenu, activeTab, trimmed, tasksQuery.data, t])
 
   const matchedSkills = useMemo(() => {
     if (submenu) return []
@@ -414,7 +430,7 @@ export function CommandPalette() {
     const results: Array<{ skill: Skill; score: number; ranges: MatchRange[] }> = []
     for (const skill of list) {
       const m = trimmed
-        ? scoreSearchableItem(trimmed, skill.name, skill.description, ['skill', '技能', skill.builtin ? '内置' : '自定义'])
+        ? scoreSearchableItem(trimmed, skill.name, skill.description, ['skill', '技能', skill.builtin ? t('common_builtin') : t('common_custom')])
         : { score: 0, ranges: [] as MatchRange[] }
       if (!m) continue
       results.push({ skill, score: m.score + getFrecencyBoost(`skill:${skill.name}`), ranges: m.ranges })
@@ -422,7 +438,7 @@ export function CommandPalette() {
     if (trimmed) results.sort((a, b) => b.score - a.score)
     if (!trimmed && activeTab === 'all') return []
     return activeTab === 'all' ? results.slice(0, 3) : results.slice(0, 15)
-  }, [submenu, activeTab, trimmed, skillsQuery.data])
+  }, [submenu, activeTab, trimmed, skillsQuery.data, t])
 
   const matchedSettings = useMemo(() => {
     if (submenu) return []
@@ -446,20 +462,21 @@ export function CommandPalette() {
     if (submenu !== 'themes') return []
     const list = themesQuery.data ?? []
     const items = list.map(theme => {
-      const m = trimmed ? scoreSearchableItem(trimmed, theme.manifest.name, theme.manifest.id, [theme.manifest.author || '', theme.builtin ? '内置' : '自定义']) : { score: 0, ranges: [] as MatchRange[] }
+      const m = trimmed ? scoreSearchableItem(trimmed, theme.manifest.name, theme.manifest.id, [theme.manifest.author || '', theme.builtin ? t('common_builtin') : t('common_custom')]) : { score: 0, ranges: [] as MatchRange[] }
       return m ? { theme, score: m.score, ranges: m.ranges } : null
     }).filter((x): x is NonNullable<typeof x> => x !== null)
     if (trimmed) items.sort((a, b) => b.score - a.score)
     return items
-  }, [submenu, themesQuery.data, trimmed])
+  }, [submenu, themesQuery.data, trimmed, t])
 
   const matchedTodayStyles = useMemo(() => {
     if (submenu !== 'today-style') return []
-    return TODAY_STYLES.map(style => {
+    return TODAY_STYLES.map(item => {
+      const style = { ...item, label: t(item.key) }
       const m = trimmed ? scoreSearchableItem(trimmed, style.label, style.id, style.keywords) : { score: 0, ranges: [] as MatchRange[] }
       return m ? { style, score: m.score, ranges: m.ranges } : null
     }).filter((x): x is NonNullable<typeof x> => x !== null)
-  }, [submenu, trimmed])
+  }, [submenu, trimmed, t])
 
   const recentEntries = useMemo(() => {
     if (!open || submenu || trimmed || activeTab !== 'all') return []
@@ -529,7 +546,7 @@ export function CommandPalette() {
       kind,
       id,
       title,
-      subtitle: kind === 'category' ? '分类' : '订阅源',
+      subtitle: kind === 'category' ? t('categories') : t('palette_feed'),
     })
     closePalette()
     leaveSettingsAndChat()
@@ -542,15 +559,15 @@ export function CommandPalette() {
   }
 
   function openConversationItem(conv: Conversation) {
-    const title = conv.title || '未命名对话'
-    recordPaletteUsage({ key: `conversation:${conv.id}`, kind: 'conversation', id: conv.id, title, subtitle: 'AI 会话' })
+    const title = conv.title || t('palette_unnamed')
+    recordPaletteUsage({ key: `conversation:${conv.id}`, kind: 'conversation', id: conv.id, title, subtitle: t('palette_chats') })
     closePalette()
     if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
     openGlobalConversation(conv.id)
   }
 
   function openTaskItem(task: ScheduledTask) {
-    recordPaletteUsage({ key: `task:${task.id}`, kind: 'task', id: task.id, title: task.name, subtitle: '定时任务' })
+    recordPaletteUsage({ key: `task:${task.id}`, kind: 'task', id: task.id, title: task.name, subtitle: t('common_tasks') })
     closePalette()
     if (useWorkspace.getState().settingsOpen) useWorkspace.getState().closeSettings()
     void ChatAPI.ListScheduledConversations(task.id)
@@ -558,19 +575,19 @@ export function CommandPalette() {
         if (convs && convs.length > 0) {
           openGlobalConversation(convs[0].id)
         } else {
-          openChat({ kind: 'global', id: '', label: 'AI 助手' })
+          openChat({ kind: 'global', id: '', label: t('chat') })
         }
       })
-      .catch(() => openChat({ kind: 'global', id: '', label: 'AI 助手' }))
+      .catch(() => openChat({ kind: 'global', id: '', label: t('chat') }))
   }
 
   function openSkillItem(skill: Skill, useInChat = false) {
     if (useInChat && (skillsQuery.isFetching || !skillsQuery.isSuccess)) {
-      toastFeedback('暂时无法确认 Skill 状态，请稍后重试。')
+      toastFeedback(t('palette_skillError'))
       return
     }
     if (useInChat && !skill.enabled) {
-      toastFeedback('请先在设置中启用该 Skill')
+      toastFeedback(t('palette_skillOff'))
       return
     }
     recordPaletteUsage({ key: `skill:${skill.name}`, kind: 'skill', id: skill.name, title: skill.name, subtitle: 'Skill' })
@@ -596,7 +613,7 @@ export function CommandPalette() {
   }
 
   function openSettingItem(tab: Parameters<ReturnType<typeof useWorkspace.getState>['showSettings']>[0], id: string, label: string, matchText?: string) {
-    recordPaletteUsage({ key: `setting:${id}`, kind: 'setting', id, title: label, subtitle: '设置' })
+    recordPaletteUsage({ key: `setting:${id}`, kind: 'setting', id, title: label, subtitle: t('settings') })
     closePalette()
     useWorkspace.getState().showSettings(tab, { settingId: id, matchText })
   }
@@ -626,9 +643,9 @@ export function CommandPalette() {
       }).catch(error => {
         if (error instanceof APIError && error.code === 'NotFound') {
           removePaletteEntry(entry.key)
-          toastFeedback('该文章已不存在，已从最近访问中移除。')
+          toastFeedback(t('palette_goneArticle'))
         } else {
-          toastFeedback('暂时无法读取文章，请稍后重试。')
+          toastFeedback(t('palette_readError'))
         }
       })
       return
@@ -640,11 +657,11 @@ export function CommandPalette() {
     }
     if (entry.kind === 'task') {
       if (tasksQuery.isFetching) {
-        toastFeedback('正在读取定时任务，请稍后重试。')
+        toastFeedback(t('palette_loading'))
         return
       }
       if (!tasksQuery.isSuccess) {
-        toastFeedback('暂时无法读取定时任务，请重试。')
+        toastFeedback(t('palette_taskError'))
         void tasksQuery.refetch()
         return
       }
@@ -653,7 +670,7 @@ export function CommandPalette() {
       else {
         removePaletteEntry(entry.key)
         closePalette()
-        toastFeedback('该任务已不存在，已从最近访问中移除。')
+        toastFeedback(t('palette_goneTask'))
       }
       return
     }
@@ -707,9 +724,9 @@ export function CommandPalette() {
 
     if (event.key === 'Tab' && !submenu) {
       event.preventDefault()
-      const idx = TABS.findIndex(t => t.id === activeTab)
-      const nextIdx = (idx + (event.shiftKey ? -1 : 1) + TABS.length) % TABS.length
-      setActiveTab(TABS[nextIdx].id)
+      const idx = tabs.findIndex(t => t.id === activeTab)
+      const nextIdx = (idx + (event.shiftKey ? -1 : 1) + tabs.length) % tabs.length
+      setActiveTab(tabs[nextIdx].id)
       return
     }
 
@@ -811,14 +828,14 @@ export function CommandPalette() {
         (!trimmed && activeTab === 'all' && (contextCommands.length > 0 || recentEntries.length > 0 || allCommands.length > 0))
       )
 
-  const currentTabMeta = TABS.find(t => t.id === activeTab)
+  const currentTabMeta = tabs.find(t => t.id === activeTab)
   const placeholder = submenu === 'themes'
-    ? `搜索${effectiveDark ? '深色' : '浅色'}主题（方向键实时预览）…`
+    ? t(effectiveDark ? 'palette_findDark' : 'palette_findLight')
     : submenu === 'today-style'
-      ? '选择 Today 视图风格…'
+      ? t('palette_choose')
       : activeTab === 'all'
-        ? '搜索命令、文章、订阅、AI、笔记或设置…'
-        : `搜索${currentTabMeta?.label ?? ''}…`
+        ? t('palette_find')
+        : t('searchLabel', { label: currentTabMeta?.label ?? '' }) + '…'
 
   return (
     <Dialog
@@ -850,7 +867,7 @@ export function CommandPalette() {
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{t('nav_palette')}</DialogTitle>
-          <DialogDescription>搜索命令、文章、订阅、AI 会话、定时任务、Skills、笔记与设置。</DialogDescription>
+          <DialogDescription>{t('palette_description')}</DialogDescription>
         </DialogHeader>
 
         <Command
@@ -875,7 +892,7 @@ export function CommandPalette() {
                 className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
               >
                 <ArrowLeft className="size-3" />
-                <span>{submenu === 'themes' ? '切换主题' : 'Today 风格'}</span>
+                <span>{submenu === 'themes' ? t('palette_theme') : t('palette_style')}</span>
               </button>
             )}
             {!submenu && !showTabs && activeTab !== 'all' && (
@@ -908,8 +925,8 @@ export function CommandPalette() {
                 setActiveTab(value as PaletteTab)
                 requestAnimationFrame(() => inputRef.current?.focus())
               }} className="gap-0">
-                <TabsList aria-label="搜索分类" className="w-full justify-start">
-                  {TABS.map(tab => (
+                <TabsList aria-label={t('palette_tabs')} className="w-full justify-start">
+                  {tabs.map(tab => (
                     <TabsTrigger
                       key={tab.id}
                       value={tab.id}
@@ -925,12 +942,12 @@ export function CommandPalette() {
           )}
 
           {/* 结果列表 */}
-          <CommandList ref={listRef} aria-label="搜索结果" className="max-h-[min(420px,54vh)] p-1.5">
+          <CommandList ref={listRef} aria-label={t('palette_results')} className="max-h-[min(420px,54vh)] p-1.5">
             {!hasAnyResults && (
               <CommandEmpty className={trimmed ? 'p-1.5 text-left' : 'py-8 text-center text-sm text-muted-foreground'}>
                 {trimmed ? (
                   <div className="space-y-1">
-                    <p className="px-2 pt-1 text-xs text-muted-foreground">没有找到匹配项</p>
+                    <p className="px-2 pt-1 text-xs text-muted-foreground">{t('palette_none')}</p>
                     {isURL && (
                       <button
                         type="button"
@@ -938,7 +955,7 @@ export function CommandPalette() {
                         className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
                       >
                         <BookmarkPlus className="size-4 shrink-0 text-primary" />
-                        <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
+                        <span className="min-w-0 flex-1 truncate">{t('palette_save', { url: trimmed })}</span>
                       </button>
                     )}
                     <button
@@ -947,17 +964,17 @@ export function CommandPalette() {
                       className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
                     >
                       <AnimatedGlyph meaning="ai" className="size-4 shrink-0 text-primary [&_svg]:size-4" />
-                      <span className="min-w-0 flex-1 truncate">询问 AI：“{trimmed}”</span>
+                      <span className="min-w-0 flex-1 truncate">{t('palette_ask', { query: trimmed })}</span>
                       <Kbd data-slot="command-shortcut" aria-hidden="true" className="ml-auto shrink-0">Enter</Kbd>
                     </button>
                   </div>
-                ) : '暂无内容'}
+                ) : t('palette_empty')}
               </CommandEmpty>
             )}
 
             {/* ── 二级子菜单：切换主题 ── */}
             {submenu === 'themes' && (
-              <CommandGroup heading={`${effectiveDark ? '深色' : '浅色'}主题`}>
+              <CommandGroup heading={t(effectiveDark ? 'palette_dark' : 'palette_light')}>
                 {matchedThemes.map(({ theme, ranges }) => {
                   const themeId = theme.manifest.id
                   const isActive = themeId === activeThemeId
@@ -981,7 +998,7 @@ export function CommandPalette() {
 
             {/* ── 二级子菜单：Today 风格 ── */}
             {submenu === 'today-style' && (
-              <CommandGroup heading="Today 风格">
+              <CommandGroup heading={t('palette_style')}>
                 {matchedTodayStyles.map(({ style, ranges }) => {
                   const isActive = (preferences?.today_style || 'bento') === style.id
                   return (
@@ -1001,10 +1018,10 @@ export function CommandPalette() {
 
             {/* ── URL 智能识别 ── */}
             {!submenu && isURL && (activeTab === 'all' || activeTab === 'commands') && (
-              <CommandGroup heading="链接操作">
+              <CommandGroup heading={t('palette_links')}>
                 <CommandItem value={`url:save:${trimmed}`} onSelect={() => saveURL(trimmed)}>
                   <BookmarkPlus className="size-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1 truncate">保存网页到稍后读：{trimmed}</span>
+                  <span className="min-w-0 flex-1 truncate">{t('palette_save', { url: trimmed })}</span>
                 </CommandItem>
                 <CommandItem
                   value={`url:feed:${trimmed}`}
@@ -1014,7 +1031,7 @@ export function CommandPalette() {
                   }}
                 >
                   <Rss className="size-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1 truncate">前往添加为 RSS 订阅</span>
+                  <span className="min-w-0 flex-1 truncate">{t('palette_rss')}</span>
                 </CommandItem>
               </CommandGroup>
             )}
@@ -1023,7 +1040,7 @@ export function CommandPalette() {
             {!submenu && !trimmed && activeTab === 'all' && (
               <>
                 {contextCommands.length > 0 && (
-                  <CommandGroup heading="当前上下文">
+                  <CommandGroup heading={t('palette_context')}>
                     {contextCommands.map(cmd => (
                       <CommandItem
                         key={cmd.id}
@@ -1042,9 +1059,13 @@ export function CommandPalette() {
                 {recentEntries.length > 0 && (
                   <>
                     {contextCommands.length > 0 && <CommandSeparator />}
-                    <CommandGroup heading="最近访问">
+                    <CommandGroup heading={t('palette_recent')}>
                       {recentEntries.map(entry => {
                         const recentCmd = entry.kind === 'command' ? allCommands.find(c => c.id === entry.id) : undefined
+                        const subtitle = ({
+                          category: t('categories'), feed: t('palette_feed'), conversation: t('palette_chats'),
+                          task: t('common_tasks'), setting: t('settings'),
+                        } as Partial<Record<typeof entry.kind, string>>)[entry.kind] ?? entry.subtitle
                         return (
                           <CommandItem
                             key={entry.key}
@@ -1053,11 +1074,11 @@ export function CommandPalette() {
                             onSelect={() => executeRecent(entry)}
                           >
                             <Clock className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span className="min-w-0 flex-1 truncate">{entry.title}</span>
+                            <span className="min-w-0 flex-1 truncate">{recentCmd?.label ?? entry.title}</span>
                             {recentCmd?.shortcut ? (
                               <ShortcutBadge label={recentCmd.shortcut} />
-                            ) : entry.subtitle ? (
-                              <span className="ml-2 shrink-0 text-xs text-muted-foreground">{entry.subtitle}</span>
+                            ) : subtitle ? (
+                              <span className="ml-2 shrink-0 text-xs text-muted-foreground">{subtitle}</span>
                             ) : null}
                           </CommandItem>
                         )
@@ -1067,7 +1088,7 @@ export function CommandPalette() {
                 )}
 
                 {(contextCommands.length > 0 || recentEntries.length > 0) && <CommandSeparator />}
-                <CommandGroup heading="常用入口">
+                <CommandGroup heading={t('palette_frequent')}>
                   {quickNavCommands.map(cmd => (
                     <CommandItem
                       key={cmd.id}
@@ -1082,7 +1103,7 @@ export function CommandPalette() {
                   ))}
                 </CommandGroup>
                 <CommandSeparator />
-                <CommandGroup heading="应用与操作">
+                <CommandGroup heading={t('palette_apps')}>
                   {quickActionCommands.map(cmd => (
                     <CommandItem
                       key={cmd.id}
@@ -1101,7 +1122,7 @@ export function CommandPalette() {
 
             {/* ── 命令 ── */}
             {!submenu && matchedCommands.length > 0 && (
-              <CommandGroup heading="命令">
+              <CommandGroup heading={t('palette_commands')}>
                 {matchedCommands.map(({ cmd, ranges }) => (
                   <CommandItem
                     key={cmd.id}
@@ -1119,7 +1140,7 @@ export function CommandPalette() {
 
             {/* ── 订阅与分类 ── */}
             {!submenu && matchedSubscriptions.length > 0 && (
-              <CommandGroup heading="订阅与分类">
+              <CommandGroup heading={t('palette_sources')}>
                 {matchedSubscriptions.map(item => (
                   <CommandItem
                     key={`${item.kind}:${item.id}`}
@@ -1135,7 +1156,7 @@ export function CommandPalette() {
                     )}
                     <HighlightText text={item.title} ranges={item.ranges} className="min-w-0 flex-1 truncate" />
                     <span className="ml-2 shrink-0 text-xs text-muted-foreground">
-                      {item.unread > 0 ? `${item.unread} 未读` : item.kind === 'category' ? '分类' : '订阅'}
+                      {item.unread > 0 ? t('palette_unread', { n: String(item.unread) }) : item.kind === 'category' ? t('categories') : t('feeds')}
                     </span>
                   </CommandItem>
                 ))}
@@ -1144,7 +1165,7 @@ export function CommandPalette() {
 
             {/* ── 文章 ── */}
             {!submenu && matchedArticles.length > 0 && (
-              <CommandGroup heading="文章">
+              <CommandGroup heading={t('menu_article')}>
                 {matchedArticles.map(article => {
                   const displayTitle = article.translatedTitle || article.title
                   const titleRanges = trimmed ? fuzzyMatchText(displayTitle, trimmed)?.ranges : undefined
@@ -1167,7 +1188,7 @@ export function CommandPalette() {
 
             {/* ── AI 会话 ── */}
             {!submenu && matchedConversations.length > 0 && (
-              <CommandGroup heading="AI 会话">
+              <CommandGroup heading={t('palette_chats')}>
                 {matchedConversations.map(({ conv, ranges }) => (
                   <CommandItem
                     key={conv.id}
@@ -1175,7 +1196,7 @@ export function CommandPalette() {
                     onSelect={() => openConversationItem(conv)}
                   >
                     <MessageSquare className="size-4 shrink-0 text-muted-foreground" />
-                    <HighlightText text={conv.title || '未命名对话'} ranges={ranges} className="min-w-0 flex-1 truncate" />
+                    <HighlightText text={conv.title || t('palette_unnamed')} ranges={ranges} className="min-w-0 flex-1 truncate" />
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -1183,7 +1204,7 @@ export function CommandPalette() {
 
             {/* ── 定时任务 ── */}
             {!submenu && matchedTasks.length > 0 && (
-              <CommandGroup heading="定时任务">
+              <CommandGroup heading={t('common_tasks')}>
                 {matchedTasks.map(({ task, ranges }) => (
                   <CommandItem
                     key={task.id}
@@ -1193,7 +1214,7 @@ export function CommandPalette() {
                     <Clock className="size-4 shrink-0 text-muted-foreground" />
                     <HighlightText text={task.name} ranges={ranges} className="min-w-0 flex-1 truncate" />
                     <span className="ml-2 shrink-0 text-xs text-muted-foreground">
-                      {task.enabled ? '已启用' : '已暂停'}
+                      {task.enabled ? t('palette_enabled') : t('palette_paused')}
                     </span>
                   </CommandItem>
                 ))}
@@ -1223,7 +1244,7 @@ export function CommandPalette() {
 
             {/* ── 高亮与笔记 ── */}
             {!submenu && matchedNotes.length > 0 && (
-              <CommandGroup heading="高亮与笔记">
+              <CommandGroup heading={t('notes_title')}>
                 {matchedNotes.map(note => (
                   <CommandItem
                     key={note.id}
@@ -1242,7 +1263,7 @@ export function CommandPalette() {
 
             {/* ── 设置 ── */}
             {!submenu && matchedSettings.length > 0 && (
-              <CommandGroup heading="设置">
+              <CommandGroup heading={t('settings')}>
                 {matchedSettings.map(({ item, ranges }) => (
                   <CommandItem
                     key={item.id}
@@ -1266,7 +1287,7 @@ export function CommandPalette() {
                 <CommandGroup>
                   <CommandItem value={`ask-ai:${trimmed}`} onSelect={() => askAI(trimmed)}>
                     <Sparkles className="size-4 shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1 truncate">询问 AI：“{trimmed}”</span>
+                    <span className="min-w-0 flex-1 truncate">{t('palette_ask', { query: trimmed })}</span>
                   </CommandItem>
                 </CommandGroup>
               </>

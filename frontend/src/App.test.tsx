@@ -2514,6 +2514,23 @@ describe('Phase 1 阅读 Shell', () => {
     expect(document.querySelector('code script')).toBeNull()
   })
 
+  it('命令面板打开期间切换英文，保留中文命令搜索别名', async () => {
+    const { choose } = await import('@/i18n')
+    const user = userEvent.setup()
+    setup()
+    await user.click(await screen.findByRole('button', { name: '命令面板' }))
+    const dialog = await screen.findByRole('dialog', { name: '命令面板' })
+    try {
+      act(() => choose('en'))
+      const search = await within(dialog).findByRole('combobox', { name: 'Search commands' })
+      await user.type(search, '打开设置')
+      expect(await within(dialog).findByRole('option', { name: 'Settings…' })).toBeInTheDocument()
+    } finally {
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
+  })
+
   it('命令面板名称与行为一致，精简设置仍保留功能状态和焦点', async()=>{
     setup()
     const trigger=await screen.findByRole('button',{name:'命令面板'})
