@@ -1114,21 +1114,21 @@ function ChatSession({ target, close, workspace, inline }: {
     return <div className="inline-chat-history-list">
       <div className="inline-chat-history-header">
         <div className="flex items-center gap-1.5 min-w-0">
-          {!useInlineDrawer && <Button type="button" variant="ghost" size="icon-xs" aria-label="返回对话" onClick={() => setInlineHistoryOpen(false)}>
+          {!useInlineDrawer && <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('history_back')} onClick={() => setInlineHistoryOpen(false)}>
             <ChevronLeft className="size-4" />
           </Button>}
-          <span className="truncate text-xs font-medium text-muted-foreground">关联会话（{items.length}）</span>
+          <span className="truncate text-xs font-medium text-muted-foreground">{uiText('history_linked', { n: items.length.toLocaleString(locale) })}</span>
         </div>
         <Button type="button" variant="ghost" size="xs" disabled={send.isPending} onClick={() => { newConversation(); setInlineHistoryOpen(false) }}>
-          <Plus className="size-3.5" />新建
+          <Plus className="size-3.5" />{uiText('history_new')}
         </Button>
       </div>
       <div className="inline-chat-history-body">
-        {history.isPending && <p className="px-3 py-4 text-xs text-muted-foreground" role="status">正在读取会话…</p>}
+        {history.isPending && <p className="px-3 py-4 text-xs text-muted-foreground" role="status">{uiText('history_loading')}</p>}
         {!history.isPending && items.length === 0 && (
           <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-            <p>暂无关联会话</p>
-            <p className="mt-1 opacity-75">发送第一条消息后将自动关联当前{inline?.kind === 'article' ? '文章' : '分类'}</p>
+            <p>{uiText('history_none')}</p>
+            <p className="mt-1 opacity-75">{uiText(inline?.kind === 'article' ? 'history_article' : 'history_category')}</p>
           </div>
         )}
         {items.length > 0 && <ul className="space-y-0.5 p-1.5">
@@ -1146,7 +1146,7 @@ function ChatSession({ target, close, workspace, inline }: {
                   onClick={() => choose(item.id, item.groupId)}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                    {itemRunning && <span className="inline-chat-running-dot" aria-label="正在生成" />}
+                    {itemRunning && <span className="inline-chat-running-dot" aria-label={uiText('history_running')} />}
                     <span className="truncate">{item.title}</span>
                   </div>
                   <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
@@ -1165,7 +1165,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const sessionContent = <div ref={sessionRef} className={cn('chat-session reader-html', inline && 'chat-session-inline')} data-code-theme={theme} data-empty={isEmptyWorkspace ? 'true' : undefined}>
     {workspace?.sidebar && createPortal(
       <motion.aside id={workspace.present ? 'workspace-sidebar' : undefined} className="glass-sidebar chat-sidebar"
-        aria-label="AI 会话导航" inert={workspace.collapsed || !workspace.present}
+        aria-label={uiText('history_nav')} inert={workspace.collapsed || !workspace.present}
         aria-hidden={workspace.collapsed || !workspace.present || undefined} {...chatTransition(workspace.motionMode, workspace.present)}>
         <div className="sidebar-titlebar" />
         <div className="system-nav">
@@ -1191,7 +1191,7 @@ function ChatSession({ target, close, workspace, inline }: {
               <GroupMenu disabled={groupChange.isPending || send.isPending} onAction={action => manageGroup(group, action)}>
                 <div className="chat-sidebar-row">
                   <GroupDisclosure label={group.name} group={group} open={!closed[group.id]} controls={`chat-group-${group.id}`} onToggle={() => toggle(group.id)} />
-                  <Button type="button" variant="ghost" size="icon-sm" aria-label={`在${group.name}中新建对话`} disabled={send.isPending}
+                  <Button type="button" variant="ghost" size="icon-sm" aria-label={uiText('history_inGroup', { name: group.name })} disabled={send.isPending}
                     onClick={() => choose('', group.id)}><Plus aria-hidden="true" /></Button>
                 </div>
               </GroupMenu>
@@ -1202,8 +1202,8 @@ function ChatSession({ target, close, workspace, inline }: {
           </ul>
           <div className="chat-sidebar-row"><GroupDisclosure label={uiText('common_conversation')} open={!closed.history} controls="chat-history" onToggle={() => toggle('history')} /></div>
           <div id="chat-history" hidden={closed.history} inert={closed.history}>
-            {!closed.history && history.isPending && <p role="status">正在读取会话…</p>}
-            {!closed.history && !history.isPending && !history.isError && history.data?.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">暂无会话</p>}
+            {!closed.history && history.isPending && <p role="status">{uiText('history_loading')}</p>}
+            {!closed.history && !history.isPending && !history.isError && history.data?.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">{uiText('history_empty')}</p>}
             <ul className="feed-nav">{!closed.history && conversationRows(history.data)}</ul>
           </div>
         </nav>
@@ -1266,34 +1266,34 @@ function ChatSession({ target, close, workspace, inline }: {
       <div className="flex shrink-0 items-center gap-0.5">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="新建会话" disabled={send.isPending} onClick={newConversation}>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('history_create')} disabled={send.isPending} onClick={newConversation}>
               <Plus className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>新建会话</TooltipContent>
+          <TooltipContent>{uiText('history_create')}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button type="button" variant="ghost" size="icon-xs"
-              aria-label={inline.mode === 'floating' ? '切换为侧栏分栏' : '切换为悬浮窗口'}
+              aria-label={inline.mode === 'floating' ? uiText('history_side') : uiText('history_float')}
               onClick={inline.onToggleMode}>
               {inline.mode === 'floating' ? <PanelRight className="size-3.5" /> : <PictureInPicture2 className="size-3.5" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{inline.mode === 'floating' ? '切换为侧栏分栏' : '切换为悬浮窗口'}</TooltipContent>
+          <TooltipContent>{inline.mode === 'floating' ? uiText('history_side') : uiText('history_float')}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="在 AI 助手中打开"
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('history_open')}
               onClick={() => inline.onOpenInWorkspace(conversationId || undefined)}>
               <ExternalLink className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>在 AI 助手中打开</TooltipContent>
+          <TooltipContent>{uiText('history_open')}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="收起 AI 面板" onClick={inline.onClose}>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('history_collapse')} onClick={inline.onClose}>
               <X className="size-3.5" />
             </Button>
           </TooltipTrigger>
@@ -1320,7 +1320,7 @@ function ChatSession({ target, close, workspace, inline }: {
     </div>
     <div className="chat-timeline-viewport">
     <div className="chat-timeline"
-      ref={timeline} role="region" aria-label="对话消息" tabIndex={-1}
+      ref={timeline} role="region" aria-label={uiText('history_messages')} tabIndex={-1}
       onCopy={event => applyCustomCopyEvent(event.nativeEvent, normalizeCopyFormat(useWorkspace.getState().preferences?.chat_copy_format))}
       onScroll={event => {
       const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
@@ -1337,8 +1337,8 @@ function ChatSession({ target, close, workspace, inline }: {
       </div>}
       {messages.isError && (
         <div className="chat-message flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
-          <span className="text-destructive">暂时无法读取消息。</span>
-          <Button size="sm" variant="outline" onClick={() => void messages.refetch()}>重新读取消息</Button>
+          <span className="text-destructive">{uiText('history_failed')}</span>
+          <Button size="sm" variant="outline" onClick={() => void messages.refetch()}>{uiText('history_retry')}</Button>
         </div>
       )}
       {isEmptyWorkspace && <div className="chat-empty-state">
@@ -1367,13 +1367,13 @@ function ChatSession({ target, close, workspace, inline }: {
               {message.attachments && message.attachments.length > 0 && <div className="chat-user-attachments">
                 {message.attachments.map((att, idx) => att.kind === 'image' && att.preview
                   ? <img key={`${att.name}-${idx}`} src={att.preview} alt={att.name} className="chat-user-image" />
-                  : <SimpleTooltip key={`${att.path ?? att.name}-${idx}`} content={isBackupRestoredConversation ? `${att.name}（未包含在备份中）` : (att.path || att.name)}>
+                  : <SimpleTooltip key={`${att.path ?? att.name}-${idx}`} content={isBackupRestoredConversation ? uiText('history_file', { name: att.name }) : (att.path || att.name)}>
                       <span className="chat-chip max-w-64 pr-2">
                         {att.kind === 'folder' ? <Folder className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                           : att.kind === 'image' ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                             : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
                         <span className="truncate">{att.name}</span>
-                        {isBackupRestoredConversation && <span className="shrink-0 text-[11px] text-muted-foreground">未包含在备份中</span>}
+                        {isBackupRestoredConversation && <span className="shrink-0 text-[11px] text-muted-foreground">{uiText('history_excluded')}</span>}
                       </span>
                     </SimpleTooltip>)}
               </div>}
@@ -1400,7 +1400,7 @@ function ChatSession({ target, close, workspace, inline }: {
     </div>
     </div>
     {workspace && !isEmptyWorkspace && <ChatTimelineRail messages={messages.data} viewport={timeline} />}
-    {!following && <Button className="chat-latest" variant="outline" size="icon" aria-label="回到最新" onClick={() => {
+    {!following && <Button className="chat-latest" variant="outline" size="icon" aria-label={uiText('history_latest')} onClick={() => {
       timeline.current?.focus({ preventScroll: true })
       follow.current = true
       setFollowing(true)
@@ -1651,7 +1651,7 @@ function ChatSession({ target, close, workspace, inline }: {
       <ExportDialog
         payload={exportChatOpen && conversationId && (!workspace || workspace.present) ? {
           kind: 'chat',
-          title: scheduledContext?.conversation.title ?? activeConversation?.title ?? 'AI 会话',
+          title: scheduledContext?.conversation.title ?? activeConversation?.title ?? uiText('palette_chats'),
           messages: messages.data ?? [],
         } : null}
         onClose={() => setExportChatOpen(false)}
