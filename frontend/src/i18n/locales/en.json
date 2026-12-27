@@ -1401,5 +1401,17 @@
   "group_add": "Add folder",
   "group_drop": "Remove folder {{folder}}",
   "group_pick": "Couldn’t select folder. Try again.",
-  "group_create": "Create group"
+  "group_create": "Create group",
+  "group_directory": "Group folder unavailable",
+  "group_noFiles": "This conversation hasn’t generated any files yet",
+  "group_noFolder": "No folders added to this group yet",
+  "group_openFailed": "Couldn’t open group folder",
+  "group_pinned": "Pinned",
+  "group_list": "Groups",
+  "group_new": "New group",
+  "group_confirm": "Remove “{{name}}”?",
+  "group_keep": "Folders on disk and conversation history will be kept. Unarchived conversations will move to the main list.",
+  "group_draft": "Group for new chat",
+  "group_unavailable": "Group unavailable",
+  "group_clear": "Clear group for new chat"
 }

@@ -1401,5 +1401,17 @@
   "group_add": "Ajouter un dossier",
   "group_drop": "Retirer le dossier {{folder}}",
   "group_pick": "Impossible de sélectionner le dossier. Réessayez.",
-  "group_create": "Créer le groupe"
+  "group_create": "Créer le groupe",
+  "group_directory": "Dossier du groupe indisponible",
+  "group_noFiles": "Cette conversation n’a pas encore généré de fichiers",
+  "group_noFolder": "Aucun dossier ajouté à ce groupe",
+  "group_openFailed": "Impossible d’ouvrir le dossier du groupe",
+  "group_pinned": "Épinglée",
+  "group_list": "Groupes",
+  "group_new": "Nouveau groupe",
+  "group_confirm": "Retirer « {{name}} » ?",
+  "group_keep": "Les dossiers et l’historique seront conservés. Les conversations non archivées rejoindront la liste principale.",
+  "group_draft": "Groupe de la nouvelle conversation",
+  "group_unavailable": "Groupe indisponible",
+  "group_clear": "Retirer le groupe de la nouvelle conversation"
 }

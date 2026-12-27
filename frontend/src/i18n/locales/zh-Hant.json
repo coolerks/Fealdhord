@@ -1401,5 +1401,17 @@
   "group_add": "新增資料夾",
   "group_drop": "移除資料夾 {{folder}}",
   "group_pick": "無法選取資料夾，請重試。",
-  "group_create": "建立群組"
+  "group_create": "建立群組",
+  "group_directory": "群組目錄無法使用",
+  "group_noFiles": "此對話尚未產生檔案",
+  "group_noFolder": "此群組尚未新增資料夾",
+  "group_openFailed": "無法開啟群組目錄",
+  "group_pinned": "已置頂",
+  "group_list": "群組",
+  "group_new": "新增群組",
+  "group_confirm": "移除「{{name}}」？",
+  "group_keep": "磁碟目錄和對話記錄將保留。群組內未封存的對話將移到一般對話清單。",
+  "group_draft": "新對話群組",
+  "group_unavailable": "群組已無法使用",
+  "group_clear": "取消新對話的群組"
 }

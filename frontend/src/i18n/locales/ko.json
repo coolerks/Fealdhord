@@ -1401,5 +1401,17 @@
   "group_add": "폴더 추가",
   "group_drop": "폴더 {{folder}} 제거",
   "group_pick": "폴더를 선택할 수 없습니다. 다시 시도하세요.",
-  "group_create": "그룹 만들기"
+  "group_create": "그룹 만들기",
+  "group_directory": "그룹 폴더를 사용할 수 없습니다",
+  "group_noFiles": "이 대화에서 아직 생성된 파일이 없습니다",
+  "group_noFolder": "이 그룹에 추가된 폴더가 없습니다",
+  "group_openFailed": "그룹 폴더를 열 수 없습니다",
+  "group_pinned": "고정됨",
+  "group_list": "그룹",
+  "group_new": "새 그룹",
+  "group_confirm": "‘{{name}}’을(를) 제거할까요?",
+  "group_keep": "디스크의 폴더와 대화 기록은 유지됩니다. 보관되지 않은 대화는 일반 목록으로 이동합니다.",
+  "group_draft": "새 대화의 그룹",
+  "group_unavailable": "그룹을 사용할 수 없습니다",
+  "group_clear": "새 대화의 그룹 해제"
 }

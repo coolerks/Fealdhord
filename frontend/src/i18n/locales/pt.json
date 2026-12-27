@@ -1401,5 +1401,17 @@
   "group_add": "Adicionar pasta",
   "group_drop": "Remover pasta {{folder}}",
   "group_pick": "Não foi possível selecionar a pasta. Tente novamente.",
-  "group_create": "Criar grupo"
+  "group_create": "Criar grupo",
+  "group_directory": "Pasta do grupo indisponível",
+  "group_noFiles": "Esta conversa ainda não gerou arquivos",
+  "group_noFolder": "Nenhuma pasta adicionada a este grupo",
+  "group_openFailed": "Não foi possível abrir a pasta do grupo",
+  "group_pinned": "Fixada",
+  "group_list": "Grupos",
+  "group_new": "Novo grupo",
+  "group_confirm": "Remover “{{name}}”?",
+  "group_keep": "As pastas e o histórico serão mantidos. Conversas não arquivadas irão para a lista principal.",
+  "group_draft": "Grupo da nova conversa",
+  "group_unavailable": "Grupo indisponível",
+  "group_clear": "Remover grupo da nova conversa"
 }

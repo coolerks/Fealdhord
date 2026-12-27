@@ -1401,5 +1401,17 @@
   "group_add": "Añadir carpeta",
   "group_drop": "Quitar carpeta {{folder}}",
   "group_pick": "No se pudo elegir la carpeta. Inténtalo de nuevo.",
-  "group_create": "Crear grupo"
+  "group_create": "Crear grupo",
+  "group_directory": "Carpeta de grupo no disponible",
+  "group_noFiles": "Esta conversación aún no ha generado archivos",
+  "group_noFolder": "Este grupo aún no tiene carpetas",
+  "group_openFailed": "No se pudo abrir la carpeta del grupo",
+  "group_pinned": "Fijada",
+  "group_list": "Grupos",
+  "group_new": "Nuevo grupo",
+  "group_confirm": "¿Quitar «{{name}}»?",
+  "group_keep": "Se conservarán las carpetas y el historial. Las conversaciones sin archivar pasarán a la lista principal.",
+  "group_draft": "Grupo del nuevo chat",
+  "group_unavailable": "Grupo no disponible",
+  "group_clear": "Quitar grupo del nuevo chat"
 }

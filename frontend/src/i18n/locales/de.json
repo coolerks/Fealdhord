@@ -1401,5 +1401,17 @@
   "group_add": "Ordner hinzufügen",
   "group_drop": "Ordner {{folder}} entfernen",
   "group_pick": "Ordnerauswahl fehlgeschlagen. Erneut versuchen.",
-  "group_create": "Gruppe erstellen"
+  "group_create": "Gruppe erstellen",
+  "group_directory": "Gruppenordner nicht verfügbar",
+  "group_noFiles": "In diesem Gespräch wurden noch keine Dateien erstellt",
+  "group_noFolder": "Noch keine Ordner in dieser Gruppe",
+  "group_openFailed": "Gruppenordner konnte nicht geöffnet werden",
+  "group_pinned": "Angeheftet",
+  "group_list": "Gruppen",
+  "group_new": "Neue Gruppe",
+  "group_confirm": "„{{name}}“ entfernen?",
+  "group_keep": "Ordner und Verlauf bleiben erhalten. Nicht archivierte Gespräche wechseln in die Hauptliste.",
+  "group_draft": "Gruppe für neuen Chat",
+  "group_unavailable": "Gruppe nicht verfügbar",
+  "group_clear": "Gruppenzuordnung für neuen Chat aufheben"
 }

@@ -518,7 +518,7 @@ function ChatSession({ target, close, workspace, inline }: {
     void api.WorkspaceInfo(convId).then(info => {
       const target = (info.roots ?? []).find(r => r.exists)
       if (!target) {
-        void notify(info.isGroup ? '分组目录不可用' : '该会话尚未生成文件')
+        void notify(info.isGroup ? uiText('group_directory') : uiText('group_noFiles'))
         return
       }
       return api.OpenWorkspacePath(convId, target.path)
@@ -528,11 +528,11 @@ function ChatSession({ target, close, workspace, inline }: {
     void api.GroupDetails(group.id).then(details => {
       const folder = details.folders?.[0]
       if (!folder) {
-        void notify('该分组尚未添加文件夹')
+        void notify(uiText('group_noFolder'))
         return
       }
       return api.OpenGroupFolder(group.id, folder)
-    }).catch(() => notify('无法打开分组目录', undefined, true))
+    }).catch(() => notify(uiText('group_openFailed'), undefined, true))
   }
   function openFilePreview(target: FilePreviewTarget) {
     if (!conversationId) return
@@ -1071,7 +1071,7 @@ function ChatSession({ target, close, workspace, inline }: {
         <ConversationMenu item={item} active={item.id === conversationId && active} busy={send.isPending || manageConversation.isPending}
           onAction={openConversationAction}>
           <Button type="button" data-navigation={item.id} variant={current ? 'secondary' : 'ghost'} className={cn('nav-item', current && 'is-current')}
-            aria-description={item.pinned ? '已置顶' : undefined} aria-current={current ? 'page' : undefined} disabled={send.isPending}
+            aria-description={item.pinned ? uiText('group_pinned') : undefined} aria-current={current ? 'page' : undefined} disabled={send.isPending}
             onClick={() => choose(item.id, item.groupId)}>
             <SimpleTooltip content={item.title} side="right">
               <span className="nav-node-label">{item.title}</span>
@@ -1180,9 +1180,9 @@ function ChatSession({ target, close, workspace, inline }: {
         <nav className="sidebar-organize" aria-label={uiText('common_conversation')} onKeyDown={moveSidebarFocus}
           onScroll={event => setConversationsScrolled(event.currentTarget.scrollTop > 0)}>
           <div className="chat-sidebar-row">
-            <GroupDisclosure label="分组" open={!closed.groups} controls="chat-groups" onToggle={() => toggle('groups')} />
-            <SimpleTooltip content="新建分组">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="新建分组"
+            <GroupDisclosure label={uiText('group_list')} open={!closed.groups} controls="chat-groups" onToggle={() => toggle('groups')} />
+            <SimpleTooltip content={uiText('group_new')}>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={uiText('group_new')}
                 onClick={() => setGroupEditor({})}><Plus aria-hidden="true" /></Button>
             </SimpleTooltip>
           </div>
@@ -1219,8 +1219,8 @@ function ChatSession({ target, close, workspace, inline }: {
         : [item, ...(current ?? [])])
       void cache.invalidateQueries({ queryKey: groupKey, exact: true })
     }} />}
-    {workspace?.present && removingGroup && <ConfirmDialog open title={`移除“${removingGroup.name}”？`}
-      description="磁盘目录和会话记录将保留。组内未归档的会话将移到普通会话列表。" confirmLabel="移除分组"
+    {workspace?.present && removingGroup && <ConfirmDialog open title={uiText('group_confirm', { name: removingGroup.name })}
+      description={uiText('group_keep')} confirmLabel={uiText('group_remove')}
       busy={groupChange.isPending} error={groupChange.isError ? groupActionError(groupChange.error) : undefined}
       onOpenChange={open => { if (!open) setRemovingGroup(null) }}
       onConfirm={() => groupChange.mutate({ group: removingGroup, archive: false })} />}
@@ -1555,7 +1555,7 @@ function ChatSession({ target, close, workspace, inline }: {
                   <FileIcon className="size-4" />添加文件或图片
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void pickAttachments('folders')}>
-                  <Folder className="size-4" />添加文件夹
+                  <Folder className="size-4" />{uiText('group_add')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -1629,10 +1629,10 @@ function ChatSession({ target, close, workspace, inline }: {
           </div>
         </div>
       </form>}
-      {workspace && !conversationId && draftGroup && <div className="chat-group-context" role="group" aria-label="新对话分组">
+      {workspace && !conversationId && draftGroup && <div className="chat-group-context" role="group" aria-label={uiText('group_draft')}>
         {selectedGroup && <GroupIcon group={selectedGroup} />}
-        <SimpleTooltip content={selectedGroup?.name}><span className="min-w-0 flex-1 truncate">{selectedGroup?.name ?? '分组已不可用'}</span></SimpleTooltip>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="取消新对话的分组" disabled={send.isPending}
+        <SimpleTooltip content={selectedGroup?.name}><span className="min-w-0 flex-1 truncate">{selectedGroup?.name ?? uiText('group_unavailable')}</span></SimpleTooltip>
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('group_clear')} disabled={send.isPending}
           onClick={() => { setDraftGroup(''); composer.current?.focus({ preventScroll: true }) }}><X /></Button>
       </div>}
       {imageBlocked && <p role="alert">{errorLabels.ModelImageUnsupported}</p>}

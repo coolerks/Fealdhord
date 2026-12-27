@@ -1401,5 +1401,17 @@
   "group_add": "フォルダーを追加",
   "group_drop": "フォルダー {{folder}} を削除",
   "group_pick": "フォルダーを選択できません。再試行してください。",
-  "group_create": "グループを作成"
+  "group_create": "グループを作成",
+  "group_directory": "グループフォルダーを利用できません",
+  "group_noFiles": "この会話にはまだ生成されたファイルがありません",
+  "group_noFolder": "このグループにはまだフォルダーがありません",
+  "group_openFailed": "グループフォルダーを開けません",
+  "group_pinned": "固定済み",
+  "group_list": "グループ",
+  "group_new": "新規グループ",
+  "group_confirm": "「{{name}}」を削除しますか？",
+  "group_keep": "ディスク上のフォルダーと会話履歴は保持されます。未アーカイブの会話は通常の一覧に移動します。",
+  "group_draft": "新しい会話のグループ",
+  "group_unavailable": "グループを利用できません",
+  "group_clear": "新しい会話のグループを解除"
 }
