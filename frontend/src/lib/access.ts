@@ -1,3 +1,16 @@
+const errors = {
+  400: 'access_invalid', 401: 'access_expired', 403: 'access_denied',
+  409: 'access_conflict', 429: 'access_limit',
+} as const
+
+class AccessError extends Error {
+  constructor(readonly status: number) { super('Access request failed') }
+}
+
+export function accessErrorKey(error: unknown) {
+  return error instanceof AccessError && Object.hasOwn(errors, error.status)
+    ? errors[error.status as keyof typeof errors] : 'access_unavailable'
+}
 export type Rules = { hosts: string[], origins: string[] }
 export type AccessStatus = { web: boolean, authenticated: boolean, configured: boolean, rules?: Rules }
 export let webMode = false
@@ -8,12 +21,7 @@ export async function access(action: string, input: object = {}) {
     body: JSON.stringify(input), cache: 'no-store',
   })
   if (!res.ok) {
-    const errors: Record<number,string> = {
-      400: '请检查输入格式，密码不能超过 72 字节。', 401: '密码错误或登录已过期。',
-      403: '当前地址或会话没有访问权限。', 409: '管理员已设置，请刷新后登录。',
-      429: '尝试次数过多，请在 30 秒后重试。',
-    }
-    throw new Error(errors[res.status] ?? '访问服务暂时不可用。')
+    throw new AccessError(res.status)
   }
   return res
 }
