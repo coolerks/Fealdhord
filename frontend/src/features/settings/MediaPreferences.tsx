@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +13,7 @@ import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 
 const cacheSizeQueryKey = ['media', 'cache-size'] as const
 
-function formatCacheSize(bytes: number): string {
+function formatCacheSize(bytes: number, locale: string): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
   let value = bytes
@@ -21,10 +22,12 @@ function formatCacheSize(bytes: number): string {
     value /= 1024
     unit++
   }
-  return unit === 0 ? `${Math.round(value)} B` : `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toLocaleString(locale, { minimumFractionDigits: value >= 100 ? 0 : 1, maximumFractionDigits: value >= 100 ? 0 : 1 })} ${units[unit]}`
 }
 
 export function MediaPreferences() {
+  const uiText = useUI()
+  const locale = useLocale()
   const client = useQueryClient()
   const preferences = useWorkspace(state => state.preferences)!
   const patch = useWorkspace(state => state.patch)
@@ -38,7 +41,7 @@ export function MediaPreferences() {
   const clearCache = useMutation({
     mutationFn: async () => {
       await rssAPI.clearCache()
-      void notify('图片缓存已清理')
+      void notify(uiText('feedPrefs_cleared'))
     },
     onSuccess: () => {
       client.setQueryData(cacheSizeQueryKey, 0)
@@ -47,16 +50,16 @@ export function MediaPreferences() {
   })
 
   return (
-    <SettingSection title="图片与缓存">
+    <SettingSection title={uiText('feedPrefs_media')}>
       <SettingCard>
         <SettingRow>
-          <FieldLabel id="remote-images-label" className="font-normal">远程图片</FieldLabel>
+          <FieldLabel id="remote-images-label" className="font-normal">{uiText('feedPrefs_remote')}</FieldLabel>
           <ChoiceTabs
             aria-labelledby="remote-images-label"
             value={preferences.remote_images}
             onValueChange={value => { if (value) patch({ remote_images: value }) }}
           >
-            {([['always', '总是允许', 'check'], ['subscriptions', '仅活动订阅', 'radio-tower'], ['never', '从不加载', 'x']] as const).map(([value, label, icon]) => (
+            {([['always', uiText('feedPrefs_always'), 'check'], ['subscriptions', uiText('feedPrefs_active'), 'radio-tower'], ['never', uiText('feedPrefs_never'), 'x']] as const).map(([value, label, icon]) => (
               <TabsTrigger key={value} value={value}>
                 <AnimatedGlyph meaning={icon} />{label}
               </TabsTrigger>
@@ -64,7 +67,7 @@ export function MediaPreferences() {
           </ChoiceTabs>
         </SettingRow>
         <SettingRow>
-          <FieldLabel htmlFor="web-image-fallback" className="font-normal">从原文页面补充首图</FieldLabel>
+          <FieldLabel htmlFor="web-image-fallback" className="font-normal">{uiText('feedPrefs_cover')}</FieldLabel>
           <Switch
             id="web-image-fallback"
             checked={preferences.web_image_fallback}
@@ -72,7 +75,7 @@ export function MediaPreferences() {
           />
         </SettingRow>
         <SettingRow>
-          <FieldLabel htmlFor="media-cache" className="font-normal">磁盘图片缓存</FieldLabel>
+          <FieldLabel htmlFor="media-cache" className="font-normal">{uiText('feedPrefs_disk')}</FieldLabel>
           <Switch
             id="media-cache"
             checked={preferences.media_cache_enabled}
@@ -87,9 +90,9 @@ export function MediaPreferences() {
         </SettingRow>
         <SettingRow>
           <div className="flex items-baseline gap-2">
-            <span className="text-sm">已缓存图片</span>
+            <span className="text-sm">{uiText('feedPrefs_cached')}</span>
             <span className="text-xs tabular-nums text-muted-foreground" role="status" aria-live="polite">
-              {cacheSize.isFetching ? '计算中' : cacheSize.isError ? '计算失败' : formatCacheSize(cacheSize.data ?? 0)}
+              {cacheSize.isFetching ? uiText('feedPrefs_calculating') : cacheSize.isError ? uiText('feedPrefs_failed') : formatCacheSize(cacheSize.data ?? 0, locale)}
             </span>
           </div>
           <Button
@@ -98,11 +101,11 @@ export function MediaPreferences() {
             disabled={clearCache.isPending}
             onClick={() => clearCache.mutate()}
           >
-            {clearCache.isPending ? '正在清理…' : '清理图片缓存'}
+            {clearCache.isPending ? uiText('feedPrefs_clearing') : uiText('feedPrefs_clear')}
           </Button>
         </SettingRow>
       </SettingCard>
-      {clearCache.error && <FieldError>{clearCache.error instanceof Error ? clearCache.error.message : '清理图片缓存失败'}</FieldError>}
+      {clearCache.error && <FieldError>{clearCache.error instanceof Error ? clearCache.error.message : uiText('feedPrefs_clearError')}</FieldError>}
     </SettingSection>
   )
 }
