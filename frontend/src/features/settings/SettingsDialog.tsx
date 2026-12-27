@@ -51,7 +51,7 @@ import { invalidateRSS } from '@/lib/refresh'
 import { notify } from '@/lib/notifications'
 import { useQueryClient } from '@tanstack/react-query'
 import { ReaderFontSelect } from './ReaderFontSelect'
-import { approvalModes, approvalPresentations } from '@/features/chat/approval-options'
+import { localizedApprovals, approvalPresentations } from '@/features/chat/approval-options'
 import { MCPSettings, SkillsSettings } from './AIPlatformSettings'
 import { ToolPermissionsSettings } from './ToolPermissionsSettings'
 import { ArticleAISettings } from '@/features/article-ai/ArticleAISettings'
@@ -149,9 +149,9 @@ function localizedGroups(t: ReturnType<typeof useUI>): SectionGroup[] {
     },
   ]
 }
-const chatRetryOptions = Array.from({ length: 11 }, (_, count) => ({
+const chatRetryOptions = (t: ReturnType<typeof useUI>) => Array.from({ length: 11 }, (_, count) => ({
   value: String(count),
-  label: count === 0 ? '不重试' : `${count} 次`,
+  label: count === 0 ? t('chatPref_never') : t('chatPref_times', {total:String(count)}),
 }))
 
 export function SettingsDialog({ sidebar, motionMode }: {
@@ -804,11 +804,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
           autoDismiss={preferences.refresh_toast_auto_dismiss}
           patch={patch}
         />
-        <SettingSection settingId="notifications:share" title="文章发送">
+        <SettingSection settingId="notifications:share" title={t('chatPref_share')}>
           <SettingCard>
-            <IntegerPreference id="article-share-default-count" label="默认发送条数"
+            <IntegerPreference id="article-share-default-count" label={t('chatPref_amount')}
               value={preferences.article_share_count} max={maxArticleShareCount} onChange={value => set('article_share_count', value)} />
-            <IntegerPreference id="article-share-summary-limit" label="默认摘要字数"
+            <IntegerPreference id="article-share-summary-limit" label={t('chatPref_length')}
               value={preferences.article_share_summary_limit} max={maxArticleShareSummaryLimit} onChange={value => set('article_share_summary_limit', value)} />
           </SettingCard>
         </SettingSection>
@@ -823,26 +823,26 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'categories' && <CategoryManager />}
       {tab === 'ai' && <AISettings />}
       {tab === 'chat' && <>
-        <SettingSection settingId="chat:display" title="聊天显示">
+        <SettingSection settingId="chat:display" title={t('chatPref_display')}>
           <SettingCard>
             <SettingRow>
-              <FieldLabel htmlFor="chat-code-theme" className="font-normal">聊天代码块主题</FieldLabel>
-              <SearchableSelect id="chat-code-theme" label="聊天代码块主题" className="min-w-44"
+              <FieldLabel htmlFor="chat-code-theme" className="font-normal">{t('chatPref_theme')}</FieldLabel>
+              <SearchableSelect id="chat-code-theme" label={t('chatPref_theme')} className="min-w-44"
                 options={codeThemeOptions}
                 value={availableCodeTheme(preferences.chat_code_theme)}
                 onValueChange={value => set('chat_code_theme', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-file-preview-code-theme" className="font-normal">文件预览代码主题</FieldLabel>
-              <SearchableSelect id="chat-file-preview-code-theme" label="文件预览代码主题" className="min-w-44"
+              <FieldLabel htmlFor="chat-file-preview-code-theme" className="font-normal">{t('chatPref_preview')}</FieldLabel>
+              <SearchableSelect id="chat-file-preview-code-theme" label={t('chatPref_preview')} className="min-w-44"
                 options={codeThemeOptions}
                 value={availableCodeTheme(preferences.chat_file_preview_code_theme ?? 'app')}
                 onValueChange={value => set('chat_file_preview_code_theme', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-toolbar-pinned" className="font-normal">聊天常驻工具栏按钮</FieldLabel>
-              <SearchableSelect id="chat-toolbar-pinned" label="聊天常驻工具栏按钮" className="min-w-44"
-                options={chatToolbarOptions.map(({ value, label }) => ({ value, label }))}
+              <FieldLabel htmlFor="chat-toolbar-pinned" className="font-normal">{t('chatPref_pinned')}</FieldLabel>
+              <SearchableSelect id="chat-toolbar-pinned" label={t('chatPref_pinned')} className="min-w-44"
+                options={chatToolbarOptions.map(({ value }) => ({ value, label: t(`chatPref_${value}`) }))}
                 value={preferences.chat_toolbar_pinned ?? ['files']}
                 placeholder={(preferences.chat_toolbar_pinned ?? []).length ? t('layout_pinned', {total: String((preferences.chat_toolbar_pinned ?? []).length)}) : t('layout_more')}
                 onValueChange={id => {
@@ -851,7 +851,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 }} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-show-model-provider" className="font-normal">输入框模型显示供应商</FieldLabel>
+              <FieldLabel htmlFor="chat-show-model-provider" className="font-normal">{t('chatPref_provider')}</FieldLabel>
               <Switch
                 id="chat-show-model-provider"
                 checked={Boolean(preferences.chat_show_model_provider)}
@@ -859,7 +859,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-generative-ui" className="font-normal">生成式 UI</FieldLabel>
+              <FieldLabel htmlFor="chat-generative-ui" className="font-normal">{t('chatPref_ui')}</FieldLabel>
               <Switch
                 id="chat-generative-ui"
                 checked={preferences.chat_generative_ui_enabled ?? true}
@@ -868,14 +868,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection settingId="chat:runtime" title="对话与运行">
+        <SettingSection settingId="chat:runtime" title={t('chatPref_runtime')}>
           <SettingCard>
             <SettingRow>
-              <FieldLabel htmlFor="chat-busy-send-mode" className="font-normal">执行中发送消息方式</FieldLabel>
-              <SearchableSelect id="chat-busy-send-mode" label="执行中发送消息方式" className="min-w-44"
+              <FieldLabel htmlFor="chat-busy-send-mode" className="font-normal">{t('chatPref_busy')}</FieldLabel>
+              <SearchableSelect id="chat-busy-send-mode" label={t('chatPref_busy')} className="min-w-44"
                 options={[
-                  { value: 'queue', label: '排队（本次完成后自动发送）' },
-                  { value: 'steer', label: '引导（AI 下一轮次立即接收）' },
+                  { value: 'queue', label: t('chatPref_queue') },
+                  { value: 'steer', label: t('chatPref_steer') },
                 ]}
                 value={preferences.chat_busy_send_mode || 'queue'}
                 onValueChange={value => set('chat_busy_send_mode', value)} />
@@ -884,29 +884,29 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <FieldLabel htmlFor="chat-copy-format" className="font-normal">{t('layout_copy')}</FieldLabel>
               <SearchableSelect
                 id="chat-copy-format"
-                label="聊天默认复制格式"
+                label={t('chatPref_copy')}
                 className="min-w-44"
                 value={preferences.chat_copy_format || 'default'}
                 options={[
-                  { value: 'default', label: '保持默认' },
-                  { value: 'plain', label: '仅复制纯文本' },
-                  { value: 'rich', label: '保留原格式' },
-                  { value: 'markdown', label: '复制为 Markdown' },
+                  { value: 'default', label: t('layout_keep') },
+                  { value: 'plain', label: t('layout_plain') },
+                  { value: 'rich', label: t('layout_rich') },
+                  { value: 'markdown', label: t('layout_markdown') },
                 ]}
                 onValueChange={value => set('chat_copy_format', value)}
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-max-retries" className="font-normal">失败自动重试次数</FieldLabel>
-              <SearchableSelect id="chat-max-retries" label="失败自动重试次数" className="min-w-44"
-                options={chatRetryOptions}
+              <FieldLabel htmlFor="chat-max-retries" className="font-normal">{t('chatPref_retries')}</FieldLabel>
+              <SearchableSelect id="chat-max-retries" label={t('chatPref_retries')} className="min-w-44"
+                options={chatRetryOptions(t)}
                 value={String(preferences.chat_max_retries ?? 5)}
                 onValueChange={value => set('chat_max_retries', Number(value))} />
             </SettingRow>
-            <IntegerPreference id="chat-max-model-rounds" label="模型轮次上限"
+            <IntegerPreference id="chat-max-model-rounds" label={t('chatPref_rounds')}
               value={preferences.chat_max_model_rounds ?? 200} max={Number.MAX_SAFE_INTEGER}
               onChange={value => set('chat_max_model_rounds', value)} />
-            <IntegerPreference id="chat-max-tool-calls" label="工具调用次数上限"
+            <IntegerPreference id="chat-max-tool-calls" label={t('chatPref_calls')}
               value={preferences.chat_max_tool_calls ?? 300} max={Number.MAX_SAFE_INTEGER}
               onChange={value => set('chat_max_tool_calls', value)} />
           </SettingCard>
@@ -916,18 +916,18 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {tab === 'article-ai' && <ArticleAISettings />}
       {tab === 'translation' && <TranslationSettings />}
       {tab === 'tool-permissions' && <>
-        <SettingSection title="工具审批">
+        <SettingSection title={t('chatPref_approvals')}>
           <SettingCard>
             <SettingRow>
-              <FieldLabel htmlFor="chat-approval-presentation" className="font-normal">审批提示方式</FieldLabel>
-              <SearchableSelect id="chat-approval-presentation" label="审批提示方式" className="min-w-44"
-                options={approvalPresentations} value={preferences.chat_approval_presentation}
+              <FieldLabel htmlFor="chat-approval-presentation" className="font-normal">{t('chatPref_presentation')}</FieldLabel>
+              <SearchableSelect id="chat-approval-presentation" label={t('chatPref_presentation')} className="min-w-44"
+                options={approvalPresentations.map(item => ({ ...item, label:t(`chatPref_${item.value}`) }))} value={preferences.chat_approval_presentation}
                 onValueChange={value => set('chat_approval_presentation', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-approval-mode" className="font-normal">默认审批方式</FieldLabel>
-              <SearchableSelect id="chat-approval-mode" label="默认审批方式" className="min-w-44"
-                options={approvalModes} value={preferences.chat_approval_mode}
+              <FieldLabel htmlFor="chat-approval-mode" className="font-normal">{t('chatPref_mode')}</FieldLabel>
+              <SearchableSelect id="chat-approval-mode" label={t('chatPref_mode')} className="min-w-44"
+                options={localizedApprovals(t)} value={preferences.chat_approval_mode}
                 onValueChange={value => set('chat_approval_mode', value)} />
             </SettingRow>
           </SettingCard>
@@ -1049,6 +1049,7 @@ function NotificationPreferences({
   autoDismiss: boolean
   patch: (delta: Partial<Preferences>) => void
 }) {
+  const t = useUI()
   const [authorizing, setAuthorizing] = useState(false)
 
   async function selectSystemMode(next: string) {
@@ -1062,10 +1063,10 @@ function NotificationPreferences({
         if (await Authorize()) {
           patch({ system_notification_mode: next, notification_mode: 'native' })
         } else {
-          toast.add({ title: '系统通知权限未开启', type: 'error' })
+          toast.add({ title: t('prefs_denied'), type: 'error' })
         }
       } catch {
-        toast.add({ title: '系统通知不可用', type: 'error' })
+        toast.add({ title: t('prefs_unavailable'), type: 'error' })
       } finally {
         setAuthorizing(false)
       }
@@ -1073,33 +1074,33 @@ function NotificationPreferences({
   }
 
   return (
-    <SettingSection settingId="notifications:system" title="通知中心与系统提醒">
+    <SettingSection settingId="notifications:system" title={t('prefs_system')}>
       <SettingCard>
         <ChoiceRow
           name="system-notification-mode"
-          label="系统原生通知"
+          label={t('prefs_native')}
           value={systemMode}
           disabled={authorizing}
           choices={[
-            ['background', '仅后台 / 失焦', 'monitor-cog'],
-            ['always', '始终发送', 'bell'],
-            ['off', '关闭', 'x'],
+            ['background', t('prefs_background'), 'monitor-cog'],
+            ['always', t('prefs_always'), 'bell'],
+            ['off', t('reply_off'), 'x'],
           ]}
           onChange={next => { void selectSystemMode(next) }}
         />
         <ChoiceRow
           name="bell-badge-mode"
-          label="通知图标角标"
+          label={t('prefs_badge')}
           value={bellBadgeMode}
           choices={[
-            ['count', '未读数量', 'bell'],
-            ['dot', '仅红点', 'circle-help'],
-            ['none', '不显示', 'x'],
+            ['count', t('prefs_count'), 'bell'],
+            ['dot', t('prefs_dot'), 'circle-help'],
+            ['none', t('prefs_none'), 'x'],
           ]}
           onChange={next => patch({ bell_badge_mode: next })}
         />
         <SettingRow>
-          <FieldLabel htmlFor="ai-completion-notifications-enabled" className="font-normal">AI 后台回复完成通知</FieldLabel>
+          <FieldLabel htmlFor="ai-completion-notifications-enabled" className="font-normal">{t('prefs_reply')}</FieldLabel>
           <Switch
             id="ai-completion-notifications-enabled"
             checked={aiCompletionEnabled}
@@ -1107,7 +1108,7 @@ function NotificationPreferences({
           />
         </SettingRow>
         <SettingRow>
-          <FieldLabel htmlFor="refresh-notifications-enabled" className="font-normal">刷新完成提醒</FieldLabel>
+          <FieldLabel htmlFor="refresh-notifications-enabled" className="font-normal">{t('prefs_refresh')}</FieldLabel>
           <Switch
             id="refresh-notifications-enabled"
             checked={refreshEnabled}
@@ -1116,7 +1117,7 @@ function NotificationPreferences({
         </SettingRow>
         {refreshEnabled && (
           <SettingRow>
-            <FieldLabel htmlFor="refresh-toast-auto-dismiss" className="font-normal">自动收起刷新异常弹窗</FieldLabel>
+            <FieldLabel htmlFor="refresh-toast-auto-dismiss" className="font-normal">{t('prefs_dismiss')}</FieldLabel>
             <Switch
               id="refresh-toast-auto-dismiss"
               checked={autoDismiss}
@@ -1135,7 +1136,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
   preferences: Preferences
   onPatch: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void
 }) {
-  const uiText = useUI()
+  const t = useUI()
   const client = useQueryClient()
   const [running, setRunning] = useState(false)
   const [daysDraft, setDaysDraft] = useState<string | null>(null)
@@ -1155,12 +1156,12 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
         skip_favorites: skipFavorites,
       })
       if (!res.ok) {
-        void notify(res.error?.message || '执行自动已读失败', undefined, true)
+        void notify(res.error?.message || t('prefs_error'), undefined, true)
         return
       }
       const affected = res.data?.affected ?? 0
       if (affected > 0) invalidateRSS(client)
-      void notify(affected > 0 ? `已自动将 ${affected} 篇文章标为已读` : '没有符合条件的未读文章')
+      void notify(affected > 0 ? t('prefs_done', {total:String(affected)}) : t('prefs_empty'))
     } finally {
       setRunning(false)
     }
@@ -1168,22 +1169,22 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
 
   return (
     <SettingSection
-      title="自动标为已读"
+      title={t('prefs_auto')}
       actions={
         <Button type="button" size="sm" variant="outline" disabled={running} onClick={() => { void runNow() }}>
-          {running ? '执行中…' : '立即执行'}
+          {running ? t('prefs_running') : t('prefs_run')}
         </Button>
       }
     >
       <SettingCard>
         <SettingRow>
-          <FieldLabel htmlFor="auto-read-enabled" className="font-normal">自动将过期未读文章标为已读</FieldLabel>
+          <FieldLabel htmlFor="auto-read-enabled" className="font-normal">{t('prefs_enable')}</FieldLabel>
           <Switch id="auto-read-enabled" checked={enabled} onCheckedChange={value => onPatch('auto_read_enabled', value)} />
         </SettingRow>
         {enabled && (
           <>
             <SettingRow>
-              <FieldLabel htmlFor="auto-read-days" className="font-normal">将早于以下天数的文章标为已读</FieldLabel>
+              <FieldLabel htmlFor="auto-read-days" className="font-normal">{t('prefs_threshold')}</FieldLabel>
               <div className="flex flex-wrap items-center gap-1.5">
                 {autoReadPresetDays.map(preset => (
                   <Button
@@ -1196,7 +1197,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
                       onPatch('auto_read_days', preset)
                     }}
                   >
-                    {preset} 天
+                    {t('prefs_days', {total:String(preset)})}
                   </Button>
                 ))}
                 <Input
@@ -1205,7 +1206,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
                   min={1}
                   max={3650}
                   className="h-7 w-20 text-right tabular-nums"
-                  aria-label="自定义天数"
+                  aria-label={t('prefs_custom')}
                   value={daysDraft ?? String(days)}
                   onChange={event => {
                     setDaysDraft(event.target.value)
@@ -1219,15 +1220,15 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
               </div>
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="auto-read-basis" className="font-normal">{uiText('common_basis')}</FieldLabel>
+              <FieldLabel htmlFor="auto-read-basis" className="font-normal">{t('common_basis')}</FieldLabel>
               <SearchableSelect
                 id="auto-read-basis"
-                label={uiText('common_basis')}
+                label={t('common_basis')}
                 className="min-w-44"
                 value={basis}
                 options={[
-                  { value: 'fetched_at', label: '按拉取时间（默认）' },
-                  { value: 'sort_at', label: '按发布时间' },
+                  { value: 'fetched_at', label: t('prefs_fetched') },
+                  { value: 'sort_at', label: t('prefs_published') },
                 ]}
                 onValueChange={value => {
                   if (value === 'fetched_at' || value === 'sort_at') onPatch('auto_read_basis', value)
@@ -1235,7 +1236,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="auto-read-skip-favorites" className="font-normal">跳过已收藏的文章</FieldLabel>
+              <FieldLabel htmlFor="auto-read-skip-favorites" className="font-normal">{t('prefs_skip')}</FieldLabel>
               <Switch
                 id="auto-read-skip-favorites"
                 checked={skipFavorites}

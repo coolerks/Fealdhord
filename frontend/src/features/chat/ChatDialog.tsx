@@ -63,7 +63,7 @@ import { pendingPlansKey, PlanConfirmPrompt, useInlinePlan } from './PlanConfirm
 import { ChatQueueBar } from './ChatQueueBar'
 import { claimQueuedChatMessage, clearChatQueue, editQueuedChatMessage, enqueueChatMessage, removeQueuedChatMessage, sendQueuedChatMessage, settleQueuedChatMessage, useChatQueue } from './chat-queue'
 import { formatMessageTime, formatMessageTimeTitle } from './format-time'
-import { approvalModes } from './approval-options'
+import { localizedApprovals } from './approval-options'
 import { ConversationConfirmation, ConversationMenu, RenameConversationDialog, archivedConversationsKey, conversationActionError } from './ConversationMenu'
 import type { ConversationAction } from './ConversationMenu'
 import { archivedGroupsKey, ConversationGroupDialog, GroupDisclosure, GroupIcon, GroupMenu, groupActionError, groupHistoryKey, groupKey, useConversationFolds } from './ConversationGroups'
@@ -423,9 +423,9 @@ function ChatSession({ target, close, workspace, inline }: {
     onError: error => { void notify(errorText(error), undefined, true) },
   })
   const approvalSelect = <SearchableSelect
-    label="审批方式" className="chat-toolbar-select chat-approval-select" value={approvalMode} options={approvalModes} variant="ghost"
+    label={uiText('chatPref_label')} className="chat-toolbar-select chat-approval-select" value={approvalMode} options={localizedApprovals(uiText)} variant="ghost"
     announceSelection showSelectedIcon
-    triggerTooltip={`审批方式：${approvalModes.find(item => item.value === approvalMode)?.label ?? approvalMode}`}
+    triggerTooltip={uiText('chatPref_tooltip', {name: localizedApprovals(uiText).find(item => item.value === approvalMode)?.label ?? approvalMode})}
     disabled={send.isPending || changeApproval.isPending}
     onValueChange={mode => changeApproval.mutate({ id: conversationId, messageId: activeMessage?.id, mode })}
   />

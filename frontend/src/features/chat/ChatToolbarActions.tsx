@@ -30,7 +30,7 @@ export function ChatToolbarActions({
   onExport?: () => void
 }) {
   const uiText = useUI()
-  const available = chatToolbarOptions.filter(option => hasConversation || !option.requiresConversation)
+  const available = chatToolbarOptions.filter(option => hasConversation || !option.requiresConversation).map(item => ({...item, label: uiText(`chatPref_${item.value}`)}))
   const pinnedOptions = available.filter(option => pinned.includes(option.value))
   const overflowOptions = available.filter(option => !pinned.includes(option.value))
   const regularOverflow = overflowOptions.filter(option => !option.destructive)
@@ -62,7 +62,7 @@ export function ChatToolbarActions({
         <DropdownMenu>
           <SimpleTooltip content={uiText('tools_more')}>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="更多会话操作">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={uiText('prefs_more')}>
                 <MoreHorizontal className="size-4" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -80,7 +80,7 @@ export function ChatToolbarActions({
             ))}
             {hasConversation && onExport && (
               <DropdownMenuItem onSelect={onExport}>
-                <Download className="size-4" />导出会话…
+                <Download className="size-4" />{uiText('prefs_export')}
               </DropdownMenuItem>
             )}
             {regularOverflow.length > 0 && destructiveOverflow.length > 0 && <DropdownMenuSeparator />}
