@@ -29,13 +29,6 @@ const latestRunOptions = (taskID: string) => queryOptions({
   queryFn: async () => (await api.ListTaskSessionsPage(taskID, 0, 1)).sessions?.[0] ?? null,
   retry: false,
 })
-const conversationModes = [
-  { value: 'same', label: '同一会话（每次在同一个会话中继续）' },
-  { value: 'new', label: '每次新建会话（每次执行独立一条）' },
-]
-const frequencies = [{ value: 'once', label: '一次' }, { value: 'daily', label: '每天' }, { value: 'weekly', label: '指定星期' }]
-const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'].map((label, index) => ({ value: String(index), label }))
-
 const blankTask: Task = {
   id: '',
   name: '',
@@ -310,6 +303,17 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   task: Task; busy: boolean; error?: string; onChange(task: Task): void; onCancel(): void; onSave(): void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  const weekdays = Array.from({ length: 7 }, (_, index) => ({
+    value: String(index),
+    label: weekday.format(Date.UTC(2023, 0, 1 + index)),
+  }))
+  const conversationModes = [
+    { value: 'same', label: uiText('taskEdit_same') },
+    { value: 'new', label: uiText('taskEdit_new') },
+  ]
+  const frequencies = [{ value: 'once', label: uiText('taskEdit_once') }, { value: 'daily', label: uiText('track_daily') }, { value: 'weekly', label: uiText('taskEdit_weekly') }]
   const showSettings = useWorkspace(state => state.showSettings)
   const channels = useQuery({ queryKey: ['notifications', 'channels'], queryFn: () => api.ListChannels(), retry: false })
   const groups = useQuery({ queryKey: groupKey, queryFn: () => chatApi.Groups(), retry: false })
@@ -323,7 +327,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
     return item.enabled && Boolean(provider)
   })
   const modelOptions = [
-    { value: ':default', label: '跟随全局聊天模型' },
+    { value: ':default', label: uiText('taskEdit_global') },
     ...enabledModels.map(item => {
       const provider = providers.find(p => p.id === item.providerId)
       return {
@@ -337,11 +341,11 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   const selectedModel = enabledModels.find(item => item.id === task.model_id)
   const effortLevels = selectedModel?.reasoningLevels ?? []
   const effortOptions = [
-    { value: ':default', label: '使用服务默认' },
+    { value: ':default', label: uiText('slash_default') },
     ...effortLevels.map(level => ({ value: level.value, label: level.label })),
   ]
   const groupOptions = [
-    { value: ':none', label: '不绑定分组（使用默认会话目录）' },
+    { value: ':none', label: uiText('taskEdit_noGroup') },
     ...(groups.data ?? []).map(group => ({ value: group.id, label: group.name })),
   ]
 
@@ -350,40 +354,40 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   return <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => { event.preventDefault(); if (!busy) onSave() }}>
     <DialogBody>
     <FieldGroup>
-      <TextField id="notification-task-name" label="任务名称" value={task.name} onChange={value => onChange({ ...task, name: value })} />
+      <TextField id="notification-task-name" label={uiText('taskEdit_name')} value={task.name} onChange={value => onChange({ ...task, name: value })} />
       <Field>
-        <FieldLabel htmlFor="notification-task-text">任务指令（Prompt）</FieldLabel>
+        <FieldLabel htmlFor="notification-task-text">{uiText('taskEdit_prompt')}</FieldLabel>
         <Textarea
           id="notification-task-text"
           rows={4}
           required
-          placeholder="例如：查看今天新入库的文章，按主题整理成 Markdown 摘要写入文件"
+          placeholder={uiText('taskEdit_example')}
           value={task.text}
           onChange={event => onChange({ ...task, text: event.target.value })}
         />
       </Field>
       <Selection
         id="notification-task-conversation-mode"
-        label="会话方式"
+        label={uiText('taskEdit_mode')}
         value={task.conversation_mode || 'same'}
         options={conversationModes}
         onChange={value => onChange({ ...task, conversation_mode: value })}
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Selection id="notification-task-frequency" label="重复方式" value={task.calendar.kind} options={frequencies} onChange={value => setCalendar({ kind: value })} />
+        <Selection id="notification-task-frequency" label={uiText('taskEdit_repeat')} value={task.calendar.kind} options={frequencies} onChange={value => setCalendar({ kind: value })} />
         <Selection id="notification-task-timezone" label={uiText('delivery_zone')} value={task.calendar.timezone} options={zones} onChange={value => setCalendar({ timezone: value })} />
       </div>
       {task.calendar.kind === 'once'
-        ? <TextField id="notification-task-once" label="执行时间" type="datetime-local" value={task.calendar.once_at?.slice(0, 16) ?? ''} onChange={value => setCalendar({ once_at: value })} />
-        : <TextField id="notification-task-at" label="执行时间" type="time" value={task.calendar.local_time ?? ''} onChange={value => setCalendar({ local_time: value })} />}
-      {task.calendar.kind === 'weekly' && <Selection id="notification-task-days" label="星期" value={(task.calendar.weekdays ?? []).map(String)} options={weekdays} onChange={value => setCalendar({ weekdays: toggle(task.calendar.weekdays, Number(value)) })} />}
+        ? <TextField id="notification-task-once" label={uiText('taskEdit_time')} type="datetime-local" value={task.calendar.once_at?.slice(0, 16) ?? ''} onChange={value => setCalendar({ once_at: value })} />
+        : <TextField id="notification-task-at" label={uiText('taskEdit_time')} type="time" value={task.calendar.local_time ?? ''} onChange={value => setCalendar({ local_time: value })} />}
+      {task.calendar.kind === 'weekly' && <Selection id="notification-task-days" label={uiText('taskEdit_days')} value={(task.calendar.weekdays ?? []).map(String)} options={weekdays} onChange={value => setCalendar({ weekdays: toggle(task.calendar.weekdays, Number(value)) })} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor="notification-task-model">执行模型</FieldLabel>
+          <FieldLabel htmlFor="notification-task-model">{uiText('taskEdit_model')}</FieldLabel>
           <SearchableSelect
             id="notification-task-model"
-            label="执行模型"
+            label={uiText('taskEdit_model')}
             className="w-full"
             options={modelOptions}
             value={task.model_id || ':default'}
@@ -413,10 +417,10 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
       </div>
 
       <Field>
-        <FieldLabel htmlFor="notification-task-group">会话分组（可选）</FieldLabel>
+        <FieldLabel htmlFor="notification-task-group">{uiText('taskEdit_optional')}</FieldLabel>
         <SearchableSelect
           id="notification-task-group"
-          label="会话分组"
+          label={uiText('taskEdit_group')}
           className="w-full"
           options={groupOptions}
           value={task.group_id || ':none'}
@@ -426,7 +430,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
 
       <div className="space-y-3 rounded-lg border border-border/80 p-3">
         <div className="flex items-center justify-between gap-3">
-          <FieldLabel htmlFor="notification-task-notify-enabled" className="font-normal">任务完成后发送通知</FieldLabel>
+          <FieldLabel htmlFor="notification-task-notify-enabled" className="font-normal">{uiText('taskEdit_notify')}</FieldLabel>
           <Switch
             id="notification-task-notify-enabled"
             checked={Boolean(task.notify_enabled)}
@@ -441,14 +445,14 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
           channelOptions.length > 0 ? (
             <Selection
               id="notification-task-channels"
-              label="通知渠道（可多选，留空仅应用内通知）"
+              label={uiText('taskEdit_channels')}
               value={task.channels ?? []}
               options={channelOptions}
               onChange={value => onChange({ ...task, channels: toggle(task.channels, value) })}
             />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              <span>当前没有可用的通知渠道，留空将仅发送应用内通知。</span>
+              <span>{uiText('taskEdit_none')}</span>
               <Button
                 type="button"
                 size="xs"
@@ -458,20 +462,20 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
                   showSettings('notifications')
                 }}
               >
-                前往配置通知渠道
+                {uiText('taskEdit_configure')}
               </Button>
             </div>
           )
         )}
       </div>
 
-      <FlagField id="notification-task-enabled" label="启用此任务" value={task.enabled} onChange={enabled => onChange({ ...task, enabled })} />
+      <FlagField id="notification-task-enabled" label={uiText('taskEdit_enabled')} value={task.enabled} onChange={enabled => onChange({ ...task, enabled })} />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </FieldGroup>
     </DialogBody>
     <DialogFooter>
       <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{uiText('list_cancel')}</Button>
-      <Button type="submit" disabled={busy}>{task.id ? '保存修改' : '创建任务'}</Button>
+      <Button type="submit" disabled={busy}>{task.id ? uiText('taskEdit_save') : uiText('taskEdit_create')}</Button>
     </DialogFooter>
   </form>
 }
