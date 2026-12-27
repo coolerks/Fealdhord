@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
@@ -33,10 +33,6 @@ const conversationModes = [
   { value: 'same', label: '同一会话（每次在同一个会话中继续）' },
   { value: 'new', label: '每次新建会话（每次执行独立一条）' },
 ]
-const conversationModeShort: Record<string, string> = {
-  same: '同一会话',
-  new: '每次新建会话',
-}
 const frequencies = [{ value: 'once', label: '一次' }, { value: 'daily', label: '每天' }, { value: 'weekly', label: '指定星期' }]
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'].map((label, index) => ({ value: String(index), label }))
 
@@ -69,6 +65,7 @@ export function ScheduledTasks({
   onOpenConversation(conversation: Conversation, task: Task): void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const client = useQueryClient()
   const title = useRef<HTMLHeadingElement>(null)
   const dialogTrigger = useRef<HTMLButtonElement>(null)
@@ -120,7 +117,7 @@ export function ScheduledTasks({
       }
       setOpenedTask(openedTask === task.id ? '' : task.id)
     } catch {
-      void notify('暂时无法读取任务会话', undefined, true)
+      void notify(uiText('scheduled_loadChats'), undefined, true)
     }
   }
 
@@ -129,18 +126,18 @@ export function ScheduledTasks({
 
   return <section className="row-span-full flex min-h-0 min-w-0 flex-col" aria-labelledby="scheduled-tasks-title">
     <header className="workspace-toolbar chat-header" data-sidebar-collapsed={collapsed}>
-      <SemanticButton icon={ChevronLeft} meaning="chevron-left" label="返回对话" onClick={onBack} />
+      <SemanticButton icon={ChevronLeft} meaning="chevron-left" label={uiText('history_back')} onClick={onBack} />
       <h1 id="scheduled-tasks-title" ref={title} tabIndex={-1} className="outline-none">{uiText('common_tasks')}</h1>
       <Button size="sm" variant="outline" disabled={busy} onClick={event => edit(blankTask, event.currentTarget)}>
         <AnimatedGlyph icon={Plus} meaning="add" className="size-3.5 [&_svg]:size-3.5" />
-        添加任务
+        {uiText('scheduled_add')}
       </Button>
     </header>
     <div className="min-h-0 overflow-auto px-[var(--chat-gutter)] py-6">
       <div className="mx-auto w-full max-w-[var(--chat-column)]">
-        {tasks.isPending && <p role="status" className="text-sm text-muted-foreground">正在读取定时任务…</p>}
-        {tasks.isError && <p role="alert" className="text-sm text-destructive">暂时无法读取定时任务</p>}
-        {tasks.data?.length === 0 && <p className="text-sm text-muted-foreground">还没有定时任务</p>}
+        {tasks.isPending && <p role="status" className="text-sm text-muted-foreground">{uiText('scheduled_loading')}</p>}
+        {tasks.isError && <p role="alert" className="text-sm text-destructive">{uiText('scheduled_failed')}</p>}
+        {tasks.data?.length === 0 && <p className="text-sm text-muted-foreground">{uiText('scheduled_empty')}</p>}
         <ul className="divide-y divide-border">
           {tasks.data?.map(task => {
             const finished = task.enabled && task.next_at === 0
@@ -153,7 +150,7 @@ export function ScheduledTasks({
                 <div className="min-w-0 flex-1">
                   <h2 className="break-words text-sm font-medium">{task.name}</h2>
                   <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
-                    <span>{conversationModeShort[mode] ?? '同一会话'}</span>
+                    <span>{uiText(mode === 'new' ? 'scheduled_new' : 'scheduled_same')}</span>
                     {groupName && (
                       <>
                         <span>·</span>
@@ -170,12 +167,12 @@ export function ScheduledTasks({
                       <>
                         <span>·</span>
                         <span className="inline-flex items-center gap-0.5"><Bell className="size-3" aria-hidden="true" />
-                          {(task.channels?.length ?? 0) > 0 ? `通知 ${task.channels!.length} 个渠道` : '应用内通知'}
+                          {(task.channels?.length ?? 0) > 0 ? uiText('scheduled_channels', { n: task.channels!.length.toLocaleString(locale) }) : uiText('scheduled_app')}
                         </span>
                       </>
                     )}
                     <span>·</span>
-                    <span>{finished ? '已运行' : task.enabled ? `下次执行 ${time(task.next_at)}` : '已暂停'}</span>
+                    <span>{finished ? uiText('scheduled_ran') : task.enabled ? uiText('scheduled_next', { time: time(task.next_at, locale) }) : uiText('palette_paused')}</span>
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -190,7 +187,7 @@ export function ScheduledTasks({
                       }
                     }}
                   >
-                    {mode === 'same' ? '查看会话' : '会话列表'}
+                    {mode === 'same' ? uiText('scheduled_view') : uiText('common_conversations')}
                   </Button>
                   {mode === 'same' && (
                     <Button
@@ -205,7 +202,7 @@ export function ScheduledTasks({
                   {!finished && <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
                     setActionTarget(task.id)
                     mutation.mutate(() => api.SaveTask({ ...task, enabled: !task.enabled }))
-                  }}>{task.enabled ? '暂停' : '恢复'}</Button>}
+                  }}>{task.enabled ? uiText('scheduled_pause') : uiText('scheduled_resume')}</Button>}
                   <Button variant="ghost" size="sm" disabled={busy} onClick={event => edit(task, event.currentTarget)}>{uiText('menu_edit')}</Button>
                   <Button variant="ghost" size="sm" disabled={busy} onClick={event => {
                     dialogTrigger.current = event.currentTarget
@@ -228,7 +225,7 @@ export function ScheduledTasks({
     </div>
     <Dialog open={Boolean(editor)} onOpenChange={open => { if (!open && !busy) { setEditor(undefined); mutation.reset() } }}>
       {editor && <DialogContent aria-describedby={undefined} onCloseAutoFocus={restoreDialogFocus} className="sm:max-w-lg">
-        <DialogHeader><DialogTitle>{editor.id ? '编辑定时任务' : '添加定时任务'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editor.id ? uiText('scheduled_edit') : uiText('scheduled_create')}</DialogTitle></DialogHeader>
         <TaskEditor task={editor} busy={busy} error={error} onChange={setEditor}
           onCancel={() => { setEditor(undefined); mutation.reset() }}
           onSave={() => mutation.mutate(async () => { await api.SaveTask(editor); setEditor(undefined) })} />
@@ -238,7 +235,7 @@ export function ScheduledTasks({
       {deleting && <DialogContent onCloseAutoFocus={restoreDialogFocus}>
         <DialogHeader>
           <DialogTitle>{uiText('common_delete')} {deleting.name}？</DialogTitle>
-          <DialogDescription>之后将停止运行此任务，已发送的通知会保留。</DialogDescription>
+          <DialogDescription>{uiText('scheduled_stop')}</DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <DialogFooter>
@@ -247,7 +244,7 @@ export function ScheduledTasks({
             await api.DeleteTask(deleting.id, deleting.revision)
             if (openedTask === deleting.id) setOpenedTask('')
             setDeleting(undefined)
-          })}>删除任务</Button>
+          })}>{uiText('scheduled_delete')}</Button>
         </DialogFooter>
       </DialogContent>}
     </Dialog>
@@ -262,6 +259,7 @@ function TaskConversationList({
   onOpen: (conv: Conversation) => void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const conversations = useQuery({
     queryKey: [...tasksKey, 'conversations', task.id],
     queryFn: () => chatApi.ListScheduledConversations(task.id),
@@ -277,14 +275,14 @@ function TaskConversationList({
     <div className="space-y-1 rounded-lg border p-2 text-sm">
       {failure && (
         <p role="status" className="select-text wrap-anywhere px-2 py-1.5 text-destructive">
-          最近执行失败（{time(failure.latest_occurrence)}）{reason && ` ${reason}`}{code && ` ${code}`}
+          {uiText('scheduled_lastFailed', { time: time(failure.latest_occurrence, locale) })}{reason && ` ${reason}`}{code && ` ${code}`}
         </p>
       )}
-      {latest.isError && <p role="alert" className="px-2 py-1.5 text-muted-foreground">暂时无法读取最近运行结果</p>}
-      {conversations.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">正在读取任务会话…</p>}
-      {conversations.isError && <p role="alert" className="px-2 py-1.5 text-destructive">暂时无法读取任务会话</p>}
+      {latest.isError && <p role="alert" className="px-2 py-1.5 text-muted-foreground">{uiText('scheduled_lastUnavailable')}</p>}
+      {conversations.isPending && <p role="status" className="px-2 py-1.5 text-muted-foreground">{uiText('scheduled_loadingChats')}</p>}
+      {conversations.isError && <p role="alert" className="px-2 py-1.5 text-destructive">{uiText('scheduled_loadChats')}</p>}
       {!failure && conversations.data && conversations.data.length === 0 && (
-        <p className="px-2 py-1.5 text-muted-foreground">还没有会话记录</p>
+        <p className="px-2 py-1.5 text-muted-foreground">{uiText('scheduled_noChats')}</p>
       )}
       {conversations.data?.map(conv => (
         <button
@@ -297,7 +295,7 @@ function TaskConversationList({
             <div className="truncate text-sm font-medium text-foreground">{conv.title}</div>
             {conv.updatedAt ? (
               <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                更新于 {time(conv.updatedAt)}
+                {uiText('scheduled_updated', { time: time(conv.updatedAt, locale) })}
               </div>
             ) : null}
           </div>
