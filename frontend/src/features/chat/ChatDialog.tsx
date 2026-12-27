@@ -543,7 +543,7 @@ function ChatSession({ target, close, workspace, inline }: {
     if (!conversationId) return
     void api.ResolveWorkspaceLink(conversationId, href).then(resolved => {
       if (!resolved.exists) {
-        void notify('文件不存在或已移动', undefined, true)
+        void notify(uiText('attach_missing'), undefined, true)
         return
       }
       if (resolved.isDir) {
@@ -556,21 +556,21 @@ function ChatSession({ target, close, workspace, inline }: {
         startLine: resolved.startLine || undefined,
         endLine: resolved.endLine || undefined,
       })
-    }).catch(() => notify('该文件不在当前会话工作区范围内', undefined, true))
+    }).catch(() => notify(uiText('attach_outside'), undefined, true))
   }
   function revealWorkspaceFile(path: string) {
     if (!conversationId) return
-    void api.RevealWorkspacePath(conversationId, path).catch(() => notify('无法在文件管理器中显示', undefined, true))
+    void api.RevealWorkspacePath(conversationId, path).catch(() => notify(uiText('files_reveal'), undefined, true))
   }
   function openExternalWorkspaceFile(path: string) {
     if (!conversationId) return
-    void api.OpenWorkspacePath(conversationId, path).catch(() => notify('无法用默认应用打开', undefined, true))
+    void api.OpenWorkspacePath(conversationId, path).catch(() => notify(uiText('files_open'), undefined, true))
   }
   function saveWorkspaceFileAs(path: string) {
     if (!conversationId) return
     void api.SaveWorkspaceFileAs(conversationId, path).then(saved => {
-      if (saved) void notify('文件已另存为')
-    }).catch(() => notify('另存为失败', undefined, true))
+      if (saved) void notify(uiText('files_saved'))
+    }).catch(() => notify(uiText('files_saveFail'), undefined, true))
   }
   function handleToolbarAction(action: ChatToolbarAction) {
     if (action === 'files') {
@@ -866,7 +866,7 @@ function ChatSession({ target, close, workspace, inline }: {
   function addAttachments(incoming: ComposerAttachment[]) {
     if (incoming.length === 0) return
     if (incoming.some(item => item.kind === 'image') && !modelSupportsImage) {
-      void notify('当前模型不是多模态模型，不支持图片', '请移除图片或切换至支持多模态的模型。', true)
+      void notify(uiText('attach_unsupported'), uiText('attach_remove'), true)
     }
     setAttachments(current => {
       const next = [...current]
@@ -892,7 +892,7 @@ function ChatSession({ target, close, workspace, inline }: {
         preview: item.preview,
       })))
     } catch {
-      void notify('无法选择文件或文件夹', undefined, true)
+      void notify(uiText('attach_pick'), undefined, true)
     }
   }
 
@@ -919,7 +919,7 @@ function ChatSession({ target, close, workspace, inline }: {
           converted.push({
             id: `paste-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             kind: 'image',
-            name: file.name || '粘贴的图片.png',
+            name: file.name || uiText('attach_pasted'),
             mimeType: file.type || 'image/png',
             data: dataUrl.slice(comma + 1),
             preview: dataUrl,
@@ -953,7 +953,7 @@ function ChatSession({ target, close, workspace, inline }: {
 
   function submitComposer() {
     if (imageBlocked) {
-      void notify('当前模型不是多模态模型，不支持图片', '请移除图片或切换至支持多模态的模型。', true)
+      void notify(uiText('attach_unsupported'), uiText('attach_remove'), true)
       return
     }
     if (rich && active) {
@@ -1009,7 +1009,7 @@ function ChatSession({ target, close, workspace, inline }: {
     }
     if (event.type === 'OpenFile') {
       if (isBackupRestoredConversation) {
-        void notify('此文件未包含在备份中', '恢复的历史对话不包含外部文件与工作区，无法按旧路径打开。', true)
+        void notify(uiText('attach_backup'), uiText('attach_detail'), true)
         return
       }
       const filePath = typeof event.params?.path === 'string' ? event.params.path.trim() : ''
@@ -1017,7 +1017,7 @@ function ChatSession({ target, close, workspace, inline }: {
       if (workspace) {
         openFileLink(filePath)
       } else {
-        void notify('请在全局对话中预览工作区文件', undefined, true)
+        void notify(uiText('attach_global'), undefined, true)
       }
       return
     }
@@ -1035,7 +1035,7 @@ function ChatSession({ target, close, workspace, inline }: {
     }
     if (event.type !== 'continue_conversation') return
     if (!conversationId || isReadOnlyConversation || isScheduledConversation) {
-      void notify('当前会话为只读，无法继续发送', undefined, true)
+      void notify(uiText('attach_readonly'), undefined, true)
       return
     }
     if (send.isPending || changeApproval.isPending || steerPending) return
@@ -1415,14 +1415,14 @@ function ChatSession({ target, close, workspace, inline }: {
         retryDisabled={active || !modelReady || invalidEffort || send.isPending}
         onRetry={item => {
           if (item.attachments.some(att => att.kind === 'image') && !modelSupportsImage) {
-            void notify('当前模型不是多模态模型，不支持图片', '请切换模型后重试排队消息。', true)
+            void notify(uiText('attach_unsupported'), uiText('attach_retry'), true)
             return
           }
           void sendQueuedChatMessage(cache, conversationId, item.id, turnOptions)
         }}
         onSteer={item => {
           if (item.attachments.some(att => att.kind === 'image') && !modelSupportsImage) {
-            void notify('当前模型不是多模态模型，不支持图片', '请切换模型或移除图片后再引导。', true)
+            void notify(uiText('attach_unsupported'), uiText('attach_steer'), true)
             return
           }
           const claimed = claimQueuedChatMessage(conversationId, item.id)
@@ -1432,17 +1432,17 @@ function ChatSession({ target, close, workspace, inline }: {
         onDelete={itemId => removeQueuedChatMessage(conversationId, itemId)}
       />}
       {isReadOnlyConversation ? (
-        <section aria-label="只读会话提示" className="chat-composer-form flex items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground">
+        <section aria-label={uiText('attach_notice')} className="chat-composer-form flex items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground">
           <span>
             {readOnlyReason === 'backup_restored'
-              ? '此对话来自历史备份，当前为只读模式，仅可查看与复制内容。'
+              ? uiText('attach_restored')
               : readOnlyReason === 'article_archived'
-                ? '关联文章已归档，此会话仅可查看。恢复文章后可继续对话。'
-                : '关联文章已删除，此会话仅可查看。'}
+                ? uiText('attach_archived')
+                : uiText('attach_deleted')}
           </span>
           {readOnlyReason === 'article_archived' && (
             <Button type="button" size="xs" variant="outline" onClick={() => useWorkspace.getState().showSettings('archived-articles')}>
-              查看已归档文章
+              {uiText('attach_view')}
             </Button>
           )}
         </section>
@@ -1545,14 +1545,14 @@ function ChatSession({ target, close, workspace, inline }: {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <Button size="icon-sm" type="button" variant="ghost" aria-label="添加文件或图片" disabled={send.isPending}><Plus /></Button>
+                    <Button size="icon-sm" type="button" variant="ghost" aria-label={uiText('attach_add')} disabled={send.isPending}><Plus /></Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent>添加文件、文件夹或图片</TooltipContent>
+                <TooltipContent>{uiText('attach_hint')}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="start" side="top">
                 <DropdownMenuItem onSelect={() => void pickAttachments('files')}>
-                  <FileIcon className="size-4" />添加文件或图片
+                  <FileIcon className="size-4" />{uiText('attach_add')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => void pickAttachments('folders')}>
                   <Folder className="size-4" />{uiText('group_add')}
@@ -1671,7 +1671,7 @@ function ChatSession({ target, close, workspace, inline }: {
         <>
           <Splitter
             reverse
-            label="调整工作区文件面板宽度"
+            label={uiText('attach_resize')}
             value={effectiveFilesPanelWidth}
             min={280}
             max={720}
