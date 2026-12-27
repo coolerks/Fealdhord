@@ -1368,5 +1368,21 @@
   "shared_command": "명령",
   "shared_selected": "선택한 글: {{n}}개",
   "shared_exit": "일괄 작업 종료 · 모든 글",
-  "shared_app": "앱 내"
+  "shared_app": "앱 내",
+  "conversation_busy": "답변을 중지하거나 완료될 때까지 기다리세요.",
+  "conversation_branch": "분기할 수 있는 답변이 없습니다.",
+  "conversation_invalid": "올바른 대화 이름을 입력하세요.",
+  "conversation_readonly": "연결된 글이 보관 또는 삭제되어 대화를 읽을 수만 있습니다.",
+  "conversation_refresh": "대화 상태가 변경되었습니다. 새로고침 후 다시 시도하세요.",
+  "conversation_failed": "대화 작업에 실패했습니다. 다시 시도하세요.",
+  "conversation_actions": "대화 작업",
+  "conversation_folder": "상위 폴더 열기",
+  "conversation_rename": "이름 바꾸기",
+  "conversation_pin": "고정",
+  "conversation_unpin": "고정 해제",
+  "conversation_name": "대화 이름",
+  "conversation_archive": "‘{{name}}’을(를) 보관할까요?",
+  "conversation_delete": "‘{{name}}’을(를) 삭제할까요?",
+  "conversation_restore": "설정의 보관함 관리에서 복원할 수 있습니다.",
+  "conversation_permanent": "대화와 메시지가 영구 삭제됩니다."
 }

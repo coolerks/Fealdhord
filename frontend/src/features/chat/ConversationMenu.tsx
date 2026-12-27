@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { translateUI, useUI } from '@/i18n'
 import type { ReactElement } from 'react'
 import { Archive, FolderOpen, GitBranch, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -15,12 +15,12 @@ export const globalConversationsKey = ['chat', 'conversations', 'global', ''] as
 
 export function conversationActionError(error: unknown) {
   const code = error instanceof Error ? error.message : ''
-  if (code.includes('Conflict')) return '请先停止回复或等待回复结束。'
-  if (code.includes('ChatBranchUnavailable')) return '此会话暂无可用于分支的回复。'
-  if (code.includes('ValidationError')) return '请输入有效的会话名称。'
-  if (code.includes('ChatConversationReadOnly')) return '关联文章已归档或已删除，此会话仅可查看。'
-  if (code.includes('ChatConversationUnavailable')) return '会话状态已变化，请刷新后重试。'
-  return '会话操作失败，请重试。'
+  if (code.includes('Conflict')) return translateUI('conversation_busy')
+  if (code.includes('ChatBranchUnavailable')) return translateUI('conversation_branch')
+  if (code.includes('ValidationError')) return translateUI('conversation_invalid')
+  if (code.includes('ChatConversationReadOnly')) return translateUI('conversation_readonly')
+  if (code.includes('ChatConversationUnavailable')) return translateUI('conversation_refresh')
+  return translateUI('conversation_failed')
 }
 
 export function ConversationMenu({ item, active, busy, onAction, children }: {
@@ -41,12 +41,12 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
         bubbles: true, cancelable: true, clientX: left, clientY: bottom,
       }))
     }}>{children}</ContextMenuTrigger>
-    <ContextMenuContent aria-label="会话操作" className="action-menu">
+    <ContextMenuContent aria-label={uiText('conversation_actions')} className="action-menu">
       <ContextMenuGroup>
-        <ContextMenuItem onSelect={() => onAction('open-folder', item)}><FolderOpen />打开所在文件夹</ContextMenuItem>
-        <ContextMenuItem onSelect={() => onAction('rename', item)}><Pencil />重命名</ContextMenuItem>
+        <ContextMenuItem onSelect={() => onAction('open-folder', item)}><FolderOpen />{uiText('conversation_folder')}</ContextMenuItem>
+        <ContextMenuItem onSelect={() => onAction('rename', item)}><Pencil />{uiText('conversation_rename')}</ContextMenuItem>
         <ContextMenuItem onSelect={() => onAction('pin', item)}>
-          {item.pinned ? <><PinOff />取消置顶</> : <><Pin />置顶</>}
+          {item.pinned ? <><PinOff />{uiText('conversation_unpin')}</> : <><Pin />{uiText('conversation_pin')}</>}
         </ContextMenuItem>
         <ContextMenuItem disabled={active || Boolean(item.readOnly)} onSelect={() => onAction('branch', item)}><GitBranch />{uiText('reply_branch')}</ContextMenuItem>
       </ContextMenuGroup>
@@ -67,10 +67,11 @@ export function ConversationConfirmation({ action, item, busy, error, onClose, o
   onClose: () => void
   onConfirm: () => void
 }) {
+  const uiText = useUI()
   const archive = action === 'archive'
-  return <ConfirmDialog open={Boolean(item)} title={item ? `${archive ? '归档' : '删除'}“${item.title}”？` : ''}
-    description={archive ? '归档后可在设置的「归档管理」中恢复。' : '会话及其中的消息将永久删除。'}
-    confirmLabel={archive ? '确认归档' : '确认删除'} destructive={!archive} busy={busy} error={error}
+  return <ConfirmDialog open={Boolean(item)} title={item ? uiText(archive ? 'conversation_archive' : 'conversation_delete', { name: item.title }) : ''}
+    description={archive ? uiText('conversation_restore') : uiText('conversation_permanent')}
+    confirmLabel={archive ? uiText('shell_confirmArchive') : uiText('theme_confirm')} destructive={!archive} busy={busy} error={error}
     onOpenChange={open => { if (!open) onClose() }} onConfirm={onConfirm} />
 }
 
@@ -93,7 +94,7 @@ export function RenameConversationDialog({ item, title, busy, error, onChange, o
         if (valid && !busy) onConfirm()
       }}>
         <Field>
-          <FieldLabel htmlFor="conversation-name">会话名称</FieldLabel>
+          <FieldLabel htmlFor="conversation-name">{uiText('conversation_name')}</FieldLabel>
           <Input id="conversation-name" value={title} disabled={busy} onChange={event => onChange(event.target.value)} />
         </Field>
         {error && <FieldError>{error}</FieldError>}

@@ -1368,5 +1368,21 @@
   "shared_command": "Comando",
   "shared_selected": "Artigos selecionados: {{n}}",
   "shared_exit": "Sair do lote · Todos os artigos",
-  "shared_app": "No aplicativo"
+  "shared_app": "No aplicativo",
+  "conversation_busy": "Interrompa a resposta ou aguarde o término.",
+  "conversation_branch": "Nenhuma resposta disponível para criar uma ramificação.",
+  "conversation_invalid": "Insira um nome de conversa válido.",
+  "conversation_readonly": "O artigo vinculado foi arquivado ou excluído. Esta conversa é somente leitura.",
+  "conversation_refresh": "O estado mudou. Atualize e tente novamente.",
+  "conversation_failed": "Falha na ação. Tente novamente.",
+  "conversation_actions": "Ações da conversa",
+  "conversation_folder": "Abrir pasta superior",
+  "conversation_rename": "Renomear",
+  "conversation_pin": "Fixar",
+  "conversation_unpin": "Desafixar",
+  "conversation_name": "Nome da conversa",
+  "conversation_archive": "Arquivar “{{name}}”?",
+  "conversation_delete": "Excluir “{{name}}”?",
+  "conversation_restore": "Restaure na gestão de arquivos nas configurações.",
+  "conversation_permanent": "A conversa e suas mensagens serão excluídas permanentemente."
 }

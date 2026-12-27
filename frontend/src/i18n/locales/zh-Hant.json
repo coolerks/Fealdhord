@@ -1368,5 +1368,21 @@
   "shared_command": "命令",
   "shared_selected": "已選 {{n}} 篇",
   "shared_exit": "退出批次 · 全部文章",
-  "shared_app": "應用程式內"
+  "shared_app": "應用程式內",
+  "conversation_busy": "請先停止回覆或等待回覆結束。",
+  "conversation_branch": "此對話暫無可建立分支的回覆。",
+  "conversation_invalid": "請輸入有效的對話名稱。",
+  "conversation_readonly": "關聯文章已封存或刪除，此對話僅供檢視。",
+  "conversation_refresh": "對話狀態已變更，請重新整理後再試。",
+  "conversation_failed": "對話操作失敗，請重試。",
+  "conversation_actions": "對話操作",
+  "conversation_folder": "開啟所在資料夾",
+  "conversation_rename": "重新命名",
+  "conversation_pin": "置頂",
+  "conversation_unpin": "取消置頂",
+  "conversation_name": "對話名稱",
+  "conversation_archive": "封存「{{name}}」？",
+  "conversation_delete": "刪除「{{name}}」？",
+  "conversation_restore": "封存後可在設定的「封存管理」中還原。",
+  "conversation_permanent": "對話及其中的訊息將永久刪除。"
 }

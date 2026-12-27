@@ -1368,5 +1368,21 @@
   "shared_command": "Befehl",
   "shared_selected": "Ausgewählte Artikel: {{n}}",
   "shared_exit": "Stapel verlassen · Alle Artikel",
-  "shared_app": "In der App"
+  "shared_app": "In der App",
+  "conversation_busy": "Antwort stoppen oder abwarten, bis sie fertig ist.",
+  "conversation_branch": "Keine Antwort für eine Verzweigung verfügbar.",
+  "conversation_invalid": "Gültigen Gesprächsnamen eingeben.",
+  "conversation_readonly": "Der verknüpfte Artikel wurde archiviert oder gelöscht. Das Gespräch ist schreibgeschützt.",
+  "conversation_refresh": "Gesprächsstatus geändert. Aktualisieren und erneut versuchen.",
+  "conversation_failed": "Aktion fehlgeschlagen. Erneut versuchen.",
+  "conversation_actions": "Gesprächsaktionen",
+  "conversation_folder": "Übergeordneten Ordner öffnen",
+  "conversation_rename": "Umbenennen",
+  "conversation_pin": "Anheften",
+  "conversation_unpin": "Loslösen",
+  "conversation_name": "Gesprächsname",
+  "conversation_archive": "„{{name}}“ archivieren?",
+  "conversation_delete": "„{{name}}“ löschen?",
+  "conversation_restore": "Unter Einstellungen in der Archivverwaltung wiederherstellbar.",
+  "conversation_permanent": "Das Gespräch und seine Nachrichten werden endgültig gelöscht."
 }

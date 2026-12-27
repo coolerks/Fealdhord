@@ -1368,5 +1368,21 @@
   "shared_command": "Команда",
   "shared_selected": "Выбрано статей: {{n}}",
   "shared_exit": "Выйти из пакета · Все статьи",
-  "shared_app": "В приложении"
+  "shared_app": "В приложении",
+  "conversation_busy": "Остановите ответ или дождитесь его завершения.",
+  "conversation_branch": "Нет ответов для создания ветки.",
+  "conversation_invalid": "Введите допустимое название беседы.",
+  "conversation_readonly": "Статья удалена или в архиве. Беседа доступна только для чтения.",
+  "conversation_refresh": "Статус беседы изменился. Обновите и повторите попытку.",
+  "conversation_failed": "Не удалось выполнить действие. Повторите попытку.",
+  "conversation_actions": "Действия с беседой",
+  "conversation_folder": "Открыть папку",
+  "conversation_rename": "Переименовать",
+  "conversation_pin": "Закрепить",
+  "conversation_unpin": "Открепить",
+  "conversation_name": "Название беседы",
+  "conversation_archive": "Архивировать «{{name}}»?",
+  "conversation_delete": "Удалить «{{name}}»?",
+  "conversation_restore": "Восстановить беседу можно в разделе управления архивом в настройках.",
+  "conversation_permanent": "Беседа и все сообщения будут удалены навсегда."
 }

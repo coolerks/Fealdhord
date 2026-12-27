@@ -1368,5 +1368,21 @@
   "shared_command": "コマンド",
   "shared_selected": "選択した記事数：{{n}}",
   "shared_exit": "バッチを終了 · すべての記事",
-  "shared_app": "アプリ内"
+  "shared_app": "アプリ内",
+  "conversation_busy": "返信を停止するか、完了までお待ちください。",
+  "conversation_branch": "分岐できる返信がありません。",
+  "conversation_invalid": "有効な会話名を入力してください。",
+  "conversation_readonly": "関連記事がアーカイブまたは削除されたため、この会話は閲覧専用です。",
+  "conversation_refresh": "会話の状態が変わりました。更新して再試行してください。",
+  "conversation_failed": "会話の操作に失敗しました。再試行してください。",
+  "conversation_actions": "会話の操作",
+  "conversation_folder": "親フォルダーを開く",
+  "conversation_rename": "名前を変更",
+  "conversation_pin": "固定",
+  "conversation_unpin": "固定を解除",
+  "conversation_name": "会話名",
+  "conversation_archive": "「{{name}}」をアーカイブしますか？",
+  "conversation_delete": "「{{name}}」を削除しますか？",
+  "conversation_restore": "設定のアーカイブ管理から復元できます。",
+  "conversation_permanent": "会話とメッセージが完全に削除されます。"
 }

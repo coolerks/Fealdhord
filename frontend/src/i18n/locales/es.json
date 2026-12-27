@@ -1368,5 +1368,21 @@
   "shared_command": "Comando",
   "shared_selected": "Artículos seleccionados: {{n}}",
   "shared_exit": "Salir del lote · Todos los artículos",
-  "shared_app": "En la aplicación"
+  "shared_app": "En la aplicación",
+  "conversation_busy": "Detén la respuesta o espera a que termine.",
+  "conversation_branch": "No hay respuestas para crear una rama.",
+  "conversation_invalid": "Introduce un nombre de conversación válido.",
+  "conversation_readonly": "El artículo se archivó o eliminó. Esta conversación es de solo lectura.",
+  "conversation_refresh": "El estado cambió. Actualiza y vuelve a intentarlo.",
+  "conversation_failed": "Falló la acción. Inténtalo de nuevo.",
+  "conversation_actions": "Acciones de conversación",
+  "conversation_folder": "Abrir carpeta contenedora",
+  "conversation_rename": "Cambiar nombre",
+  "conversation_pin": "Fijar",
+  "conversation_unpin": "Desfijar",
+  "conversation_name": "Nombre de la conversación",
+  "conversation_archive": "¿Archivar «{{name}}»?",
+  "conversation_delete": "¿Eliminar «{{name}}»?",
+  "conversation_restore": "Puedes restaurarla desde la gestión de archivos en Ajustes.",
+  "conversation_permanent": "Se eliminarán definitivamente la conversación y sus mensajes."
 }

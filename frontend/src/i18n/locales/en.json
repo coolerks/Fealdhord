@@ -1368,5 +1368,21 @@
   "shared_command": "Command",
   "shared_selected": "Articles selected: {{n}}",
   "shared_exit": "Exit batch · All articles",
-  "shared_app": "In app"
+  "shared_app": "In app",
+  "conversation_busy": "Stop the reply or wait for it to finish.",
+  "conversation_branch": "No reply is available to branch from.",
+  "conversation_invalid": "Enter a valid conversation name.",
+  "conversation_readonly": "The linked article was archived or deleted. This conversation is read-only.",
+  "conversation_refresh": "Conversation status changed. Refresh and try again.",
+  "conversation_failed": "Conversation action failed. Try again.",
+  "conversation_actions": "Conversation actions",
+  "conversation_folder": "Open containing folder",
+  "conversation_rename": "Rename",
+  "conversation_pin": "Pin",
+  "conversation_unpin": "Unpin",
+  "conversation_name": "Conversation name",
+  "conversation_archive": "Archive “{{name}}”?",
+  "conversation_delete": "Delete “{{name}}”?",
+  "conversation_restore": "Restore it later from archive management in Settings.",
+  "conversation_permanent": "The conversation and its messages will be permanently deleted."
 }
