@@ -26,17 +26,6 @@ import { useNavigation } from './use-navigation'
 
 const empty: CategoryInput = { id: '', revision: 0, name: '', parent_id: '', icon: 'folder', color: '', description: '', sort_position: 0 }
 
-const colorPresets = [
-  { value: '#64748b', label: '石板灰' },
-  { value: '#b77d4d', label: '暖琥珀' },
-  { value: '#c2594b', label: '陶土红' },
-  { value: '#4e8a63', label: '松针绿' },
-  { value: '#3b8299', label: '湖水蓝' },
-  { value: '#4c73b8', label: '钴蓝' },
-  { value: '#7c5db5', label: '暮紫' },
-  { value: '#b25b88', label: '梅红' },
-] as const
-
 const hexPattern = /^#([a-f0-9]{6}|[a-f0-9]{8})$/i
 
 type DropPosition = 'before' | 'inside' | 'after'
@@ -116,6 +105,16 @@ function buildReorderedCategories(
 
 export function CategoryManager() {
   const uiText = useUI()
+  const colorPresets = [
+    { value: '#64748b', label: uiText('cat_slate') },
+    { value: '#b77d4d', label: uiText('cat_amber') },
+    { value: '#c2594b', label: uiText('cat_clay') },
+    { value: '#4e8a63', label: uiText('cat_pine') },
+    { value: '#3b8299', label: uiText('cat_lake') },
+    { value: '#4c73b8', label: uiText('cat_cobalt') },
+    { value: '#7c5db5', label: uiText('cat_violet') },
+    { value: '#b25b88', label: uiText('cat_plum') },
+  ] as const
   const query = useNavigation()
   const client = useQueryClient()
   const [tracking, setTracking] = useState(newTracking)
@@ -171,7 +170,7 @@ export function CategoryManager() {
   }
 
   return <div className="space-y-6">
-    <SettingSection title="分类与订阅概览"><SettingCard><CategoryDefault /></SettingCard></SettingSection>
+    <SettingSection title={uiText('cat_overview')}><SettingCard><CategoryDefault /></SettingCard></SettingSection>
     <SettingSection
       title={uiText('categories')}
       actions={
@@ -181,21 +180,21 @@ export function CategoryManager() {
           setTracking(newTracking)
           setDraft({ ...empty, sort_position: rootCount })
         }}>
-          <AnimatedGlyph meaning="plus" />新建分类
+          <AnimatedGlyph meaning="plus" />{uiText('cat_create')}
         </Button>
       }
     >
       {action.error && !draft && !deletion && <FieldError>{action.error.message}</FieldError>}
       <SettingCard>
-        {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">正在读取分类…</p>}
+        {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">{uiText('cat_loading')}</p>}
         {query.isError && (
           <SettingRow>
-            <FieldError>分类读取失败</FieldError>
+            <FieldError>{uiText('cat_failed')}</FieldError>
             <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{uiText('reader_retry')}</Button>
           </SettingRow>
         )}
         {query.isSuccess && orderedCategories.length === 0 && (
-          <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title="暂无分类" />
+          <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title={uiText('cat_none')} />
         )}
         {orderedCategories.length > 0 && (
           <ul className="divide-y divide-border">
@@ -263,18 +262,18 @@ export function CategoryManager() {
                       <div className="flex flex-wrap items-baseline gap-2">
                         <strong className="truncate font-medium">{category.name}</strong>
                         {depth > 0 && <span className="truncate text-xs text-muted-foreground">{path}</span>}
-                        {indicator === 'inside' && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium text-primary">移入子分类</span>}
+                        {indicator === 'inside' && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-medium text-primary">{uiText('cat_move')}</span>}
                       </div>
                       {category.description && <p className="truncate text-xs text-muted-foreground">{category.description}</p>}
                     </div>
                     {category.total > 0 && (
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{category.total} 篇</span>
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{uiText('day_articles', { n: String(category.total) })}</span>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑分类 ${path}`}
+                    <Button size="sm" variant="ghost" disabled={busy} aria-label={uiText('cat_editName', { path })}
                       onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? newTracking); setDraft({ ...category }) }}>{uiText('menu_edit')}</Button>
-                    <Button size="sm" variant="ghost" disabled={busy} aria-label={`删除分类 ${path}`}
+                    <Button size="sm" variant="ghost" disabled={busy} aria-label={uiText('cat_deleteName', { path })}
                       onClick={() => { action.reset(); action.mutate(async () => setDeletion(await navigationAPI.previewDelete(category.id))) }}>{uiText('common_delete')}</Button>
                   </div>
                 </li>
@@ -289,7 +288,7 @@ export function CategoryManager() {
       {draft && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{draft.id ? '编辑分类' : '新建分类'}</DialogTitle>
+            <DialogTitle>{draft.id ? uiText('cat_edit') : uiText('cat_create')}</DialogTitle>
           </DialogHeader>
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
@@ -307,16 +306,16 @@ export function CategoryManager() {
                   onChange={event => setDraft({ ...draft, name: event.target.value })} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="category-parent">上级分类</FieldLabel>
+                <FieldLabel htmlFor="category-parent">{uiText('cat_parent')}</FieldLabel>
                 <SearchableSelect
                   id="category-parent"
-                  label="上级分类"
+                  label={uiText('cat_parent')}
                   className="w-full"
                   disabled={busy}
                   value={draft.parent_id || 'root-category'}
                   onValueChange={value => setDraft({ ...draft, parent_id: value === 'root-category' ? '' : value })}
                   options={[
-                    { value: 'root-category', label: '无上级' },
+                    { value: 'root-category', label: uiText('cat_root') },
                     ...categories.filter(item => item.id !== draft.id && !isDescendant(categories, draft.id, item.id)).map(item => ({
                       value: item.id,
                       label: categoryPath(item, categories),
@@ -328,7 +327,7 @@ export function CategoryManager() {
                 <FieldLabel htmlFor="category-icon">{uiText('common_icon')}</FieldLabel>
                 <IconPicker
                   id="category-icon"
-                  label="分类图标"
+                  label={uiText('cat_icon')}
                   className="w-full"
                   disabled={busy}
                   value={draft.icon || 'folder-open'}
@@ -337,7 +336,7 @@ export function CategoryManager() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="category-color">颜色</FieldLabel>
+                <FieldLabel htmlFor="category-color">{uiText('cat_color')}</FieldLabel>
                 <ColorPicker
                   id="category-color"
                   value={draft.color}
@@ -347,7 +346,7 @@ export function CategoryManager() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="category-description">描述</FieldLabel>
+                <FieldLabel htmlFor="category-description">{uiText('cat_description')}</FieldLabel>
                 <Input id="category-description" disabled={busy} maxLength={2048} value={draft.description}
                   onChange={event => setDraft({ ...draft, description: event.target.value })} />
               </Field>
@@ -357,7 +356,7 @@ export function CategoryManager() {
             </DialogBody>
             <DialogFooter>
               <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setDraft(null)}>{uiText('list_cancel')}</Button>
-              <Button size="sm" type="submit" disabled={busy}>保存分类</Button>
+              <Button size="sm" type="submit" disabled={busy}>{uiText('cat_save')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -366,9 +365,11 @@ export function CategoryManager() {
 
     <ConfirmDialog
       open={Boolean(deletion)}
-      title={deletion ? `删除“${deletion.name}”？` : ''}
-      description={deletion ? `将 ${deletion.children} 个子分类移到上一级，移除 ${deletion.articles} 篇文章和 ${deletion.feeds} 个订阅的分类关联。文章和订阅保留。` : undefined}
-      confirmLabel="确认删除分类"
+      title={deletion ? uiText('cat_ask', { name: deletion.name }) : ''}
+      description={deletion ? uiText('cat_impact', {
+        children: String(deletion.children), articles: String(deletion.articles), feeds: String(deletion.feeds),
+      }) : undefined}
+      confirmLabel={uiText('cat_confirm')}
       busy={busy}
       error={deletion && action.error ? action.error.message : undefined}
       onOpenChange={open => { if (!open) setDeletion(null) }}
@@ -381,7 +382,7 @@ export function CategoryManager() {
           } catch (error) {
             if (error instanceof APIError && error.code === 'Conflict') {
               setDeletion(await navigationAPI.previewDelete(deletion.id))
-              throw new Error('分类或关联已更新，请核对后再次确认。')
+              throw new Error(uiText('cat_conflict'))
             }
             throw error
           }

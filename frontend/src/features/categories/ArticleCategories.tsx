@@ -39,12 +39,12 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus} className="flex max-h-[75dvh] flex-col sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>文章分类</DialogTitle>
+          <DialogTitle>{uiText('cat_article')}</DialogTitle>
         </DialogHeader>
-        {query.isPending && <p role="status" className="text-[13px] text-muted-foreground">正在读取分类…</p>}
+        {query.isPending && <p role="status" className="text-[13px] text-muted-foreground">{uiText('cat_loading')}</p>}
         {query.isError && (
           <div className="flex items-center justify-between gap-2">
-            <FieldError>分类读取失败</FieldError>
+            <FieldError>{uiText('cat_failed')}</FieldError>
             <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{uiText('reader_retry')}</Button>
           </div>
         )}
@@ -62,9 +62,9 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
                         <AnimatedGlyph meaning={icon} className="size-4 [&_svg]:size-4" />
                       </span>
                       <span id={`membership-${item.category_id}`} className="truncate text-[13px] font-medium">
-                        {category?.name ?? '分类'}
+                        {category?.name ?? uiText('categories')}
                       </span>
-                      {item.effective && <StatusBadge tone="active">已加入</StatusBadge>}
+                      {item.effective && <StatusBadge tone="active">{uiText('cat_included')}</StatusBadge>}
                     </div>
                     <ChoiceTabs
                       disabled={mutation.isPending}
@@ -72,9 +72,9 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
                       value={item.manual}
                       onValueChange={state => { if (state) mutation.mutate({ id: item.category_id, state }) }}
                     >
-                      <TabsTrigger value="auto"><AnimatedGlyph meaning="refresh" />自动</TabsTrigger>
-                      <TabsTrigger value="included"><AnimatedGlyph meaning="plus" />加入</TabsTrigger>
-                      <TabsTrigger value="excluded"><AnimatedGlyph meaning="x" />排除</TabsTrigger>
+                      <TabsTrigger value="auto"><AnimatedGlyph meaning="refresh" />{uiText('hub_auto')}</TabsTrigger>
+                      <TabsTrigger value="included"><AnimatedGlyph meaning="plus" />{uiText('cat_include')}</TabsTrigger>
+                      <TabsTrigger value="excluded"><AnimatedGlyph meaning="x" />{uiText('cat_exclude')}</TabsTrigger>
                     </ChoiceTabs>
                   </SettingRow>
                 )
@@ -82,7 +82,7 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
             </SettingCard>
           </DialogBody>
         )}
-        {query.isSuccess && !query.data.length && <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title="暂无分类" />}
+        {query.isSuccess && !query.data.length && <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title={uiText('cat_none')} />}
         {mutation.error && <FieldError>{mutation.error.message}</FieldError>}
       </DialogContent>
     </Dialog>
