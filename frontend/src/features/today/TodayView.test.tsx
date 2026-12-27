@@ -1,3 +1,6 @@
+import { createInstance } from 'i18next'
+import en from '@/i18n/locales/en.json'
+import zh from '@/i18n/locales/zh-Hans.json'
 import { describe, expect, it } from 'vitest'
 import { openuiLibrary } from '@/features/chat/openui/library'
 import { buildTodayMarkdown, formatDayKey, formatPeriod, formatDuration, shiftDateKey, TODAY_MODULES, TODAY_STYLES } from './today-types'
@@ -71,7 +74,13 @@ describe('Today helpers & OpenUI integration', () => {
       active_dates: [],
       fingerprint: 'fp',
     }
-    const md = buildTodayMarkdown(snap)
+    const instance = createInstance()
+    void instance.init({ lng: 'zh-Hans', initAsync: false, resources: { en: { translation: en }, 'zh-Hans': { translation: zh } } })
+    const md = buildTodayMarkdown(snap, (key, values) => instance.t(key, values ?? {}), 'zh-Hans')
+    const english = buildTodayMarkdown(snap, (key, values) => instance.t(key, { ...values, lng: 'en' }), 'en')
+    expect(english).toContain('# Fealdhord Daily')
+    expect(english).toContain('[架构演进笔记](https://example.com/a1)')
+    expect(english).not.toContain('周日')
     expect(md).toContain('# 折栈日报 · 2026-12-13（周日）')
     expect(md).toContain('[架构演进笔记](https://example.com/a1)')
     expect(md).toContain('连续阅读 4 天')

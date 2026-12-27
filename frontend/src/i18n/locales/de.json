@@ -886,5 +886,20 @@
   "hub_noResults": "Keine passenden Artikel",
   "hub_ai": "Für automatische Tagesberichte ein KI-Modell einrichten.",
   "hub_engine": "Übersetzungsdienst",
-  "hub_read": "Beim Öffnen als gelesen markieren"
+  "hub_read": "Beim Öffnen als gelesen markieren",
+  "stream_picks": "Keine Empfehlungen",
+  "stream_rare": "Heute keine seltenen Updates",
+  "stream_topics": "Heute keine gemeinsamen Themen",
+  "stream_duration": "Lesezeit",
+  "stream_streak": "Tage in Folge",
+  "stream_quick": "Kurz ≤3 Min.",
+  "stream_deep": "Lang ≥8 Min.",
+  "stream_rest": "Rest als gelesen markieren",
+  "stream_pulse": "Keine Feed-Aktivität",
+  "stream_empty": "Keine neuen Artikel heute oder in den letzten 24 Stunden",
+  "stream_nearest": "Letzte Artikel am {{date}}. Leseliste und Verlauf finden Sie unten.",
+  "stream_score": "Bewertung",
+  "stream_first": "Erstes Update in 30 Tagen",
+  "stream_count": "Artikel in 30 Tagen: {{n}}",
+  "stream_refresh": "Feeds für heutige Artikel aktualisieren."
 }

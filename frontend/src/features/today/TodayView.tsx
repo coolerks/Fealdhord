@@ -185,7 +185,7 @@ export function TodayView({
     const snap = snapshotQuery.data
     if (!snap) return
     try {
-      const md = buildTodayMarkdown(snap)
+      const md = buildTodayMarkdown(snap, t, locale)
       const savedPath = await todayAPI.exportMarkdown(`fealdhord-today-${snap.date_key}.md`, md)
       if (savedPath) {
         void notify(t('today_exported'), savedPath)
@@ -193,7 +193,7 @@ export function TodayView({
     } catch (err) {
       void notify(err instanceof Error ? err.message : t('today_exportError'), undefined, true)
     }
-  }, [snapshotQuery.data, t])
+  }, [snapshotQuery.data, t, locale])
 
   const handleRetryFeed = useCallback(
     async (feedId: string) => {

@@ -886,5 +886,20 @@
   "hub_noResults": "目前篩選條件下沒有文章",
   "hub_ai": "設定 AI 模型後可自動產生今日簡報。",
   "hub_engine": "翻譯引擎",
-  "hub_read": "開啟內文自動標為已讀"
+  "hub_read": "開啟內文自動標為已讀",
+  "stream_picks": "暫無推薦文章",
+  "stream_rare": "今日暫無低頻訂閱來源更新",
+  "stream_topics": "今日暫無跨來源重複話題",
+  "stream_duration": "閱讀時間",
+  "stream_streak": "連續天數",
+  "stream_quick": "速讀 ≤3分",
+  "stream_deep": "深讀 ≥8分",
+  "stream_rest": "其餘標為已讀",
+  "stream_pulse": "暫無訂閱動態",
+  "stream_empty": "今天與過去 24 小時暫無新文章",
+  "stream_nearest": "最近有文章的日期為 {{date}}，下方仍有稍後閱讀與歷史回顧。",
+  "stream_score": "評分",
+  "stream_first": "近 30 天首次更新",
+  "stream_count": "近 30 天僅更新 {{n}} 篇",
+  "stream_refresh": "重新整理訂閱後會自動彙整今日內容。"
 }

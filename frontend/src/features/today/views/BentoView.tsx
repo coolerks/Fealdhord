@@ -52,7 +52,7 @@ import * as ChatAPI from '../../../../bindings/github.com/coolerks/Fealdhord/int
 import * as NotificationAPI from '../../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
 import { todayQueryRoot } from '../today-api'
-import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
+import { formatFrequency, formatDayKey, formatPeriod, formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
 
 type FeedViewTab = 'picks' | 'all' | 'read_later' | 'topics'
 type MemoryTab = 'on_this_day' | 'notes' | 'rare'
@@ -1045,7 +1045,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                         <span className="truncate">{gem.article.feed_title}</span>
-                        <span className="shrink-0">{gem.frequency_note}</span>
+                        <span className="shrink-0">{formatFrequency(gem.frequency_note, uiText)}</span>
                       </div>
                       <div className="mt-0.5 line-clamp-1 text-[13px] text-foreground/90 group-hover:text-primary">{gem.article.title}</div>
                     </button>

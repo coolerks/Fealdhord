@@ -158,21 +158,32 @@ export function shiftDateKey(dateKey: string, deltaDays: number): string {
   return formatDateKey(dt)
 }
 
-export function buildTodayMarkdown(snapshot: SnapshotResult): string {
+export function formatFrequency(value: string, t: ReturnType<typeof useUI>): string {
+  if (value === '近 30 天首次更新') return t('stream_first')
+  const match = /^近 30 天仅更 (\d+) 篇$/.exec(value)
+  return match ? t('stream_count', { n: match[1] }) : value
+}
+
+export function buildTodayMarkdown(snapshot: SnapshotResult, t: ReturnType<typeof useUI>, locale: string): string {
   const lines: string[] = []
-  lines.push(`# 折栈日报 · ${snapshot.date_key}（${snapshot.weekday}）`)
+  const { stats, date_key: date } = snapshot
+  const heading = locale === 'zh-Hans'
+    ? `${date}（${snapshot.weekday}）`
+    : `${formatDayKey(date, locale)} · ${formatDayKey(date, locale, true)}`
+  const days = locale === 'zh-Hans' ? `${stats.streak_days} 天` : stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' })
+  lines.push(`# ${t('press_daily')} · ${heading}`)
   lines.push('')
-  lines.push(`- 今日新增：${snapshot.stats.total_articles} 篇（未读 ${snapshot.stats.unread_articles} 篇 / 已读 ${snapshot.stats.read_articles} 篇）`)
-  lines.push(`- 阅读时长：${formatDuration(snapshot.stats.reading_seconds)}（连续阅读 ${snapshot.stats.streak_days} 天）`)
+  lines.push(`- ${t('hub_new')} · ${stats.total_articles.toLocaleString(locale)} · ${t('unread')} ${stats.unread_articles.toLocaleString(locale)} / ${t('article_read')} ${stats.read_articles.toLocaleString(locale)}`)
+  lines.push(`- ${t('stream_duration')} · ${formatDuration(stats.reading_seconds, locale)} · ${t('press_streak', { days })}`)
   lines.push('')
 
   if (snapshot.briefing?.report) {
-    lines.push('## 今日简报')
+    lines.push('## ' + t('module_briefing'))
     lines.push('')
     lines.push(snapshot.briefing.report.summary.text)
     lines.push('')
     if (snapshot.briefing.report.highlights?.length) {
-      lines.push('### 重要动态')
+      lines.push('### ' + t('press_headlines'))
       for (const h of snapshot.briefing.report.highlights) {
         lines.push(`- ${h.text}`)
       }
@@ -181,11 +192,11 @@ export function buildTodayMarkdown(snapshot: SnapshotResult): string {
   }
 
   if (snapshot.picks?.length) {
-    lines.push('## 今日必读')
+    lines.push('## ' + t('module_picks'))
     lines.push('')
     for (const p of snapshot.picks) {
-      const meta = [p.feed_title, `${p.read_minutes} 分钟`, p.score != null ? `评分 ${p.score}` : ''].filter(Boolean).join(' · ')
-      lines.push(`- [${p.title}](${p.url || '#'})（${meta}）`)
+      const meta = [p.feed_title, p.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' }), p.score != null ? `${t('stream_score')} ${p.score.toLocaleString(locale)}` : ''].filter(Boolean).join(' · ')
+      lines.push(`- [${p.title}](${p.url || '#'}) · ${meta}`)
       if (p.pick_reason || p.summary) {
         lines.push(`  > ${p.pick_reason || p.summary}`)
       }
@@ -194,21 +205,21 @@ export function buildTodayMarkdown(snapshot: SnapshotResult): string {
   }
 
   if (snapshot.rare_gems?.length) {
-    lines.push('## 低频宝藏源上新')
+    lines.push('## ' + t('module_rare_gems'))
     lines.push('')
     for (const g of snapshot.rare_gems) {
-      lines.push(`- [${g.article.title}](${g.article.url || '#'}) — ${g.article.feed_title}（${g.frequency_note}）`)
+      lines.push(`- [${g.article.title}](${g.article.url || '#'}) — ${g.article.feed_title} · ${formatFrequency(g.frequency_note, t)}`)
     }
     lines.push('')
   }
 
   if (snapshot.today_notes?.length) {
-    lines.push('## 今日高亮与批注')
+    lines.push('## ' + t('module_today_notes'))
     lines.push('')
     for (const n of snapshot.today_notes) {
       lines.push(`- **${n.article_title}**`)
       lines.push(`  > ${n.quote}`)
-      if (n.note) lines.push(`  - 批注：${n.note}`)
+      if (n.note) lines.push(`  - ${t('note_note')} · ${n.note}`)
     }
     lines.push('')
   }

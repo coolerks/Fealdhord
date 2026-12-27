@@ -36,7 +36,7 @@ import type {
   RareGemItem,
 } from '../../../bindings/github.com/coolerks/Fealdhord/internal/today/models'
 import type { TodayOnThisDayItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/database/models'
-import { formatDuration, formatTimeShort, type SnapshotResult, type TopicCluster } from './today-types'
+import { formatFrequency, formatDayKey, formatPeriod, formatDuration, formatTimeShort, type SnapshotResult, type TopicCluster } from './today-types'
 
 export function todayCoverSrc(article: ArticleItem, showImages: boolean): string | undefined {
   if (!showImages) return undefined
@@ -146,7 +146,7 @@ export function BriefingModule({
               onClick={() => onOpenArticle(src.id)}
               className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20"
             >
-              {src.feed || '原文'}
+              {src.feed || uiText('notes_original')}
             </button>
           </SimpleTooltip>
         ))}
@@ -162,7 +162,7 @@ export function BriefingModule({
         briefing?.generated_at ? (
           <span className="text-[11px] text-muted-foreground tabular-nums">
             {formatTimeShort(briefing.generated_at, locale)}
-            {briefing.stale ? ' · 有新文章' : ''}
+            {briefing.stale ? ' · ' + uiText('hub_updated') : ''}
           </span>
         ) : null
       }
@@ -176,7 +176,7 @@ export function BriefingModule({
               onClick={() => onAskAI()}
             >
               <MessageSquareText className="size-3.5" />
-              追问
+              {uiText('press_ask')}
             </Button>
           )}
           {aiAvailable && hasArticles && (
@@ -188,7 +188,7 @@ export function BriefingModule({
               onClick={() => onGenerate(Boolean(report))}
             >
               {pending ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-              {report ? '刷新' : '生成简报'}
+              {report ? uiText('common_refresh') : uiText('hub_generate')}
             </Button>
           )}
         </>
@@ -264,15 +264,15 @@ export function BriefingModule({
         <div className="flex flex-col items-start justify-between gap-3 rounded-xl bg-muted/40 px-3.5 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center">
           <div>
             {!hasArticles
-              ? '当前日期暂无文章，刷新订阅或切换日期后可生成简报。'
+              ? uiText('stream_refresh')
               : aiAvailable
-                ? '点击右上角「生成简报」，自动梳理今日核心脉络、热点议题与追问。'
-                : '未配置 AI 模型时，下方仍通过规则为你提供必读推荐、低频宝藏与热点聚合。'}
+                ? uiText('hub_hint')
+                : uiText('hub_ai')}
           </div>
           {aiAvailable && hasArticles && (
             <Button size="sm" disabled={pending} className="h-7 shrink-0 gap-1 text-xs" onClick={() => onGenerate(false)}>
               {pending ? <LoaderCircle className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-              生成简报
+              {uiText('hub_generate')}
             </Button>
           )}
         </div>
@@ -309,7 +309,7 @@ export function PicksModule({
       className={className}
     >
       {picks.length === 0 ? (
-        <div className="py-6 text-center text-xs text-muted-foreground">暂无推荐文章</div>
+        <div className="py-6 text-center text-xs text-muted-foreground">{uiText('stream_picks')}</div>
       ) : (
         <div
           className={cn(
@@ -356,7 +356,7 @@ export function PicksModule({
                       <ScorePill score={article.score} />
                       <span className="inline-flex items-center gap-0.5 tabular-nums">
                         <Clock className="size-3" />
-                        {article.read_minutes}m
+                        {article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}
                       </span>
                     </div>
                   </div>
@@ -379,7 +379,7 @@ export function PicksModule({
                         variant="ghost"
                         size="icon"
                         className="size-6"
-                        aria-label={article.is_favorite ? '取消收藏' : '收藏'}
+                        aria-label={article.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                         onClick={e => {
                           e.stopPropagation()
                           onToggleFavorite(article)
@@ -391,7 +391,7 @@ export function PicksModule({
                         variant="ghost"
                         size="icon"
                         className="size-6"
-                        aria-label={article.is_read ? '标为未读' : '标为已读'}
+                        aria-label={article.is_read ? uiText('tools_unread') : uiText('list_mark')}
                         onClick={e => {
                           e.stopPropagation()
                           onToggleRead(article)
@@ -430,7 +430,7 @@ export function RareGemsModule({
       className={className}
     >
       {gems.length === 0 ? (
-        <div className="py-5 text-center text-xs text-muted-foreground">今日暂无低频订阅源更新</div>
+        <div className="py-5 text-center text-xs text-muted-foreground">{uiText('stream_rare')}</div>
       ) : (
         <div className="space-y-2">
           {gems.map(gem => (
@@ -445,7 +445,7 @@ export function RareGemsModule({
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-medium text-muted-foreground">{gem.article.feed_title}</span>
                   <span className="shrink-0 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                    {gem.frequency_note}
+                    {formatFrequency(gem.frequency_note, uiText)}
                   </span>
                 </div>
                 <div className="mt-0.5 line-clamp-2 text-[13px] font-medium leading-snug text-foreground group-hover:text-primary">
@@ -479,7 +479,7 @@ export function TopicsModule({
       className={className}
     >
       {topics.length === 0 ? (
-        <div className="py-5 text-center text-xs text-muted-foreground">今日暂无跨源重合话题</div>
+        <div className="py-5 text-center text-xs text-muted-foreground">{uiText('stream_topics')}</div>
       ) : (
         <div className="space-y-2.5">
           {topics.map(cluster => (
@@ -487,7 +487,7 @@ export function TopicsModule({
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-foreground">{cluster.title}</span>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground tabular-nums">
-                  {cluster.articles.length} 篇
+                  {uiText('day_articles', { n: String(cluster.articles.length) })}
                 </span>
               </div>
               <div className="space-y-1.5">
@@ -529,7 +529,7 @@ export function ReadingPaceModule({
   return (
     <SectionFrame
       icon={<Flame className="size-4" />}
-      title="阅读节奏"
+      title={uiText('module_reading_pace')}
       action={
         <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs text-muted-foreground" onClick={onOpenStats}>
           {uiText('stats')}
@@ -541,30 +541,29 @@ export function ReadingPaceModule({
       <div className="space-y-3.5">
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-muted/45 p-2.5">
-            <div className="text-[11px] text-muted-foreground">今日已读</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('focus_read')}</div>
             <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
               <AnimatedNumber value={stats.read_articles} />
               <span className="ml-0.5 text-xs font-normal text-muted-foreground">/{stats.total_articles}</span>
             </div>
           </div>
           <div className="rounded-xl bg-muted/45 p-2.5">
-            <div className="text-[11px] text-muted-foreground">阅读时长</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('stream_duration')}</div>
             <div className="mt-0.5 text-base font-semibold tabular-nums text-foreground">
               {formatDuration(stats.reading_seconds, locale)}
             </div>
           </div>
           <div className="rounded-xl bg-muted/45 p-2.5">
-            <div className="text-[11px] text-muted-foreground">连续天数</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('stream_streak')}</div>
             <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">
               <AnimatedNumber value={stats.streak_days} />
-              <span className="ml-0.5 text-xs font-normal text-muted-foreground">天</span>
             </div>
           </div>
         </div>
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>今日消化进度</span>
+            <span>{uiText('hub_progress')}</span>
             <span className="tabular-nums">{readPercent}%</span>
           </div>
           <Progress value={readPercent} className="h-1.5" />
@@ -577,7 +576,7 @@ export function ReadingPaceModule({
               return (
                 <SimpleTooltip
                   key={day.date_key}
-                  content={`${day.date_key}：${formatDuration(day.reading_seconds, locale)} · ${day.articles_read} 篇`}
+                  content={`${formatDayKey(day.date_key, locale)} · ${formatDuration(day.reading_seconds, locale)} · ${uiText('day_articles', { n: String(day.articles_read) })}`}
                 >
                   <div className="flex flex-col items-center gap-1">
                     <div className="flex h-10 w-full items-end justify-center rounded-md bg-muted/40 p-1">
@@ -586,7 +585,7 @@ export function ReadingPaceModule({
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground">{day.label}</span>
+                    <span className="text-[10px] text-muted-foreground">{formatDayKey(day.date_key, locale, true)}</span>
                   </div>
                 </SimpleTooltip>
               )
@@ -614,6 +613,7 @@ export function ReadLaterModule({
   onOpenSaveURL: () => void
   className?: string
 }) {
+  const locale = useLocale()
   const uiText = useUI()
   return (
     <SectionFrame
@@ -637,7 +637,7 @@ export function ReadLaterModule({
     >
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-5 text-center text-xs text-muted-foreground">
-          <span>稍后读已清空</span>
+          <span>{uiText('press_clear')}</span>
           <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onOpenSaveURL}>
             {uiText('common_url')}
           </Button>
@@ -658,7 +658,7 @@ export function ReadLaterModule({
                 {item.summary && <div className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">{item.summary}</div>}
               </div>
               <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground tabular-nums">
-                {item.read_minutes}m
+                {item.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}
               </span>
             </button>
           ))}
@@ -678,6 +678,7 @@ export function OnThisDayModule({
   onOpenArticle: (articleId: string, highlightId?: string) => void
   className?: string
 }) {
+  const locale = useLocale()
   const uiText = useUI()
   return (
     <SectionFrame
@@ -687,7 +688,7 @@ export function OnThisDayModule({
       className={className}
     >
       {items.length === 0 ? (
-        <div className="py-5 text-center text-xs text-muted-foreground">暂无往期同日收藏、笔记或文章</div>
+        <div className="py-5 text-center text-xs text-muted-foreground">{uiText('hub_noPast')}</div>
       ) : (
         <div className="space-y-2">
           {items.map((item, idx) => (
@@ -698,7 +699,7 @@ export function OnThisDayModule({
               className="group flex w-full flex-col gap-1 rounded-xl border border-border/60 bg-background/60 p-2.5 text-left transition-colors hover:border-primary/40 hover:bg-muted/40"
             >
               <div className="flex items-center justify-between gap-2 text-[10px]">
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{item.period_label}</span>
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">{formatPeriod(item.period_label, locale)}</span>
                 <span className="truncate text-muted-foreground">{item.feed_title}</span>
               </div>
               <div className="line-clamp-1 text-[13px] font-medium text-foreground group-hover:text-primary">{item.title}</div>
@@ -734,7 +735,7 @@ export function TodayNotesModule({
       className={className}
     >
       {notes.length === 0 ? (
-        <div className="py-5 text-center text-xs text-muted-foreground">当日尚未记录高亮或批注</div>
+        <div className="py-5 text-center text-xs text-muted-foreground">{uiText('hub_noNotes')}</div>
       ) : (
         <div className="space-y-2">
           {notes.map(note => (
@@ -777,19 +778,19 @@ export function FeedPulseModule({
   return (
     <SectionFrame
       icon={<Rss className="size-4" />}
-      title="订阅雷达"
+      title={uiText('focus_pulse')}
       badge={
         failed.length > 0 ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2 py-0.5 text-[10px] font-medium text-destructive">
             <AlertTriangle className="size-3" />
-            {failed.length} 异常
+            {uiText('hub_errors', { n: String(failed.length) })}
           </span>
         ) : null
       }
       className={className}
     >
       {active.length === 0 && failed.length === 0 ? (
-        <div className="py-5 text-center text-xs text-muted-foreground">暂无订阅动态</div>
+        <div className="py-5 text-center text-xs text-muted-foreground">{uiText('stream_pulse')}</div>
       ) : (
         <div className="space-y-3">
           {active.length > 0 && (
@@ -801,7 +802,7 @@ export function FeedPulseModule({
                     <span className="truncate text-foreground/90">{feed.title}</span>
                   </div>
                   <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {feed.article_count} 篇{feed.unread_count > 0 ? ` · ${feed.unread_count} 未读` : ''}
+                    {uiText('day_articles', { n: String(feed.article_count) })}{feed.unread_count > 0 ? ' · ' + uiText('palette_unread', { n: String(feed.unread_count) }) : ''}
                   </span>
                 </div>
               ))}
@@ -814,7 +815,7 @@ export function FeedPulseModule({
                 <div key={feed.feed_id} className="flex items-center justify-between gap-2 rounded-lg bg-destructive/8 px-2.5 py-1.5 text-xs">
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-foreground">{feed.title}</div>
-                    <div className="truncate text-[11px] text-destructive/85">{feed.last_error || `连续失败 ${feed.error_count} 次`}</div>
+                    <div className="truncate text-[11px] text-destructive/85">{feed.last_error || uiText('hub_failures', { n: String(feed.error_count) })}</div>
                   </div>
                   <Button
                     variant="ghost"
@@ -881,11 +882,11 @@ export function ArticleStreamModule({
   const unreadIds = useMemo(() => filtered.filter(a => !a.is_read).map(a => a.id), [filtered])
 
   const filterChips: { id: StreamFilter; label: string }[] = [
-    { id: 'all', label: '全部' },
-    { id: 'unread', label: '未读' },
-    { id: 'featured', label: '精选' },
-    { id: 'quick', label: '速读 ≤3分' },
-    { id: 'deep', label: '深读 ≥8分' },
+    { id: 'all', label: uiText('nav_shortAll') },
+    { id: 'unread', label: uiText('unread') },
+    { id: 'featured', label: uiText('nav_featured') },
+    { id: 'quick', label: uiText('stream_quick') },
+    { id: 'deep', label: uiText('stream_deep') },
   ]
 
   return (
@@ -899,10 +900,10 @@ export function ArticleStreamModule({
             variant="ghost"
             size="sm"
             className="h-7 gap-1 px-2 text-xs"
-            onClick={() => onMarkAllRead(unreadIds, `当前列表 ${unreadIds.length} 篇文章`)}
+            onClick={() => onMarkAllRead(unreadIds, uiText('day_articles', { n: String(unreadIds.length) }))}
           >
             <CheckCheck className="size-3.5" />
-            其余已读
+            {uiText('stream_rest')}
           </Button>
         ) : null
       }
@@ -938,7 +939,7 @@ export function ArticleStreamModule({
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
-              全部分类
+              {uiText('shell_categories')}
             </button>
             {categories.map(([id, name]) => (
               <button
@@ -960,7 +961,7 @@ export function ArticleStreamModule({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="py-8 text-center text-xs text-muted-foreground">当前筛选条件下没有文章</div>
+        <div className="py-8 text-center text-xs text-muted-foreground">{uiText('hub_noResults')}</div>
       ) : (
         <div className="divide-y divide-border/50">
           {filtered.map(article => (
@@ -993,7 +994,7 @@ export function ArticleStreamModule({
                     {article.feed_title}
                   </span>
                   {article.category_name && <span>· {article.category_name}</span>}
-                  <span className="tabular-nums">· {article.read_minutes} 分钟</span>
+                  <span className="tabular-nums">· {article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}</span>
                   <span className="tabular-nums">· {formatTimeShort(article.sort_at, locale)}</span>
                 </div>
               </div>
@@ -1004,7 +1005,7 @@ export function ArticleStreamModule({
                   variant="ghost"
                   size="icon"
                   className="size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                  aria-label={article.is_favorite ? '取消收藏' : '收藏'}
+                  aria-label={article.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                   onClick={e => {
                     e.stopPropagation()
                     onToggleFavorite(article)
@@ -1016,7 +1017,7 @@ export function ArticleStreamModule({
                   variant="ghost"
                   size="icon"
                   className="size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                  aria-label={article.is_read ? '标为未读' : '标为已读'}
+                  aria-label={article.is_read ? uiText('tools_unread') : uiText('list_mark')}
                   onClick={e => {
                     e.stopPropagation()
                     onToggleRead(article)
@@ -1043,24 +1044,25 @@ export function EmptyDateBanner({
   onSelectDate: (dateKey: string) => void
   onRefreshFeeds: () => void
 }) {
+  const locale = useLocale()
   const uiText = useUI()
   if (snapshot.window_mode !== 'empty') return null
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-muted/35 px-4 py-3.5">
       <div className="space-y-0.5">
         <div className="text-sm font-medium text-foreground">
-          {snapshot.is_today ? '今天与过去 24 小时暂无新文章' : `${snapshot.date_key} 当天没有文章记录`}
+          {snapshot.is_today ? uiText('stream_empty') : `${formatDayKey(snapshot.date_key, locale)} · ${uiText('press_none')}`}
         </div>
         <div className="text-xs text-muted-foreground">
           {snapshot.nearest_active_date
-            ? `最近有文章的一天是 ${snapshot.nearest_active_date}，下方仍保留稍后读与历史回顾。`
-            : '刷新订阅后这里会自动聚合今日内容。'}
+            ? uiText('stream_nearest', { date: formatDayKey(snapshot.nearest_active_date, locale) })
+            : uiText('stream_refresh')}
         </div>
       </div>
       <div className="flex items-center gap-2">
         {snapshot.nearest_active_date && (
           <Button variant="secondary" size="sm" className="h-8 text-xs" onClick={() => onSelectDate(snapshot.nearest_active_date!)}>
-            前往 {snapshot.nearest_active_date}
+            {formatDayKey(snapshot.nearest_active_date, locale)} →
           </Button>
         )}
         {snapshot.is_today && (

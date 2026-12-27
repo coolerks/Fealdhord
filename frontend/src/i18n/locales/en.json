@@ -886,5 +886,20 @@
   "hub_noResults": "No articles match these filters",
   "hub_ai": "Set up an AI model for automatic daily briefings.",
   "hub_engine": "Translation engine",
-  "hub_read": "Mark as read on opening"
+  "hub_read": "Mark as read on opening",
+  "stream_picks": "No recommendations",
+  "stream_rare": "No updates from infrequent feeds today",
+  "stream_topics": "No shared topics across feeds today",
+  "stream_duration": "Reading time",
+  "stream_streak": "Days in a row",
+  "stream_quick": "Quick ≤3 min",
+  "stream_deep": "Deep ≥8 min",
+  "stream_rest": "Mark rest as read",
+  "stream_pulse": "No feed activity",
+  "stream_empty": "No new articles today or in the last 24 hours",
+  "stream_nearest": "Last active date: {{date}}. Read Later and history are still available below.",
+  "stream_score": "Score",
+  "stream_first": "First update in 30 days",
+  "stream_count": "Articles in the last 30 days: {{n}}",
+  "stream_refresh": "Refresh feeds to see today’s articles."
 }

@@ -886,5 +886,20 @@
   "hub_noResults": "条件に一致する記事なし",
   "hub_ai": "AI モデルを設定すると日報を自動生成できます。",
   "hub_engine": "翻訳エンジン",
-  "hub_read": "本文を開いたら既読にする"
+  "hub_read": "本文を開いたら既読にする",
+  "stream_picks": "おすすめなし",
+  "stream_rare": "低頻度の購読先からの更新なし",
+  "stream_topics": "今日は複数の配信元に共通する話題なし",
+  "stream_duration": "読書時間",
+  "stream_streak": "連続日数",
+  "stream_quick": "短編 ≤3分",
+  "stream_deep": "長編 ≥8分",
+  "stream_rest": "残りを既読に",
+  "stream_pulse": "購読の動きなし",
+  "stream_empty": "今日と過去24時間の新着はありません",
+  "stream_nearest": "最新の記事は {{date}} です。下に「後で読む」と履歴があります。",
+  "stream_score": "スコア",
+  "stream_first": "30日間で初の更新",
+  "stream_count": "過去30日間に {{n}} 件",
+  "stream_refresh": "購読を更新すると今日の記事が表示されます。"
 }

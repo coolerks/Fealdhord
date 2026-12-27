@@ -886,5 +886,20 @@
   "hub_noResults": "조건에 맞는 글 없음",
   "hub_ai": "AI 모델을 설정하면 매일 브리핑을 자동 생성합니다.",
   "hub_engine": "번역 엔진",
-  "hub_read": "본문을 열면 읽음 처리"
+  "hub_read": "본문을 열면 읽음 처리",
+  "stream_picks": "추천 글 없음",
+  "stream_rare": "오늘 드물게 발행하는 피드의 업데이트 없음",
+  "stream_topics": "오늘 공통 주제 없음",
+  "stream_duration": "읽기 시간",
+  "stream_streak": "연속 일수",
+  "stream_quick": "짧은 글 ≤3분",
+  "stream_deep": "긴 글 ≥8분",
+  "stream_rest": "나머지 읽음 표시",
+  "stream_pulse": "구독 활동 없음",
+  "stream_empty": "오늘과 지난 24시간 동안 새 글 없음",
+  "stream_nearest": "최근 글 날짜는 {{date}}입니다. 아래에서 나중에 읽기와 기록을 볼 수 있습니다.",
+  "stream_score": "점수",
+  "stream_first": "30일 만의 첫 업데이트",
+  "stream_count": "최근 30일간 글 {{n}}개",
+  "stream_refresh": "구독을 새로 고치면 오늘의 글이 표시됩니다."
 }

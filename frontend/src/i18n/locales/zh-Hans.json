@@ -886,5 +886,20 @@
   "hub_noResults": "当前筛选条件下没有文章",
   "hub_ai": "配置 AI 模型后可自动生成今日全库简报。",
   "hub_engine": "翻译引擎",
-  "hub_read": "打开正文自动标为已读"
+  "hub_read": "打开正文自动标为已读",
+  "stream_picks": "暂无推荐文章",
+  "stream_rare": "今日暂无低频订阅源更新",
+  "stream_topics": "今日暂无跨源重合话题",
+  "stream_duration": "阅读时长",
+  "stream_streak": "连续天数",
+  "stream_quick": "速读 ≤3分",
+  "stream_deep": "深读 ≥8分",
+  "stream_rest": "其余已读",
+  "stream_pulse": "暂无订阅动态",
+  "stream_empty": "今天与过去 24 小时暂无新文章",
+  "stream_nearest": "最近有文章的一天是 {{date}}，下方仍保留稍后读与历史回顾。",
+  "stream_score": "评分",
+  "stream_first": "近 30 天首次更新",
+  "stream_count": "近 30 天仅更 {{n}} 篇",
+  "stream_refresh": "刷新订阅后这里会自动聚合今日内容。"
 }

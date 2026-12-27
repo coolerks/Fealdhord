@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
-import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
+import { formatFrequency, formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 /**
  * 杂志风格（Magazine）：
@@ -492,7 +492,7 @@ export function DigestView(props: TodayViewSharedProps) {
                           onClick={() => props.onOpenArticle(gem.article.id)}
                           className="group block w-full py-2 text-left first:pt-0"
                         >
-                          <div className="text-[11px] text-muted-foreground">{gem.article.feed_title} · {gem.frequency_note}</div>
+                          <div className="text-[11px] text-muted-foreground">{gem.article.feed_title} · {formatFrequency(gem.frequency_note, uiText)}</div>
                           <div className="mt-0.5 font-serif text-sm font-medium text-foreground group-hover:text-primary">{gem.article.title}</div>
                         </button>
                       ))}

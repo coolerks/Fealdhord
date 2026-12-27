@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
-import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
+import { formatFrequency, formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 /**
  * 报刊头版风（Editorial）：
@@ -336,7 +336,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                     >
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                         <span>{gem.article.feed_title}</span>
-                        <span className="italic">{gem.frequency_note}</span>
+                        <span className="italic">{formatFrequency(gem.frequency_note, uiText)}</span>
                       </div>
                       <div className="mt-0.5 font-serif text-sm font-semibold text-foreground group-hover:text-primary">
                         {gem.article.title}

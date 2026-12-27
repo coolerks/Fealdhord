@@ -886,5 +886,20 @@
   "hub_noResults": "Ningún artículo coincide",
   "hub_ai": "Configura un modelo de IA para resúmenes diarios automáticos.",
   "hub_engine": "Motor de traducción",
-  "hub_read": "Marcar como leído al abrir"
+  "hub_read": "Marcar como leído al abrir",
+  "stream_picks": "Sin recomendaciones",
+  "stream_rare": "Sin novedades de fuentes poco frecuentes",
+  "stream_topics": "Sin temas comunes hoy",
+  "stream_duration": "Tiempo de lectura",
+  "stream_streak": "Días seguidos",
+  "stream_quick": "Rápida ≤3 min",
+  "stream_deep": "Larga ≥8 min",
+  "stream_rest": "Marcar el resto como leído",
+  "stream_pulse": "Sin actividad",
+  "stream_empty": "Sin artículos nuevos hoy ni en las últimas 24 horas",
+  "stream_nearest": "Última actividad: {{date}}. Más abajo tienes la lista de lectura y el historial.",
+  "stream_score": "Puntuación",
+  "stream_first": "Primera actualización en 30 días",
+  "stream_count": "Artículos en 30 días: {{n}}",
+  "stream_refresh": "Actualiza las fuentes para ver los artículos de hoy."
 }
