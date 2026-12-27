@@ -9,20 +9,21 @@ import { Switch } from '@/components/ui/switch'
 import { useTracking, type Tracking } from './tracking'
 
 const modules = {
-  topics: '核心议题',
-  questions: '深入了解',
-  reading: '我的阅读',
-  notes: '近期高亮与笔记',
-  charts: '发文与来源分布',
-}
+  topics: 'track_topics',
+  questions: 'track_questions',
+  reading: 'track_reading',
+  notes: 'track_notes',
+  charts: 'track_charts',
+} as const
 export type Layout = Partial<Record<keyof typeof modules, boolean>> & { count?: number }
 export function LayoutFields({ layout = {}, change }: { layout?: Layout; change: (value: Layout) => void }) {
+  const uiText = useUI()
   const prefix = useId()
   return (
     <div className="space-y-3">
       {(Object.keys(modules) as (keyof typeof modules)[]).map((key) => (
         <div className="flex items-center justify-between" key={key}>
-          <label htmlFor={prefix + key}>{modules[key]}</label>
+          <label htmlFor={prefix + key}>{uiText(modules[key])}</label>
           <Switch
             id={prefix + key}
             checked={layout[key] !== false}
@@ -31,12 +32,12 @@ export function LayoutFields({ layout = {}, change }: { layout?: Layout; change:
         </div>
       ))}
       <div className="flex items-center justify-between">
-        <label htmlFor={prefix + 'count'}>推荐篇数</label>
+        <label htmlFor={prefix + 'count'}>{uiText('track_count')}</label>
         <SearchableSelect
           id={prefix + 'count'}
-          label="推荐篇数"
+          label={uiText('track_count')}
           value={String(layout.count ?? 3)}
-          options={[0, 2, 3, 6].map((v) => ({ value: String(v), label: v ? v + ' 篇' : '隐藏' }))}
+          options={[0, 2, 3, 6].map((v) => ({ value: String(v), label: v ? uiText('day_articles', { n: String(v) }) : uiText('layout_hidden') }))}
           onValueChange={(v) => change({ ...layout, count: Number(v) })}
         />
       </div>
@@ -65,7 +66,7 @@ export function BriefLayout({ id, config, clear }: { id: string; config: Trackin
         </DialogHeader>
         <DialogBody>
           <div className="mb-4 flex items-center justify-between">
-            <label htmlFor="brief-inherit">跟随全局布局</label>
+            <label htmlFor="brief-inherit">{uiText('track_inherit')}</label>
             <Switch
               id="brief-inherit"
               checked={!config.layout}
