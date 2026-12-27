@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch'
 export const defaultZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 export const zones = [...new Set([defaultZone, 'UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])]
   .map(value => ({ value, label: value }))
-export const time = (value: number) => value > 0 ? new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(value) : ''
+export const time = (value: number, locale?: string) => value > 0 ? new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(value) : ''
 
 export function toggle<T>(items: T[] | null | undefined, item: T) {
   return items?.includes(item) ? items.filter(value => value !== item) : [...(items ?? []), item]

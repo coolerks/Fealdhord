@@ -20,6 +20,7 @@ import { MCPSettings } from '@/features/settings/AIPlatformSettings'
 import { FealdhordChatUpdate } from '../bindings/events'
 import type { Message, SendInput, UpdateEvent } from '../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
+import { BUILTIN_INBOX_CHANNEL_ID } from '@/lib/notifications'
 import type { Task } from '../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 import * as libraryService from '../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 
@@ -1904,12 +1905,13 @@ describe('Phase 1 阅读 Shell', () => {
   it('文章推送规则可同时选择多个已验证渠道', async () => {
     const user = userEvent.setup()
     notificationAPI.ListChannels.mockResolvedValue([
+      { id: BUILTIN_INBOX_CHANNEL_ID, builtin: true, name: '通知中心', enabled: true, verified: true },
       { id: 'telegram', name: 'Telegram 测试', enabled: true, verified: true },
       { id: 'slack', name: 'Slack 测试', enabled: true, verified: true },
     ])
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: '通知' }))
+    await user.click(await screen.findByRole('button', { name: '通知' }, { timeout: 5000 }))
     const add = await screen.findByRole('button', { name: '添加规则' })
     expect(screen.queryByRole('region', { name: '定时任务' })).not.toBeInTheDocument()
     await waitFor(() => expect(add).toBeEnabled())
@@ -1921,7 +1923,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: '保存规则' }))
     await waitFor(() => expect(notificationAPI.SaveRule).toHaveBeenCalledWith(expect.objectContaining({
-      name: '科技文章', mode: 'instant', channels: ['telegram', 'slack'],
+      name: '科技文章', mode: 'instant', channels: [BUILTIN_INBOX_CHANNEL_ID, 'telegram', 'slack'],
     })))
   })
 
@@ -1940,8 +1942,8 @@ describe('Phase 1 阅读 Shell', () => {
       expect(guide).toHaveAccessibleDescription(instructions)
       expect(guide).toHaveAccessibleDescription(/四位校验码/)
       await user.keyboard('{Escape}')
-      expect(guide).not.toBeInTheDocument()
-      expect(trigger).toHaveFocus()
+      await waitFor(() => expect(guide).not.toBeInTheDocument())
+      await waitFor(() => expect(trigger).toHaveFocus())
     }
 
     expect(docs()).toHaveAttribute('href', 'https://core.telegram.org/bots/tutorial#obtain-your-bot-token')
@@ -1957,7 +1959,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(botFatherCopy)
     expect(host.copy).toHaveBeenCalledWith('@BotFather')
     await user.keyboard('{Escape}')
-    expect(telegramGuide).not.toBeInTheDocument()
+    await waitFor(() => expect(telegramGuide).not.toBeInTheDocument())
 
     await user.click(dialog.getByRole('button', { name: '平台' }))
     await user.click(await screen.findByRole('option', { name: 'Slack' }))

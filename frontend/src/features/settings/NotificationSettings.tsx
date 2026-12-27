@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -164,14 +164,6 @@ const recipientFields: Record<string, { label: string; example: string }> = {
   wecom: { label: '企业微信成员 UserID', example: 'zhangsan' },
   qq: { label: 'QQ 私聊 OpenID、群 OpenID 或子频道 ID', example: 'c2c:xxxxx\ngroup:xxxxx\nchannel:12345' },
 }
-const statusLabels: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
-  accepted: { label: '已接收', tone: 'active' },
-  unknown: { label: '结果未知', tone: 'warning' },
-  pending: { label: '待发送', tone: 'muted' },
-  sending: { label: '发送中', tone: 'muted' },
-  failed: { label: '失败', tone: 'error' },
-  cancelled: { label: '已取消', tone: 'muted' },
-}
 const blankChannel: ChannelInput = {
   id: '', name: '', platform: 'telegram', target: '', mode: '', targets: [], recipients: [], address: '', signing: '', context: '', media_app_id: '', media_secret: '', enabled: true, verified: false, revision: 0,
 }
@@ -182,6 +174,16 @@ const blankRule: Rule = {
 
 export function NotificationSettings() {
   const uiText = useUI()
+  const locale = useLocale()
+  const guideTitle = useRef<HTMLHeadingElement>(null)
+  const statusLabels: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
+    accepted: { label: uiText('delivery_accepted'), tone: 'active' },
+    unknown: { label: uiText('delivery_unknown'), tone: 'warning' },
+    pending: { label: uiText('delivery_pending'), tone: 'muted' },
+    sending: { label: uiText('delivery_sending'), tone: 'muted' },
+    failed: { label: uiText('delivery_failed'), tone: 'error' },
+    cancelled: { label: uiText('delivery_cancelled'), tone: 'muted' },
+  }
   const client = useQueryClient()
   const channels = useQuery({ queryKey: [...key, 'channels'], queryFn: () => api.ListChannels(), retry: false })
   const rules = useQuery({ queryKey: [...key, 'rules'], queryFn: () => api.ListRules(), retry: false })
@@ -252,7 +254,7 @@ export function NotificationSettings() {
 
   function askDelete(name: string, run: () => Promise<unknown>) {
     mutation.reset()
-    setConfirmation({ title: `删除“${name}”？`, description: '未开始的投递将取消，已发送的消息保留。', label: '删除', destructive: true, run })
+    setConfirmation({ title: uiText('cat_ask', { name }), description: uiText('delivery_cancel'), label: uiText('common_delete'), destructive: true, run })
   }
 
   const busy = mutation.isPending
@@ -270,13 +272,13 @@ export function NotificationSettings() {
   const platformSteps = wecomBotMode ? wecomBotSteps : webhookMode ? platform?.webhookSteps : platform?.steps
   const savedRecipients = channels.data?.find(value => value.id === channel?.id)?.recipients ?? []
   const wechatOptions = channel?.platform === 'wechat' ? [
-    ...(channel.target ? [{ value: channel.target, label: '当前绑定私聊' }] : []),
+    ...(channel.target ? [{ value: channel.target, label: uiText('delivery_current') }] : []),
     ...(channels.data ?? []).filter(value => value.id !== channel.id && value.platform === 'wechat' && value.enabled)
       .map(value => ({ value: `binding:${value.id}`, label: value.name })),
   ] : []
 
   function recipientLabel(value: string) {
-    if (!value) return '已绑定的群或频道'
+    if (!value) return uiText('delivery_group')
     return wechatOptions.find(item => item.value === value)?.label ?? value
   }
 
@@ -321,13 +323,13 @@ export function NotificationSettings() {
           setChannelStep(1)
           setChannel(blankChannel)
         }}>
-          <AnimatedGlyph meaning="plus" />添加渠道
+          <AnimatedGlyph meaning="plus" />{uiText('delivery_add')}
         </Button>
       }
     >
       <SettingCard>
         {(channels.data ?? []).length === 0 ? (
-          <SettingEmpty icon={<AnimatedGlyph meaning="send" />} title="还没有配置外部通知渠道" />
+          <SettingEmpty icon={<AnimatedGlyph meaning="send" />} title={uiText('delivery_none')} />
         ) : (channels.data ?? []).map(value => (
           <SettingRow key={value.id}>
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -337,13 +339,13 @@ export function NotificationSettings() {
                   <StatusBadge tone="active">{uiText('common_builtin')}</StatusBadge>
                 ) : (
                   <StatusBadge tone={value.verified ? (value.enabled ? 'active' : 'muted') : 'warning'}>
-                    {value.verified ? (value.enabled ? '已启用' : '已停用') : '待验证'}
+                    {value.verified ? (value.enabled ? uiText('palette_enabled') : uiText('common_disabled')) : uiText('delivery_verify')}
                   </StatusBadge>
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
                 {value.builtin
-                  ? '应用内通知中心 · 保留历史与未读提醒'
+                  ? uiText('delivery_inbox')
                   : platforms.find(item => item.value === value.platform)?.label ?? value.platform}
               </p>
             </div>
@@ -351,9 +353,9 @@ export function NotificationSettings() {
               <div className="flex shrink-0 flex-wrap items-center gap-1">
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => editChannel(value)}>{uiText('menu_edit')}</Button>
                 {value.recipients?.some(recipient => !recipient.verified) ? (
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => openVerification(value)}>验证收件</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => openVerification(value)}>{uiText('delivery_verifyAction')}</Button>
                 ) : value.recipients?.length ? (
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.TestChannel(value.id))}>发送测试</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.TestChannel(value.id))}>{uiText('delivery_test')}</Button>
                 ) : null}
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteChannel(value.id, value.revision))}>{uiText('common_delete')}</Button>
               </div>
@@ -364,27 +366,27 @@ export function NotificationSettings() {
     </SettingSection>
 
     <SettingSection
-      title="文章推送规则"
+      title={uiText('delivery_rules')}
       actions={
         <Button size="sm" variant="outline" disabled={!channelOptions.length || busy} onClick={() => { mutation.reset(); setRule(blankRule) }}>
-          <AnimatedGlyph meaning="plus" />添加规则
+          <AnimatedGlyph meaning="plus" />{uiText('delivery_addRule')}
         </Button>
       }
     >
       <SettingCard>
         {(rules.data ?? []).length === 0 ? (
-          <SettingEmpty icon={<AnimatedGlyph meaning="bell" />} title={channelOptions.length ? '还没有文章推送规则' : '先添加并测试通知渠道，再创建推送规则'} />
+          <SettingEmpty icon={<AnimatedGlyph meaning="bell" />} title={channelOptions.length ? uiText('delivery_noRule') : uiText('delivery_first')} />
         ) : (rules.data ?? []).map(value => (
           <SettingRow key={value.id}>
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{value.name}</span>
                 <StatusBadge tone={value.enabled ? 'active' : 'muted'}>
-                  {value.enabled ? (value.mode === 'daily' ? '每日汇总' : '逐条推送') : '已暂停'}
+                  {value.enabled ? (value.mode === 'daily' ? uiText('delivery_daily') : uiText('delivery_instant')) : uiText('palette_paused')}
                 </StatusBadge>
               </div>
               {value.enabled && value.mode === 'daily' && value.next_at > 0 && (
-                <p className="text-xs text-muted-foreground tabular-nums">下次发送 {time(value.next_at)}</p>
+                <p className="text-xs text-muted-foreground tabular-nums">{uiText('delivery_next')} {time(value.next_at, locale)}</p>
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
@@ -397,27 +399,27 @@ export function NotificationSettings() {
     </SettingSection>
 
     <SettingSection
-      title="投递历史"
+      title={uiText('delivery_history')}
       actions={
         <Button size="sm" variant="outline" aria-expanded={showHistory} onClick={() => setShowHistory(value => !value)}>
-          <AnimatedGlyph meaning="history" />投递历史
+          <AnimatedGlyph meaning="history" />{uiText('delivery_history')}
         </Button>
       }
     >
       {showHistory && (
         <SettingCard>
-          {deliveries.isError && <div className="p-3.5"><FieldError>暂时无法读取投递历史</FieldError></div>}
-          {deliveries.data?.length === 0 && <SettingEmpty icon={<AnimatedGlyph meaning="history" />} title="还没有投递记录" />}
+          {deliveries.isError && <div className="p-3.5"><FieldError>{uiText('delivery_historyError')}</FieldError></div>}
+          {deliveries.data?.length === 0 && <SettingEmpty icon={<AnimatedGlyph meaning="history" />} title={uiText('delivery_noLog')} />}
           {(deliveries.data ?? []).map(value => {
             const badge = statusLabels[value.state] ?? { label: value.state, tone: 'muted' as const }
             return (
               <SettingRow key={value.id}>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="truncate font-medium">
-                    {channels.data?.find(item => item.id === value.channel_id)?.name ?? '通知渠道'}
+                    {channels.data?.find(item => item.id === value.channel_id)?.name ?? uiText('common_channels')}
                     {value.recipient_target && ` · ${value.recipient_target}`}
                   </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">{time(value.created_at)}</p>
+                  <p className="text-xs text-muted-foreground tabular-nums">{time(value.created_at, locale)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
@@ -425,13 +427,13 @@ export function NotificationSettings() {
                     <Button size="sm" variant="ghost" onClick={() => {
                       mutation.reset()
                       setConfirmation({
-                        title: '重新投递？',
-                        label: '重新投递',
+                        title: uiText('delivery_retry'),
+                        label: uiText('delivery_resend'),
                         destructive: false,
                         run: () => api.RetryDelivery(value.id),
-                        description: value.state === 'unknown' ? '平台可能已接收原消息，重发可能产生重复。' : '使用原接收渠道重新投递。',
+                        description: value.state === 'unknown' ? uiText('delivery_duplicate') : uiText('delivery_reuse'),
                       })
-                    }}>重发</Button>
+                    }}>{uiText('delivery_again')}</Button>
                   )}
                 </div>
               </SettingRow>
@@ -442,16 +444,16 @@ export function NotificationSettings() {
     </SettingSection>
 
     {mutation.error && !confirmation && !channel && !rule && <FieldError>{mutation.error.message}</FieldError>}
-    {(channels.isError || rules.isError) && <FieldError>暂时无法读取通知配置</FieldError>}
+    {(channels.isError || rules.isError) && <FieldError>{uiText('delivery_error')}</FieldError>}
 
     <Dialog open={Boolean(channel)} onOpenChange={open => { if (!open && !busy) closeChannelDialog() }}>
       {channel && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{channelStep === 4 ? '验证收件' : channel.id ? '编辑渠道' : '添加渠道'}</DialogTitle>
+            <DialogTitle>{channelStep === 4 ? uiText('delivery_verifyAction') : channel.id ? '编辑渠道' : uiText('delivery_add')}</DialogTitle>
           </DialogHeader>
           <ol aria-label="设置进度" className={`grid shrink-0 gap-2 text-xs text-muted-foreground ${webhookMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
-            {['填写凭据', '配对收件目标', '确认配置', '验证收件'].map((label, index) =>
+            {['填写凭据', '配对收件目标', '确认配置', uiText('delivery_verifyAction')].map((label, index) =>
               webhookMode && index === 1 ? null : (
                 <li key={label} aria-current={channelStep === index + 1 ? 'step' : undefined}
                   className={channelStep === index + 1 ? 'font-semibold text-foreground' : undefined}>
@@ -484,9 +486,13 @@ export function NotificationSettings() {
                       <DialogTrigger asChild>
                         <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
                       </DialogTrigger>
-                      <DialogContent>
+                      <DialogContent onOpenAutoFocus={event => {
+                        if (!guideTitle.current) return
+                        event.preventDefault()
+                        guideTitle.current.focus()
+                      }}>
                         <DialogHeader>
-                          <DialogTitle>{platform.label}操作步骤</DialogTitle>
+                          <DialogTitle ref={guideTitle} tabIndex={-1}>{platform.label}操作步骤</DialogTitle>
                           <DialogDescription className="leading-relaxed">
                             {renderHighlightedSteps(`${platformSteps}最后保存渠道；如果弹出**验证收件**，去对应的聊天里找到发来的**四位校验码**，填回来就完成了。`)}
                           </DialogDescription>
@@ -608,10 +614,10 @@ export function NotificationSettings() {
                       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs" key={recipient.id}>
                         <span className="min-w-0 break-all">{recipientLabel(recipient.target)}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <StatusBadge tone={recipient.verified ? 'active' : 'warning'}>{recipient.verified ? '已验证' : '待验证'}</StatusBadge>
+                          <StatusBadge tone={recipient.verified ? 'active' : 'warning'}>{recipient.verified ? '已验证' : uiText('delivery_verify')}</StatusBadge>
                           {recipient.verified && (
                             <Button variant="ghost" size="xs" disabled={busy}
-                              onClick={() => mutation.mutate(() => api.TestRecipient(channel.id, recipient.id))}>发送测试</Button>
+                              onClick={() => mutation.mutate(() => api.TestRecipient(channel.id, recipient.id))}>{uiText('delivery_test')}</Button>
                           )}
                         </div>
                       </div>
@@ -771,38 +777,38 @@ export function NotificationSettings() {
       {rule && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{rule.id ? '编辑推送规则' : '添加推送规则'}</DialogTitle>
+            <DialogTitle>{rule.id ? uiText('delivery_editRule') : uiText('delivery_create')}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <FieldGroup>
-            <TextField id="notification-rule-name" label="规则名称" value={rule.name} onChange={value => setRuleField('name', value)} />
-            <Selection id="notification-rule-channels" label="接收渠道" options={channelOptions} value={rule.channels ?? []} onChange={value => setRuleField('channels', toggle(rule.channels, value))} />
+            <TextField id="notification-rule-name" label={uiText('delivery_name')} value={rule.name} onChange={value => setRuleField('name', value)} />
+            <Selection id="notification-rule-channels" label={uiText('delivery_channels')} options={channelOptions} value={rule.channels ?? []} onChange={value => setRuleField('channels', toggle(rule.channels, value))} />
             <Selection id="notification-rule-categories" label={uiText('categories')} options={categoryOptions} value={rule.categories ?? []} placeholder={uiText('shell_categories')} onChange={value => setRuleField('categories', toggle(rule.categories, value))} />
-            <Selection id="notification-rule-mode" label="推送方式" options={[{ value: 'instant', label: '逐条推送' }, { value: 'daily', label: '每日汇总' }]} value={rule.mode} onChange={value => setRuleField('mode', value)} />
+            <Selection id="notification-rule-mode" label={uiText('delivery_mode')} options={[{ value: 'instant', label: uiText('delivery_instant') }, { value: 'daily', label: uiText('delivery_daily') }]} value={rule.mode} onChange={value => setRuleField('mode', value)} />
             {rule.mode === 'daily' && (
               <>
-                <Selection id="notification-rule-timezone" label="时区" value={rule.timezone} options={zones} onChange={value => setRuleField('timezone', value)} />
+                <Selection id="notification-rule-timezone" label={uiText('delivery_zone')} value={rule.timezone} options={zones} onChange={value => setRuleField('timezone', value)} />
                 <div className="grid grid-cols-3 gap-2">
-                  <TextField id="notification-rule-start" label="收录开始" type="time" value={rule.window_start} onChange={value => setRuleField('window_start', value)} />
-                  <TextField id="notification-rule-end" label="收录结束" type="time" value={rule.window_end} onChange={value => setRuleField('window_end', value)} />
-                  <TextField id="notification-rule-at" label="发送时间" type="time" value={rule.send_at} onChange={value => setRuleField('send_at', value)} />
+                  <TextField id="notification-rule-start" label={uiText('delivery_start')} type="time" value={rule.window_start} onChange={value => setRuleField('window_start', value)} />
+                  <TextField id="notification-rule-end" label={uiText('delivery_end')} type="time" value={rule.window_end} onChange={value => setRuleField('window_end', value)} />
+                  <TextField id="notification-rule-at" label={uiText('delivery_at')} type="time" value={rule.send_at} onChange={value => setRuleField('send_at', value)} />
                 </div>
                 {preview.data && (
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    下次发送 {time(preview.data.next_at)} · 收录 {time(preview.data.start)} {uiText('common_to')} {time(preview.data.end)}
+                    {uiText('delivery_next')} {time(preview.data.next_at, locale)} · {uiText('delivery_window')} {time(preview.data.start, locale)} {uiText('common_to')} {time(preview.data.end, locale)}
                   </p>
                 )}
               </>
             )}
-            <FlagField id="notification-rule-body" label="附带正文" value={rule.body} onChange={value => setRuleField('body', value)} />
-            <FlagField id="notification-rule-image" label="附带首图" value={rule.image} onChange={value => setRuleField('image', value)} />
-            <FlagField id="notification-rule-enabled" label="启用规则" value={rule.enabled} onChange={value => setRuleField('enabled', value)} />
+            <FlagField id="notification-rule-body" label={uiText('delivery_body')} value={rule.body} onChange={value => setRuleField('body', value)} />
+            <FlagField id="notification-rule-image" label={uiText('delivery_image')} value={rule.image} onChange={value => setRuleField('image', value)} />
+            <FlagField id="notification-rule-enabled" label={uiText('delivery_enable')} value={rule.enabled} onChange={value => setRuleField('enabled', value)} />
             {mutation.error && <FieldError>{mutation.error.message}</FieldError>}
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
             <Button variant="outline" size="sm" disabled={busy} onClick={() => { setRule(undefined); mutation.reset() }}>{uiText('list_cancel')}</Button>
-            <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => { await api.SaveRule(rule); setRule(undefined) })}>保存规则</Button>
+            <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => { await api.SaveRule(rule); setRule(undefined) })}>{uiText('delivery_save')}</Button>
           </DialogFooter>
         </DialogContent>
       )}
@@ -812,7 +818,7 @@ export function NotificationSettings() {
       open={Boolean(confirmation)}
       title={confirmation?.title ?? ''}
       description={confirmation?.description}
-      confirmLabel={confirmation?.label ?? '确认'}
+      confirmLabel={confirmation?.label ?? uiText('delivery_confirm')}
       destructive={confirmation?.destructive ?? true}
       busy={busy}
       error={confirmation && mutation.error ? mutation.error.message : undefined}
