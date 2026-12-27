@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ export function NotificationVerification({ channel, pairingID, label, onClose }:
   label(target: string): string
   onClose(): void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const [attempts, setAttempts] = useState<Record<string, Attempt>>({})
   const [codes, setCodes] = useState<Record<string, string>>({})
@@ -75,7 +77,7 @@ export function NotificationVerification({ channel, pairingID, label, onClose }:
   }
 
   return <>
-    {!complete && <p className="text-sm text-muted-foreground">填写各收件目标收到的四位校验码。</p>}
+    {!complete && <p className="text-sm text-muted-foreground">{uiText('channel_codeHint')}</p>}
     {recipients.map(recipient => {
       const attempt = attempts[recipient.id]
       const verified = recipient.verified || attempt?.state === 'verified'
@@ -85,7 +87,7 @@ export function NotificationVerification({ channel, pairingID, label, onClose }:
           <div className="flex items-center justify-between gap-2">
             <span className="min-w-0 break-all text-sm font-medium">{label(recipient.target)}</span>
             {(verified || !attempt || attempt.state === 'sending') && (
-              <StatusBadge tone={verified ? 'active' : 'muted'}>{verified ? '已验证' : attempt ? '正在发送' : '等待发送'}</StatusBadge>
+              <StatusBadge tone={verified ? 'active' : 'muted'}>{verified ? uiText('channel_verified') : attempt ? uiText('channel_sending') : uiText('channel_waiting')}</StatusBadge>
             )}
           </div>
           {canEnter && (
@@ -94,7 +96,7 @@ export function NotificationVerification({ channel, pairingID, label, onClose }:
               if (attempt.state === 'sent' && /^\d{4}$/.test(codes[recipient.id] ?? '')) void confirm(recipient.id)
             }}>
               <div className="min-w-0 flex-1 space-y-1">
-                <FieldLabel htmlFor={`recipient-code-${recipient.id}`}>四位校验码</FieldLabel>
+                <FieldLabel htmlFor={`recipient-code-${recipient.id}`}>{uiText('channel_code')}</FieldLabel>
                 <Input id={`recipient-code-${recipient.id}`} type="text" inputMode="numeric" autoComplete="one-time-code"
                   maxLength={4} disabled={attempt.state === 'verifying'} value={codes[recipient.id] ?? ''}
                   onChange={event => {
@@ -102,18 +104,18 @@ export function NotificationVerification({ channel, pairingID, label, onClose }:
                     setCodes(items => ({ ...items, [recipient.id]: code }))
                   }} />
               </div>
-              <Button type="submit" size="sm" disabled={attempt.state === 'verifying' || !/^\d{4}$/.test(codes[recipient.id] ?? '')}>验证</Button>
+              <Button type="submit" size="sm" disabled={attempt.state === 'verifying' || !/^\d{4}$/.test(codes[recipient.id] ?? '')}>{uiText('channel_verify')}</Button>
             </form>
           )}
           {attempt?.error && <FieldError>{attempt.error}</FieldError>}
           {!verified && (attempt?.state === 'sent' || attempt?.state === 'failed') && (
-            <Button variant="ghost" size="sm" onClick={() => void resend(recipient.id)}>重发校验码</Button>
+            <Button variant="ghost" size="sm" onClick={() => void resend(recipient.id)}>{uiText('channel_resend')}</Button>
           )}
         </div>
       )
     })}
     <DialogFooter>
-      <Button size="sm" variant={complete ? 'default' : 'outline'} onClick={onClose}>{complete ? '完成' : '稍后验证'}</Button>
+      <Button size="sm" variant={complete ? 'default' : 'outline'} onClick={onClose}>{complete ? uiText('channel_done') : uiText('channel_defer')}</Button>
     </DialogFooter>
   </>
 }

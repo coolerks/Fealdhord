@@ -450,10 +450,10 @@ export function NotificationSettings() {
       {channel && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{channelStep === 4 ? uiText('delivery_verifyAction') : channel.id ? '编辑渠道' : uiText('delivery_add')}</DialogTitle>
+            <DialogTitle>{channelStep === 4 ? uiText('delivery_verifyAction') : channel.id ? uiText('channel_edit') : uiText('delivery_add')}</DialogTitle>
           </DialogHeader>
-          <ol aria-label="设置进度" className={`grid shrink-0 gap-2 text-xs text-muted-foreground ${webhookMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
-            {['填写凭据', '配对收件目标', '确认配置', uiText('delivery_verifyAction')].map((label, index) =>
+          <ol aria-label={uiText('channel_steps')} className={`grid shrink-0 gap-2 text-xs text-muted-foreground ${webhookMode ? 'grid-cols-3' : 'grid-cols-4'}`}>
+            {[uiText('channel_credentials'), uiText('channel_targets'), uiText('channel_confirm'), uiText('delivery_verifyAction')].map((label, index) =>
               webhookMode && index === 1 ? null : (
                 <li key={label} aria-current={channelStep === index + 1 ? 'step' : undefined}
                   className={channelStep === index + 1 ? 'font-semibold text-foreground' : undefined}>
@@ -469,9 +469,9 @@ export function NotificationSettings() {
           <DialogBody>
           <FieldGroup>
             {channelStep !== 2 && <>
-              <TextField id="channel-name" label="渠道名称" value={channel.name} disabled={busy} onChange={value => setChannelField('name', value)} />
+              <TextField id="channel-name" label={uiText('channel_name')} value={channel.name} disabled={busy} onChange={value => setChannelField('name', value)} />
               <Selection
-                id="channel-platform" label="平台" options={platforms} value={channel.platform}
+                id="channel-platform" label={uiText('channel_platform')} options={platforms} value={channel.platform}
                 disabled={Boolean(channel.id || wechat) || busy || channelStep === 3}
                 onChange={value => {
                   const selectedPlatform = platforms.find(item => item.value === value)
@@ -484,7 +484,7 @@ export function NotificationSettings() {
                   <div className="flex items-center gap-1">
                     <Dialog>
                       <DialogTrigger asChild>
-                        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
+                        <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">{uiText('channel_help')}</Button>
                       </DialogTrigger>
                       <DialogContent onOpenAutoFocus={event => {
                         if (!guideTitle.current) return
@@ -492,7 +492,7 @@ export function NotificationSettings() {
                         guideTitle.current.focus()
                       }}>
                         <DialogHeader>
-                          <DialogTitle ref={guideTitle} tabIndex={-1}>{platform.label}操作步骤</DialogTitle>
+                          <DialogTitle ref={guideTitle} tabIndex={-1}>{uiText('channel_guide', { name: platform.label })}</DialogTitle>
                           <DialogDescription className="leading-relaxed">
                             {renderHighlightedSteps(`${platformSteps}最后保存渠道；如果弹出**验证收件**，去对应的聊天里找到发来的**四位校验码**，填回来就完成了。`)}
                           </DialogDescription>
@@ -503,8 +503,8 @@ export function NotificationSettings() {
                       <Button asChild variant="ghost" size="xs" className="text-muted-foreground">
                         <a href={platformDocs} onClick={event => {
                           event.preventDefault()
-                          void native.openURL(platformDocs).catch(() => { void notify('无法打开官方文档', undefined, true) })
-                        }}>查看官方文档</a>
+                          void native.openURL(platformDocs).catch(() => { void notify(uiText('channel_docFail'), undefined, true) })
+                        }}>{uiText('channel_docs')}</a>
                       </Button>
                     )}
                   </div>
@@ -513,11 +513,11 @@ export function NotificationSettings() {
               {platform?.webhookDocs && (
                 <Selection
                   id="channel-mode"
-                  label="接入方式"
+                  label={uiText('channel_mode')}
                   options={[
-                    { value: 'webhook', label: '群或频道 Webhook' },
-                    ...(channel.platform === 'wecom' ? [{ value: 'bot', label: '智能机器人（长连接）' }] : []),
-                    ...(channel.platform !== 'wecom' || appMode ? [{ value: 'app', label: '应用机器人私发' }] : []),
+                    { value: 'webhook', label: uiText('channel_webhook') },
+                    ...(channel.platform === 'wecom' ? [{ value: 'bot', label: uiText('channel_bot') }] : []),
+                    ...(channel.platform !== 'wecom' || appMode ? [{ value: 'app', label: uiText('channel_app') }] : []),
                   ]}
                   value={channel.mode || 'webhook'}
                   disabled={Boolean(channel.id) || channelStep === 3}
@@ -530,8 +530,8 @@ export function NotificationSettings() {
               {channel.platform === 'qq' && (
                 <Selection
                   id="qq-environment"
-                  label="QQ 接入环境"
-                  options={[{ value: 'production', label: '正式环境' }, { value: 'sandbox', label: '沙箱（未上线测试）' }]}
+                  label={uiText('channel_qq')}
+                  options={[{ value: 'production', label: uiText('channel_prod') }, { value: 'sandbox', label: uiText('channel_sandbox') }]}
                   value={channel.mode === 'sandbox' ? 'sandbox' : 'production'}
                   disabled={busy || Boolean(channel.id) || channelStep === 3}
                   onChange={value => {
@@ -541,7 +541,7 @@ export function NotificationSettings() {
                 />
               )}
               {channel.id && !wechatMode && (
-                <p className="text-xs text-muted-foreground">凭据留空时沿用已保存的值。</p>
+                <p className="text-xs text-muted-foreground">{uiText('channel_retain')}</p>
               )}
               {channel.platform !== 'wechat' && (
                 <TextField
@@ -556,7 +556,7 @@ export function NotificationSettings() {
               {(['qq', 'dingtalk', 'feishu', 'lark'].includes(channel.platform) || (channel.platform === 'wecom' && (appMode || wecomBotMode))) && (
                 <TextField
                   id="channel-signing"
-                  label={webhookMode ? '加签密钥（可选）' : wecomBotMode ? 'Secret' : channel.platform === 'wecom' ? '应用 Secret' : channel.platform === 'dingtalk' ? 'Client Secret' : 'AppSecret'}
+                  label={webhookMode ? uiText('channel_sign') : wecomBotMode ? 'Secret' : channel.platform === 'wecom' ? uiText('channel_appSecret') : channel.platform === 'dingtalk' ? 'Client Secret' : 'AppSecret'}
                   type="password"
                   value={channel.signing}
                   onChange={value => setChannelField('signing', value)}
@@ -565,33 +565,33 @@ export function NotificationSettings() {
               {appMode && ['dingtalk', 'wecom'].includes(channel.platform) && (
                 <TextField
                   id="channel-context"
-                  label={channel.platform === 'wecom' ? '应用 AgentID' : 'RobotCode（可选）'}
+                  label={channel.platform === 'wecom' ? uiText('channel_agent') : uiText('channel_robot')}
                   value={channel.context}
                   onChange={value => setChannelField('context', value)}
                 />
               )}
               {webhookMode && ['feishu', 'lark'].includes(channel.platform) && (
                 <>
-                  <TextField id="channel-media-app" label="图片上传 AppID（可选）" value={channel.media_app_id} onChange={value => setChannelField('media_app_id', value)} />
-                  <TextField id="channel-media-secret" label="图片上传 AppSecret" type="password" value={channel.media_secret} onChange={value => setChannelField('media_secret', value)} />
+                  <TextField id="channel-media-app" label={uiText('channel_mediaApp')} value={channel.media_app_id} onChange={value => setChannelField('media_app_id', value)} />
+                  <TextField id="channel-media-secret" label={uiText('channel_mediaSecret')} type="password" value={channel.media_secret} onChange={value => setChannelField('media_secret', value)} />
                 </>
               )}
               {channelStep === 1 && appMode && channel.platform === 'slack' && (
-                <TextField id="slack-pairing-app-token" label="配对用 App-Level Token（xapp-）" type="password"
+                <TextField id="slack-pairing-app-token" label={uiText('channel_token')} type="password"
                   value={slackAppToken} onChange={setSlackAppToken} />
               )}
             </>}
             {channelStep === 3 && (
               <fieldset className="min-w-0 space-y-2.5 rounded-lg border border-border p-3">
-                <legend className="px-1 text-xs font-medium text-muted-foreground">收件白名单</legend>
+                <legend className="px-1 text-xs font-medium text-muted-foreground">{uiText('channel_allow')}</legend>
                 {webhookMode ? (
-                  <p className="text-[13px] text-muted-foreground">已绑定的整个群或频道</p>
+                  <p className="text-[13px] text-muted-foreground">{uiText('channel_whole')}</p>
                 ) : bindingMode && !channel.targets?.length ? (
-                  <p className="text-[13px] text-muted-foreground">尚未配对。可保存后再配对。</p>
+                  <p className="text-[13px] text-muted-foreground">{uiText('channel_later')}</p>
                 ) : wechatMode ? (
                   <Selection
                     id="wechat-recipients"
-                    label="已绑定的微信私聊"
+                    label={uiText('channel_wechat')}
                     options={wechatOptions}
                     value={channel.targets ?? []}
                     onChange={value => setChannelField('targets', toggle(channel.targets, value))}
@@ -614,7 +614,7 @@ export function NotificationSettings() {
                       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs" key={recipient.id}>
                         <span className="min-w-0 break-all">{recipientLabel(recipient.target)}</span>
                         <div className="flex shrink-0 items-center gap-1.5">
-                          <StatusBadge tone={recipient.verified ? 'active' : 'warning'}>{recipient.verified ? '已验证' : uiText('delivery_verify')}</StatusBadge>
+                          <StatusBadge tone={recipient.verified ? 'active' : 'warning'}>{recipient.verified ? uiText('channel_verified') : uiText('delivery_verify')}</StatusBadge>
                           {recipient.verified && (
                             <Button variant="ghost" size="xs" disabled={busy}
                               onClick={() => mutation.mutate(() => api.TestRecipient(channel.id, recipient.id))}>{uiText('delivery_test')}</Button>
@@ -723,7 +723,7 @@ export function NotificationSettings() {
                 )}
               </div>
             )}
-            {channelStep === 3 && <FlagField id="channel-enable" label="启用渠道" value={channel.enabled} onChange={value => setChannelField('enabled', value)} />}
+            {channelStep === 3 && <FlagField id="channel-enable" label={uiText('channel_enabled')} value={channel.enabled} onChange={value => setChannelField('enabled', value)} />}
             {mutation.error && <FieldError>{mutation.error.message}</FieldError>}
           </FieldGroup>
           </DialogBody>
@@ -734,7 +734,7 @@ export function NotificationSettings() {
                   mutation.reset()
                   setPairing(undefined)
                   setChannelStep(channelStep === 3 && !webhookMode ? 2 : 1)
-                }}>上一步</Button>
+                }}>{uiText('channel_prev')}</Button>
               )}
               {channelStep < 3 ? (
                 <Button size="sm" disabled={busy || (channelStep === 1 && bindingMode && !['await_message', 'connected'].includes(bindingStatus ?? ''))}
@@ -754,7 +754,7 @@ export function NotificationSettings() {
                     setSlackAppToken('')
                     setChannelStep(3)
                   }}>
-                  {channelStep === 1 ? '下一步' : (bindingStatus === 'connected' || (pairStatus?.targets ?? []).some(target => pairedTargets.includes(target))) ? '下一步' : '跳过配对'}
+                  {channelStep === 1 ? uiText('channel_next') : (bindingStatus === 'connected' || (pairStatus?.targets ?? []).some(target => pairedTargets.includes(target))) ? uiText('channel_next') : uiText('channel_skip')}
                 </Button>
               ) : (
                 <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => {
@@ -765,7 +765,7 @@ export function NotificationSettings() {
                     : await api.SaveChannel(config)
                   if (saved.recipients?.some(recipient => !recipient.verified)) openVerification(saved)
                   else closeChannelDialog()
-                })}>保存渠道</Button>
+                })}>{uiText('channel_save')}</Button>
               )}
             </DialogFooter>
           </>}
