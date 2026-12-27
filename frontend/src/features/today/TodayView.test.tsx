@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { openuiLibrary } from '@/features/chat/openui/library'
-import { buildTodayMarkdown, formatDuration, shiftDateKey, TODAY_MODULES, TODAY_STYLES } from './today-types'
+import { buildTodayMarkdown, formatDayKey, formatPeriod, formatDuration, shiftDateKey, TODAY_MODULES, TODAY_STYLES } from './today-types'
 import type { SnapshotResult } from './today-types'
 
 describe('Today helpers & OpenUI integration', () => {
   it('exposes 4 distinct styles and 10 customizable modules', () => {
     expect(TODAY_STYLES.map(s => s.id)).toEqual(['bento', 'editorial', 'digest', 'focus'])
     expect(TODAY_MODULES.length).toBe(10)
+  })
+
+  it('localizes calendar dates and known snapshot periods without changing custom text', () => {
+    expect(formatDayKey('2024-01-01', 'en', true)).toBe('Monday')
+    expect(formatPeriod('上周今天', 'en')).toBe('last week')
+    expect(formatPeriod('2 年前今天', 'en')).toBe('2 years ago')
+    expect(formatPeriod('特别刊', 'fr')).toBe('特别刊')
   })
 
   it('formats durations and shifts date keys accurately', () => {

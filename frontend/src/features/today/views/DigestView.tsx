@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
-import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
+import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 /**
  * 杂志风格（Magazine）：
@@ -56,21 +56,21 @@ export function DigestView(props: TodayViewSharedProps) {
         source: todayNote.article_title,
         articleId: todayNote.article_id,
         highlightId: todayNote.id,
-        label: '今日摘录',
+        label: uiText('press_todayQuote'),
       }
     }
     const histQuote = snapshot.on_this_day.find(i => i.quote)
     if (histQuote && histQuote.quote) {
       return {
         quote: histQuote.quote,
-        source: `${histQuote.title} · ${histQuote.period_label}`,
+        source: `${histQuote.title} · ${formatPeriod(histQuote.period_label, locale)}`,
         articleId: histQuote.article_id,
         highlightId: histQuote.highlight_id || undefined,
-        label: '往期摘录',
+        label: uiText('press_pastQuote'),
       }
     }
     return null
-  }, [snapshot.today_notes, snapshot.on_this_day])
+  }, [snapshot.today_notes, snapshot.on_this_day, locale, uiText])
 
   const indexArticles = useMemo(
     () => (onlyUnread ? snapshot.articles.filter(a => !a.is_read) : snapshot.articles),
@@ -86,9 +86,9 @@ export function DigestView(props: TodayViewSharedProps) {
       {/* 极简刊物眉标 */}
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3 text-[11px] tracking-[0.18em] uppercase text-muted-foreground">
         <span className="font-semibold text-foreground">FEALDHORD MAGAZINE</span>
-        <span className="tabular-nums">ISSUE {monthYear}.{dayNum} · {snapshot.weekday}</span>
+        <span className="tabular-nums">ISSUE {monthYear}.{dayNum} · {formatDayKey(snapshot.date_key, locale, true)}</span>
         <span className="tabular-nums">
-          {snapshot.stats.total_articles} 篇收录 · {formatDuration(snapshot.stats.reading_seconds, locale)}
+          {uiText('day_articles', { n: snapshot.stats.total_articles.toLocaleString(locale) })} · {formatDuration(snapshot.stats.reading_seconds, locale)}
         </span>
       </header>
 
@@ -125,14 +125,14 @@ export function DigestView(props: TodayViewSharedProps) {
             ) : (
               <div className="flex aspect-[4/3] flex-col justify-between border border-border/70 bg-muted/40 p-8">
                 <div className="font-mono text-xs tracking-[0.25em] uppercase text-muted-foreground">
-                  COVER STORY · {coverStory.category_name || 'FEATURE'}
+                  {uiText('press_cover')} · {coverStory.category_name || uiText('nav_featured')}
                 </div>
                 <div className="font-serif text-8xl font-extralight leading-none tracking-tighter text-foreground/20 tabular-nums">
                   {dayNum}
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>{coverStory.feed_title}</span>
-                  <span className="tabular-nums">{snapshot.date_key}</span>
+                  <span className="tabular-nums">{formatDayKey(snapshot.date_key, locale)}</span>
                 </div>
               </div>
             )}
@@ -142,8 +142,8 @@ export function DigestView(props: TodayViewSharedProps) {
           <div className="flex flex-col justify-between py-1 lg:col-span-5">
             <div className="space-y-4">
               <div className="flex items-center justify-between text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
-                <span className="font-semibold text-primary">COVER STORY</span>
-                <span className="tabular-nums">{coverStory.read_minutes} MIN READ</span>
+                <span className="font-semibold text-primary">{uiText('press_cover')}</span>
+                <span className="tabular-nums">{coverStory.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}</span>
               </div>
 
               <h1 className="font-serif text-3xl font-semibold leading-[1.22] tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-[34px]">
@@ -169,7 +169,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   variant="ghost"
                   size="icon"
                   className="size-7"
-                  aria-label={coverStory.is_favorite ? '取消收藏' : '收藏'}
+                  aria-label={coverStory.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                   onClick={e => {
                     e.stopPropagation()
                     props.onToggleFavorite(coverStory)
@@ -181,7 +181,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   variant="ghost"
                   size="icon"
                   className="size-7"
-                  aria-label={coverStory.is_read ? '标为未读' : '标为已读'}
+                  aria-label={coverStory.is_read ? uiText('tools_unread') : uiText('list_mark')}
                   onClick={e => {
                     e.stopPropagation()
                     props.onToggleRead(coverStory)
@@ -190,7 +190,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   <Check className={cn('size-3.5', coverStory.is_read && 'text-emerald-500')} />
                 </Button>
                 <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium text-foreground group-hover:text-primary">
-                  阅读
+                  {uiText('day_read')}
                   <ArrowUpRight className="size-3.5" />
                 </span>
               </div>
@@ -208,13 +208,13 @@ export function DigestView(props: TodayViewSharedProps) {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">EDITOR&apos;S LETTER</div>
-                  <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">卷首语</h2>
+                  <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">{uiText('press_letter')}</h2>
                 </div>
                 <div className="flex items-center gap-1">
                   {snapshot.articles.length > 0 && (
                     <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs text-muted-foreground" onClick={() => props.onAskAI()}>
                       <MessageSquareText className="size-3.5" />
-                      对话
+                      {uiText('press_chat')}
                     </Button>
                   )}
                   {snapshot.ai_available && snapshot.articles.length > 0 && (
@@ -226,7 +226,7 @@ export function DigestView(props: TodayViewSharedProps) {
                       onClick={() => props.onGenerateBriefing(Boolean(report))}
                     >
                       {props.briefingPending ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-                      {report ? '重写' : '撰写'}
+                      {report ? uiText('press_rewrite') : uiText('press_write')}
                     </Button>
                   )}
                 </div>
@@ -279,8 +279,8 @@ export function DigestView(props: TodayViewSharedProps) {
               ) : (
                 <p className="font-serif text-sm leading-relaxed text-muted-foreground">
                   {snapshot.ai_available && snapshot.articles.length > 0
-                    ? '点击右上角「撰写」生成本期卷首语与要点导读。'
-                    : `本期共收录 ${snapshot.stats.total_articles} 篇内容，右侧目录已按重要度与来源为你排好阅读顺序。`}
+                    ? uiText('press_intro')
+                    : uiText('press_sorted', { n: snapshot.stats.total_articles.toLocaleString(locale) })}
                 </p>
               )}
             </div>
@@ -291,7 +291,7 @@ export function DigestView(props: TodayViewSharedProps) {
             <div className={cn('space-y-5', show('briefing') ? 'lg:col-span-7 lg:border-l lg:border-border/60 lg:pl-10' : 'lg:col-span-12')}>
               <div>
                 <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">CONTENTS</div>
-                <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">本期目录</h2>
+                <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">{uiText('press_contents')}</h2>
               </div>
 
               <div className="divide-y divide-border/50">
@@ -335,7 +335,7 @@ export function DigestView(props: TodayViewSharedProps) {
           <div className="flex items-end justify-between">
             <div>
               <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">FEATURES</div>
-              <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">专题画报</h2>
+              <h2 className="mt-0.5 font-serif text-xl font-semibold text-foreground">{uiText('press_features')}</h2>
             </div>
           </div>
 
@@ -374,7 +374,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted-foreground">
                       <span className="truncate">{article.category_name || article.feed_title}</span>
-                      <span className="shrink-0 tabular-nums">{article.read_minutes}m</span>
+                      <span className="shrink-0 tabular-nums">{article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}</span>
                     </div>
                     <h3 className="line-clamp-2 font-serif text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
                       {article.title}
@@ -428,7 +428,7 @@ export function DigestView(props: TodayViewSharedProps) {
               <div className="space-y-4">
                 <div>
                   <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">DOSSIER</div>
-                  <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">特别企划</h2>
+                  <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">{uiText('press_dossier')}</h2>
                 </div>
                 <div className="space-y-4">
                   {snapshot.topics.map(cluster => (
@@ -454,7 +454,7 @@ export function DigestView(props: TodayViewSharedProps) {
               <div className="space-y-4">
                 <div>
                   <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">FROM THE ARCHIVE</div>
-                  <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">旧刊重温</h2>
+                  <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">{uiText('press_past')}</h2>
                 </div>
                 <div className="divide-y divide-border/50">
                   {snapshot.on_this_day.map((item, idx) => (
@@ -465,7 +465,7 @@ export function DigestView(props: TodayViewSharedProps) {
                       className="group block w-full py-2.5 text-left first:pt-0"
                     >
                       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {item.period_label} · {item.date_key}
+                        {formatPeriod(item.period_label, locale)} · {formatDayKey(item.date_key, locale)}
                       </div>
                       <div className="mt-0.5 line-clamp-1 font-serif text-sm font-medium text-foreground group-hover:text-primary">
                         {item.title}
@@ -482,7 +482,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   <div className="space-y-3">
                     <div>
                       <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">RARE DISPATCH</div>
-                      <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">稀缺来稿</h2>
+                      <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">{uiText('press_rare')}</h2>
                     </div>
                     <div className="divide-y divide-border/50">
                       {snapshot.rare_gems.map(gem => (
@@ -505,7 +505,7 @@ export function DigestView(props: TodayViewSharedProps) {
                     <div className="flex items-end justify-between">
                       <div>
                         <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">READING LIST</div>
-                        <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">案头书签</h2>
+                        <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">{uiText('press_bookmarks')}</h2>
                       </div>
                       {snapshot.read_later_total > snapshot.read_later.length && (
                         <button type="button" onClick={props.onNextReadLater} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
@@ -540,7 +540,7 @@ export function DigestView(props: TodayViewSharedProps) {
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <div className="font-mono text-[10px] tracking-[0.22em] uppercase text-muted-foreground">INDEX</div>
-              <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">本期全部索引（{indexArticles.length}）</h2>
+              <h2 className="mt-0.5 font-serif text-lg font-semibold text-foreground">{uiText('press_index')} ({indexArticles.length})</h2>
             </div>
             <div className="flex items-center gap-3 text-xs">
               <button
@@ -548,12 +548,12 @@ export function DigestView(props: TodayViewSharedProps) {
                 onClick={() => setOnlyUnread(v => !v)}
                 className="text-muted-foreground transition-colors hover:text-foreground"
               >
-                {onlyUnread ? '显示全部' : '仅看未读'}
+                {onlyUnread ? uiText('menu_showAll') : uiText('press_only')}
               </button>
               {unreadIds.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => props.onMarkAllRead(unreadIds, `本期剩余 ${unreadIds.length} 篇文章`)}
+                  onClick={() => props.onMarkAllRead(unreadIds, uiText('day_articles', { n: unreadIds.length.toLocaleString(locale) }))}
                   className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <CheckCheck className="size-3.5" />

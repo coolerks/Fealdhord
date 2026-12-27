@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { cn } from '@/lib/utils'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
-import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
+import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type TodayViewSharedProps } from '../today-types'
 
 /**
  * 报刊头版风（Editorial）：
@@ -36,11 +36,11 @@ export function EditorialView(props: TodayViewSharedProps) {
       <header className="mb-6">
         <div className="grid grid-cols-1 items-center gap-3 border-t-2 border-foreground/85 pt-3 pb-4 md:grid-cols-12">
           <div className="hidden border border-foreground/25 px-3 py-2 text-[11px] leading-relaxed md:col-span-3 md:block">
-            <div className="font-semibold tracking-wider text-foreground/80">今日阅读</div>
+            <div className="font-semibold tracking-wider text-foreground/80">{uiText('press_reading')}</div>
             <div className="tabular-nums text-muted-foreground">
-              {uiText('article_read')} {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds, locale)}
+              {uiText('article_read')} {snapshot.stats.read_articles}/{snapshot.stats.total_articles} · {formatDuration(snapshot.stats.reading_seconds, locale)}
             </div>
-            <div className="tabular-nums text-muted-foreground">连续阅读第 {snapshot.stats.streak_days} 天</div>
+            <div className="tabular-nums text-muted-foreground">{uiText('press_streak', { days: snapshot.stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' }) })}</div>
           </div>
 
           <div className="text-center md:col-span-6">
@@ -48,21 +48,21 @@ export function EditorialView(props: TodayViewSharedProps) {
               FEALDHORD DAILY EDITION
             </div>
             <h1 className="mt-1 font-serif text-4xl font-black tracking-tight text-foreground sm:text-5xl">
-              折栈日报
+              {uiText('press_daily')}
             </h1>
           </div>
 
           <div className="hidden border border-foreground/25 px-3 py-2 text-right text-[11px] leading-relaxed md:col-span-3 md:block">
-            <div className="font-semibold tracking-wider text-foreground/80">出版日期</div>
-            <div className="tabular-nums text-muted-foreground">{snapshot.date_key}</div>
-            <div className="text-muted-foreground">{snapshot.weekday} · {snapshot.is_today ? '今日版' : '历史典藏版'}</div>
+            <div className="font-semibold tracking-wider text-foreground/80">{uiText('press_published')}</div>
+            <div className="tabular-nums text-muted-foreground">{formatDayKey(snapshot.date_key, locale)}</div>
+            <div className="text-muted-foreground">{formatDayKey(snapshot.date_key, locale, true)} · {snapshot.is_today ? uiText('press_issue') : uiText('press_archive')}</div>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-y border-foreground/30 py-1.5 text-[11px] text-muted-foreground">
-          <span className="tabular-nums">{snapshot.date_key} · {snapshot.weekday}</span>
-          <span>今日收录 {snapshot.stats.total_articles} 篇 · 尚余未读 {snapshot.stats.unread_articles} 篇</span>
+          <span className="tabular-nums">{formatDayKey(snapshot.date_key, locale)} · {formatDayKey(snapshot.date_key, locale, true)}</span>
+          <span>{uiText('day_articles', { n: snapshot.stats.total_articles.toLocaleString(locale) })} · {uiText('palette_unread', { n: snapshot.stats.unread_articles.toLocaleString(locale) })}</span>
           <button type="button" className="underline-offset-4 hover:text-foreground hover:underline" onClick={props.onOpenStats}>
-            查看完整阅读统计 →
+            {uiText('press_stats')} →
           </button>
         </div>
       </header>
@@ -82,7 +82,7 @@ export function EditorialView(props: TodayViewSharedProps) {
           {show('picks') && sideBriefs.length > 0 && (
             <aside className="space-y-4 lg:col-span-3 lg:pr-5">
               <div className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest text-foreground/80">
-                头版要闻
+                {uiText('press_headlines')}
               </div>
               <div className="divide-y divide-foreground/10">
                 {sideBriefs.map((article, idx) => (
@@ -110,7 +110,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                         <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span className="truncate">{article.feed_title}</span>
                           <span>·</span>
-                          <span className="tabular-nums">{article.read_minutes} 分钟</span>
+                          <span className="tabular-nums">{article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}</span>
                         </div>
                         {(article.pick_reason || article.summary) && (
                           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -149,10 +149,10 @@ export function EditorialView(props: TodayViewSharedProps) {
               )}
             >
               <div className="mb-2 flex items-center justify-between text-[11px] uppercase tracking-widest text-muted-foreground">
-                <span className="font-semibold text-primary">头版头条 · {lead.category_name || '精选'}</span>
+                <span className="font-semibold text-primary">{uiText('press_lead')} · {lead.category_name || uiText('nav_featured')}</span>
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <Clock className="size-3" />
-                  {lead.read_minutes} 分钟 · {formatTimeShort(lead.sort_at, locale)}
+                  {lead.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })} · {formatTimeShort(lead.sort_at, locale)}
                 </span>
               </div>
 
@@ -164,14 +164,14 @@ export function EditorialView(props: TodayViewSharedProps) {
                 <span className="inline-flex items-center gap-1.5 font-medium text-foreground/85">
                   <FeedIcon data={lead.feed_icon} />
                   {lead.feed_title}
-                  {lead.author ? ` / 文 · ${lead.author}` : ''}
+                  {lead.author ? ` / ${lead.author}` : ''}
                 </span>
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-6"
-                    aria-label={lead.is_favorite ? '取消收藏' : '收藏'}
+                    aria-label={lead.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                     onClick={e => {
                       e.stopPropagation()
                       props.onToggleFavorite(lead)
@@ -183,7 +183,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                     variant="ghost"
                     size="icon"
                     className="size-6"
-                    aria-label={lead.is_read ? '标为未读' : '标为已读'}
+                    aria-label={lead.is_read ? uiText('tools_unread') : uiText('list_mark')}
                     onClick={e => {
                       e.stopPropagation()
                       props.onToggleRead(lead)
@@ -217,12 +217,12 @@ export function EditorialView(props: TodayViewSharedProps) {
               )}
             >
               <div className="flex items-center justify-between border-b border-foreground/40 pb-1">
-                <span className="font-serif text-xs font-bold uppercase tracking-widest text-foreground/80">今日社论</span>
+                <span className="font-serif text-xs font-bold uppercase tracking-widest text-foreground/80">{uiText('press_editorial')}</span>
                 <div className="flex items-center gap-1">
                   {snapshot.articles.length > 0 && (
                     <Button variant="ghost" size="sm" className="h-6 gap-1 px-1.5 text-[11px]" onClick={() => props.onAskAI()}>
                       <MessageSquareText className="size-3" />
-                      追问
+                      {uiText('press_ask')}
                     </Button>
                   )}
                   {snapshot.ai_available && snapshot.articles.length > 0 && (
@@ -234,7 +234,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                       onClick={() => props.onGenerateBriefing(Boolean(report))}
                     >
                       {props.briefingPending ? <LoaderCircle className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
-                      {report ? '重编' : '编发'}
+                      {report ? uiText('press_edit') : uiText('press_publish')}
                     </Button>
                   )}
                 </div>
@@ -275,7 +275,7 @@ export function EditorialView(props: TodayViewSharedProps) {
 
                   {report.topics && report.topics.length > 0 && (
                     <div className="border-t border-foreground/15 pt-3">
-                      <div className="mb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">本期关键词</div>
+                      <div className="mb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">{uiText('press_keywords')}</div>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-foreground/85">
                         {report.topics.map((t, idx) => (
                           <button
@@ -297,8 +297,8 @@ export function EditorialView(props: TodayViewSharedProps) {
               ) : (
                 <p className="font-serif text-xs leading-relaxed text-muted-foreground">
                   {snapshot.ai_available && snapshot.articles.length > 0
-                    ? '社论栏尚未编发，点击右上角「编发」生成今日总览。'
-                    : '未配置 AI 模型时，头版与各专栏仍基于规则自动编排。'}
+                    ? uiText('press_start')
+                    : uiText('press_rules')}
                 </p>
               )}
             </aside>
@@ -324,7 +324,7 @@ export function EditorialView(props: TodayViewSharedProps) {
             {showRareCol && (
               <div className={cn('space-y-3', cols > 1 && 'lg:pr-6')}>
                 <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                  拾珠 · 低频源上新
+                  {uiText('module_rare_gems')}
                 </h3>
                 <div className="divide-y divide-foreground/10">
                   {snapshot.rare_gems.map(gem => (
@@ -357,7 +357,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                 )}
               >
                 <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                  专题 · 同题报道
+                  {uiText('module_topics')}
                 </h3>
                 <div className="space-y-3.5">
                   {snapshot.topics.map(cluster => (
@@ -385,7 +385,7 @@ export function EditorialView(props: TodayViewSharedProps) {
             {showHistoryCol && (
               <div className={cn('space-y-3', (showRareCol || showTopicsCol) && 'lg:pl-6')}>
                 <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">
-                  副刊 · 历史上的今天
+                  {uiText('module_on_this_day')}
                 </h3>
                 <div className="space-y-3">
                   {snapshot.on_this_day.map((item, idx) => (
@@ -396,7 +396,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                       className="group block w-full border border-dashed border-foreground/25 p-3 text-left transition-colors hover:border-foreground/50"
                     >
                       <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {item.period_label} · {item.date_key}
+                        {formatPeriod(item.period_label, locale)} · {formatDayKey(item.date_key, locale)}
                       </div>
                       <div className="mt-0.5 font-serif text-sm font-semibold text-foreground group-hover:text-primary">
                         {item.title}
@@ -416,30 +416,30 @@ export function EditorialView(props: TodayViewSharedProps) {
         {show('article_stream') && (
           <div className={cn('space-y-3', show('read_later') || show('today_notes') || show('feed_pulse') ? 'lg:col-span-8 lg:pr-6' : 'lg:col-span-12')}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-foreground/40 pb-1.5">
-              <h3 className="font-serif text-xs font-bold uppercase tracking-widest">全览简讯（{streamArticles.length}）</h3>
+              <h3 className="font-serif text-xs font-bold uppercase tracking-widest">{uiText('press_all')} ({streamArticles.length})</h3>
               <div className="flex items-center gap-3 text-xs">
                 <button
                   type="button"
                   onClick={() => setStreamOnlyUnread(v => !v)}
                   className={cn('transition-colors', streamOnlyUnread ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground')}
                 >
-                  {streamOnlyUnread ? '显示全部' : '仅看未读'}
+                  {streamOnlyUnread ? uiText('menu_showAll') : uiText('press_only')}
                 </button>
                 {unreadIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => props.onMarkAllRead(unreadIds, `今日简讯 ${unreadIds.length} 篇`)}
+                    onClick={() => props.onMarkAllRead(unreadIds, uiText('day_articles', { n: unreadIds.length.toLocaleString(locale) }))}
                     className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                   >
                     <CheckCheck className="size-3.5" />
-                    全部已读
+                    {uiText('nav_markAll')}
                   </button>
                 )}
               </div>
             </div>
 
             {streamArticles.length === 0 ? (
-              <p className="py-6 text-xs text-muted-foreground">当前没有文章。</p>
+              <p className="py-6 text-xs text-muted-foreground">{uiText('press_none')}</p>
             ) : (
               <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-2">
                 {streamArticles.map(article => (
@@ -457,7 +457,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                         {article.title}
                       </div>
                       <div className="mt-0.5 text-[11px] text-muted-foreground">
-                        {article.feed_title} · {article.read_minutes}m · {formatTimeShort(article.sort_at, locale)}
+                        {article.feed_title} · {article.read_minutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })} · {formatTimeShort(article.sort_at, locale)}
                       </div>
                     </div>
                   </button>
@@ -472,7 +472,7 @@ export function EditorialView(props: TodayViewSharedProps) {
             {show('read_later') && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between border-b border-foreground/40 pb-1">
-                  <h3 className="font-serif text-xs font-bold uppercase tracking-widest">稍后读清单</h3>
+                  <h3 className="font-serif text-xs font-bold uppercase tracking-widest">{uiText('press_later')}</h3>
                   {snapshot.read_later_total > snapshot.read_later.length && (
                     <button type="button" onClick={props.onNextReadLater} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
                       <Shuffle className="size-3" />{uiText('common_shuffle')}
@@ -480,7 +480,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                   )}
                 </div>
                 {snapshot.read_later.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">稍后读已清空。</p>
+                  <p className="text-xs text-muted-foreground">{uiText('press_clear')}</p>
                 ) : (
                   <ul className="space-y-1.5">
                     {snapshot.read_later.map(item => (
@@ -497,9 +497,9 @@ export function EditorialView(props: TodayViewSharedProps) {
 
             {show('today_notes') && (
               <div className="space-y-2">
-                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">案头摘录</h3>
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">{uiText('press_extracts')}</h3>
                 {snapshot.today_notes.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">当日暂无批注摘录。</p>
+                  <p className="text-xs text-muted-foreground">{uiText('notes_none')}</p>
                 ) : (
                   <div className="space-y-2.5">
                     {snapshot.today_notes.map(note => (
@@ -515,12 +515,12 @@ export function EditorialView(props: TodayViewSharedProps) {
 
             {show('feed_pulse') && snapshot.feed_pulse.active_feeds.length > 0 && (
               <div className="space-y-2">
-                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">今日发刊榜</h3>
+                <h3 className="border-b border-foreground/40 pb-1 font-serif text-xs font-bold uppercase tracking-widest">{uiText('press_ranking')}</h3>
                 <div className="space-y-1 text-xs">
                   {snapshot.feed_pulse.active_feeds.map(f => (
                     <div key={f.feed_id} className="flex items-center justify-between text-muted-foreground">
                       <span className="truncate text-foreground/85">{f.title}</span>
-                      <span className="font-mono text-[11px] tabular-nums">{f.article_count} 篇</span>
+                      <span className="font-mono text-[11px] tabular-nums">{uiText('day_articles', { n: f.article_count.toLocaleString(locale) })}</span>
                     </div>
                   ))}
                 </div>

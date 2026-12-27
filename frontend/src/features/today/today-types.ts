@@ -135,6 +135,22 @@ export function formatDateKey(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+export function formatDayKey(key: string, locale: string, weekdayOnly = false): string {
+  const date = new Date(key + 'T12:00:00')
+  if (Number.isNaN(date.getTime())) return key
+  return date.toLocaleDateString(locale, weekdayOnly ? { weekday: 'long' } : { dateStyle: 'medium' })
+}
+
+// 旧版快照只提供中文周期标签。未知值保留原文。
+export function formatPeriod(label: string, locale: string): string {
+  if (locale === 'zh-Hans') return label
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  if (label === '上周今天') return relative.format(-1, 'week')
+  if (label === '上月今天') return relative.format(-1, 'month')
+  const years = /^(\d+) 年前今天$/.exec(label)
+  return years ? relative.format(-Number(years[1]), 'year') : label
+}
+
 export function shiftDateKey(dateKey: string, deltaDays: number): string {
   const [y, m, d] = dateKey.split('-').map(Number)
   const dt = new Date(y, (m || 1) - 1, d || 1)
