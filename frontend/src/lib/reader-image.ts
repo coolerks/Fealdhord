@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { webMode } from './access'
 import { CopyInlineImage } from '../../bindings/github.com/coolerks/Fealdhord/internal/media/api'
 import { notify } from './notifications'
@@ -11,18 +12,18 @@ export function readerImageID(image: HTMLImageElement) {
 export async function copyReaderImage(id: string) {
   try {
     if (webMode) {
-      if (!navigator.clipboard?.write || !/^[a-f0-9]{64}$/.test(id)) throw new Error('当前浏览器无法复制图片。')
+      if (!navigator.clipboard?.write || !/^[a-f0-9]{64}$/.test(id)) throw new Error(translateUI('feedback_noCopy'))
       const res = await fetch('/media/inline/' + id)
-      if (!res.ok) throw new Error('图片读取失败。')
+      if (!res.ok) throw new Error(translateUI('feedback_load'))
       const blob = await res.blob()
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })])
-      await notify('图片已复制')
+      await notify(translateUI('feedback_copied'))
       return
     }
     const result = await CopyInlineImage(id)
-    if (!result.ok) throw new Error(result.error?.message || '无法复制图片，请重试。')
-    await notify('图片已复制')
+    if (!result.ok) throw new Error(result.error?.message || translateUI('feedback_copy'))
+    await notify(translateUI('feedback_copied'))
   } catch (error) {
-    await notify(error instanceof Error ? error.message : '无法复制图片，请重试。', undefined, true)
+    await notify(error instanceof Error ? error.message : translateUI('feedback_copy'), undefined, true)
   }
 }

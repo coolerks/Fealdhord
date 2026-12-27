@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import type { QueryClient } from '@tanstack/react-query'
 import { Send } from '../../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier'
 import {
@@ -90,13 +91,13 @@ export function notifyWithUndo(title: string, onUndo: () => Promise<void> | void
     type: 'info',
     timeout: 8000,
     actionProps: {
-      children: '撤销',
+      children: translateUI('menu_undo'),
       onClick: () => {
         if (undone) return
         undone = true
         toast.close(id)
         void Promise.resolve(onUndo()).catch(() => {
-          toastFeedback('撤销失败，请重试', undefined, 'error')
+          toastFeedback(translateUI('feedback_undoRetry'), undefined, 'error')
         })
       },
     },
@@ -175,24 +176,24 @@ export async function navigateInboxTarget(
     try {
       const article = await libraryAPI.article(articleId)
       if (!article) {
-        toastFeedback('原文章已删除', undefined, 'info')
+        toastFeedback(translateUI('feedback_gone'), undefined, 'info')
         return
       }
       cacheArticle(queryClient, article)
       ws.patch({ selected_article_id: article.id, reader_open: true })
     } catch {
-      toastFeedback('文章已删除或暂时无法打开', undefined, 'info')
+      toastFeedback(translateUI('feedback_unavailable'), undefined, 'info')
     }
     return
   }
   if (target?.conversation_id) {
     if (ws.settingsOpen) ws.closeSettings()
-    openChat({ kind: 'global', id: '', label: 'AI 助手', conversationId: target.conversation_id })
+    openChat({ kind: 'global', id: '', label: translateUI('chat'), conversationId: target.conversation_id })
     return
   }
   if (target?.task_id) {
     if (ws.settingsOpen) ws.closeSettings()
-    openChat({ kind: 'global', id: '', label: 'AI 助手' })
+    openChat({ kind: 'global', id: '', label: translateUI('chat') })
     return
   }
   const settingsTab = mapSettingsSection(target?.settings_section)
@@ -257,7 +258,7 @@ export function presentInboxEvent(
     ...(hasNavTarget
       ? {
           actionProps: {
-            children: item.action_state === 'pending' ? '去处理' : '查看',
+            children: item.action_state === 'pending' ? translateUI('feedback_handle') : translateUI('feedback_view'),
             onClick: () => {
               toast.close(toastId)
               if (item.action_state !== 'pending' && item.read_at === 0) {

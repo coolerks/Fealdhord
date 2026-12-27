@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { commandIcons } from './command-presentation'
 import type { QueryClient } from '@tanstack/react-query'
 import { articleQueryKey } from './library'
@@ -22,19 +23,19 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
  case 'import-opml':case 'export-opml':state.showSettings('data');useWorkspace.setState({transferIntent:id==='import-opml'?'import':'export'});break
  case 'categories':state.showSettings('categories');break
  case 'reader-mode':if(articleID||prefs.selected_article_id){patch({reader_open:true});useWorkspace.setState({readerModeRequestID:articleID??prefs.selected_article_id})}break
- case 'open-original':if(articleID||prefs.selected_article_id)void readerAPI.open(articleID??prefs.selected_article_id).catch(error=>useWorkspace.setState({commandError:error instanceof Error?error.message:'无法打开原文。'}));break
+ case 'open-original':if(articleID||prefs.selected_article_id)void readerAPI.open(articleID??prefs.selected_article_id).catch(error=>useWorkspace.setState({commandError:error instanceof Error?error.message:translateUI('feedback_original')}));break
  case 'refresh':void startRefresh();break
  case 'settings':state.showSettings();break
  case 'about':state.showSettings('about');break
  case 'diagnostics':useWorkspace.setState({ diagnosticsOpen:true });break
  case 'devtools':
-  if (prefs.developer_mode) void native.openDevTools().catch(() => useWorkspace.setState({commandError:'无法打开开发者工具。'}))
+  if (prefs.developer_mode) void native.openDevTools().catch(() => useWorkspace.setState({commandError:translateUI('feedback_dev')}))
   break
  case 'openui-devtools':
   if (prefs.developer_mode) {
    void toggleOpenUIDevtools()
-    .then(mounted => notify(mounted ? '已打开 OpenUI 调试器（右下角图标）' : '已关闭 OpenUI 调试器'))
-    .catch(() => useWorkspace.setState({ commandError: '无法打开 OpenUI 调试器。' }))
+    .then(mounted => notify(mounted ? translateUI('feedback_open') : translateUI('feedback_closed')))
+    .catch(() => useWorkspace.setState({ commandError: translateUI('feedback_openFail') }))
   }
   break
  case 'help':useWorkspace.setState({ helpOpen:true });break
@@ -48,7 +49,7 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
   break
  case 'chat':
   if (state.settingsOpen) state.closeSettings()
-  openChat({ kind: 'global', id: '', label: 'AI 助手' })
+  openChat({ kind: 'global', id: '', label: translateUI('chat') })
   break
  case 'palette':useWorkspace.setState({ paletteOpen:true });break
  case 'search':
@@ -74,6 +75,6 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
   break
  }
  case 'close':case 'minimize':case 'maximize':case 'fullscreen':case 'quit':
-  void native[id]().catch(()=>useWorkspace.setState({commandError:'窗口操作失败，请重试。'}));break
+  void native[id]().catch(()=>useWorkspace.setState({commandError:translateUI('feedback_window')}));break
  }
 }

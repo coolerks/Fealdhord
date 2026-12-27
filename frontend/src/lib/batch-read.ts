@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import type { QueryClient } from '@tanstack/react-query'
 import { invalidateRSS } from './refresh'
 import { updateCachedArticles } from './library-query'
@@ -12,14 +13,14 @@ async function undoRead(client: QueryClient, ids: string[], isRead: boolean) {
   try {
     for (let offset = 0; offset < ids.length; offset += maxBatchReadIDs) {
       const undo = await libraryAPI.BatchSetRead({ article_ids: ids.slice(offset, offset + maxBatchReadIDs), value: isRead })
-      if (!undo.ok || !undo.data) throw new Error(undo.error?.message || '撤销失败')
+      if (!undo.ok || !undo.data) throw new Error(undo.error?.message || translateUI('feedback_undo'))
       restored += undo.data.affected
     }
     updateCachedArticles(client, ids, { isRead })
   } finally {
     invalidateRSS(client)
   }
-  void notify(`已恢复 ${restored} 篇文章为${isRead ? '已读' : '未读'}`)
+  void notify(translateUI('feedback_restore', { n: String(restored), state: translateUI(isRead ? 'article_read' : 'unread') }))
 }
 
 export async function markQueryReadWithUndo(
@@ -34,18 +35,18 @@ export async function markQueryReadWithUndo(
     dry_run: false,
   })
   if (!res.ok || !res.data) {
-    void notify(res.error?.message || '批量标为已读失败', undefined, true)
+    void notify(res.error?.message || translateUI('feedback_markFailed'), undefined, true)
     return 0
   }
   const ids = res.data.article_ids ?? []
   if (ids.length === 0) {
-    void notify('没有需要标为已读的未读文章')
+    void notify(translateUI('feedback_none'))
     return 0
   }
   updateCachedArticles(client, ids, { isRead: true })
   invalidateRSS(client)
-  const prefix = options?.label ? `${options.label}：` : ''
-  notifyWithUndo(`${prefix}已将 ${ids.length} 篇文章标为已读`, () => undoRead(client, ids, false))
+  const prefix = options?.label ? `${options.label} · ` : ''
+  notifyWithUndo(prefix + translateUI('feedback_read', { n: String(ids.length) }), () => undoRead(client, ids, false))
   return ids.length
 }
 
@@ -53,18 +54,18 @@ export async function batchSetReadWithUndo(client: QueryClient, articleIDs: stri
   if (articleIDs.length === 0) return 0
   const res = await libraryAPI.BatchSetRead({ article_ids: articleIDs, value: isRead })
   if (!res.ok || !res.data) {
-    void notify(res.error?.message || '批量更新已读状态失败', undefined, true)
+    void notify(res.error?.message || translateUI('feedback_updateFailed'), undefined, true)
     return 0
   }
   const changed = res.data.article_ids ?? []
   if (changed.length === 0) {
-    void notify(isRead ? '所选文章均已读' : '所选文章均未读')
+    void notify(isRead ? translateUI('feedback_allRead') : translateUI('feedback_allUnread'))
     return 0
   }
   updateCachedArticles(client, changed, { isRead })
   invalidateRSS(client)
   notifyWithUndo(
-    isRead ? `已将 ${changed.length} 篇文章标为已读` : `已将 ${changed.length} 篇文章标为未读`,
+    translateUI(isRead ? 'feedback_read' : 'feedback_unread', { n: String(changed.length) }),
     () => undoRead(client, changed, !isRead),
   )
   return changed.length
