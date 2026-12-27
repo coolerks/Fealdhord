@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -50,6 +50,8 @@ function formatVersionTag(version?: string, tag?: string): string {
 }
 
 export function useUpdaterMonitor(client: UpdaterClient = updaterClient): UpdaterMonitorState {
+  const uiText = useUI()
+  const locale = useLocale()
   const queryClient = useQueryClient()
   const settingsOpen = useWorkspace((state) => state.settingsOpen)
   const settingsTab = useWorkspace((state) => state.settingsTab)
@@ -166,33 +168,36 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
         source: 'update',
         kind: 'update_available',
         severity: 'info',
-        title: `发现新版本 ${tag}`,
-        body: '可在「设置 → 关于」查看更新日志并决定是否下载。',
+        title: uiText('updaterPanel_found', { version: tag }),
+        body: uiText('updateNotice_body'),
         action_state: 'none',
         sticky: true,
         dedupe_key: `update:${ver}`,
         merge_window_ms: 0,
         reopen_unread: false,
         silent: false,
-        system_title: `发现新版本 ${tag}`,
-        system_body: '打开折栈查看更新详情',
+        system_title: uiText('updaterPanel_found', { version: tag }),
+        system_body: uiText('updateNotice_system'),
         target: { settings_section: 'about', version: ver },
       })
     }
-  }, [config, lastCheck, progress, status])
+  }, [config, lastCheck, progress, status, uiText])
 
   const downloading = progress?.phase === 'downloading' || progress?.phase === 'verifying'
   const versionTag = formatVersionTag(progress?.version || lastCheck?.latest_version, lastCheck?.tag)
 
   let downloadTooltip: string | null = null
   if (progress?.phase === 'verifying') {
-    downloadTooltip = versionTag ? `正在校验新版本 ${versionTag}…` : '正在校验新版本…'
+    downloadTooltip = versionTag ? uiText('updateNotice_verify', { version: versionTag }) : uiText('updaterPanel_verifying')
   } else if (progress?.phase === 'downloading') {
     const pct = progress.percent ?? 0
     if (pct > 0) {
-      downloadTooltip = versionTag ? `正在下载新版本 ${versionTag}（${pct}%）` : `正在下载新版本（${pct}%）`
+      const percent = (pct / 100).toLocaleString(locale, { style: 'percent', maximumFractionDigits: 2 })
+      downloadTooltip = versionTag
+        ? uiText('updateNotice_progress', { version: versionTag, percent })
+        : uiText('updateNotice_unknown', { percent })
     } else {
-      downloadTooltip = versionTag ? `正在下载新版本 ${versionTag}…` : '正在下载新版本…'
+      downloadTooltip = versionTag ? uiText('updateNotice_download', { version: versionTag }) : uiText('updaterPanel_downloading')
     }
   }
 
@@ -203,8 +208,8 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
 
   const badgeTooltip = hasBadge
     ? versionTag
-      ? `发现新版本 ${versionTag} · 打开设置`
-      : '发现新版本 · 打开设置'
+      ? uiText('updateNotice_badge', { version: versionTag })
+      : uiText('updateNotice_generic')
     : null
 
   const applyNow = useCallback(async () => {
@@ -215,11 +220,11 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
       toast.add({ title: res.message })
     } catch (err) {
       setReadyPrompt(null)
-      toast.add({ title: '启动更新失败', description: String(err), type: 'error' })
+      toast.add({ title: uiText('updaterPanel_failed'), description: String(err), type: 'error' })
     } finally {
       setApplying(false)
     }
-  }, [client])
+  }, [client, uiText])
 
   const dismissReadyPrompt = useCallback(() => {
     setReadyPrompt(null)
@@ -234,11 +239,11 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
       setReadyPrompt(null)
       await refreshStatus()
       await queryClient.invalidateQueries({ queryKey: ['updater-status'] })
-      toast.add({ title: '已忽略该版本提醒' })
+      toast.add({ title: uiText('updaterPanel_ignored') })
     } catch (err) {
-      toast.add({ title: '忽略版本失败', description: String(err), type: 'error' })
+      toast.add({ title: uiText('updateNotice_failed'), description: String(err), type: 'error' })
     }
-  }, [client, queryClient, readyPrompt, refreshStatus])
+  }, [client, queryClient, readyPrompt, refreshStatus, uiText])
 
   return {
     downloading,
@@ -266,10 +271,10 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>新版本 {readyPrompt?.tag} 已下载完成</DialogTitle>
+          <DialogTitle>{uiText('updateNotice_ready', { version: readyPrompt?.tag ?? '' })}</DialogTitle>
           <DialogDescription className="flex items-center gap-1.5">
             <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
-            <span>安装包已通过 SHA-256 校验，是否现在更新？</span>
+            <span>{uiText('updateNotice_confirm')}</span>
           </DialogDescription>
         </DialogHeader>
 
@@ -297,7 +302,7 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
               disabled={applying}
               onClick={dismissReadyPrompt}
             >
-              暂不更新
+              {uiText('updateNotice_later')}
             </Button>
             <Button
               type="button"
@@ -308,7 +313,7 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
               }}
             >
               <RotateCw className={`size-3.5 ${applying ? 'animate-spin' : ''}`} />
-              {readyPrompt?.canSelfReplace ? '立即更新并重启' : '立即安装更新'}
+              {readyPrompt?.canSelfReplace ? uiText('updateNotice_restart') : uiText('updateNotice_install')}
             </Button>
           </div>
         </DialogFooter>

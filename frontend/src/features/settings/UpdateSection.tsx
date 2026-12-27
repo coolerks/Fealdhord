@@ -25,43 +25,43 @@ import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 
 const updaterStatusKey = ['updater-status'] as const
 
-const channelOptions = [
-  { value: 'stable', label: '正式渠道 (Stable)', keywords: ['stable', '正式', 'release'] },
-  { value: 'beta', label: '测试渠道 (Beta)', keywords: ['beta', '测试', 'rc'] },
-  { value: 'alpha', label: '预览渠道 (Alpha)', keywords: ['alpha', '预览', 'dev', 'nightly'] },
+const channelOptions = (uiText: ReturnType<typeof useUI>) => [
+  { value: 'stable', label: uiText('updaterPanel_stable'), keywords: ['stable', '正式', 'release'] },
+  { value: 'beta', label: uiText('updaterPanel_beta'), keywords: ['beta', '测试', 'rc'] },
+  { value: 'alpha', label: uiText('updaterPanel_alpha'), keywords: ['alpha', '预览', 'dev', 'nightly'] },
 ]
 
-function formatBytes(bytes: number): string {
+function formatBytes(locale: string, bytes: number): string {
   if (!bytes || bytes <= 0) return '0 MB'
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  return `${(bytes / (1024 * 1024)).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`
 }
 
-function installKindLabel(kind: string): string {
+function installKindLabel(kind: string, uiText: ReturnType<typeof useUI>): string {
   switch (kind) {
     case 'portable':
-      return '免安装版'
+      return uiText('updaterPanel_portable')
     case 'installer':
-      return 'Setup 安装版'
+      return uiText('updaterPanel_installer', { type: 'Setup' })
     case 'msi':
-      return 'MSI 安装版'
+      return uiText('updaterPanel_installer', { type: 'MSI' })
     case 'app_bundle':
-      return 'macOS 应用包'
+      return uiText('updaterPanel_bundle')
     case 'dmg':
-      return 'DMG 安装版'
+      return uiText('updaterPanel_installer', { type: 'DMG' })
     case 'pkg':
-      return 'PKG 安装版'
+      return uiText('updaterPanel_installer', { type: 'PKG' })
     case 'appimage':
       return 'AppImage'
     case 'deb':
-      return 'DEB 系统包'
+      return uiText('updaterPanel_package', { type: 'DEB' })
     case 'rpm':
-      return 'RPM 系统包'
+      return uiText('updaterPanel_package', { type: 'RPM' })
     case 'arch':
-      return 'Arch 系统包'
+      return uiText('updaterPanel_package', { type: 'Arch' })
     case 'tar_gz':
-      return '压缩包'
+      return uiText('updaterPanel_archive')
     default:
-      return '开发构建'
+      return uiText('updaterPanel_dev')
   }
 }
 
@@ -107,7 +107,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
       setCustomURLDraft(null)
       setSourceModeDraft(saved.custom_base_url ? 'custom' : 'default')
       void queryClient.invalidateQueries({ queryKey: updaterStatusKey })
-      toast.add({ title: '更新设置已保存' })
+      toast.add({ title: t('updaterPanel_saved') })
     },
     onError: (err) => {
       setErrorText(String(err))
@@ -121,9 +121,9 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
       setApplyFeedback(null)
       void queryClient.invalidateQueries({ queryKey: updaterStatusKey })
       if (res.has_update) {
-        toast.add({ title: `发现新版本 ${res.tag || res.latest_version}` })
+        toast.add({ title: t('updaterPanel_found', { version: res.tag || res.latest_version || '' }) })
       } else {
-        toast.add({ title: '当前已是最新版本' })
+        toast.add({ title: t('updaterPanel_latest') })
       }
     },
     onError: (err) => {
@@ -136,7 +136,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     onSuccess: () => {
       setErrorText('')
       void queryClient.invalidateQueries({ queryKey: updaterStatusKey })
-      toast.add({ title: '更新包下载并校验完成' })
+      toast.add({ title: t('updaterPanel_ready') })
     },
     onError: (err) => {
       setErrorText(String(err))
@@ -151,7 +151,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
       toast.add({ title: res.message })
     },
     onError: (err) => {
-      toast.add({ title: '启动更新失败', description: String(err), type: 'error' })
+      toast.add({ title: t('updaterPanel_failed'), description: String(err), type: 'error' })
     },
   })
 
@@ -159,7 +159,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
     mutationFn: (version: string) => client.ignoreVersion(version),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: updaterStatusKey })
-      toast.add({ title: '已忽略该版本提醒' })
+      toast.add({ title: t('updaterPanel_ignored') })
     },
   })
 
@@ -225,15 +225,15 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
   }
 
   return (
-    <SettingSection title="软件更新">
+    <SettingSection title={t('updaterPanel_title')}>
       <SettingCard>
         <SettingRow>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              <span>当前版本 {status?.current_version ?? '读取中…'}</span>
+              <span>{t('updaterPanel_current', { version: status?.current_version ?? t('updaterPanel_loading') })}</span>
               {status?.install_kind && (
                 <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                  {installKindLabel(status.install_kind)}
+                  {installKindLabel(status.install_kind, t)}
                 </span>
               )}
             </div>
@@ -251,25 +251,25 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
             onClick={() => checkMutation.mutate()}
           >
             <RefreshCw className={`size-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-            {isChecking ? '检查中…' : '检查更新'}
+            {isChecking ? t('updaterPanel_checking') : t('updaterPanel_check')}
           </Button>
         </SettingRow>
 
         <SettingRow>
-          <FieldLabel htmlFor="updater-channel" className="font-normal">更新渠道</FieldLabel>
+          <FieldLabel htmlFor="updater-channel" className="font-normal">{t('updaterPanel_channel')}</FieldLabel>
           <SearchableSelect
             id="updater-channel"
-            label="更新渠道"
+            label={t('updaterPanel_channel')}
             value={config?.channel ?? 'alpha'}
             onValueChange={updateChannel}
-            options={channelOptions}
-            placeholder="选择更新渠道"
+            options={channelOptions(t)}
+            placeholder={t('updaterPanel_choose')}
             disabled={!config || saveConfigMutation.isPending}
           />
         </SettingRow>
 
         <SettingRow>
-          <FieldLabel htmlFor="updater-auto-check" className="font-normal">自动检查更新</FieldLabel>
+          <FieldLabel htmlFor="updater-auto-check" className="font-normal">{t('updaterPanel_autoCheck')}</FieldLabel>
           <Switch
             id="updater-auto-check"
             checked={config?.auto_check ?? true}
@@ -279,7 +279,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
         </SettingRow>
 
         <SettingRow>
-          <FieldLabel htmlFor="updater-auto-download" className="font-normal">自动下载更新</FieldLabel>
+          <FieldLabel htmlFor="updater-auto-download" className="font-normal">{t('updaterPanel_autoDownload')}</FieldLabel>
           <Switch
             id="updater-auto-download"
             checked={config?.auto_download ?? true}
@@ -289,10 +289,10 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
         </SettingRow>
 
         <SettingRow>
-          <span className="text-[13px]">更新源</span>
-          <ChoiceTabs value={sourceMode} onValueChange={updateSourceMode} aria-label="更新源">
+          <span className="text-[13px]">{t('updaterPanel_source')}</span>
+          <ChoiceTabs value={sourceMode} onValueChange={updateSourceMode} aria-label={t('updaterPanel_source')}>
             <TabsTrigger value="default" disabled={!config || saveConfigMutation.isPending}>
-              官方默认
+              {t('updaterPanel_official')}
             </TabsTrigger>
             <TabsTrigger value="custom" disabled={!config || saveConfigMutation.isPending}>
               {t('common_custom')}
@@ -303,7 +303,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
         <AnimatedCollapse open={sourceMode === 'custom'}>
           <div className="border-t border-border px-4 py-3">
             <Field>
-              <FieldLabel htmlFor="updater-custom-url" className="sr-only">自定义更新源域名</FieldLabel>
+              <FieldLabel htmlFor="updater-custom-url" className="sr-only">{t('updaterPanel_domain')}</FieldLabel>
               <div className="flex items-center gap-2">
                 <Input
                   id="updater-custom-url"
@@ -332,18 +332,18 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-[13px] font-semibold">
-                  可用新版本 {lastCheck.tag || lastCheck.latest_version}
+                  {t('updaterPanel_available', { version: lastCheck.tag || lastCheck.latest_version || '' })}
                 </span>
                 {lastCheck.fallback_used && (
                   <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                    已回退默认源
+                    {t('updaterPanel_fallback')}
                   </span>
                 )}
               </div>
               {lastCheck.asset && (
                 <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <ShieldCheck className="size-3.5 text-emerald-500" />
-                  {formatBytes(lastCheck.asset.size)} · SHA-256 校验
+                  {formatBytes(locale, lastCheck.asset.size)} · {t('updaterPanel_checksum')}
                 </span>
               )}
             </div>
@@ -355,9 +355,9 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
             {isDownloading && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                  <span>{progress?.phase === 'verifying' ? '正在校验 SHA-256…' : '正在下载更新包…'}</span>
+                  <span>{progress?.phase === 'verifying' ? t('updaterPanel_verifying') : t('updaterPanel_downloading')}</span>
                   <span>
-                    {formatBytes(progress?.downloaded_bytes ?? 0)} / {formatBytes(progress?.total_bytes ?? lastCheck.asset?.size ?? 0)} ({progress?.percent ?? 0}%)
+                    {formatBytes(locale, progress?.downloaded_bytes ?? 0)} / {formatBytes(locale, progress?.total_bytes ?? lastCheck.asset?.size ?? 0)} ({progress?.percent ?? 0}%)
                   </span>
                 </div>
                 <Progress value={progress?.percent ?? 0} />
@@ -375,7 +375,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   }}
                 >
                   <X className="size-3.5" />
-                  取消下载
+                  {t('updaterPanel_cancel')}
                 </Button>
               ) : isReady ? (
                 <Button
@@ -385,7 +385,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   onClick={() => applyMutation.mutate()}
                 >
                   <RotateCw className="size-3.5" />
-                  {lastCheck.can_self_replace ? '立即重启更新' : '打开安装包'}
+                  {lastCheck.can_self_replace ? t('updaterPanel_restart') : t('updaterPanel_open')}
                 </Button>
               ) : lastCheck.asset ? (
                 <Button
@@ -394,7 +394,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   onClick={() => downloadMutation.mutate()}
                 >
                   <Download className="size-3.5" />
-                  下载并校验
+                  {t('updaterPanel_download')}
                 </Button>
               ) : (
                 <Button
@@ -405,7 +405,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                     void native.openURL(lastCheck.release_url)
                   }}
                 >
-                  前往发布页下载
+                  {t('updaterPanel_release')}
                 </Button>
               )}
 
@@ -431,11 +431,11 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   size="sm"
                   onClick={() => {
                     void native.copy(applyFeedback.command ?? '').then(() => {
-                      toast.add({ title: '已复制升级命令' })
+                      toast.add({ title: t('updaterPanel_copied') })
                     })
                   }}
                 >
-                  复制命令
+                  {t('updaterPanel_copy')}
                 </Button>
               </div>
             )}
