@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { disableAutoOpenUIDevtools } from './devtools'
 disableAutoOpenUIDevtools()
 
@@ -35,7 +36,7 @@ class OpenUIErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error) {
-    this.props.onCatch(error.message || '生成式 UI 渲染异常')
+    this.props.onCatch(error.message || '')
   }
 
   render() {
@@ -55,12 +56,13 @@ export const ChatOpenUI = memo(function ChatOpenUI({
   onAction?: (event: OpenUIActionPayload) => void
   submitDisabled?: boolean
 }) {
+  const uiText = useUI()
   const canSubmit = Boolean(onAction) && !submitDisabled && !streaming
   const [showSource, setShowSource] = useState(false)
   const [copied, setCopied] = useState(false)
   const [parseErrors, setParseErrors] = useState<OpenUIError[]>([])
   const [missingRoot, setMissingRoot] = useState(false)
-  const [renderCrash, setRenderCrash] = useState('')
+  const [renderCrash, setRenderCrash] = useState<{ code: string; message: string }>()
 
   useEffect(() => {
     if (!copied) return
@@ -82,10 +84,10 @@ export const ChatOpenUI = memo(function ChatOpenUI({
       if (event.type === 'open_url') {
         const url = safeExternalURL(event.params?.url)
         if (!url) {
-          void notify('链接地址无效', undefined, true)
+          void notify(uiText('openui_url'), undefined, true)
           return
         }
-        void native.openURL(url).catch(() => notify('无法打开链接', undefined, true))
+        void native.openURL(url).catch(() => notify(uiText('reader_openError'), undefined, true))
         return
       }
       if (event.type === 'CopyText') {
@@ -93,27 +95,28 @@ export const ChatOpenUI = memo(function ChatOpenUI({
         if (!text) return
         void native
           .copy(text)
-          .then(() => notify(typeof event.params?.label === 'string' ? `已复制${event.params.label}` : '已复制到剪贴板'))
-          .catch(() => notify('复制失败', undefined, true))
+          .then(() => notify(typeof event.params?.label === 'string' ? uiText('openui_copied', { label: event.params.label }) : uiText('openui_clipboard')))
+          .catch(() => notify(uiText('openui_failed'), undefined, true))
         return
       }
       onAction?.(event)
     },
-    [canSubmit, onAction],
+    [canSubmit, onAction, uiText],
   )
 
   async function copySource() {
     try {
       await native.copy(code)
       setCopied(true)
-      void notify('已复制 OpenUI 源码')
+      void notify(uiText('openui_sourceOk'))
     } catch {
-      void notify('复制失败', undefined, true)
+      void notify(uiText('openui_failed'), undefined, true)
     }
   }
 
-  const hasFatalError = !streaming && (Boolean(renderCrash) || parseErrors.length > 0 || missingRoot)
-  const errorText = renderCrash || parseErrors[0]?.message || (missingRoot ? '未定义有效的 root 根节点（需使用 OpenUI Lang 行式位置参数语法）' : '')
+  const crash = renderCrash?.code === code ? renderCrash.message || uiText('openui_crash') : ''
+  const hasFatalError = !streaming && (Boolean(crash) || parseErrors.length > 0 || missingRoot)
+  const errorText = crash || parseErrors[0]?.message || (missingRoot ? uiText('openui_root') : '')
 
   return (
     <div className="chat-openui group/openui relative my-2.5 min-w-0">
@@ -124,13 +127,13 @@ export const ChatOpenUI = memo(function ChatOpenUI({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={showSource ? '切换到交互界面' : '查看 OpenUI 源码'}
+              aria-label={showSource ? uiText('openui_interactive') : uiText('openui_source')}
               onClick={() => setShowSource(v => !v)}
             >
               {showSource ? <Eye className="size-3.5" /> : <Code2 className="size-3.5" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{showSource ? '查看界面' : '查看源码'}</TooltipContent>
+          <TooltipContent>{showSource ? uiText('openui_view') : uiText('diagram_source')}</TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -138,13 +141,13 @@ export const ChatOpenUI = memo(function ChatOpenUI({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label="复制 OpenUI 源码"
+              aria-label={uiText('openui_copy')}
               onClick={() => void copySource()}
             >
               {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{copied ? '已复制' : '复制源码'}</TooltipContent>
+          <TooltipContent>{copied ? uiText('reader_copied') : uiText('diagram_copySource')}</TooltipContent>
         </Tooltip>
       </div>
 
@@ -154,7 +157,7 @@ export const ChatOpenUI = memo(function ChatOpenUI({
         </pre>
       ) : (
         <>
-          <OpenUIErrorBoundary resetKey={code} onCatch={msg => setRenderCrash(msg)}>
+          <OpenUIErrorBoundary resetKey={code} onCatch={msg => setRenderCrash({ code, message: msg })}>
             <OpenUICanSubmit.Provider value={canSubmit}>
               <div className="min-w-0">
                 <Renderer
@@ -173,10 +176,10 @@ export const ChatOpenUI = memo(function ChatOpenUI({
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-foreground">
               <span className="flex min-w-0 items-center gap-1.5">
                 <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span className="truncate">部分生成式 UI 语法无法解析：{errorText}</span>
+                <span className="truncate">{uiText('openui_error', { error: errorText })}</span>
               </span>
               <Button type="button" variant="outline" size="xs" onClick={() => setShowSource(true)}>
-                查看源码
+                {uiText('diagram_source')}
               </Button>
             </div>
           )}

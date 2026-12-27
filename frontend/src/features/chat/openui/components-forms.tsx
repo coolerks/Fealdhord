@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -131,6 +132,7 @@ export const FormComponent = defineComponent({
     resetLabel: z.string().optional().describe('Optional reset button text'),
   }),
   component: function FormView({ props, renderNode }) {
+    const uiText = useUI()
     const validation = useCreateFormValidation()
     const triggerAction = useTriggerAction()
     const streaming = useIsStreaming()
@@ -188,7 +190,7 @@ export const FormComponent = defineComponent({
                   </Button>
                 )}
                 <Button type="submit" size="sm" disabled={!canSubmit}>
-                  {props.submitLabel || '提交'}
+                  {props.submitLabel || uiText('openui_submit')}
                 </Button>
               </div>
             </form>
@@ -317,6 +319,7 @@ export const SelectFieldComponent = defineComponent({
     required: z.boolean().optional(),
   }),
   component: function SelectFieldView({ props }) {
+    const uiText = useUI()
     const multiple = Boolean(props.multiple)
     const { value, setValue, streaming, error, label } = useFieldBinding<string | string[]>(
       props.name,
@@ -339,7 +342,7 @@ export const SelectFieldComponent = defineComponent({
       <div className="space-y-1">
         <SearchableSelect
           label={label || props.placeholder || props.name}
-          placeholder={props.placeholder || '请选择…'}
+          placeholder={props.placeholder || uiText('openui_choose')}
           options={selectOptions}
           value={
             multiple
@@ -584,6 +587,7 @@ export const RatingFieldComponent = defineComponent({
     value: reactive(z.number().optional()),
   }),
   component: function RatingFieldView({ props }) {
+    const uiText = useUI()
     const max = props.max ?? 5
     const { value, setValue, streaming } = useFieldBinding<number>(props.name, 'RatingField', props.value, 0)
     const score = typeof value === 'number' ? value : 0
@@ -593,7 +597,7 @@ export const RatingFieldComponent = defineComponent({
         {Array.from({ length: max }, (_, idx) => {
           const star = idx + 1
           return (
-            <RadioGroupItem key={star} value={String(star)} aria-label={`${star} 星`}
+            <RadioGroupItem key={star} value={String(star)} aria-label={uiText('openui_stars', { n: String(star) })}
               className="size-6 rounded border-0 text-muted-foreground hover:text-primary">
               <Star className={cn('size-4', star <= score && 'fill-primary text-primary')} />
             </RadioGroupItem>
@@ -614,6 +618,7 @@ export const TagInputComponent = defineComponent({
     value: reactive(z.array(z.string()).optional()),
   }),
   component: function TagInputView({ props }) {
+    const uiText = useUI()
     const [draft, setDraft] = useState('')
     const { value, setValue, streaming } = useFieldBinding<string[]>(props.name, 'TagInput', props.value, noSelection)
     const tags = Array.isArray(value) ? value : []
@@ -634,7 +639,7 @@ export const TagInputComponent = defineComponent({
           <Input
             value={draft}
             disabled={streaming}
-            placeholder={props.placeholder || '输入标签后回车添加…'}
+            placeholder={props.placeholder || uiText('openui_tagHint')}
             aria-label={props.placeholder || props.name}
             onChange={e => setDraft(e.target.value)}
             onKeyDown={e => {
@@ -644,7 +649,7 @@ export const TagInputComponent = defineComponent({
               }
             }}
           />
-          <Button type="button" variant="outline" size="sm" aria-label="添加标签" disabled={streaming || !draft.trim()} onClick={addTag}>
+          <Button type="button" variant="outline" size="sm" aria-label={uiText('openui_tag')} disabled={streaming || !draft.trim()} onClick={addTag}>
             <Plus className="size-3.5" />
           </Button>
         </div>
@@ -661,7 +666,7 @@ export const TagInputComponent = defineComponent({
                   variant="ghost"
                   size="icon-xs"
                   disabled={streaming}
-                  aria-label={`移除 ${tag}`}
+                  aria-label={uiText('chatMsg_remove', { name: tag })}
                   onClick={() => setValue(tags.filter(t => t !== tag))}
                   className="rounded-full p-0.5 text-muted-foreground hover:text-foreground"
                 >

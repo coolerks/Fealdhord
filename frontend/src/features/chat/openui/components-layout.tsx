@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { defineComponent } from '@openuidev/react-lang'
 import { ChevronDown } from 'lucide-react'
@@ -212,13 +213,14 @@ export const TabsComponent = defineComponent({
     defaultValue: z.string().optional().describe('Initially active tab value'),
   }),
   component: function TabsView({ props, renderNode }) {
+    const uiText = useUI()
     const rawItems = props.items ?? []
     const parsed = rawItems.map((node, index) => {
       const data = extractNodeProps<TabItemData>(node)
       return {
         node,
         value: data?.value || `tab-${index}`,
-        label: data?.label || `选项 ${index + 1}`,
+        label: data?.label || uiText('openui_option', { n: String(index + 1) }),
         icon: data?.icon,
         badge: data?.badge,
       }
@@ -229,7 +231,7 @@ export const TabsComponent = defineComponent({
 
     return (
       <Tabs value={currentValue} onValueChange={setActive}>
-        <TabsList aria-label="内容标签">
+        <TabsList aria-label={uiText('openui_tabs')}>
           {parsed.map(item => (
             <TabsTrigger key={item.value} value={item.value}>
               {item.icon && <OpenUIIcon name={item.icon} className="size-3.5" />}
@@ -283,12 +285,13 @@ export const AccordionComponent = defineComponent({
     defaultOpen: z.array(z.string()).optional().describe('Values initially expanded'),
   }),
   component: function AccordionView({ props, renderNode }) {
+    const uiText = useUI()
     const parsed = (props.items ?? []).map((node, index) => {
       const data = extractNodeProps<AccordionItemData>(node)
       return {
         node,
         value: data?.value || `acc-${index}`,
-        title: data?.title || `分组 ${index + 1}`,
+        title: data?.title || uiText('openui_group', { n: String(index + 1) }),
         subtitle: data?.subtitle,
         icon: data?.icon,
       }

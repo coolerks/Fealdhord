@@ -1,4 +1,4 @@
-import { useLocale } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Search, X } from 'lucide-react'
@@ -177,6 +177,7 @@ export const DataTableComponent = defineComponent({
     emptyText: z.string().optional(),
   }),
   component: function DataTableView({ props }) {
+    const uiText = useUI()
     const nested = useOpenUINestedSurface()
     const [query, setQuery] = useState('')
     const [sortKey, setSortKey] = useState<string>('')
@@ -230,7 +231,7 @@ export const DataTableComponent = defineComponent({
             {props.title ? (
               <span className="text-xs font-semibold text-foreground">{props.title}</span>
             ) : (
-              <span className="text-[11px] text-muted-foreground">共 {filteredRows.length} 条</span>
+              <span className="text-[11px] text-muted-foreground">{uiText('openui_rows', { n: filteredRows.length.toLocaleString(locale) })}</span>
             )}
             {showSearch && (
               <div className="relative w-44 max-w-full">
@@ -238,8 +239,8 @@ export const DataTableComponent = defineComponent({
                 <Input
                   value={query}
                   onChange={e => setQuery(e.target.value)}
-                  placeholder="筛选表格…"
-                  aria-label="筛选表格"
+                  placeholder={uiText('openui_search')}
+                  aria-label={uiText('openui_filter')}
                   className="h-7 pl-7 text-xs"
                 />
               </div>
@@ -285,7 +286,7 @@ export const DataTableComponent = defineComponent({
               {filteredRows.length === 0 ? (
                 <tr>
                   <td colSpan={Math.max(1, columns.length)} className="px-3 py-6 text-center text-muted-foreground">
-                    {props.emptyText || '暂无匹配数据'}
+                    {props.emptyText || uiText('openui_empty')}
                   </td>
                 </tr>
               ) : (
@@ -347,6 +348,7 @@ export const ComparisonMatrixComponent = defineComponent({
     ),
   }),
   component: function ComparisonMatrixView({ props }) {
+    const uiText = useUI()
     const nested = useOpenUINestedSurface()
     const options = props.options ?? []
     const criteria = props.criteria ?? []
@@ -363,7 +365,7 @@ export const ComparisonMatrixComponent = defineComponent({
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-b border-border/70 bg-muted/40">
-                <th className="px-3 py-2.5 text-left font-medium text-muted-foreground">对比维度</th>
+                <th className="px-3 py-2.5 text-left font-medium text-muted-foreground">{uiText('openui_compare')}</th>
                 {options.map(opt => (
                   <th
                     key={opt.id}
@@ -376,7 +378,7 @@ export const ComparisonMatrixComponent = defineComponent({
                       <span>{opt.name}</span>
                       {(opt.badge || opt.recommended) && (
                         <span className="rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                          {opt.badge || '推荐'}
+                          {opt.badge || uiText('openui_recommended')}
                         </span>
                       )}
                     </span>
@@ -555,6 +557,7 @@ export const KeyValueListComponent = defineComponent({
     columns: z.union([z.literal(1), z.literal(2)]).optional(),
   }),
   component: function KeyValueListView({ props }) {
+    const uiText = useUI()
     const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
     const items = props.items ?? []
     if (items.length === 0) return null
@@ -563,10 +566,10 @@ export const KeyValueListComponent = defineComponent({
       try {
         await native.copy(text)
         setCopiedIndex(idx)
-        void notify('已复制到剪贴板')
+        void notify(uiText('openui_clipboard'))
         window.setTimeout(() => setCopiedIndex(curr => (curr === idx ? null : curr)), 1500)
       } catch {
-        void notify('复制失败', undefined, true)
+        void notify(uiText('openui_failed'), undefined, true)
       }
     }
 
@@ -592,7 +595,7 @@ export const KeyValueListComponent = defineComponent({
               {item.copyable && (
                 <button
                   type="button"
-                  aria-label={`复制 ${item.label}`}
+                  aria-label={uiText('openui_copyLabel', { label: item.label })}
                   onClick={() => void handleCopy(item.value, idx)}
                   className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
@@ -616,15 +619,16 @@ export const CodeSnippetComponent = defineComponent({
     title: z.string().optional(),
   }),
   component: function CodeSnippetView({ props }) {
+    const uiText = useUI()
     const [copied, setCopied] = useState(false)
     async function handleCopy() {
       try {
         await native.copy(props.code)
         setCopied(true)
-        void notify('已复制代码')
+        void notify(uiText('openui_code'))
         window.setTimeout(() => setCopied(false), 1500)
       } catch {
-        void notify('复制失败', undefined, true)
+        void notify(uiText('openui_failed'), undefined, true)
       }
     }
     return (
@@ -633,7 +637,7 @@ export const CodeSnippetComponent = defineComponent({
           <span className="truncate font-mono">{props.title || props.language || 'code'}</span>
           <Button type="button" variant="ghost" size="xs" onClick={() => void handleCopy()} className="h-6 gap-1 px-1.5 text-[11px]">
             {copied ? <Check className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
-            <span>{copied ? '已复制' : '复制'}</span>
+            <span>{copied ? uiText('reader_copied') : uiText('menu_copy')}</span>
           </Button>
         </div>
         <pre className="overflow-x-auto p-3 font-mono text-xs leading-relaxed text-foreground">
