@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "O instalador passou na verificação SHA-256. Atualizar agora?",
   "updateNotice_later": "Agora não",
   "updateNotice_restart": "Atualizar e reiniciar agora",
-  "updateNotice_install": "Instalar atualização agora"
+  "updateNotice_install": "Instalar atualização agora",
+  "archiveList_title": "Artigos arquivados",
+  "archiveList_load": "Não foi possível carregar os artigos arquivados.",
+  "archiveList_search": "Pesquisar artigos arquivados",
+  "archiveList_placeholder": "Pesquisar por título ou fonte…",
+  "archiveList_none": "Nenhum artigo arquivado correspondente",
+  "archiveList_empty": "Ainda não há artigos arquivados",
+  "archiveList_restore": "Restaurar {{title}}",
+  "archiveList_delete": "Excluir {{title}} permanentemente",
+  "archiveList_total": "Total de artigos: {{n}}",
+  "archiveList_confirm": "Excluir “{{title}}” permanentemente?",
+  "archiveList_warning": "A exclusão é permanente. Atualizar o feed não recuperará este artigo. As conversas de IA vinculadas ficarão em modo somente leitura."
 }

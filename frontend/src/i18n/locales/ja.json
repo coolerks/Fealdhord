@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "インストーラーの SHA-256 検証に成功しました。今すぐ更新しますか？",
   "updateNotice_later": "後で",
   "updateNotice_restart": "今すぐ更新して再起動",
-  "updateNotice_install": "今すぐ更新をインストール"
+  "updateNotice_install": "今すぐ更新をインストール",
+  "archiveList_title": "アーカイブした記事",
+  "archiveList_load": "アーカイブした記事を読み込めませんでした。",
+  "archiveList_search": "アーカイブした記事を検索",
+  "archiveList_placeholder": "タイトルまたは配信元で検索…",
+  "archiveList_none": "一致する記事はありません",
+  "archiveList_empty": "アーカイブした記事はまだありません",
+  "archiveList_restore": "「{{title}}」を復元",
+  "archiveList_delete": "「{{title}}」を完全に削除",
+  "archiveList_total": "全 {{n}} 件",
+  "archiveList_confirm": "「{{title}}」を完全に削除しますか？",
+  "archiveList_warning": "削除は取り消せません。フィードを更新しても記事は再取得されず、関連する AI チャットは読み取り専用になります。"
 }

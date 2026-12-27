@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "The installer passed SHA-256 verification. Update now?",
   "updateNotice_later": "Not now",
   "updateNotice_restart": "Update and restart now",
-  "updateNotice_install": "Install update now"
+  "updateNotice_install": "Install update now",
+  "archiveList_title": "Archived articles",
+  "archiveList_load": "Couldn’t load archived articles.",
+  "archiveList_search": "Search archived articles",
+  "archiveList_placeholder": "Search by title or source…",
+  "archiveList_none": "No matching archived articles",
+  "archiveList_empty": "No archived articles yet",
+  "archiveList_restore": "Restore {{title}}",
+  "archiveList_delete": "Permanently delete {{title}}",
+  "archiveList_total": "Total articles: {{n}}",
+  "archiveList_confirm": "Permanently delete “{{title}}”?",
+  "archiveList_warning": "This can’t be undone. Refreshing the feed won’t fetch the article again. Linked AI chats will become read-only."
 }

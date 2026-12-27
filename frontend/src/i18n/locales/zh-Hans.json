@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "安装包已通过 SHA-256 校验，是否现在更新？",
   "updateNotice_later": "暂不更新",
   "updateNotice_restart": "立即更新并重启",
-  "updateNotice_install": "立即安装更新"
+  "updateNotice_install": "立即安装更新",
+  "archiveList_title": "已归档文章",
+  "archiveList_load": "无法读取已归档文章。",
+  "archiveList_search": "搜索已归档文章",
+  "archiveList_placeholder": "搜索标题或来源…",
+  "archiveList_none": "没有匹配的已归档文章",
+  "archiveList_empty": "暂无已归档文章",
+  "archiveList_restore": "恢复 {{title}}",
+  "archiveList_delete": "永久删除 {{title}}",
+  "archiveList_total": "共 {{n}} 篇",
+  "archiveList_confirm": "永久删除“{{title}}”？",
+  "archiveList_warning": "永久删除后无法恢复，刷新订阅时也不会再次拉取此文章。关联的 AI 会话将变为只读。"
 }

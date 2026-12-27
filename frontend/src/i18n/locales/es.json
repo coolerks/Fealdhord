@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "El instalador pasó la verificación SHA-256. ¿Actualizar ahora?",
   "updateNotice_later": "Ahora no",
   "updateNotice_restart": "Actualizar y reiniciar ahora",
-  "updateNotice_install": "Instalar actualización ahora"
+  "updateNotice_install": "Instalar actualización ahora",
+  "archiveList_title": "Artículos archivados",
+  "archiveList_load": "No se pudieron cargar los artículos archivados.",
+  "archiveList_search": "Buscar artículos archivados",
+  "archiveList_placeholder": "Buscar por título o fuente…",
+  "archiveList_none": "No hay artículos archivados que coincidan",
+  "archiveList_empty": "Aún no hay artículos archivados",
+  "archiveList_restore": "Restaurar {{title}}",
+  "archiveList_delete": "Eliminar {{title}} definitivamente",
+  "archiveList_total": "Total de artículos: {{n}}",
+  "archiveList_confirm": "¿Eliminar «{{title}}» definitivamente?",
+  "archiveList_warning": "Esta acción es irreversible. Al actualizar la fuente no se recuperará el artículo. Los chats de IA vinculados serán de solo lectura."
 }

@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "Установщик прошёл проверку SHA-256. Обновить сейчас?",
   "updateNotice_later": "Позже",
   "updateNotice_restart": "Обновить и перезапустить",
-  "updateNotice_install": "Установить обновление"
+  "updateNotice_install": "Установить обновление",
+  "archiveList_title": "Архив статей",
+  "archiveList_load": "Не удалось загрузить архивные статьи.",
+  "archiveList_search": "Поиск по архиву статей",
+  "archiveList_placeholder": "Поиск по названию или источнику…",
+  "archiveList_none": "В архиве нет подходящих статей",
+  "archiveList_empty": "В архиве пока нет статей",
+  "archiveList_restore": "Восстановить «{{title}}»",
+  "archiveList_delete": "Удалить «{{title}}» навсегда",
+  "archiveList_total": "Всего статей: {{n}}",
+  "archiveList_confirm": "Удалить «{{title}}» навсегда?",
+  "archiveList_warning": "Удаление необратимо. При обновлении ленты статья не загрузится снова. Связанные чаты с ИИ будут доступны только для чтения."
 }

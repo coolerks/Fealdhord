@@ -31,7 +31,7 @@ export function ArchivedArticles() {
     queryKey: [...archivedArticlesKey, search.trim(), offset],
     queryFn: async () => {
       const res = await libraryAPI.ListArchivedArticles({ search: search.trim(), limit: pageSize, offset })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法读取已归档文章。')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || t('archiveList_load'))
       return res.data
     },
     retry: false,
@@ -46,7 +46,7 @@ export function ArchivedArticles() {
       const res = remove
         ? await libraryAPI.DeleteArticlesPermanently({ article_ids: [item.id] })
         : await libraryAPI.RestoreArticles({ article_ids: [item.id] })
-      if (!res.ok) throw new Error(res.error?.message || '操作失败，请重试。')
+      if (!res.ok) throw new Error(res.error?.message || t('chatError_Unknown'))
       return res.data
     },
     onSuccess: async (_result, { remove }) => {
@@ -62,16 +62,16 @@ export function ArchivedArticles() {
   })
 
   const busy = change.isPending || archived.isFetching
-  const error = change.isError ? (change.error instanceof Error ? change.error.message : '操作失败，请重试。') : undefined
+  const error = change.isError ? (change.error instanceof Error ? change.error.message : t('chatError_Unknown')) : undefined
 
   return (
     <SettingSection
-      title="已归档文章"
+      title={t('archiveList_title')}
       actions={
         <div className="flex items-center gap-2">
           <Input
-            aria-label="搜索已归档文章"
-            placeholder="搜索标题或来源…"
+            aria-label={t('archiveList_search')}
+            placeholder={t('archiveList_placeholder')}
             className="h-8 w-48"
             value={search}
             onChange={event => {
@@ -87,23 +87,23 @@ export function ArchivedArticles() {
     >
       <SettingCard>
         {archived.isPending && <SettingRow><span role="status">{t('common_loading')}</span></SettingRow>}
-        {archived.isError && <SettingRow><FieldError>无法读取已归档文章。</FieldError></SettingRow>}
+        {archived.isError && <SettingRow><FieldError>{t('archiveList_load')}</FieldError></SettingRow>}
         {archived.isSuccess && items.length === 0 && (
-          <SettingRow><span className="text-muted-foreground">{search.trim() ? '没有匹配的已归档文章' : '暂无已归档文章'}</span></SettingRow>
+          <SettingRow><span className="text-muted-foreground">{search.trim() ? t('archiveList_none') : t('archiveList_empty')}</span></SettingRow>
         )}
         {items.map(item => (
           <SettingRow key={item.id}>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="truncate font-medium" title={item.title}>{item.title || '无标题'}</div>
+              <div className="truncate font-medium" title={item.title}>{item.title || t('shell_untitled')}</div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="truncate">{item.feed_title}</span>
                 {item.archived_at && <span className="shrink-0 tabular-nums">{t('reply_archived', {time:formatArchivedTime(item.archived_at)})}</span>}
               </div>
             </div>
             <div className="flex shrink-0 gap-1">
-              <Button size="sm" variant="ghost" aria-label={`恢复 ${item.title}`} disabled={busy}
+              <Button size="sm" variant="ghost" aria-label={t('archiveList_restore', { title: item.title || t('shell_untitled') })} disabled={busy}
                 onClick={() => change.mutate({ item, remove: false })}>{t('common_restore')}</Button>
-              <Button size="sm" variant="ghost" aria-label={`永久删除 ${item.title}`} disabled={busy}
+              <Button size="sm" variant="ghost" aria-label={t('archiveList_delete', { title: item.title || t('shell_untitled') })} disabled={busy}
                 onClick={() => { change.reset(); setDeleting(item) }}>{t('tools_delete')}</Button>
             </div>
           </SettingRow>
@@ -111,7 +111,7 @@ export function ArchivedArticles() {
         {(offset > 0 || hasMore) && (
           <SettingRow>
             <Button size="sm" variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>{t('common_prev')}</Button>
-            <span className="text-xs text-muted-foreground tabular-nums">共 {total} 篇</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{t('archiveList_total', { n: total.toLocaleString(locale) })}</span>
             <Button size="sm" variant="outline" disabled={busy || !hasMore} onClick={() => setOffset(offset + pageSize)}>{t('common_next')}</Button>
           </SettingRow>
         )}
@@ -119,8 +119,8 @@ export function ArchivedArticles() {
       {error && !deleting && <FieldError>{error}</FieldError>}
       <ConfirmDialog
         open={Boolean(deleting)}
-        title={deleting ? `永久删除“${deleting.title || '无标题'}”？` : ''}
-        description="永久删除后无法恢复，刷新订阅时也不会再次拉取此文章。关联的 AI 会话将变为只读。"
+        title={deleting ? t('archiveList_confirm', { title: deleting.title || t('shell_untitled') }) : ''}
+        description={t('archiveList_warning')}
         confirmLabel={t('shell_confirmDelete')}
         destructive
         busy={change.isPending}

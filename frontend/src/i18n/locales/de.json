@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "Die SHA-256-Prüfung war erfolgreich. Jetzt aktualisieren?",
   "updateNotice_later": "Später",
   "updateNotice_restart": "Jetzt aktualisieren und neu starten",
-  "updateNotice_install": "Update jetzt installieren"
+  "updateNotice_install": "Update jetzt installieren",
+  "archiveList_title": "Archivierte Artikel",
+  "archiveList_load": "Archivierte Artikel konnten nicht geladen werden.",
+  "archiveList_search": "Archivierte Artikel durchsuchen",
+  "archiveList_placeholder": "Nach Titel oder Quelle suchen…",
+  "archiveList_none": "Keine passenden archivierten Artikel",
+  "archiveList_empty": "Noch keine archivierten Artikel",
+  "archiveList_restore": "„{{title}}“ wiederherstellen",
+  "archiveList_delete": "„{{title}}“ endgültig löschen",
+  "archiveList_total": "Artikel insgesamt: {{n}}",
+  "archiveList_confirm": "„{{title}}“ endgültig löschen?",
+  "archiveList_warning": "Das Löschen ist endgültig. Beim Aktualisieren des Feeds wird der Artikel nicht erneut geladen. Verknüpfte KI-Chats sind danach schreibgeschützt."
 }

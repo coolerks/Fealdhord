@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "L’installateur a passé la vérification SHA-256. Mettre à jour maintenant ?",
   "updateNotice_later": "Plus tard",
   "updateNotice_restart": "Mettre à jour et redémarrer",
-  "updateNotice_install": "Installer la mise à jour"
+  "updateNotice_install": "Installer la mise à jour",
+  "archiveList_title": "Articles archivés",
+  "archiveList_load": "Impossible de charger les articles archivés.",
+  "archiveList_search": "Rechercher dans les articles archivés",
+  "archiveList_placeholder": "Rechercher par titre ou source…",
+  "archiveList_none": "Aucun article archivé correspondant",
+  "archiveList_empty": "Aucun article archivé pour le moment",
+  "archiveList_restore": "Restaurer {{title}}",
+  "archiveList_delete": "Supprimer définitivement {{title}}",
+  "archiveList_total": "Nombre d’articles : {{n}}",
+  "archiveList_confirm": "Supprimer définitivement « {{title}} » ?",
+  "archiveList_warning": "La suppression est irréversible. L’actualisation du flux ne récupérera plus cet article. Les conversations IA associées passeront en lecture seule."
 }

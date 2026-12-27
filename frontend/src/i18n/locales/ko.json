@@ -2141,5 +2141,16 @@
   "updateNotice_confirm": "설치 프로그램의 SHA-256 검증이 완료되었습니다. 지금 업데이트할까요?",
   "updateNotice_later": "나중에",
   "updateNotice_restart": "지금 업데이트 후 다시 시작",
-  "updateNotice_install": "지금 업데이트 설치"
+  "updateNotice_install": "지금 업데이트 설치",
+  "archiveList_title": "보관된 글",
+  "archiveList_load": "보관된 글을 불러올 수 없습니다.",
+  "archiveList_search": "보관된 글 검색",
+  "archiveList_placeholder": "제목 또는 출처로 검색…",
+  "archiveList_none": "일치하는 보관된 글 없음",
+  "archiveList_empty": "아직 보관된 글이 없습니다",
+  "archiveList_restore": "{{title}} 복원",
+  "archiveList_delete": "{{title}} 영구 삭제",
+  "archiveList_total": "총 {{n}}개",
+  "archiveList_confirm": "‘{{title}}’을(를) 영구 삭제할까요?",
+  "archiveList_warning": "삭제 후 복구할 수 없으며 피드를 새로 고쳐도 이 글을 다시 가져오지 않습니다. 연결된 AI 대화는 읽기 전용이 됩니다."
 }
