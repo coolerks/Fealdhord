@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -27,10 +27,16 @@ type HeatmapTab = 'duration' | 'articles_read' | 'articles_added' | 'ai_calls'
 type DistributionTab = 'categories' | 'feeds' | 'reread' | 'hourly'
 type AITab = 'features' | 'models'
 
-const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-
-export function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number, locale = 'zh-Hans'): string {
   const s = Math.max(0, Math.round(seconds))
+  if (locale !== 'zh-Hans') {
+    const unit = (value: number, unit: string) => value.toLocaleString(locale, { style: 'unit', unit })
+    if (s > 0 && s < 60) return unit(s, 'second')
+    const minutes = Math.floor(s / 60)
+    if (minutes < 60) return unit(minutes, 'minute')
+    const hours = unit(Math.floor(minutes / 60), 'hour')
+    return minutes % 60 ? hours + ' ' + unit(minutes % 60, 'minute') : hours
+  }
   if (s === 0) return '0 分钟'
   if (s < 60) return `${s} 秒`
   const totalMinutes = Math.floor(s / 60)
@@ -40,8 +46,9 @@ export function formatDuration(seconds: number): string {
   return minutes > 0 ? `${hours} 小时 ${minutes} 分` : `${hours} 小时`
 }
 
-export function formatCompactNumber(value: number): string {
+export function formatCompactNumber(value: number, locale = 'zh-Hans'): string {
   const n = Math.max(0, Math.round(value))
+  if (locale !== 'zh-Hans') return n.toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 2 })
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`
   if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, '')}K`
   return String(n)
@@ -84,7 +91,8 @@ function heatCellStyle(level: 0 | 1 | 2 | 3 | 4): React.CSSProperties {
   }
 }
 
-function buildHeatmapColumns(days: ReadingHeatmapDay[]) {
+function buildHeatmapColumns(days: ReadingHeatmapDay[], locale: string) {
+  const months = new Intl.DateTimeFormat(locale, { month: 'short' })
   if (days.length === 0) return { columns: [] as Array<Array<ReadingHeatmapDay | null>>, monthLabels: [] as Array<{ col: number; label: string }> }
   const first = new Date(`${days[0].day_key}T00:00:00`)
   const leadingEmpty = Number.isNaN(first.getTime()) ? 0 : first.getDay()
@@ -107,7 +115,7 @@ function buildHeatmapColumns(days: ReadingHeatmapDay[]) {
     const month = Number(firstValid.day_key.slice(5, 7)) - 1
     if (month !== lastMonth && month >= 0 && month < 12) {
       if (monthLabels.length === 0 || colIndex - monthLabels[monthLabels.length - 1].col >= 3) {
-        monthLabels.push({ col: colIndex, label: MONTH_LABELS[month] })
+        monthLabels.push({ col: colIndex, label: months.format(new Date(2024, month, 1)) })
       }
       lastMonth = month
     }
@@ -117,6 +125,23 @@ function buildHeatmapColumns(days: ReadingHeatmapDay[]) {
 
 export function StatsPanel() {
   const uiText = useUI()
+  const locale = useLocale()
+  const number = (n: number) => n.toLocaleString(locale)
+  const duration = (seconds: number) => formatDuration(seconds, locale)
+  const compact = (n: number) => formatCompactNumber(n, locale)
+  const calendar = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }), [locale])
+  const dayLabel = (key: string) => calendar.format(new Date(key + 'T00:00:00'))
+  const weekday = (day: number) => new Date(2023, 0, 1 + day).toLocaleDateString(locale, { weekday: 'narrow' })
+  const featureLabels: Record<string, string> = {
+    chat: uiText('distribution_conversation'), translation: uiText('distribution_translation'),
+    summary: uiText('reader_articleSummary'), evaluation: uiText('distribution_evaluation'),
+  }
+  const calls = (value: number) => uiText('statsPanel_times', { n: number(value) })
+  const daySummary = (day: Pick<ReadingHeatmapDay, 'reading_seconds' | 'articles_read' | 'articles_added' | 'ai_calls'>) =>
+    uiText('statsPanel_day', {
+      time: duration(day.reading_seconds), read: number(day.articles_read),
+      added: number(day.articles_added), ai: number(day.ai_calls),
+    })
   const client = useQueryClient()
   const closeSettings = useWorkspace(state => state.closeSettings)
   const patch = useWorkspace(state => state.patch)
@@ -135,7 +160,7 @@ export function StatsPanel() {
     queryKey: [...readingStatsQueryKey, range, yearNumber],
     queryFn: async () => {
       const res = await statsAPI.GetReadingStats({ range, heatmap_year: yearNumber })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载统计数据')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('statsPanel_load'))
       const data = res.data
       return {
         ...data,
@@ -153,7 +178,7 @@ export function StatsPanel() {
     queryKey: [...readingStatsQueryKey, 'day', selectedDay],
     queryFn: async () => {
       const res = await statsAPI.GetReadingDayDetail({ day_key: selectedDay })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载单日明细')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('statsPanel_detail'))
       return { ...res.data, articles: res.data.articles ?? [] }
     },
     enabled: Boolean(selectedDay),
@@ -164,16 +189,16 @@ export function StatsPanel() {
   const resetMutation = useMutation({
     mutationFn: async () => {
       const res = await statsAPI.ResetReadingStats()
-      if (!res.ok) throw new Error(res.error?.message || '重置失败')
+      if (!res.ok) throw new Error(res.error?.message || uiText('statsPanel_failed'))
     },
     onSuccess: () => {
       setConfirmResetOpen(false)
       setSelectedDay('')
       void client.invalidateQueries({ queryKey: readingStatsQueryKey })
-      void notify('已清空阅读时长与重读统计')
+      void notify(uiText('statsPanel_cleared'))
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '重置失败', undefined, true)
+      void notify(error instanceof Error ? error.message : uiText('statsPanel_failed'), undefined, true)
     },
   })
 
@@ -185,13 +210,13 @@ export function StatsPanel() {
         patch({ selected_scope: 'all', selected_scope_id: '', selected_article_id: article.id, reader_open: true })
         closeSettings()
       },
-      onError: error => { void notify(error.message || '无法打开文章', undefined, true) },
+      onError: error => { void notify(error.message || uiText('chatMsg_article'), undefined, true) },
     })
   }
 
   const data = statsQuery.data
   const heatmapDays = useMemo(() => data?.heatmap ?? [], [data?.heatmap])
-  const { columns, monthLabels } = useMemo(() => buildHeatmapColumns(heatmapDays), [heatmapDays])
+  const { columns, monthLabels } = useMemo(() => buildHeatmapColumns(heatmapDays, locale), [heatmapDays, locale])
   const focusableDay = heatmapDays.some(day => day.day_key === focusedDay)
     ? focusedDay
     : heatmapDays.at(-1)?.day_key
@@ -222,12 +247,12 @@ export function StatsPanel() {
   }, [heatmapDays, heatmapTab])
 
   const yearOptions = useMemo(() => {
-    const list = [{ value: 'recent', label: '近 52 周' }]
+    const list = [{ value: 'recent', label: uiText('statsPanel_weeks') }]
     for (const y of data?.available_years ?? []) {
-      list.push({ value: String(y), label: `${y} 年` })
+      list.push({ value: String(y), label: new Date(y, 0, 1).toLocaleDateString(locale, { year: 'numeric' }) })
     }
     return list
-  }, [data?.available_years])
+  }, [data?.available_years, locale, uiText])
 
   const totalTokens = (data?.ai.input_tokens ?? 0) + (data?.ai.output_tokens ?? 0)
   const maxCategorySeconds = Math.max(1, ...(data?.categories.map(c => c.reading_seconds) ?? [0]))
@@ -244,13 +269,13 @@ export function StatsPanel() {
       {/* 顶部时间范围与操作 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ChoiceTabs
-          aria-label="统计时间范围"
+          aria-label={uiText('statsPanel_range')}
           value={range}
           onValueChange={next => { if (next) setRange(next as RangeKey) }}
         >
-          <TabsTrigger value="7d">近 7 天</TabsTrigger>
-          <TabsTrigger value="30d">近 30 天</TabsTrigger>
-          <TabsTrigger value="1y">近一年</TabsTrigger>
+          <TabsTrigger value="7d">{uiText('statsPanel_week')}</TabsTrigger>
+          <TabsTrigger value="30d">{uiText('statsPanel_month')}</TabsTrigger>
+          <TabsTrigger value="1y">{uiText('statsPanel_year')}</TabsTrigger>
           <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
         </ChoiceTabs>
         <div className="flex items-center gap-1.5">
@@ -271,7 +296,7 @@ export function StatsPanel() {
             className="tab-row-action text-muted-foreground hover:text-destructive"
             onClick={() => setConfirmResetOpen(true)}
           >
-            <Trash2 className="size-3.5" />重置
+            <Trash2 className="size-3.5" />{uiText('statsPanel_reset')}
           </Button>
         </div>
       </div>
@@ -279,7 +304,7 @@ export function StatsPanel() {
       {statsQuery.isError && (
         <SettingCard>
           <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-destructive">
-            <span>{statsQuery.error instanceof Error ? statsQuery.error.message : '无法加载统计数据'}</span>
+            <span>{uiText('statsPanel_load')}</span>
             <Button type="button" size="xs" variant="outline" onClick={() => { void statsQuery.refetch() }}>{uiText('reader_retry')}</Button>
           </div>
         </SettingCard>
@@ -289,54 +314,54 @@ export function StatsPanel() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <MetricCard
           icon={<Clock className="size-3.5" />}
-          label="总阅读时长"
+          label={uiText('statsPanel_total')}
           loading={statsQuery.isPending}
-          value={<AnimatedNumber value={data?.overview.total_reading_seconds ?? 0} format={formatDuration} />}
-          sub={`日均 ${formatDuration(data?.overview.daily_average_seconds ?? 0)}`}
+          value={<AnimatedNumber value={data?.overview.total_reading_seconds ?? 0} format={duration} />}
+          sub={uiText('statsPanel_average', { time: duration(data?.overview.daily_average_seconds ?? 0) })}
         />
         <MetricCard
           icon={<BookOpen className="size-3.5" />}
-          label="有效阅读文章"
+          label={uiText('statsPanel_read')}
           loading={statsQuery.isPending}
-          value={<AnimatedNumber value={data?.overview.articles_read ?? 0} format={v => `${v} 篇`} />}
-          sub={`连续 ${data?.overview.current_streak_days ?? 0} 天 · 最长 ${data?.overview.longest_streak_days ?? 0} 天`}
+          value={<AnimatedNumber value={data?.overview.articles_read ?? 0} format={v => uiText('list_count', { total: number(v) })} />}
+          sub={uiText('statsPanel_streak', { current: number(data?.overview.current_streak_days ?? 0), best: number(data?.overview.longest_streak_days ?? 0) })}
         />
         <MetricCard
           icon={<Repeat2 className="size-3.5" />}
-          label="重复阅读"
+          label={uiText('statsPanel_rereads')}
           loading={statsQuery.isPending}
-          value={<AnimatedNumber value={data?.overview.reread_count ?? 0} format={v => `${v} 次`} />}
-          sub={`${data?.overview.reread_articles ?? 0} 篇文章被回看`}
+          value={<AnimatedNumber value={data?.overview.reread_count ?? 0} format={v => uiText('statsPanel_times', { n: number(v) })} />}
+          sub={uiText('statsPanel_revisited', { n: number(data?.overview.reread_articles ?? 0) })}
         />
         <MetricCard
           icon={<Sparkles className="size-3.5" />}
-          label="AI 用量"
+          label={uiText('statsPanel_usage')}
           loading={statsQuery.isPending}
           value={totalTokens > 0
-            ? <AnimatedNumber value={totalTokens} format={v => `${formatCompactNumber(v)} tok`} />
-            : <AnimatedNumber value={data?.ai.total_calls ?? 0} format={v => `${v} 次`} />}
-          sub={`${data?.ai.total_calls ?? 0} 次调用 · ${data?.ai.tool_calls ?? 0} 次工具`}
+            ? <AnimatedNumber value={totalTokens} format={v => `${compact(v)} tok`} />
+            : <AnimatedNumber value={data?.ai.total_calls ?? 0} format={v => uiText('statsPanel_times', { n: number(v) })} />}
+          sub={uiText('statsPanel_calls', { calls: number(data?.ai.total_calls ?? 0), tools: number(data?.ai.tool_calls ?? 0) })}
         />
       </div>
 
       {/* GitHub 风格活跃热力图 */}
       <SettingSection
-        title="活跃热力图"
+        title={uiText('statsPanel_heatmap')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ChoiceTabs
-              aria-label="热力图统计指标"
+              aria-label={uiText('statsPanel_metric')}
               value={heatmapTab}
               onValueChange={next => { if (next) setHeatmapTab(next as HeatmapTab) }}
             >
               <TabsTrigger value="duration">{uiText('stream_duration')}</TabsTrigger>
-              <TabsTrigger value="articles_read">阅读文章</TabsTrigger>
-              <TabsTrigger value="articles_added">新增文章</TabsTrigger>
-              <TabsTrigger value="ai_calls">AI 使用</TabsTrigger>
+              <TabsTrigger value="articles_read">{uiText('statsPanel_articles')}</TabsTrigger>
+              <TabsTrigger value="articles_added">{uiText('statsPanel_added')}</TabsTrigger>
+              <TabsTrigger value="ai_calls">{uiText('statsPanel_ai')}</TabsTrigger>
             </ChoiceTabs>
             <div className="w-28">
               <SearchableSelect
-                label="热力图年份"
+                label={uiText('statsPanel_mapYear')}
                 value={heatmapYear}
                 onValueChange={setHeatmapYear}
                 options={yearOptions}
@@ -368,14 +393,14 @@ export function StatsPanel() {
                   <div className="flex gap-1.5">
                     <div className="grid w-5 shrink-0 grid-rows-7 gap-[3px] text-[10px] leading-[11px] text-muted-foreground">
                       <span aria-hidden="true" />
-                      <span>一</span>
+                      <span>{weekday(1)}</span>
                       <span aria-hidden="true" />
-                      <span>三</span>
+                      <span>{weekday(3)}</span>
                       <span aria-hidden="true" />
-                      <span>五</span>
+                      <span>{weekday(5)}</span>
                       <span aria-hidden="true" />
                     </div>
-                    <div className="grid gap-[3px]" role="grid" aria-label="每日统计热力图" aria-colcount={columns.length}>
+                    <div className="grid gap-[3px]" role="grid" aria-label={uiText('statsPanel_grid')} aria-colcount={columns.length}>
                       {Array.from({ length: 7 }, (_, rowIndex) => (
                         <div key={rowIndex} className="flex gap-[3px]" role="row">
                           {columns.map((column, colIndex) => {
@@ -386,7 +411,7 @@ export function StatsPanel() {
                             const value = metricValue(cell, heatmapTab)
                             const level = heatLevel(value, heatmapMax)
                             const isSelected = selectedDay === cell.day_key
-                            const summaryText = `${cell.day_key}：阅读 ${formatDuration(cell.reading_seconds)}，读过 ${cell.articles_read} 篇，新增 ${cell.articles_added} 篇，AI ${cell.ai_calls} 次`
+                            const summaryText = [dayLabel(cell.day_key), daySummary(cell)].join(' · ')
                             return (
                               <div key={cell.day_key} role="gridcell" aria-colindex={colIndex + 1} className="flex size-[11px]">
                                 <Tooltip>
@@ -410,9 +435,9 @@ export function StatsPanel() {
                                     />
                                   </TooltipTrigger>
                                   <TooltipContent side="top" className="text-[11px]">
-                                    <div className="font-medium">{cell.day_key}</div>
+                                    <div className="font-medium">{dayLabel(cell.day_key)}</div>
                                     <div className="opacity-85">
-                                      阅读 {formatDuration(cell.reading_seconds)} · {cell.articles_read} 篇 · 新增 {cell.articles_added} 篇 · AI {cell.ai_calls} 次
+                                      {daySummary(cell)}
                                     </div>
                                   </TooltipContent>
                                 </Tooltip>
@@ -429,13 +454,13 @@ export function StatsPanel() {
 
             {/* 图例与口轻提示 */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-              <span>仅计入阅读器前台活跃且单次 ≥ 15 秒的阅读；点击日期查看当天明细</span>
+              <span>{uiText('statsPanel_hint')}</span>
               <div className="flex items-center gap-1" aria-hidden="true">
-                <span>少</span>
+                <span>{uiText('statsPanel_less')}</span>
                 {([0, 1, 2, 3, 4] as const).map(lv => (
                   <span key={lv} className="size-[10px] rounded-[2px]" style={heatCellStyle(lv)} />
                 ))}
-                <span>多</span>
+                <span>{uiText('statsPanel_more')}</span>
               </div>
             </div>
 
@@ -444,10 +469,10 @@ export function StatsPanel() {
               <div className="mt-2 rounded-lg border border-border bg-background/70 p-3">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div className="text-xs font-medium text-foreground">
-                    {selectedDay}
+                    {dayLabel(selectedDay)}
                     {dayDetailQuery.data && (
                       <span className="ml-2 font-normal text-muted-foreground">
-                        阅读 {formatDuration(dayDetailQuery.data.reading_seconds)} · {dayDetailQuery.data.articles_read} 篇 · 新增 {dayDetailQuery.data.articles_added} 篇 · AI {dayDetailQuery.data.ai_calls} 次
+                        {daySummary(dayDetailQuery.data)}
                       </span>
                     )}
                   </div>
@@ -455,7 +480,7 @@ export function StatsPanel() {
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    aria-label="关闭单日明细"
+                    aria-label={uiText('statsPanel_close')}
                     onClick={() => setSelectedDay('')}
                   >
                     <X className="size-3.5" />
@@ -466,8 +491,10 @@ export function StatsPanel() {
                     <Skeleton className="h-6 w-full" />
                     <Skeleton className="h-6 w-4/5" />
                   </div>
+                ) : dayDetailQuery.isError ? (
+                  <p role="alert" className="text-sm text-destructive">{uiText('statsPanel_detail')}</p>
                 ) : (dayDetailQuery.data?.articles.length ?? 0) === 0 ? (
-                  <p className="text-xs text-muted-foreground">当天暂无有效阅读记录。</p>
+                  <p className="text-xs text-muted-foreground">{uiText('statsPanel_emptyDay')}</p>
                 ) : (
                   <ul className="divide-y divide-border/60">
                     {dayDetailQuery.data?.articles.map(item => (
@@ -482,12 +509,12 @@ export function StatsPanel() {
                         >
                           <span className="truncate font-medium">{item.title}</span>
                           {item.has_reread && (
-                            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">重读</span>
+                            <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">{uiText('statsPanel_again')}</span>
                           )}
                           <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
                         </Button>
                         <span className="shrink-0 text-muted-foreground tabular-nums">
-                          {item.feed_title ? `${item.feed_title} · ` : ''}{formatDuration(item.reading_seconds)}
+                          {item.feed_title ? `${item.feed_title} · ` : ''}{duration(item.reading_seconds)}
                         </span>
                       </li>
                     ))}
@@ -502,15 +529,15 @@ export function StatsPanel() {
       {/* 阅读分布 */}
       <Tabs value={distTab} onValueChange={next => setDistTab(next as DistributionTab)} className="block">
         <SettingSection
-          title="阅读分布"
+          title={uiText('distribution_title')}
           actions={
             <TabsList
-              aria-label="阅读分布维度"
+              aria-label={uiText('distribution_by')}
             >
-              <TabsTrigger value="categories">按分类</TabsTrigger>
-              <TabsTrigger value="feeds">按订阅</TabsTrigger>
-              <TabsTrigger value="reread">常看文章</TabsTrigger>
-              <TabsTrigger value="hourly">阅读时段</TabsTrigger>
+              <TabsTrigger value="categories">{uiText('distribution_category')}</TabsTrigger>
+              <TabsTrigger value="feeds">{uiText('distribution_feed')}</TabsTrigger>
+              <TabsTrigger value="reread">{uiText('distribution_frequent')}</TabsTrigger>
+              <TabsTrigger value="hourly">{uiText('distribution_hour')}</TabsTrigger>
             </TabsList>
           }
         >
@@ -525,23 +552,23 @@ export function StatsPanel() {
                   </div>
                 ) : distTab === 'categories' ? (
                   (data?.categories.length ?? 0) === 0 ? (
-                    <p className="text-xs text-muted-foreground">当前时间范围内暂无阅读记录。</p>
+                    <p className="text-xs text-muted-foreground">{uiText('distribution_none')}</p>
                   ) : (
                     <div className="space-y-2.5">
                       {data?.categories.map(cat => (
                         <BarRow
                           key={cat.category_id || '__uncategorized'}
-                          label={cat.name}
+                          label={cat.category_id ? cat.name : uiText('distribution_uncategorized')}
                           dotColor={cat.color || undefined}
                           ratio={cat.reading_seconds / maxCategorySeconds}
-                          meta={`${formatDuration(cat.reading_seconds)} · ${cat.articles_read} 篇`}
+                          meta={`${duration(cat.reading_seconds)} · ${uiText('list_count', { total: number(cat.articles_read) })}`}
                         />
                       ))}
                     </div>
                   )
                 ) : distTab === 'feeds' ? (
                   (data?.feeds.length ?? 0) === 0 ? (
-                    <p className="text-xs text-muted-foreground">当前时间范围内暂无订阅阅读记录。</p>
+                    <p className="text-xs text-muted-foreground">{uiText('distribution_noFeed')}</p>
                   ) : (
                     <div className="space-y-2.5">
                       {data?.feeds.map(feed => (
@@ -549,14 +576,14 @@ export function StatsPanel() {
                           key={feed.feed_id}
                           label={feed.title}
                           ratio={feed.reading_seconds / maxFeedSeconds}
-                          meta={`${formatDuration(feed.reading_seconds)} · ${feed.articles_read} 篇`}
+                          meta={`${duration(feed.reading_seconds)} · ${uiText('list_count', { total: number(feed.articles_read) })}`}
                         />
                       ))}
                     </div>
                   )
                 ) : distTab === 'reread' ? (
                   (data?.reread_articles.length ?? 0) === 0 ? (
-                    <p className="text-xs text-muted-foreground">暂无重复阅读的文章（间隔超过 30 分钟再次阅读 ≥ 15 秒计为重读）。</p>
+                    <p className="text-xs text-muted-foreground">{uiText('distribution_noRepeat')}</p>
                   ) : (
                     <ul className="divide-y divide-border/60">
                       {data?.reread_articles.map(item => (
@@ -573,7 +600,7 @@ export function StatsPanel() {
                             <ExternalLink className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-70" />
                           </Button>
                           <span className="shrink-0 text-muted-foreground tabular-nums">
-                            {item.reread_count > 0 ? `重读 ${item.reread_count} 次` : `共读 ${item.read_sessions} 次`} · {formatDuration(item.reading_seconds)}
+                            {item.reread_count > 0 ? uiText('distribution_repeat', { n: number(item.reread_count) }) : uiText('distribution_sessions', { n: number(item.read_sessions) })} · {duration(item.reading_seconds)}
                           </span>
                         </li>
                       ))}
@@ -581,7 +608,7 @@ export function StatsPanel() {
                   )
                 ) : (
                   <div className="space-y-2">
-                    <div className="flex h-28 items-end gap-1" role="img" aria-label="24 小时阅读时段分布">
+                    <div className="flex h-28 items-end gap-1" role="img" aria-label={uiText('distribution_hours')}>
                       {(data?.hourly_distribution ?? Array.from({ length: 24 }, () => 0)).map((sec, hour) => {
                         const pct = sec > 0 ? Math.max(6, Math.round((sec / maxHourSeconds) * 100)) : 2
                         return (
@@ -600,7 +627,7 @@ export function StatsPanel() {
                               </div>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="text-[11px]">
-                              {String(hour).padStart(2, '0')}:00–{String(hour).padStart(2, '0')}:59 · {formatDuration(sec)}
+                              {String(hour).padStart(2, '0')}:00–{String(hour).padStart(2, '0')}:59 · {duration(sec)}
                             </TooltipContent>
                           </Tooltip>
                         )
@@ -624,13 +651,13 @@ export function StatsPanel() {
       {/* AI 使用情况 */}
       <Tabs value={aiTab} onValueChange={next => setAITab(next as AITab)} className="block">
         <SettingSection
-          title="AI 使用情况"
+          title={uiText('distribution_ai')}
           actions={
             <TabsList
-              aria-label="AI 使用统计维度"
+              aria-label={uiText('distribution_aiBy')}
             >
-              <TabsTrigger value="features">按功能</TabsTrigger>
-              <TabsTrigger value="models">按模型</TabsTrigger>
+              <TabsTrigger value="features">{uiText('distribution_feature')}</TabsTrigger>
+              <TabsTrigger value="models">{uiText('distribution_model')}</TabsTrigger>
             </TabsList>
           }
         >
@@ -638,13 +665,13 @@ export function StatsPanel() {
             <SettingCard>
               <div className="divide-y divide-border">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
-                  <span>输入 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.input_tokens ?? 0)}</strong></span>
-                  <span>输出 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.output_tokens ?? 0)}</strong></span>
-                  <span>对话 <strong className="font-medium text-foreground">{data?.ai.chat_turns ?? 0}</strong> 轮</span>
-                  <span>工具 <strong className="font-medium text-foreground">{data?.ai.tool_calls ?? 0}</strong> 次</span>
-                  <span>{uiText('action_translate')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: String(data?.ai.translation_count ?? 0)})}</strong></span>
-                  <span>{uiText('reader_summaryTitle')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: String(data?.ai.summary_count ?? 0)})}</strong></span>
-                  <span>评估 <strong className="font-medium text-foreground">{data?.ai.evaluation_count ?? 0}</strong> 次</span>
+                  <span>{uiText('distribution_input')} <strong className="font-medium text-foreground">{compact(data?.ai.input_tokens ?? 0)}</strong></span>
+                  <span>{uiText('distribution_output')} <strong className="font-medium text-foreground">{compact(data?.ai.output_tokens ?? 0)}</strong></span>
+                  <span>{uiText('distribution_chat', { n: number(data?.ai.chat_turns ?? 0) })}</span>
+                  <span>{uiText('distribution_tools', { n: number(data?.ai.tool_calls ?? 0) })}</span>
+                  <span>{uiText('action_translate')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: number(data?.ai.translation_count ?? 0)})}</strong></span>
+                  <span>{uiText('reader_summaryTitle')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: number(data?.ai.summary_count ?? 0)})}</strong></span>
+                  <span>{uiText('distribution_assess', { n: number(data?.ai.evaluation_count ?? 0) })}</span>
                 </div>
                 <div className="p-4">
                   {statsQuery.isPending ? (
@@ -654,7 +681,7 @@ export function StatsPanel() {
                     </div>
                   ) : aiTab === 'features' ? (
                     (data?.ai.total_calls ?? 0) === 0 ? (
-                      <p className="text-xs text-muted-foreground">当前时间范围内暂无 AI 使用记录。</p>
+                      <p className="text-xs text-muted-foreground">{uiText('distribution_noAI')}</p>
                     ) : (
                       <div className="space-y-2.5">
                         {data?.ai.by_feature.map(feat => {
@@ -662,16 +689,16 @@ export function StatsPanel() {
                           return (
                             <BarRow
                               key={feat.feature}
-                              label={feat.label}
+                              label={featureLabels[feat.feature] ?? feat.label}
                               ratio={feat.calls / maxFeatureCalls}
-                              meta={tok > 0 ? `${feat.calls} 次 · ${formatCompactNumber(tok)} tok` : `${feat.calls} 次`}
+                              meta={tok > 0 ? `${calls(feat.calls)} · ${compact(tok)} tok` : calls(feat.calls)}
                             />
                           )
                         })}
                       </div>
                     )
                   ) : (data?.ai.by_model.length ?? 0) === 0 ? (
-                    <p className="text-xs text-muted-foreground">当前时间范围内暂无模型调用记录。</p>
+                    <p className="text-xs text-muted-foreground">{uiText('distribution_noModel')}</p>
                   ) : (
                     <div className="space-y-2.5">
                       {data?.ai.by_model.map(m => {
@@ -682,7 +709,7 @@ export function StatsPanel() {
                             key={m.model}
                             label={m.model}
                             ratio={weight / maxModelWeight}
-                            meta={tok > 0 ? `${formatCompactNumber(tok)} tok · ${m.calls} 次` : `${m.calls} 次`}
+                            meta={tok > 0 ? `${compact(tok)} tok · ${calls(m.calls)}` : calls(m.calls)}
                           />
                         )
                       })}
@@ -699,9 +726,9 @@ export function StatsPanel() {
       <Dialog open={confirmResetOpen} onOpenChange={setConfirmResetOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>重置阅读统计</DialogTitle>
+            <DialogTitle>{uiText('distribution_reset')}</DialogTitle>
             <DialogDescription>
-              将清空所有阅读时长与重复阅读记录，不会影响文章、收藏、高亮笔记或 AI 使用历史。此操作不可恢复。
+              {uiText('distribution_warning')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -712,7 +739,7 @@ export function StatsPanel() {
               disabled={resetMutation.isPending}
               onClick={() => { resetMutation.mutate() }}
             >
-              {resetMutation.isPending ? '正在重置…' : '确认重置'}
+              {resetMutation.isPending ? uiText('distribution_resetting') : uiText('distribution_confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
