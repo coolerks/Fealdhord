@@ -22,10 +22,10 @@ export function ArchivesManager() {
       }}
       className="space-y-4"
     >
-      <TabsList aria-label="归档分类">
+      <TabsList aria-label={uiText('archiveTab_categories')}>
         <TabsTrigger value="articles">{uiText('menu_article')}</TabsTrigger>
         <TabsTrigger value="conversations">{uiText('common_conversation')}</TabsTrigger>
-        <TabsTrigger value="groups">分组</TabsTrigger>
+        <TabsTrigger value="groups">{uiText('group_list')}</TabsTrigger>
       </TabsList>
       <TabsContent value="articles" className="mt-0">
         {activeTab === 'articles' && <ArchivedArticles />}

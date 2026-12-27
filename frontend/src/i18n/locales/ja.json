@@ -2193,5 +2193,16 @@
   "logView_loading": "ログを読み込み中…",
   "logView_empty": "実行ログはまだありません",
   "logView_noMatch": "この時間帯に一致するログはありません",
-  "logView_limit": "全 {{total}} 件中先頭 {{shown}} 件を表示。「ログをエクスポート」ですべて保存できます。"
+  "logView_limit": "全 {{total}} 件中先頭 {{shown}} 件を表示。「ログをエクスポート」ですべて保存できます。",
+  "archiveTab_categories": "アーカイブの分類",
+  "archiveTab_groups": "アーカイブしたグループ",
+  "archiveTab_noGroups": "アーカイブしたグループはまだありません",
+  "archiveTab_groupsFailed": "アーカイブしたグループを読み込めませんでした。",
+  "archiveTab_restoreGroup": "グループ「{{name}}」を復元",
+  "archiveTab_deleteGroup": "グループ「{{name}}」を削除",
+  "archiveTab_delete": "グループを削除",
+  "archiveTab_chats": "アーカイブしたチャット",
+  "archiveTab_noChats": "アーカイブしたチャットはまだありません",
+  "archiveTab_chatsFailed": "アーカイブしたチャットを読み込めませんでした。",
+  "archiveTab_deleteChat": "「{{title}}」を削除"
 }

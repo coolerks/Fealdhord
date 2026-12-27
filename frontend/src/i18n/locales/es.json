@@ -2193,5 +2193,16 @@
   "logView_loading": "Cargando registros…",
   "logView_empty": "Aún no hay registros",
   "logView_noMatch": "No hay registros en este intervalo",
-  "logView_limit": "Se muestran los primeros {{shown}} de {{total}}. Usa Exportar registros para guardarlos todos."
+  "logView_limit": "Se muestran los primeros {{shown}} de {{total}}. Usa Exportar registros para guardarlos todos.",
+  "archiveTab_categories": "Categorías del archivo",
+  "archiveTab_groups": "Grupos archivados",
+  "archiveTab_noGroups": "Aún no hay grupos archivados",
+  "archiveTab_groupsFailed": "No se pudieron cargar los grupos archivados.",
+  "archiveTab_restoreGroup": "Restaurar grupo {{name}}",
+  "archiveTab_deleteGroup": "Eliminar grupo {{name}}",
+  "archiveTab_delete": "Eliminar grupo",
+  "archiveTab_chats": "Chats archivados",
+  "archiveTab_noChats": "Aún no hay chats archivados",
+  "archiveTab_chatsFailed": "No se pudieron cargar los chats archivados.",
+  "archiveTab_deleteChat": "Eliminar {{title}}"
 }

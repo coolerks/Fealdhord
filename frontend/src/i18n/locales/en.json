@@ -2193,5 +2193,16 @@
   "logView_loading": "Loading logs…",
   "logView_empty": "No runtime logs yet",
   "logView_noMatch": "No matching entries in this time range",
-  "logView_limit": "Showing the first {{shown}} of {{total}}. Select Export logs to save all matches."
+  "logView_limit": "Showing the first {{shown}} of {{total}}. Select Export logs to save all matches.",
+  "archiveTab_categories": "Archive categories",
+  "archiveTab_groups": "Archived groups",
+  "archiveTab_noGroups": "No archived groups yet",
+  "archiveTab_groupsFailed": "Couldn’t load archived groups.",
+  "archiveTab_restoreGroup": "Restore group {{name}}",
+  "archiveTab_deleteGroup": "Delete group {{name}}",
+  "archiveTab_delete": "Delete group",
+  "archiveTab_chats": "Archived chats",
+  "archiveTab_noChats": "No archived chats yet",
+  "archiveTab_chatsFailed": "Couldn’t load archived chats.",
+  "archiveTab_deleteChat": "Delete {{title}}"
 }

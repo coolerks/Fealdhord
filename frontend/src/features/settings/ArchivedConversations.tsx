@@ -35,18 +35,18 @@ export function ArchivedConversations() {
   })
   const busy = change.isPending || archived.isFetching
   const error = change.isError ? conversationActionError(change.error) : undefined
-  return <SettingSection title="已归档会话" actions={archived.isError && <Button size="sm" variant="outline"
+  return <SettingSection title={uiText('archiveTab_chats')} actions={archived.isError && <Button size="sm" variant="outline"
     onClick={() => void archived.refetch()}>{uiText('reader_retry')}</Button>}>
     <SettingCard>
       {archived.isPending && <SettingRow><span role="status">{uiText('common_loading')}</span></SettingRow>}
-      {archived.isError && <SettingRow><FieldError>无法读取已归档会话。</FieldError></SettingRow>}
-      {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">暂无已归档会话</span></SettingRow>}
+      {archived.isError && <SettingRow><FieldError>{uiText('archiveTab_chatsFailed')}</FieldError></SettingRow>}
+      {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">{uiText('archiveTab_noChats')}</span></SettingRow>}
       {items.map(item => <SettingRow key={item.id}>
         <span className="min-w-0 flex-1 truncate" title={item.title}>{item.title}</span>
         <div className="flex gap-1">
-          <Button size="sm" variant="ghost" aria-label={`恢复 ${item.title}`} disabled={busy}
+          <Button size="sm" variant="ghost" aria-label={uiText('archiveList_restore', { title: item.title })} disabled={busy}
             onClick={() => change.mutate({ item, remove: false })}>{uiText('common_restore')}</Button>
-          <Button size="sm" variant="ghost" aria-label={`删除 ${item.title}`} disabled={busy}
+          <Button size="sm" variant="ghost" aria-label={uiText('archiveTab_deleteChat', { title: item.title })} disabled={busy}
             onClick={() => { change.reset(); setDeleting(item) }}>{uiText('common_delete')}</Button>
         </div>
       </SettingRow>)}

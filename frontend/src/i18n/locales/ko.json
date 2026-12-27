@@ -2193,5 +2193,16 @@
   "logView_loading": "로그 불러오는 중…",
   "logView_empty": "아직 실행 로그가 없습니다",
   "logView_noMatch": "이 시간 범위에 일치하는 로그가 없습니다",
-  "logView_limit": "전체 {{total}}개 중 처음 {{shown}}개만 표시합니다. 로그 내보내기로 모두 저장하세요."
+  "logView_limit": "전체 {{total}}개 중 처음 {{shown}}개만 표시합니다. 로그 내보내기로 모두 저장하세요.",
+  "archiveTab_categories": "보관함 분류",
+  "archiveTab_groups": "보관된 그룹",
+  "archiveTab_noGroups": "아직 보관된 그룹이 없습니다",
+  "archiveTab_groupsFailed": "보관된 그룹을 불러올 수 없습니다.",
+  "archiveTab_restoreGroup": "{{name}} 그룹 복원",
+  "archiveTab_deleteGroup": "{{name}} 그룹 삭제",
+  "archiveTab_delete": "그룹 삭제",
+  "archiveTab_chats": "보관된 대화",
+  "archiveTab_noChats": "아직 보관된 대화가 없습니다",
+  "archiveTab_chatsFailed": "보관된 대화를 불러올 수 없습니다.",
+  "archiveTab_deleteChat": "{{title}} 삭제"
 }

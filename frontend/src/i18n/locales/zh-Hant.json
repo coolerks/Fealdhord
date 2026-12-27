@@ -2193,5 +2193,16 @@
   "logView_loading": "正在載入日誌…",
   "logView_empty": "尚無執行日誌",
   "logView_noMatch": "此時間範圍內沒有符合的日誌",
-  "logView_limit": "僅顯示前 {{shown}} 筆（共 {{total}} 筆），按「匯出日誌」可匯出所有符合的記錄。"
+  "logView_limit": "僅顯示前 {{shown}} 筆（共 {{total}} 筆），按「匯出日誌」可匯出所有符合的記錄。",
+  "archiveTab_categories": "封存分類",
+  "archiveTab_groups": "已封存群組",
+  "archiveTab_noGroups": "尚無已封存群組",
+  "archiveTab_groupsFailed": "無法讀取已封存群組。",
+  "archiveTab_restoreGroup": "還原群組 {{name}}",
+  "archiveTab_deleteGroup": "刪除群組 {{name}}",
+  "archiveTab_delete": "刪除群組",
+  "archiveTab_chats": "已封存對話",
+  "archiveTab_noChats": "尚無已封存對話",
+  "archiveTab_chatsFailed": "無法讀取已封存對話。",
+  "archiveTab_deleteChat": "刪除 {{title}}"
 }

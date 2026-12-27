@@ -31,27 +31,27 @@ export function ArchivedGroups() {
   const busy = change.isPending || archived.isFetching
   const error = change.isError ? groupActionError(change.error) : undefined
 
-  return <SettingSection title="已归档分组" actions={archived.isError && <Button size="sm" variant="outline"
+  return <SettingSection title={uiText('archiveTab_groups')} actions={archived.isError && <Button size="sm" variant="outline"
     onClick={() => void archived.refetch()}>{uiText('reader_retry')}</Button>}>
     <SettingCard>
       {archived.isPending && <SettingRow><span role="status">{uiText('common_loading')}</span></SettingRow>}
-      {archived.isError && <SettingRow><FieldError>无法读取已归档分组。</FieldError></SettingRow>}
-      {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">暂无已归档分组</span></SettingRow>}
+      {archived.isError && <SettingRow><FieldError>{uiText('archiveTab_groupsFailed')}</FieldError></SettingRow>}
+      {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">{uiText('archiveTab_noGroups')}</span></SettingRow>}
       {items.map(item => <SettingRow key={item.id}>
         <GroupIcon group={item} />
         <span className="min-w-0 flex-1 truncate" title={item.name}>{item.name}</span>
         <div className="flex gap-1">
-          <Button size="sm" variant="ghost" aria-label={`恢复分组 ${item.name}`} disabled={busy}
+          <Button size="sm" variant="ghost" aria-label={uiText('archiveTab_restoreGroup', { name: item.name })} disabled={busy}
             onClick={() => change.mutate({ id: item.id, remove: false })}>{uiText('common_restore')}</Button>
-          <Button size="sm" variant="ghost" aria-label={`删除分组 ${item.name}`} disabled={busy}
+          <Button size="sm" variant="ghost" aria-label={uiText('archiveTab_deleteGroup', { name: item.name })} disabled={busy}
             onClick={() => { change.reset(); setDeleting(item) }}>{uiText('common_delete')}</Button>
         </div>
       </SettingRow>)}
     </SettingCard>
     {error && !deleting && <FieldError>{error}</FieldError>}
-    {deleting && <ConfirmDialog open title={`删除“${deleting.name}”？`}
-      description="磁盘目录和会话记录将保留。组内未单独归档的会话将移到普通会话列表。"
-      confirmLabel="删除分组" busy={change.isPending} error={error}
+    {deleting && <ConfirmDialog open title={uiText('conversation_delete', { name: deleting.name })}
+      description={uiText('group_keep')}
+      confirmLabel={uiText('archiveTab_delete')} busy={change.isPending} error={error}
       onOpenChange={open => { if (!open) setDeleting(null) }}
       onConfirm={() => change.mutate({ id: deleting.id, remove: true })} />}
   </SettingSection>

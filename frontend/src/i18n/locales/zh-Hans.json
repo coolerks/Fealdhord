@@ -2193,5 +2193,16 @@
   "logView_loading": "正在加载日志…",
   "logView_empty": "暂无运行日志",
   "logView_noMatch": "该时间范围内没有匹配的日志",
-  "logView_limit": "仅展示前 {{shown}} 条（共 {{total}} 条），点击「导出日志」可导出全部匹配记录。"
+  "logView_limit": "仅展示前 {{shown}} 条（共 {{total}} 条），点击「导出日志」可导出全部匹配记录。",
+  "archiveTab_categories": "归档分类",
+  "archiveTab_groups": "已归档分组",
+  "archiveTab_noGroups": "暂无已归档分组",
+  "archiveTab_groupsFailed": "无法读取已归档分组。",
+  "archiveTab_restoreGroup": "恢复分组 {{name}}",
+  "archiveTab_deleteGroup": "删除分组 {{name}}",
+  "archiveTab_delete": "删除分组",
+  "archiveTab_chats": "已归档会话",
+  "archiveTab_noChats": "暂无已归档会话",
+  "archiveTab_chatsFailed": "无法读取已归档会话。",
+  "archiveTab_deleteChat": "删除 {{title}}"
 }

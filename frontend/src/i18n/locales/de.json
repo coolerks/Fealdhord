@@ -2193,5 +2193,16 @@
   "logView_loading": "Protokolle werden geladen…",
   "logView_empty": "Noch keine Protokolle",
   "logView_noMatch": "Keine Treffer in diesem Zeitraum",
-  "logView_limit": "Die ersten {{shown}} von {{total}} werden angezeigt. Zum Speichern aller Treffer „Protokolle exportieren“ wählen."
+  "logView_limit": "Die ersten {{shown}} von {{total}} werden angezeigt. Zum Speichern aller Treffer „Protokolle exportieren“ wählen.",
+  "archiveTab_categories": "Archivkategorien",
+  "archiveTab_groups": "Archivierte Gruppen",
+  "archiveTab_noGroups": "Noch keine archivierten Gruppen",
+  "archiveTab_groupsFailed": "Archivierte Gruppen konnten nicht geladen werden.",
+  "archiveTab_restoreGroup": "Gruppe „{{name}}“ wiederherstellen",
+  "archiveTab_deleteGroup": "Gruppe „{{name}}“ löschen",
+  "archiveTab_delete": "Gruppe löschen",
+  "archiveTab_chats": "Archivierte Chats",
+  "archiveTab_noChats": "Noch keine archivierten Chats",
+  "archiveTab_chatsFailed": "Archivierte Chats konnten nicht geladen werden.",
+  "archiveTab_deleteChat": "„{{title}}“ löschen"
 }

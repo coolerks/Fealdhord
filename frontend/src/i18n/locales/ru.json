@@ -2193,5 +2193,16 @@
   "logView_loading": "Загрузка журналов…",
   "logView_empty": "Записей пока нет",
   "logView_noMatch": "Нет записей за этот период",
-  "logView_limit": "Показаны первые {{shown}} из {{total}}. Экспортируйте журналы, чтобы сохранить все записи."
+  "logView_limit": "Показаны первые {{shown}} из {{total}}. Экспортируйте журналы, чтобы сохранить все записи.",
+  "archiveTab_categories": "Категории архива",
+  "archiveTab_groups": "Архивные группы",
+  "archiveTab_noGroups": "В архиве пока нет групп",
+  "archiveTab_groupsFailed": "Не удалось загрузить архивные группы.",
+  "archiveTab_restoreGroup": "Восстановить группу «{{name}}»",
+  "archiveTab_deleteGroup": "Удалить группу «{{name}}»",
+  "archiveTab_delete": "Удалить группу",
+  "archiveTab_chats": "Архивные чаты",
+  "archiveTab_noChats": "В архиве пока нет чатов",
+  "archiveTab_chatsFailed": "Не удалось загрузить архивные чаты.",
+  "archiveTab_deleteChat": "Удалить «{{title}}»"
 }

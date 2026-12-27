@@ -2193,5 +2193,16 @@
   "logView_loading": "Chargement des journaux…",
   "logView_empty": "Aucun journal pour le moment",
   "logView_noMatch": "Aucune entrée pour cet intervalle",
-  "logView_limit": "Affichage des {{shown}} premières entrées sur {{total}}. Exportez les journaux pour tout enregistrer."
+  "logView_limit": "Affichage des {{shown}} premières entrées sur {{total}}. Exportez les journaux pour tout enregistrer.",
+  "archiveTab_categories": "Catégories d’archives",
+  "archiveTab_groups": "Groupes archivés",
+  "archiveTab_noGroups": "Aucun groupe archivé pour le moment",
+  "archiveTab_groupsFailed": "Impossible de charger les groupes archivés.",
+  "archiveTab_restoreGroup": "Restaurer le groupe {{name}}",
+  "archiveTab_deleteGroup": "Supprimer le groupe {{name}}",
+  "archiveTab_delete": "Supprimer le groupe",
+  "archiveTab_chats": "Conversations archivées",
+  "archiveTab_noChats": "Aucune conversation archivée pour le moment",
+  "archiveTab_chatsFailed": "Impossible de charger les conversations archivées.",
+  "archiveTab_deleteChat": "Supprimer {{title}}"
 }
