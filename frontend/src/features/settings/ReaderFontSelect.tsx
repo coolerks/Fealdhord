@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -10,8 +11,7 @@ function fontOption(value: string, label: string, keywords: readonly string[]) {
   return { value, label, keywords, labelStyle: fontFamily ? { fontFamily } : undefined }
 }
 
-const builtin = BUILTIN_READER_FONTS.map(option => fontOption(option.value, option.label, option.keywords))
-const builtinNames = new Set(builtin.map(option => option.value.toLowerCase()))
+const builtinNames = new Set(BUILTIN_READER_FONTS.map(option => option.value.toLowerCase()))
 
 function systemFontOption(font: SystemFont) {
   const display = font.displayName && font.displayName !== font.family ? font.displayName : undefined
@@ -21,6 +21,8 @@ function systemFontOption(font: SystemFont) {
 }
 
 export function ReaderFontSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const t = useUI()
+  const builtin = BUILTIN_READER_FONTS.map(option => fontOption(option.value, t(`font_${option.value}`), option.keywords))
   const systemFonts = useQuery({
     queryKey: ['settings', 'system-fonts'],
     queryFn: ({ signal }) => preferencesAPI.listSystemFonts(signal),
@@ -38,26 +40,26 @@ export function ReaderFontSelect({ value, onChange }: { value: string; onChange:
   const selected = exact ?? (aliases.length === 1 ? aliases[0] : undefined)
   const missing = systemFonts.isSuccess && !systemFonts.isFetching && aliases.length === 0
   const options = selected ? [...builtin, ...installed]
-    : [...builtin, fontOption(current, missing ? `${current}（当前系统未安装）` : current, [current]), ...installed]
+    : [...builtin, fontOption(current, missing ? t('font_missing', {name:current}) : current, [current]), ...installed]
 
   return (
     <div className="flex flex-col items-end gap-1">
       <SearchableSelect
         id="reader-font"
-        label="阅读字体"
+        label={t('layout_font')}
         className="w-60"
         alwaysShowSearch
         value={selected?.value ?? current}
         options={options}
         onValueChange={onChange}
-        placeholder="选择阅读字体"
+        placeholder={t('font_choose')}
       />
-      {systemFonts.isPending && <span role="status" className="text-xs text-muted-foreground">正在读取系统字体</span>}
+      {systemFonts.isPending && <span role="status" className="text-xs text-muted-foreground">{t('font_loading')}</span>}
       {systemFonts.isError && (
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <span role="status">无法读取系统字体</span>
+          <span role="status">{t('font_error')}</span>
           <Button type="button" size="xs" variant="ghost" disabled={systemFonts.isFetching}
-            onClick={() => { void systemFonts.refetch() }}>重试</Button>
+            onClick={() => { void systemFonts.refetch() }}>{t('reader_retry')}</Button>
         </div>
       )}
     </div>

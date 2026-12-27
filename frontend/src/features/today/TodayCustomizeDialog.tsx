@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -6,7 +7,7 @@ import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { useNavigation } from '@/features/categories/use-navigation'
 import { useWorkspace } from '@/stores/workspace'
-import { BRIEFING_REFRESH_OPTIONS, TODAY_MODULES, type TodayModuleId } from './today-types'
+import { briefingOptions, TODAY_MODULES, type TodayModuleId } from './today-types'
 
 export function TodayCustomizeDialog({
   open,
@@ -15,6 +16,7 @@ export function TodayCustomizeDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useUI()
   const preferences = useWorkspace(s => s.preferences)
   const patch = useWorkspace(s => s.patch)
   const nav = useNavigation().data
@@ -110,7 +112,7 @@ export function TodayCustomizeDialog({
                 <SearchableSelect
                   label="AI 简报自动刷新频率"
                   value={refreshHours}
-                  options={BRIEFING_REFRESH_OPTIONS}
+                  options={briefingOptions(t)}
                   onValueChange={v => patch({ today_briefing_refresh_hours: Number(v) || 0 })}
                 />
               </div>

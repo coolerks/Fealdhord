@@ -1,3 +1,4 @@
+import type { useUI } from '@/i18n'
 import type {
   ArticleItem,
   BriefingData,
@@ -73,15 +74,11 @@ export const TODAY_MODULES: TodayModuleMeta[] = [
   { id: 'article_stream', label: '今日文章快扫', description: '按速读/深读与分类快速浏览并批量已读' },
 ]
 
-export const BRIEFING_REFRESH_OPTIONS = [
-  { value: '0', label: '仅手动刷新' },
-  { value: '1', label: '每 1 小时' },
-  { value: '2', label: '每 2 小时' },
-  { value: '4', label: '每 4 小时' },
-  { value: '6', label: '每 6 小时' },
-  { value: '12', label: '每 12 小时' },
-  { value: '24', label: '每 24 小时' },
-]
+export function briefingOptions(t: ReturnType<typeof useUI>) {
+  return ['0','1','2','4','6','12','24'].map(value => ({
+    value, label: value === '0' ? t('layout_manual') : value === '1' ? t('layout_hourly') : t('layout_hours', {hours:value}),
+  }))
+}
 
 export function formatDuration(seconds: number): string {
   if (!seconds || seconds < 60) return seconds > 0 ? `${seconds} 秒` : '0 分钟'

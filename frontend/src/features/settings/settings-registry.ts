@@ -82,7 +82,16 @@ export type MatchedSetting = {
 }
 
 type Translate = ReturnType<typeof useUI>
-const generalLabels: Record<string, Parameters<Translate>[0]> = {
+const settingLabels: Record<string, Parameters<Translate>[0]> = {
+  'appearance:theme-mode': 'look_theme',
+  'appearance:animation': 'look_animation',
+  'appearance:default-theme': 'look_style',
+  'reader:startup': 'layout_startup',
+  'reader:list-view': 'layout_views',
+  'reader:typography': 'layout_typography',
+  'reader:auto-read': 'layout_interaction',
+  'reader:outline-toolbar': 'layout_outline',
+  'reader:image-viewer': 'layout_viewer',
   'general:language': 'language',
   'general:network-proxy': 'proxy_title',
   'general:access': 'access_title',
@@ -97,7 +106,7 @@ function translateSetting(item: SettingRegistryItem, t: Translate): SettingRegis
   const groupLabel = t(['general','appearance','notifications'].includes(item.tab) ? 'basic'
     : ['reader','feeds','categories'].includes(item.tab) ? 'content'
     : ['ai','chat','article-ai','translation','tool-permissions','skills','mcp'].includes(item.tab) ? 'extensions' : 'software')
-  const key = generalLabels[item.id]
+  const key = settingLabels[item.id]
   const label = key ? t(key) : item.isSection && tabTitle !== item.tabTitle ? tabTitle : item.label
   return {...item, label, tabTitle, groupLabel, keywords: [...item.keywords, item.label, item.tabTitle] }
 }

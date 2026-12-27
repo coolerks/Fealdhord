@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -60,6 +61,7 @@ export function TodayView({
   inert?: boolean
 }) {
   const client = useQueryClient()
+  const t = useUI()
   const preferences = useWorkspace(s => s.preferences)!
   const patch = useWorkspace(s => s.patch)
   const showSettings = useWorkspace(s => s.showSettings)
@@ -386,9 +388,9 @@ export function TodayView({
             onValueChange={v => patch({ today_style: v as TodayStyle })}
           >
             {TODAY_STYLES.map(s => (
-              <SimpleTooltip key={s.id} content={s.description}>
+              <SimpleTooltip key={s.id} content={t(`font_${s.id}`)}>
                 <TabsTrigger value={s.id}>
-                  {s.label}
+                  {t(`layout_${s.id}`)}
                 </TabsTrigger>
               </SimpleTooltip>
             ))}

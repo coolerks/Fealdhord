@@ -37,7 +37,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
 import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
-import { BRIEFING_REFRESH_OPTIONS, TODAY_STYLES } from '@/features/today/today-types'
+import { briefingOptions, TODAY_STYLES } from '@/features/today/today-types'
 import { ThemeSettingsSection } from '@/features/themes/ThemeSettingsSection'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -501,16 +501,16 @@ export function SettingsDialog({ sidebar, motionMode }: {
         {!webMode && <NetworkProxySettings />}
       </>}
       {tab === 'appearance' && <>
-        <SettingSection title="外观与动效">
+        <SettingSection title={t('look_heading')}>
           <SettingCard>
-            <ChoiceRow settingId="appearance:theme-mode" name="theme" label="主题" value={preferences.theme}
-              choices={[['light', '浅色', 'sun'], ['dark', '深色', 'moon'], ['system', '跟随系统', 'monitor-cog']]}
+            <ChoiceRow settingId="appearance:theme-mode" name="theme" label={t('look_theme')} value={preferences.theme}
+              choices={[['light', t('look_light'), 'sun'], ['dark', t('look_dark'), 'moon'], ['system', t('system'), 'monitor-cog']]}
               onChange={value => set('theme', value)} />
-            <ChoiceRow settingId="appearance:animation" name="animation" label="动画" value={preferences.animation}
-              choices={[['full', '完整', 'sparkles'], ['subtle', '轻微', 'circle-dashed'], ['off', '关闭', 'x']]}
+            <ChoiceRow settingId="appearance:animation" name="animation" label={t('look_animation')} value={preferences.animation}
+              choices={[['full', t('look_full'), 'sparkles'], ['subtle', t('look_subtle'), 'circle-dashed'], ['off', t('reply_off'), 'x']]}
               onChange={value => set('animation', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="system-motion" className="font-normal">遵从系统减少动态效果</FieldLabel>
+              <FieldLabel htmlFor="system-motion" className="font-normal">{t('look_motion')}</FieldLabel>
               <Switch id="system-motion" checked={preferences.follow_system_reduce_motion}
                 onCheckedChange={value => set('follow_system_reduce_motion', value)} />
             </SettingRow>
@@ -518,7 +518,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         </SettingSection>
         {isDefaultThemeActive && (
           <SettingSection
-            settingId="appearance:default-theme" title="默认主题样式"
+            settingId="appearance:default-theme" title={t('look_style')}
             actions={
               <Button
                 size="sm"
@@ -533,89 +533,89 @@ export function SettingsDialog({ sidebar, motionMode }: {
                   window_translucent_material: true,
                 })}
               >
-                恢复默认
+                {t('look_reset')}
               </Button>
             }
           >
             <SettingCard>
               <SettingRow>
-                <FieldLabel htmlFor="default-theme-radius" className="font-normal">圆角风格</FieldLabel>
+                <FieldLabel htmlFor="default-theme-radius" className="font-normal">{t('look_radius')}</FieldLabel>
                 <SearchableSelect
                   id="default-theme-radius"
-                  label="圆角风格"
+                  label={t('look_radius')}
                   className="min-w-44"
                   value={preferences.default_theme_radius || 'default'}
                   options={[
-                    { value: 'default', label: '默认' },
-                    { value: 'sharp', label: '锐利直角' },
-                    { value: 'rounded', label: '柔和圆润' },
-                    { value: 'pill', label: '胶囊风格' },
+                    { value: 'default', label: t('look_default') },
+                    { value: 'sharp', label: t('look_sharp') },
+                    { value: 'rounded', label: t('look_rounded') },
+                    { value: 'pill', label: t('look_pill') },
                   ]}
                   onValueChange={value => set('default_theme_radius', value)}
                 />
               </SettingRow>
               <SettingRow>
-                <FieldLabel htmlFor="default-theme-accent" className="font-normal">强调色</FieldLabel>
+                <FieldLabel htmlFor="default-theme-accent" className="font-normal">{t('look_accent')}</FieldLabel>
                 <SearchableSelect
                   id="default-theme-accent"
-                  label="强调色"
+                  label={t('look_accent')}
                   className="min-w-44"
                   value={preferences.default_theme_accent || 'default'}
                   options={[
-                    { value: 'default', label: '默认', graphic: <span className="size-2.5 rounded-full bg-foreground/70 shrink-0" /> },
-                    { value: 'cinnabar', label: '朱砂红', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b83b2d' }} /> },
-                    { value: 'cobalt', label: '钴蓝', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#2563eb' }} /> },
-                    { value: 'jade', label: '松石绿', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#1f7a5c' }} /> },
-                    { value: 'amber', label: '琥珀金', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#a96014' }} /> },
-                    { value: 'violet', label: '暮紫', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#6d4aff' }} /> },
-                    { value: 'rose', label: '玫瑰绯', graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#be3e68' }} /> },
+                    { value: 'default', label: t('look_default'), graphic: <span className="size-2.5 rounded-full bg-foreground/70 shrink-0" /> },
+                    { value: 'cinnabar', label: t('look_red'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#b83b2d' }} /> },
+                    { value: 'cobalt', label: t('look_blue'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#2563eb' }} /> },
+                    { value: 'jade', label: t('look_green'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#1f7a5c' }} /> },
+                    { value: 'amber', label: t('look_amber'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#a96014' }} /> },
+                    { value: 'violet', label: t('look_violet'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#6d4aff' }} /> },
+                    { value: 'rose', label: t('look_rose'), graphic: <span className="size-2.5 rounded-full shrink-0" style={{ backgroundColor: '#be3e68' }} /> },
                   ]}
                   onValueChange={value => set('default_theme_accent', value)}
                 />
               </SettingRow>
               <SettingRow>
-                <FieldLabel htmlFor="default-theme-surface" className="font-normal">表面与边框</FieldLabel>
+                <FieldLabel htmlFor="default-theme-surface" className="font-normal">{t('look_surface')}</FieldLabel>
                 <SearchableSelect
                   id="default-theme-surface"
-                  label="表面与边框"
+                  label={t('look_surface')}
                   className="min-w-44"
                   value={preferences.default_theme_surface || 'default'}
                   options={[
-                    { value: 'default', label: '默认' },
-                    { value: 'outlined', label: '清晰描边' },
-                    { value: 'elevated', label: '轻柔浮影' },
-                    { value: 'borderless', label: '无框极简' },
+                    { value: 'default', label: t('look_default') },
+                    { value: 'outlined', label: t('look_outline') },
+                    { value: 'elevated', label: t('look_shadow') },
+                    { value: 'borderless', label: t('look_minimal') },
                   ]}
                   onValueChange={value => set('default_theme_surface', value)}
                 />
               </SettingRow>
               <SettingRow>
-                <FieldLabel htmlFor="default-theme-nav-style" className="font-normal">侧栏选中样式</FieldLabel>
+                <FieldLabel htmlFor="default-theme-nav-style" className="font-normal">{t('look_selected')}</FieldLabel>
                 <SearchableSelect
                   id="default-theme-nav-style"
-                  label="侧栏选中样式"
+                  label={t('look_selected')}
                   className="min-w-44"
                   value={preferences.default_theme_nav_style || 'default'}
                   options={[
-                    { value: 'default', label: '默认' },
-                    { value: 'bar', label: '左侧色条' },
-                    { value: 'solid', label: '实心反色' },
-                    { value: 'outline', label: '描边高亮' },
+                    { value: 'default', label: t('look_default') },
+                    { value: 'bar', label: t('look_bar') },
+                    { value: 'solid', label: t('look_solid') },
+                    { value: 'outline', label: t('look_border') },
                   ]}
                   onValueChange={value => set('default_theme_nav_style', value)}
                 />
               </SettingRow>
               <SettingRow>
-                <FieldLabel htmlFor="default-theme-density" className="font-normal">界面密度</FieldLabel>
+                <FieldLabel htmlFor="default-theme-density" className="font-normal">{t('look_density')}</FieldLabel>
                 <SearchableSelect
                   id="default-theme-density"
-                  label="界面密度"
+                  label={t('look_density')}
                   className="min-w-44"
                   value={preferences.default_theme_density || 'default'}
                   options={[
-                    { value: 'default', label: '默认' },
-                    { value: 'compact', label: '紧凑' },
-                    { value: 'spacious', label: '宽松' },
+                    { value: 'default', label: t('look_default') },
+                    { value: 'compact', label: t('look_compact') },
+                    { value: 'spacious', label: t('look_spacious') },
                   ]}
                   onValueChange={value => set('default_theme_density', value)}
                 />
@@ -623,7 +623,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
               {showWindowMaterialToggle && (
                 <SettingRow>
                   <FieldLabel htmlFor="window-translucent-material" className="font-normal">
-                    {platform === 'windows' ? '窗口亚克力效果' : '侧栏毛玻璃效果'}
+                    {platform === 'windows' ? t('look_acrylic') : t('look_glass')}
                   </FieldLabel>
                   <Switch
                     id="window-translucent-material"
@@ -646,131 +646,131 @@ export function SettingsDialog({ sidebar, motionMode }: {
         />
       </>}
       {tab === 'reader' && <>
-        <SettingSection settingId="reader:startup" title="启动与 Today">
+        <SettingSection settingId="reader:startup" title={t('layout_startup')}>
           <SettingCard>
             <SettingRow>
-              <FieldLabel htmlFor="default-startup-scope" className="font-normal">启动默认视图</FieldLabel>
-              <SearchableSelect id="default-startup-scope" label="启动默认视图" className="min-w-44"
+              <FieldLabel htmlFor="default-startup-scope" className="font-normal">{t('layout_initial')}</FieldLabel>
+              <SearchableSelect id="default-startup-scope" label={t('layout_initial')} className="min-w-44"
                 value={preferences.default_startup_scope || ''}
                 options={[
-                  { value: '', label: '恢复上次打开位置' },
-                  { value: 'today', label: '今天（Today）' },
-                  { value: 'all', label: '全部文章' },
-                  { value: 'unread', label: '未读' },
-                  { value: 'featured', label: '精选' },
+                  { value: '', label: t('layout_restore') },
+                  { value: 'today', label: t('layout_today') },
+                  { value: 'all', label: t('cmd_all') },
+                  { value: 'unread', label: t('unread') },
+                  { value: 'featured', label: t('nav_featured') },
                 ]}
                 onValueChange={value => set('default_startup_scope', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="today-style" className="font-normal">Today 默认风格</FieldLabel>
-              <SearchableSelect id="today-style" label="Today 默认风格" className="min-w-44"
+              <FieldLabel htmlFor="today-style" className="font-normal">{t('layout_style')}</FieldLabel>
+              <SearchableSelect id="today-style" label={t('layout_style')} className="min-w-44"
                 value={preferences.today_style || 'bento'}
-                options={TODAY_STYLES.map(s => ({ value: s.id, label: s.label, description: s.description }))}
+                options={TODAY_STYLES.map(s => ({ value: s.id, label: t(`layout_${s.id}`), description: t(`font_${s.id}`) }))}
                 onValueChange={value => set('today_style', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="today-briefing-refresh" className="font-normal">Today 简报自动刷新</FieldLabel>
-              <SearchableSelect id="today-briefing-refresh" label="Today 简报自动刷新" className="min-w-44"
+              <FieldLabel htmlFor="today-briefing-refresh" className="font-normal">{t('layout_refresh')}</FieldLabel>
+              <SearchableSelect id="today-briefing-refresh" label={t('layout_refresh')} className="min-w-44"
                 value={String(preferences.today_briefing_refresh_hours ?? 0)}
-                options={BRIEFING_REFRESH_OPTIONS}
+                options={briefingOptions(t)}
                 onValueChange={value => set('today_briefing_refresh_hours', Number(value) || 0)} />
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection settingId="reader:list-view" title="列表与瀑布流">
+        <SettingSection settingId="reader:list-view" title={t('layout_views')}>
           <SettingCard>
-            <ChoiceRow name="view" label="默认文章视图" value={preferences.article_view_mode}
-              choices={[['list', '列表', 'list'], ['masonry', '瀑布流', 'grid']]}
+            <ChoiceRow name="view" label={t('layout_view')} value={preferences.article_view_mode}
+              choices={[['list', t('layout_list'), 'list'], ['masonry', t('layout_masonry'), 'grid']]}
               onChange={value => set('article_view_mode', value)} />
-            <ChoiceRow name="density" label="列表密度" value={preferences.list_density}
-              choices={[['compact', '紧凑', 'minimize'], ['comfortable', '舒适', 'maximize']]}
+            <ChoiceRow name="density" label={t('layout_density')} value={preferences.list_density}
+              choices={[['compact', t('look_compact'), 'minimize'], ['comfortable', t('layout_comfortable'), 'maximize']]}
               onChange={value => set('list_density', value)} />
-            <ChoiceRow name="ratio" label="瀑布流图片" value={preferences.masonry_image_mode}
-              choices={[['original_ratio', '原始比例', 'maximize'], ['cropped', '统一裁剪', 'scan-text']]}
+            <ChoiceRow name="ratio" label={t('layout_images')} value={preferences.masonry_image_mode}
+              choices={[['original_ratio', t('layout_ratio'), 'maximize'], ['cropped', t('layout_crop'), 'scan-text']]}
               onChange={value => set('masonry_image_mode', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="list-show-translated" className="font-normal">列表显示译文标题与摘要</FieldLabel>
+              <FieldLabel htmlFor="list-show-translated" className="font-normal">{t('layout_show')}</FieldLabel>
               <Switch id="list-show-translated" checked={preferences.list_show_translated}
                 onCheckedChange={value => set('list_show_translated', value)} />
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection settingId="reader:typography" title="阅读方式与排版">
+        <SettingSection settingId="reader:typography" title={t('layout_typography')}>
           <SettingCard>
-            <ChoiceRow name="reader-open-mode" label="点击文章时" value={preferences.reader_open_mode}
-              choices={[['feed', '订阅预览', 'book-text'], ['full', '阅读模式', 'scan-text']]}
+            <ChoiceRow name="reader-open-mode" label={t('layout_click')} value={preferences.reader_open_mode}
+              choices={[['feed', t('action_feed'), 'book-text'], ['full', t('action_reader'), 'scan-text']]}
               onChange={value => set('reader_open_mode', value)} />
-            <ChoiceRow name="reader-translation-display" label="译文显示方式" value={preferences.reader_translation_display || 'bilingual'}
-              choices={[['bilingual', '双语对照', 'languages'], ['translated', '仅译文', 'book-text'], ['original', '仅原文', 'book']]}
+            <ChoiceRow name="reader-translation-display" label={t('tools_mode')} value={preferences.reader_translation_display || 'bilingual'}
+              choices={[['bilingual', t('tools_bilingual'), 'languages'], ['translated', t('layout_translation'), 'book-text'], ['original', t('layout_source'), 'book']]}
               onChange={value => set('reader_translation_display', value)} />
-            <ChoiceRow name="reader-layout" label="瀑布流阅读布局" value={preferences.reader_layout === 'fill' ? 'fill' : 'drawer'}
-              choices={[['fill', '铺满', 'maximize'], ['drawer', '抽屉', 'panel-right-open']]}
+            <ChoiceRow name="reader-layout" label={t('layout_layout')} value={preferences.reader_layout === 'fill' ? 'fill' : 'drawer'}
+              choices={[['fill', t('layout_fill'), 'maximize'], ['drawer', t('layout_drawer'), 'panel-right-open']]}
               onChange={value => set('reader_layout', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="reader-font" className="font-normal">阅读字体</FieldLabel>
+              <FieldLabel htmlFor="reader-font" className="font-normal">{t('layout_font')}</FieldLabel>
               <ReaderFontSelect
                 value={preferences.reader_font_family || 'default'}
                 onChange={value => set('reader_font_family', value)}
               />
             </SettingRow>
-            <RangeRow name="font-size" label="正文字号" value={preferences.reader_font_size} min={14} max={24} unit="px"
+            <RangeRow name="font-size" label={t('layout_size')} value={preferences.reader_font_size} min={14} max={24} unit="px"
               onChange={value => set('reader_font_size', value)} />
-            <RangeRow name="line-height" label="行高" value={preferences.reader_line_height} min={1.4} max={2} step={.1}
+            <RangeRow name="line-height" label={t('layout_height')} value={preferences.reader_line_height} min={1.4} max={2} step={.1}
               onChange={value => set('reader_line_height', value)} />
-            <RangeRow name="reader-width" label="正文宽度" value={preferences.reader_width} min={680} max={760} step={20} unit="px"
+            <RangeRow name="reader-width" label={t('layout_width')} value={preferences.reader_width} min={680} max={760} step={20} unit="px"
               onChange={value => set('reader_width', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="reader-code-theme" className="font-normal">代码块主题</FieldLabel>
-              <SearchableSelect id="reader-code-theme" label="代码块主题" className="min-w-44"
+              <FieldLabel htmlFor="reader-code-theme" className="font-normal">{t('layout_code')}</FieldLabel>
+              <SearchableSelect id="reader-code-theme" label={t('layout_code')} className="min-w-44"
                 options={codeThemeOptions}
                 value={availableCodeTheme(preferences.reader_code_theme)}
                 onValueChange={value => set('reader_code_theme', value)} />
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection settingId="reader:auto-read" title="阅读交互与已读">
+        <SettingSection settingId="reader:auto-read" title={t('layout_interaction')}>
           <SettingCard>
             <SettingRow>
-              <FieldLabel htmlFor="article-copy-format" className="font-normal">默认复制格式</FieldLabel>
+              <FieldLabel htmlFor="article-copy-format" className="font-normal">{t('layout_copy')}</FieldLabel>
               <SearchableSelect
                 id="article-copy-format"
-                label="文章默认复制格式"
+                label={t('layout_defaultCopy')}
                 className="min-w-44"
                 value={preferences.article_copy_format || 'default'}
                 options={[
-                  { value: 'default', label: '保持默认' },
-                  { value: 'plain', label: '仅复制纯文本' },
-                  { value: 'rich', label: '保留原格式' },
-                  { value: 'markdown', label: '复制为 Markdown' },
+                  { value: 'default', label: t('layout_keep') },
+                  { value: 'plain', label: t('layout_plain') },
+                  { value: 'rich', label: t('layout_rich') },
+                  { value: 'markdown', label: t('layout_markdown') },
                 ]}
                 onValueChange={value => set('article_copy_format', value)}
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="highlight-hover-note" className="font-normal">悬停高亮显示批注</FieldLabel>
+              <FieldLabel htmlFor="highlight-hover-note" className="font-normal">{t('layout_hover')}</FieldLabel>
               <Switch id="highlight-hover-note" checked={preferences.highlight_hover_note_enabled ?? true}
                 onCheckedChange={value => set('highlight_hover_note_enabled', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="reader-auto-read" className="font-normal">正文呈现后标为已读</FieldLabel>
+              <FieldLabel htmlFor="reader-auto-read" className="font-normal">{t('layout_read')}</FieldLabel>
               <Switch id="reader-auto-read" checked={preferences.reader_auto_read}
                 onCheckedChange={value => set('reader_auto_read', value)} />
             </SettingRow>
           </SettingCard>
         </SettingSection>
         <AutoReadSettingsSection preferences={preferences} onPatch={set} />
-        <SettingSection settingId="reader:outline-toolbar" title="目录与工具栏">
+        <SettingSection settingId="reader:outline-toolbar" title={t('layout_outline')}>
           <SettingCard>
-            <ChoiceRow name="reader-outline" label="文章目录" value={preferences.reader_outline}
-              choices={[['ticks', '刻度', 'list'], ['auto', '自适应', 'maximize'], ['fixed', '固定面板', 'panel-right-open'], ['hidden', '隐藏', 'x']]}
+            <ChoiceRow name="reader-outline" label={t('reader_outline')} value={preferences.reader_outline}
+              choices={[['ticks', t('layout_ticks'), 'list'], ['auto', t('layout_auto'), 'maximize'], ['fixed', t('layout_fixed'), 'panel-right-open'], ['hidden', t('layout_hidden'), 'x']]}
               onChange={value => set('reader_outline', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="reader-toolbar-pinned" className="font-normal">常驻工具栏按钮</FieldLabel>
-              <SearchableSelect id="reader-toolbar-pinned" label="常驻工具栏按钮" className="min-w-44"
+              <FieldLabel htmlFor="reader-toolbar-pinned" className="font-normal">{t('layout_pins')}</FieldLabel>
+              <SearchableSelect id="reader-toolbar-pinned" label={t('layout_pins')} className="min-w-44"
                 options={readerToolbarOptions.map(item => ({...item, label: t(`action_${item.value}`)}))}
                 value={preferences.reader_toolbar_pinned}
                 multipleDisplay="placeholder"
-                placeholder={preferences.reader_toolbar_pinned.length ? `已常驻 ${preferences.reader_toolbar_pinned.length} 项` : '全部放入更多'}
+                placeholder={preferences.reader_toolbar_pinned.length ? t('layout_pinned', {total: String(preferences.reader_toolbar_pinned.length)}) : t('layout_more')}
                 onValueChange={id => {
                   const pinned = preferences.reader_toolbar_pinned
                   set('reader_toolbar_pinned', pinned.includes(id) ? pinned.filter(item => item !== id) : [...pinned, id])
@@ -778,13 +778,13 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
-        <SettingSection settingId="reader:image-viewer" title="图片查看">
+        <SettingSection settingId="reader:image-viewer" title={t('layout_viewer')}>
           <SettingCard>
-            <ChoiceRow name="reader-image-wheel" label="看图时滚动鼠标" value={preferences.reader_image_wheel}
-              choices={[['zoom', '缩放', 'scan-text'], ['navigate', '切换图片', 'layers']]}
+            <ChoiceRow name="reader-image-wheel" label={t('layout_wheel')} value={preferences.reader_image_wheel}
+              choices={[['zoom', t('layout_zoom'), 'scan-text'], ['navigate', t('layout_navigate'), 'layers']]}
               onChange={value => set('reader_image_wheel', value)} />
             <SettingRow>
-              <FieldLabel htmlFor="reader-image-backdrop-close" className="font-normal">点击空白处退出看图</FieldLabel>
+              <FieldLabel htmlFor="reader-image-backdrop-close" className="font-normal">{t('layout_backdrop')}</FieldLabel>
               <Switch id="reader-image-backdrop-close" checked={preferences.reader_image_backdrop_close}
                 onCheckedChange={value => set('reader_image_backdrop_close', value)} />
             </SettingRow>
@@ -844,7 +844,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <SearchableSelect id="chat-toolbar-pinned" label="聊天常驻工具栏按钮" className="min-w-44"
                 options={chatToolbarOptions.map(({ value, label }) => ({ value, label }))}
                 value={preferences.chat_toolbar_pinned ?? ['files']}
-                placeholder={(preferences.chat_toolbar_pinned ?? []).length ? `已常驻 ${(preferences.chat_toolbar_pinned ?? []).length} 项` : '全部放入更多'}
+                placeholder={(preferences.chat_toolbar_pinned ?? []).length ? t('layout_pinned', {total: String((preferences.chat_toolbar_pinned ?? []).length)}) : t('layout_more')}
                 onValueChange={id => {
                   const pinned = preferences.chat_toolbar_pinned ?? ['files']
                   set('chat_toolbar_pinned', pinned.includes(id) ? pinned.filter(item => item !== id) : [...pinned, id])
@@ -946,17 +946,17 @@ export function SettingsDialog({ sidebar, motionMode }: {
   )
   const status = (saveStatus !== 'saved' || saveError || reloadError) && (
     <div className="settings-save" aria-live="polite">
-      {saveStatus === 'saving' && <span>正在保存…</span>}
-      {saveStatus === 'error' && <span>有未保存的更改</span>}
+      {saveStatus === 'saving' && <span>{t('proxy_saving')}</span>}
+      {saveStatus === 'error' && <span>{t('font_unsaved')}</span>}
       {saveError && <>
         <p role="alert">{saveError}</p>
-        <Button size="sm" variant="outline" onClick={retrySave}>重试保存</Button>
+        <Button size="sm" variant="outline" onClick={retrySave}>{t('font_retry')}</Button>
         <Button size="sm" variant="ghost" onClick={() => {
           void preferencesAPI.get().then(snapshot => {
             initialize(snapshot)
             setReloadError('')
-          }).catch(() => setReloadError('重新载入失败，请稍后重试。'))
-        }}>重新载入</Button>
+          }).catch(() => setReloadError(t('font_failed')))
+        }}>{t('font_reload')}</Button>
       </>}
       {reloadError && <p role="alert">{reloadError}</p>}
     </div>
