@@ -43,7 +43,7 @@ import { moveSidebarFocus } from '@/lib/sidebar-navigation'
 import { libraryAPI } from '@/lib/library-api'
 import { cacheArticle } from '@/lib/library-query'
 import { addChatSkill, contextKey, dismissChatFind, registerContextConversations, useChatTarget } from './chat-scope'
-import { errorLabels, errorText } from './chat-errors'
+import { chatErrorLabel, errorText } from './chat-errors'
 import { sendChatTurn } from './chat-turn'
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { useReaderCodeTheme } from '@/features/reader/code-themes'
@@ -1045,7 +1045,7 @@ function ChatSession({ target, close, workspace, inline }: {
       return
     }
     if (!modelReady || invalidEffort) {
-      void notify(invalidEffort ? errorLabels.ChatReasoningUnavailable : errorLabels.ConfigurationError, undefined, true)
+      void notify(invalidEffort ? uiText('chatError_ChatReasoningUnavailable') : uiText('chatError_ConfigurationError'), undefined, true)
       return
     }
     if (active || queue?.items.length) {
@@ -1388,7 +1388,7 @@ function ChatSession({ target, close, workspace, inline }: {
         {statusLabels[message.status] && <p className={cn('mt-1 text-sm', message.status === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
           {statusLabels[message.status]}{message.details?.limit
             ? <> · {uiText(message.details.limit.kind === 'model_rounds' ? 'chatMsg_rounds' : 'chatMsg_tools', { n: message.details.limit.value.toLocaleString(locale) })}</>
-            : errorLabels[message.errorCode] && ` · ${errorLabels[message.errorCode]}`}
+            : chatErrorLabel(message.errorCode) && ` · ${chatErrorLabel(message.errorCode)}`}
           {rich && message.details?.limit && <Button type="button" size="xs" variant="link"
             onClick={() => showSettings('chat')}>{uiText('chatMsg_settings')}</Button>}
           {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && <> · {uiText('chatMsg_retries', { n: (message.details?.work?.retryCount ?? 0).toLocaleString(locale) })}</>}
@@ -1634,8 +1634,8 @@ function ChatSession({ target, close, workspace, inline }: {
         <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('group_clear')} disabled={send.isPending}
           onClick={() => { setDraftGroup(''); composer.current?.focus({ preventScroll: true }) }}><X /></Button>
       </div>}
-      {imageBlocked && <p role="alert">{errorLabels.ModelImageUnsupported}</p>}
-      {invalidEffort && !send.isError && <p role="alert">{errorLabels.ChatReasoningUnavailable}</p>}
+      {imageBlocked && <p role="alert">{uiText('chatError_ModelImageUnsupported')}</p>}
+      {invalidEffort && !send.isError && <p role="alert">{uiText('chatError_ChatReasoningUnavailable')}</p>}
       {(send.isError || cancel.isError) && <p role="alert">{errorText(send.error ?? cancel.error)}</p>}
     </div>
     </>

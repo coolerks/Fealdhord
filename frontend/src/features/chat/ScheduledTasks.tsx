@@ -21,7 +21,7 @@ import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdho
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import type { Task } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 import { groupKey } from './ConversationGroups'
-import { errorLabels } from './chat-errors'
+import { chatErrorLabel } from './chat-errors'
 
 const tasksKey = ['notifications', 'tasks'] as const
 const latestRunOptions = (taskID: string) => queryOptions({
@@ -261,6 +261,7 @@ function TaskConversationList({
   task: Task
   onOpen: (conv: Conversation) => void
 }) {
+  const uiText = useUI()
   const conversations = useQuery({
     queryKey: [...tasksKey, 'conversations', task.id],
     queryFn: () => chatApi.ListScheduledConversations(task.id),
@@ -269,8 +270,8 @@ function TaskConversationList({
   const latest = useQuery(latestRunOptions(task.id))
   const failure = latest.data?.latest_state === 'failed' ? latest.data : null
   const code = failure?.preview ?? ''
-  const reason = code === 'ConfigurationError' ? '未能获取执行模型，请检查任务的模型设置。'
-    : Object.hasOwn(errorLabels, code) ? errorLabels[code] : ''
+  const reason = code === 'ConfigurationError' ? uiText('chatError_Scheduled')
+    : chatErrorLabel(code)
 
   return (
     <div className="space-y-1 rounded-lg border p-2 text-sm">
