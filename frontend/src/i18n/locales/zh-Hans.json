@@ -1510,5 +1510,10 @@
   "slash_workspace": "AI 助手工作区",
   "slash_default": "使用服务默认",
   "slash_return": "返回斜杠命令",
-  "slash_empty": "没有匹配命令"
+  "slash_empty": "没有匹配命令",
+  "modelMenu_choose": "选择模型",
+  "modelMenu_chat": "聊天模型",
+  "modelMenu_menu": "模型与推理等级",
+  "modelMenu_level": "推理等级",
+  "modelMenu_unset": "未配置"
 }

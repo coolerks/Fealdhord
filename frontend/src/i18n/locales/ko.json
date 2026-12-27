@@ -1510,5 +1510,10 @@
   "slash_workspace": "AI 도우미 작업 공간",
   "slash_default": "서비스 기본값 사용",
   "slash_return": "슬래시 명령어로 돌아가기",
-  "slash_empty": "일치하는 명령어 없음"
+  "slash_empty": "일치하는 명령어 없음",
+  "modelMenu_choose": "모델 선택",
+  "modelMenu_chat": "채팅 모델",
+  "modelMenu_menu": "모델 및 추론 수준",
+  "modelMenu_level": "추론 수준",
+  "modelMenu_unset": "미설정"
 }

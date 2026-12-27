@@ -1510,5 +1510,10 @@
   "slash_workspace": "AI アシスタントのワークスペース",
   "slash_default": "サービスの既定値を使用",
   "slash_return": "スラッシュコマンドに戻る",
-  "slash_empty": "一致するコマンドはありません"
+  "slash_empty": "一致するコマンドはありません",
+  "modelMenu_choose": "モデルを選択",
+  "modelMenu_chat": "チャットモデル",
+  "modelMenu_menu": "モデルと推論レベル",
+  "modelMenu_level": "推論レベル",
+  "modelMenu_unset": "未設定"
 }

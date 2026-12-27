@@ -1510,5 +1510,10 @@
   "slash_workspace": "AI assistant workspace",
   "slash_default": "Use provider default",
   "slash_return": "Back to slash commands",
-  "slash_empty": "No matching commands"
+  "slash_empty": "No matching commands",
+  "modelMenu_choose": "Choose model",
+  "modelMenu_chat": "Chat model",
+  "modelMenu_menu": "Model and reasoning effort",
+  "modelMenu_level": "Reasoning effort",
+  "modelMenu_unset": "Not configured"
 }

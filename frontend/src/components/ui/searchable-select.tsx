@@ -101,7 +101,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
       if (active) onExpand(active)
     }}>
     <CommandInput ref={input} value={search} onValueChange={setSearch} placeholder={ui('search')} />
-    <CommandList aria-multiselectable={multiple || undefined} showScrollbar className={cn('min-w-0',
+    <CommandList label={label} aria-multiselectable={multiple || undefined} showScrollbar className={cn('min-w-0',
       showSearch ? 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]'
         : 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-0.625rem))]')}>
       <CommandEmpty>{ui('empty')}</CommandEmpty>

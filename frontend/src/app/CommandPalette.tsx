@@ -947,7 +947,7 @@ export function CommandPalette() {
           )}
 
           {/* 结果列表 */}
-          <CommandList ref={listRef} aria-label={t('palette_results')} className="max-h-[min(420px,54vh)] p-1.5">
+          <CommandList ref={listRef} label={t('palette_results')} className="max-h-[min(420px,54vh)] p-1.5">
             {!hasAnyResults && (
               <CommandEmpty className={trimmed ? 'p-1.5 text-left' : 'py-8 text-center text-sm text-muted-foreground'}>
                 {trimmed ? (

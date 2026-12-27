@@ -2539,6 +2539,7 @@ describe('Phase 1 阅读 Shell', () => {
     try {
       act(() => choose('en'))
       const search = await within(dialog).findByRole('combobox', { name: 'Search commands' })
+      expect(within(dialog).getByRole('listbox', { name: 'Search results' })).toBeInTheDocument()
       await user.type(search, '打开设置')
       expect(await within(dialog).findByRole('option', { name: 'Settings…' })).toBeInTheDocument()
     } finally {

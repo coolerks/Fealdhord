@@ -1510,5 +1510,10 @@
   "slash_workspace": "Arbeitsbereich des KI-Assistenten",
   "slash_default": "Anbietervorgabe verwenden",
   "slash_return": "Zurück zu Slash-Befehlen",
-  "slash_empty": "Keine passenden Befehle"
+  "slash_empty": "Keine passenden Befehle",
+  "modelMenu_choose": "Modell auswählen",
+  "modelMenu_chat": "Chatmodell",
+  "modelMenu_menu": "Modell und Denkaufwand",
+  "modelMenu_level": "Denkaufwand",
+  "modelMenu_unset": "Nicht konfiguriert"
 }

@@ -1510,5 +1510,10 @@
   "slash_workspace": "Espacio del asistente de IA",
   "slash_default": "Usar valor predeterminado del proveedor",
   "slash_return": "Volver a comandos de barra",
-  "slash_empty": "No hay comandos coincidentes"
+  "slash_empty": "No hay comandos coincidentes",
+  "modelMenu_choose": "Elegir modelo",
+  "modelMenu_chat": "Modelo de chat",
+  "modelMenu_menu": "Modelo y nivel de razonamiento",
+  "modelMenu_level": "Nivel de razonamiento",
+  "modelMenu_unset": "Sin configurar"
 }

@@ -85,7 +85,7 @@ function SubPickerRow({
           }}
         >
           <Command
-            label={`搜索${ariaLabel}`}
+            label={uiText('searchLabel', { label: ariaLabel })}
             className={cn(
               'gap-1 p-0',
               showSearch ? '[&_[data-slot=command-input-wrapper]]:p-0' : '[&_[data-slot=command-input-wrapper]]:sr-only',
@@ -93,6 +93,7 @@ function SubPickerRow({
           >
             <CommandInput ref={inputRef} value={search} onValueChange={setSearch} placeholder={uiText('search')} />
             <CommandList
+              label={ariaLabel}
               showScrollbar
               className={cn(
                 'min-w-0',
@@ -180,10 +181,10 @@ export function ChatModelMenu({
   const uiText = useUI()
   const hasEffort = effortOptions.length > 0
   const allEfforts: ModelMenuOption[] = hasEffort
-    ? [{ value: defaultEffortValue, label: '使用服务默认' }, ...effortOptions]
+    ? [{ value: defaultEffortValue, label: uiText('slash_default') }, ...effortOptions]
     : []
   const tooltipText = [
-    selectedModel?.label ?? '选择模型',
+    selectedModel?.label ?? uiText('modelMenu_choose'),
     selectedModel?.providerName,
     selectedEffortLabel,
   ].filter(Boolean).join(' · ')
@@ -193,12 +194,12 @@ export function ChatModelMenu({
       type="button"
       variant="ghost"
       size="sm"
-      aria-label="聊天模型"
+      aria-label={uiText('modelMenu_chat')}
       className="chat-model chat-toolbar-select max-w-full justify-between gap-1.5 font-normal"
       disabled={disabled}
     >
       {selectedModel?.graphic ?? <Sparkles className="chat-model-fallback-icon size-3.5 shrink-0" aria-hidden="true" />}
-      <span className="chat-model-label truncate">{selectedModel?.label ?? '选择模型'}</span>
+      <span className="chat-model-label truncate">{selectedModel?.label ?? uiText('modelMenu_choose')}</span>
       {showProviderInTrigger && selectedModel?.providerName && (
         <span className="chat-model-meta max-w-28 shrink-0 truncate text-muted-foreground">· {selectedModel.providerName}</span>
       )}
@@ -217,7 +218,7 @@ export function ChatModelMenu({
       <Popover.Portal>
         <Popover.Content
           role="dialog"
-          aria-label="模型与推理等级"
+          aria-label={uiText('modelMenu_menu')}
           side="top"
           align="end"
           sideOffset={6}
@@ -226,8 +227,8 @@ export function ChatModelMenu({
         >
           <SubPickerRow
             title={uiText('reply_model')}
-            ariaLabel="选择模型"
-            valueLabel={selectedModel?.label ?? '选择模型'}
+            ariaLabel={uiText('modelMenu_choose')}
+            valueLabel={selectedModel?.label ?? uiText('modelMenu_choose')}
             valueGraphic={selectedModel?.graphic}
             options={modelOptions}
             selectedValue={selectedModel?.value ?? ''}
@@ -235,9 +236,9 @@ export function ChatModelMenu({
             onSelect={onSelectModel}
           />
           <SubPickerRow
-            title="推理等级"
-            ariaLabel="推理等级"
-            valueLabel={hasEffort ? (selectedEffortLabel ?? '使用服务默认') : '未配置'}
+            title={uiText('modelMenu_level')}
+            ariaLabel={uiText('modelMenu_level')}
+            valueLabel={hasEffort ? (selectedEffortLabel ?? uiText('slash_default')) : uiText('modelMenu_unset')}
             options={allEfforts}
             selectedValue={hasEffort ? (selectedEffort || defaultEffortValue) : ''}
             disabled={disabled || !hasEffort}

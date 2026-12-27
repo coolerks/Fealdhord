@@ -1510,5 +1510,10 @@
   "slash_workspace": "AI 助理工作區",
   "slash_default": "使用服務預設值",
   "slash_return": "返回斜線指令",
-  "slash_empty": "沒有符合的指令"
+  "slash_empty": "沒有符合的指令",
+  "modelMenu_choose": "選擇模型",
+  "modelMenu_chat": "聊天模型",
+  "modelMenu_menu": "模型與推理等級",
+  "modelMenu_level": "推理等級",
+  "modelMenu_unset": "未設定"
 }

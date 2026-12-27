@@ -1510,5 +1510,10 @@
   "slash_workspace": "Рабочая область ИИ-помощника",
   "slash_default": "По умолчанию для провайдера",
   "slash_return": "Вернуться к слеш-командам",
-  "slash_empty": "Нет подходящих команд"
+  "slash_empty": "Нет подходящих команд",
+  "modelMenu_choose": "Выбрать модель",
+  "modelMenu_chat": "Модель чата",
+  "modelMenu_menu": "Модель и уровень рассуждения",
+  "modelMenu_level": "Уровень рассуждения",
+  "modelMenu_unset": "Не настроено"
 }

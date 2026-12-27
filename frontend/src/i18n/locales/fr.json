@@ -1510,5 +1510,10 @@
   "slash_workspace": "Espace de l’assistant IA",
   "slash_default": "Valeur par défaut du fournisseur",
   "slash_return": "Retour aux commandes obliques",
-  "slash_empty": "Aucune commande correspondante"
+  "slash_empty": "Aucune commande correspondante",
+  "modelMenu_choose": "Choisir un modèle",
+  "modelMenu_chat": "Modèle de discussion",
+  "modelMenu_menu": "Modèle et niveau de raisonnement",
+  "modelMenu_level": "Niveau de raisonnement",
+  "modelMenu_unset": "Non configuré"
 }

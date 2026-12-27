@@ -1,3 +1,4 @@
+import { useUI } from "@/i18n"
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
@@ -32,8 +33,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title,
+  description,
   children,
   className,
   showCloseButton = false,
@@ -44,11 +45,12 @@ function CommandDialog({
   className?: string
   showCloseButton?: boolean
 }) {
+  const t = useUI()
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
+        <DialogTitle>{title ?? t('nav_palette')}</DialogTitle>
+        <DialogDescription>{description ?? t('palette_description')}</DialogDescription>
       </DialogHeader>
       <DialogContent
         className={cn(
@@ -91,8 +93,10 @@ function CommandList({
   showScrollbar = false,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List> & { showScrollbar?: boolean }) {
+  const t = useUI()
   return (
     <CommandPrimitive.List
+      label={t("palette_results")}
       data-slot="command-list"
       className={cn(
         "max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
