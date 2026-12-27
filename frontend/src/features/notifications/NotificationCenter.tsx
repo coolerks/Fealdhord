@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
@@ -33,6 +33,8 @@ import { useWorkspace } from '@/stores/workspace'
 import { useChatTarget } from '@/features/chat/chat-scope'
 import {
   emitInboxNotice,
+  aiNoticeText,
+  localizedInboxText,
   isAppBackgrounded,
   navigateInboxTarget,
   presentInboxEvent,
@@ -61,17 +63,14 @@ function isViewingConversation(conversationId?: string): boolean {
   return false
 }
 
-function formatRelativeTime(timestampMs: number): string {
+function formatRelativeTime(timestampMs: number, locale: string, nowLabel: string): string {
   if (!timestampMs) return ''
-  const diff = Math.max(0, Date.now() - timestampMs)
-  const minutes = Math.floor(diff / 60000)
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return `${minutes} 分钟前`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
-  const d = new Date(timestampMs)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+  const minutes = Math.floor((Date.now() - timestampMs) / 60000)
+  if (minutes < 1) return nowLabel
+  const relative = new Intl.RelativeTimeFormat(locale)
+  if (minutes < 60) return relative.format(-minutes, 'minute')
+  if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), 'hour')
+  return new Date(timestampMs).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
 function ItemIcon({ item }: { item: InboxItem }) {
@@ -139,17 +138,14 @@ export function useInboxMonitor(queryClient: QueryClient) {
           void emitInboxNotice({
             source: 'ai',
             kind: 'ai_error',
+            ...aiNoticeText('ai_error'),
             severity: 'error',
-            title: 'AI 会话异常终止',
-            body: '生成过程中发生错误，请进入会话查看详情。',
             action_state: 'none',
             sticky: true,
             dedupe_key: `ai-error:${payload.conversationId}:${payload.messageId}`,
             merge_window_ms: 0,
             reopen_unread: false,
             silent: false,
-            system_title: 'AI 会话异常终止',
-            system_body: '请返回折栈查看详情',
             target: { conversation_id: payload.conversationId },
           })
           return
@@ -161,17 +157,14 @@ export function useInboxMonitor(queryClient: QueryClient) {
           void emitInboxNotice({
             source: 'ai',
             kind: 'ai_reply_done',
+            ...aiNoticeText('ai_reply_done'),
             severity: 'info',
-            title: 'AI 助手已完成回复',
-            body: '点击查看本次回复内容。',
             action_state: 'none',
             sticky: false,
             dedupe_key: `ai-done:${payload.conversationId}:${payload.messageId}`,
             merge_window_ms: 0,
             reopen_unread: false,
             silent: false,
-            system_title: 'AI 助手已完成回复',
-            system_body: '点击返回折栈查看回复',
             target: { conversation_id: payload.conversationId },
           })
         }
@@ -211,17 +204,14 @@ export function useInboxMonitor(queryClient: QueryClient) {
               void emitInboxNotice({
                 source: 'ai',
                 kind: 'ai_approval',
+                ...aiNoticeText('ai_approval'),
                 severity: 'warning',
-                title: 'AI 助手等待权限确认',
-                body: '有一项工具操作需要你的批准。',
                 action_state: 'pending',
                 sticky: true,
                 dedupe_key: `ai-approval:${action.id}`,
                 merge_window_ms: 0,
                 reopen_unread: false,
                 silent: viewing,
-                system_title: 'AI 助手等待确认',
-                system_body: '有一项操作需要你的批准',
                 target: { conversation_id: action.conversationId, request_id: action.id },
               })
             }
@@ -245,17 +235,14 @@ export function useInboxMonitor(queryClient: QueryClient) {
               void emitInboxNotice({
                 source: 'ai',
                 kind: 'ai_question',
+                ...aiNoticeText('ai_question'),
                 severity: 'warning',
-                title: 'AI 助手需要你补充信息',
-                body: '请返回会话回答 AI 的提问以继续执行。',
                 action_state: 'pending',
                 sticky: true,
                 dedupe_key: `ai-question:${q.id}`,
                 merge_window_ms: 0,
                 reopen_unread: false,
                 silent: viewing,
-                system_title: 'AI 助手需要你补充信息',
-                system_body: '点击返回折栈查看提问',
                 target: { conversation_id: q.conversationId, request_id: q.id },
               })
             }
@@ -279,17 +266,14 @@ export function useInboxMonitor(queryClient: QueryClient) {
               void emitInboxNotice({
                 source: 'ai',
                 kind: 'ai_plan',
+                ...aiNoticeText('ai_plan'),
                 severity: 'warning',
-                title: 'AI 计划等待确认',
-                body: '请确认执行计划或提出修改意见。',
                 action_state: 'pending',
                 sticky: true,
                 dedupe_key: `ai-plan:${p.id}`,
                 merge_window_ms: 0,
                 reopen_unread: false,
                 silent: viewing,
-                system_title: 'AI 计划等待确认',
-                system_body: '点击返回折栈查看计划',
                 target: { conversation_id: p.conversationId, request_id: p.id },
               })
             }
@@ -357,6 +341,8 @@ function InboxRow({
   onDelete: (id: string) => void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
+  const text = localizedInboxText(item, uiText) ?? item
   const [expanded, setExpanded] = useState(false)
   const articles = item.target?.articles ?? []
   const unread = item.read_at === 0
@@ -395,7 +381,7 @@ function InboxRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className={cn('truncate text-sm', unread || pending ? 'font-medium text-foreground' : 'text-foreground/85')}>
-              {item.title}
+              {text.title}
             </span>
             <span
               className={cn(
@@ -403,20 +389,20 @@ function InboxRow({
                 !pending && 'group-hover:opacity-0 group-focus-within:opacity-0',
               )}
             >
-              {formatRelativeTime(item.updated_at || item.created_at)}
+              {formatRelativeTime(item.updated_at || item.created_at, locale, uiText('inbox_now'))}
             </span>
           </div>
-          {item.body && articles.length <= 1 && (
-            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.body}</p>
+          {text.body && articles.length <= 1 && (
+            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{text.body}</p>
           )}
           {item.source === 'delivery' && item.occurrence_count > 1 && (
             <p className="mt-1 text-[11px] text-muted-foreground">
-              最近发生 {item.occurrence_count} 次
+              {uiText('inbox_occurrences', { n: item.occurrence_count.toLocaleString(locale) })}
             </p>
           )}
           {pending && (
             <span className="mt-1 inline-flex items-center rounded bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-              待处理 · 点击前往
+              {uiText('inbox_action')}
             </span>
           )}
         </div>
@@ -447,9 +433,9 @@ function InboxRow({
               }}
             >
               {expanded ? (
-                <>收起 <ChevronUp className="size-3" /></>
+                <> {uiText('inbox_collapse')} <ChevronUp className="size-3" /></>
               ) : (
-                <>查看其余 {articles.length - 3} 篇 <ChevronDown className="size-3" /></>
+                <>{uiText('inbox_more', { n: (articles.length - 3).toLocaleString(locale) })} <ChevronDown className="size-3" /></>
               )}
             </button>
           )}
@@ -477,8 +463,8 @@ function InboxRow({
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="删除通知"
-            title="删除通知"
+            aria-label={uiText('inbox_remove')}
+            title={uiText('inbox_remove')}
             onClick={(e) => {
               e.stopPropagation()
               onDelete(item.id)
@@ -591,7 +577,7 @@ export function NotificationBell() {
                 variant="ghost"
                 size="icon"
                 data-active={open || undefined}
-                aria-label={unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+                aria-label={unreadCount > 0 ? uiText('inbox_unread', { n: String(unreadCount) }) : uiText('inbox_title')}
                 className="semantic-button meaning-bell"
               >
                 <span className={cn('inline-flex items-center justify-center', ringing && 'animate-[wiggle_0.5s_ease-in-out]')}>
@@ -617,13 +603,13 @@ export function NotificationBell() {
           </span>
         </TooltipTrigger>
         <TooltipContent side="top">
-          {unreadCount > 0 ? `通知中心（${unreadCount} 条未读）` : '通知中心'}
+          {unreadCount > 0 ? uiText('inbox_unread', { n: String(unreadCount) }) : uiText('inbox_title')}
         </TooltipContent>
       </Tooltip>
 
       <PopoverContent side="top" align="start" sideOffset={8} className="w-[380px] max-w-[calc(100vw-1.5rem)] p-0">
         <div className="flex items-center justify-between border-b px-3.5 py-2.5">
-          <span className="text-sm font-medium">通知中心</span>
+          <span className="text-sm font-medium">{uiText('inbox_title')}</span>
           <div className="flex items-center gap-1">
             <Button
               type="button"
@@ -633,7 +619,7 @@ export function NotificationBell() {
               onClick={() => markAllRead.mutate()}
             >
               <CheckCheck className="mr-1 size-3.5" />
-              全部已读
+              {uiText('inbox_read')}
             </Button>
             <Button
               type="button"
@@ -643,7 +629,7 @@ export function NotificationBell() {
               onClick={() => clearRead.mutate()}
             >
               <Trash2 className="mr-1 size-3.5" />
-              清空已读
+              {uiText('inbox_clear')}
             </Button>
           </div>
         </div>
@@ -658,7 +644,7 @@ export function NotificationBell() {
                 {uiText('unread')}{unreadCount > 0 ? ` ${unreadCount}` : ''}
               </TabsTrigger>
               <TabsTrigger value="pending">
-                待处理{pendingCount > 0 ? ` ${pendingCount}` : ''}
+                {uiText('inbox_pending')}{pendingCount > 0 ? ` ${pendingCount}` : ''}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -670,10 +656,10 @@ export function NotificationBell() {
               <Bell className="size-5 opacity-40" />
               <span>
                 {filter === 'pending'
-                  ? '没有待处理的事项'
+                  ? uiText('inbox_noPending')
                   : filter === 'unread'
-                    ? '没有未读通知'
-                    : '暂无通知'}
+                    ? uiText('inbox_noUnread')
+                    : uiText('inbox_none')}
               </span>
             </div>
           ) : (

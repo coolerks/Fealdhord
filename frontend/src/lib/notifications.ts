@@ -104,6 +104,30 @@ export function notifyWithUndo(title: string, onUndo: () => Promise<void> | void
   })
 }
 
+const aiNoticeKeys = {
+  ai_error: ['error', 'errorBody', 'error', 'details'],
+  ai_reply_done: ['done', 'doneBody', 'done', 'reply'],
+  ai_approval: ['approval', 'approvalBody', 'confirm', 'permission'],
+  ai_question: ['question', 'questionBody', 'question', 'ask'],
+  ai_plan: ['plan', 'planBody', 'plan', 'review'],
+} as const
+
+// 历史通知按类型重建界面文案，系统通知使用独立的简短模板。
+export function aiNoticeText(kind: keyof typeof aiNoticeKeys, t = translateUI) {
+  const [title, body, systemTitle, systemBody] = aiNoticeKeys[kind]
+  return {
+    title: t(`inbox_${title}`),
+    body: t(`inbox_${body}`),
+    system_title: t(`inbox_${systemTitle}`),
+    system_body: t(`inbox_${systemBody}`),
+  }
+}
+
+export function localizedInboxText(item: Pick<InboxItem, 'source' | 'kind'>, t = translateUI) {
+  if (item.source !== 'ai' || !Object.hasOwn(aiNoticeKeys, item.kind)) return
+  return aiNoticeText(item.kind as keyof typeof aiNoticeKeys, t)
+}
+
 /**
  * 正式通知：持久化写入应用内通知中心，并通过统一事件管线决定前台 Toast 与后台系统通知。
  */
@@ -211,9 +235,10 @@ export function presentInboxEvent(
   const item = event.item
   if (!item) return
 
+  const localized = localizedInboxText(item)
   if (shouldSendSystemNotification()) {
-    const sysTitle = event.system_title || item.title
-    const sysBody = event.system_body || ''
+    const sysTitle = localized?.system_title ?? (event.system_title || item.title)
+    const sysBody = localized?.system_body ?? (event.system_body || '')
     void sendSystemNotification(sysTitle, sysBody)
   }
 
@@ -235,8 +260,8 @@ export function presentInboxEvent(
 
   const toastId = toast.add({
     id: item.dedupe_key ? `inbox:${item.dedupe_key}` : undefined,
-    title: item.title,
-    description: item.body || undefined,
+    title: localized?.title ?? item.title,
+    description: localized?.body ?? (item.body || undefined),
     type: toastType,
     timeout: item.sticky ? 0 : 5000,
     onClose: () => {

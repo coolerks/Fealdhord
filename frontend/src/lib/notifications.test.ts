@@ -2,7 +2,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { useWorkspace } from '@/stores/workspace'
 import { preferencesFixture } from '@/test/fixtures'
-import { notify, presentInboxEvent, shouldSendSystemNotification, toastFeedback } from './notifications'
+import en from '@/i18n/locales/en.json'
+import { localizedInboxText, notify, presentInboxEvent, shouldSendSystemNotification, toastFeedback } from './notifications'
 import type { InboxEvent } from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 
 const { add, close, send, markRead } = vi.hoisted(() => ({
@@ -71,4 +72,13 @@ it('AI 正常回复完成短 Toast 仅在用户主动关闭时标为已读，超
   expect(markRead).not.toHaveBeenCalled()
   callArgs?.data?.onDismiss?.()
   expect(markRead).toHaveBeenCalledWith('inbox-1')
+})
+
+it('历史 AI 通知按当前语言显示并保留独立系统模板，未知类型和外部来源保留原文', () => {
+  const item = { source: 'ai', kind: 'ai_approval' }
+  const text = localizedInboxText(item, key => en[key])
+  expect(text?.title).toBe('AI permission required')
+  expect(text?.system_title).toBe('AI awaiting confirmation')
+  expect(localizedInboxText({ ...item, source: 'delivery' })).toBeUndefined()
+  expect(localizedInboxText({ ...item, kind: 'future_kind' })).toBeUndefined()
 })
