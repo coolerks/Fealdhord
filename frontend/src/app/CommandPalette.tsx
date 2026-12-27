@@ -428,9 +428,9 @@ export function CommandPalette() {
     if (submenu) return []
     if (activeTab !== 'all' && activeTab !== 'settings') return []
     if (!trimmed && activeTab === 'all') return []
-    const res = searchSettingsRegistry(trimmed)
+    const res = searchSettingsRegistry(trimmed, t)
     return activeTab === 'all' ? res.slice(0, 5) : res
-  }, [submenu, activeTab, trimmed])
+  }, [submenu, activeTab, trimmed, t])
 
   const matchedArticles = useMemo(() => {
     if (submenu || !shouldSearchArticles) return []

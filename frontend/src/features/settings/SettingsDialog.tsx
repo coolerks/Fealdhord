@@ -323,7 +323,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const fullCollapsed = Boolean(preferences.sidebar_collapsed)
   const width = sidebarDraft ?? preferences.settings_sidebar_width ?? 220
   const toggle = <SemanticButton id="settings-sidebar-toggle" icon={dialogCollapsed ? PanelLeftOpen : PanelLeftClose}
-    label={dialogCollapsed ? '展开设置侧栏' : '收起设置侧栏'} meaning={dialogCollapsed ? 'expand' : 'collapse'}
+    label={dialogCollapsed ? t('general_expand') : t('general_collapse')} meaning={dialogCollapsed ? 'expand' : 'collapse'}
     aria-expanded={!dialogCollapsed} aria-controls="settings-dialog-sidebar"
     onClick={() => set('settings_sidebar_collapsed', !dialogCollapsed)} />
   const selectMatchedSetting = (entry: (typeof matchedSettings)[number]['item']) => {
@@ -373,7 +373,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         {settingsSearch && (
           <button
             type="button"
-            aria-label="清除搜索"
+            aria-label={t('general_clear')}
             onClick={() => {
               setSettingsSearch('')
               setSearchActiveIndex(0)
@@ -389,9 +389,9 @@ export function SettingsDialog({ sidebar, motionMode }: {
   )
 
   const navigation = trimmedSettingsSearch ? (
-    <nav aria-label="设置搜索结果" className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'}>
+    <nav aria-label={t('general_results')} className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'}>
       {matchedSettings.length === 0 ? (
-        <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">未找到匹配的设置项</p>
+        <p className="px-2.5 py-6 text-center text-xs text-muted-foreground">{t('general_none')}</p>
       ) : (
         <div className="settings-nav-items space-y-0.5">
           {matchedSettings.map(({ item, ranges }, index) => {
@@ -473,26 +473,26 @@ export function SettingsDialog({ sidebar, motionMode }: {
           </SettingRow>
         </SettingCard>
         <AccessSettings />
-        <SettingSection title="窗口与交互">
+        <SettingSection title={t('general_window')}>
           <SettingCard>
-            <ChoiceRow settingId="general:open-mode" name="settings-open-mode" label="设置打开方式" value={preferences.settings_open_mode ?? 'full'}
-              choices={[['full', '全屏', 'maximize'], ['dialog', '对话框', 'layers']]}
+            <ChoiceRow settingId="general:open-mode" name="settings-open-mode" label={t('general_open')} value={preferences.settings_open_mode ?? 'full'}
+              choices={[['full', t('general_full'), 'maximize'], ['dialog', t('general_dialog'), 'layers']]}
               onChange={value => set('settings_open_mode', value)} />
-            {!webMode && <ChoiceRow settingId="general:window-close" name="window-close" label="关闭窗口时" value={preferences.quit_on_window_close ? 'quit' : 'background'}
-              choices={[['background', '在后台运行', 'minimize'], ['quit', '退出应用', 'x']]}
+            {!webMode && <ChoiceRow settingId="general:window-close" name="window-close" label={t('general_close')} value={preferences.quit_on_window_close ? 'quit' : 'background'}
+              choices={[['background', t('general_background'), 'minimize'], ['quit', t('general_quit'), 'x']]}
               onChange={value => set('quit_on_window_close', value === 'quit')} />}
             <SettingRow settingId="general:command-palette-tabs">
-              <FieldLabel htmlFor="command-palette-show-tabs" className="font-normal">命令面板显示分类标签栏</FieldLabel>
+              <FieldLabel htmlFor="command-palette-show-tabs" className="font-normal">{t('general_tabs')}</FieldLabel>
               <Switch id="command-palette-show-tabs" checked={preferences.command_palette_show_tabs ?? true}
                 onCheckedChange={value => set('command_palette_show_tabs', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">划词悬浮工具栏</FieldLabel>
+              <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">{t('general_selection')}</FieldLabel>
               <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}
                 onCheckedChange={value => set('selection_toolbar_enabled', value)} />
             </SettingRow>
             <SettingRow settingId="general:clipboard-watch">
-              <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">窗口聚焦时检测剪贴板链接</FieldLabel>
+              <FieldLabel htmlFor="clipboard-watch-enabled" className="font-normal">{t('general_clipboard')}</FieldLabel>
               <Switch id="clipboard-watch-enabled" checked={Boolean(preferences.clipboard_watch_enabled)}
                 onCheckedChange={value => set('clipboard_watch_enabled', value)} />
             </SettingRow>
@@ -965,7 +965,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
     {content}
     {fullscreen ? <>
       {sidebar && createPortal(
-        <aside ref={workspaceSidebar} id="workspace-sidebar" className="glass-sidebar settings-workspace-sidebar" aria-label="设置侧栏"
+        <aside ref={workspaceSidebar} id="workspace-sidebar" className="glass-sidebar settings-workspace-sidebar" aria-label={t('general_sidebar')}
           inert={fullCollapsed} aria-hidden={fullCollapsed || undefined}>
           <div className="sidebar-titlebar" />
           <div className="system-nav">
@@ -989,7 +989,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         <DialogContent aria-describedby={undefined} className="settings-dialog" onCloseAutoFocus={event => event.preventDefault()}>
           <DialogHeader><div className="flex items-center gap-2">{toggle}<DialogTitle>{t('settings')}</DialogTitle></div></DialogHeader>
           <div className="settings-expand">
-            <SemanticButton icon={Maximize} meaning="maximize" label="全屏设置"
+            <SemanticButton icon={Maximize} meaning="maximize" label={t('general_fullscreen')}
               onClick={() => useWorkspace.setState({ settingsPresentation: 'full' })} />
           </div>
           <RefreshStatus />
@@ -1000,7 +1000,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 {settingsSearchBox}
                 {navigation}
               </div>
-              <Splitter label="调整设置侧栏宽度" value={width} min={160} max={300} onResize={setSidebarDraft} onCommit={next => {
+              <Splitter label={t('general_resize')} value={width} min={160} max={300} onResize={setSidebarDraft} onCommit={next => {
                 set('settings_sidebar_width', next)
                 setSidebarDraft(null)
               }} onCollapse={() => {

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe } from 'lucide-react'
@@ -59,18 +60,19 @@ function parsePastedProxyAddress(raw: string): { scheme?: 'http' | 'socks5'; hos
   }
 }
 
-function saveErrorMessage(error: Error): string {
+function saveErrorMessage(error: Error, t: ReturnType<typeof useUI>): string {
   const message = String(error)
-  if (message.includes('InvalidProxyHost')) return '请输入有效的代理服务器地址。'
-  if (message.includes('InvalidProxyPort')) return '请输入 1 到 65535 之间的有效端口。'
-  if (message.includes('InvalidProxyAuth')) return '填写密码时必须同时填写用户名，且不能包含非法字符。'
-  if (message.includes('InvalidProxyScheme')) return '仅支持 HTTP 或 SOCKS5 代理协议。'
-  if (message.includes('ProxyCredentialError')) return '无法访问系统钥匙串以保存代理密码。'
-  if (message.includes('ProxyStorageError')) return '保存网络代理配置失败，请检查数据目录权限。'
-  return '保存网络代理设置失败，请重试。'
+  if (message.includes('InvalidProxyHost')) return t('proxy_hostError')
+  if (message.includes('InvalidProxyPort')) return t('proxy_portError')
+  if (message.includes('InvalidProxyAuth')) return t('proxy_authError')
+  if (message.includes('InvalidProxyScheme')) return t('proxy_protocolError')
+  if (message.includes('ProxyCredentialError')) return t('proxy_credentialError')
+  if (message.includes('ProxyStorageError')) return t('proxy_storageError')
+  return t('proxy_error')
 }
 
 export function NetworkProxySettings() {
+  const t = useUI()
   const cache = useQueryClient()
   const query = useQuery({
     queryKey: networkProxyKey,
@@ -163,15 +165,15 @@ export function NetworkProxySettings() {
     })
   }
 
-  const errorText = save.error ? saveErrorMessage(save.error) : ''
+  const errorText = save.error ? saveErrorMessage(save.error, t) : ''
 
   return (
-    <SettingSection settingId="general:network-proxy" title="网络代理">
+    <SettingSection settingId="general:network-proxy" title={t('proxy_title')}>
       <SettingCard>
         <SettingRow>
-          <FieldLabel id="network-proxy-mode-label" className="font-normal">代理模式</FieldLabel>
+          <FieldLabel id="network-proxy-mode-label" className="font-normal">{t('proxy_mode')}</FieldLabel>
           {query.isError ? (
-            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>重试</Button>
+            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>{t('reader_retry')}</Button>
           ) : (
             <ChoiceTabs
               disabled={!saved || save.isPending}
@@ -179,16 +181,16 @@ export function NetworkProxySettings() {
               onValueChange={handleModeChange}
               aria-labelledby="network-proxy-mode-label"
             >
-              <TabsTrigger value="system"><AnimatedGlyph meaning="monitor-cog" />遵循系统</TabsTrigger>
-              <TabsTrigger value="custom"><AnimatedGlyph icon={Globe} />启用代理</TabsTrigger>
-              <TabsTrigger value="off"><AnimatedGlyph meaning="x" />关闭</TabsTrigger>
+              <TabsTrigger value="system"><AnimatedGlyph meaning="monitor-cog" />{t('proxy_system')}</TabsTrigger>
+              <TabsTrigger value="custom"><AnimatedGlyph icon={Globe} />{t('proxy_enable')}</TabsTrigger>
+              <TabsTrigger value="off"><AnimatedGlyph meaning="x" />{t('reply_off')}</TabsTrigger>
             </ChoiceTabs>
           )}
         </SettingRow>
 
         {query.isError && (
           <SettingRow>
-            <FieldError>无法读取网络代理设置。</FieldError>
+            <FieldError>{t('proxy_load')}</FieldError>
           </SettingRow>
         )}
 
@@ -196,10 +198,10 @@ export function NetworkProxySettings() {
           <form className="space-y-3.5 px-3.5 py-3.5" onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_6.5rem]">
               <Field>
-                <FieldLabel htmlFor="network-proxy-scheme">协议</FieldLabel>
+                <FieldLabel htmlFor="network-proxy-scheme">{t('proxy_protocol')}</FieldLabel>
                 <SearchableSelect
                   id="network-proxy-scheme"
-                  label="代理协议"
+                  label={t('proxy_scheme')}
                   className="w-full"
                   disabled={save.isPending}
                   value={current.scheme}
@@ -208,7 +210,7 @@ export function NetworkProxySettings() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="network-proxy-host">地址</FieldLabel>
+                <FieldLabel htmlFor="network-proxy-host">{t('proxy_host')}</FieldLabel>
                 <Input
                   id="network-proxy-host"
                   required
@@ -221,7 +223,7 @@ export function NetworkProxySettings() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="network-proxy-port">端口</FieldLabel>
+                <FieldLabel htmlFor="network-proxy-port">{t('proxy_port')}</FieldLabel>
                 <Input
                   id="network-proxy-port"
                   required
@@ -238,7 +240,7 @@ export function NetworkProxySettings() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="network-proxy-username">用户名（选填）</FieldLabel>
+                <FieldLabel htmlFor="network-proxy-username">{t('proxy_username')}</FieldLabel>
                 <Input
                   id="network-proxy-username"
                   autoComplete="off"
@@ -248,13 +250,13 @@ export function NetworkProxySettings() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="network-proxy-password">密码（选填）</FieldLabel>
+                <FieldLabel htmlFor="network-proxy-password">{t('proxy_password')}</FieldLabel>
                 <Input
                   id="network-proxy-password"
                   type="password"
                   autoComplete="off"
                   disabled={save.isPending}
-                  placeholder={passwordSet ? '已保存' : ''}
+                  placeholder={passwordSet ? t('proxy_saved') : ''}
                   value={current.password}
                   onChange={event => patchDraft({ password: event.target.value, clearPassword: false })}
                 />
@@ -267,7 +269,7 @@ export function NetworkProxySettings() {
                     disabled={save.isPending}
                     onClick={() => patchDraft({ password: '', clearPassword: true })}
                   >
-                    清除已保存密码
+                    {t('proxy_clear')}
                   </Button>
                 )}
               </Field>
@@ -287,7 +289,7 @@ export function NetworkProxySettings() {
                     setDraft(null)
                   }}
                 >
-                  取消
+                  {t('list_cancel')}
                 </Button>
               )}
               <Button
@@ -295,7 +297,7 @@ export function NetworkProxySettings() {
                 size="sm"
                 disabled={save.isPending || !current.host.trim() || !current.port.trim() || !isDirty}
               >
-                {save.isPending ? '正在保存…' : '保存'}
+                {save.isPending ? t('proxy_saving') : t('note_save')}
               </Button>
             </div>
           </form>

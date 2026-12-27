@@ -81,17 +81,36 @@ export type MatchedSetting = {
   ranges: MatchRange[]
 }
 
+type Translate = ReturnType<typeof useUI>
+const generalLabels: Record<string, Parameters<Translate>[0]> = {
+  'general:language': 'language',
+  'general:network-proxy': 'proxy_title',
+  'general:access': 'access_title',
+  'general:window-close': 'general_close',
+  'general:open-mode': 'general_open',
+  'general:command-palette-tabs': 'general_tabs',
+  'general:clipboard-watch': 'general_clipboard',
+}
+
+function translateSetting(item: SettingRegistryItem, t: Translate): SettingRegistryItem {
+  const tabTitle = item.tab === 'skills' || item.tab === 'mcp' ? item.tabTitle : t(item.tab)
+  const groupLabel = t(['general','appearance','notifications'].includes(item.tab) ? 'basic'
+    : ['reader','feeds','categories'].includes(item.tab) ? 'content'
+    : ['ai','chat','article-ai','translation','tool-permissions','skills','mcp'].includes(item.tab) ? 'extensions' : 'software')
+  const key = generalLabels[item.id]
+  const label = key ? t(key) : item.isSection && tabTitle !== item.tabTitle ? tabTitle : item.label
+  return {...item, label, tabTitle, groupLabel, keywords: [...item.keywords, item.label, item.tabTitle] }
+}
+
 export function searchSettingsRegistry(query: string, t?: ReturnType<typeof useUI>): MatchedSetting[] {
   const entries = SETTINGS_REGISTRY.filter(item => availableSetting(item.tab) && (!webMode || !['general:network-proxy','general:window-close'].includes(item.id)))
+  const localized = t ? entries.map(item => translateSetting(item,t)) : entries
   const trimmed = query.trim()
   if (!trimmed) {
-    return entries.filter(item => item.isSection).map(item => ({ item, score: 0, ranges: [] }))
+    return localized.filter(item => item.isSection).map(item => ({ item, score: 0, ranges: [] }))
   }
   const matched: MatchedSetting[] = []
-  for (const entry of entries) {
-    const item = t && entry.id === 'general:language'
-      ? { ...entry, label: t('language'), tabTitle: t('general'), groupLabel: t('basic') }
-      : entry
+  for (const item of localized) {
     const res = scoreSearchableItem(trimmed, item.label, `${item.groupLabel} · ${item.tabTitle}`, item.keywords)
     if (!res) continue
     // 具体设置项稍微加一点权，避免只搜出模糊大类
