@@ -490,7 +490,7 @@ export function CategoryOverview({
                     select(
                       'feed',
                       label,
-                      sources.filter((s) => (s.feed || '未知来源') === label),
+                      sources.filter((s) => (s.feed || '') === label),
                     )
                   }
                   sources={selectSources(sources, reading, { ...filters, feed: undefined })}

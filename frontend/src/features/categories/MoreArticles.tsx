@@ -30,6 +30,7 @@ function Entry({
 }: Props & { source: OverviewSource; cards: boolean; lang: string; modes?: Map<string, string | undefined> }) {
   const article = usePreview(source)
   const show = useWorkspace((s) => s.preferences?.list_show_translated)
+  const uiText = useUI()
   const [failed, setFailed] = useState('')
   const client = useQueryClient()
   const anchor = useRef<HTMLDivElement>(null)
@@ -85,7 +86,7 @@ function Entry({
   const url = images && article?.cover?.url
   const titleText = title || source.feed
   const dateText = source.date.slice(5).replace('-', '/')
-  const actionLabel = translate.isError ? '重试翻译标题和摘要' : '翻译标题和摘要'
+  const actionLabel = translate.isError ? uiText('brief_retry') : uiText('brief_translate')
   const translateAction =
     translate.data?.status === 'skipped_same_lang' ? null : (
       <div className="relative z-10 flex items-center gap-1.5">
@@ -109,7 +110,7 @@ function Entry({
         </SimpleTooltip>
         {translate.isError && (
           <span role="alert" className="text-xs text-destructive">
-            翻译失败
+            {uiText('brief_failed')}
           </span>
         )}
       </div>
@@ -226,11 +227,11 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
       <div ref={headerRef} className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <h2 className="brief-heading">
           <FileText />
-          更多文章
+          {uiText('brief_more')}
         </h2>
         <ChoiceTabs
           className="toolbar-icon-tabs"
-          aria-label="更多文章布局"
+          aria-label={uiText('brief_layout')}
           value={cards ? 'cards' : 'list'}
           onValueChange={(v) => {
             if (v !== 'list' && v !== 'cards') return

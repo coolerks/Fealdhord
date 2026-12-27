@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { CircleCheck, CirclePause, Crosshair, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -11,11 +12,6 @@ import type {
   OverviewItem,
 } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
-const statuses = [
-  { value: 'active', label: '追踪中' },
-  { value: 'paused', label: '已暂停' },
-  { value: 'done', label: '已完成' },
-]
 export function OverviewGoals({
   id,
   config,
@@ -29,6 +25,12 @@ export function OverviewGoals({
   report?: OverviewReport | null
   renderItem: (item: OverviewItem) => React.ReactNode
 }) {
+  const uiText = useUI()
+  const statuses = [
+    { value: 'active', label: uiText('brief_active') },
+    { value: 'paused', label: uiText('palette_paused') },
+    { value: 'done', label: uiText('brief_done') },
+  ]
   const [edit, setEdit] = useState<{ index: number; goal: Goal }>()
   const active = config.goals.filter((g) => g.status === 'active')
   function save(goals: Goal[]) {
@@ -41,14 +43,14 @@ export function OverviewGoals({
       <div className="flex items-center justify-between gap-2">
         <h2 className="brief-heading">
           <Crosshair />
-          追踪目标
+          {uiText('brief_goals')}
         </h2>
-        <SimpleTooltip content="添加目标">
+        <SimpleTooltip content={uiText('brief_add')}>
           <Button
             variant="ghost"
             size="icon-sm"
             disabled={config.goals.length >= 8}
-            aria-label="添加目标"
+            aria-label={uiText('brief_add')}
             onClick={add}
           >
             <Plus />
@@ -64,7 +66,7 @@ export function OverviewGoals({
               <Button
                 variant="ghost"
                 className="-mx-2 h-auto w-[calc(100%+1rem)] items-start justify-between gap-2 px-2 py-1.5 text-left whitespace-normal"
-                aria-label={'编辑目标 ' + goal.text}
+                aria-label={uiText('brief_edit', { name: goal.text })}
                 onClick={() => setEdit({ index, goal })}
               >
                 <span className="min-w-0 leading-relaxed wrap-anywhere">{goal.text}</span>
@@ -80,7 +82,7 @@ export function OverviewGoals({
               ) : (
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="brief-dot" />
-                  {progress ? '本期暂无新进展' : '追踪中'}
+                  {progress ? uiText('brief_noChange') : uiText('brief_active')}
                 </span>
               )}
               {progress?.refs?.length && filter ? (
@@ -90,7 +92,7 @@ export function OverviewGoals({
                   className="mt-1 text-muted-foreground"
                   onClick={() => filter(goal.text, progress)}
                 >
-                  筛选相关文章 · {progress.refs.length}
+                  {uiText('brief_related')} · {progress.refs.length}
                 </Button>
               ) : null}
             </div>
@@ -106,17 +108,17 @@ export function OverviewGoals({
         {edit && (
           <DialogContent aria-describedby={undefined}>
             <DialogHeader>
-              <DialogTitle>追踪目标</DialogTitle>
+              <DialogTitle>{uiText('brief_goals')}</DialogTitle>
             </DialogHeader>
             <Textarea
-              aria-label="目标内容"
+              aria-label={uiText('brief_content')}
               maxLength={240}
               value={edit.goal.text}
-              placeholder="希望持续关注什么？"
+              placeholder={uiText('brief_placeholder')}
               onChange={(e) => setEdit({ ...edit, goal: { ...edit.goal, text: e.target.value } })}
             />
             <SearchableSelect
-              label="目标状态"
+              label={uiText('brief_status')}
               options={statuses}
               value={edit.goal.status}
               onValueChange={(status) => setEdit({ ...edit, goal: { ...edit.goal, status: status as Goal['status'] } })}
@@ -124,7 +126,7 @@ export function OverviewGoals({
             <DialogFooter>
               {edit.index < config.goals.length && (
                 <Button variant="ghost" onClick={() => save(config.goals.filter((_, i) => i !== edit.index))}>
-                  删除目标
+                  {uiText('brief_delete')}
                 </Button>
               )}
               <Button
@@ -135,7 +137,7 @@ export function OverviewGoals({
                   save(goals)
                 }}
               >
-                保存目标
+                {uiText('brief_save')}
               </Button>
             </DialogFooter>
           </DialogContent>

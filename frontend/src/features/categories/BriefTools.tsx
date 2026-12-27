@@ -22,20 +22,20 @@ export function ReadingStatus({
   filters,
   select,
 }: Actions & { sources: OverviewSource[]; visible: OverviewSource[]; reading: Reading }) {
-  const t = useUI()
+  const uiText = useUI()
   const client = useQueryClient()
   const mark = useMutation({ mutationFn: (ids: string[]) => batchSetReadWithUndo(client, ids, true) })
   if (!sources.length || !sources.every((s) => reading?.[s.id])) return null
   const read = sources.filter((s) => reading?.[s.id]?.read).length
   const favorite = sources.filter((s) => reading?.[s.id]?.favorite).length
   const unread = visible.filter((s) => !reading?.[s.id]?.read)
-  const label = Object.keys(filters).length ? '将筛选结果标为已读' : '将本期标为已读'
+  const label = Object.keys(filters).length ? uiText('brief_filtered') : uiText('brief_mark')
   return (
     <section className="brief-card">
       <div className="flex items-center justify-between">
         <h2 className="brief-heading">
           <BookOpenCheck />
-          我的阅读
+          {uiText('track_reading')}
         </h2>
         <SimpleTooltip content={label}>
           <Button
@@ -51,11 +51,11 @@ export function ReadingStatus({
       </div>
       <div className="mt-3 flex justify-between text-xs tabular-nums">
         <span>
-          {t('article_read')} {read} / {sources.length}
+          {uiText('article_read')} {read} / {sources.length}
         </span>
         <span>{Math.round((read / sources.length) * 100)}%</span>
       </div>
-      <progress aria-label="本期阅读进度" className="brief-progress" max={sources.length} value={read} />
+      <progress aria-label={uiText('brief_progress')} className="brief-progress" max={sources.length} value={read} />
       <div className="mt-2 flex gap-2">
         {(['unread', 'favorites'] as const).map((name, i) => (
           <Button
@@ -65,11 +65,11 @@ export function ReadingStatus({
             aria-pressed={filters.status?.label === name}
             onClick={() => select('status', name)}
           >
-            {t(name)} {i ? favorite : sources.length - read}
+            {uiText(name)} {i ? favorite : sources.length - read}
           </Button>
         ))}
       </div>
-      {mark.isError && <span role="alert">更新失败，请重试</span>}
+      {mark.isError && <span role="alert">{uiText('brief_error')}</span>}
     </section>
   )
 }
@@ -100,9 +100,9 @@ export function Topics({
 }
 
 export function ActiveFilters({ filters, select, clear, total }: Actions & { clear: () => void; total: number }) {
-  const t = useUI()
+  const uiText = useUI()
   const display = (key: string, value: string) =>
-    key === 'status' && (value === 'unread' || value === 'favorites') ? t(value) : value
+    key === 'status' && (value === 'unread' || value === 'favorites') ? uiText(value) : key === 'feed' && !value ? uiText('brief_unknown') : value
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       {Object.entries(filters).map(([key, f]) => (
@@ -110,7 +110,7 @@ export function ActiveFilters({ filters, select, clear, total }: Actions & { cle
           size="xs"
           variant="secondary"
           key={key}
-          aria-label={'移除筛选 ' + display(key, f.label)}
+          aria-label={uiText('brief_remove', { name: display(key, f.label) })}
           onClick={() => select(key as Dimension, f.label)}
         >
           <span className="max-w-36 truncate">{display(key, f.label)}</span>
@@ -118,10 +118,10 @@ export function ActiveFilters({ filters, select, clear, total }: Actions & { cle
         </Button>
       ))}
       <span role="status" className="text-xs text-muted-foreground">
-        {total} 篇
+        {uiText('brief_count', { n: String(total) })}
       </span>
       <Button variant="ghost" size="xs" onClick={clear}>
-        清除全部
+        {uiText('brief_clear')}
       </Button>
     </div>
   )
@@ -136,12 +136,13 @@ export function RecentNotes({
   open: (note: OverviewNote) => void
   busy: boolean
 }) {
+  const uiText = useUI()
   if (!notes.length) return null
   return (
     <section className="brief-card">
       <h2 className="brief-heading mb-2">
         <Highlighter />
-        近期高亮与笔记
+        {uiText('track_notes')}
       </h2>
       {notes.map((note) => (
         <Button
@@ -182,16 +183,17 @@ export function Questions({
   refs: (item: OverviewItem) => OverviewSource[]
   visible: OverviewSource[]
 }) {
+  const uiText = useUI()
   const choices = items.filter((item) => refs(item).some((s) => visible.includes(s)))
   if (!choices.length) return null
   return (
     <section className="brief-questions">
       <h2 className="brief-heading mb-2">
         <Sparkles />
-        深入了解
+        {uiText('track_questions')}
       </h2>
       {choices.map((q) => (
-        <SimpleTooltip key={q.text} content="在内嵌 AI 中追问">
+        <SimpleTooltip key={q.text} content={uiText('brief_ask')}>
           <Button
             variant="ghost"
             onClick={() => {

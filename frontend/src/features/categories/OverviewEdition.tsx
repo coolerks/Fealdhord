@@ -32,13 +32,14 @@ function formatShortDate(date: string) {
 }
 
 function Headline({ source, open, busy, hideFeed }: Actions & { source: OverviewSource; hideFeed?: boolean }) {
+  const uiText = useUI()
   const article = usePreview(source)
   const meta = hideFeed ? formatShortDate(source.date) : source.feed
   return (
     <div className="edition-headline">
       <div className="edition-label">
         <Newspaper />
-        <span>最新发布</span>
+        <span>{uiText('brief_latest')}</span>
         {meta && (
           <>
             <span aria-hidden="true">·</span>
@@ -90,6 +91,7 @@ function ArticleCover({ candidates }: { candidates: OverviewSource[] }) {
 }
 
 function CoverCandidate({ source, reject, next }: { source: OverviewSource; reject: () => void; next?: () => void }) {
+  const uiText = useUI()
   const query = usePreviewQuery(source)
   const url = query.data?.cover?.url
   useEffect(() => {
@@ -100,12 +102,12 @@ function CoverCandidate({ source, reject, next }: { source: OverviewSource; reje
     <>
       <img className="edition-landscape edition-photo" src={url} alt="" onError={reject} />
       {next && (
-        <SimpleTooltip content="切换文章首图">
+        <SimpleTooltip content={uiText('brief_switch')}>
           <Button
             size="icon-sm"
             variant="ghost"
             className="edition-switch"
-            aria-label="切换文章首图"
+            aria-label={uiText('brief_switch')}
             onClick={next}
           >
             <Images />
@@ -130,6 +132,7 @@ export function EditionLead({
   hideFeed?: boolean
   children?: React.ReactNode
 }) {
+  const uiText = useUI()
   return (
     <section className="edition-lead">
       {candidates.length ? (
@@ -143,7 +146,7 @@ export function EditionLead({
             <div className="edition-header">
               <h2 className="edition-label">
                 <Sparkles />
-                本期简报
+                {uiText('brief_issue')}
               </h2>
               {meta && <span className="edition-meta">{meta}</span>}
             </div>
@@ -190,7 +193,7 @@ export function ReadingPick({
       )}
       <span className="edition-byline">
         {score != null ? (
-          <span className="brief-score shrink-0" aria-label={'精选评分 ' + score}>
+          <span className="brief-score shrink-0" aria-label={uiText('brief_featured', { score: String(score) })}>
             ★ {score}
           </span>
         ) : (
@@ -247,6 +250,7 @@ export function PublicationChart({
   selectedLabel,
   ...actions
 }: ChartActions & { sources: OverviewSource[] }) {
+  const uiText = useUI()
   const [selected, setSelected] = useState('')
   const buckets = publicationBuckets(sources)
   if (buckets.length < 2) return null
@@ -256,11 +260,11 @@ export function PublicationChart({
     <section className="brief-card">
       <h2 className="brief-heading">
         <ChartNoAxesColumn />
-        发文分布
+        {uiText('brief_distribution')}
       </h2>
       <div className="mt-3 flex gap-1">
         {buckets.map(({ title, items }) => {
-          const label = title + ' · ' + items.length + ' 篇'
+          const label = title + ' · ' + uiText('brief_count', { n: String(items.length) })
           return (
             <SimpleTooltip key={title} content={label}>
               <Button
@@ -300,11 +304,12 @@ export function Sources({
   selectedLabel,
   ...actions
 }: ChartActions & { sources: OverviewSource[] }) {
+  const uiText = useUI()
   const [expanded, setExpanded] = useState<string>()
   const [all, setAll] = useState(false)
   const groups = new Map<string, OverviewSource[]>()
   for (const source of sources) {
-    const feed = source.feed || '未知来源'
+    const feed = source.feed || ''
     if (!groups.has(feed)) groups.set(feed, [])
     groups.get(feed)?.push(source)
   }
@@ -313,20 +318,20 @@ export function Sources({
     <section className="brief-card">
       <h2 className="brief-heading mb-2">
         <Radio />
-        来源分布
+        {uiText('brief_spread')}
       </h2>
       {rows.slice(0, all ? rows.length : 5).map(([feed, list]) => (
         <div key={feed}>
           <Button
             variant="ghost"
-            aria-label={feed + ' · ' + list.length + ' 篇'}
+            aria-label={(feed || uiText('brief_unknown')) + ' · ' + uiText('brief_count', { n: String(list.length) })}
             aria-pressed={onFilter ? selectedLabel === feed : undefined}
             aria-expanded={onFilter ? undefined : expanded === feed}
             className="my-1 h-auto w-full flex-col items-stretch gap-2 px-1.5 py-2 text-[13px] font-normal"
             onClick={() => (onFilter ? onFilter(feed, list) : setExpanded(expanded === feed ? undefined : feed))}
           >
             <span className="flex items-center gap-2">
-              <span className="truncate">{feed}</span>
+              <span className="truncate">{feed || uiText('brief_unknown')}</span>
               <span className="ml-auto text-muted-foreground tabular-nums">{list.length}</span>
               {!onFilter && <ChevronDown className={expanded === feed ? 'size-3 rotate-180' : 'size-3'} />}
             </span>
@@ -342,7 +347,7 @@ export function Sources({
       ))}
       {rows.length > 5 && (
         <Button size="sm" variant="ghost" onClick={() => setAll(!all)}>
-          {all ? '收起' : '全部 ' + rows.length + ' 个来源'}
+          {all ? uiText('inbox_collapse') : uiText('brief_sources', { n: String(rows.length) })}
         </Button>
       )}
     </section>

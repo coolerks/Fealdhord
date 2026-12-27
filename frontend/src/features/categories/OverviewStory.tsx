@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useId, useState } from 'react'
 import { ChevronDown, Files, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -63,6 +64,7 @@ export function SourceLink({
 }
 
 export function Story({ text, refs, open, busy }: Links & { text: string; refs: OverviewSource[] }) {
+  const uiText = useUI()
   const [expanded, setExpanded] = useState(false)
   const id = useId()
   if (!text) return null
@@ -104,9 +106,9 @@ export function Story({ text, refs, open, busy }: Links & { text: string; refs: 
             <Files />
             <span className="truncate">
               {refs[0].feed}
-              {feedCount > 1 ? ' 等' : ''}
+              {feedCount > 1 ? ' ' + uiText('brief_others') : ''}
             </span>{' '}
-            <span className="shrink-0">· {refs.length} 篇文章</span>
+            <span className="shrink-0">· {uiText('day_articles', { n: String(refs.length) })}</span>
             <ChevronDown className={expanded ? 'rotate-180' : ''} />
           </Button>
           <div
