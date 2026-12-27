@@ -47,7 +47,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
   return (
     <div className="space-y-2.5">
       <Field>
-        <FieldLabel id={labelID}>自动标为已读</FieldLabel>
+        <FieldLabel id={labelID}>{uiText('prefs_auto')}</FieldLabel>
         <ChoiceTabs
           aria-labelledby={labelID}
           disabled={disabled}
@@ -67,7 +67,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
         <div className="space-y-2.5 rounded-lg border border-border/80 bg-muted/25 p-3">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="feed-auto-read-days">早于天数</FieldLabel>
+              <FieldLabel htmlFor="feed-auto-read-days">{uiText('feed_days')}</FieldLabel>
               <Input
                 id="feed-auto-read-days"
                 type="number"
@@ -90,8 +90,8 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
                 disabled={disabled}
                 value={basis}
                 options={[
-                  { value: 'fetched_at', label: '按拉取时间' },
-                  { value: 'sort_at', label: '按发布时间' },
+                  { value: 'fetched_at', label: uiText('feed_fetched') },
+                  { value: 'sort_at', label: uiText('prefs_published') },
                 ]}
                 onValueChange={value => {
                   if (value === 'fetched_at' || value === 'sort_at') onChange({ auto_read_basis: value })
@@ -100,7 +100,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
             </Field>
           </div>
           <Field orientation="horizontal">
-            <FieldLabel htmlFor="feed-auto-read-skip-fav" className="font-normal">跳过已收藏的文章</FieldLabel>
+            <FieldLabel htmlFor="feed-auto-read-skip-fav" className="font-normal">{uiText('prefs_skip')}</FieldLabel>
             <Switch id="feed-auto-read-skip-fav" checked={skipFavorites} disabled={disabled}
               onCheckedChange={checked => onChange({ auto_read_skip_favorites: checked })} />
           </Field>
@@ -112,7 +112,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
 
 export function FeedSettings() {
   const locale = useLocale()
-  const t = useUI()
+  const uiText = useUI()
   const client = useQueryClient()
   const navigation = useNavigation()
   const editController = useRef<AbortController | null>(null)
@@ -193,14 +193,14 @@ export function FeedSettings() {
   }
 
   return <div className="space-y-6">
-    <SettingSection title={t('common_subscribe')}>
+    <SettingSection title={uiText('common_subscribe')}>
       <SettingCard>
         <form
           className="flex flex-wrap items-end gap-2 p-3.5"
           onSubmit={event => { event.preventDefault(); discover() }}
         >
           <Field className="min-w-0 flex-1">
-            <FieldLabel htmlFor="feed-url">订阅或网页地址</FieldLabel>
+            <FieldLabel htmlFor="feed-url">{uiText('feed_address')}</FieldLabel>
             <Input
               id="feed-url"
               type="url"
@@ -219,12 +219,12 @@ export function FeedSettings() {
           </Field>
           <Button type="submit" disabled={busy || !url.trim()}>
             <AnimatedGlyph meaning="search" />
-            {discovery.isPending ? '正在查找…' : '查找订阅'}
+            {discovery.isPending ? uiText('feed_finding') : uiText('feed_find')}
           </Button>
         </form>
         {discovery.error && <div className="px-3.5 py-2.5"><FieldError>{discovery.error.message}</FieldError></div>}
         {discovery.isSuccess && !candidates.length && (
-          <p role="status" className="px-3.5 py-2.5 text-[13px] text-muted-foreground">没有找到订阅</p>
+          <p role="status" className="px-3.5 py-2.5 text-[13px] text-muted-foreground">{uiText('feed_notFound')}</p>
         )}
         {candidates.length > 0 && (
           <form
@@ -254,7 +254,7 @@ export function FeedSettings() {
             }}
           >
             <Field>
-              <FieldLabel id="feed-candidates-label">选择订阅</FieldLabel>
+              <FieldLabel id="feed-candidates-label">{uiText('feed_choose')}</FieldLabel>
               <ChoiceTabs
                 orientation="vertical"
                 className="flex w-full flex-col items-stretch gap-1.5"
@@ -282,7 +282,7 @@ export function FeedSettings() {
               </ChoiceTabs>
             </Field>
             <Field>
-              <FieldLabel htmlFor="feed-title">订阅名称</FieldLabel>
+              <FieldLabel htmlFor="feed-title">{uiText('feed_name')}</FieldLabel>
               <Input id="feed-title" value={title} maxLength={512} disabled={busy} onChange={event => setTitle(event.target.value)} />
             </Field>
             {selected && (
@@ -306,9 +306,9 @@ export function FeedSettings() {
             <FeedCategoriesField items={categories} value={ids} onChange={setIDs} disabled={busy} />
             {action.error && !editing && !removing && <FieldError>{action.error.message}</FieldError>}
             <div className="flex justify-end gap-2">
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setCandidates([]); setSelected('') }}>{t('list_cancel')}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setCandidates([]); setSelected('') }}>{uiText('list_cancel')}</Button>
               <Button type="submit" size="sm" disabled={busy || !selected}>
-                <AnimatedGlyph meaning="plus" />{t('common_subscribe')}
+                <AnimatedGlyph meaning="plus" />{uiText('common_subscribe')}
               </Button>
             </div>
           </form>
@@ -317,21 +317,21 @@ export function FeedSettings() {
     </SettingSection>
 
     <SettingSection
-      title="已订阅"
+      title={uiText('feed_subscribed')}
       actions={
         <div className="flex flex-wrap items-center gap-3">
           {(hasErrors || statusFilter === 'error') && (
             <ChoiceTabs
-              aria-label="筛选订阅状态"
+              aria-label={uiText('feed_status')}
               value={statusFilter}
               onValueChange={value => { if (value === 'all' || value === 'error') setStatusFilter(value) }}
             >
-              <TabsTrigger value="all">{t('nav_shortAll')}</TabsTrigger>
-              <TabsTrigger value="error">异常</TabsTrigger>
+              <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
+              <TabsTrigger value="error">{uiText('feed_error')}</TabsTrigger>
             </ChoiceTabs>
           )}
           <div className="flex items-center gap-2">
-            <FieldLabel htmlFor="archived-feeds" className="text-xs font-normal text-muted-foreground">显示已归档订阅</FieldLabel>
+            <FieldLabel htmlFor="archived-feeds" className="text-xs font-normal text-muted-foreground">{uiText('feed_show')}</FieldLabel>
             <Switch id="archived-feeds" checked={archived} onCheckedChange={setArchived} />
           </div>
         </div>
@@ -341,8 +341,8 @@ export function FeedSettings() {
         <InputGroup data-animated-trigger>
           <InputGroupAddon><AnimatedGlyph meaning="search" className="size-3.5 [&_svg]:size-3.5" /></InputGroupAddon>
           <InputGroupInput
-            aria-label="筛选订阅"
-            placeholder="按名称或地址筛选…"
+            aria-label={uiText('feed_filter')}
+            placeholder={uiText('feed_search')}
             value={filter}
             onChange={event => setFilter(event.target.value)}
           />
@@ -352,17 +352,17 @@ export function FeedSettings() {
       {action.error && !candidates.length && !editing && !removing && <FieldError>{action.error.message}</FieldError>}
 
       <SettingCard>
-        {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">正在载入订阅…</p>}
+        {query.isPending && <p role="status" className="px-3.5 py-4 text-[13px] text-muted-foreground">{uiText('feed_loading')}</p>}
         {query.isError && (
           <SettingRow>
-            <FieldError>订阅载入失败</FieldError>
-            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{t('reader_retry')}</Button>
+            <FieldError>{uiText('feed_failed')}</FieldError>
+            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{uiText('reader_retry')}</Button>
           </SettingRow>
         )}
         {query.isSuccess && visibleFeeds.length === 0 && (
           <SettingEmpty
             icon={<AnimatedGlyph meaning="radio-tower" />}
-            title={filter.trim() || statusFilter === 'error' ? '没有匹配的订阅' : '暂无订阅'}
+            title={filter.trim() || statusFilter === 'error' ? uiText('feed_unmatched') : uiText('feed_none')}
           />
         )}
         {visibleFeeds.length > 0 && (() => {
@@ -435,14 +435,14 @@ export function FeedSettings() {
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <FeedIcon data={allowIcons || parseFeedBuiltinIcon(feed.icon_data) ? feed.icon_data : undefined} />
                       <strong className="min-w-0 font-medium [overflow-wrap:anywhere]">{feed.title}</strong>
-                      {feed.archived && <StatusBadge tone="muted">已归档</StatusBadge>}
-                      {!feed.archived && feed.last_error && <StatusBadge tone="error">异常</StatusBadge>}
+                      {feed.archived && <StatusBadge tone="muted">{uiText('feed_archived')}</StatusBadge>}
+                      {!feed.archived && feed.last_error && <StatusBadge tone="error">{uiText('feed_error')}</StatusBadge>}
                     </div>
                     <p className="truncate text-xs text-muted-foreground">{feed.url}</p>
                     {feed.last_error && (
                       <p className="text-xs text-destructive">
                         {feed.last_error}
-                        {feed.next_check_at && ' · ' + t('reply_next', {time:new Date(feed.next_check_at).toLocaleString(locale)})}
+                        {feed.next_check_at && ' · ' + uiText('reply_next', {time:new Date(feed.next_check_at).toLocaleString(locale)})}
                       </p>
                     )}
                     </div>
@@ -451,15 +451,15 @@ export function FeedSettings() {
                     {feed.archived ? (
                       <Button size="sm" variant="outline" disabled={busy}
                         onClick={() => action.mutate(() => rssAPI.restore({ id: feed.id, revision: feed.revision }))}>
-                        恢复订阅
+                        {uiText('feed_restore')}
                       </Button>
                     ) : (
                       <>
-                        <Button size="sm" variant="ghost" disabled={busy || refreshPending} aria-label={`刷新 ${feed.title}`}
+                        <Button size="sm" variant="ghost" disabled={busy || refreshPending} aria-label={uiText('feed_refreshName', { name: feed.title })}
                           onClick={() => { void startRefresh([feed.id]) }}>
-                          <AnimatedGlyph meaning="refresh" />{t('common_refresh')}
+                          <AnimatedGlyph meaning="refresh" />{uiText('common_refresh')}
                         </Button>
-                        <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑 ${feed.title}`} onClick={() => {
+                        <Button size="sm" variant="ghost" disabled={busy} aria-label={uiText('feed_editName', { name: feed.title })} onClick={() => {
                           action.reset()
                           setTracking(useTracking.getState().entries['feed:' + feed.id] ?? newTracking)
                           setInitialCategories(feed.category_ids ?? [])
@@ -481,11 +481,11 @@ export function FeedSettings() {
                             auto_read_skip_favorites: feed.auto_read_skip_favorites !== false,
                             category_ids: feed.category_ids ?? [],
                           })
-                        }}>{t('menu_edit')}</Button>
-                        <Button size="sm" variant="ghost" disabled={busy} aria-label={`归档 ${feed.title}`} onClick={() => {
+                        }}>{uiText('menu_edit')}</Button>
+                        <Button size="sm" variant="ghost" disabled={busy} aria-label={uiText('feed_archiveName', { name: feed.title })} onClick={() => {
                           action.reset()
                           setRemoving(feed)
-                        }}>{t('common_archive')}</Button>
+                        }}>{uiText('common_archive')}</Button>
                       </>
                     )}
                   </div>
@@ -503,7 +503,7 @@ export function FeedSettings() {
       {editing && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>编辑订阅</DialogTitle>
+            <DialogTitle>{uiText('feed_edit')}</DialogTitle>
           </DialogHeader>
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
@@ -529,12 +529,12 @@ export function FeedSettings() {
             <DialogBody>
               <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="edit-feed-title">{t('common_name')}</FieldLabel>
+                <FieldLabel htmlFor="edit-feed-title">{uiText('common_name')}</FieldLabel>
                 <Input id="edit-feed-title" required maxLength={512} value={editing.title} disabled={busy}
                   onChange={event => setEditing({ ...editing, title: event.target.value })} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="edit-feed-url">订阅地址</FieldLabel>
+                <FieldLabel htmlFor="edit-feed-url">{uiText('feed_url')}</FieldLabel>
                 <Input id="edit-feed-url" type="url" required maxLength={4096} value={editing.url} disabled={busy}
                   onChange={event => setEditing({ ...editing, url: event.target.value })} />
               </Field>
@@ -576,7 +576,7 @@ export function FeedSettings() {
               {JSON.stringify([...(editing.category_ids ?? [])].sort()) !== JSON.stringify([...initialCategories].sort()) && (
                 <Field orientation="horizontal">
                   <FieldLabel htmlFor="apply-existing-categories" className="font-normal">
-                    应用到现有 {navigation.data?.feeds?.find(feed => feed.id === editing.id)?.total ?? '…'} 篇文章
+                    {uiText('feed_apply', { n: navigation.data?.feeds?.find(feed => feed.id === editing.id)?.total?.toLocaleString(locale) ?? '…' })}
                   </FieldLabel>
                   <Switch id="apply-existing-categories" checked={editing.apply_existing !== false} disabled={busy}
                     onCheckedChange={value => setEditing({ ...editing, apply_existing: value })} />
@@ -588,10 +588,10 @@ export function FeedSettings() {
             </DialogBody>
             <DialogFooter>
               {action.isPending && editController.current && (
-                <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>取消保存</Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>{uiText('feed_cancelSave')}</Button>
               )}
-              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>{t('list_cancel')}</Button>
-              <Button disabled={busy} size="sm" type="submit">保存订阅</Button>
+              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>{uiText('list_cancel')}</Button>
+              <Button disabled={busy} size="sm" type="submit">{uiText('feed_save')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -600,9 +600,9 @@ export function FeedSettings() {
 
     <ConfirmDialog
       open={Boolean(removing)}
-      title={removing ? `归档“${removing.title}”？` : ''}
-      description="停止刷新并从常规浏览中隐藏文章。恢复后会重新显示，收藏和已读状态会保留。"
-      confirmLabel="确认归档"
+      title={removing ? uiText('feed_ask', { name: removing.title }) : ''}
+      description={uiText('feed_info')}
+      confirmLabel={uiText('shell_confirmArchive')}
       destructive={false}
       busy={busy}
       error={removing && action.error ? action.error.message : undefined}

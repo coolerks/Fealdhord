@@ -84,6 +84,10 @@ export function useLanguage() {
 export function useLocale() {
   return useTranslation(undefined, { i18n: instance }).i18n.language
 }
+// 仅供组件外的即时通知调用。渲染时使用 useUI 订阅语言变化。
+export function translateUI(key: keyof typeof base, values?: Record<string, string>) {
+  return instance.t(key, values ?? {})
+}
 export function useUI() {
   const { t } = useTranslation(undefined, { i18n: instance })
   return useCallback((key: keyof typeof base, values?: Record<string, string>) => t(key, values ?? {}), [t])

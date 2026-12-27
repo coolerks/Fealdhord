@@ -59,23 +59,23 @@ export function FeedIconField({
         else if (value) onChange(value === 'default')
       }}>
       <TabsTrigger value="site" disabled={!siteAvailable}>
-        {data ? <FeedIcon data={data} /> : <AnimatedGlyph meaning="external-link" />}网站图标
+        {data ? <FeedIcon data={data} /> : <AnimatedGlyph meaning="external-link" />}{uiText('feed_site')}
       </TabsTrigger>
       <TabsTrigger value="default" onClick={() => onChange(true)}>
         <span className={cn('inline-flex shrink-0', validColor && 'category-glyph')} style={{ color: validColor }}>
           <CustomIcon value={icon || 'radio-tower'} fallback="radio-tower" />
         </span>
-        内置图标
+        {uiText('feed_built')}
       </TabsTrigger>
       <TabsTrigger value="custom" disabled={!customAllowed}>
-        {customData ? <FeedIcon data={customData} /> : <AnimatedGlyph meaning="settings" />}自定义图标
+        {customData ? <FeedIcon data={customData} /> : <AnimatedGlyph meaning="settings" />}{uiText('feed_custom')}
       </TabsTrigger>
     </ChoiceTabs>
     {mode === 'default' && onIconChange && (
       <div className="space-y-2.5 pt-1">
         <IconPicker
           id={pickerID}
-          label="订阅图标"
+          label={uiText('feed_icon')}
           className="w-full"
           disabled={disabled}
           value={icon || 'radio-tower'}
@@ -97,7 +97,7 @@ export function FeedIconField({
       </div>
     )}
     {customURL !== undefined && <Field>
-      <FieldLabel htmlFor={inputID}>图标网址</FieldLabel>
+      <FieldLabel htmlFor={inputID}>{uiText('feed_iconURL')}</FieldLabel>
       <Input id={inputID} type="url" required maxLength={4096} disabled={disabled || !customAllowed}
         value={customURL} onChange={event => onCustomURLChange(event.target.value)} />
     </Field>}

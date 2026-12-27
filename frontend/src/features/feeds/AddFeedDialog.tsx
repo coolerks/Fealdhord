@@ -35,7 +35,7 @@ export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
   const labelID = useId()
   return (
     <Field>
-      <FieldLabel id={labelID}>自动翻译</FieldLabel>
+      <FieldLabel id={labelID}>{uiText('feed_auto')}</FieldLabel>
       <ChoiceTabs
         aria-labelledby={labelID}
         disabled={disabled}
@@ -43,7 +43,7 @@ export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
         onValueChange={next => { if (next === 'global' || next === 'on' || next === 'off') onChange(next) }}
       >
         <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />{uiText('common_inherit')}</TabsTrigger>
-        <TabsTrigger value="on"><AnimatedGlyph meaning="languages" />开启</TabsTrigger>
+        <TabsTrigger value="on"><AnimatedGlyph meaning="languages" />{uiText('feed_on')}</TabsTrigger>
         <TabsTrigger value="off"><AnimatedGlyph meaning="x" />{uiText('common_close')}</TabsTrigger>
       </ChoiceTabs>
     </Field>
@@ -75,16 +75,17 @@ export function FeedReaderOpenModeField({ value, onChange, disabled }: {
 export function FeedCategoriesField({ items, value, onChange, disabled }: {
   items: CategorySummary[]; value: string[]; onChange: (ids: string[]) => void; disabled: boolean
 }) {
+  const uiText = useUI()
   if (!items.length) return null
   return (
     <Field>
-      <FieldLabel>默认分类</FieldLabel>
+      <FieldLabel>{uiText('feed_category')}</FieldLabel>
       <SearchableSelect
-        label="默认分类"
+        label={uiText('feed_category')}
         className="w-full"
         disabled={disabled}
         value={value}
-        placeholder="选择默认分类"
+        placeholder={uiText('feed_pick')}
         options={items.map(item => ({ value: item.id, label: item.name }))}
         onValueChange={id => onChange(value.includes(id) ? value.filter(item => item !== id) : [...value, id])}
       />
@@ -159,7 +160,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
     },
     onSuccess: () => {
       invalidateRSS(client)
-      void notify(`已添加订阅「${title.trim() || trimmedURL}」`)
+      void notify(uiText('feed_added', { name: title.trim() || trimmedURL }))
       onAdded?.(trimmedURL)
       onClose()
     },
@@ -180,18 +181,18 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
         <ShakeContainer trigger={addMutation.failureCount}>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="add-feed-dialog-title">订阅名称</FieldLabel>
+            <FieldLabel htmlFor="add-feed-dialog-title">{uiText('feed_name')}</FieldLabel>
             <Input
               id="add-feed-dialog-title"
               maxLength={512}
               value={title}
               disabled={busy}
-              placeholder="留空则使用订阅源默认名称"
+              placeholder={uiText('feed_fallback')}
               onChange={event => setTitle(event.target.value)}
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="add-feed-dialog-url">订阅地址</FieldLabel>
+            <FieldLabel htmlFor="add-feed-dialog-url">{uiText('feed_url')}</FieldLabel>
             <Input
               id="add-feed-dialog-url"
               type="url"
@@ -254,7 +255,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
         <Button type="submit" size="sm" disabled={busy || !trimmedURL}>
           <MorphingContent stateKey={busy ? 'adding' : 'idle'}>
             <AnimatedGlyph meaning="plus" />
-            {busy ? '正在添加…' : '添加订阅'}
+            {busy ? uiText('feed_adding') : uiText('common_subscribe')}
           </MorphingContent>
         </Button>
       </DialogFooter>
