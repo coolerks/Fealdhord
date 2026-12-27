@@ -249,25 +249,25 @@ export function ThemeSettingsSection({
 
   const handleOpenFolder = () => {
     void themesAPI.openThemesDir().catch(err => {
-      toast.add({ title: '无法打开主题文件夹', description: String(err?.message ?? err) })
+      toast.add({ title: uiText('theme_folderFail'), description: String(err?.message ?? err) })
     })
   }
 
   const handleOpenURL = (url: string) => {
     void themesAPI.openURL(url).catch(() => {
-      toast.add({ title: '无法打开链接', description: url })
+      toast.add({ title: uiText('reader_openError'), description: url })
     })
   }
 
   const handleExport = (item: ThemeSummary) => {
     void themesAPI.exportZip(item.manifest.id).then(dest => {
       if (dest) {
-        toast.add({ title: `已导出主题「${item.manifest.name}」`, description: dest })
+        toast.add({ title: uiText('theme_exported', { name: item.manifest.name }), description: dest })
       }
     }).catch(err => {
       const msg = String(err?.message ?? err)
       if (msg.includes('Cancelled')) return
-      toast.add({ title: '导出主题失败', description: msg })
+      toast.add({ title: uiText('theme_exportFail'), description: msg })
     })
   }
 
@@ -277,15 +277,15 @@ export function ThemeSettingsSection({
       if (!zipPath) return
       const res = await themesAPI.importZip(zipPath, 'ask')
       if (res.conflict) {
-        setZipConflict({ zipPath, conflictId: res.conflictId ?? '', message: res.message ?? '主题已存在。' })
+        setZipConflict({ zipPath, conflictId: res.conflictId ?? '', message: res.message ?? uiText('theme_exists') })
         return
       }
       refreshThemes()
-      toast.add({ title: `已导入主题「${res.summary.manifest.name}」` })
+      toast.add({ title: uiText('theme_imported', { name: res.summary.manifest.name }) })
     } catch (err) {
       const msg = String((err as Error)?.message ?? err)
       if (msg.includes('Cancelled')) return
-      toast.add({ title: '导入主题包失败', description: msg })
+      toast.add({ title: uiText('theme_importFail'), description: msg })
     }
   }
 
@@ -295,9 +295,9 @@ export function ThemeSettingsSection({
       const res = await themesAPI.importZip(zipConflict.zipPath, mode)
       setZipConflict(null)
       refreshThemes()
-      toast.add({ title: `已导入主题「${res.summary.manifest.name}」` })
+      toast.add({ title: uiText('theme_imported', { name: res.summary.manifest.name }) })
     } catch (err) {
-      toast.add({ title: '导入主题包失败', description: String((err as Error)?.message ?? err) })
+      toast.add({ title: uiText('theme_importFail'), description: String((err as Error)?.message ?? err) })
     }
   }
 
@@ -306,7 +306,7 @@ export function ThemeSettingsSection({
       const cssPath = await themesAPI.pickCSSFile()
       if (!cssPath) return
       const filename = cssPath.split(/[/\\]/).pop() ?? ''
-      const baseName = filename.replace(/\.css$/i, '') || '自定义主题'
+      const baseName = filename.replace(/\.css$/i, '') || uiText('theme_custom')
       setCssImport({
         path: cssPath,
         name: baseName,
@@ -317,7 +317,7 @@ export function ThemeSettingsSection({
     } catch (err) {
       const msg = String((err as Error)?.message ?? err)
       if (msg.includes('Cancelled')) return
-      toast.add({ title: '选择 CSS 文件失败', description: msg })
+      toast.add({ title: uiText('theme_cssFail'), description: msg })
     }
   }
 
@@ -333,9 +333,9 @@ export function ThemeSettingsSection({
       )
       setCssImport(null)
       refreshThemes()
-      toast.add({ title: `已导入主题「${summary.manifest.name}」` })
+      toast.add({ title: uiText('theme_imported', { name: summary.manifest.name }) })
     } catch (err) {
-      toast.add({ title: '导入 CSS 主题失败', description: String((err as Error)?.message ?? err) })
+      toast.add({ title: uiText('theme_importFail'), description: String((err as Error)?.message ?? err) })
     }
   }
 
@@ -346,9 +346,9 @@ export function ThemeSettingsSection({
       await themesAPI.delete(target.manifest.id)
       setDeleteTarget(null)
       refreshThemes()
-      toast.add({ title: `已删除主题「${target.manifest.name}」` })
+      toast.add({ title: uiText('theme_removed', { name: target.manifest.name }) })
     } catch (err) {
-      toast.add({ title: '删除主题失败', description: String((err as Error)?.message ?? err) })
+      toast.add({ title: uiText('theme_removeFail'), description: String((err as Error)?.message ?? err) })
     }
   }
 
@@ -360,27 +360,27 @@ export function ThemeSettingsSection({
     <SettingSection settingId="appearance:theme-gallery" title={uiText('look_gallery')}>
       <SettingCard>
         <SettingRow>
-          <FieldLabel htmlFor="light-theme-select" className="font-normal">浅色模式主题</FieldLabel>
+          <FieldLabel htmlFor="light-theme-select" className="font-normal">{uiText('theme_light')}</FieldLabel>
           <SearchableSelect
             id="light-theme-select"
-            label="浅色模式主题"
+            label={uiText('theme_light')}
             className="min-w-44"
             value={lightThemeId || DEFAULT_THEME_ID}
             options={lightOptions}
             onValueChange={value => onSelectThemes(value, '')}
-            placeholder="选择浅色主题"
+            placeholder={uiText('theme_pickLight')}
           />
         </SettingRow>
         <SettingRow>
-          <FieldLabel htmlFor="dark-theme-select" className="font-normal">深色模式主题</FieldLabel>
+          <FieldLabel htmlFor="dark-theme-select" className="font-normal">{uiText('theme_dark')}</FieldLabel>
           <SearchableSelect
             id="dark-theme-select"
-            label="深色模式主题"
+            label={uiText('theme_dark')}
             className="min-w-44"
             value={darkThemeId || DEFAULT_THEME_ID}
             options={darkOptions}
             onValueChange={value => onSelectThemes('', value)}
-            placeholder="选择深色主题"
+            placeholder={uiText('theme_pickDark')}
           />
         </SettingRow>
       </SettingCard>
@@ -391,27 +391,27 @@ export function ThemeSettingsSection({
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline">
                 <Upload className="size-3.5" />
-                <span>导入主题</span>
+                <span>{uiText('theme_import')}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem onSelect={() => { void handleImportZip() }}>
-                导入主题包（.zip）
+                {uiText('theme_zip')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => { void handlePickCSS() }}>
-                导入单文件样式（.css）
+                {uiText('theme_css')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           <Button size="sm" variant="outline" onClick={handleOpenFolder}>
             <FolderOpen className="size-3.5" />
-            <span>打开主题文件夹</span>
+            <span>{uiText('theme_folder')}</span>
           </Button>
 
           <Button size="sm" variant="outline" onClick={handleDesignWithAI}>
             <Sparkles className="size-3.5" />
-            <span>让 AI 设计主题</span>
+            <span>{uiText('theme_design')}</span>
           </Button>
         </div>
 
@@ -433,8 +433,8 @@ export function ThemeSettingsSection({
             onValueChange={v => { if (v === 'all' || v === 'style' || v === 'stealth' || v === 'custom') setCategoryFilter(v) }}
           >
             <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
-            <TabsTrigger value="style">风格流派</TabsTrigger>
-            {hasStealthThemes && <TabsTrigger value="stealth">办公伪装</TabsTrigger>}
+            <TabsTrigger value="style">{uiText('theme_styles')}</TabsTrigger>
+            {hasStealthThemes && <TabsTrigger value="stealth">{uiText('theme_work')}</TabsTrigger>}
             {hasCustomThemes && <TabsTrigger value="custom">{uiText('common_custom')}</TabsTrigger>}
           </ChoiceTabs>
         </div>
@@ -475,7 +475,7 @@ export function ThemeSettingsSection({
                     onSelectThemes('', manifest.id)
                   }
                 }}
-                aria-label={`应用主题 ${manifest.name}`}
+                aria-label={uiText('theme_apply', { name: manifest.name })}
               >
                 {coverImage ? (
                   <img src={coverImage} alt={manifest.name} className="w-full h-full object-cover" />
@@ -485,12 +485,12 @@ export function ThemeSettingsSection({
                 <div className="absolute top-1.5 right-1.5 flex items-center gap-1">
                   {isLightActive && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-background/90 text-foreground border border-border shadow-xs">
-                      浅色使用中
+                      {uiText('theme_currentLight')}
                     </span>
                   )}
                   {isDarkActive && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-background/90 text-foreground border border-border shadow-xs">
-                      深色使用中
+                      {uiText('theme_currentDark')}
                     </span>
                   )}
                 </div>
@@ -510,14 +510,14 @@ export function ThemeSettingsSection({
                             type="button"
                             className="text-muted-foreground hover:text-primary p-0.5 rounded"
                             onClick={() => handleOpenURL(manifest.url!)}
-                            aria-label={`打开 ${manifest.name} 主页`}
+                            aria-label={uiText('theme_home', { name: manifest.name })}
                           >
                             <ExternalLink className="size-3" />
                           </button>
                         </SimpleTooltip>
                       )}
                     </div>
-                    <SimpleTooltip content="支持的明暗模式">
+                    <SimpleTooltip content={uiText('theme_modes')}>
                       <div className="flex items-center gap-1 text-muted-foreground flex-none">
                         {item.hasLight && <Sun className="size-3" />}
                         {item.hasDark && <Moon className="size-3" />}
@@ -540,7 +540,7 @@ export function ThemeSettingsSection({
                       onClick={() => setPreviewState({ id: manifest.id, tab: 'pages' })}
                     >
                       <Eye className="size-3" />
-                      <span>预览</span>
+                      <span>{uiText('theme_preview')}</span>
                     </Button>
                     {item.hasReadme && (
                       <Button
@@ -550,30 +550,30 @@ export function ThemeSettingsSection({
                         onClick={() => setPreviewState({ id: manifest.id, tab: 'readme' })}
                       >
                         <FileText className="size-3" />
-                        <span>介绍</span>
+                        <span>{uiText('theme_about')}</span>
                       </Button>
                     )}
                   </div>
                   <div className="flex items-center gap-0.5">
-                    <SimpleTooltip content="导出主题包">
+                    <SimpleTooltip content={uiText('theme_export')}>
                       <Button
                         size="icon"
                         variant="ghost"
                         className="size-7"
                         onClick={() => handleExport(item)}
-                        aria-label={`导出主题 ${manifest.name}`}
+                        aria-label={uiText('theme_exportName', { name: manifest.name })}
                       >
                         <Download className="size-3.5" />
                       </Button>
                     </SimpleTooltip>
                     {!item.builtin && (
-                      <SimpleTooltip content="删除主题">
+                      <SimpleTooltip content={uiText('theme_remove')}>
                         <Button
                           size="icon"
                           variant="ghost"
                           className="size-7 text-destructive hover:text-destructive"
                           onClick={() => setDeleteTarget(item)}
-                          aria-label={`删除主题 ${manifest.name}`}
+                          aria-label={uiText('theme_deleteName', { name: manifest.name })}
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
@@ -602,14 +602,14 @@ export function ThemeSettingsSection({
       <Dialog open={Boolean(deleteTarget)} onOpenChange={open => { if (!open) setDeleteTarget(null) }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>删除主题「{deleteTarget?.manifest.name}」？</DialogTitle>
+            <DialogTitle>{uiText('theme_askDelete', { name: deleteTarget?.manifest.name ?? '' })}</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            将从本地主题目录移除该主题的全部文件（含样式、字体与图片）。如当前正在使用该主题，将自动恢复为默认主题。
+            {uiText('theme_info')}
           </p>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>{uiText('list_cancel')}</Button>
-            <Button variant="destructive" size="sm" onClick={() => { void confirmDelete() }}>确认删除</Button>
+            <Button variant="destructive" size="sm" onClick={() => { void confirmDelete() }}>{uiText('theme_confirm')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -618,13 +618,13 @@ export function ThemeSettingsSection({
       <Dialog open={Boolean(zipConflict)} onOpenChange={open => { if (!open) setZipConflict(null) }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>主题标识冲突</DialogTitle>
+            <DialogTitle>{uiText('theme_conflict')}</DialogTitle>
           </DialogHeader>
           <p className="text-xs text-muted-foreground leading-relaxed">{zipConflict?.message}</p>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setZipConflict(null)}>{uiText('list_cancel')}</Button>
-            <Button variant="outline" size="sm" onClick={() => { void resolveZipConflict('copy') }}>另存为副本</Button>
-            <Button size="sm" onClick={() => { void resolveZipConflict('overwrite') }}>覆盖更新</Button>
+            <Button variant="outline" size="sm" onClick={() => { void resolveZipConflict('copy') }}>{uiText('theme_copy')}</Button>
+            <Button size="sm" onClick={() => { void resolveZipConflict('overwrite') }}>{uiText('theme_overwrite')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -633,46 +633,46 @@ export function ThemeSettingsSection({
       <Dialog open={Boolean(cssImport)} onOpenChange={open => { if (!open) setCssImport(null) }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>导入单文件 CSS 主题</DialogTitle>
+            <DialogTitle>{uiText('theme_single')}</DialogTitle>
           </DialogHeader>
           {cssImport && (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="css-import-name">主题名称</FieldLabel>
+                <FieldLabel htmlFor="css-import-name">{uiText('theme_name')}</FieldLabel>
                 <Input
                   id="css-import-name"
                   value={cssImport.name}
                   onChange={e => setCssImport({ ...cssImport, name: e.target.value })}
-                  placeholder="例如：我的护眼主题"
+                  placeholder={uiText('theme_example')}
                 />
               </div>
               <div className="space-y-1.5">
-                <FieldLabel>适用外观模式</FieldLabel>
+                <FieldLabel>{uiText('theme_mode')}</FieldLabel>
                 <ChoiceTabs
                   value={cssImport.mode}
                   onValueChange={v => { if (v === 'light' || v === 'dark') setCssImport({ ...cssImport, mode: v }) }}
                 >
                   <TabsTrigger value="light">
                     <Sun className="size-3.5" />
-                    <span>浅色样式（light.css）</span>
+                    <span>{uiText('look_light')} (light.css)</span>
                   </TabsTrigger>
                   <TabsTrigger value="dark">
                     <Moon className="size-3.5" />
-                    <span>深色样式（dark.css）</span>
+                    <span>{uiText('look_dark')} (dark.css)</span>
                   </TabsTrigger>
                 </ChoiceTabs>
               </div>
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="css-import-author">作者（可选）</FieldLabel>
+                <FieldLabel htmlFor="css-import-author">{uiText('theme_author')}</FieldLabel>
                 <Input
                   id="css-import-author"
                   value={cssImport.author}
                   onChange={e => setCssImport({ ...cssImport, author: e.target.value })}
-                  placeholder="可选"
+                  placeholder={uiText('theme_optional')}
                 />
               </div>
               <div className="space-y-1.5">
-                <FieldLabel htmlFor="css-import-url">主页链接（可选）</FieldLabel>
+                <FieldLabel htmlFor="css-import-url">{uiText('theme_url')}</FieldLabel>
                 <Input
                   id="css-import-url"
                   value={cssImport.url}
@@ -684,7 +684,7 @@ export function ThemeSettingsSection({
           )}
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setCssImport(null)}>{uiText('list_cancel')}</Button>
-            <Button size="sm" onClick={() => { void confirmImportCSS() }}>导入</Button>
+            <Button size="sm" onClick={() => { void confirmImportCSS() }}>{uiText('theme_submit')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
