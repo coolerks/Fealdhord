@@ -11,18 +11,8 @@ import { ChatMarkdown } from './ChatMarkdown'
 import type { OpenUIActionPayload } from './openui/actions'
 import { EditedFilesCard } from './EditedFilesCard'
 import type { RevealBatch } from './stream-reveal'
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { getToolMeta, summarizeToolActivity } from './tool-meta'
-
-const statusLabels: Record<string, string> = {
-  running: '进行中',
-  completed: '已完成',
-  denied: '未获授权',
-  failed: '失败',
-  interrupted: '已中断',
-  cancelled: '已取消',
-  unknown: '结果未知',
-}
 
 function statusTone(status: string) {
   switch (status) {
@@ -39,12 +29,17 @@ function statusTone(status: string) {
   }
 }
 
-function elapsedLabel(ms: number) {
+function elapsedLabel(ms: number, locale: string) {
   const seconds = Math.max(0, Math.round(ms / 1000))
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor(seconds / 60) % 60
   const rest = seconds % 60
-  return [hours ? `${hours} 小时` : '', minutes ? `${minutes} 分钟` : '', rest || !seconds ? `${rest} 秒` : ''].filter(Boolean).join(' ')
+  const unit = (value: number, unit: string) => {
+    const formatter = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' })
+    if (locale !== 'zh-Hans') return formatter.format(value)
+    return formatter.formatToParts(value).map(part => part.type === 'unit' ? ' ' + part.value : part.value).join('')
+  }
+  return [hours ? unit(hours, 'hour') : '', minutes ? unit(minutes, 'minute') : '', rest || !seconds ? unit(rest, 'second') : ''].filter(Boolean).join(' ')
 }
 
 function clearCollapsedSelection(panel: HTMLElement | null) {
@@ -78,21 +73,25 @@ function useDelayedTrue(active: boolean, delayMs = NEXT_ROUND_THINKING_DELAY_MS,
 }
 
 function ThinkingIndicator() {
+  const uiText = useUI()
   return <div className="py-0.5 text-sm text-muted-foreground">
-    <span className="chat-thinking-label" role="status">正在思考</span>
+    <span className="chat-thinking-label" role="status">{uiText('work_thinking')}</span>
   </div>
 }
 
 function RetryIndicator({ attempt, max }: { attempt: number; max: number }) {
+  const uiText = useUI()
+  const locale = useLocale()
   return <div className="py-0.5 text-sm text-muted-foreground">
-    <span className="chat-thinking-label" role="status">网络或服务异常，正在重试（第 {attempt}/{max} 次）…</span>
+    <span className="chat-thinking-label" role="status">{uiText('work_retry', { n: attempt.toLocaleString(locale), max: max.toLocaleString(locale) })}</span>
   </div>
 }
 
 function ToolPayload({ label, text, truncated }: { label: string; text: string; truncated?: boolean }) {
+  const uiText = useUI()
   return <div>
-    <div className="mb-1 text-xs text-muted-foreground">{label}{truncated && '（已截断）'}</div>
-    <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap break-all text-foreground">{text || '（空）'}</pre>
+    <div className="mb-1 text-xs text-muted-foreground">{truncated ? uiText('work_truncated', { label }) : label}</div>
+    <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-xs whitespace-pre-wrap break-all text-foreground">{text || uiText('work_empty')}</pre>
   </div>
 }
 
@@ -107,7 +106,16 @@ function ToolStep({ tool }: { tool: ReplyToolStep }) {
   const uiText = useUI()
   const meta = getToolMeta(tool.name, uiText)
   const isRunning = tool.status === 'running'
-  const status = statusLabels[tool.status] ?? '状态未知'
+  const statusLabels: Record<string, string> = {
+    running: uiText('work_running'),
+    completed: uiText('brief_done'),
+    denied: uiText('work_denied'),
+    failed: uiText('delivery_failed'),
+    interrupted: uiText('work_interrupted'),
+    cancelled: uiText('delivery_cancelled'),
+    unknown: uiText('delivery_unknown'),
+  }
+  const status = statusLabels[tool.status] ?? uiText('work_unknown')
   const tone = statusTone(tool.status)
   const hasData = tool.arguments != null || tool.result != null
   const icon = <span className="inline-flex shrink-0" data-tool-settled={statusTrack.settled ? 'true' : undefined}><AnimatedGlyph meaning={meta.icon} className="chat-activity-glyph shrink-0 text-muted-foreground" /></span>
@@ -142,8 +150,8 @@ function ToolStep({ tool }: { tool: ReplyToolStep }) {
     <div ref={panelRef} id={id}>
       <AnimatedCollapse open={open}>
         <div className="flex flex-col gap-2 py-1 pl-5">
-          {tool.arguments != null && <ToolPayload label="调用参数" text={tool.arguments} truncated={tool.argumentsTruncated} />}
-          {tool.result != null && <ToolPayload label="返回值" text={tool.result} truncated={tool.resultTruncated} />}
+          {tool.arguments != null && <ToolPayload label={uiText('work_args')} text={tool.arguments} truncated={tool.argumentsTruncated} />}
+          {tool.result != null && <ToolPayload label={uiText('work_result')} text={tool.result} truncated={tool.resultTruncated} />}
         </div>
       </AnimatedCollapse>
     </div>
@@ -155,19 +163,20 @@ function ProcessEntries({ entries, running, waiting }: {
   running: boolean
   waiting: boolean
 }) {
+  const uiText = useUI()
   return <div className="flex flex-col gap-1.5">
     {entries.map((entry, index) => <div key={index} className="flex flex-col gap-1.5">
       {entry.summary && <div>
-        {entry.thinking && <p className="mb-0.5 text-xs font-medium text-foreground/80">思考摘要</p>}
+        {entry.thinking && <p className="mb-0.5 text-xs font-medium text-foreground/80">{uiText('work_summary')}</p>}
         <ChatMarkdown text={entry.summary} streaming={running} />
       </div>}
       {entry.thinking && <div>
-        {entry.summary && <p className="mb-0.5 text-xs font-medium text-foreground/80">推理过程</p>}
+        {entry.summary && <p className="mb-0.5 text-xs font-medium text-foreground/80">{uiText('work_reasoning')}</p>}
         <p className="whitespace-pre-wrap text-xs leading-relaxed">{entry.thinking}</p>
       </div>}
-      {entry.reasoningTruncated && <p className="text-xs">思考内容已截断</p>}
-      {!entry.summary && !entry.thinking && entry.reasoningObserved && <p className="text-xs">{waiting ? '模型正在推理' : '模型已执行推理'}</p>}
-      {!!entry.tools?.length && <ul className="flex flex-col gap-0.5" aria-label="工具活动">
+      {entry.reasoningTruncated && <p className="text-xs">{uiText('work_cut')}</p>}
+      {!entry.summary && !entry.thinking && entry.reasoningObserved && <p className="text-xs">{waiting ? uiText('work_waiting') : uiText('work_reasoned')}</p>}
+      {!!entry.tools?.length && <ul className="flex flex-col gap-0.5" aria-label={uiText('work_activity')}>
         {entry.tools.map((tool, toolIndex) => <ToolStep key={toolIndex} tool={tool} />)}
       </ul>}
     </div>)}
@@ -205,7 +214,7 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
   const activity = runningMeta
     ? { text: runningMeta.runningSummary, icon: runningMeta.icon }
     : activeReasoningOnly
-      ? { text: '正在思考', icon: 'sparkles' as const }
+      ? { text: uiText('work_thinking'), icon: 'sparkles' as const }
       : summarizeToolActivity(toolNames, uiText)
 
   return <div className="text-sm text-muted-foreground">
@@ -233,6 +242,8 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
 }
 
 function SingleStageProgress({ message }: { message: Message }) {
+  const uiText = useUI()
+  const locale = useLocale()
   const panelId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const [toggle, setToggle] = useState<{ running: boolean; open: boolean }>()
@@ -272,7 +283,7 @@ function SingleStageProgress({ message }: { message: Message }) {
   if (!hasProcess) return null
 
   const duration = work?.durationMs ?? message.details?.durationMs
-  const label = typeof duration === 'number' ? `用时 ${elapsedLabel(duration)}` : '查看记录'
+  const label = typeof duration === 'number' ? uiText('work_elapsed', { time: elapsedLabel(duration, locale) }) : uiText('work_record')
 
   return <div className="text-sm text-muted-foreground">
     <Button type="button" variant="ghost" size="sm" className="-ml-2 border-0 px-2 text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground hover:aria-expanded:bg-muted hover:aria-expanded:text-foreground dark:hover:aria-expanded:bg-muted/50"
@@ -321,6 +332,8 @@ export function ReplyBody({
   onOpenUIAction?: (event: OpenUIActionPayload) => void
   openUISubmitDisabled?: boolean
 }) {
+  const uiText = useUI()
+  const locale = useLocale()
   const work = message.details?.work
   const positions = work?.positions
   const running = message.status === 'running'
@@ -365,7 +378,7 @@ export function ReplyBody({
     <div className="space-y-1">
       {steers.map((steer, index) => (
         <div key={`${steer.at}-${index}`} className="flex items-start gap-1.5 rounded-lg border border-border/80 bg-muted/45 px-2.5 py-1.5 text-xs text-muted-foreground">
-          <span className="shrink-0 font-medium text-foreground">中途引导</span>
+          <span className="shrink-0 font-medium text-foreground">{uiText('work_steer')}</span>
           <div className="min-w-0 whitespace-pre-wrap break-words"><SkillMarks skills={steer.skills} />{steer.text}</div>
         </div>
       ))}
@@ -432,8 +445,8 @@ export function ReplyBody({
 
   const totalDuration = message.details?.durationMs ?? work!.durationMs
   const label = typeof totalDuration === 'number'
-    ? `用时 ${elapsedLabel(totalDuration)}`
-    : '查看工作过程'
+    ? uiText('work_elapsed', { time: elapsedLabel(totalDuration, locale) })
+    : uiText('work_view')
 
   return <div className="flex flex-col gap-2">
     <div>
