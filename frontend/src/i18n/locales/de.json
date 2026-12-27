@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "Benachrichtigungskanäle einrichten",
   "taskEdit_enabled": "Aufgabe aktivieren",
   "taskEdit_save": "Änderungen speichern",
-  "taskEdit_create": "Aufgabe erstellen"
+  "taskEdit_create": "Aufgabe erstellen",
+  "scheduled_confirm": "„{{name}}“ löschen?",
+  "scheduled_inbox": "Benachrichtigungszentrale der App"
 }

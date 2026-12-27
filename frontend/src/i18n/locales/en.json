@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "Configure notification channels",
   "taskEdit_enabled": "Enable task",
   "taskEdit_save": "Save changes",
-  "taskEdit_create": "Create task"
+  "taskEdit_create": "Create task",
+  "scheduled_confirm": "Delete “{{name}}”?",
+  "scheduled_inbox": "In-app notification center"
 }

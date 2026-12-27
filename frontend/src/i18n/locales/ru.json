@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "Настроить каналы уведомлений",
   "taskEdit_enabled": "Включить задание",
   "taskEdit_save": "Сохранить изменения",
-  "taskEdit_create": "Создать задание"
+  "taskEdit_create": "Создать задание",
+  "scheduled_confirm": "Удалить «{{name}}»?",
+  "scheduled_inbox": "Центр уведомлений приложения"
 }

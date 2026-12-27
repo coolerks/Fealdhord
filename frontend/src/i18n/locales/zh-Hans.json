@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "前往配置通知渠道",
   "taskEdit_enabled": "启用此任务",
   "taskEdit_save": "保存修改",
-  "taskEdit_create": "创建任务"
+  "taskEdit_create": "创建任务",
+  "scheduled_confirm": "删除 {{name}}？",
+  "scheduled_inbox": "应用内通知中心"
 }

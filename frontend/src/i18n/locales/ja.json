@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "通知先を設定",
   "taskEdit_enabled": "タスクを有効化",
   "taskEdit_save": "変更を保存",
-  "taskEdit_create": "タスクを作成"
+  "taskEdit_create": "タスクを作成",
+  "scheduled_confirm": "「{{name}}」を削除しますか？",
+  "scheduled_inbox": "アプリ内通知センター"
 }

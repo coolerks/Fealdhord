@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "Configurar canales de aviso",
   "taskEdit_enabled": "Activar tarea",
   "taskEdit_save": "Guardar cambios",
-  "taskEdit_create": "Crear tarea"
+  "taskEdit_create": "Crear tarea",
+  "scheduled_confirm": "¿Eliminar «{{name}}»?",
+  "scheduled_inbox": "Centro de notificaciones de la aplicación"
 }

@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "알림 채널 설정",
   "taskEdit_enabled": "작업 활성화",
   "taskEdit_save": "변경 사항 저장",
-  "taskEdit_create": "작업 만들기"
+  "taskEdit_create": "작업 만들기",
+  "scheduled_confirm": "‘{{name}}’을(를) 삭제할까요?",
+  "scheduled_inbox": "앱 내 알림 센터"
 }

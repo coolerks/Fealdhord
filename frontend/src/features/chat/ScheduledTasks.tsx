@@ -227,7 +227,7 @@ export function ScheduledTasks({
     <Dialog open={Boolean(deleting)} onOpenChange={open => { if (!open && !busy) { setDeleting(undefined); mutation.reset() } }}>
       {deleting && <DialogContent onCloseAutoFocus={restoreDialogFocus}>
         <DialogHeader>
-          <DialogTitle>{uiText('common_delete')} {deleting.name}？</DialogTitle>
+          <DialogTitle>{uiText('scheduled_confirm', { name: deleting.name })}</DialogTitle>
           <DialogDescription>{uiText('scheduled_stop')}</DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-destructive">{error}</p>}
@@ -320,7 +320,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   const aiConfig = useQuery({ queryKey: aiConfigurationKey, queryFn: listAIConfiguration, retry: false })
 
   const availableChannels = (channels.data ?? []).filter(value => (value.enabled && value.verified) || task.channels?.includes(value.id))
-  const channelOptions = availableChannels.map(value => ({ label: value.name, value: value.id }))
+  const channelOptions = availableChannels.map(value => ({ label: value.id === BUILTIN_INBOX_CHANNEL_ID ? uiText('scheduled_inbox') : value.name, value: value.id }))
   const providers = aiConfig.data?.providers ?? []
   const enabledModels = (aiConfig.data?.models ?? []).filter(item => {
     const provider = providers.find(p => p.id === item.providerId && p.enabled)

@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "Configurer les canaux de notification",
   "taskEdit_enabled": "Activer cette tâche",
   "taskEdit_save": "Enregistrer les modifications",
-  "taskEdit_create": "Créer la tâche"
+  "taskEdit_create": "Créer la tâche",
+  "scheduled_confirm": "Supprimer « {{name}} » ?",
+  "scheduled_inbox": "Centre de notifications de l’application"
 }

@@ -1634,5 +1634,7 @@
   "taskEdit_configure": "前往設定通知管道",
   "taskEdit_enabled": "啟用此任務",
   "taskEdit_save": "儲存修改",
-  "taskEdit_create": "建立任務"
+  "taskEdit_create": "建立任務",
+  "scheduled_confirm": "刪除 {{name}}？",
+  "scheduled_inbox": "應用程式內通知中心"
 }

@@ -250,7 +250,7 @@ export function NotificationSettings() {
     mutationFn: (work: () => Promise<unknown>) => work(),
     onSettled: () => client.invalidateQueries({ queryKey: key, predicate: query => query.queryKey[1] !== 'wechat' }),
   })
-  const channelOptions = (channels.data ?? []).filter(value => value.enabled && value.verified).map(value => ({ label: value.name, value: value.id }))
+  const channelOptions = (channels.data ?? []).filter(value => value.enabled && value.verified).map(value => ({ label: value.id === BUILTIN_INBOX_CHANNEL_ID ? uiText('scheduled_inbox') : value.name, value: value.id }))
   const categoryOptions = (navigation.data?.categories ?? []).map(value => ({ label: value.name, value: value.id }))
 
   function askDelete(name: string, run: () => Promise<unknown>) {
@@ -335,7 +335,7 @@ export function NotificationSettings() {
           <SettingRow key={value.id}>
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="truncate font-medium">{value.name}</span>
+                <span className="truncate font-medium">{value.id === BUILTIN_INBOX_CHANNEL_ID ? uiText('scheduled_inbox') : value.name}</span>
                 {value.builtin ? (
                   <StatusBadge tone="active">{uiText('common_builtin')}</StatusBadge>
                 ) : (
