@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -14,7 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '
 import { SemanticButton } from '@/components/semantic-button'
 import { useWorkspace } from '@/stores/workspace'
 import { useNavigation } from '@/features/categories/use-navigation'
-import { scopes } from './Sidebar'
+import { getScopes } from './Sidebar'
 import { runCommand } from '@/lib/commands'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
@@ -69,11 +70,12 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
     return () => observer.disconnect()
   }, [])
 
+  const t = useUI()
   const title = preferences.selected_scope === 'feed'
-    ? navigation.data?.feeds?.find(feed => feed.id === preferences.selected_scope_id)?.title ?? '订阅'
+    ? navigation.data?.feeds?.find(feed => feed.id === preferences.selected_scope_id)?.title ?? t('feeds')
     : preferences.selected_scope === 'category'
-      ? navigation.data?.categories?.find(category => category.id === preferences.selected_scope_id)?.name ?? '分类'
-      : scopes.find(scope => scope.id === preferences.selected_scope)?.title ?? '全部文章'
+      ? navigation.data?.categories?.find(category => category.id === preferences.selected_scope_id)?.name ?? t('categories')
+      : getScopes(t).find(scope => scope.id === preferences.selected_scope)?.title ?? t('cmd_all')
   const categoryAIStatus = useContextAIStatus('category', preferences.selected_scope === 'category' ? preferences.selected_scope_id : '')
   const hasCategoryTabs = Boolean(categoryTabs)
   const tier = resolveToolbarTier(toolbarWidth, hasCategoryTabs)

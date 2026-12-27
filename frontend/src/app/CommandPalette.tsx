@@ -1,3 +1,4 @@
+import { useUI, useLocale } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -287,7 +288,11 @@ export function CommandPalette() {
   }, [open, submenu, selectedValue, effectiveDark])
 
   // ── 上下文与静态命令 ──
-  const staticCommands = useMemo(() => buildStaticCommands(), [])
+  const t = useUI()
+  const locale = useLocale()
+  const staticCommands = useMemo(() => buildStaticCommands().map(item => locale !== 'zh-Hans' && item.commandId
+    ? { ...item, label: t(`cmd_${item.commandId}`), keywords: [...item.keywords, item.label] }
+    : item), [locale, t])
   const contextCommands = useMemo(() => {
     const selectedArticleId = preferences?.reader_open ? preferences.selected_article_id : ''
     const cachedArticle = selectedArticleId ? client.getQueryData<Article>(['article', selectedArticleId]) : undefined
