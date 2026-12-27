@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { translateUI, useUI } from '@/i18n'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -54,6 +54,7 @@ export function GroupIcon({ group }: { group: Group }) {
 export type GroupAction = 'edit' | 'archive' | 'remove' | 'open-folder'
 
 export function GroupMenu({ children, onAction, disabled }: { children: ReactElement; onAction: (action: GroupAction) => void; disabled: boolean }) {
+  const uiText = useUI()
   return <ContextMenu>
     <ContextMenuTrigger asChild disabled={disabled} data-conversation-menu onKeyDown={event => {
       if (disabled || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return
@@ -64,22 +65,22 @@ export function GroupMenu({ children, onAction, disabled }: { children: ReactEle
         bubbles: true, cancelable: true, clientX: left, clientY: bottom,
       }))
     }}>{children}</ContextMenuTrigger>
-    <ContextMenuContent aria-label="分组操作" className="action-menu">
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开所在文件夹</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><AnimatedGlyph icon={Pencil} meaning="square-pen" />编辑分组</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><AnimatedGlyph icon={Archive} meaning="archive" />归档分组</ContextMenuItem>
-      <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><AnimatedGlyph icon={Trash2} meaning="delete" />移除分组</ContextMenuItem>
+    <ContextMenuContent aria-label={uiText('group_actions')} className="action-menu">
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><AnimatedGlyph icon={FolderOpen} meaning="folder-output" />{uiText('conversation_folder')}</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><AnimatedGlyph icon={Pencil} meaning="square-pen" />{uiText('group_edit')}</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><AnimatedGlyph icon={Archive} meaning="archive" />{uiText('group_archive')}</ContextMenuItem>
+      <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><AnimatedGlyph icon={Trash2} meaning="delete" />{uiText('group_remove')}</ContextMenuItem>
     </ContextMenuContent>
   </ContextMenu>
 }
 
 export function groupActionError(error: unknown) {
   const code = error instanceof Error ? error.message : ''
-  if (code.includes('ChatFolderUnavailable')) return '所选文件夹已不可用。'
-  if (code.includes('ChatGroupUnavailable')) return '分组已不可用，请刷新后重试。'
-  if (code.includes('Conflict')) return '请先等待组内会话回复结束或停止回复。'
-  if (code.includes('ValidationError')) return '请检查分组名称、文件夹、图标与颜色。'
-  return '无法保存分组变更，请重试。'
+  if (code.includes('ChatFolderUnavailable')) return translateUI('group_folderGone')
+  if (code.includes('ChatGroupUnavailable')) return translateUI('group_gone')
+  if (code.includes('Conflict')) return translateUI('group_busy')
+  if (code.includes('ValidationError')) return translateUI('group_invalid')
+  return translateUI('group_failed')
 }
 
 export function ConversationGroupDialog({ groupID, onClose, onSaved }: {
@@ -94,10 +95,10 @@ export function ConversationGroupDialog({ groupID, onClose, onSaved }: {
   if (groupID && (!details.data || details.isFetching)) {
     return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>编辑会话分组</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{uiText('group_editTitle')}</DialogTitle></DialogHeader>
         {details.isError ? <><FieldError>{groupActionError(details.error)}</FieldError>
           <Button variant="outline" onClick={() => void details.refetch()}>{uiText('reader_retry')}</Button></> :
-          <p role="status">正在读取分组…</p>}
+          <p role="status">{uiText('group_loading')}</p>}
       </DialogContent>
     </Dialog>
   }
@@ -121,7 +122,7 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
   const busy = picker.isPending || save.isPending
   return <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
     <DialogContent aria-describedby={undefined}>
-      <DialogHeader><DialogTitle>{group ? '编辑会话分组' : '新建会话分组'}</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>{group ? uiText('group_editTitle') : uiText('group_newTitle')}</DialogTitle></DialogHeader>
       <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
         event.preventDefault()
         if (!busy && name.trim()) save.mutate()
@@ -129,7 +130,7 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
         <DialogBody className="flex flex-col gap-4">
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="new-chat-group-name">分组名称</FieldLabel>
+              <FieldLabel htmlFor="new-chat-group-name">{uiText('group_name')}</FieldLabel>
               <Input id="new-chat-group-name" value={name} required maxLength={160} disabled={busy}
                 onChange={event => setName(event.target.value)} />
             </Field>
@@ -137,20 +138,20 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
               onIconChange={setIcon} onColorChange={setColor} />
           </FieldGroup>
           <Button type="button" variant="outline" size="sm" className="self-start" disabled={busy || folders.length >= 32}
-            onClick={() => picker.mutate()}><Folder />添加文件夹</Button>
+            onClick={() => picker.mutate()}><Folder />{uiText('group_add')}</Button>
           {folders.length > 0 && <ul className="flex flex-col gap-1">
             {folders.map(folder => <li key={folder} className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate text-sm" title={folder}>{folder}</span>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`移除文件夹 ${folder}`} disabled={busy}
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={uiText('group_drop', { folder })} disabled={busy}
                 onClick={() => setFolders(current => current.filter(value => value !== folder))}><X aria-hidden="true" /></Button>
             </li>)}
           </ul>}
-          {picker.isError && <FieldError>无法选择文件夹，请重试。</FieldError>}
+          {picker.isError && <FieldError>{uiText('group_pick')}</FieldError>}
           {save.isError && <FieldError>{groupActionError(save.error)}</FieldError>}
         </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
-          <Button type="submit" disabled={busy || !name.trim()}>{group ? '保存' : '创建分组'}</Button>
+          <Button type="submit" disabled={busy || !name.trim()}>{group ? uiText('note_save') : uiText('group_create')}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

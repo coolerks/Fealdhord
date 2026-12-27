@@ -1384,5 +1384,22 @@
   "conversation_archive": "归档“{{name}}”？",
   "conversation_delete": "删除“{{name}}”？",
   "conversation_restore": "归档后可在设置的「归档管理」中恢复。",
-  "conversation_permanent": "会话及其中的消息将永久删除。"
+  "conversation_permanent": "会话及其中的消息将永久删除。",
+  "group_actions": "分组操作",
+  "group_edit": "编辑分组",
+  "group_archive": "归档分组",
+  "group_remove": "移除分组",
+  "group_folderGone": "所选文件夹已不可用。",
+  "group_gone": "分组已不可用，请刷新后重试。",
+  "group_busy": "请先等待组内会话回复结束或停止回复。",
+  "group_invalid": "请检查分组名称、文件夹、图标与颜色。",
+  "group_failed": "无法保存分组变更，请重试。",
+  "group_editTitle": "编辑会话分组",
+  "group_newTitle": "新建会话分组",
+  "group_loading": "正在读取分组…",
+  "group_name": "分组名称",
+  "group_add": "添加文件夹",
+  "group_drop": "移除文件夹 {{folder}}",
+  "group_pick": "无法选择文件夹，请重试。",
+  "group_create": "创建分组"
 }

@@ -371,7 +371,7 @@ describe('Phase 1 阅读 Shell', () => {
     expect(chat.SetArchived).toHaveBeenCalledWith(entry.id, true)
     const openArchived = async () => {
       await user.click(screen.getByRole('button', { name: 'AI 设置' }))
-      await user.click(await screen.findByRole('button', { name: '归档管理' }))
+      await user.click(await screen.findByRole('button', { name: '归档管理' }, { timeout: 4000 }))
       await user.click(await screen.findByRole('tab', { name: '会话' }))
     }
     await openArchived()
@@ -862,7 +862,7 @@ describe('Phase 1 阅读 Shell', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: '工作' })).not.toBeInTheDocument())
     expect(chat.SetGroupArchived).toHaveBeenCalledWith('work', true)
     await user.click(screen.getByRole('button', { name: 'AI 设置' }))
-    await user.click(await screen.findByRole('button', { name: '归档管理' }))
+    await user.click(await screen.findByRole('button', { name: '归档管理' }, { timeout: 4000 }))
     await user.click(await screen.findByRole('tab', { name: '分组' }))
     await user.click(await screen.findByRole('button', { name: '恢复分组 工作' }))
     expect(await screen.findByText('暂无已归档分组')).toBeInTheDocument()

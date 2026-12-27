@@ -1384,5 +1384,22 @@
   "conversation_archive": "Archive “{{name}}”?",
   "conversation_delete": "Delete “{{name}}”?",
   "conversation_restore": "Restore it later from archive management in Settings.",
-  "conversation_permanent": "The conversation and its messages will be permanently deleted."
+  "conversation_permanent": "The conversation and its messages will be permanently deleted.",
+  "group_actions": "Group actions",
+  "group_edit": "Edit group",
+  "group_archive": "Archive group",
+  "group_remove": "Remove group",
+  "group_folderGone": "The selected folder is no longer available.",
+  "group_gone": "Group unavailable. Refresh and try again.",
+  "group_busy": "Wait for replies in this group to finish or stop them.",
+  "group_invalid": "Check the group name, folders, icon and color.",
+  "group_failed": "Couldn’t save group changes. Try again.",
+  "group_editTitle": "Edit conversation group",
+  "group_newTitle": "New conversation group",
+  "group_loading": "Loading group…",
+  "group_name": "Group name",
+  "group_add": "Add folder",
+  "group_drop": "Remove folder {{folder}}",
+  "group_pick": "Couldn’t select folder. Try again.",
+  "group_create": "Create group"
 }

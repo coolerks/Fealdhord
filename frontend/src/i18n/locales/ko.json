@@ -1384,5 +1384,22 @@
   "conversation_archive": "‘{{name}}’을(를) 보관할까요?",
   "conversation_delete": "‘{{name}}’을(를) 삭제할까요?",
   "conversation_restore": "설정의 보관함 관리에서 복원할 수 있습니다.",
-  "conversation_permanent": "대화와 메시지가 영구 삭제됩니다."
+  "conversation_permanent": "대화와 메시지가 영구 삭제됩니다.",
+  "group_actions": "그룹 작업",
+  "group_edit": "그룹 편집",
+  "group_archive": "그룹 보관",
+  "group_remove": "그룹 제거",
+  "group_folderGone": "선택한 폴더를 사용할 수 없습니다.",
+  "group_gone": "그룹을 사용할 수 없습니다. 새로고침 후 다시 시도하세요.",
+  "group_busy": "그룹 내 답변이 끝날 때까지 기다리거나 중지하세요.",
+  "group_invalid": "그룹 이름, 폴더, 아이콘과 색상을 확인하세요.",
+  "group_failed": "그룹 변경을 저장할 수 없습니다. 다시 시도하세요.",
+  "group_editTitle": "대화 그룹 편집",
+  "group_newTitle": "새 대화 그룹",
+  "group_loading": "그룹 불러오는 중…",
+  "group_name": "그룹 이름",
+  "group_add": "폴더 추가",
+  "group_drop": "폴더 {{folder}} 제거",
+  "group_pick": "폴더를 선택할 수 없습니다. 다시 시도하세요.",
+  "group_create": "그룹 만들기"
 }

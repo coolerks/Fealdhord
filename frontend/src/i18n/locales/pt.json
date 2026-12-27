@@ -1384,5 +1384,22 @@
   "conversation_archive": "Arquivar “{{name}}”?",
   "conversation_delete": "Excluir “{{name}}”?",
   "conversation_restore": "Restaure na gestão de arquivos nas configurações.",
-  "conversation_permanent": "A conversa e suas mensagens serão excluídas permanentemente."
+  "conversation_permanent": "A conversa e suas mensagens serão excluídas permanentemente.",
+  "group_actions": "Ações do grupo",
+  "group_edit": "Editar grupo",
+  "group_archive": "Arquivar grupo",
+  "group_remove": "Remover grupo",
+  "group_folderGone": "A pasta selecionada não está mais disponível.",
+  "group_gone": "Grupo indisponível. Atualize e tente novamente.",
+  "group_busy": "Aguarde o fim das respostas no grupo ou interrompa-as.",
+  "group_invalid": "Confira o nome, as pastas, o ícone e a cor do grupo.",
+  "group_failed": "Não foi possível salvar o grupo. Tente novamente.",
+  "group_editTitle": "Editar grupo de conversas",
+  "group_newTitle": "Novo grupo de conversas",
+  "group_loading": "Carregando grupo…",
+  "group_name": "Nome do grupo",
+  "group_add": "Adicionar pasta",
+  "group_drop": "Remover pasta {{folder}}",
+  "group_pick": "Não foi possível selecionar a pasta. Tente novamente.",
+  "group_create": "Criar grupo"
 }

@@ -1384,5 +1384,22 @@
   "conversation_archive": "「{{name}}」をアーカイブしますか？",
   "conversation_delete": "「{{name}}」を削除しますか？",
   "conversation_restore": "設定のアーカイブ管理から復元できます。",
-  "conversation_permanent": "会話とメッセージが完全に削除されます。"
+  "conversation_permanent": "会話とメッセージが完全に削除されます。",
+  "group_actions": "グループ操作",
+  "group_edit": "グループを編集",
+  "group_archive": "グループをアーカイブ",
+  "group_remove": "グループを削除",
+  "group_folderGone": "選択したフォルダーは利用できません。",
+  "group_gone": "グループを利用できません。更新して再試行してください。",
+  "group_busy": "グループ内の返信が終わるまで待つか、停止してください。",
+  "group_invalid": "グループ名、フォルダー、アイコン、色を確認してください。",
+  "group_failed": "グループの変更を保存できません。再試行してください。",
+  "group_editTitle": "会話グループを編集",
+  "group_newTitle": "新しい会話グループ",
+  "group_loading": "グループを読み込み中…",
+  "group_name": "グループ名",
+  "group_add": "フォルダーを追加",
+  "group_drop": "フォルダー {{folder}} を削除",
+  "group_pick": "フォルダーを選択できません。再試行してください。",
+  "group_create": "グループを作成"
 }

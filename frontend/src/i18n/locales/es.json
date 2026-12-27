@@ -1384,5 +1384,22 @@
   "conversation_archive": "¿Archivar «{{name}}»?",
   "conversation_delete": "¿Eliminar «{{name}}»?",
   "conversation_restore": "Puedes restaurarla desde la gestión de archivos en Ajustes.",
-  "conversation_permanent": "Se eliminarán definitivamente la conversación y sus mensajes."
+  "conversation_permanent": "Se eliminarán definitivamente la conversación y sus mensajes.",
+  "group_actions": "Acciones del grupo",
+  "group_edit": "Editar grupo",
+  "group_archive": "Archivar grupo",
+  "group_remove": "Quitar grupo",
+  "group_folderGone": "La carpeta seleccionada ya no está disponible.",
+  "group_gone": "Grupo no disponible. Actualiza e inténtalo de nuevo.",
+  "group_busy": "Espera a que terminen las respuestas del grupo o detenlas.",
+  "group_invalid": "Comprueba el nombre, las carpetas, el icono y el color del grupo.",
+  "group_failed": "No se guardaron los cambios del grupo. Inténtalo de nuevo.",
+  "group_editTitle": "Editar grupo de conversaciones",
+  "group_newTitle": "Nuevo grupo de conversaciones",
+  "group_loading": "Cargando grupo…",
+  "group_name": "Nombre del grupo",
+  "group_add": "Añadir carpeta",
+  "group_drop": "Quitar carpeta {{folder}}",
+  "group_pick": "No se pudo elegir la carpeta. Inténtalo de nuevo.",
+  "group_create": "Crear grupo"
 }

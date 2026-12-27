@@ -1384,5 +1384,22 @@
   "conversation_archive": "„{{name}}“ archivieren?",
   "conversation_delete": "„{{name}}“ löschen?",
   "conversation_restore": "Unter Einstellungen in der Archivverwaltung wiederherstellbar.",
-  "conversation_permanent": "Das Gespräch und seine Nachrichten werden endgültig gelöscht."
+  "conversation_permanent": "Das Gespräch und seine Nachrichten werden endgültig gelöscht.",
+  "group_actions": "Gruppenaktionen",
+  "group_edit": "Gruppe bearbeiten",
+  "group_archive": "Gruppe archivieren",
+  "group_remove": "Gruppe entfernen",
+  "group_folderGone": "Der gewählte Ordner ist nicht mehr verfügbar.",
+  "group_gone": "Gruppe nicht verfügbar. Aktualisieren und erneut versuchen.",
+  "group_busy": "Antworten in dieser Gruppe abwarten oder stoppen.",
+  "group_invalid": "Gruppennamen, Ordner, Symbol und Farbe prüfen.",
+  "group_failed": "Gruppe konnte nicht gespeichert werden. Erneut versuchen.",
+  "group_editTitle": "Gesprächsgruppe bearbeiten",
+  "group_newTitle": "Neue Gesprächsgruppe",
+  "group_loading": "Gruppe wird geladen…",
+  "group_name": "Gruppenname",
+  "group_add": "Ordner hinzufügen",
+  "group_drop": "Ordner {{folder}} entfernen",
+  "group_pick": "Ordnerauswahl fehlgeschlagen. Erneut versuchen.",
+  "group_create": "Gruppe erstellen"
 }
