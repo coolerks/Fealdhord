@@ -901,5 +901,10 @@
   "stream_score": "Оценка",
   "stream_first": "Первое обновление за 30 дней",
   "stream_count": "Статей за 30 дней: {{n}}",
-  "stream_refresh": "Обновите ленты, чтобы увидеть статьи за сегодня."
+  "stream_refresh": "Обновите ленты, чтобы увидеть статьи за сегодня.",
+  "look_gallery": "Галерея тем",
+  "palette_bento": "Панель Bento",
+  "palette_editorial": "Первая полоса",
+  "palette_digest": "Дайджест журнала",
+  "palette_focus": "Лента для чтения"
 }

@@ -901,5 +901,10 @@
   "stream_score": "Pontuação",
   "stream_first": "Primeira atualização em 30 dias",
   "stream_count": "Artigos em 30 dias: {{n}}",
-  "stream_refresh": "Atualize os feeds para ver os artigos de hoje."
+  "stream_refresh": "Atualize os feeds para ver os artigos de hoje.",
+  "look_gallery": "Galeria de temas",
+  "palette_bento": "Painel Bento",
+  "palette_editorial": "Capa de jornal",
+  "palette_digest": "Resumo de revista",
+  "palette_focus": "Leitura focada"
 }

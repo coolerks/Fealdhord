@@ -44,7 +44,7 @@ import { APIError } from '@/lib/api'
 import { toastFeedback } from '@/lib/notifications'
 import { effective, landingFor, newTracking, useTracking } from '@/features/categories/tracking'
 import { skillsKey } from '@/features/settings/AIPlatformSettings'
-import { SETTINGS_REGISTRY, searchSettingsRegistry } from '@/features/settings/settings-registry'
+import { SETTINGS_REGISTRY, searchSettingsRegistry, translateSetting } from '@/features/settings/settings-registry'
 import * as ChatAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/chat/api'
 import * as NotificationAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import * as LibraryService from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -65,10 +65,10 @@ const PREFIX_TO_TAB: Record<string, PaletteTab> = {
 }
 
 const TODAY_STYLES = [
-  { id: 'bento', key: 'layout_bento' as const, keywords: ['Bento 工作台', 'bento', '工作台', '卡片'] },
-  { id: 'editorial', key: 'layout_editorial' as const, keywords: ['报刊头版', 'editorial', '报刊', '头版', '报纸'] },
-  { id: 'digest', key: 'layout_digest' as const, keywords: ['极简简报', 'digest', '简报', '极简'] },
-  { id: 'focus', key: 'layout_focus' as const, keywords: ['聚焦清流', 'focus', '聚焦', '清流'] },
+  { id: 'bento' as const, keywords: ['Bento 工作台', 'bento', '工作台', '卡片'] },
+  { id: 'editorial' as const, keywords: ['报刊头版', 'editorial', '报刊', '头版', '报纸'] },
+  { id: 'digest' as const, keywords: ['极简简报', 'digest', '简报', '极简'] },
+  { id: 'focus' as const, keywords: ['聚焦清流', 'focus', '聚焦', '清流'] },
 ]
 
 const urlPattern = /^https?:\/\/\S+$/i
@@ -472,7 +472,7 @@ export function CommandPalette() {
   const matchedTodayStyles = useMemo(() => {
     if (submenu !== 'today-style') return []
     return TODAY_STYLES.map(item => {
-      const style = { ...item, label: t(item.key) }
+      const style = { ...item, label: t(`palette_${item.id}`), keywords: [...item.keywords, t(`layout_${item.id}`)] }
       const m = trimmed ? scoreSearchableItem(trimmed, style.label, style.id, style.keywords) : { score: 0, ranges: [] as MatchRange[] }
       return m ? { style, score: m.score, ranges: m.ranges } : null
     }).filter((x): x is NonNullable<typeof x> => x !== null)
@@ -484,7 +484,12 @@ export function CommandPalette() {
     return getRecentPaletteEntries(12)
       .filter(entry => entry.kind !== 'command' || validCommandIds.has(entry.id))
       .slice(0, 6)
-  }, [open, submenu, trimmed, activeTab, allCommands])
+      .map(entry => {
+        if (entry.kind !== 'setting') return entry
+        const setting = SETTINGS_REGISTRY.find(item => item.id === entry.id)
+        return setting ? { ...entry, title: translateSetting(setting, t).label } : entry
+      })
+  }, [open, submenu, trimmed, activeTab, allCommands, t])
 
   const recentKeys = useMemo(() => new Set(recentEntries.map(entry => entry.key)), [recentEntries])
 
@@ -676,7 +681,7 @@ export function CommandPalette() {
     }
     if (entry.kind === 'setting') {
       const found = SETTINGS_REGISTRY.find(s => s.id === entry.id)
-      if (found) openSettingItem(found.tab, found.id, found.label, found.matchText)
+      if (found) openSettingItem(found.tab, found.id, translateSetting(found, t).label, found.matchText)
       else removePaletteEntry(entry.key)
     }
   }

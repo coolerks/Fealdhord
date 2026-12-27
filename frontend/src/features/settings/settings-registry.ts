@@ -83,6 +83,13 @@ export type MatchedSetting = {
 
 type Translate = ReturnType<typeof useUI>
 const settingLabels: Record<string, Parameters<Translate>[0]> = {
+  'appearance:theme-gallery': 'look_gallery',
+  'notifications:system': 'prefs_system',
+  'notifications:share': 'chatPref_share',
+  'chat:display': 'chatPref_display',
+  'chat:runtime': 'chatPref_runtime',
+  'tab:mcp': 'cmd_mcp',
+  'tab:skills': 'cmd_skills',
   'appearance:theme-mode': 'look_theme',
   'appearance:animation': 'look_animation',
   'appearance:default-theme': 'look_style',
@@ -101,7 +108,7 @@ const settingLabels: Record<string, Parameters<Translate>[0]> = {
   'general:clipboard-watch': 'general_clipboard',
 }
 
-function translateSetting(item: SettingRegistryItem, t: Translate): SettingRegistryItem {
+export function translateSetting(item: SettingRegistryItem, t: Translate): SettingRegistryItem {
   const tabTitle = item.tab === 'skills' || item.tab === 'mcp' ? item.tabTitle : t(item.tab)
   const groupLabel = t(['general','appearance','notifications'].includes(item.tab) ? 'basic'
     : ['reader','feeds','categories'].includes(item.tab) ? 'content'

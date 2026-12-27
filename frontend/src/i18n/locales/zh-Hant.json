@@ -901,5 +901,10 @@
   "stream_score": "評分",
   "stream_first": "近 30 天首次更新",
   "stream_count": "近 30 天僅更新 {{n}} 篇",
-  "stream_refresh": "重新整理訂閱後會自動彙整今日內容。"
+  "stream_refresh": "重新整理訂閱後會自動彙整今日內容。",
+  "look_gallery": "主題方案",
+  "palette_bento": "Bento 工作台",
+  "palette_editorial": "報刊頭版",
+  "palette_digest": "極簡簡報",
+  "palette_focus": "聚焦清流"
 }

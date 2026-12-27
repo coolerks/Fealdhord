@@ -901,5 +901,10 @@
   "stream_score": "점수",
   "stream_first": "30일 만의 첫 업데이트",
   "stream_count": "최근 30일간 글 {{n}}개",
-  "stream_refresh": "구독을 새로 고치면 오늘의 글이 표시됩니다."
+  "stream_refresh": "구독을 새로 고치면 오늘의 글이 표시됩니다.",
+  "look_gallery": "테마 갤러리",
+  "palette_bento": "Bento 대시보드",
+  "palette_editorial": "신문 1면",
+  "palette_digest": "매거진 요약",
+  "palette_focus": "집중 피드"
 }

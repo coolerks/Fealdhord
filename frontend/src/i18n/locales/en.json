@@ -901,5 +901,10 @@
   "stream_score": "Score",
   "stream_first": "First update in 30 days",
   "stream_count": "Articles in the last 30 days: {{n}}",
-  "stream_refresh": "Refresh feeds to see today’s articles."
+  "stream_refresh": "Refresh feeds to see today’s articles.",
+  "look_gallery": "Theme gallery",
+  "palette_bento": "Bento dashboard",
+  "palette_editorial": "Newspaper front page",
+  "palette_digest": "Magazine digest",
+  "palette_focus": "Focus stream"
 }

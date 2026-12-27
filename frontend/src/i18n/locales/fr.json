@@ -901,5 +901,10 @@
   "stream_score": "Note",
   "stream_first": "Première mise à jour en 30 jours",
   "stream_count": "Articles en 30 jours : {{n}}",
-  "stream_refresh": "Actualisez les flux pour voir les articles du jour."
+  "stream_refresh": "Actualisez les flux pour voir les articles du jour.",
+  "look_gallery": "Galerie de thèmes",
+  "palette_bento": "Tableau de bord Bento",
+  "palette_editorial": "Une du journal",
+  "palette_digest": "Résumé magazine",
+  "palette_focus": "Flux de lecture"
 }

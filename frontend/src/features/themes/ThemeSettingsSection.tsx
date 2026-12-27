@@ -357,7 +357,7 @@ export function ThemeSettingsSection({
   }
 
   return (
-    <SettingSection settingId="appearance:theme-gallery" title="主题方案">
+    <SettingSection settingId="appearance:theme-gallery" title={uiText('look_gallery')}>
       <SettingCard>
         <SettingRow>
           <FieldLabel htmlFor="light-theme-select" className="font-normal">浅色模式主题</FieldLabel>

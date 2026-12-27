@@ -901,5 +901,10 @@
   "stream_score": "スコア",
   "stream_first": "30日間で初の更新",
   "stream_count": "過去30日間に {{n}} 件",
-  "stream_refresh": "購読を更新すると今日の記事が表示されます。"
+  "stream_refresh": "購読を更新すると今日の記事が表示されます。",
+  "look_gallery": "テーマギャラリー",
+  "palette_bento": "Bento ダッシュボード",
+  "palette_editorial": "新聞の一面",
+  "palette_digest": "雑誌ダイジェスト",
+  "palette_focus": "集中フィード"
 }

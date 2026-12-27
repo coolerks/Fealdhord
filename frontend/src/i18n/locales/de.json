@@ -901,5 +901,10 @@
   "stream_score": "Bewertung",
   "stream_first": "Erstes Update in 30 Tagen",
   "stream_count": "Artikel in 30 Tagen: {{n}}",
-  "stream_refresh": "Feeds für heutige Artikel aktualisieren."
+  "stream_refresh": "Feeds für heutige Artikel aktualisieren.",
+  "look_gallery": "Designgalerie",
+  "palette_bento": "Bento-Übersicht",
+  "palette_editorial": "Zeitungstitelseite",
+  "palette_digest": "Magazinüberblick",
+  "palette_focus": "Fokusansicht"
 }
