@@ -1,3 +1,4 @@
+import { useLocale } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Search, X } from 'lucide-react'
@@ -185,6 +186,7 @@ export const DataTableComponent = defineComponent({
     const rows = useMemo(() => props.rows ?? [], [props.rows])
     const showSearch = props.searchable ?? rows.length >= 5
 
+    const locale = useLocale()
     const filteredRows = useMemo(() => {
       const q = query.trim().toLowerCase()
       const matched = q
@@ -205,10 +207,10 @@ export const DataTableComponent = defineComponent({
         if (typeof av === 'number' && typeof bv === 'number') {
           return sortDir === 'asc' ? av - bv : bv - av
         }
-        const cmp = String(av).localeCompare(String(bv), 'zh-CN', { numeric: true })
+        const cmp = String(av).localeCompare(String(bv), locale, { numeric: true })
         return sortDir === 'asc' ? cmp : -cmp
       })
-    }, [rows, columns, query, sortKey, sortDir])
+    }, [rows, columns, query, sortKey, sortDir, locale])
 
     function toggleSort(key: string) {
       if (sortKey !== key) {

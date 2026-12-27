@@ -1,3 +1,4 @@
+import { useLocale } from '@/i18n'
 import { SkillIcon, SkillMarks } from '@/components/skill-mark'
 import { clearSelectionWithin } from '@/app/TextSelection'
 import { ChatSlashMenu } from './ChatSlashMenu'
@@ -154,6 +155,7 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
 function ChatSession({ target, close, workspace, inline }: {
   target: NonNullable<ReturnType<typeof useChatTarget.getState>['target']>; close: () => void; workspace?: WorkspaceView; inline?: InlineChatView
 }) {
+  const locale = useLocale()
   const rich = Boolean(workspace || inline)
   const cache = useQueryClient()
   const showSettings = useWorkspace(state => state.showSettings)
@@ -1147,7 +1149,7 @@ function ChatSession({ target, close, workspace, inline }: {
                   </div>
                   <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                     {item.pinned && <Pin className="size-3" aria-hidden="true" />}
-                    {formatMessageTime(item.updatedAt) && <time className="tabular-nums">{formatMessageTime(item.updatedAt)}</time>}
+                    {formatMessageTime(item.updatedAt, undefined, locale) && <time className="tabular-nums">{formatMessageTime(item.updatedAt, undefined, locale)}</time>}
                   </div>
                 </button>
               </ConversationMenu>
@@ -1375,8 +1377,8 @@ function ChatSession({ target, close, workspace, inline }: {
               </div>}
               {message.text && <p className="whitespace-pre-wrap break-words">{message.text}</p>}
               <div className="chat-user-meta">
-                {formatMessageTime(message.createdAt) && <SimpleTooltip content={formatMessageTimeTitle(message.createdAt)}><time className="text-xs tabular-nums text-muted-foreground/80">
-                  {formatMessageTime(message.createdAt)}
+                {formatMessageTime(message.createdAt, undefined, locale) && <SimpleTooltip content={formatMessageTimeTitle(message.createdAt, locale)}><time className="text-xs tabular-nums text-muted-foreground/80">
+                  {formatMessageTime(message.createdAt, undefined, locale)}
                 </time></SimpleTooltip>}
                 {(message.text || message.quoteText) && <UserCopyButton text={message.text || message.quoteText || ''} />}
               </div>

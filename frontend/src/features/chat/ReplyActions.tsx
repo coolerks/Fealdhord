@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { Check, Copy, GitBranch, Info } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -10,16 +11,17 @@ import { cn } from '@/lib/utils'
 import { formatMessageTime, formatMessageTimeTitle } from './format-time'
 import type { Message } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
-const numbers = new Intl.NumberFormat('zh-CN')
-const decimals = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
-const count = (value?: number | null) => typeof value === 'number' ? numbers.format(value) : '未记录'
-export const formatDuration = (value: number) => `${decimals.format(value / 1000)} 秒`
-
 export function ReplyActions({ message, branchDisabled, onBranch }: {
   message: Message
   branchDisabled: boolean
   onBranch: () => void
 }) {
+  const locale = useLocale()
+  const t = useUI()
+  const numbers = new Intl.NumberFormat(locale)
+  const decimals = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 })
+  const count = (value?: number | null) => typeof value === 'number' ? numbers.format(value) : undefined
+  const formatDuration = (value: number) => t('reply_seconds', {value: decimals.format(value / 1000)})
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -33,69 +35,69 @@ export function ReplyActions({ message, branchDisabled, onBranch }: {
   const modelName = legacyToolMode ? message.modelName.slice(0, -legacySuffix.length) : message.modelName
   const firstToken = details?.firstTokenMs
   const speed = details?.outputTokensPerSecond
-  const rows = [
-    ['本次耗时', details ? formatDuration(details.durationMs) : '未记录'],
-    ['首字耗时', typeof firstToken === 'number' ? formatDuration(firstToken) : '未记录'],
-    ['平均输出速度', typeof speed === 'number' ? `${decimals.format(speed)} token/s` : '未记录'],
-    ['轮次', count(details?.rounds)],
-    ['模型', modelName || '未记录'],
-    ['思考等级', details?.reasoningEffort || (legacyToolMode ? '关闭' : '未记录')],
-    ['输入 Token', count(details?.inputTokens)],
-    ['缓存输入 Token', count(details?.cachedInputTokens)],
-    ['输出 Token', count(details?.outputTokens)],
+  const rows: [string, string | undefined][] = [
+    [t('reply_duration'), details ? formatDuration(details.durationMs) : undefined],
+    [t('reply_first'), typeof firstToken === 'number' ? formatDuration(firstToken) : undefined],
+    [t('reply_speed'), typeof speed === 'number' ? `${decimals.format(speed)} token/s` : undefined],
+    [t('reply_rounds'), count(details?.rounds)],
+    [t('reply_model'), modelName || undefined],
+    [t('reply_reasoning'), details?.reasoningEffort || (legacyToolMode ? t('reply_off') : undefined)],
+    [t('reply_input'), count(details?.inputTokens)],
+    [t('reply_cached'), count(details?.cachedInputTokens)],
+    [t('reply_output'), count(details?.outputTokens)],
   ]
 
   async function copy() {
     try {
       await native.copy(message.text)
       setCopied(true)
-      void notify('已复制回复')
+      void notify(t('reply_copied'))
     } catch {
-      void notify('无法复制回复', undefined, true)
+      void notify(t('reply_failed'), undefined, true)
     }
   }
 
-  const timeLabel = formatMessageTime(message.createdAt)
-  const timeTitle = formatMessageTimeTitle(message.createdAt)
+  const timeLabel = formatMessageTime(message.createdAt, undefined, locale)
+  const timeTitle = formatMessageTimeTitle(message.createdAt, locale)
 
-  return <div className="mt-2 flex items-center gap-1 text-muted-foreground" role="group" aria-label="回复操作">
+  return <div className="mt-2 flex items-center gap-1 text-muted-foreground" role="group" aria-label={t('reply_actions')}>
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="复制回复"
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('reply_copy')}
           disabled={!message.text} onClick={() => void copy()}>
           <MorphingContent stateKey={copied ? 'copied' : 'copy'}>
             {copied ? <Check className="text-emerald-600 dark:text-emerald-400" /> : <Copy />}
           </MorphingContent>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{copied ? '已复制' : '复制'}</TooltipContent>
+      <TooltipContent>{copied ? t('reader_copied') : t('menu_copy')}</TooltipContent>
     </Tooltip>
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-xs" aria-label="分支到新聊天"
+        <Button type="button" variant="ghost" size="icon-xs" aria-label={t('reply_branch')}
           disabled={branchDisabled} onClick={onBranch}>
           <GitBranch />
         </Button>
       </TooltipTrigger>
-      <TooltipContent>从此处分支</TooltipContent>
+      <TooltipContent>{t('reply_from')}</TooltipContent>
     </Tooltip>
     <Dialog>
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="查看回复详情">
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={t('reply_view')}>
               <Info />
             </Button>
           </DialogTrigger>
         </TooltipTrigger>
-        <TooltipContent>详情</TooltipContent>
+        <TooltipContent>{t('reply_details')}</TooltipContent>
       </Tooltip>
       <DialogContent aria-describedby={undefined} className="max-w-sm">
-        <DialogHeader><DialogTitle>回复详情</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t('reply_title')}</DialogTitle></DialogHeader>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
           {rows.map(([label, value]) => <div key={label} className="contents">
             <dt className="text-muted-foreground">{label}</dt>
-            <dd className={cn('wrap-anywhere text-right tabular-nums', value === '未记录' && 'text-muted-foreground')}>{value}</dd>
+            <dd className={cn('wrap-anywhere text-right tabular-nums', value == null && 'text-muted-foreground')}>{value ?? t('reply_missing')}</dd>
           </div>)}
         </dl>
       </DialogContent>

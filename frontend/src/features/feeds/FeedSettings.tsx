@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { TrackingFields } from '../categories/TrackingFields'
 import { newTracking, useTracking } from '../categories/tracking'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
@@ -109,6 +110,8 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
 }
 
 export function FeedSettings() {
+  const locale = useLocale()
+  const t = useUI()
   const client = useQueryClient()
   const navigation = useNavigation()
   const editController = useRef<AbortController | null>(null)
@@ -438,7 +441,7 @@ export function FeedSettings() {
                     {feed.last_error && (
                       <p className="text-xs text-destructive">
                         {feed.last_error}
-                        {feed.next_check_at && ` · 下次尝试 ${new Date(feed.next_check_at).toLocaleString('zh-CN')}`}
+                        {feed.next_check_at && ' · ' + t('reply_next', {time:new Date(feed.next_check_at).toLocaleString(locale)})}
                       </p>
                     )}
                     </div>

@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -11,14 +12,16 @@ import type { ArchivedArticle } from '../../../bindings/github.com/coolerks/Feal
 
 export const archivedArticlesKey = ['library', 'archived-articles'] as const
 const pageSize = 50
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
-
-function formatArchivedTime(iso: string) {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date)
-}
-
 export function ArchivedArticles() {
+  const locale = useLocale()
+  const t = useUI()
+  const dateFormat = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+  function formatArchivedTime(iso: string) {
+    const date = new Date(iso)
+    return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date)
+  }
+
   const cache = useQueryClient()
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
@@ -94,7 +97,7 @@ export function ArchivedArticles() {
               <div className="truncate font-medium" title={item.title}>{item.title || '无标题'}</div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="truncate">{item.feed_title}</span>
-                {item.archived_at && <span className="shrink-0 tabular-nums">归档于 {formatArchivedTime(item.archived_at)}</span>}
+                {item.archived_at && <span className="shrink-0 tabular-nums">{t('reply_archived', {time:formatArchivedTime(item.archived_at)})}</span>}
               </div>
             </div>
             <div className="flex shrink-0 gap-1">

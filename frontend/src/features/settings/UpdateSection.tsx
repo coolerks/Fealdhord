@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, RefreshCw, RotateCw, ShieldCheck, X } from 'lucide-react'
@@ -65,6 +66,8 @@ function installKindLabel(kind: string): string {
 }
 
 export function UpdateSection({ client = updaterClient }: { client?: UpdaterClient }) {
+  const locale = useLocale()
+  const t = useUI()
   const queryClient = useQueryClient()
   const statusQuery = useQuery({
     queryKey: updaterStatusKey,
@@ -236,7 +239,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
             </div>
             {config?.last_checked_at && (
               <p className="mt-0.5 text-xs text-muted-foreground">
-                上次检查：{new Date(config.last_checked_at).toLocaleString('zh-CN')}
+                {t('reply_checked', {time:new Date(config.last_checked_at).toLocaleString(locale)})}
               </p>
             )}
           </div>

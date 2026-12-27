@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -23,7 +24,7 @@ const states: Record<string, string> = {
 }
 const modes: Record<string, string> = { missing: '补全未评估', stale: '更新过期结果', failed: '重试失败', force: '强制重新评估' }
 const options = (values: Record<string, string | undefined>) => Object.entries(values).map(([value, label]) => ({ value, label: label || value }))
-const time = (value: number) => new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
 const defaults = (task: string): Filter => ({
   task, from: 0, until: 0, feed: '', category: '', reading: '', favorite: false, search: '', batch: '', state: '', offset: 0,
 })
@@ -59,6 +60,9 @@ function RulesEditor({ rules, preference, close }: { rules: Rule[], preference: 
 }
 
 export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: number, tokens: number, fixed?: string[], feed?: string }) {
+  const locale = useLocale()
+  const t = useUI()
+  const time = (value: number) => new Date(value).toLocaleString(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   const client = useQueryClient()
   const [filter, setFilter] = useState<Filter>(() => ({ ...defaults('featured'), feed: feed ?? '', ids: fixed, from: fixed ? 0 : Date.now() - 7 * 86400000 }))
   const [period, setPeriod] = useState('7')
@@ -171,7 +175,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
                 onClick={() => { update({ state }); setDetails(true); setMode(!state ? 'missing' : modes[state] ? state : 'force') }}>{label} {state ? count(state) : total}</Button>
             })}
           </div>
-          {data?.blocked && <p className="text-muted-foreground">{articleAIErrorMessage(new Error(data.blocked))} {data.retryAt > 0 && time(data.retryAt) + ' 后重试'}</p>}
+          {data?.blocked && <p className="text-muted-foreground">{articleAIErrorMessage(new Error(data.blocked))} {data.retryAt > 0 && t('reply_retry', {time:time(data.retryAt)})}</p>}
           <div className="text-xs text-muted-foreground">近一小时 · {data?.requests ?? 0} / {requests} 次请求 · {data?.tokens ?? 0} / {tokens} 估算输入 Token</div>
         </>}
         <div className="flex flex-wrap justify-between gap-2">

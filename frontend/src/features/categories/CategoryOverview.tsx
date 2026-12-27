@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { BriefLayout } from './BriefLayout'
 import { ActiveFilters, Questions, ReadingStatus, RecentNotes, Topics } from './BriefTools'
 import { recommend, selectSources, type Selection, type Dimension } from './brief-selection'
@@ -81,6 +82,8 @@ export function CategoryOverview({
   open: (id: string) => void
   inert?: boolean
 }) {
+  const locale = useLocale()
+  const t = useUI()
   const feed = category.id.startsWith('feed:')
   const global = useTracking((s) => s.global)
   const layout = config.layout ?? global.layout ?? {}
@@ -201,7 +204,7 @@ export function CategoryOverview({
         span,
         feeds.length ? `${feeds.length} 个来源` : '',
         snapshot.updated
-          ? `${new Date(snapshot.updated).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} 更新`
+          ? t('reply_updated', {time:new Date(snapshot.updated).toLocaleString(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})
           : '',
       ].filter(Boolean)
     : []
