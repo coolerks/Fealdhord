@@ -37,17 +37,17 @@ export function ChatWorkspaceDirSetting() {
   })
   const openWorkspaceDir = useMutation({
     mutationFn: OpenDefaultWorkspaceDir,
-    onError: () => { void notify('无法打开会话文件目录', undefined, true) },
+    onError: () => { void notify(uiText('workspaceDir_failed'), undefined, true) },
   })
   const customWorkspaceDir = preferences.chat_default_workspace_dir?.trim() ?? ''
   const displayedWorkspaceDir = customWorkspaceDir || defaultWorkspaceDir.data || '~/.Fealdhord/会话文件'
 
   return (
-    <SettingSection title="会话文件">
+    <SettingSection title={uiText('workspaceDir_title')}>
       <SettingCard>
         <SettingRow className="flex-wrap gap-3">
           <div className="min-w-0 flex-1">
-            <div className="text-sm">默认会话文件目录</div>
+            <div className="text-sm">{uiText('workspaceDir_default')}</div>
             <div className="mt-0.5 truncate text-xs text-muted-foreground" title={displayedWorkspaceDir}>
               {displayedWorkspaceDir}
             </div>
@@ -60,19 +60,19 @@ export function ChatWorkspaceDirSetting() {
               disabled={pickWorkspaceDir.isPending}
               onClick={() => pickWorkspaceDir.mutate()}
             >
-              选择目录
+              {uiText('logView_choose')}
             </Button>
-            <SimpleTooltip content="打开目录">
+            <SimpleTooltip content={uiText('workspaceDir_open')}>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 disabled={openWorkspaceDir.isPending}
                 onClick={() => openWorkspaceDir.mutate()}
-                aria-label="打开默认会话文件目录"
+                aria-label={uiText('workspaceDir_openDefault')}
               >
                 <FolderOpen className="size-3.5" aria-hidden="true" />
-                打开
+                {uiText('logView_open')}
               </Button>
             </SimpleTooltip>
             {customWorkspaceDir && (
@@ -85,7 +85,7 @@ export function ChatWorkspaceDirSetting() {
                     patch({ chat_default_workspace_dir: '' })
                     void client.invalidateQueries({ queryKey: defaultWorkspaceDirQueryKey })
                   }}
-                  aria-label="恢复默认会话文件目录"
+                  aria-label={uiText('workspaceDir_reset')}
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   {uiText('look_reset')}
@@ -95,7 +95,7 @@ export function ChatWorkspaceDirSetting() {
           </div>
         </SettingRow>
       </SettingCard>
-      {pickWorkspaceDir.isError && <FieldError>无法选择目录，请重试。</FieldError>}
+      {pickWorkspaceDir.isError && <FieldError>{uiText('workspaceDir_pick')}</FieldError>}
     </SettingSection>
   )
 }

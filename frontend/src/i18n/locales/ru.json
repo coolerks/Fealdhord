@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "Ошибка подсчёта",
   "feedPrefs_clearing": "Очистка…",
   "feedPrefs_clear": "Очистить кэш изображений",
-  "feedPrefs_clearError": "Не удалось очистить кэш изображений"
+  "feedPrefs_clearError": "Не удалось очистить кэш изображений",
+  "workspaceDir_title": "Файлы чатов",
+  "workspaceDir_default": "Стандартная папка файлов чатов",
+  "workspaceDir_open": "Открыть папку",
+  "workspaceDir_openDefault": "Открыть стандартную папку файлов чатов",
+  "workspaceDir_reset": "Восстановить стандартную папку файлов чатов",
+  "workspaceDir_failed": "Не удалось открыть папку файлов чатов",
+  "workspaceDir_pick": "Не удалось выбрать папку. Повторите попытку."
 }

@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "Berechnung fehlgeschlagen",
   "feedPrefs_clearing": "Wird geleert…",
   "feedPrefs_clear": "Bildcache leeren",
-  "feedPrefs_clearError": "Bildcache konnte nicht geleert werden"
+  "feedPrefs_clearError": "Bildcache konnte nicht geleert werden",
+  "workspaceDir_title": "Chatdateien",
+  "workspaceDir_default": "Standardordner für Chatdateien",
+  "workspaceDir_open": "Ordner öffnen",
+  "workspaceDir_openDefault": "Standardordner für Chatdateien öffnen",
+  "workspaceDir_reset": "Standardordner für Chatdateien wiederherstellen",
+  "workspaceDir_failed": "Chatordner lässt sich nicht öffnen",
+  "workspaceDir_pick": "Ordnerauswahl fehlgeschlagen. Bitte erneut versuchen."
 }

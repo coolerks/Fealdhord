@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "계산 실패",
   "feedPrefs_clearing": "지우는 중…",
   "feedPrefs_clear": "이미지 캐시 지우기",
-  "feedPrefs_clearError": "이미지 캐시 삭제 실패"
+  "feedPrefs_clearError": "이미지 캐시 삭제 실패",
+  "workspaceDir_title": "대화 파일",
+  "workspaceDir_default": "기본 대화 파일 폴더",
+  "workspaceDir_open": "폴더 열기",
+  "workspaceDir_openDefault": "기본 대화 파일 폴더 열기",
+  "workspaceDir_reset": "기본 대화 파일 폴더 복원",
+  "workspaceDir_failed": "대화 파일 폴더를 열 수 없음",
+  "workspaceDir_pick": "폴더를 선택하지 못했습니다. 다시 시도하세요."
 }

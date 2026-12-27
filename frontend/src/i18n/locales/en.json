@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "Calculation failed",
   "feedPrefs_clearing": "Clearing…",
   "feedPrefs_clear": "Clear image cache",
-  "feedPrefs_clearError": "Couldn’t clear image cache"
+  "feedPrefs_clearError": "Couldn’t clear image cache",
+  "workspaceDir_title": "Chat files",
+  "workspaceDir_default": "Default chat file folder",
+  "workspaceDir_open": "Open folder",
+  "workspaceDir_openDefault": "Open default chat file folder",
+  "workspaceDir_reset": "Restore default chat file folder",
+  "workspaceDir_failed": "Can’t open chat file folder",
+  "workspaceDir_pick": "Couldn’t select a folder. Try again."
 }

@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "计算失败",
   "feedPrefs_clearing": "正在清理…",
   "feedPrefs_clear": "清理图片缓存",
-  "feedPrefs_clearError": "清理图片缓存失败"
+  "feedPrefs_clearError": "清理图片缓存失败",
+  "workspaceDir_title": "会话文件",
+  "workspaceDir_default": "默认会话文件目录",
+  "workspaceDir_open": "打开目录",
+  "workspaceDir_openDefault": "打开默认会话文件目录",
+  "workspaceDir_reset": "恢复默认会话文件目录",
+  "workspaceDir_failed": "无法打开会话文件目录",
+  "workspaceDir_pick": "无法选择目录，请重试。"
 }

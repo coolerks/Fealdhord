@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "Échec du calcul",
   "feedPrefs_clearing": "Nettoyage…",
   "feedPrefs_clear": "Vider le cache d’images",
-  "feedPrefs_clearError": "Impossible de vider le cache d’images"
+  "feedPrefs_clearError": "Impossible de vider le cache d’images",
+  "workspaceDir_title": "Fichiers de conversation",
+  "workspaceDir_default": "Dossier par défaut des fichiers de conversation",
+  "workspaceDir_open": "Ouvrir le dossier",
+  "workspaceDir_openDefault": "Ouvrir le dossier par défaut des fichiers de conversation",
+  "workspaceDir_reset": "Rétablir le dossier par défaut des fichiers de conversation",
+  "workspaceDir_failed": "Impossible d’ouvrir le dossier des fichiers de conversation",
+  "workspaceDir_pick": "Impossible de sélectionner le dossier. Réessayez."
 }

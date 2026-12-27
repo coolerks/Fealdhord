@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "Error de cálculo",
   "feedPrefs_clearing": "Borrando…",
   "feedPrefs_clear": "Borrar caché de imágenes",
-  "feedPrefs_clearError": "No se pudo borrar la caché de imágenes"
+  "feedPrefs_clearError": "No se pudo borrar la caché de imágenes",
+  "workspaceDir_title": "Archivos de chat",
+  "workspaceDir_default": "Carpeta predeterminada de archivos de chat",
+  "workspaceDir_open": "Abrir carpeta",
+  "workspaceDir_openDefault": "Abrir carpeta predeterminada de archivos de chat",
+  "workspaceDir_reset": "Restaurar carpeta predeterminada de archivos de chat",
+  "workspaceDir_failed": "No se puede abrir la carpeta de archivos de chat",
+  "workspaceDir_pick": "No se pudo elegir la carpeta. Inténtalo de nuevo."
 }

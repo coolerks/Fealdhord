@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "計算失敗",
   "feedPrefs_clearing": "正在清除…",
   "feedPrefs_clear": "清除圖片快取",
-  "feedPrefs_clearError": "清除圖片快取失敗"
+  "feedPrefs_clearError": "清除圖片快取失敗",
+  "workspaceDir_title": "對話檔案",
+  "workspaceDir_default": "預設對話檔案目錄",
+  "workspaceDir_open": "開啟目錄",
+  "workspaceDir_openDefault": "開啟預設對話檔案目錄",
+  "workspaceDir_reset": "還原預設對話檔案目錄",
+  "workspaceDir_failed": "無法開啟對話檔案目錄",
+  "workspaceDir_pick": "無法選擇目錄，請重試。"
 }

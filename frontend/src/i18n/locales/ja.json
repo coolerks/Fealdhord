@@ -2222,5 +2222,12 @@
   "feedPrefs_failed": "計算に失敗しました",
   "feedPrefs_clearing": "消去中…",
   "feedPrefs_clear": "画像キャッシュを消去",
-  "feedPrefs_clearError": "画像キャッシュを消去できませんでした"
+  "feedPrefs_clearError": "画像キャッシュを消去できませんでした",
+  "workspaceDir_title": "チャットファイル",
+  "workspaceDir_default": "チャットファイルの既定フォルダー",
+  "workspaceDir_open": "フォルダーを開く",
+  "workspaceDir_openDefault": "チャットファイルの既定フォルダーを開く",
+  "workspaceDir_reset": "チャットファイルの既定フォルダーに戻す",
+  "workspaceDir_failed": "チャットファイルのフォルダーを開けません",
+  "workspaceDir_pick": "フォルダーを選択できません。再試行してください。"
 }
