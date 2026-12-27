@@ -54,6 +54,7 @@ vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api', () =>
 const notificationAPI = vi.hoisted(() => ({
   ListLocalNotices: vi.fn().mockResolvedValue([]),
   ListChannels: vi.fn().mockResolvedValue([]),
+  ListExternalChannels: vi.fn().mockResolvedValue([]),
   ListRules: vi.fn().mockResolvedValue([]),
   ListTasks: vi.fn().mockResolvedValue([]),
   ListTaskSessionsPage: vi.fn().mockResolvedValue({ sessions: [], has_more: false }),
@@ -130,6 +131,7 @@ beforeEach(() => {
   mcpConnections.ConnectMCP.mockReset().mockResolvedValue(undefined)
   mcpConnections.MCPClientLogs.mockReset().mockResolvedValue([])
   notificationAPI.ListChannels.mockResolvedValue([])
+  notificationAPI.ListExternalChannels.mockResolvedValue([])
   notificationAPI.ListTasks.mockResolvedValue([])
   notificationAPI.ListTaskSessionsPage.mockResolvedValue({ sessions: [], has_more: false })
   notificationAPI.ListTaskSessionTurns.mockResolvedValue({ turns: [], has_more: false })
@@ -2139,7 +2141,7 @@ describe('Phase 1 阅读 Shell', () => {
 
   it('从文章列表和阅读菜单发送，渠道标签与全部渠道双向联动', async () => {
     const user = userEvent.setup()
-    notificationAPI.ListChannels.mockResolvedValue([
+    notificationAPI.ListExternalChannels.mockResolvedValue([
       { id: 'telegram', name: 'Telegram 通知', enabled: true, verified: true },
       { id: 'wechat', name: '微信通知', enabled: true, verified: true },
       { id: 'unverified', name: '待测试渠道', enabled: true, verified: false },
@@ -2205,7 +2207,7 @@ describe('Phase 1 阅读 Shell', () => {
 
   it('列表工具栏按当前顺序发送前几篇并使用通知设置的摘要字数', async () => {
     const user = userEvent.setup()
-    notificationAPI.ListChannels.mockResolvedValue([{ id: 'wechat', name: '微信通知', enabled: true, verified: true }])
+    notificationAPI.ListExternalChannels.mockResolvedValue([{ id: 'wechat', name: '微信通知', enabled: true, verified: true }])
     setup(true)
     const toolbar = within(await screen.findByRole('group', { name: '文章操作' }))
     const trigger = toolbar.getByRole('button', { name: '筛选与更多选项' })

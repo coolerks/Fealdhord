@@ -1115,5 +1115,22 @@
   "inbox_ask": "返回折棧查看提問",
   "inbox_plan": "AI 計畫等待確認",
   "inbox_planBody": "請確認執行計畫或提出修改意見。",
-  "inbox_review": "返回折棧查看計畫"
+  "inbox_review": "返回折棧查看計畫",
+  "share_title": "標題",
+  "share_link": "連結",
+  "share_full": "全文",
+  "share_queued": "文章已加入傳送佇列",
+  "share_order": "依目前清單順序傳送",
+  "share_count": "傳送前幾篇",
+  "share_content": "傳送內容",
+  "share_split": "逐篇傳送",
+  "share_limit": "單則訊息字數上限",
+  "share_help": "超過上限會自動分割。若管道上限更低，則依管道上限分割。",
+  "share_loading": "正在讀取通知管道…",
+  "share_failed": "無法讀取通知管道",
+  "share_setup": "請先在通知設定中啟用管道並通過傳送測試。",
+  "share_choose": "選擇管道",
+  "share_all": "全部管道",
+  "share_preparing": "正在準備…",
+  "share_send": "傳送"
 }

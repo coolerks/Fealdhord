@@ -1115,5 +1115,22 @@
   "inbox_ask": "Ver pergunta no Fealdhord",
   "inbox_plan": "Plano de IA pendente",
   "inbox_planBody": "Aprove o plano ou sugira alterações.",
-  "inbox_review": "Revisar plano no Fealdhord"
+  "inbox_review": "Revisar plano no Fealdhord",
+  "share_title": "Título",
+  "share_link": "Link",
+  "share_full": "Texto completo",
+  "share_queued": "Artigos na fila de envio",
+  "share_order": "Enviar na ordem atual",
+  "share_count": "Quantidade desde o início",
+  "share_content": "Conteúdo",
+  "share_split": "Enviar separadamente",
+  "share_limit": "Caracteres por mensagem",
+  "share_help": "A divisão automática usa o menor limite entre este e o do canal.",
+  "share_loading": "Carregando canais…",
+  "share_failed": "Falha ao carregar canais",
+  "share_setup": "Ative um canal nas notificações e conclua um envio de teste com sucesso.",
+  "share_choose": "Escolher canais",
+  "share_all": "Todos os canais",
+  "share_preparing": "Preparando…",
+  "share_send": "Enviar"
 }

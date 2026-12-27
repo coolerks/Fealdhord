@@ -13,10 +13,10 @@ import { notify } from '@/lib/notifications'
 import { ListExternalChannels, SendArticle } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 
 const contentFields = [
-  ['title', '标题'],
-  ['summary', '摘要'],
-  ['link', '链接'],
-  ['full_text', '全文'],
+  ['title', 'share_title'],
+  ['summary', 'reader_summaryTitle'],
+  ['link', 'share_link'],
+  ['full_text', 'share_full'],
 ] as const
 
 type Props = {
@@ -56,7 +56,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
     }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['notifications', 'deliveries'] })
-      void notify('文章已加入发送队列')
+      void notify(uiText('share_queued'))
       onClose()
     },
   })
@@ -73,56 +73,56 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
       }}>
       <DialogHeader>
         <DialogTitle>{uiText('article_send')}</DialogTitle>
-        <DialogDescription className="wrap-anywhere">{batch ? '按当前列表顺序发送' : articles[0].title}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">{batch ? uiText('share_order') : articles[0].title}</DialogDescription>
       </DialogHeader>
       <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => { event.preventDefault(); if (canSend && !busy) send.mutate() }}>
         <DialogBody className="space-y-4">
         {batch && <div className="flex items-center justify-between gap-3">
-          <FieldLabel htmlFor="article-share-count">发送前几篇</FieldLabel>
+          <FieldLabel htmlFor="article-share-count">{uiText('share_count')}</FieldLabel>
           <Input id="article-share-count" type="number" min={1} max={articles.length} step={1}
             value={count} onChange={event => setCount(event.target.value)} disabled={busy} className="w-24" />
         </div>}
         <fieldset className="space-y-2" disabled={busy}>
-          <legend className="mb-2 text-sm font-medium">发送内容</legend>
+          <legend className="mb-2 text-sm font-medium">{uiText('share_content')}</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {contentFields.map(([field, label]) => (
               <label key={field} className="flex items-center gap-2 text-sm">
                 <Checkbox checked={content[field]} onCheckedChange={checked => setContent(previous => ({ ...previous, [field]: checked === true }))} />
-                {label}
+                {uiText(label)}
               </label>
             ))}
           </div>
         </fieldset>
         <fieldset className="space-y-2" disabled={busy}>
           {batch && <div className="flex items-center justify-between gap-3">
-            <FieldLabel htmlFor="article-share-split">逐篇发送</FieldLabel>
+            <FieldLabel htmlFor="article-share-split">{uiText('share_split')}</FieldLabel>
             <Switch id="article-share-split" checked={splitArticles} onCheckedChange={setSplitArticles} />
           </div>}
           <div className="flex items-center justify-between gap-3">
-            <FieldLabel htmlFor="article-share-message-limit">单条消息字数上限</FieldLabel>
+            <FieldLabel htmlFor="article-share-message-limit">{uiText('share_limit')}</FieldLabel>
             <Input id="article-share-message-limit" type="number" min={100} max={2000} step={1}
               value={messageLimit} onChange={event => setMessageLimit(event.target.value)} className="w-24" />
           </div>
-          <p className="text-xs text-muted-foreground">超过上限会自动拆分。渠道限制更低时按渠道限制拆分。</p>
+          <p className="text-xs text-muted-foreground">{uiText('share_help')}</p>
         </fieldset>
-        {channels.isPending ? <p role="status" className="text-sm text-muted-foreground">正在读取通知渠道…</p>
-          : channels.isError ? <FieldError>无法读取通知渠道</FieldError>
-            : options.length === 0 ? <p className="text-sm text-muted-foreground">请先在通知设置中启用渠道并通过发送测试。</p>
+        {channels.isPending ? <p role="status" className="text-sm text-muted-foreground">{uiText('share_loading')}</p>
+          : channels.isError ? <FieldError>{uiText('share_failed')}</FieldError>
+            : options.length === 0 ? <p className="text-sm text-muted-foreground">{uiText('share_setup')}</p>
               : <Field>
                 <FieldLabel htmlFor="article-share-channels">{uiText('common_channels')}</FieldLabel>
                 <SearchableSelectChips id="article-share-channels" options={options} value={selected} disabled={busy}
-                  placeholder="选择渠道" open={channelPickerOpen} onOpenChange={setChannelPickerOpen} onValueChange={setDestinations} />
+                  placeholder={uiText('share_choose')} open={channelPickerOpen} onOpenChange={setChannelPickerOpen} onValueChange={setDestinations} />
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox checked={allSelected} disabled={busy}
                     onCheckedChange={checked => setDestinations(checked === true ? options.map(option => option.value) : [])} />
-                  全部渠道
+                  {uiText('share_all')}
                 </label>
               </Field>}
         {send.error && <FieldError>{send.error.message}</FieldError>}
         </DialogBody>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
-          <Button type="submit" disabled={!canSend || busy}>{busy ? '正在准备…' : '发送'}</Button>
+          <Button type="submit" disabled={!canSend || busy}>{busy ? uiText('share_preparing') : uiText('share_send')}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

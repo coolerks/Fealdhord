@@ -1115,5 +1115,22 @@
   "inbox_ask": "Frage in Fealdhord ansehen",
   "inbox_plan": "KI-Plan wartet auf Freigabe",
   "inbox_planBody": "Plan bestätigen oder Änderungen vorschlagen.",
-  "inbox_review": "Plan in Fealdhord prüfen"
+  "inbox_review": "Plan in Fealdhord prüfen",
+  "share_title": "Titel",
+  "share_link": "Link",
+  "share_full": "Volltext",
+  "share_queued": "Artikel zum Senden vorgemerkt",
+  "share_order": "In Listenreihenfolge senden",
+  "share_count": "Anzahl ab Listenanfang",
+  "share_content": "Inhalt",
+  "share_split": "Einzeln senden",
+  "share_limit": "Zeichen pro Nachricht",
+  "share_help": "Nachrichten werden automatisch am niedrigeren der beiden Limits für Nachricht und Kanal geteilt.",
+  "share_loading": "Kanäle werden geladen…",
+  "share_failed": "Kanäle nicht verfügbar",
+  "share_setup": "Zuerst einen Kanal in den Mitteilungseinstellungen aktivieren und erfolgreich testen.",
+  "share_choose": "Kanäle wählen",
+  "share_all": "Alle Kanäle",
+  "share_preparing": "Vorbereitung…",
+  "share_send": "Senden"
 }

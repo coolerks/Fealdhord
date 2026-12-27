@@ -1115,5 +1115,22 @@
   "inbox_ask": "点击返回折栈查看提问",
   "inbox_plan": "AI 计划等待确认",
   "inbox_planBody": "请确认执行计划或提出修改意见。",
-  "inbox_review": "点击返回折栈查看计划"
+  "inbox_review": "点击返回折栈查看计划",
+  "share_title": "标题",
+  "share_link": "链接",
+  "share_full": "全文",
+  "share_queued": "文章已加入发送队列",
+  "share_order": "按当前列表顺序发送",
+  "share_count": "发送前几篇",
+  "share_content": "发送内容",
+  "share_split": "逐篇发送",
+  "share_limit": "单条消息字数上限",
+  "share_help": "超过上限会自动拆分。渠道限制更低时按渠道限制拆分。",
+  "share_loading": "正在读取通知渠道…",
+  "share_failed": "无法读取通知渠道",
+  "share_setup": "请先在通知设置中启用渠道并通过发送测试。",
+  "share_choose": "选择渠道",
+  "share_all": "全部渠道",
+  "share_preparing": "正在准备…",
+  "share_send": "发送"
 }

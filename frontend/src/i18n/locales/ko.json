@@ -1115,5 +1115,22 @@
   "inbox_ask": "Fealdhord에서 질문 보기",
   "inbox_plan": "AI 계획 승인 대기",
   "inbox_planBody": "계획을 승인하거나 변경을 제안하세요.",
-  "inbox_review": "Fealdhord에서 계획 보기"
+  "inbox_review": "Fealdhord에서 계획 보기",
+  "share_title": "제목",
+  "share_link": "링크",
+  "share_full": "전문",
+  "share_queued": "전송 대기열에 추가됨",
+  "share_order": "현재 목록 순서로 전송",
+  "share_count": "상위 전송 개수",
+  "share_content": "전송 내용",
+  "share_split": "개별 전송",
+  "share_limit": "메시지당 최대 글자 수",
+  "share_help": "이 제한과 채널 제한 중 더 작은 값으로 자동 분할합니다.",
+  "share_loading": "채널 로드 중…",
+  "share_failed": "채널을 불러올 수 없습니다",
+  "share_setup": "알림 설정에서 채널을 켜고 테스트 전송을 완료하세요.",
+  "share_choose": "채널 선택",
+  "share_all": "모든 채널",
+  "share_preparing": "준비 중…",
+  "share_send": "전송"
 }

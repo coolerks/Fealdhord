@@ -1115,5 +1115,22 @@
   "inbox_ask": "Fealdhord で質問を確認",
   "inbox_plan": "AI の計画が承認待ちです",
   "inbox_planBody": "計画を承認するか変更を提案してください。",
-  "inbox_review": "Fealdhord で計画を確認"
+  "inbox_review": "Fealdhord で計画を確認",
+  "share_title": "タイトル",
+  "share_link": "リンク",
+  "share_full": "全文",
+  "share_queued": "送信待ちに追加しました",
+  "share_order": "一覧の順に送信",
+  "share_count": "先頭から送る件数",
+  "share_content": "送信内容",
+  "share_split": "個別に送信",
+  "share_limit": "メッセージの文字数上限",
+  "share_help": "指定した上限とチャンネルの上限のうち小さい方で自動分割します。",
+  "share_loading": "チャンネルを読み込み中…",
+  "share_failed": "チャンネルを読み込めません",
+  "share_setup": "通知設定でチャンネルを有効にし、テスト送信を成功させてください。",
+  "share_choose": "チャンネルを選択",
+  "share_all": "すべてのチャンネル",
+  "share_preparing": "準備中…",
+  "share_send": "送信"
 }

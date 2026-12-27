@@ -1115,5 +1115,22 @@
   "inbox_ask": "Return to Fealdhord to view the question",
   "inbox_plan": "AI plan awaiting approval",
   "inbox_planBody": "Approve the plan or suggest changes.",
-  "inbox_review": "Return to Fealdhord to review the plan"
+  "inbox_review": "Return to Fealdhord to review the plan",
+  "share_title": "Title",
+  "share_link": "Link",
+  "share_full": "Full text",
+  "share_queued": "Articles queued for delivery",
+  "share_order": "Send in current list order",
+  "share_count": "Number to send from the top",
+  "share_content": "Content to send",
+  "share_split": "Send individually",
+  "share_limit": "Maximum characters per message",
+  "share_help": "Long messages are split automatically at this limit or the channel’s limit, whichever is lower.",
+  "share_loading": "Loading channels…",
+  "share_failed": "Could not load channels",
+  "share_setup": "Enable a channel in notification settings and send a successful test first.",
+  "share_choose": "Select channels",
+  "share_all": "All channels",
+  "share_preparing": "Preparing…",
+  "share_send": "Send"
 }
