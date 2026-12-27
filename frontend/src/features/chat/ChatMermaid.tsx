@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { memo, useEffect, useId, useState } from 'react'
 import { Check, Code2, Copy, Download, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -68,11 +69,12 @@ function triggerBrowserDownload(filename: string, url: string) {
 }
 
 export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code: string; streaming: boolean }) {
+  const uiText = useUI()
   const rawId = useId()
   const renderId = `mermaid-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`
   const [dark, setDark] = useState(() => isDarkTheme())
   const [svg, setSvg] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState<string | null>(null)
   const [showSource, setShowSource] = useState(false)
   const [copied, setCopied] = useState(false)
   const [exporting, setExporting] = useState<'svg' | 'png' | null>(null)
@@ -102,12 +104,12 @@ export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code
       const result = await mermaid.render(`${renderId}-${dark ? 'd' : 'l'}`, code)
       if (!cancelled) {
         setSvg(result.svg)
-        setError('')
+        setError(null)
       }
     }).catch((err: unknown) => {
       if (!cancelled) {
         setSvg('')
-        setError(err instanceof Error ? err.message : 'Mermaid 语法渲染失败')
+        setError(err instanceof Error ? err.message : '')
       }
     })
     return () => { cancelled = true }
@@ -117,9 +119,9 @@ export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code
     try {
       await native.copy(code)
       setCopied(true)
-      void notify('已复制 Mermaid 源码')
+      void notify(uiText('diagram_copied'))
     } catch {
-      void notify('无法复制源码', undefined, true)
+      void notify(uiText('diagram_failed'), undefined, true)
     }
   }
 
@@ -131,7 +133,7 @@ export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code
       const payload = format === 'svg' ? svg : await svgToPngDataUrl(svg, dark)
       try {
         const saved = await SaveMermaidImage(filename, format, payload)
-        if (saved) void notify(`已保存 ${format.toUpperCase()} 图片`)
+        if (saved) void notify(uiText('diagram_saved', { format: format.toUpperCase() }))
       } catch (err) {
         const message = err instanceof Error ? err.message : ''
         if (message.includes('Unavailable') || message.includes('Wails')) {
@@ -140,13 +142,13 @@ export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code
             : payload
           triggerBrowserDownload(filename, url)
           if (format === 'svg') window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-          void notify(`已下载 ${format.toUpperCase()} 图片`)
+          void notify(uiText('diagram_downloaded', { format: format.toUpperCase() }))
         } else {
           throw err
         }
       }
     } catch {
-      void notify(`导出 ${format.toUpperCase()} 失败`, undefined, true)
+      void notify(uiText('diagram_export', { format: format.toUpperCase() }), undefined, true)
     } finally {
       setExporting(null)
     }
@@ -160,52 +162,52 @@ export const ChatMermaid = memo(function ChatMermaid({ code, streaming }: { code
           <Tooltip>
             <TooltipTrigger asChild>
               <Button type="button" variant="ghost" size="xs" className="h-6 gap-1 px-2 text-xs"
-                aria-label={showSource ? '查看图表' : '查看源码'} onClick={() => setShowSource(value => !value)}>
+                aria-label={showSource ? uiText('diagram_view') : uiText('diagram_source')} onClick={() => setShowSource(value => !value)}>
                 {showSource ? <Eye className="size-3.5" /> : <Code2 className="size-3.5" />}
-                <span>{showSource ? '图表' : '源码'}</span>
+                <span>{showSource ? uiText('diagram_title') : uiText('files_source')}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>{showSource ? '切换为图表预览' : '查看 Mermaid 源码'}</TooltipContent>
+            <TooltipContent>{showSource ? uiText('diagram_preview') : uiText('diagram_mermaid')}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button type="button" variant="ghost" size="xs" className="h-6 gap-1 px-2 text-xs"
-                aria-label="下载 SVG" disabled={exporting !== null} onClick={() => void download('svg')}>
+                aria-label={uiText('diagram_svg')} disabled={exporting !== null} onClick={() => void download('svg')}>
                 <Download className="size-3.5" />
                 <span>SVG</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>下载 SVG 矢量图</TooltipContent>
+            <TooltipContent>{uiText('diagram_vector')}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button type="button" variant="ghost" size="xs" className="h-6 gap-1 px-2 text-xs"
-                aria-label="下载 PNG" disabled={exporting !== null} onClick={() => void download('png')}>
+                aria-label={uiText('diagram_png')} disabled={exporting !== null} onClick={() => void download('png')}>
                 <Download className="size-3.5" />
                 <span>PNG</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent>下载 PNG 图片</TooltipContent>
+            <TooltipContent>{uiText('diagram_image')}</TooltipContent>
           </Tooltip>
         </>}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-xs" aria-label="复制 Mermaid 源码" onClick={() => void copySource()}>
+            <Button type="button" variant="ghost" size="icon-xs" aria-label={uiText('diagram_copy')} onClick={() => void copySource()}>
               {copied ? <Check /> : <Copy />}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{copied ? '已复制' : '复制源码'}</TooltipContent>
+          <TooltipContent>{copied ? uiText('reader_copied') : uiText('diagram_copySource')}</TooltipContent>
         </Tooltip>
       </div>
     </div>
     {streaming ? (
       <div className="chat-mermaid-source">
-        <p className="mb-1.5 text-xs text-muted-foreground">正在生成图表…</p>
+        <p className="mb-1.5 text-xs text-muted-foreground">{uiText('diagram_generating')}</p>
         <pre><code>{code}</code></pre>
       </div>
-    ) : error || showSource || !svg ? (
+    ) : error !== null || showSource || !svg ? (
       <div className="chat-mermaid-source">
-        {error && <p role="alert" className="mb-1.5 text-xs text-destructive">图表渲染失败：{error}</p>}
+        {error !== null && <p role="alert" className="mb-1.5 text-xs text-destructive">{error ? uiText('diagram_error', { error }) : uiText('diagram_syntax')}</p>}
         <pre><code>{code}</code></pre>
       </div>
     ) : (

@@ -1,3 +1,4 @@
+import { translateUI, useUI } from '@/i18n'
 import { createContext, useContext } from 'react'
 import type { Components } from 'react-markdown'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
@@ -58,7 +59,7 @@ function MarkdownAnchor({ href, children }: { href?: string; children?: React.Re
             if (onOpenFileLink) {
               onOpenFileLink(href)
             } else {
-              void notify('请在全局对话中打开本地文件链接', undefined, true)
+              void notify(translateUI('diagram_local'), undefined, true)
             }
           }}
         >
@@ -72,19 +73,20 @@ function MarkdownAnchor({ href, children }: { href?: string; children?: React.Re
   return (
     <a href={href} onClick={event => {
       event.preventDefault()
-      void native.openURL(href).catch(() => notify('无法打开链接', undefined, true))
+      void native.openURL(href).catch(() => notify(translateUI('reader_openError'), undefined, true))
     }}>{children}</a>
   )
 }
 
 export const chatMarkdownLinks = {
   a: ({ href, children }) => <MarkdownAnchor href={href}>{children}</MarkdownAnchor>,
-  img: ({ src, alt }) => {
+  img: function MarkdownImage({ src, alt }) {
+    const uiText = useUI()
     const safe = safeExternalURL(src)
     if (!safe) return alt ? <span>{alt}</span> : null
     return <a href={safe} onClick={event => {
       event.preventDefault()
-      void native.openURL(safe).catch(() => notify('无法打开链接', undefined, true))
-    }}>{alt || '图片链接'}</a>
+      void native.openURL(safe).catch(() => notify(translateUI('reader_openError'), undefined, true))
+    }}>{alt || uiText('diagram_link')}</a>
   },
 } satisfies Pick<Components, 'a' | 'img'>
