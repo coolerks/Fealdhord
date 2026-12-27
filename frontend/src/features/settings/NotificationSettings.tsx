@@ -19,6 +19,7 @@ import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/n
 import type { Channel, ChannelInput, PairingStatus, Rule, WeChatBinding } from '../../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
 
 const key = ['notifications']
+const pairingCommand = '配对'
 const pairingInstructions: Record<string, string> = {
   telegram: '在 Telegram 里给机器人发送「配对」。要绑定群聊，请在机器人能接收消息的群里发送。',
   qq: '私聊发送「配对」，或在普通 QQ 群、QQ 频道的文字子频道中 @机器人并发送「配对」。',
@@ -28,7 +29,7 @@ const pairingInstructions: Record<string, string> = {
   feishu: '长连接就绪后，请私聊机器人，单独发送「配对」。',
   lark: '长连接就绪后，请私聊机器人，单独发送「配对」。',
   wecom: '点「开始配对」建立长连接。连接就绪后，在企业微信私聊智能机器人，单独发送「配对」。',
-  wechat: '在「微信 ClawBot」私聊里发送「配对」。',
+
 }
 const wecomBotDocs = 'https://open.work.weixin.qq.com/help2/pc/cat?doc_id=21657'
 const wecomBotSteps = '在企业微信的**智能专区 → 智能机器人**创建机器人，选择 **API 模式**和**长连接**，复制 **Bot ID** 和 **Secret** 填入折栈。通过机器人详情中的链接或二维码打开私聊。回到折栈点**下一步 → 开始配对**，连接就绪后在私聊发送`配对`，再勾选收件目标。请为折栈使用独立的机器人，同一个 Bot ID 只能有一个连接。'
@@ -629,20 +630,20 @@ export function NotificationSettings() {
             {wechatMode && channelStep < 3 && (
               <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-muted/25 p-4 text-center">
                 {wechat?.image && !wechatPoll.isError && !terminalWeChatStatuses.includes(bindingStatus ?? '') && (
-                  <img src={wechat.image} width={192} height={192} alt="微信绑定二维码" className="rounded-lg border border-border bg-white p-2" />
+                  <img src={wechat.image} width={192} height={192} alt={uiText('pair_qr')} className="rounded-lg border border-border bg-white p-2" />
                 )}
-                {!wechatPoll.isError && bindingStatus === 'wait' && <p className="text-[13px] text-muted-foreground">用微信扫描二维码</p>}
-                {!wechatPoll.isError && bindingStatus === 'scaned' && <StatusBadge tone="active">请在微信确认绑定</StatusBadge>}
-                {!wechatPoll.isError && bindingStatus === 'await_message' && <p className="text-[13px] text-muted-foreground">{channelStep === 1 ? '微信扫码已确认' : pairingInstructions.wechat}</p>}
-                {bindingStatus === 'connected' && <p role="status" className="text-[13px] font-medium">已收到配对消息</p>}
-                {['expired', 'verify_code_blocked'].includes(bindingStatus ?? '') && <FieldError>绑定已失效，请重新生成二维码</FieldError>}
-                {bindingStatus === 'binded_redirect' && <FieldError>微信报告此机器人已绑定，没有发放新的凭据</FieldError>}
+                {!wechatPoll.isError && bindingStatus === 'wait' && <p className="text-[13px] text-muted-foreground">{uiText('pair_scan')}</p>}
+                {!wechatPoll.isError && bindingStatus === 'scaned' && <StatusBadge tone="active">{uiText('pair_confirm')}</StatusBadge>}
+                {!wechatPoll.isError && bindingStatus === 'await_message' && <p className="text-[13px] text-muted-foreground">{channelStep === 1 ? uiText('pair_scanned') : uiText('pair_chat', { command: pairingCommand })}</p>}
+                {bindingStatus === 'connected' && <p role="status" className="text-[13px] font-medium">{uiText('pair_received')}</p>}
+                {['expired', 'verify_code_blocked'].includes(bindingStatus ?? '') && <FieldError>{uiText('pair_expired')}</FieldError>}
+                {bindingStatus === 'binded_redirect' && <FieldError>{uiText('pair_linked')}</FieldError>}
                 {!wechatPoll.isError && bindingStatus?.includes('need_verifycode') && (
                   <div className="flex w-full items-end gap-2 text-left">
-                    <TextField id="wechat-pin" label="微信验证码" value={pin} onChange={setPin} />
+                    <TextField id="wechat-pin" label={uiText('pair_pin')} value={pin} onChange={setPin} />
                     <Button size="sm" disabled={!/^\d{1,12}$/.test(pin.trim())} onClick={() => {
                       setVerifiedPin(previous => ({ value: pin.trim(), attempt: (previous?.attempt ?? 0) + 1 }))
-                    }}>确认验证码</Button>
+                    }}>{uiText('pair_verify')}</Button>
                   </div>
                 )}
                 {(channelStep === 1 && !channel.id && !['await_message', 'connected'].includes(bindingStatus ?? '')) && (
@@ -654,12 +655,12 @@ export function NotificationSettings() {
                     setPin('')
                     setVerifiedPin(undefined)
                     setWeChat(await api.StartWeChatBinding())
-                  })}>{wechat ? '重新生成二维码' : '生成微信二维码'}</Button>
+                  })}>{wechat ? uiText('pair_regen') : uiText('pair_generate')}</Button>
                 )}
                 {channelStep === 2 && channel.id && (!wechat || wechatPoll.isError || terminalWeChatStatuses.includes(bindingStatus ?? '') && bindingStatus !== 'connected') && (
                   <Button variant="outline" size="sm" disabled={busy} onClick={() => mutation.mutate(async () => {
                     setWeChat(await api.ResumeWeChatBinding(channel))
-                  })}>{wechat ? '重新配对' : '开始配对'}</Button>
+                  })}>{wechat ? uiText('pair_retry') : uiText('pair_start')}</Button>
                 )}
                 {wechatPoll.isError && <FieldError>{wechatPoll.error.message}</FieldError>}
               </div>
@@ -671,18 +672,18 @@ export function NotificationSettings() {
                 ) : (
                   <>
                     <p className="text-sm text-muted-foreground">{pairingInstructions[channel.platform]}</p>
-                    {pairStatus?.state === 'connecting' && <p role="status" className="text-sm">正在连接机器人…</p>}
+                    {pairStatus?.state === 'connecting' && <p role="status" className="text-sm">{uiText('pair_connecting')}</p>}
                     {channel.platform === 'qq' && pairStatus?.bot_name && (
                       <p className="text-xs text-muted-foreground">QQ 机器人 · {pairStatus.bot_name}</p>
                     )}
                     {pairStatus?.state === 'listening' && (
                       <p role="status" className="text-sm">
-                        {pairStatus.targets?.length ? '已收到配对消息，请勾选收件目标' :
+                        {pairStatus.targets?.length ? uiText('pair_select') :
                           channel.platform === 'qq' ? (pairStatus.received_message
                             ? '已收到 QQ 消息。请单独发送「配对」。'
                             : 'QQ 网关已连接，尚未收到聊天消息') : larkPairing || wecomBotMode
                             ? (pairStatus.received_message ? '已收到私聊消息，请单独发送「配对」。' : '长连接已建立，尚未收到私聊消息。')
-                            : '正在等待配对消息'}
+                            : uiText('pair_waiting')}
                       </p>
                     )}
                     {channel.platform === 'qq' && pairStatus?.state === 'listening' && !pairStatus.received_message && !pairStatus.targets?.length && (
@@ -701,15 +702,15 @@ export function NotificationSettings() {
                       <FieldError>{channel.platform === 'qq' && !pairStatus.targets?.length ? (pairStatus.received_message
                         ? '已收到 QQ 消息，但未识别到「配对」。本次配对已结束。'
                         : 'QQ 网关未送达聊天消息，本次配对已结束。') : larkPairing && !pairStatus.targets?.length && !pairStatus.received_message
-                        ? '配对已超时，未收到私聊消息。可在开放平台的「日志检索 → 事件日志检索」核对投递记录。' : '配对已超时'}</FieldError>
+                        ? '配对已超时，未收到私聊消息。可在开放平台的「日志检索 → 事件日志检索」核对投递记录。' : uiText('pair_timeout')}</FieldError>
                     )}
                     {pairStatus?.state === 'failed' && <FieldError>{pairStatus.detail}</FieldError>}
-                    {pairingPoll.isError && <FieldError>暂时无法读取配对状态</FieldError>}
+                    {pairingPoll.isError && <FieldError>{uiText('pair_unavailable')}</FieldError>}
                     {(!pairStatus || ['failed', 'expired'].includes(pairStatus.state) || pairingPoll.isError) && (
                       <Button variant="outline" size="sm" disabled={busy} onClick={() => mutation.mutate(async () => {
                         if (pairingID) await api.CancelRecipientPairing(pairingID)
                         setPairing(await api.StartRecipientPairing(channel, slackAppToken))
-                      })}>{pairStatus ? '重新配对' : '开始配对'}</Button>
+                      })}>{pairStatus ? uiText('pair_retry') : uiText('pair_start')}</Button>
                     )}
                     {(pairStatus?.targets ?? []).map(target => (
                       <label key={target} className="flex items-center gap-2 text-sm">
