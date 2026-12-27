@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import type { ReactElement } from 'react'
 import { Archive, FolderOpen, GitBranch, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -29,6 +30,7 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
   onAction: (action: ConversationAction, item: Conversation) => void
   children: ReactElement
 }) {
+  const uiText = useUI()
   return <ContextMenu>
     <ContextMenuTrigger asChild disabled={busy} data-conversation-menu onKeyDown={event => {
       if (busy || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return
@@ -46,12 +48,12 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
         <ContextMenuItem onSelect={() => onAction('pin', item)}>
           {item.pinned ? <><PinOff />取消置顶</> : <><Pin />置顶</>}
         </ContextMenuItem>
-        <ContextMenuItem disabled={active || Boolean(item.readOnly)} onSelect={() => onAction('branch', item)}><GitBranch />分支到新聊天</ContextMenuItem>
+        <ContextMenuItem disabled={active || Boolean(item.readOnly)} onSelect={() => onAction('branch', item)}><GitBranch />{uiText('reply_branch')}</ContextMenuItem>
       </ContextMenuGroup>
       <ContextMenuSeparator />
       <ContextMenuGroup>
-        <ContextMenuItem disabled={active} onSelect={() => onAction('archive', item)}><Archive />归档</ContextMenuItem>
-        <ContextMenuItem disabled={active} variant="destructive" onSelect={() => onAction('delete', item)}><Trash2 />删除</ContextMenuItem>
+        <ContextMenuItem disabled={active} onSelect={() => onAction('archive', item)}><Archive />{uiText('common_archive')}</ContextMenuItem>
+        <ContextMenuItem disabled={active} variant="destructive" onSelect={() => onAction('delete', item)}><Trash2 />{uiText('common_delete')}</ContextMenuItem>
       </ContextMenuGroup>
     </ContextMenuContent>
   </ContextMenu>
@@ -81,6 +83,7 @@ export function RenameConversationDialog({ item, title, busy, error, onChange, o
   onClose: () => void
   onConfirm: () => void
 }) {
+  const uiText = useUI()
   const valid = new TextEncoder().encode(title.trim()).length <= 320 && Boolean(title.trim())
   return <Dialog open={Boolean(item)} onOpenChange={open => { if (!open && !busy) onClose() }}>
     {item && <DialogContent aria-describedby={undefined}>
@@ -95,8 +98,8 @@ export function RenameConversationDialog({ item, title, busy, error, onChange, o
         </Field>
         {error && <FieldError>{error}</FieldError>}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
-          <Button type="submit" disabled={busy || !valid}>保存</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
+          <Button type="submit" disabled={busy || !valid}>{uiText('note_save')}</Button>
         </DialogFooter>
       </form>
     </DialogContent>}

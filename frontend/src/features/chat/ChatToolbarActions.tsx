@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { Download, MoreHorizontal } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export function ChatToolbarActions({
   onAction: (action: ChatToolbarAction) => void
   onExport?: () => void
 }) {
+  const uiText = useUI()
   const available = chatToolbarOptions.filter(option => hasConversation || !option.requiresConversation)
   const pinnedOptions = available.filter(option => pinned.includes(option.value))
   const overflowOptions = available.filter(option => !pinned.includes(option.value))
@@ -58,7 +60,7 @@ export function ChatToolbarActions({
 
       {overflowOptions.length > 0 && (
         <DropdownMenu>
-          <SimpleTooltip content="更多">
+          <SimpleTooltip content={uiText('tools_more')}>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="更多会话操作">
                 <MoreHorizontal className="size-4" aria-hidden="true" />

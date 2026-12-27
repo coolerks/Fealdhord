@@ -28,6 +28,7 @@ import { OverviewGoals } from './OverviewGoals'
 import type { OverviewItem } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/models'
 
 export function CategoryTabs({ page, feed = false }: { page: Landing; feed?: boolean }) {
+  const uiText = useUI()
   return (
     <ChoiceTabs
       aria-label={feed ? '订阅视图' : '分类视图'}
@@ -35,7 +36,7 @@ export function CategoryTabs({ page, feed = false }: { page: Landing; feed?: boo
       onValueChange={(v) => useWorkspace.setState({ categoryPage: v === 'overview' ? v : 'articles' })}
     >
       <TabsTrigger value="overview">概览</TabsTrigger>
-      <TabsTrigger value="articles">文章</TabsTrigger>
+      <TabsTrigger value="articles">{uiText('menu_article')}</TabsTrigger>
     </ChoiceTabs>
   )
 }
@@ -271,7 +272,7 @@ export function CategoryOverview({
             <SemanticButton
               icon={Sparkles}
               meaning="ai"
-              label="分类 AI 助手"
+              label={t('list_category')}
               className={categoryAIStatus !== 'idle' ? 'ai-status-trigger' : undefined}
               data-ai-status={categoryAIStatus !== 'idle' ? categoryAIStatus : undefined}
               onClick={() =>
@@ -297,7 +298,7 @@ export function CategoryOverview({
                 value={since}
                 onChange={(e) => setSince(e.target.value)}
               />
-              <span className="text-xs text-muted-foreground">至</span>
+              <span className="text-xs text-muted-foreground">{t('common_to')}</span>
               <Input
                 aria-label="结束日期"
                 className="w-40"

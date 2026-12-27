@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import type { ComponentProps } from 'react'
@@ -20,6 +21,7 @@ type Props = {
 }
 
 export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFocus }: Props) {
+  const uiText = useUI()
   const client = useQueryClient()
   const navigation = useNavigation()
   const key = ['article-memberships', articleID]
@@ -43,7 +45,7 @@ export function ArticleCategories({ articleID, open, onOpenChange, onCloseAutoFo
         {query.isError && (
           <div className="flex items-center justify-between gap-2">
             <FieldError>分类读取失败</FieldError>
-            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>重试</Button>
+            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{uiText('reader_retry')}</Button>
           </div>
         )}
         {query.data && query.data.length > 0 && (

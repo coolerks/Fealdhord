@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ function saveErrorMessage(error: Error, custom: boolean) {
 }
 
 export function DefaultShellSetting() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const settings = useQuery({ queryKey: shellSettingsKey, queryFn: () => api.ShellSettings(), retry: false })
   const [draft, setDraft] = useState<string | null>(null)
@@ -75,7 +77,7 @@ export function DefaultShellSetting() {
         ) : (
           <SearchableSelect id={selectId} label="默认 Shell" className="min-w-40"
             options={options} value={selected ?? ''}
-            placeholder="正在读取…" disabled={!settings.data || save.isPending} alwaysShowSearch announceSelection
+            placeholder={uiText('common_loading')} disabled={!settings.data || save.isPending} alwaysShowSearch announceSelection
             onValueChange={id => {
               if (id === 'custom') {
                 save.reset()
@@ -116,7 +118,7 @@ export function DefaultShellSetting() {
                 {error && <FieldError id="custom-shell-error">{error}</FieldError>}
               </Field>
               <DialogFooter>
-                <Button type="button" variant="outline" disabled={save.isPending} onClick={closeEditor}>取消</Button>
+                <Button type="button" variant="outline" disabled={save.isPending} onClick={closeEditor}>{uiText('list_cancel')}</Button>
                 <Button type="submit" disabled={!draft.trim() || save.isPending}>{save.isPending ? '正在保存…' : '保存'}</Button>
               </DialogFooter>
             </form>

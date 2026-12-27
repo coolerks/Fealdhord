@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Events } from '@wailsio/runtime'
 import {
@@ -146,6 +147,7 @@ export function ChatWorkspacePanel({
   onClearPreview: () => void
   onClose: () => void
 }) {
+  const uiText = useUI()
   const [info, setInfo] = useState<WorkspaceInfoModel | null>(null)
   const [infoLoading, setInfoLoading] = useState(false)
   const [infoError, setInfoError] = useState('')
@@ -343,7 +345,7 @@ export function ChatWorkspacePanel({
           <header className="chat-workspace-panel-header">
             <span className="truncate text-sm font-medium text-foreground">工作区文件</span>
             <div className="flex shrink-0 items-center gap-1">
-              <SimpleTooltip content="刷新">
+              <SimpleTooltip content={uiText('common_refresh')}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -354,7 +356,7 @@ export function ChatWorkspacePanel({
                   <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5 [&_svg]:size-3.5" />
                 </Button>
               </SimpleTooltip>
-              <SimpleTooltip content="关闭">
+              <SimpleTooltip content={uiText('common_close')}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -426,6 +428,7 @@ function RootBranch({
   onOpenExternal: (path: string) => void
   onSaveAs: (path: string) => void
 }) {
+  const uiText = useUI()
   const key = dirKey(root.index, '')
   const isOpen = Boolean(expanded[key])
   const page = pages[key]
@@ -454,11 +457,11 @@ function RootBranch({
             <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开文件夹
           </ContextMenuItem>
           <ContextMenuItem disabled={!root.exists} onSelect={() => onReveal(root.path)}>
-            <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />在文件管理器中显示
+            <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />{uiText('common_reveal')}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => void copyText(root.path, '路径')}>
-            <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
+            <AnimatedGlyph icon={Copy} meaning="copy" />{uiText('common_path')}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -528,6 +531,7 @@ function TreeChildren({
   onOpenExternal: (path: string) => void
   onSaveAs: (path: string) => void
 }) {
+  const uiText = useUI()
   const indentPx = 10 + depth * 14
   const entries = page.entries ?? []
 
@@ -571,10 +575,10 @@ function TreeChildren({
                   </ContextMenuItem>
                 )}
                 <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>
-                  <AnimatedGlyph icon={ExternalLink} meaning="external-link" />用默认应用打开
+                  <AnimatedGlyph icon={ExternalLink} meaning="external-link" />{uiText('common_openFile')}
                 </ContextMenuItem>
                 <ContextMenuItem onSelect={() => onReveal(entry.path)}>
-                  <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />在文件管理器中显示
+                  <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText('common_reveal')}
                 </ContextMenuItem>
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSaveAs(entry.path)}>
@@ -583,7 +587,7 @@ function TreeChildren({
                 )}
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => void copyText(entry.path, '路径')}>
-                  <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
+                  <AnimatedGlyph icon={Copy} meaning="copy" />{uiText('common_path')}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -657,6 +661,7 @@ function WorkspaceFileViewer({
   onReveal: (path: string) => void
   onSaveAs: (path: string) => void
 }) {
+  const uiText = useUI()
   const [preview, setPreview] = useState<WorkspaceFilePreview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -781,23 +786,23 @@ function WorkspaceFileViewer({
               </Button>
             </SimpleTooltip>
           )}
-          <SimpleTooltip content="用默认应用打开">
+          <SimpleTooltip content={uiText('common_openFile')}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="用默认应用打开"
+              aria-label={uiText('common_openFile')}
               onClick={() => onOpenExternal(target.path)}
             >
               <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content="在文件管理器中显示">
+          <SimpleTooltip content={uiText('common_reveal')}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="在文件管理器中显示"
+              aria-label={uiText('common_reveal')}
               onClick={() => onReveal(target.path)}
             >
               <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
@@ -814,7 +819,7 @@ function WorkspaceFileViewer({
               <AnimatedGlyph icon={Download} meaning="download" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content="关闭">
+          <SimpleTooltip content={uiText('common_close')}>
             <Button
               type="button"
               variant="ghost"
@@ -912,11 +917,11 @@ function WorkspaceFileViewer({
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   <Button type="button" size="sm" onClick={() => onOpenExternal(preview.path)}>
                     <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
-                    用默认应用打开
+                    {uiText('common_openFile')}
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => onReveal(preview.path)}>
                     <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
-                    在文件管理器中显示
+                    {uiText('common_reveal')}
                   </Button>
                 </div>
               </div>

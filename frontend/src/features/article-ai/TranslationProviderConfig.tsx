@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -225,6 +226,7 @@ export function ProviderConfigDialog({
   onOpenChange(open: boolean): void
   onSaved(saved: ProviderConfig): void
 }) {
+  const uiText = useUI()
   const defaultSelected = initialEngineId || availableIds?.[0] || ''
   const [selectedId, setSelectedId] = useState(defaultSelected)
   const engineId = mode === 'edit' ? (initialEngineId ?? '') : selectedId
@@ -333,12 +335,12 @@ export function ProviderConfigDialog({
           {mode === 'add' && (
             <Field>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="tp-provider">供应商</FieldLabel>
+                <FieldLabel htmlFor="tp-provider">{uiText('common_provider')}</FieldLabel>
                 {guideActions}
               </div>
               <SearchableSelect
                 id="tp-provider"
-                label="供应商"
+                label={uiText('common_provider')}
                 className="w-full"
                 disabled={busy}
                 value={selectedId}

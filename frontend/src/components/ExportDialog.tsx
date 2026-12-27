@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -118,6 +119,7 @@ export function ExportDialog({
   payload: ExportPayload | null
   onClose: () => void
 }) {
+  const uiText = useUI()
   const [format, setFormat] = useState<ExportFormat>('markdown')
   const [imageMode, setImageMode] = useState<HTMLImageMode>('url')
   const [includeThinking, setIncludeThinking] = useState(false)
@@ -212,10 +214,10 @@ export function ExportDialog({
           </DialogHeader>
           <DialogBody className="space-y-4">
             <Field>
-              <FieldLabel htmlFor="export-format">导出格式</FieldLabel>
+              <FieldLabel htmlFor="export-format">{uiText('common_export')}</FieldLabel>
               <SearchableSelect
                 id="export-format"
-                label="导出格式"
+                label={uiText('common_export')}
                 className="w-full"
                 disabled={busy}
                 value={format}
@@ -260,7 +262,7 @@ export function ExportDialog({
             )}
           </DialogBody>
           <DialogFooter>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
             <Button type="button" size="sm" disabled={busy} onClick={() => { void runExport() }}>
               {busy ? '正在准备…' : format === 'pdf' ? '打印 / 另存为 PDF' : '导出'}
             </Button>

@@ -80,13 +80,13 @@ export function ArchivedArticles() {
             }}
           />
           {archived.isError && (
-            <Button size="sm" variant="outline" onClick={() => void archived.refetch()}>重试</Button>
+            <Button size="sm" variant="outline" onClick={() => void archived.refetch()}>{t('reader_retry')}</Button>
           )}
         </div>
       }
     >
       <SettingCard>
-        {archived.isPending && <SettingRow><span role="status">正在读取…</span></SettingRow>}
+        {archived.isPending && <SettingRow><span role="status">{t('common_loading')}</span></SettingRow>}
         {archived.isError && <SettingRow><FieldError>无法读取已归档文章。</FieldError></SettingRow>}
         {archived.isSuccess && items.length === 0 && (
           <SettingRow><span className="text-muted-foreground">{search.trim() ? '没有匹配的已归档文章' : '暂无已归档文章'}</span></SettingRow>
@@ -102,17 +102,17 @@ export function ArchivedArticles() {
             </div>
             <div className="flex shrink-0 gap-1">
               <Button size="sm" variant="ghost" aria-label={`恢复 ${item.title}`} disabled={busy}
-                onClick={() => change.mutate({ item, remove: false })}>恢复</Button>
+                onClick={() => change.mutate({ item, remove: false })}>{t('common_restore')}</Button>
               <Button size="sm" variant="ghost" aria-label={`永久删除 ${item.title}`} disabled={busy}
-                onClick={() => { change.reset(); setDeleting(item) }}>永久删除</Button>
+                onClick={() => { change.reset(); setDeleting(item) }}>{t('tools_delete')}</Button>
             </div>
           </SettingRow>
         ))}
         {(offset > 0 || hasMore) && (
           <SettingRow>
-            <Button size="sm" variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>上一页</Button>
+            <Button size="sm" variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(Math.max(0, offset - pageSize))}>{t('common_prev')}</Button>
             <span className="text-xs text-muted-foreground tabular-nums">共 {total} 篇</span>
-            <Button size="sm" variant="outline" disabled={busy || !hasMore} onClick={() => setOffset(offset + pageSize)}>下一页</Button>
+            <Button size="sm" variant="outline" disabled={busy || !hasMore} onClick={() => setOffset(offset + pageSize)}>{t('common_next')}</Button>
           </SettingRow>
         )}
       </SettingCard>

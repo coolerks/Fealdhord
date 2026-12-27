@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { AudioLines, Bot, FileText, Film, Image, TextCursor } from 'lucide-react'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -28,12 +29,13 @@ export function ModelCapabilities({ metadata }: { metadata?: Metadata }) {
 }
 
 export function ModelDetails({ metadata, providerName }: { metadata?: Metadata; providerName?: string }) {
+  const uiText = useUI()
   if (!metadata && !providerName) return null
   const inputPrice = metadata?.promptPrice
   const outputPrice = metadata?.completionPrice
   const hasPrices = inputPrice != null || outputPrice != null
   return <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-xs">
-    {providerName && <><dt className="text-muted-foreground">供应商</dt><dd className="text-right">{providerName}</dd></>}
+    {providerName && <><dt className="text-muted-foreground">{uiText('common_provider')}</dt><dd className="text-right">{providerName}</dd></>}
     {metadata?.modalities?.length ? <><dt className="text-muted-foreground">支持输入</dt>
       <dd className="text-right">{metadata.modalities.map(input => modalities[input as keyof typeof modalities]?.[1] ?? input).join('、')}</dd></> : null}
     {metadata?.context ? <><dt className="text-muted-foreground">上下文窗口</dt><dd className="text-right tabular-nums">{metadata.context.toLocaleString()}</dd></> : null}

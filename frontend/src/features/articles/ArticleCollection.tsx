@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import type { Range } from '@tanstack/react-virtual'
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -23,6 +24,7 @@ type Props = {
 }
 export function ArticleCollection({ feedIcons, articles, preferences, queryKey, selectedID, selectionMode=false, selectedIDs, onToggleSelect, onOpen, onFavorite, onRead, onShare, onAnchor, nextCursor, loadingMore, onLoadMore }: Props) {
   'use no memo' // Virtualizer 是可变实例，不能由 React Compiler 自动缓存其方法结果。
+  const uiText = useUI()
   const parent = useRef<HTMLDivElement>(null)
   const listEl = useRef<HTMLOListElement>(null)
   const end = useRef<HTMLDivElement>(null)
@@ -267,7 +269,7 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
       }
     },
   }}>
-    <ol ref={listEl} className="virtual-articles" aria-label="文章" style={{ height: virtualizer.getTotalSize() }}>
+    <ol ref={listEl} className="virtual-articles" aria-label={uiText('menu_article')} style={{ height: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map(item => {
         const article = articles[item.index]
         const enterDelay = enteringIds.get(article.id)

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWorkspace } from '@/stores/workspace'
 import type { ArchivesTab } from '@/stores/workspace'
@@ -10,6 +11,7 @@ function isArchivesTab(value: string): value is ArchivesTab {
 }
 
 export function ArchivesManager() {
+  const uiText = useUI()
   const activeTab = useWorkspace(state => state.archivesTab)
 
   return (
@@ -21,8 +23,8 @@ export function ArchivesManager() {
       className="space-y-4"
     >
       <TabsList aria-label="归档分类">
-        <TabsTrigger value="articles">文章</TabsTrigger>
-        <TabsTrigger value="conversations">会话</TabsTrigger>
+        <TabsTrigger value="articles">{uiText('menu_article')}</TabsTrigger>
+        <TabsTrigger value="conversations">{uiText('common_conversation')}</TabsTrigger>
         <TabsTrigger value="groups">分组</TabsTrigger>
       </TabsList>
       <TabsContent value="articles" className="mt-0">

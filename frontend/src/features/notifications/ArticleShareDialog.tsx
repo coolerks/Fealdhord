@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ type Props = {
 }
 
 export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit, onClose, onCloseAutoFocus }: Props) {
+  const uiText = useUI()
   const client = useQueryClient()
   const channels = useQuery({ queryKey: ['notifications', 'external-channels'], queryFn: () => ListExternalChannels(), retry: false })
   const [destinations, setDestinations] = useState<string[]>([])
@@ -70,7 +72,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
         setChannelPickerOpen(false)
       }}>
       <DialogHeader>
-        <DialogTitle>发送到</DialogTitle>
+        <DialogTitle>{uiText('article_send')}</DialogTitle>
         <DialogDescription className="wrap-anywhere">{batch ? '按当前列表顺序发送' : articles[0].title}</DialogDescription>
       </DialogHeader>
       <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => { event.preventDefault(); if (canSend && !busy) send.mutate() }}>
@@ -107,7 +109,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
           : channels.isError ? <FieldError>无法读取通知渠道</FieldError>
             : options.length === 0 ? <p className="text-sm text-muted-foreground">请先在通知设置中启用渠道并通过发送测试。</p>
               : <Field>
-                <FieldLabel htmlFor="article-share-channels">通知渠道</FieldLabel>
+                <FieldLabel htmlFor="article-share-channels">{uiText('common_channels')}</FieldLabel>
                 <SearchableSelectChips id="article-share-channels" options={options} value={selected} disabled={busy}
                   placeholder="选择渠道" open={channelPickerOpen} onOpenChange={setChannelPickerOpen} onValueChange={setDestinations} />
                 <label className="flex items-center gap-2 text-sm">
@@ -119,7 +121,7 @@ export function ArticleShareDialog({ articles, batch, defaultCount, summaryLimit
         {send.error && <FieldError>{send.error.message}</FieldError>}
         </DialogBody>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
           <Button type="submit" disabled={!canSend || busy}>{busy ? '正在准备…' : '发送'}</Button>
         </DialogFooter>
       </form>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
@@ -355,6 +356,7 @@ function InboxRow({
   onMarkRead: (id: string) => void
   onDelete: (id: string) => void
 }) {
+  const uiText = useUI()
   const [expanded, setExpanded] = useState(false)
   const articles = item.target?.articles ?? []
   const unread = item.read_at === 0
@@ -461,8 +463,8 @@ function InboxRow({
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label="标为已读"
-              title="标为已读"
+              aria-label={uiText('list_mark')}
+              title={uiText('list_mark')}
               onClick={(e) => {
                 e.stopPropagation()
                 onMarkRead(item.id)
@@ -491,6 +493,7 @@ function InboxRow({
 }
 
 export function NotificationBell() {
+  const uiText = useUI()
   const queryClient = useQueryClient()
   const motionMode = useContext(IconMotionContext)
   const open = useWorkspace((s) => s.notificationsOpen)
@@ -649,10 +652,10 @@ export function NotificationBell() {
           <Tabs value={filter} onValueChange={(v) => setFilter(v as InboxFilter)}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="all">
-                全部{stats.total_count > 0 ? ` ${stats.total_count}` : ''}
+                {uiText('nav_shortAll')}{stats.total_count > 0 ? ` ${stats.total_count}` : ''}
               </TabsTrigger>
               <TabsTrigger value="unread">
-                未读{unreadCount > 0 ? ` ${unreadCount}` : ''}
+                {uiText('unread')}{unreadCount > 0 ? ` ${unreadCount}` : ''}
               </TabsTrigger>
               <TabsTrigger value="pending">
                 待处理{pendingCount > 0 ? ` ${pendingCount}` : ''}

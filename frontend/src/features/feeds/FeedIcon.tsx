@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useState } from 'react'
@@ -43,6 +44,7 @@ export function FeedIconField({
   iconColor?: string
   onIconColorChange?: (color: string) => void
 }) {
+  const uiText = useUI()
   const label = useId()
   const inputID = useId()
   const pickerID = useId()
@@ -50,7 +52,7 @@ export function FeedIconField({
   const mode = customURL !== undefined ? 'custom' : useDefault ? 'default' : 'site'
   const validColor = iconColor && hexColorRegex.test(iconColor) ? iconColor : undefined
   return <Field>
-    <FieldLabel id={label}>图标</FieldLabel>
+    <FieldLabel id={label}>{uiText('common_icon')}</FieldLabel>
     <ChoiceTabs aria-labelledby={label}
       disabled={disabled} value={mode} onValueChange={value => {
         if (value === 'custom') onCustomURLChange('')
@@ -82,10 +84,10 @@ export function FeedIconField({
         />
         {onIconColorChange && (
           <Field>
-            <FieldLabel htmlFor={colorID}>图标颜色</FieldLabel>
+            <FieldLabel htmlFor={colorID}>{uiText('common_color')}</FieldLabel>
             <ColorPicker
               id={colorID}
-              label="图标颜色"
+              label={uiText('common_color')}
               value={iconColor ?? ''}
               disabled={disabled}
               onChange={onIconColorChange}

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { useMemo, useState } from 'react'
 import type { KeyboardEvent } from 'react'
@@ -115,6 +116,7 @@ function buildHeatmapColumns(days: ReadingHeatmapDay[]) {
 }
 
 export function StatsPanel() {
+  const uiText = useUI()
   const client = useQueryClient()
   const closeSettings = useWorkspace(state => state.closeSettings)
   const patch = useWorkspace(state => state.patch)
@@ -249,7 +251,7 @@ export function StatsPanel() {
           <TabsTrigger value="7d">近 7 天</TabsTrigger>
           <TabsTrigger value="30d">近 30 天</TabsTrigger>
           <TabsTrigger value="1y">近一年</TabsTrigger>
-          <TabsTrigger value="all">全部</TabsTrigger>
+          <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
         </ChoiceTabs>
         <div className="flex items-center gap-1.5">
           <Button
@@ -260,7 +262,7 @@ export function StatsPanel() {
             disabled={statsQuery.isFetching}
             onClick={() => { void statsQuery.refetch() }}
           >
-            <RefreshCw className={cn('size-3.5', statsQuery.isFetching && 'animate-spin')} />刷新
+            <RefreshCw className={cn('size-3.5', statsQuery.isFetching && 'animate-spin')} />{uiText('common_refresh')}
           </Button>
           <Button
             type="button"
@@ -278,7 +280,7 @@ export function StatsPanel() {
         <SettingCard>
           <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs text-destructive">
             <span>{statsQuery.error instanceof Error ? statsQuery.error.message : '无法加载统计数据'}</span>
-            <Button type="button" size="xs" variant="outline" onClick={() => { void statsQuery.refetch() }}>重试</Button>
+            <Button type="button" size="xs" variant="outline" onClick={() => { void statsQuery.refetch() }}>{uiText('reader_retry')}</Button>
           </div>
         </SettingCard>
       )}
@@ -640,8 +642,8 @@ export function StatsPanel() {
                   <span>输出 <strong className="font-medium text-foreground">{formatCompactNumber(data?.ai.output_tokens ?? 0)}</strong></span>
                   <span>对话 <strong className="font-medium text-foreground">{data?.ai.chat_turns ?? 0}</strong> 轮</span>
                   <span>工具 <strong className="font-medium text-foreground">{data?.ai.tool_calls ?? 0}</strong> 次</span>
-                  <span>翻译 <strong className="font-medium text-foreground">{data?.ai.translation_count ?? 0}</strong> 篇</span>
-                  <span>摘要 <strong className="font-medium text-foreground">{data?.ai.summary_count ?? 0}</strong> 篇</span>
+                  <span>{uiText('action_translate')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: String(data?.ai.translation_count ?? 0)})}</strong></span>
+                  <span>{uiText('reader_summaryTitle')} <strong className="font-medium text-foreground">{uiText('shell_articles', {total: String(data?.ai.summary_count ?? 0)})}</strong></span>
                   <span>评估 <strong className="font-medium text-foreground">{data?.ai.evaluation_count ?? 0}</strong> 次</span>
                 </div>
                 <div className="p-4">
@@ -703,7 +705,7 @@ export function StatsPanel() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setConfirmResetOpen(false)}>取消</Button>
+            <Button type="button" variant="outline" onClick={() => setConfirmResetOpen(false)}>{uiText('list_cancel')}</Button>
             <Button
               type="button"
               variant="destructive"

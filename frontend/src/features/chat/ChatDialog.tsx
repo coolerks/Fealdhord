@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useLocale } from '@/i18n'
 import { SkillIcon, SkillMarks } from '@/components/skill-mark'
 import { clearSelectionWithin } from '@/app/TextSelection'
@@ -155,6 +156,7 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
 function ChatSession({ target, close, workspace, inline }: {
   target: NonNullable<ReturnType<typeof useChatTarget.getState>['target']>; close: () => void; workspace?: WorkspaceView; inline?: InlineChatView
 }) {
+  const uiText = useUI()
   const locale = useLocale()
   const rich = Boolean(workspace || inline)
   const cache = useQueryClient()
@@ -1171,11 +1173,11 @@ function ChatSession({ target, close, workspace, inline }: {
           <Button variant={tasksOpen || Boolean(scheduledContext) ? 'secondary' : 'ghost'} className={cn('nav-item', (tasksOpen || Boolean(scheduledContext)) && 'is-current')}
             aria-current={tasksOpen || Boolean(scheduledContext) ? 'page' : undefined} onClick={openTasks}>
             {(tasksOpen || Boolean(scheduledContext)) && <span className="nav-selected-surface" />}
-            <AnimatedGlyph icon={CalendarClock} meaning="calendar-days" />定时任务
+            <AnimatedGlyph icon={CalendarClock} meaning="calendar-days" />{uiText('common_tasks')}
           </Button>
         </div>
         <div className="sidebar-organize-wrap" data-scrolled={conversationsScrolled}>
-        <nav className="sidebar-organize" aria-label="会话" onKeyDown={moveSidebarFocus}
+        <nav className="sidebar-organize" aria-label={uiText('common_conversation')} onKeyDown={moveSidebarFocus}
           onScroll={event => setConversationsScrolled(event.currentTarget.scrollTop > 0)}>
           <div className="chat-sidebar-row">
             <GroupDisclosure label="分组" open={!closed.groups} controls="chat-groups" onToggle={() => toggle('groups')} />
@@ -1198,7 +1200,7 @@ function ChatSession({ target, close, workspace, inline }: {
               </ul>
             </li>)}
           </ul>
-          <div className="chat-sidebar-row"><GroupDisclosure label="会话" open={!closed.history} controls="chat-history" onToggle={() => toggle('history')} /></div>
+          <div className="chat-sidebar-row"><GroupDisclosure label={uiText('common_conversation')} open={!closed.history} controls="chat-history" onToggle={() => toggle('history')} /></div>
           <div id="chat-history" hidden={closed.history} inert={closed.history}>
             {!closed.history && history.isPending && <p role="status">正在读取会话…</p>}
             {!closed.history && !history.isPending && !history.isError && history.data?.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">暂无会话</p>}
@@ -1234,7 +1236,7 @@ function ChatSession({ target, close, workspace, inline }: {
     {workspace ? <header className="workspace-toolbar chat-header" data-sidebar-collapsed={workspace.collapsed}>
       {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label="返回定时任务" onClick={openTasks} />}
       <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
-      {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label="定时任务" onClick={openTasks} />}
+      {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label={uiText('common_tasks')} onClick={openTasks} />}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
       <ChatToolbarActions
@@ -1250,12 +1252,12 @@ function ChatSession({ target, close, workspace, inline }: {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button type="button" variant={inlineHistoryOpen ? 'secondary' : 'ghost'} size="icon-xs"
-              aria-label="会话列表" aria-pressed={inlineHistoryOpen}
+              aria-label={uiText('common_conversations')} aria-pressed={inlineHistoryOpen}
               onClick={() => setInlineHistoryOpen(open => !open)}>
               <History className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>会话列表</TooltipContent>
+          <TooltipContent>{uiText('common_conversations')}</TooltipContent>
         </Tooltip>
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={activeConversation?.title ?? inline.label}>
           {activeConversation?.title ?? '新对话'}
@@ -1582,7 +1584,7 @@ function ChatSession({ target, close, workspace, inline }: {
             />
               : configuration.isError ? <Button type="button" size="sm" variant="ghost" onClick={() => void configuration.refetch()}>重新读取模型</Button>
                 : configuration.isPending ? <span role="status" className="px-2 text-xs text-muted-foreground">正在读取模型…</span>
-                  : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>配置模型</Button>}
+                  : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>{uiText('reader_configure')}</Button>}
             <AnimatePresence initial={false}>
               {active && (
                 <motion.span
@@ -1610,11 +1612,11 @@ function ChatSession({ target, close, workspace, inline }: {
             {active
               ? <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button type="button" size="icon-sm" className="rounded-full" aria-label="停止回复" disabled={cancel.isPending} onClick={() => cancel.mutate(conversationId)}>
+                    <Button type="button" size="icon-sm" className="rounded-full" aria-label={uiText('common_stop')} disabled={cancel.isPending} onClick={() => cancel.mutate(conversationId)}>
                       <MorphingContent stateKey="stop"><Square className="size-2.5" fill="currentColor" /></MorphingContent>
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>停止回复</TooltipContent>
+                  <TooltipContent>{uiText('common_stop')}</TooltipContent>
                 </Tooltip>
               : <Tooltip>
                   <TooltipTrigger asChild>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FolderOpen, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { SettingCard, SettingRow, SettingSection } from './settings-primitives'
 const defaultWorkspaceDirQueryKey = ['chat', 'default-workspace-dir'] as const
 
 export function ChatWorkspaceDirSetting() {
+  const uiText = useUI()
   const client = useQueryClient()
   const preferences = useWorkspace(state => state.preferences)!
   const patch = useWorkspace(state => state.patch)
@@ -74,7 +76,7 @@ export function ChatWorkspaceDirSetting() {
               </Button>
             </SimpleTooltip>
             {customWorkspaceDir && (
-              <SimpleTooltip content="恢复默认">
+              <SimpleTooltip content={uiText('look_reset')}>
                 <Button
                   type="button"
                   size="sm"
@@ -86,7 +88,7 @@ export function ChatWorkspaceDirSetting() {
                   aria-label="恢复默认会话文件目录"
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
-                  恢复默认
+                  {uiText('look_reset')}
                 </Button>
               </SimpleTooltip>
             )}

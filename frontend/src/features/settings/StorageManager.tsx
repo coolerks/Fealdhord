@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Database, Eye, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
@@ -63,6 +64,7 @@ function isBucketActive(key: string, preset: string, customDays: string): boolea
 type CleanupPreview = { request: ArticleCleanupRequest; result: ArticleCleanupPreview }
 
 export function StorageManager() {
+  const uiText = useUI()
   const client = useQueryClient()
   const scan = useQuery({
     queryKey: storageScanKey,
@@ -475,7 +477,7 @@ export function StorageManager() {
             )}
           </DialogBody>
           <DialogFooter>
-            <Button type="button" size="sm" variant="outline" onClick={() => setSampleOpen(false)}>关闭</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setSampleOpen(false)}>{uiText('common_close')}</Button>
             <Button
               type="button"
               size="sm"

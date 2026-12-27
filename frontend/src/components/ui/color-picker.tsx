@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useRef, useState } from 'react'
 import { Popover } from 'radix-ui'
 import { Button } from '@/components/ui/button'
@@ -115,6 +116,7 @@ export function ColorPicker({
   disabled?: boolean
   label?: string
 }) {
+  const uiText = useUI()
   const [open, setOpen] = useState(false)
   const [hsva, setHsva] = useState<[number, number, number, number]>(() => hexToHsva(value))
   const [textInput, setTextInput] = useState(value)
@@ -177,7 +179,7 @@ export function ColorPicker({
         disabled={disabled}
         onClick={() => { setTextInput(''); onChange('') }}
       >
-        默认
+        {uiText('look_default')}
       </Button>
       {presets.map(preset => {
         const active = validColor.toLowerCase() === preset.value.toLowerCase()

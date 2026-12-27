@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { Check, CornerDownRight, Paperclip, Pencil, Trash2, X } from 'lucide-react'
 import { AnimatedNumber } from '@/components/animated-number'
@@ -19,6 +20,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
   retryDisabled?: boolean
   onRetry?: (item: QueuedChatMessage) => void
 }) {
+  const uiText = useUI()
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
 
@@ -110,7 +112,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
                     <Pencil className="size-3" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>编辑</TooltipContent>
+                <TooltipContent>{uiText('menu_edit')}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -118,7 +120,7 @@ export function ChatQueueBar({ items, busySteer, onSteer, onEdit, onDelete, pend
                     <Trash2 className="size-3" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>删除</TooltipContent>
+                <TooltipContent>{uiText('common_delete')}</TooltipContent>
               </Tooltip>
             </div>
           </>

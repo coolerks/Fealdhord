@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Archive, Copy, Eraser, Highlighter, MessageSquarePlus, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -48,6 +49,7 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
  onArchiveArticle: (article: Article) => void
  onDeleteArticle: (article: Article) => void
 }) {
+  const uiText = useUI()
  const client=useQueryClient()
  const [open, setOpen] = useState(false)
  const selectedID=useWorkspace(state=>state.preferences?.selected_article_id)
@@ -185,19 +187,19 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
    field.focus({preventScroll:true})
   }
  }}>
- {imageID && <><ContextMenuGroup aria-label="图片"><ContextMenuItem onSelect={() => { void copyReaderImage(imageID) }}><Copy />复制图片</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
+ {imageID && <><ContextMenuGroup aria-label={uiText('shell_image')}><ContextMenuItem onSelect={() => { void copyReaderImage(imageID) }}><Copy />{uiText('reader_copyImage')}</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
  {(target.highlight || target.existingHighlights) && <><ContextMenuGroup aria-label="高亮与批注">
   {target.highlight && <>
-   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'highlight', target: target.highlight! } }}><Highlighter />高亮</ContextMenuItem>
-   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'annotate', target: target.highlight! } }}><MessageSquarePlus />添加批注</ContextMenuItem>
+   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'highlight', target: target.highlight! } }}><Highlighter />{uiText('common_highlight')}</ContextMenuItem>
+   <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'annotate', target: target.highlight! } }}><MessageSquarePlus />{uiText('note_add')}</ContextMenuItem>
   </>}
   {target.existingHighlights && <>
    <ContextMenuItem onSelect={() => { highlightAfterClose.current = { mode: 'edit', target: target.existingHighlights! } }}><Pencil />{target.existingHighlights.hits.length > 1 ? `编辑此处 ${target.existingHighlights.hits.length} 条批注` : '编辑高亮与批注'}</ContextMenuItem>
    <ContextMenuItem variant="destructive" onSelect={() => { highlightAfterClose.current = { mode: 'remove', target: target.existingHighlights! } }}><Eraser />{target.existingHighlights.hits.length > 1 ? `取消此处 ${target.existingHighlights.hits.length} 条高亮` : '取消高亮'}</ContextMenuItem>
   </>}
  </ContextMenuGroup><ContextMenuSeparator /></>}
- {target.askAI && <><ContextMenuGroup aria-label="AI"><ContextMenuItem onSelect={() => { askAIAfterClose.current = target.askAI ?? null }}><Sparkles />询问 AI</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
- {(field||hasSelection)&&<><ContextMenuGroup aria-label="文本编辑">
+ {target.askAI && <><ContextMenuGroup aria-label="AI"><ContextMenuItem onSelect={() => { askAIAfterClose.current = target.askAI ?? null }}><Sparkles />{uiText('note_ask')}</ContextMenuItem></ContextMenuGroup><ContextMenuSeparator /></>}
+ {(field||hasSelection)&&<><ContextMenuGroup aria-label={uiText('menu_text')}>
  {field&&textItem('cut',!hasSelection||readOnly)}
  {textItem('copy',!hasSelection)}
  {field&&<>{textItem('paste',readOnly)}{textItem('selectAll')}</>}
@@ -206,16 +208,16 @@ export function GlobalContextMenu({children, onArchiveArticle, onDeleteArticle}:
  <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}
   onSelect={() => { chatFindAfterClose.current = target.chatFind }}><ReaderFindPresentation /></ContextMenuItem>
  </ContextMenuGroup><ContextMenuSeparator/></>}
- {target.articleID&&<><ContextMenuGroup aria-label="文章操作">
+ {target.articleID&&<><ContextMenuGroup aria-label={uiText('list_actions')}>
  {target.find && <ContextMenuItem aria-keyshortcuts={readerFindShortcut(native.isMac()).keys}
   onSelect={() => { findAfterClose.current = target.find ?? null }}><ReaderFindPresentation /></ContextMenuItem>}
  {commands(['favorite','read'],true)}
  {targetArticle && <>
-  <ContextMenuItem onSelect={() => onArchiveArticle(targetArticle)}><AnimatedGlyph icon={Archive} meaning="archive" />归档文章</ContextMenuItem>
-  <ContextMenuItem variant="destructive" onSelect={() => onDeleteArticle(targetArticle)}><AnimatedGlyph icon={Trash2} meaning="delete" />永久删除</ContextMenuItem>
+  <ContextMenuItem onSelect={() => onArchiveArticle(targetArticle)}><AnimatedGlyph icon={Archive} meaning="archive" />{uiText('tools_archive')}</ContextMenuItem>
+  <ContextMenuItem variant="destructive" onSelect={() => onDeleteArticle(targetArticle)}><AnimatedGlyph icon={Trash2} meaning="delete" />{uiText('tools_delete')}</ContextMenuItem>
  </>}
  </ContextMenuGroup><ContextMenuSeparator/></>}
- {!target.inChat && <><ContextMenuGroup aria-label="视图">{commands(target.find ? ['list','masonry','sidebar'] : ['search','list','masonry','sidebar'])}</ContextMenuGroup><ContextMenuSeparator/></>}
+ {!target.inChat && <><ContextMenuGroup aria-label={uiText('list_layout')}>{commands(target.find ? ['list','masonry','sidebar'] : ['search','list','masonry','sidebar'])}</ContextMenuGroup><ContextMenuSeparator/></>}
  <ContextMenuGroup aria-label="应用">{commands([target.inChat ? 'ai' : 'settings'])}</ContextMenuGroup>
  </ContextMenuContent></ContextMenu>
 }

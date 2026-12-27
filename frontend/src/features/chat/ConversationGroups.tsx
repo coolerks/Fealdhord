@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import type { ReactElement } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -86,6 +87,7 @@ export function ConversationGroupDialog({ groupID, onClose, onSaved }: {
   onClose: () => void
   onSaved: (group: Group) => void
 }) {
+  const uiText = useUI()
   const details = useQuery({
     queryKey: [...groupKey, groupID], queryFn: () => GroupDetails(groupID ?? ''), enabled: Boolean(groupID), retry: false,
   })
@@ -94,7 +96,7 @@ export function ConversationGroupDialog({ groupID, onClose, onSaved }: {
       <DialogContent>
         <DialogHeader><DialogTitle>编辑会话分组</DialogTitle></DialogHeader>
         {details.isError ? <><FieldError>{groupActionError(details.error)}</FieldError>
-          <Button variant="outline" onClick={() => void details.refetch()}>重试</Button></> :
+          <Button variant="outline" onClick={() => void details.refetch()}>{uiText('reader_retry')}</Button></> :
           <p role="status">正在读取分组…</p>}
       </DialogContent>
     </Dialog>
@@ -103,6 +105,7 @@ export function ConversationGroupDialog({ groupID, onClose, onSaved }: {
 }
 
 function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => void; onSaved: (group: Group) => void }) {
+  const uiText = useUI()
   const [name, setName] = useState(group?.name ?? '')
   const [folders, setFolders] = useState(group?.folders ?? [])
   const [icon, setIcon] = useState(group?.icon ?? '')
@@ -146,7 +149,7 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
           {save.isError && <FieldError>{groupActionError(save.error)}</FieldError>}
         </DialogBody>
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
           <Button type="submit" disabled={busy || !name.trim()}>{group ? '保存' : '创建分组'}</Button>
         </DialogFooter>
       </form>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
@@ -71,6 +72,7 @@ interface LocalTranslation {
  * - 自动翻译当前屏与下一屏的标题和摘要，支持随时一键切换原文/译文
  */
 export function FocusView(props: TodayViewSharedProps) {
+  const uiText = useUI()
   const { snapshot, visibleModules, onOpenArticle, onToggleRead, onToggleFavorite } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
   const motionMode = useMotionMode()
@@ -624,7 +626,7 @@ export function FocusView(props: TodayViewSharedProps) {
                     size="icon"
                     className="size-10 rounded-full"
                     disabled={safeIndex <= 0}
-                    aria-label="上一篇"
+                    aria-label={uiText('cmd_previous')}
                     onClick={() => goStep(-1)}
                   >
                     <ChevronUp className="size-4" />
@@ -700,7 +702,7 @@ export function FocusView(props: TodayViewSharedProps) {
                     size="icon"
                     className="size-10 rounded-full"
                     disabled={safeIndex >= feed.length - 1 && !activeEarlier.hasMore}
-                    aria-label="下一篇"
+                    aria-label={uiText('cmd_next')}
                     onClick={() => {
                       if (safeIndex >= feed.length - 1 && activeEarlier.hasMore) {
                         void loadMoreEarlier()

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { setOverviewTranslation, useOverviewTranslation } from './overview-translation'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
@@ -56,6 +57,7 @@ function providerEditionLabel(id: string, edition?: string) {
 }
 
 export function TranslationSettings() {
+  const uiText = useUI()
   const overviewTranslation = useOverviewTranslation()
   const cache = useQueryClient()
   const settings = useArticleAISettings()
@@ -300,7 +302,7 @@ export function TranslationSettings() {
           {providerConfigsQuery.isError ? (
             <SettingEmpty
               title="无法读取翻译供应商"
-              action={<Button size="sm" variant="outline" onClick={() => void providerConfigsQuery.refetch()}>重试</Button>}
+              action={<Button size="sm" variant="outline" onClick={() => void providerConfigsQuery.refetch()}>{uiText('reader_retry')}</Button>}
             />
           ) : configuredProviders.length === 0 ? (
             <SettingEmpty icon={<AnimatedGlyph meaning="server" />} title="还没有添加翻译供应商" />
@@ -343,7 +345,7 @@ export function TranslationSettings() {
                     disabled={deleteProvider.isPending}
                     onClick={() => setDialogState({ mode: 'edit', config: cfg })}
                   >
-                    编辑
+                    {uiText('menu_edit')}
                   </Button>
                   <Button
                     type="button"
@@ -352,7 +354,7 @@ export function TranslationSettings() {
                     disabled={deleteProvider.isPending}
                     onClick={() => setDeleting(cfg)}
                   >
-                    删除
+                    {uiText('common_delete')}
                   </Button>
                 </div>
               </SettingRow>
@@ -361,7 +363,7 @@ export function TranslationSettings() {
         </SettingCard>
       </SettingSection>
 
-      <SettingSection title="翻译设置">
+      <SettingSection title={uiText('reader_settings')}>
         {missingProvider && <FieldError>当前翻译供应商已移除。请选择可用的翻译方式。</FieldError>}
         <SettingCard>
           <SettingRow>
@@ -388,7 +390,7 @@ export function TranslationSettings() {
           </SettingRow>
           <SettingRow>
             <div className="min-w-0">
-              <FieldLabel htmlFor="translation-target-lang" className="font-normal">目标语言</FieldLabel>
+              <FieldLabel htmlFor="translation-target-lang" className="font-normal">{uiText('tools_language')}</FieldLabel>
               <p className="text-xs text-muted-foreground">同时用于文章摘要和翻译。</p>
               {!targetLangSupported && (
                 <FieldError>当前翻译方式暂不支持译为该目标语言，请切换语言或翻译方式。</FieldError>
@@ -396,7 +398,7 @@ export function TranslationSettings() {
             </div>
             <SearchableSelect
               id="translation-target-lang"
-              label="目标语言"
+              label={uiText('tools_language')}
               className="min-w-44"
               value={currentTargetLang}
               options={targetLangOptions}
@@ -503,7 +505,7 @@ export function TranslationSettings() {
                         disabled={savingPrompt}
                         onClick={saveTranslationPrompt}
                       >
-                        保存
+                        {uiText('note_save')}
                       </Button>
                     </div>
                   )}
@@ -553,7 +555,7 @@ export function TranslationSettings() {
         description={deleting
           ? `将移除「${providerLabel(deleting.id)}」已保存的密钥。${deleting.id === translationEngine ? '重新配置该供应商或选择其他翻译方式前，自动翻译将暂停。' : ''}`
           : ''}
-        confirmLabel="删除"
+        confirmLabel={uiText('common_delete')}
         busy={deleteProvider.isPending}
         onConfirm={() => { if (deleting) deleteProvider.mutate(deleting.id) }}
       />

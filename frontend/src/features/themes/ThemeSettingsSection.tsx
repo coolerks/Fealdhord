@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -189,6 +190,7 @@ export function ThemeSettingsSection({
   appearance: string
   onSelectThemes: (lightId: string, darkId: string) => void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const effectiveDark = appearance === 'dark' || (appearance === 'system' && systemDark)
@@ -419,7 +421,7 @@ export function ThemeSettingsSection({
             variant="ghost"
             onClick={() => onSelectThemes(DEFAULT_THEME_ID, DEFAULT_THEME_ID)}
           >
-            恢复默认主题
+            {uiText('cmd_theme-reset')}
           </Button>
         )}
       </div>
@@ -430,10 +432,10 @@ export function ThemeSettingsSection({
             value={activeFilter}
             onValueChange={v => { if (v === 'all' || v === 'style' || v === 'stealth' || v === 'custom') setCategoryFilter(v) }}
           >
-            <TabsTrigger value="all">全部</TabsTrigger>
+            <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
             <TabsTrigger value="style">风格流派</TabsTrigger>
             {hasStealthThemes && <TabsTrigger value="stealth">办公伪装</TabsTrigger>}
-            {hasCustomThemes && <TabsTrigger value="custom">自定义</TabsTrigger>}
+            {hasCustomThemes && <TabsTrigger value="custom">{uiText('common_custom')}</TabsTrigger>}
           </ChoiceTabs>
         </div>
       )}
@@ -606,7 +608,7 @@ export function ThemeSettingsSection({
             将从本地主题目录移除该主题的全部文件（含样式、字体与图片）。如当前正在使用该主题，将自动恢复为默认主题。
           </p>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>取消</Button>
+            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>{uiText('list_cancel')}</Button>
             <Button variant="destructive" size="sm" onClick={() => { void confirmDelete() }}>确认删除</Button>
           </DialogFooter>
         </DialogContent>
@@ -620,7 +622,7 @@ export function ThemeSettingsSection({
           </DialogHeader>
           <p className="text-xs text-muted-foreground leading-relaxed">{zipConflict?.message}</p>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setZipConflict(null)}>取消</Button>
+            <Button variant="outline" size="sm" onClick={() => setZipConflict(null)}>{uiText('list_cancel')}</Button>
             <Button variant="outline" size="sm" onClick={() => { void resolveZipConflict('copy') }}>另存为副本</Button>
             <Button size="sm" onClick={() => { void resolveZipConflict('overwrite') }}>覆盖更新</Button>
           </DialogFooter>
@@ -681,7 +683,7 @@ export function ThemeSettingsSection({
             </div>
           )}
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setCssImport(null)}>取消</Button>
+            <Button variant="outline" size="sm" onClick={() => setCssImport(null)}>{uiText('list_cancel')}</Button>
             <Button size="sm" onClick={() => { void confirmImportCSS() }}>导入</Button>
           </DialogFooter>
         </DialogContent>

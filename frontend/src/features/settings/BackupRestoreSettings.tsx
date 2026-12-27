@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -55,6 +56,7 @@ type RestoreModalState =
   | { kind: 'remote'; key: string; title: string }
 
 export function BackupRestoreSettings() {
+  const uiText = useUI()
   const queryClient = useQueryClient()
 
   const configQuery = useQuery({
@@ -779,7 +781,7 @@ export function BackupRestoreSettings() {
                   </div>
                   <Button type="button" size="xs" variant="outline" onClick={() => handleOpenRemoteRestore(item)}>
                     <Download className="size-3.5" />
-                    恢复
+                    {uiText('common_restore')}
                   </Button>
                 </div>
               ))}
@@ -905,7 +907,7 @@ export function BackupRestoreSettings() {
           </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={restoring} onClick={() => setRestoreTarget(null)}>
-              取消
+              {uiText('list_cancel')}
             </Button>
             <Button
               type="button"

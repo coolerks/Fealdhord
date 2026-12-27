@@ -71,7 +71,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
         </ContextMenuTrigger>
         <ContextMenuContent aria-label={t('nav_actions', {title: title})} className="action-menu">
           <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: id, id: '' }, sort: 'published_desc' }, { label: title }) }}>
-            <CircleCheck />全部标为已读
+            <CircleCheck />{t('nav_markAll')}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -100,7 +100,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
                 <ContextMenuContent aria-label={t('nav_actions', {title: feed.title})} className="action-menu">
                   <ContextMenuItem onSelect={() => setAssessmentFeed(feed.id)}><Sparkles />{t('nav_assess')}</ContextMenuItem>
                   <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>
-                    <CircleCheck />全部标为已读
+                    <CircleCheck />{t('nav_markAll')}
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>

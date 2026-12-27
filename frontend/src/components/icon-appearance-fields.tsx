@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useId } from 'react'
 import type { IconMeaning } from '@/components/animated-glyph'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -12,17 +13,18 @@ export function IconAppearanceFields({ icon, color, fallback, disabled, onIconCh
   onIconChange: (value: string) => void
   onColorChange: (value: string) => void
 }) {
+  const uiText = useUI()
   const iconID = useId()
   const colorID = useId()
   return <>
     <Field>
-      <FieldLabel htmlFor={iconID}>图标</FieldLabel>
-      <IconPicker id={iconID} label="图标" className="w-full" value={icon || fallback} fallback={fallback}
+      <FieldLabel htmlFor={iconID}>{uiText('common_icon')}</FieldLabel>
+      <IconPicker id={iconID} label={uiText('common_icon')} className="w-full" value={icon || fallback} fallback={fallback}
         disabled={disabled} onChange={onIconChange} />
     </Field>
     <Field>
-      <FieldLabel htmlFor={colorID}>图标颜色</FieldLabel>
-      <ColorPicker id={colorID} label="图标颜色" value={color} disabled={disabled} onChange={onColorChange} />
+      <FieldLabel htmlFor={colorID}>{uiText('common_color')}</FieldLabel>
+      <ColorPicker id={colorID} label={uiText('common_color')} value={color} disabled={disabled} onChange={onColorChange} />
     </Field>
   </>
 }

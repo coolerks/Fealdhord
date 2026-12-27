@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useId } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ export function LayoutFields({ layout = {}, change }: { layout?: Layout; change:
   )
 }
 export function BriefLayout({ id, config, clear }: { id: string; config: Tracking; clear: () => void }) {
+  const uiText = useUI()
   const { global, save } = useTracking()
   function change(layout?: Layout) {
     clear()
@@ -50,16 +52,16 @@ export function BriefLayout({ id, config, clear }: { id: string; config: Trackin
   }
   return (
     <Dialog>
-      <SimpleTooltip content="概览布局">
+      <SimpleTooltip content={uiText('common_overview')}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="概览布局">
+          <Button variant="ghost" size="icon-sm" aria-label={uiText('common_overview')}>
             <SlidersHorizontal />
           </Button>
         </DialogTrigger>
       </SimpleTooltip>
       <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>概览布局</DialogTitle>
+          <DialogTitle>{uiText('common_overview')}</DialogTitle>
         </DialogHeader>
         <DialogBody>
           <div className="mb-4 flex items-center justify-between">

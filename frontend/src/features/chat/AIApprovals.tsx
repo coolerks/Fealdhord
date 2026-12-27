@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -27,6 +28,7 @@ export function useInlineApproval(id: string, enabled: boolean) {
 }
 
 function ScheduleApproval({ args }: { args: string }) {
+  const uiText = useUI()
   let task: Task | undefined
   try {
     const candidate: Task = JSON.parse(args)
@@ -52,7 +54,7 @@ function ScheduleApproval({ args }: { args: string }) {
     {task.calendar.kind === 'weekly' && <><dt className="text-muted-foreground">星期</dt><dd>{task.calendar.weekdays?.map(day => ['日', '一', '二', '三', '四', '五', '六'][day]).join('、')}</dd></>}
     {next && <><dt className="text-muted-foreground">下次执行</dt><dd>{new Date(next).toLocaleString()}</dd></>}
     <dt className="text-muted-foreground">接收渠道</dt><dd>{targets?.join('、') || '应用内'}</dd>
-    {task.action !== 'reminder' && <><dt className="text-muted-foreground">分类</dt><dd>{categories?.join('、') || '全部分类'}</dd></>}
+    {task.action !== 'reminder' && <><dt className="text-muted-foreground">{uiText('categories')}</dt><dd>{categories?.join('、') || '全部分类'}</dd></>}
     {task.text && <><dt className="text-muted-foreground">内容</dt><dd className="max-h-36 overflow-auto whitespace-pre-wrap">{task.text}</dd></>}
   </dl>
 }
@@ -92,6 +94,7 @@ export function AIApprovals() {
 export function ToolApproval({ action, inline = false, onStop, stopping }: {
   action: PendingAction; inline?: boolean; onStop?: () => void; stopping?: boolean
 }) {
+  const uiText = useUI()
   const cache = useQueryClient()
   const decision = useMutation({
     mutationFn: ({ id, allow }: { id: string; allow: boolean }) => Promise.resolve(DecideAction(id, allow)),
@@ -122,15 +125,15 @@ export function ToolApproval({ action, inline = false, onStop, stopping }: {
         {action.tool === 'shell' ? <ShellApproval args={action.arguments} /> :
           ['schedule.create', 'schedule.update'].includes(action.tool) ? <ScheduleApproval args={action.arguments} />
           : <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{action.arguments}</pre>}
-        {decision.isError && <p role="alert" className="text-sm text-destructive">提交失败，请重试。</p>}
+        {decision.isError && <p role="alert" className="text-sm text-destructive">{uiText('common_failure')}</p>}
       </> : <DialogBody className="space-y-3">
         {action.tool === 'shell' ? <ShellApproval args={action.arguments} /> :
           ['schedule.create', 'schedule.update'].includes(action.tool) ? <ScheduleApproval args={action.arguments} />
           : <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{action.arguments}</pre>}
-        {decision.isError && <p role="alert" className="text-sm text-destructive">提交失败，请重试。</p>}
+        {decision.isError && <p role="alert" className="text-sm text-destructive">{uiText('common_failure')}</p>}
       </DialogBody>}
       <Footer className={inline ? 'flex flex-wrap justify-end gap-2' : undefined}>
-        {onStop && <Button type="button" variant="ghost" className="sm:mr-auto" disabled={stopping || decision.isPending} onClick={onStop}>停止回复</Button>}
+        {onStop && <Button type="button" variant="ghost" className="sm:mr-auto" disabled={stopping || decision.isPending} onClick={onStop}>{uiText('common_stop')}</Button>}
         <Button type="button" variant="outline" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: false })}>拒绝</Button>
         <Button type="button" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: true })}>允许本次调用</Button>
       </Footer>

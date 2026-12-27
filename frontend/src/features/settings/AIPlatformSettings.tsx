@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
 import { useState } from 'react'
@@ -119,6 +120,7 @@ function clientConnectionError(error: unknown) {
 }
 
 export function MCPSettings() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const server = useQuery({ queryKey: [...platformKey, 'server'], queryFn: () => api.MCPServer(), retry: false })
   const audit = useQuery({ queryKey: [...platformKey, 'audit'], queryFn: () => api.RecentAudit(), enabled: false, retry: false })
@@ -342,9 +344,9 @@ export function MCPSettings() {
                     scope: grant.scope.kind ? `${grant.scope.kind}:${grant.scope.id}` : 'all',
                     editing: true,
                   })
-                }}>编辑</Button>
+                }}>{uiText('menu_edit')}</Button>
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRotatingGrant(grant) }}>更换令牌</Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRevokingGrant(grant) }}>撤销</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRevokingGrant(grant) }}>{uiText('menu_undo')}</Button>
               </div>
             </SettingRow>
             {grantToken?.name === grant.name && (
@@ -437,7 +439,7 @@ export function MCPSettings() {
                       config: item.config,
                       editing: true,
                     })
-                  }}>编辑</Button>
+                  }}>{uiText('menu_edit')}</Button>
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setForgettingClient({ id: item.id, name: item.name }) }}>移除</Button>
                 </div>
               </div>
@@ -570,7 +572,7 @@ export function MCPSettings() {
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setGrantEditor(null); mutation.reset() }}>取消</Button>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setGrantEditor(null); mutation.reset() }}>{uiText('list_cancel')}</Button>
               <Button type="submit" size="sm" disabled={busy || selectedGrantTools.length === 0}>
                 {grantEditor.editing ? '保存授权' : '生成客户端令牌'}
               </Button>
@@ -666,6 +668,7 @@ const skillErrorMessages: Partial<Record<string, string>> = {
 }
 
 export function SkillsSettings() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
   const [skill, setSkill] = useState<Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
@@ -711,8 +714,8 @@ export function SkillsSettings() {
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <SkillIcon icon={item.icon} color={item.color} /><span className="truncate font-medium">{item.name}</span>
-                {item.builtin && <StatusBadge tone="muted">内置</StatusBadge>}
-                {!item.enabled && <StatusBadge tone="muted">已停用</StatusBadge>}
+                {item.builtin && <StatusBadge tone="muted">{uiText('common_builtin')}</StatusBadge>}
+                {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
               </div>
               {item.description && <p className="truncate text-xs text-muted-foreground">{item.description}</p>}
             </div>
@@ -724,7 +727,7 @@ export function SkillsSettings() {
                 onCheckedChange={enabled => mutation.mutate(() => api.SetSkillEnabled(item.name, enabled))}
               />
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>{item.builtin ? '查看' : '编辑'}</Button>
-              {!item.builtin && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>删除</Button>}
+              {!item.builtin && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>{uiText('common_delete')}</Button>}
             </div>
           </SettingRow>
         ))}

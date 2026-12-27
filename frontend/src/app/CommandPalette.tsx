@@ -849,12 +849,12 @@ export function CommandPalette() {
         }}
       >
         <DialogHeader className="sr-only">
-          <DialogTitle>命令面板</DialogTitle>
+          <DialogTitle>{t('nav_palette')}</DialogTitle>
           <DialogDescription>搜索命令、文章、订阅、AI 会话、定时任务、Skills、笔记与设置。</DialogDescription>
         </DialogHeader>
 
         <Command
-          label="搜索命令"
+          label={t('common_search')}
           shouldFilter={false}
           vimBindings={false}
           value={selectedValue}
@@ -892,7 +892,7 @@ export function CommandPalette() {
               <CommandInput
                 ref={inputRef}
                 placeholder={placeholder}
-                aria-label="搜索命令"
+                aria-label={t('common_search')}
                 value={query}
                 onValueChange={handleQueryChange}
                 onKeyDown={handleInputKeyDown}
@@ -970,7 +970,7 @@ export function CommandPalette() {
                       <Palette className="size-4 shrink-0 text-muted-foreground" />
                       <HighlightText text={theme.manifest.name} ranges={ranges} className="truncate" />
                       <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-                        {!theme.builtin && <span>自定义</span>}
+                        {!theme.builtin && <span>{t('common_custom')}</span>}
                         {isActive && <Check className="size-3.5 text-primary" />}
                       </span>
                     </CommandItem>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -36,6 +37,7 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
   onStop?: () => void
   stopping?: boolean
 }) {
+  const uiText = useUI()
   const cache = useQueryClient()
   const questions = pending.questions ?? []
   const [step, setStep] = useState(0)
@@ -176,12 +178,12 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
         </div>
       </TabsContent>
 
-      {submit.isError && <p role="alert" className="text-sm text-destructive">提交失败，请重试。</p>}
+      {submit.isError && <p role="alert" className="text-sm text-destructive">{uiText('common_failure')}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {onStop && (
           <Button type="button" variant="ghost" size="sm" className="mr-auto" disabled={busy} onClick={onStop}>
-            停止回复
+            {uiText('common_stop')}
           </Button>
         )}
         <Button type="button" variant="outline" size="sm" disabled={busy}

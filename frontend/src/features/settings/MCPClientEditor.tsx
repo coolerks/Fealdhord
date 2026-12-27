@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -50,6 +51,7 @@ function ClientValues({ label, values = [], onChange, disabled }: {
   onChange: (values: ClientValue[]) => void
   disabled: boolean
 }) {
+  const uiText = useUI()
   const rows = values ?? []
   function update(index: number, patch: Partial<ClientValue>) {
     onChange(rows.map((row, position) => position === index ? { ...row, ...patch } : row))
@@ -57,7 +59,7 @@ function ClientValues({ label, values = [], onChange, disabled }: {
   return <fieldset className="grid gap-2">
     <legend className="mb-2 text-sm font-medium">{label}</legend>
     {rows.map((row, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
-      <Input aria-label={`${label}名称 ${index + 1}`} placeholder="名称" required disabled={disabled}
+      <Input aria-label={`${label}名称 ${index + 1}`} placeholder={uiText('common_name')} required disabled={disabled}
         value={row.name} onChange={event => update(index, { name: event.target.value, stored: false })} />
       <Input type={row.stored && row.value ? 'text' : 'password'} aria-label={`${label}值 ${index + 1}`} placeholder={row.stored ? '已保存' : '${NAME} 或输入值'}
         autoComplete="off" disabled={disabled} value={row.value ?? ''}
@@ -87,6 +89,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
   onConnect: (config: ClientConfig) => void
   onClose: () => void
 }) {
+  const uiText = useUI()
   const [config, setConfig] = useState(initial)
   const [kind, setKind] = useState(initial.command ? 'stdio' : 'http')
   const [args, setArgs] = useState(initial.args?.join('\n') ?? '')
@@ -188,12 +191,12 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                 <legend className="mb-2 text-sm font-medium">HTTP 代理</legend>
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
                   <Field>
-                    <FieldLabel htmlFor="mcp-proxy-host">地址</FieldLabel>
+                    <FieldLabel htmlFor="mcp-proxy-host">{uiText('proxy_host')}</FieldLabel>
                     <Input id="mcp-proxy-host" disabled={busy} value={config.proxyHost ?? ''}
                       placeholder="留空时跟随全局网络代理" onChange={event => patch({ proxyHost: event.target.value })} />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="mcp-proxy-port">端口</FieldLabel>
+                    <FieldLabel htmlFor="mcp-proxy-port">{uiText('proxy_port')}</FieldLabel>
                     <Input id="mcp-proxy-port" disabled={busy} value={config.proxyPort ?? ''}
                       onChange={event => patch({ proxyPort: event.target.value })} />
                   </Field>
@@ -205,12 +208,12 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                       autoComplete="off" onChange={event => patch({ proxyUsername: event.target.value })} />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="mcp-proxy-password">密码</FieldLabel>
+                    <FieldLabel htmlFor="mcp-proxy-password">{uiText('access_password')}</FieldLabel>
                     <Input id="mcp-proxy-password" type="password" autoComplete="off" disabled={busy}
                       placeholder={config.proxyPasswordSet ? '已保存' : ''} value={config.proxyPassword ?? ''}
                       onChange={event => patch({ proxyPassword: event.target.value, proxyPasswordSet: false })} />
                     {config.proxyPasswordSet && <Button type="button" size="xs" variant="ghost" disabled={busy}
-                      onClick={() => patch({ proxyPasswordSet: false, proxyPassword: '' })}>清除已保存密码</Button>}
+                      onClick={() => patch({ proxyPasswordSet: false, proxyPassword: '' })}>{uiText('proxy_clear')}</Button>}
                   </Field>
                 </div>
               </fieldset>
@@ -232,7 +235,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
       </FieldGroup>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
         <Button type="submit" size="sm" disabled={busy}>{busy ? '连接中…' : '连接'}</Button>
       </DialogFooter>
     </form>

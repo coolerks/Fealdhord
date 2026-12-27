@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { FeaturedStatus } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -16,6 +17,7 @@ type Props = {
 }
 
 export function LibraryEmpty({ scope, searching, loading, failed, onRetry, onClearSearch, onSettings }: Props) {
+  const uiText = useUI()
   const featured = scope === 'featured'
   const status = useQuery({
     queryKey: ['article-ai', 'featured-status'],
@@ -46,7 +48,7 @@ export function LibraryEmpty({ scope, searching, loading, failed, onRetry, onCle
 
   let action = null
   if (failed) action = <Button variant="outline" onClick={onRetry}>重新读取文章</Button>
-  else if (!loading && searching) action = <Button variant="outline" onClick={onClearSearch}>清除搜索</Button>
+  else if (!loading && searching) action = <Button variant="outline" onClick={onClearSearch}>{uiText('general_clear')}</Button>
   else if (!loading && (featured || scope === 'all')) {
     action = <Button variant="outline" onClick={() => onSettings(featured ? 'article-ai' : 'feeds')}>{featured ? '文章 AI 设置' : '订阅管理'}</Button>
   }

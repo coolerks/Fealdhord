@@ -51,7 +51,7 @@ export function ReadingStatus({
       </div>
       <div className="mt-3 flex justify-between text-xs tabular-nums">
         <span>
-          已读 {read} / {sources.length}
+          {t('article_read')} {read} / {sources.length}
         </span>
         <span>{Math.round((read / sources.length) * 100)}%</span>
       </div>

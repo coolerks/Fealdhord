@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, Check, CheckCheck, LoaderCircle, MessageSquareText, RefreshCw, Shuffle, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../t
  * 专题画报（Feature Gallery）、居中拉框引语（Pull Quote）与封底索引。
  */
 export function DigestView(props: TodayViewSharedProps) {
+  const uiText = useUI()
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -506,7 +508,7 @@ export function DigestView(props: TodayViewSharedProps) {
                       </div>
                       {snapshot.read_later_total > snapshot.read_later.length && (
                         <button type="button" onClick={props.onNextReadLater} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-                          <Shuffle className="size-3" />换一批
+                          <Shuffle className="size-3" />{uiText('common_shuffle')}
                         </button>
                       )}
                     </div>
@@ -554,7 +556,7 @@ export function DigestView(props: TodayViewSharedProps) {
                   className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <CheckCheck className="size-3.5" />
-                  全部标为已读
+                  {uiText('nav_markAll')}
                 </button>
               )}
             </div>

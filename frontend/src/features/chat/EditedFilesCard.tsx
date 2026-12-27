@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import {
   ChevronRight,
@@ -78,6 +79,7 @@ export function EditedFilesCard({
   onOpenExternalFile?: (path: string) => void
   onSaveFileAs?: (path: string) => void
 }) {
+  const uiText = useUI()
   const files = useMemo(() => extractEditedFiles(tools), [tools])
   const [collapsed, setCollapsed] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -136,7 +138,7 @@ export function EditedFilesCard({
                   </SimpleTooltip>
                   <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/file:opacity-100 focus-within:opacity-100">
                     {onOpenExternalFile && (
-                      <SimpleTooltip content="用默认应用打开">
+                      <SimpleTooltip content={uiText('common_openFile')}>
                         <Button
                           type="button"
                           variant="ghost"
@@ -150,7 +152,7 @@ export function EditedFilesCard({
                       </SimpleTooltip>
                     )}
                     {onRevealFile && (
-                      <SimpleTooltip content="在文件管理器中显示">
+                      <SimpleTooltip content={uiText('common_reveal')}>
                         <Button
                           type="button"
                           variant="ghost"
@@ -174,12 +176,12 @@ export function EditedFilesCard({
                 )}
                 {onOpenExternalFile && (
                   <ContextMenuItem onSelect={() => onOpenExternalFile(file.path)}>
-                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" />用默认应用打开
+                    <AnimatedGlyph icon={ExternalLink} meaning="external-link" />{uiText('common_openFile')}
                   </ContextMenuItem>
                 )}
                 {onRevealFile && (
                   <ContextMenuItem onSelect={() => onRevealFile(file.path)}>
-                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />在文件管理器中显示
+                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText('common_reveal')}
                   </ContextMenuItem>
                 )}
                 {onSaveFileAs && (
@@ -189,7 +191,7 @@ export function EditedFilesCard({
                 )}
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => void copyFilePath(file.path)}>
-                  <AnimatedGlyph icon={Copy} meaning="copy" />复制路径
+                  <AnimatedGlyph icon={Copy} meaning="copy" />{uiText('common_path')}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>

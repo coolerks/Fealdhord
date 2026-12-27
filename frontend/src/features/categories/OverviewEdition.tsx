@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { EditionLandscape } from './EditionLandscape'
 import { useQuery } from '@tanstack/react-query'
@@ -167,6 +168,7 @@ export function ReadingPick({
   open,
   busy,
 }: Pick & Actions & { index: number; images: boolean; hideFeed?: boolean }) {
+  const uiText = useUI()
   const article = usePreview(source)
   const [failed, setFailed] = useState('')
   const url = images && article?.cover?.url
@@ -199,7 +201,7 @@ export function ReadingPick({
         )}
         {read && (
           <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-muted px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
-            已读
+            {uiText('article_read')}
           </span>
         )}
       </span>

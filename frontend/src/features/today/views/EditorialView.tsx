@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { Check, CheckCheck, Clock, LoaderCircle, MessageSquareText, RefreshCw, Shuffle, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { formatDuration, formatTimeShort, type TodayViewSharedProps } from '../t
  * 彻底摒弃现代圆角白卡片，采用传统印刷报纸的多栏分割线、报耳、粗细双横线、大号衬线标题与专栏排版。
  */
 export function EditorialView(props: TodayViewSharedProps) {
+  const uiText = useUI()
   const { snapshot, visibleModules } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -35,7 +37,7 @@ export function EditorialView(props: TodayViewSharedProps) {
           <div className="hidden border border-foreground/25 px-3 py-2 text-[11px] leading-relaxed md:col-span-3 md:block">
             <div className="font-semibold tracking-wider text-foreground/80">今日阅读</div>
             <div className="tabular-nums text-muted-foreground">
-              已读 {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds)}
+              {uiText('article_read')} {snapshot.stats.read_articles}/{snapshot.stats.total_articles} 篇 · {formatDuration(snapshot.stats.reading_seconds)}
             </div>
             <div className="tabular-nums text-muted-foreground">连续阅读第 {snapshot.stats.streak_days} 天</div>
           </div>
@@ -472,7 +474,7 @@ export function EditorialView(props: TodayViewSharedProps) {
                   <h3 className="font-serif text-xs font-bold uppercase tracking-widest">稍后读清单</h3>
                   {snapshot.read_later_total > snapshot.read_later.length && (
                     <button type="button" onClick={props.onNextReadLater} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-                      <Shuffle className="size-3" />换一批
+                      <Shuffle className="size-3" />{uiText('common_shuffle')}
                     </button>
                   )}
                 </div>

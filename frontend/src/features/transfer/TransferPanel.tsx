@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { Input } from '@/components/ui/input'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -24,6 +25,7 @@ const statuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warn
 }
 
 export function TransferPanel() {
+  const uiText = useUI()
   const fileInput = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const intent = useWorkspace(state => state.transferIntent)
@@ -170,12 +172,12 @@ export function TransferPanel() {
         <span className="text-[13px]">导入或导出订阅与分类结构</span>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('import') }}>
-            <AnimatedGlyph meaning="upload" />导入 OPML
+            <AnimatedGlyph meaning="upload" />{uiText('menu_import')}
           </Button>
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('export') }}>
-            <AnimatedGlyph meaning="download" />导出 OPML
+            <AnimatedGlyph meaning="download" />{uiText('menu_export')}
           </Button>
-          {(busy || preview) && <Button size="sm" variant="ghost" onClick={cancel}>取消</Button>}
+          {(busy || preview) && <Button size="sm" variant="ghost" onClick={cancel}>{uiText('list_cancel')}</Button>}
         </div>
       </SettingRow>
       {busy && <p role="status" className="px-3.5 py-2.5 text-xs text-muted-foreground">{busy}</p>}
@@ -193,7 +195,7 @@ export function TransferPanel() {
             <div className="flex items-center gap-1">
               <Button size="xs" variant="ghost" disabled={!!busy}
                 onClick={() => setSelected(new Set(preview.items.filter(item => item.status !== 'invalid').map(item => item.key)))}>
-                全选
+                {uiText('menu_selectAll')}
               </Button>
               <Button size="xs" variant="ghost" disabled={!!busy} onClick={() => setSelected(new Set())}>全不选</Button>
             </div>
@@ -222,8 +224,8 @@ export function TransferPanel() {
             <SettingRow className="py-2 text-xs text-muted-foreground">
               <span className="tabular-nums">{page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} / {total}</span>
               <div className="flex items-center gap-1.5">
-                <Button size="xs" variant="outline" disabled={page === 0} onClick={() => setPage(value => value - 1)}>上一页</Button>
-                <Button size="xs" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(value => value + 1)}>下一页</Button>
+                <Button size="xs" variant="outline" disabled={page === 0} onClick={() => setPage(value => value - 1)}>{uiText('common_prev')}</Button>
+                <Button size="xs" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(value => value + 1)}>{uiText('common_next')}</Button>
               </div>
             </SettingRow>
           )}

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -93,6 +94,7 @@ function featuredStateLabel(state?: string): { text: string; active: boolean } {
  * - 右栏（5/12）：原地快捷控制开关 & 即时操作 + 自动化/MCP/技能实时状态 + 7 天趋势与订阅动态 + 个人沉淀 + 全应用直达
  */
 export function BentoView(props: TodayViewSharedProps) {
+  const uiText = useUI()
   const { snapshot, visibleModules, onOpenArticle, onToggleRead, onToggleFavorite } = props
   const show = (id: Parameters<typeof visibleModules.has>[0]) => visibleModules.has(id)
 
@@ -302,13 +304,13 @@ export function BentoView(props: TodayViewSharedProps) {
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>全库未读</span>
-            <span className="tabular-nums">{totalCategories} 分类</span>
+            <span className="tabular-nums">{totalCategories} {uiText('categories')}</span>
           </div>
           <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
             <AnimatedNumber value={totalUnreadLibrary} />
           </div>
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
-            <span>收藏 {totalFavoritesLibrary}</span>
+            <span>{uiText('favorites')} {totalFavoritesLibrary}</span>
             <span>·</span>
             <span>稍后读 {snapshot.read_later_total}</span>
           </div>
@@ -393,7 +395,7 @@ export function BentoView(props: TodayViewSharedProps) {
             <section className="rounded-xl border border-border/75 bg-card p-5">
               <header className="mb-3 flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
-                  <h2 className="text-sm font-semibold text-foreground">今日简报</h2>
+                  <h2 className="text-sm font-semibold text-foreground">{uiText('module_briefing')}</h2>
                   {snapshot.briefing?.generated_at ? (
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {formatTimeShort(snapshot.briefing.generated_at)}
@@ -471,7 +473,7 @@ export function BentoView(props: TodayViewSharedProps) {
                   value={quickAsk}
                   onChange={e => setQuickAsk(e.target.value)}
                   placeholder="针对今日内容向 AI 提问，或输入任意指令…"
-                  aria-label="向 AI 提问今日内容"
+                  aria-label={uiText('today_ask')}
                   className="h-8 flex-1 rounded-lg bg-muted/35 text-xs focus-visible:bg-background"
                 />
                 <Button type="submit" size="sm" variant="secondary" className="h-8 px-3 text-xs" disabled={!quickAsk.trim()}>
@@ -533,7 +535,7 @@ export function BentoView(props: TodayViewSharedProps) {
                         onlyUnread ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      仅未读
+                      {uiText('list_unread')}
                     </button>
                   )}
                   {activeFeedTab === 'read_later' && snapshot.read_later_total > snapshot.read_later.length && (
@@ -543,7 +545,7 @@ export function BentoView(props: TodayViewSharedProps) {
                       className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                     >
                       <Shuffle className="size-3" />
-                      换一批
+                      {uiText('common_shuffle')}
                     </button>
                   )}
                   {activeFeedTab !== 'topics' && unreadIdsInTab.length > 0 && (
@@ -686,7 +688,7 @@ export function BentoView(props: TodayViewSharedProps) {
                 className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Command className="size-3" />
-                命令面板
+                {uiText('nav_palette')}
               </button>
             </header>
 
@@ -698,7 +700,7 @@ export function BentoView(props: TodayViewSharedProps) {
               </Button>
               <Button variant="outline" size="sm" className="h-9 justify-start gap-2 text-xs font-normal" onClick={props.onOpenSaveURL}>
                 <Link2 className="size-3.5 text-muted-foreground" />
-                保存网页链接
+                {uiText('common_url')}
               </Button>
               <Button
                 variant="outline"
@@ -707,7 +709,7 @@ export function BentoView(props: TodayViewSharedProps) {
                 onClick={() => openChat({ kind: 'global', id: '', label: 'AI 助手' })}
               >
                 <BotMessageSquare className="size-3.5 text-muted-foreground" />
-                打开 AI 助手
+                {uiText('cmd_chat')}
               </Button>
               <Button
                 variant="outline"
@@ -778,10 +780,10 @@ export function BentoView(props: TodayViewSharedProps) {
                 </div>
 
                 <label className="flex cursor-pointer items-center justify-between py-2.5">
-                  <span className="text-foreground/90">列表显示译文标题与摘要</span>
+                  <span className="text-foreground/90">{uiText('layout_show')}</span>
                   <Switch
                     checked={preferences.list_show_translated}
-                    aria-label="列表显示译文标题与摘要"
+                    aria-label={uiText('layout_show')}
                     onCheckedChange={checked => patch({ list_show_translated: checked })}
                   />
                 </label>
@@ -810,7 +812,7 @@ export function BentoView(props: TodayViewSharedProps) {
             {/* 定时任务实时排程 */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />定时任务</span>
+                <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />{uiText('common_tasks')}</span>
                 <span className="tabular-nums">{enabledTasks.length} 个运行中</span>
               </div>
               {enabledTasks.length === 0 ? (
@@ -871,7 +873,7 @@ export function BentoView(props: TodayViewSharedProps) {
               >
                 <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
                   <Bell className="size-3" />
-                  通知渠道
+                  {uiText('common_channels')}
                 </div>
                 <div className="mt-1 font-semibold tabular-nums text-foreground">
                   {enabledChannels.length} 启用
@@ -890,7 +892,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     <h2 className="text-sm font-semibold text-foreground">近 7 天阅读</h2>
                     <button type="button" onClick={props.onOpenStats} className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground">
                       <BarChart3 className="size-3" />
-                      统计
+                      {uiText('stats')}
                     </button>
                   </div>
                   <div className="grid grid-cols-7 gap-2">
@@ -917,7 +919,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     <h3 className="text-xs font-semibold text-foreground">订阅动态</h3>
                     <button type="button" onClick={() => showSettings('logs')} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
                       <FileText className="size-3" />
-                      日志
+                      {uiText('logs')}
                     </button>
                   </div>
 
@@ -930,7 +932,7 @@ export function BentoView(props: TodayViewSharedProps) {
                             <div className="truncate text-[11px] text-destructive/85">{f.last_error || `连续失败 ${f.error_count} 次`}</div>
                           </div>
                           <Button variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-[11px]" onClick={() => props.onRetryFeed(f.feed_id)}>
-                            重试
+                            {uiText('reader_retry')}
                           </Button>
                         </div>
                       ))}

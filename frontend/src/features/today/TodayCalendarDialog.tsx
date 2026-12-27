@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function TodayCalendarDialog({
   activeDates: TodayDayMark[]
   onSelectDate: (dateKey: string) => void
 }) {
+  const uiText = useUI()
   const todayKey = useMemo(() => formatDateKey(new Date()), [])
   const [viewMonth, setViewMonth] = useState(() => {
     const [y, m] = selectedDateKey.split('-').map(Number)
@@ -138,9 +140,9 @@ export function TodayCalendarDialog({
 
           <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-[11px] text-muted-foreground">
             <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-primary" />文章</span>
+              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-primary" />{uiText('menu_article')}</span>
               <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-emerald-500" />阅读</span>
-              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" />笔记</span>
+              <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full bg-amber-500" />{uiText('nav_notes')}</span>
             </div>
             <Button
               variant="ghost"

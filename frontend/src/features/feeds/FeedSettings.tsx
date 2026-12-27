@@ -42,6 +42,7 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
   onChange: (patch: { auto_read_mode?: string; auto_read_days?: number; auto_read_basis?: string; auto_read_skip_favorites?: boolean }) => void
   disabled: boolean
 }) {
+  const uiText = useUI()
   const labelID = useId()
   return (
     <div className="space-y-2.5">
@@ -57,9 +58,9 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
             }
           }}
         >
-          <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
-          <TabsTrigger value="off"><AnimatedGlyph meaning="x" />关闭</TabsTrigger>
-          <TabsTrigger value="custom"><AnimatedGlyph meaning="clock" />自定义</TabsTrigger>
+          <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />{uiText('common_inherit')}</TabsTrigger>
+          <TabsTrigger value="off"><AnimatedGlyph meaning="x" />{uiText('common_close')}</TabsTrigger>
+          <TabsTrigger value="custom"><AnimatedGlyph meaning="clock" />{uiText('common_custom')}</TabsTrigger>
         </ChoiceTabs>
       </Field>
       {mode === 'custom' && (
@@ -81,10 +82,10 @@ function FeedAutoReadField({ mode, days, basis, skipFavorites, onChange, disable
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="feed-auto-read-basis">计时基准</FieldLabel>
+              <FieldLabel htmlFor="feed-auto-read-basis">{uiText('common_basis')}</FieldLabel>
               <SearchableSelect
                 id="feed-auto-read-basis"
-                label="计时基准"
+                label={uiText('common_basis')}
                 className="w-full"
                 disabled={disabled}
                 value={basis}
@@ -192,7 +193,7 @@ export function FeedSettings() {
   }
 
   return <div className="space-y-6">
-    <SettingSection title="添加订阅">
+    <SettingSection title={t('common_subscribe')}>
       <SettingCard>
         <form
           className="flex flex-wrap items-end gap-2 p-3.5"
@@ -305,9 +306,9 @@ export function FeedSettings() {
             <FeedCategoriesField items={categories} value={ids} onChange={setIDs} disabled={busy} />
             {action.error && !editing && !removing && <FieldError>{action.error.message}</FieldError>}
             <div className="flex justify-end gap-2">
-              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setCandidates([]); setSelected('') }}>取消</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { setCandidates([]); setSelected('') }}>{t('list_cancel')}</Button>
               <Button type="submit" size="sm" disabled={busy || !selected}>
-                <AnimatedGlyph meaning="plus" />添加订阅
+                <AnimatedGlyph meaning="plus" />{t('common_subscribe')}
               </Button>
             </div>
           </form>
@@ -325,7 +326,7 @@ export function FeedSettings() {
               value={statusFilter}
               onValueChange={value => { if (value === 'all' || value === 'error') setStatusFilter(value) }}
             >
-              <TabsTrigger value="all">全部</TabsTrigger>
+              <TabsTrigger value="all">{t('nav_shortAll')}</TabsTrigger>
               <TabsTrigger value="error">异常</TabsTrigger>
             </ChoiceTabs>
           )}
@@ -355,7 +356,7 @@ export function FeedSettings() {
         {query.isError && (
           <SettingRow>
             <FieldError>订阅载入失败</FieldError>
-            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>重试</Button>
+            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{t('reader_retry')}</Button>
           </SettingRow>
         )}
         {query.isSuccess && visibleFeeds.length === 0 && (
@@ -456,7 +457,7 @@ export function FeedSettings() {
                       <>
                         <Button size="sm" variant="ghost" disabled={busy || refreshPending} aria-label={`刷新 ${feed.title}`}
                           onClick={() => { void startRefresh([feed.id]) }}>
-                          <AnimatedGlyph meaning="refresh" />刷新
+                          <AnimatedGlyph meaning="refresh" />{t('common_refresh')}
                         </Button>
                         <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑 ${feed.title}`} onClick={() => {
                           action.reset()
@@ -480,11 +481,11 @@ export function FeedSettings() {
                             auto_read_skip_favorites: feed.auto_read_skip_favorites !== false,
                             category_ids: feed.category_ids ?? [],
                           })
-                        }}>编辑</Button>
+                        }}>{t('menu_edit')}</Button>
                         <Button size="sm" variant="ghost" disabled={busy} aria-label={`归档 ${feed.title}`} onClick={() => {
                           action.reset()
                           setRemoving(feed)
-                        }}>归档</Button>
+                        }}>{t('common_archive')}</Button>
                       </>
                     )}
                   </div>
@@ -528,7 +529,7 @@ export function FeedSettings() {
             <DialogBody>
               <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="edit-feed-title">名称</FieldLabel>
+                <FieldLabel htmlFor="edit-feed-title">{t('common_name')}</FieldLabel>
                 <Input id="edit-feed-title" required maxLength={512} value={editing.title} disabled={busy}
                   onChange={event => setEditing({ ...editing, title: event.target.value })} />
               </Field>
@@ -589,7 +590,7 @@ export function FeedSettings() {
               {action.isPending && editController.current && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>取消保存</Button>
               )}
-              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>取消</Button>
+              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>{t('list_cancel')}</Button>
               <Button disabled={busy} size="sm" type="submit">保存订阅</Button>
             </DialogFooter>
           </form>

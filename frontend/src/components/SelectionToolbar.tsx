@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Eraser, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
@@ -44,6 +45,7 @@ function resolveSelectionContext(node: Node | null): SelectionPopupState['source
 }
 
 export function SelectionToolbar() {
+  const uiText = useUI()
   const enabled = useWorkspace(state => state.preferences?.selection_toolbar_enabled ?? true)
   const [popup, setPopup] = useState<SelectionPopupState | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -219,24 +221,24 @@ export function SelectionToolbar() {
     >
       <button type="button" className="selection-toolbar-btn selection-toolbar-ai" onClick={handleAskAI}>
         <Sparkles className="size-3 shrink-0" aria-hidden="true" />
-        <span>询问 AI</span>
+        <span>{uiText('note_ask')}</span>
       </button>
       {popup.source.kind === 'reader' && (
         <>
           <span className="selection-toolbar-sep" aria-hidden="true" />
-          <SimpleTooltip content="高亮">
-            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="高亮" onClick={() => handleHighlight('highlight')}>
+          <SimpleTooltip content={uiText('common_highlight')}>
+            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label={uiText('common_highlight')} onClick={() => handleHighlight('highlight')}>
               <Highlighter className="size-3 shrink-0" aria-hidden="true" />
             </button>
           </SimpleTooltip>
-          <SimpleTooltip content="批注">
-            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="批注" onClick={() => handleHighlight('annotate')}>
+          <SimpleTooltip content={uiText('note_note')}>
+            <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label={uiText('note_note')} onClick={() => handleHighlight('annotate')}>
               <MessageSquarePlus className="size-3 shrink-0" aria-hidden="true" />
             </button>
           </SimpleTooltip>
           {popup.overlappingHighlightIds.length > 0 && (
-            <SimpleTooltip content="取消高亮">
-              <button type="button" className="selection-toolbar-btn selection-toolbar-icon text-destructive" aria-label="取消高亮" onClick={handleRemoveHighlight}>
+            <SimpleTooltip content={uiText('note_clear')}>
+              <button type="button" className="selection-toolbar-btn selection-toolbar-icon text-destructive" aria-label={uiText('note_clear')} onClick={handleRemoveHighlight}>
                 <Eraser className="size-3 shrink-0" aria-hidden="true" />
               </button>
             </SimpleTooltip>
@@ -244,13 +246,13 @@ export function SelectionToolbar() {
         </>
       )}
       <span className="selection-toolbar-sep" aria-hidden="true" />
-      <SimpleTooltip content="复制">
-        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="复制" onClick={handleCopy}>
+      <SimpleTooltip content={uiText('menu_copy')}>
+        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label={uiText('menu_copy')} onClick={handleCopy}>
           <Copy className="size-3 shrink-0" aria-hidden="true" />
         </button>
       </SimpleTooltip>
-      <SimpleTooltip content="查找">
-        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label="查找" onClick={handleFind}>
+      <SimpleTooltip content={uiText('menu_find')}>
+        <button type="button" className="selection-toolbar-btn selection-toolbar-icon" aria-label={uiText('menu_find')} onClick={handleFind}>
           <Search className="size-3 shrink-0" aria-hidden="true" />
         </button>
       </SimpleTooltip>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { newTracking, useTracking } from './tracking'
 import { CategoryDefault, TrackingFields } from './TrackingFields'
 import { useMemo, useState } from 'react'
@@ -114,6 +115,7 @@ function buildReorderedCategories(
 }
 
 export function CategoryManager() {
+  const uiText = useUI()
   const query = useNavigation()
   const client = useQueryClient()
   const [tracking, setTracking] = useState(newTracking)
@@ -171,7 +173,7 @@ export function CategoryManager() {
   return <div className="space-y-6">
     <SettingSection title="分类与订阅概览"><SettingCard><CategoryDefault /></SettingCard></SettingSection>
     <SettingSection
-      title="分类"
+      title={uiText('categories')}
       actions={
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
           action.reset()
@@ -189,7 +191,7 @@ export function CategoryManager() {
         {query.isError && (
           <SettingRow>
             <FieldError>分类读取失败</FieldError>
-            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>重试</Button>
+            <Button size="sm" variant="outline" onClick={() => { void query.refetch() }}>{uiText('reader_retry')}</Button>
           </SettingRow>
         )}
         {query.isSuccess && orderedCategories.length === 0 && (
@@ -271,9 +273,9 @@ export function CategoryManager() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`编辑分类 ${path}`}
-                      onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? newTracking); setDraft({ ...category }) }}>编辑</Button>
+                      onClick={() => { action.reset(); setTracking(useTracking.getState().entries[category.id] ?? newTracking); setDraft({ ...category }) }}>{uiText('menu_edit')}</Button>
                     <Button size="sm" variant="ghost" disabled={busy} aria-label={`删除分类 ${path}`}
-                      onClick={() => { action.reset(); action.mutate(async () => setDeletion(await navigationAPI.previewDelete(category.id))) }}>删除</Button>
+                      onClick={() => { action.reset(); action.mutate(async () => setDeletion(await navigationAPI.previewDelete(category.id))) }}>{uiText('common_delete')}</Button>
                   </div>
                 </li>
               )
@@ -300,7 +302,7 @@ export function CategoryManager() {
             <DialogBody>
               <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="category-name">名称</FieldLabel>
+                <FieldLabel htmlFor="category-name">{uiText('common_name')}</FieldLabel>
                 <Input id="category-name" required maxLength={256} disabled={busy} value={draft.name}
                   onChange={event => setDraft({ ...draft, name: event.target.value })} />
               </Field>
@@ -323,7 +325,7 @@ export function CategoryManager() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="category-icon">图标</FieldLabel>
+                <FieldLabel htmlFor="category-icon">{uiText('common_icon')}</FieldLabel>
                 <IconPicker
                   id="category-icon"
                   label="分类图标"
@@ -354,7 +356,7 @@ export function CategoryManager() {
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setDraft(null)}>取消</Button>
+              <Button variant="outline" size="sm" type="button" disabled={busy} onClick={() => setDraft(null)}>{uiText('list_cancel')}</Button>
               <Button size="sm" type="submit" disabled={busy}>保存分类</Button>
             </DialogFooter>
           </form>

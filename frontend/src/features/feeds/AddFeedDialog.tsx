@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { useId, useState } from 'react'
@@ -30,6 +31,7 @@ export function normalizeFeedAutoTranslateMode(value?: string): FeedAutoTranslat
 export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
   value: FeedAutoTranslateMode; onChange: (mode: FeedAutoTranslateMode) => void; disabled: boolean
 }) {
+  const uiText = useUI()
   const labelID = useId()
   return (
     <Field>
@@ -40,9 +42,9 @@ export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
         value={value}
         onValueChange={next => { if (next === 'global' || next === 'on' || next === 'off') onChange(next) }}
       >
-        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
+        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />{uiText('common_inherit')}</TabsTrigger>
         <TabsTrigger value="on"><AnimatedGlyph meaning="languages" />开启</TabsTrigger>
-        <TabsTrigger value="off"><AnimatedGlyph meaning="x" />关闭</TabsTrigger>
+        <TabsTrigger value="off"><AnimatedGlyph meaning="x" />{uiText('common_close')}</TabsTrigger>
       </ChoiceTabs>
     </Field>
   )
@@ -51,19 +53,20 @@ export function FeedAutoTranslateModeField({ value, onChange, disabled }: {
 export function FeedReaderOpenModeField({ value, onChange, disabled }: {
   value: FeedReaderOpenMode; onChange: (mode: FeedReaderOpenMode) => void; disabled: boolean
 }) {
+  const uiText = useUI()
   const labelID = useId()
   return (
     <Field>
-      <FieldLabel id={labelID}>点击文章时</FieldLabel>
+      <FieldLabel id={labelID}>{uiText('layout_click')}</FieldLabel>
       <ChoiceTabs
         aria-labelledby={labelID}
         disabled={disabled}
         value={value}
         onValueChange={next => { if (next === 'global' || next === 'full' || next === 'feed') onChange(next) }}
       >
-        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />跟随全局设置</TabsTrigger>
-        <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />阅读模式</TabsTrigger>
-        <TabsTrigger value="feed"><AnimatedGlyph meaning="book-text" />订阅预览</TabsTrigger>
+        <TabsTrigger value="global"><AnimatedGlyph meaning="settings" />{uiText('common_inherit')}</TabsTrigger>
+        <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />{uiText('action_reader')}</TabsTrigger>
+        <TabsTrigger value="feed"><AnimatedGlyph meaning="book-text" />{uiText('action_feed')}</TabsTrigger>
       </ChoiceTabs>
     </Field>
   )
@@ -110,6 +113,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
   onClose: () => void
   onAdded?: (url: string) => void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const prefs = useWorkspace(state => state.preferences)
   const allowIcons = prefs?.remote_images !== 'never'
@@ -246,7 +250,7 @@ function AddFeedDialogForm({ initial, categories, onClose, onAdded }: {
         </ShakeContainer>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
         <Button type="submit" size="sm" disabled={busy || !trimmedURL}>
           <MorphingContent stateKey={busy ? 'adding' : 'idle'}>
             <AnimatedGlyph meaning="plus" />
@@ -264,6 +268,7 @@ export function AddFeedDialog({ open, initial, onOpenChange, onAdded }: {
   onOpenChange: (open: boolean) => void
   onAdded?: (url: string) => void
 }) {
+  const uiText = useUI()
   const feedsQuery = useQuery({
     queryKey: feedsQueryKey,
     queryFn: rssAPI.list,
@@ -277,7 +282,7 @@ export function AddFeedDialog({ open, initial, onOpenChange, onAdded }: {
       {initial && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>添加订阅</DialogTitle>
+            <DialogTitle>{uiText('common_subscribe')}</DialogTitle>
           </DialogHeader>
           <AddFeedDialogForm
             key={`${initial.url}::${initial.title ?? ''}::${initial.category ?? ''}`}

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
@@ -67,6 +68,7 @@ function matchesLevel(entryLevel: string, filter: string): boolean {
 }
 
 export function LogSettings() {
+  const uiText = useUI()
   const client = useQueryClient()
   const preferences = useWorkspace(state => state.preferences)!
   const patch = useWorkspace(state => state.patch)
@@ -344,7 +346,7 @@ export function LogSettings() {
                   aria-label="恢复默认日志文件夹"
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
-                  恢复默认
+                  {uiText('look_reset')}
                 </Button>
               )}
             </div>
@@ -361,7 +363,7 @@ export function LogSettings() {
               aria-label="日志查看模式"
             >
               <TabsTrigger value="live">实时</TabsTrigger>
-              <TabsTrigger value="history">历史</TabsTrigger>
+              <TabsTrigger value="history">{uiText('menu_history')}</TabsTrigger>
             </TabsList>
           }
         >
@@ -398,7 +400,7 @@ export function LogSettings() {
                           aria-invalid={invalidTimeRange || undefined}
                           onChange={event => setStartTime(event.target.value)}
                         />
-                        <span className="text-xs text-muted-foreground">至</span>
+                        <span className="text-xs text-muted-foreground">{uiText('common_to')}</span>
                         <Input
                           aria-label="结束时间"
                           type="time"

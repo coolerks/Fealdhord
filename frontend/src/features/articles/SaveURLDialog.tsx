@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ export function SaveURLDialog({
   onClose: () => void
   onSaved?: (articleId: string, feedId: string) => void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const navigation = useNavigation()
   const [url, setUrl] = useState(initialURL)
@@ -124,7 +126,7 @@ export function SaveURLDialog({
             {error && <FieldError>{error}</FieldError>}
           </DialogBody>
           <DialogFooter>
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
             <Button type="submit" size="sm" disabled={busy || !url.trim()}>{busy ? '正在抓取…' : '保存'}</Button>
           </DialogFooter>
         </form>

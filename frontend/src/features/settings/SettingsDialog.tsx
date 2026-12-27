@@ -881,7 +881,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 onValueChange={value => set('chat_busy_send_mode', value)} />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="chat-copy-format" className="font-normal">默认复制格式</FieldLabel>
+              <FieldLabel htmlFor="chat-copy-format" className="font-normal">{t('layout_copy')}</FieldLabel>
               <SearchableSelect
                 id="chat-copy-format"
                 label="聊天默认复制格式"
@@ -1135,6 +1135,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
   preferences: Preferences
   onPatch: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const [running, setRunning] = useState(false)
   const [daysDraft, setDaysDraft] = useState<string | null>(null)
@@ -1218,10 +1219,10 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
               </div>
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="auto-read-basis" className="font-normal">计时基准</FieldLabel>
+              <FieldLabel htmlFor="auto-read-basis" className="font-normal">{uiText('common_basis')}</FieldLabel>
               <SearchableSelect
                 id="auto-read-basis"
-                label="计时基准"
+                label={uiText('common_basis')}
                 className="min-w-44"
                 value={basis}
                 options={[

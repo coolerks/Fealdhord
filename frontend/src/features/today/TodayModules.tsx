@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -128,6 +129,7 @@ export function BriefingModule({
   className?: string
   variant?: 'card' | 'editorial' | 'minimal'
 }) {
+  const uiText = useUI()
   const report = briefing?.report
   const sources = briefing?.sources ?? []
 
@@ -154,7 +156,7 @@ export function BriefingModule({
   return (
     <SectionFrame
       icon={<Sparkles className="size-4" />}
-      title="今日简报"
+      title={uiText('module_briefing')}
       badge={
         briefing?.generated_at ? (
           <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -296,10 +298,11 @@ export function PicksModule({
   className?: string
   columns?: 1 | 2 | 3
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<Star className="size-4" />}
-      title="今日必读"
+      title={uiText('module_picks')}
       badge={picks.length > 0 ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{picks.length}</span> : null}
       className={className}
     >
@@ -416,10 +419,11 @@ export function RareGemsModule({
   onOpenArticle: (articleId: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<Gem className="size-4" />}
-      title="低频宝藏上新"
+      title={uiText('module_rare_gems')}
       badge={gems.length > 0 ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary tabular-nums">{gems.length}</span> : null}
       className={className}
     >
@@ -464,10 +468,11 @@ export function TopicsModule({
   onOpenArticle: (articleId: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<Layers className="size-4" />}
-      title="同题热点聚合"
+      title={uiText('module_topics')}
       badge={topics.length > 0 ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{topics.length}</span> : null}
       className={className}
     >
@@ -514,6 +519,7 @@ export function ReadingPaceModule({
   onOpenStats: () => void
   className?: string
 }) {
+  const uiText = useUI()
   const readPercent = stats.total_articles > 0 ? Math.round((stats.read_articles / stats.total_articles) * 100) : 0
   const maxWeekSec = Math.max(60, ...(stats.week_days ?? []).map(d => d.reading_seconds))
 
@@ -523,7 +529,7 @@ export function ReadingPaceModule({
       title="阅读节奏"
       action={
         <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs text-muted-foreground" onClick={onOpenStats}>
-          统计
+          {uiText('stats')}
           <ArrowUpRight className="size-3" />
         </Button>
       }
@@ -605,20 +611,21 @@ export function ReadLaterModule({
   onOpenSaveURL: () => void
   className?: string
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<Bookmark className="size-4" />}
-      title="稍后读清库存"
+      title={uiText('module_read_later')}
       badge={total > 0 ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{total}</span> : null}
       action={
         <>
           {total > items.length && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={onNextBatch}>
               <Shuffle className="size-3" />
-              换一批
+              {uiText('common_shuffle')}
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="size-7" aria-label="保存网页链接" onClick={onOpenSaveURL}>
+          <Button variant="ghost" size="icon" className="size-7" aria-label={uiText('common_url')} onClick={onOpenSaveURL}>
             <Plus className="size-3.5" />
           </Button>
         </>
@@ -629,7 +636,7 @@ export function ReadLaterModule({
         <div className="flex flex-col items-center gap-2 py-5 text-center text-xs text-muted-foreground">
           <span>稍后读已清空</span>
           <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onOpenSaveURL}>
-            保存网页链接
+            {uiText('common_url')}
           </Button>
         </div>
       ) : (
@@ -668,10 +675,11 @@ export function OnThisDayModule({
   onOpenArticle: (articleId: string, highlightId?: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<CalendarClock className="size-4" />}
-      title="历史上的今天"
+      title={uiText('module_on_this_day')}
       badge={items.length > 0 ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{items.length}</span> : null}
       className={className}
     >
@@ -714,10 +722,11 @@ export function TodayNotesModule({
   onOpenArticle: (articleId: string, highlightId?: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   return (
     <SectionFrame
       icon={<Highlighter className="size-4" />}
-      title="今日高亮与批注"
+      title={uiText('module_today_notes')}
       badge={notes.length > 0 ? <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{notes.length}</span> : null}
       className={className}
     >
@@ -758,6 +767,7 @@ export function FeedPulseModule({
   onRetryFeed: (feedId: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   const active = pulse.active_feeds ?? []
   const failed = pulse.failed_feeds ?? []
 
@@ -809,7 +819,7 @@ export function FeedPulseModule({
                     className="h-6 shrink-0 px-2 text-[11px]"
                     onClick={() => onRetryFeed(feed.feed_id)}
                   >
-                    重试
+                    {uiText('reader_retry')}
                   </Button>
                 </div>
               ))}
@@ -839,6 +849,7 @@ export function ArticleStreamModule({
   onMarkAllRead: (articleIds: string[], label: string) => void
   className?: string
 }) {
+  const uiText = useUI()
   const [filter, setFilter] = useState<StreamFilter>('all')
   const [categoryFilter, setCategoryFilter] = useState<string>('')
 
@@ -876,7 +887,7 @@ export function ArticleStreamModule({
   return (
     <SectionFrame
       icon={<BookOpen className="size-4" />}
-      title="今日文章快扫"
+      title={uiText('module_article_stream')}
       badge={<span className="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums text-muted-foreground">{filtered.length}</span>}
       action={
         unreadIds.length > 0 ? (
@@ -1028,6 +1039,7 @@ export function EmptyDateBanner({
   onSelectDate: (dateKey: string) => void
   onRefreshFeeds: () => void
 }) {
+  const uiText = useUI()
   if (snapshot.window_mode !== 'empty') return null
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-border bg-muted/35 px-4 py-3.5">
@@ -1050,7 +1062,7 @@ export function EmptyDateBanner({
         {snapshot.is_today && (
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={onRefreshFeeds}>
             <RefreshCw className="size-3.5" />
-            刷新订阅
+            {uiText('cmd_refresh')}
           </Button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -180,6 +181,7 @@ const blankRule: Rule = {
 }
 
 export function NotificationSettings() {
+  const uiText = useUI()
   const client = useQueryClient()
   const channels = useQuery({ queryKey: [...key, 'channels'], queryFn: () => api.ListChannels(), retry: false })
   const rules = useQuery({ queryKey: [...key, 'rules'], queryFn: () => api.ListRules(), retry: false })
@@ -311,7 +313,7 @@ export function NotificationSettings() {
 
   return <div className="space-y-6">
     <SettingSection
-      title="通知渠道"
+      title={uiText('common_channels')}
       actions={
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
           mutation.reset()
@@ -332,7 +334,7 @@ export function NotificationSettings() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{value.name}</span>
                 {value.builtin ? (
-                  <StatusBadge tone="active">内置</StatusBadge>
+                  <StatusBadge tone="active">{uiText('common_builtin')}</StatusBadge>
                 ) : (
                   <StatusBadge tone={value.verified ? (value.enabled ? 'active' : 'muted') : 'warning'}>
                     {value.verified ? (value.enabled ? '已启用' : '已停用') : '待验证'}
@@ -347,13 +349,13 @@ export function NotificationSettings() {
             </div>
             {!value.builtin && (
               <div className="flex shrink-0 flex-wrap items-center gap-1">
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => editChannel(value)}>编辑</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => editChannel(value)}>{uiText('menu_edit')}</Button>
                 {value.recipients?.some(recipient => !recipient.verified) ? (
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => openVerification(value)}>验证收件</Button>
                 ) : value.recipients?.length ? (
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.TestChannel(value.id))}>发送测试</Button>
                 ) : null}
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteChannel(value.id, value.revision))}>删除</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteChannel(value.id, value.revision))}>{uiText('common_delete')}</Button>
               </div>
             )}
           </SettingRow>
@@ -386,8 +388,8 @@ export function NotificationSettings() {
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRule(value) }}>编辑</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteRule(value.id, value.revision))}>删除</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRule(value) }}>{uiText('menu_edit')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => askDelete(value.name, () => api.DeleteRule(value.id, value.revision))}>{uiText('common_delete')}</Button>
             </div>
           </SettingRow>
         ))}
@@ -720,7 +722,7 @@ export function NotificationSettings() {
           </FieldGroup>
           </DialogBody>
             <DialogFooter>
-              <Button variant="outline" size="sm" disabled={busy} onClick={closeChannelDialog}>取消</Button>
+              <Button variant="outline" size="sm" disabled={busy} onClick={closeChannelDialog}>{uiText('list_cancel')}</Button>
               {channelStep > 1 && (
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => {
                   mutation.reset()
@@ -775,7 +777,7 @@ export function NotificationSettings() {
             <FieldGroup>
             <TextField id="notification-rule-name" label="规则名称" value={rule.name} onChange={value => setRuleField('name', value)} />
             <Selection id="notification-rule-channels" label="接收渠道" options={channelOptions} value={rule.channels ?? []} onChange={value => setRuleField('channels', toggle(rule.channels, value))} />
-            <Selection id="notification-rule-categories" label="分类" options={categoryOptions} value={rule.categories ?? []} placeholder="全部分类" onChange={value => setRuleField('categories', toggle(rule.categories, value))} />
+            <Selection id="notification-rule-categories" label={uiText('categories')} options={categoryOptions} value={rule.categories ?? []} placeholder={uiText('shell_categories')} onChange={value => setRuleField('categories', toggle(rule.categories, value))} />
             <Selection id="notification-rule-mode" label="推送方式" options={[{ value: 'instant', label: '逐条推送' }, { value: 'daily', label: '每日汇总' }]} value={rule.mode} onChange={value => setRuleField('mode', value)} />
             {rule.mode === 'daily' && (
               <>
@@ -787,7 +789,7 @@ export function NotificationSettings() {
                 </div>
                 {preview.data && (
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    下次发送 {time(preview.data.next_at)} · 收录 {time(preview.data.start)} 至 {time(preview.data.end)}
+                    下次发送 {time(preview.data.next_at)} · 收录 {time(preview.data.start)} {uiText('common_to')} {time(preview.data.end)}
                   </p>
                 )}
               </>
@@ -799,7 +801,7 @@ export function NotificationSettings() {
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => { setRule(undefined); mutation.reset() }}>取消</Button>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => { setRule(undefined); mutation.reset() }}>{uiText('list_cancel')}</Button>
             <Button size="sm" disabled={busy} onClick={() => mutation.mutate(async () => { await api.SaveRule(rule); setRule(undefined) })}>保存规则</Button>
           </DialogFooter>
         </DialogContent>

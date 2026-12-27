@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useEffect, useRef, useState } from 'react'
@@ -71,6 +72,7 @@ export function ThemePreviewDialog({
   onClose,
   onApply,
 }: ThemePreviewDialogProps) {
+  const uiText = useUI()
   const [modeOverride, setModeOverride] = useState<{ id: string | null; value: 'light' | 'dark' } | null>(null)
   const [tabOverride, setTabOverride] = useState<{ id: string | null; value: PreviewTab } | null>(null)
   const [previewScene, setPreviewScene] = useState<RealPreviewScene>('today')
@@ -158,7 +160,7 @@ export function ThemePreviewDialog({
                 )}
                 {summary?.builtin && (
                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                    内置
+                    {uiText('common_builtin')}
                   </span>
                 )}
                 {summary?.source === 'ai' && (
@@ -190,11 +192,11 @@ export function ThemePreviewDialog({
                 <ChoiceTabs aria-label="预览配色" value={mode} onValueChange={v => { if (v === 'light' || v === 'dark') setMode(v) }}>
                   <TabsTrigger value="light" disabled={!summary.hasLight}>
                     <Sun className="size-3.5" />
-                    <span>浅色</span>
+                    <span>{uiText('look_light')}</span>
                   </TabsTrigger>
                   <TabsTrigger value="dark" disabled={!summary.hasDark}>
                     <Moon className="size-3.5" />
-                    <span>深色</span>
+                    <span>{uiText('look_dark')}</span>
                   </TabsTrigger>
                 </ChoiceTabs>
               )}
@@ -325,7 +327,7 @@ export function ThemePreviewDialog({
                       <div className="flex flex-wrap items-center gap-3 pt-1">
                         <ChoiceTabs aria-label="示例翻译显示" value={sampleToggle} onValueChange={setSampleToggle}>
                           <TabsTrigger value="bilingual">双语</TabsTrigger>
-                          <TabsTrigger value="translated">译文</TabsTrigger>
+                          <TabsTrigger value="translated">{uiText('notes_translation')}</TabsTrigger>
                           <TabsTrigger value="original">原文</TabsTrigger>
                         </ChoiceTabs>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -394,7 +396,7 @@ export function ThemePreviewDialog({
                       </div>
                       <div className="flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-muted/60 text-xs">
                         <span>主题切换成功（Toast 预览）</span>
-                        <span className="text-primary font-medium">撤销</span>
+                        <span className="text-primary font-medium">{uiText('menu_undo')}</span>
                       </div>
                     </div>
                   </div>

@@ -32,6 +32,7 @@ const key = ['article-ai', 'assessment']
 const emptyRule: Rule = { id: '', name: '', inclusion: '', exclusion: '', threshold: 0.7, strategy: '标准', enabled: true }
 
 function RulesEditor({ rules, preference, close }: { rules: Rule[], preference: string, close: () => void }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const [draft, setDraft] = useState({ ...emptyRule, inclusion: preference })
   const save = useMutation({
@@ -55,7 +56,7 @@ function RulesEditor({ rules, preference, close }: { rules: Rule[], preference: 
       <p className="text-xs text-muted-foreground">偏好或分类规则会发送给对应用途的模型。规则改变后，旧结果可在「待更新」中手动重评。仅调整置信度不会调用模型。</p>
       {save.error && <p role="alert">{articleAIErrorMessage(save.error)}</p>}
     </DialogBody>
-    <DialogFooter><Button variant="outline" onClick={close}>取消</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>保存规则</Button></DialogFooter>
+    <DialogFooter><Button variant="outline" onClick={close}>{uiText('list_cancel')}</Button><Button disabled={save.isPending} onClick={() => save.mutate()}>{uiText('shell_rules')}</Button></DialogFooter>
   </DialogContent>
 }
 
@@ -143,7 +144,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
     <SettingCard className="text-[13px]">
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <ChoiceTabs aria-label="评估用途" value={filter.task} onValueChange={task => { update({ task, state: '', batch: '', target: '' }); setMode('missing') }}>
+          <ChoiceTabs aria-label={t('common_purpose')} value={filter.task} onValueChange={task => { update({ task, state: '', batch: '', target: '' }); setMode('missing') }}>
             <TabsTrigger value="featured">精选评分</TabsTrigger><TabsTrigger value="classification">自动分类</TabsTrigger>
           </ChoiceTabs>
           {fixed ? <span>已选 {fixed.length} 篇</span> : filter.batch ? <Button variant="outline" size="sm" onClick={() => reset()}>退出批次 · 全部文章</Button> :
@@ -152,13 +153,13 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
         </div>
         {!filter.batch && period === 'custom' && <div className="flex items-center gap-2">
           <Input type="date" aria-label="开始日期" value={dates.start} onChange={e => { const start = e.target.value; setDates({ ...dates, start }); update({ from: start ? new Date(start + 'T00:00:00').getTime() : 0 }) }} />
-          至<Input type="date" aria-label="结束日期" value={dates.end} onChange={e => { const end = e.target.value; setDates({ ...dates, end }); const d = new Date(end + 'T00:00:00'); update({ until: end ? d.setDate(d.getDate() + 1) : 0 }) }} />
+          {t('common_to')}<Input type="date" aria-label={t('shell_end')} value={dates.end} onChange={e => { const end = e.target.value; setDates({ ...dates, end }); const d = new Date(end + 'T00:00:00'); update({ until: end ? d.setDate(d.getDate() + 1) : 0 }) }} />
         </div>}
         {details && !fixed && !filter.batch && <div className="grid grid-cols-2 gap-2">
           <SearchableSelect label="订阅范围" disabled={!!feed} value={filter.feed || 'all'} options={[{ value: 'all', label: '全部订阅' }, ...options(data?.feeds ?? {})]} onValueChange={v => update({ feed: v === 'all' ? '' : v })} />
           <SearchableSelect label="分类范围" value={filter.category || 'all'} options={[{ value: 'all', label: '全部分类' }, { value: 'none', label: '未分类' }, ...(rules.data?.categories ?? []).map(r => ({ value: r.id, label: r.name }))]} onValueChange={v => update({ category: v === 'all' ? '' : v })} />
-          <SearchableSelect label="阅读状态" value={filter.reading || 'all'} options={options({ all: '全部阅读状态', read: '已读', unread: '未读' })} onValueChange={v => update({ reading: v === 'all' ? '' : v })} />
-          <label className="flex items-center gap-2"><Checkbox checked={filter.favorite} onCheckedChange={v => update({ favorite: v === true })} />仅收藏</label>
+          <SearchableSelect label={t('list_state')} value={filter.reading || 'all'} options={options({ all: '全部阅读状态', read: '已读', unread: '未读' })} onValueChange={v => update({ reading: v === 'all' ? '' : v })} />
+          <label className="flex items-center gap-2"><Checkbox checked={filter.favorite} onCheckedChange={v => update({ favorite: v === true })} />{t('list_onlyFavorites')}</label>
           <Input className="col-span-2" aria-label="按标题筛选" placeholder="按标题筛选" value={filter.search} onChange={e => update({ search: e.target.value })} />
         </div>}
         {filter.task === 'classification' && !filter.batch && <SearchableSelect label="评估目标分类" className="w-full" value={filter.target || 'all'}
@@ -202,8 +203,8 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
           </div>)}
         </div>
         {(visible > 30 || filter.offset > 0) && <div className="flex justify-end gap-2">
-          <Button size="sm" variant="outline" disabled={!filter.offset} onClick={() => setFilter({ ...filter, offset: filter.offset - 30 })}>上一页</Button>
-          <Button size="sm" variant="outline" disabled={filter.offset + 30 >= visible} onClick={() => setFilter({ ...filter, offset: filter.offset + 30 })}>下一页</Button>
+          <Button size="sm" variant="outline" disabled={!filter.offset} onClick={() => setFilter({ ...filter, offset: filter.offset - 30 })}>{t('common_prev')}</Button>
+          <Button size="sm" variant="outline" disabled={filter.offset + 30 >= visible} onClick={() => setFilter({ ...filter, offset: filter.offset + 30 })}>{t('common_next')}</Button>
         </div>}
       </div>}
       {!fixed && !feed && !!data?.batches?.length && <div className="max-h-52 space-y-2 overflow-auto p-4">
@@ -240,7 +241,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
           {mode === 'force' && <p className="text-destructive">将跳过评分和分类缓存，保留上次成功结果直至新结果生效。</p>}
           {action.error && <p role="alert">{articleAIErrorMessage(action.error)}</p>}
         </DialogBody>
-        <DialogFooter><Button variant="outline" onClick={() => setDialog('')}>取消</Button><Button disabled={eligible + secondCount <= 0 || action.isPending || (joint && (!second.data || !!second.data.blocked)) || (ids.length > 0 && !subset.data)} onClick={() => action.mutate({ command: 'queue', batch: '' })}>开始评估 {joint ? (eligible + secondCount) + ' 项' : eligible + ' 篇'}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => setDialog('')}>{t('list_cancel')}</Button><Button disabled={eligible + secondCount <= 0 || action.isPending || (joint && (!second.data || !!second.data.blocked)) || (ids.length > 0 && !subset.data)} onClick={() => action.mutate({ command: 'queue', batch: '' })}>{t('shell_queue', {scope: t(joint ? 'shell_items' : 'shell_articles', {total: String(joint ? eligible + secondCount : eligible)})})}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   </SettingSection>

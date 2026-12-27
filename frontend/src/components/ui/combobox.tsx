@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useRef } from 'react'
 import { Combobox } from '@base-ui/react/combobox'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -16,6 +17,7 @@ export function SearchableSelectChips({ id, options, value, onValueChange, open,
   disabled?: boolean
   placeholder: string
 }) {
+  const uiText = useUI()
   const anchor = useRef<HTMLDivElement>(null)
   const container = useRef<HTMLDivElement>(null)
   const selected = options.filter(option => value.includes(option.value))
@@ -51,7 +53,7 @@ export function SearchableSelectChips({ id, options, value, onValueChange, open,
           <Combobox.Popup data-slot="combobox-content"
             className="group/combobox-content w-(--anchor-width) max-w-(--available-width) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10">
             <Combobox.Empty className="hidden py-2 text-center text-sm text-muted-foreground group-data-empty/combobox-content:block">
-              没有匹配项
+              {uiText('empty')}
             </Combobox.Empty>
             <Combobox.List className="max-h-[min(16rem,var(--available-height))] overflow-y-auto overscroll-contain p-1 data-empty:p-0">
               {(item: Option) => (

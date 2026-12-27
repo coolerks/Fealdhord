@@ -111,7 +111,7 @@ function ReaderTransition({ children, className, mode }: {
 }
 
 export function Shell() {
-  const ui = useUI()
+  const uiText = useUI()
   useRSSSync()
   useChatActivityTracker()
   const chatKind = useChatTarget(state => state.target?.kind)
@@ -622,7 +622,7 @@ export function Shell() {
       {!webMode && platform !== 'mac' && <ApplicationMenu titleBarSidebarToggle={customTitleBar ? sidebarToggle : undefined} />}
       <div ref={shell} className="app-shell" style={{ '--sidebar-width': `${sidebarWidth}px`, '--list-width': `${listWidth}px`, '--list-width-cap': `${listMaxShare * 100}%` } as CSSProperties} data-view={preferences.article_view_mode} data-sidebar-collapsed={sidebarCollapsed} data-sidebar-resizing={sidebarDraft !== null}>
       {platform === 'mac' && isDemoMode() && (
-        <div className="demo-mac-traffic-lights" role="group" aria-label="窗口控制">
+        <div className="demo-mac-traffic-lights" role="group" aria-label={uiText('menu_controls')}>
           <span className="demo-traffic-dot demo-traffic-red" aria-hidden="true" />
           <span className="demo-traffic-dot demo-traffic-yellow" aria-hidden="true" />
           <button
@@ -669,11 +669,11 @@ export function Shell() {
               }}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <TabsTrigger value="articles" aria-label="文章">
+                  <TabsTrigger value="articles" aria-label={uiText('menu_article')}>
                     <AnimatedGlyph meaning="book" />
                   </TabsTrigger>
                 </TooltipTrigger>
-                <TooltipContent side="top">文章</TooltipContent>
+                <TooltipContent side="top">{uiText('menu_article')}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -687,7 +687,7 @@ export function Shell() {
             <div className="flex items-center gap-1">
               <NotificationBell />
               <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
-                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : ui('open'))}
+                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : uiText('open'))}
                 meaning="settings"
                 spinning={updaterMonitor.downloading}
                 onClick={() => showSettings(updaterMonitor.downloading ? 'about' : (chatVisible ? 'ai' : undefined))} />
@@ -759,69 +759,69 @@ export function Shell() {
                     {allLoadedSelected ? '取消全选' : '全选'}
                   </Button>
                   <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border" aria-hidden="true" />
-                  <SimpleTooltip content="标为已读">
+                  <SimpleTooltip content={uiText('list_mark')}>
                     <Button
                       type="button"
                       size={overlay ? 'xs' : 'icon-xs'}
                       variant="ghost"
                       className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                      aria-label="标为已读"
+                      aria-label={uiText('list_mark')}
                       disabled={batchBusy || selectedIDs.size === 0}
                       onClick={() => { void runBatchRead(true) }}
                     >
-                      <CircleCheck className="size-3.5" />{overlay && <span>已读</span>}
+                      <CircleCheck className="size-3.5" />{overlay && <span>{uiText('article_read')}</span>}
                     </Button>
                   </SimpleTooltip>
-                  <SimpleTooltip content="标为未读">
+                  <SimpleTooltip content={uiText('tools_unread')}>
                     <Button
                       type="button"
                       size={overlay ? 'xs' : 'icon-xs'}
                       variant="ghost"
                       className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                      aria-label="标为未读"
+                      aria-label={uiText('tools_unread')}
                       disabled={batchBusy || selectedIDs.size === 0}
                       onClick={() => { void runBatchRead(false) }}
                     >
-                      <Circle className="size-3.5" />{overlay && <span>未读</span>}
+                      <Circle className="size-3.5" />{overlay && <span>{uiText('unread')}</span>}
                     </Button>
                   </SimpleTooltip>
-                  <SimpleTooltip content="收藏">
+                  <SimpleTooltip content={uiText('favorites')}>
                     <Button
                       type="button"
                       size={overlay ? 'xs' : 'icon-xs'}
                       variant="ghost"
                       className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                      aria-label="收藏"
+                      aria-label={uiText('favorites')}
                       disabled={batchBusy || selectedIDs.size === 0}
                       onClick={() => { void runBatchFavorite(true) }}
                     >
-                      <Star className="size-3.5" />{overlay && <span>收藏</span>}
+                      <Star className="size-3.5" />{overlay && <span>{uiText('favorites')}</span>}
                     </Button>
                   </SimpleTooltip>
-                  <SimpleTooltip content="归档">
+                  <SimpleTooltip content={uiText('common_archive')}>
                     <Button
                       type="button"
                       size={overlay ? 'xs' : 'icon-xs'}
                       variant="ghost"
                       className={overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full'}
-                      aria-label="归档"
+                      aria-label={uiText('common_archive')}
                       disabled={batchBusy || selectedIDs.size === 0}
                       onClick={() => setBatchConfirm({ action: 'archive', ids: Array.from(selectedIDs) })}
                     >
-                      <Archive className="size-3.5" />{overlay && <span>归档</span>}
+                      <Archive className="size-3.5" />{overlay && <span>{uiText('common_archive')}</span>}
                     </Button>
                   </SimpleTooltip>
-                  <SimpleTooltip content="永久删除">
+                  <SimpleTooltip content={uiText('tools_delete')}>
                     <Button
                       type="button"
                       size={overlay ? 'xs' : 'icon-xs'}
                       variant="ghost"
                       className={cn('text-destructive hover:bg-destructive/10 hover:text-destructive', overlay ? 'h-6 rounded-full px-2' : 'size-6 rounded-full')}
-                      aria-label="永久删除"
+                      aria-label={uiText('tools_delete')}
                       disabled={batchBusy || selectedIDs.size === 0}
                       onClick={() => setBatchConfirm({ action: 'delete', ids: Array.from(selectedIDs) })}
                     >
-                      <Trash2 className="size-3.5" />{overlay && <span>删除</span>}
+                      <Trash2 className="size-3.5" />{overlay && <span>{uiText('common_delete')}</span>}
                     </Button>
                   </SimpleTooltip>
                   <DropdownMenu>
@@ -864,13 +864,13 @@ export function Shell() {
             {library.isError && !library.isFetchNextPageError && search.trim() && <div className="library-limit"><Button variant="ghost" disabled={library.repairing} onClick={()=>{void library.repairSearch()}}>{library.repairing?'正在重建索引…':'重建搜索索引'}</Button>{library.repairError && <p role="alert">{library.repairError}</p>}</div>}
             {library.searchLimited && <p className="library-limit" role="status">搜索候选较多，可缩小搜索范围。</p>}
             {library.searchPending && <p className="library-limit" role="status">正在准备搜索…</p>}
-            {pageFailed && <p className="library-limit" role="alert">{library.expired ? '列表已变化，请重新载入。' : '继续读取失败。'}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>重试</Button></p>}
+            {pageFailed && <p className="library-limit" role="alert">{library.expired ? '列表已变化，请重新载入。' : '继续读取失败。'}<Button variant="ghost" disabled={library.isFetching} onClick={library.expired || library.isRefetchError ? () => { void refetch() } : loadMore}>{uiText('reader_retry')}</Button></p>}
           </section>
           {!overlay && <><Splitter label="调整文章列表宽度" value={Math.min(listWidth, listLimit)}
             min={Math.min(listMinWidth, listLimit)} max={listLimit} disabled={listLimit <= listMinWidth}
             onResize={setListDraft} onCommit={value => { patch({ list_width: value }); setListDraft(null) }} />
             <div className="reader-slot">
-              <aside className="reader-pane" aria-label="阅读面板" inert={readerVisible} aria-hidden={readerVisible || undefined}><ReaderEmpty /></aside>
+              <aside className="reader-pane" aria-label={uiText('reader_pane')} inert={readerVisible} aria-hidden={readerVisible || undefined}><ReaderEmpty /></aside>
               <AnimatePresence initial={false}>{reader && <ReaderTransition className="reader-slot-content" mode={mode}>{reader}</ReaderTransition>}</AnimatePresence>
             </div>
           </>}
@@ -938,11 +938,11 @@ export function Shell() {
       <UpdateReadyDialog monitor={updaterMonitor} />
       <SelectionToolbar />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
-        <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>连接诊断</DialogTitle></DialogHeader>
+        <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{uiText('common_diagnostics')}</DialogTitle></DialogHeader>
           <DialogBody><Suspense fallback={null}><DiagnosticPanel /></Suspense></DialogBody>
         </DialogContent>
       </Dialog>
-      <Dialog open={helpOpen} onOpenChange={open=>useWorkspace.setState({helpOpen:open})}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>键盘快捷键</DialogTitle></DialogHeader><DialogBody><dl className="shortcut-list"><dt>下一篇/上一篇</dt><dd><ShortcutKeys keys="J" /> / <ShortcutKeys keys="K" /></dd><dt>收藏/切换已读</dt><dd><ShortcutKeys keys="F" /> / <ShortcutKeys keys="M" /></dd><dt>搜索文章</dt><dd><ShortcutKeys keys="/" /></dd><dt>搜索与命令</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+K" : "Control+K"} /></dd><dt>设置</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+," : "Control+,"} /></dd><dt>刷新订阅</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+R" : "Control+R"} /></dd><dt>返回浏览</dt><dd><ShortcutKeys keys="Escape" /></dd><dt>Windows 菜单栏</dt><dd><ShortcutKeys keys="F10" /></dd></dl></DialogBody></DialogContent></Dialog>
+      <Dialog open={helpOpen} onOpenChange={open=>useWorkspace.setState({helpOpen:open})}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{uiText('cmd_help')}</DialogTitle></DialogHeader><DialogBody><dl className="shortcut-list"><dt>{uiText('shell_next')}</dt><dd><ShortcutKeys keys="J" /> / <ShortcutKeys keys="K" /></dd><dt>{uiText('shell_favorite')}</dt><dd><ShortcutKeys keys="F" /> / <ShortcutKeys keys="M" /></dd><dt>{uiText('cmd_search')}</dt><dd><ShortcutKeys keys="/" /></dd><dt>{uiText('shell_search')}</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+K" : "Control+K"} /></dd><dt>{uiText('settings')}</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+," : "Control+,"} /></dd><dt>{uiText('cmd_refresh')}</dt><dd><ShortcutKeys keys={native.isMac() ? "Meta+R" : "Control+R"} /></dd><dt>{uiText('shell_return')}</dt><dd><ShortcutKeys keys="Escape" /></dd><dt>{uiText('shell_windows')}</dt><dd><ShortcutKeys keys="F10" /></dd></dl></DialogBody></DialogContent></Dialog>
     </div></div>
     </GlobalContextMenu>
   </MotionConfig>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,6 +28,7 @@ export function PlanConfirmPrompt({ pending, onDecision, onStop, stopping }: {
   onStop: () => void
   stopping: boolean
 }) {
+  const uiText = useUI()
   const cache = useQueryClient()
   const [feedback, setFeedback] = useState('')
   const [revising, setRevising] = useState(false)
@@ -49,7 +51,7 @@ export function PlanConfirmPrompt({ pending, onDecision, onStop, stopping }: {
         </div>
       </div>
       <Button type="button" size="xs" variant="ghost" disabled={stopping || resolve.isPending} onClick={onStop}>
-        停止回复
+        {uiText('common_stop')}
       </Button>
     </div>
 
@@ -79,7 +81,7 @@ export function PlanConfirmPrompt({ pending, onDecision, onStop, stopping }: {
           autoFocus
         />
         <Button type="submit" size="sm" disabled={!feedback.trim() || resolve.isPending}>发送意见</Button>
-        <Button type="button" size="sm" variant="ghost" disabled={resolve.isPending} onClick={() => setRevising(false)}>取消</Button>
+        <Button type="button" size="sm" variant="ghost" disabled={resolve.isPending} onClick={() => setRevising(false)}>{uiText('list_cancel')}</Button>
       </form>
     )}
 

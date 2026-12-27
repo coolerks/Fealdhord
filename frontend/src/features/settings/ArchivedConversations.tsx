@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdho
 const pageSize = 50
 
 export function ArchivedConversations() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const [offset, setOffset] = useState(0)
   const [deleting, setDeleting] = useState<Conversation | null>(null)
@@ -34,23 +36,23 @@ export function ArchivedConversations() {
   const busy = change.isPending || archived.isFetching
   const error = change.isError ? conversationActionError(change.error) : undefined
   return <SettingSection title="已归档会话" actions={archived.isError && <Button size="sm" variant="outline"
-    onClick={() => void archived.refetch()}>重试</Button>}>
+    onClick={() => void archived.refetch()}>{uiText('reader_retry')}</Button>}>
     <SettingCard>
-      {archived.isPending && <SettingRow><span role="status">正在读取…</span></SettingRow>}
+      {archived.isPending && <SettingRow><span role="status">{uiText('common_loading')}</span></SettingRow>}
       {archived.isError && <SettingRow><FieldError>无法读取已归档会话。</FieldError></SettingRow>}
       {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">暂无已归档会话</span></SettingRow>}
       {items.map(item => <SettingRow key={item.id}>
         <span className="min-w-0 flex-1 truncate" title={item.title}>{item.title}</span>
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" aria-label={`恢复 ${item.title}`} disabled={busy}
-            onClick={() => change.mutate({ item, remove: false })}>恢复</Button>
+            onClick={() => change.mutate({ item, remove: false })}>{uiText('common_restore')}</Button>
           <Button size="sm" variant="ghost" aria-label={`删除 ${item.title}`} disabled={busy}
-            onClick={() => { change.reset(); setDeleting(item) }}>删除</Button>
+            onClick={() => { change.reset(); setDeleting(item) }}>{uiText('common_delete')}</Button>
         </div>
       </SettingRow>)}
       {(offset > 0 || archived.data?.hasMore) && <SettingRow>
-        <Button size="sm" variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(offset - pageSize)}>上一页</Button>
-        <Button size="sm" variant="outline" disabled={busy || !archived.data?.hasMore} onClick={() => setOffset(offset + pageSize)}>下一页</Button>
+        <Button size="sm" variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(offset - pageSize)}>{uiText('common_prev')}</Button>
+        <Button size="sm" variant="outline" disabled={busy || !archived.data?.hasMore} onClick={() => setOffset(offset + pageSize)}>{uiText('common_next')}</Button>
       </SettingRow>}
     </SettingCard>
     {error && !deleting && <FieldError>{error}</FieldError>}

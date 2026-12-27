@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Popover } from 'radix-ui'
@@ -42,6 +43,7 @@ function SubPickerRow({
   disabled?: boolean
   onSelect: (value: string) => void
 }) {
+  const uiText = useUI()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -89,7 +91,7 @@ function SubPickerRow({
               showSearch ? '[&_[data-slot=command-input-wrapper]]:p-0' : '[&_[data-slot=command-input-wrapper]]:sr-only',
             )}
           >
-            <CommandInput ref={inputRef} value={search} onValueChange={setSearch} placeholder="输入文字搜索…" />
+            <CommandInput ref={inputRef} value={search} onValueChange={setSearch} placeholder={uiText('search')} />
             <CommandList
               showScrollbar
               className={cn(
@@ -99,7 +101,7 @@ function SubPickerRow({
                   : 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-0.625rem))]',
               )}
             >
-              <CommandEmpty>没有匹配项</CommandEmpty>
+              <CommandEmpty>{uiText('empty')}</CommandEmpty>
               <CommandGroup className="p-0">
                 {options.map(option => {
                   const checked = option.value === selectedValue
@@ -175,6 +177,7 @@ export function ChatModelMenu({
   onSelectModel: (id: string) => void
   onSelectEffort: (effort: string) => void
 }) {
+  const uiText = useUI()
   const hasEffort = effortOptions.length > 0
   const allEfforts: ModelMenuOption[] = hasEffort
     ? [{ value: defaultEffortValue, label: '使用服务默认' }, ...effortOptions]
@@ -222,7 +225,7 @@ export function ChatModelMenu({
           className="z-50 min-w-64 max-w-[min(22rem,var(--radix-popover-content-available-width))] rounded-xl border bg-popover p-1 shadow-md outline-none"
         >
           <SubPickerRow
-            title="模型"
+            title={uiText('reply_model')}
             ariaLabel="选择模型"
             valueLabel={selectedModel?.label ?? '选择模型'}
             valueGraphic={selectedModel?.graphic}

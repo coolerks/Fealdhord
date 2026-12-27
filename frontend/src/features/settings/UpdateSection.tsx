@@ -295,7 +295,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
               官方默认
             </TabsTrigger>
             <TabsTrigger value="custom" disabled={!config || saveConfigMutation.isPending}>
-              自定义
+              {t('common_custom')}
             </TabsTrigger>
           </ChoiceTabs>
         </SettingRow>
@@ -319,7 +319,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   disabled={!customURLDirty || saveConfigMutation.isPending}
                   onClick={saveCustomURL}
                 >
-                  保存
+                  {t('note_save')}
                 </Button>
               </div>
               {errorText && <FieldError>{errorText}</FieldError>}
@@ -417,7 +417,7 @@ export function UpdateSection({ client = updaterClient }: { client?: UpdaterClie
                   disabled={ignoreMutation.isPending}
                   onClick={() => ignoreMutation.mutate(lastCheck.latest_version)}
                 >
-                  忽略此版本
+                  {t('common_skip')}
                 </Button>
               )}
             </div>

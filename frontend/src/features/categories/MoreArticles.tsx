@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useOverviewTranslation } from '../article-ai/overview-translation'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -176,6 +177,7 @@ function findScrollContainer(element: HTMLElement | null): HTMLElement | null {
 }
 
 export function MoreArticles({ sources, ...props }: Props & { sources: OverviewSource[] }) {
+  const uiText = useUI()
   const [cards, setCards] = useState(() => localStorage.getItem('overview.more') === 'cards')
   const headerRef = useRef<HTMLDivElement>(null)
   const pendingAnchor = useRef<{ pane: HTMLElement; top: number } | null>(null)
@@ -244,13 +246,13 @@ export function MoreArticles({ sources, ...props }: Props & { sources: OverviewS
           void import('./overview-prefs-sync').then(m => m.scheduleSaveOverviewPreferences())
           }}
         >
-          <SimpleTooltip content="列表视图">
-            <TabsTrigger value="list" aria-label="列表视图" className="meaning-list">
+          <SimpleTooltip content={uiText('cmd_list')}>
+            <TabsTrigger value="list" aria-label={uiText('cmd_list')} className="meaning-list">
               <AnimatedGlyph icon={List} meaning="list" />
             </TabsTrigger>
           </SimpleTooltip>
-          <SimpleTooltip content="瀑布流视图">
-            <TabsTrigger value="cards" aria-label="瀑布流视图" className="meaning-grid">
+          <SimpleTooltip content={uiText('cmd_masonry')}>
+            <TabsTrigger value="cards" aria-label={uiText('cmd_masonry')} className="meaning-grid">
               <AnimatedGlyph icon={LayoutGrid} meaning="grid" />
             </TabsTrigger>
           </SimpleTooltip>

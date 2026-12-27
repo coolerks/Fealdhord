@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -55,6 +56,7 @@ function configError(error: unknown) {
 }
 
 export function AISettings() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const configuration = useQuery({ queryKey, queryFn: () => api.List() })
   const mutation = useMutation({
@@ -171,21 +173,21 @@ export function AISettings() {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="truncate font-medium">{item.name}</span>
                 <StatusBadge tone="muted">{protocolLabels[item.protocol] ?? item.protocol}</StatusBadge>
-                {!item.enabled && <StatusBadge tone="muted">已停用</StatusBadge>}
+                {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
               </div>
               {item.baseUrl && <p className="truncate text-xs text-muted-foreground">{item.baseUrl}</p>}
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-1">
               <Button size="sm" variant="ghost" disabled={busy} onClick={event => openNewModel(item.id, event.currentTarget)}>添加模型</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={event => { editorTrigger.current = event.currentTarget; editProvider(item) }}>编辑</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeletingProvider(item) }}>删除</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={event => { editorTrigger.current = event.currentTarget; editProvider(item) }}>{uiText('menu_edit')}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeletingProvider(item) }}>{uiText('common_delete')}</Button>
             </div>
           </SettingRow>
         ))}
       </SettingCard>
     </SettingSection>
 
-    <SettingSection title="模型">
+    <SettingSection title={uiText('reply_model')}>
       {models.length === 0 ? (
         <SettingCard divided={false}>
           <SettingEmpty icon={<AnimatedGlyph meaning="box" />} title={providers.length ? '还没有添加模型' : '先添加 AI 服务，再添加模型'} />
@@ -312,7 +314,7 @@ export function AISettings() {
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => editProvider(null)}>取消</Button>
+              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => editProvider(null)}>{uiText('list_cancel')}</Button>
               <Button size="sm" type="submit" disabled={busy}>保存服务</Button>
             </DialogFooter>
           </form>
@@ -404,7 +406,7 @@ export function AISettings() {
                 </div>
               )}
               <fieldset className="space-y-2.5 rounded-lg border border-border p-3" disabled={busy}>
-                <legend className="px-1 text-xs font-medium text-muted-foreground">思考档位</legend>
+                <legend className="px-1 text-xs font-medium text-muted-foreground">{uiText('common_effort')}</legend>
                 {reasoningLevels.map((level, index) => (
                   <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
                     <Field>
@@ -455,7 +457,7 @@ export function AISettings() {
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => { setModel(null); mutation.reset() }}>取消</Button>
+              <Button size="sm" type="button" variant="outline" disabled={busy} onClick={() => { setModel(null); mutation.reset() }}>{uiText('list_cancel')}</Button>
               <Button size="sm" type="submit" disabled={busy}>保存模型</Button>
             </DialogFooter>
           </form>
@@ -525,7 +527,7 @@ export function AISettings() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="truncate font-medium">{item.displayName}</span>
-                    {!item.enabled && <StatusBadge tone="muted">已停用</StatusBadge>}
+                    {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                     {providerName && <span>{providerName}</span>}
@@ -543,8 +545,8 @@ export function AISettings() {
           </HoverCard>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <Button size="sm" variant="ghost" disabled={busy || !activeModels.includes(item)} onClick={() => setTestingModel(item)}>测试连接</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={event => { editorTrigger.current = event.currentTarget; mutation.reset(); setModel(item) }}>编辑</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeletingModel(item) }}>删除</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={event => { editorTrigger.current = event.currentTarget; mutation.reset(); setModel(item) }}>{uiText('menu_edit')}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeletingModel(item) }}>{uiText('common_delete')}</Button>
           </div>
         </div>
       </li>

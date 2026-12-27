@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -267,6 +268,7 @@ function ToolGroupCard({
 }
 
 export function ToolPermissionsSettings() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const permissions = useQuery({ queryKey: toolPermissionsKey, queryFn: api.ToolPermissions, retry: false })
   const [query, setQuery] = useState('')
@@ -395,7 +397,7 @@ export function ToolPermissionsSettings() {
       {permissions.isError ? (
         <SettingSection
           title="工具权限"
-          actions={<Button size="sm" variant="outline" onClick={() => void permissions.refetch()}>重试</Button>}
+          actions={<Button size="sm" variant="outline" onClick={() => void permissions.refetch()}>{uiText('reader_retry')}</Button>}
         >
           <SettingCard>
             <SettingRow><FieldError>无法读取工具权限。</FieldError></SettingRow>
@@ -437,8 +439,8 @@ export function ToolPermissionsSettings() {
                       if (next === 'all' || next === 'builtin' || next === 'external') setSource(next)
                     }}
                   >
-                    <TabsTrigger value="all">全部</TabsTrigger>
-                    <TabsTrigger value="builtin">内置</TabsTrigger>
+                    <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
+                    <TabsTrigger value="builtin">{uiText('common_builtin')}</TabsTrigger>
                     <TabsTrigger value="external">外部</TabsTrigger>
                   </ChoiceTabs>
                 )}
@@ -450,7 +452,7 @@ export function ToolPermissionsSettings() {
                     if (next === 'all' || next === 'customized') setStatus(next)
                   }}
                 >
-                  <TabsTrigger value="all">全部</TabsTrigger>
+                  <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
                   <TabsTrigger value="customized">
                     已自定义{customizedItems.length > 0 ? ` ${customizedItems.length}` : ''}
                   </TabsTrigger>

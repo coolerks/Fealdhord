@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -40,6 +41,7 @@ function parseBoundedInt(raw: string, min: number, max: number) {
 }
 
 export function ArticleAISettings() {
+  const uiText = useUI()
   const settings = useArticleAISettings()
   const { value, currentValue, unmountedRef, saving, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
   const [fieldDrafts, setFieldDrafts] = useState<Partial<Record<AutoDraftFieldKey, string>>>({})
@@ -207,7 +209,7 @@ export function ArticleAISettings() {
         </SettingCard>
       </SettingSection>
 
-      <SettingSection title="文章摘要">
+      <SettingSection title={uiText('reader_articleSummary')}>
         <SettingCard>
           <SettingRow>
             <FieldLabel htmlFor="summary-on-open" className="font-normal">打开文章时自动生成摘要</FieldLabel>
@@ -383,7 +385,7 @@ export function ArticleAISettings() {
                 id="article-ai-sample"
                 label="近期样本"
                 className="w-full"
-                placeholder="选择文章"
+                placeholder={uiText('reader_choose')}
                 value={sample}
                 onValueChange={next => { setSample(next); setResult(undefined); setError('') }}
                 disabled={busy || !samples.data?.items.length}
@@ -392,10 +394,10 @@ export function ArticleAISettings() {
             </Field>
             {samples.isError && <Button size="sm" variant="ghost" onClick={() => void samples.refetch()}>重新读取样本</Button>}
             <Field>
-              <FieldLabel htmlFor="article-ai-task">评估用途</FieldLabel>
+              <FieldLabel htmlFor="article-ai-task">{uiText('common_purpose')}</FieldLabel>
               <SearchableSelect
                 id="article-ai-task"
-                label="评估用途"
+                label={uiText('common_purpose')}
                 className="w-full"
                 value={task}
                 disabled={busy}

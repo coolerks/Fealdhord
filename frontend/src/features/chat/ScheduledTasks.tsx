@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
@@ -67,6 +68,7 @@ export function ScheduledTasks({
   onBack(): void
   onOpenConversation(conversation: Conversation, task: Task): void
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const title = useRef<HTMLHeadingElement>(null)
   const dialogTrigger = useRef<HTMLButtonElement>(null)
@@ -128,7 +130,7 @@ export function ScheduledTasks({
   return <section className="row-span-full flex min-h-0 min-w-0 flex-col" aria-labelledby="scheduled-tasks-title">
     <header className="workspace-toolbar chat-header" data-sidebar-collapsed={collapsed}>
       <SemanticButton icon={ChevronLeft} meaning="chevron-left" label="返回对话" onClick={onBack} />
-      <h1 id="scheduled-tasks-title" ref={title} tabIndex={-1} className="outline-none">定时任务</h1>
+      <h1 id="scheduled-tasks-title" ref={title} tabIndex={-1} className="outline-none">{uiText('common_tasks')}</h1>
       <Button size="sm" variant="outline" disabled={busy} onClick={event => edit(blankTask, event.currentTarget)}>
         <AnimatedGlyph icon={Plus} meaning="add" className="size-3.5 [&_svg]:size-3.5" />
         添加任务
@@ -197,19 +199,19 @@ export function ScheduledTasks({
                       aria-expanded={openedTask === task.id}
                       onClick={() => setOpenedTask(openedTask === task.id ? '' : task.id)}
                     >
-                      会话列表
+                      {uiText('common_conversations')}
                     </Button>
                   )}
                   {!finished && <Button variant="ghost" size="sm" disabled={busy} onClick={() => {
                     setActionTarget(task.id)
                     mutation.mutate(() => api.SaveTask({ ...task, enabled: !task.enabled }))
                   }}>{task.enabled ? '暂停' : '恢复'}</Button>}
-                  <Button variant="ghost" size="sm" disabled={busy} onClick={event => edit(task, event.currentTarget)}>编辑</Button>
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={event => edit(task, event.currentTarget)}>{uiText('menu_edit')}</Button>
                   <Button variant="ghost" size="sm" disabled={busy} onClick={event => {
                     dialogTrigger.current = event.currentTarget
                     mutation.reset()
                     setDeleting(task)
-                  }}>删除</Button>
+                  }}>{uiText('common_delete')}</Button>
                 </div>
               </div>
               {openedTask === task.id && (
@@ -235,12 +237,12 @@ export function ScheduledTasks({
     <Dialog open={Boolean(deleting)} onOpenChange={open => { if (!open && !busy) { setDeleting(undefined); mutation.reset() } }}>
       {deleting && <DialogContent onCloseAutoFocus={restoreDialogFocus}>
         <DialogHeader>
-          <DialogTitle>删除 {deleting.name}？</DialogTitle>
+          <DialogTitle>{uiText('common_delete')} {deleting.name}？</DialogTitle>
           <DialogDescription>之后将停止运行此任务，已发送的通知会保留。</DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={() => { setDeleting(undefined); mutation.reset() }}>取消</Button>
+          <Button variant="outline" disabled={busy} onClick={() => { setDeleting(undefined); mutation.reset() }}>{uiText('list_cancel')}</Button>
           <Button variant="destructive" disabled={busy} onClick={() => mutation.mutate(async () => {
             await api.DeleteTask(deleting.id, deleting.revision)
             if (openedTask === deleting.id) setOpenedTask('')
@@ -308,6 +310,7 @@ function TaskConversationList({
 function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
   task: Task; busy: boolean; error?: string; onChange(task: Task): void; onCancel(): void; onSave(): void
 }) {
+  const uiText = useUI()
   const showSettings = useWorkspace(state => state.showSettings)
   const channels = useQuery({ queryKey: ['notifications', 'channels'], queryFn: () => api.ListChannels(), retry: false })
   const groups = useQuery({ queryKey: groupKey, queryFn: () => chatApi.Groups(), retry: false })
@@ -394,10 +397,10 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
         </Field>
         {effortLevels.length > 0 && (
           <Field>
-            <FieldLabel htmlFor="notification-task-effort">思考档位</FieldLabel>
+            <FieldLabel htmlFor="notification-task-effort">{uiText('common_effort')}</FieldLabel>
             <SearchableSelect
               id="notification-task-effort"
-              label="思考档位"
+              label={uiText('common_effort')}
               className="w-full"
               options={effortOptions}
               value={task.reasoning_effort || ':default'}
@@ -468,7 +471,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
     </FieldGroup>
     </DialogBody>
     <DialogFooter>
-      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>取消</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{uiText('list_cancel')}</Button>
       <Button type="submit" disabled={busy}>{task.id ? '保存修改' : '创建任务'}</Button>
     </DialogFooter>
   </form>

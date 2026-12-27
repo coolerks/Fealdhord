@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useLocale } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { AIApprovals } from '@/features/chat/AIApprovals'
@@ -31,6 +32,7 @@ function IconMotionProvider({children}:{children:React.ReactNode}) {
 }
 
 function PreferencesGate() {
+  const uiText = useUI()
   const locale = useLocale()
   useEffect(() => {
     if (webMode || isDemoMode() || import.meta.env.MODE === 'test') return
@@ -55,20 +57,20 @@ function PreferencesGate() {
     const off = Events.On('fealdhord:backup-notice', (ev: { data?: Array<{ title?: string; body?: string }> | { title?: string; body?: string } }) => {
       const payload = Array.isArray(ev?.data) ? ev.data[0] : ev?.data
       toast.add({
-        title: payload?.title || '折栈自动备份失败',
-        description: payload?.body || '请前往「设置 → 备份与恢复」查看详情并重试。',
+        title: payload?.title || uiText('shell_backup'),
+        description: payload?.body || uiText('shell_help'),
         type: 'warning',
         actionProps: {
-          children: '查看备份设置',
+          children: uiText('shell_viewBackup'),
           onClick: () => useWorkspace.getState().showSettings('backup'),
         },
       })
     })
     return () => { off() }
-  }, [])
+  }, [uiText])
   useEffect(() => { if (!preferences?.developer_mode) unmountOpenUIDevtools() }, [preferences?.developer_mode])
-  if (query.isError) return <main className="app-loading"><Empty><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={AlertCircle} meaning="badge-alert"/></EmptyMedia><EmptyTitle>暂时无法读取本地设置</EmptyTitle><EmptyDescription>请检查桌面服务和数据目录权限，然后重试。</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" onClick={() => { void query.refetch() }}>重新载入</Button></EmptyContent></Empty></main>
-  if (!preferences) return <main className="app-loading" aria-label="正在恢复阅读空间"><Skeleton className="size-10" /><Skeleton className="h-4 w-36" /><span>正在恢复阅读空间…</span></main>
+  if (query.isError) return <main className="app-loading"><Empty><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={AlertCircle} meaning="badge-alert"/></EmptyMedia><EmptyTitle>{uiText('shell_settings')}</EmptyTitle><EmptyDescription>{uiText('shell_permissions')}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" onClick={() => { void query.refetch() }}>{uiText('font_reload')}</Button></EmptyContent></Empty></main>
+  if (!preferences) return <main className="app-loading" aria-label={uiText('shell_loading')}><Skeleton className="size-10" /><Skeleton className="h-4 w-36" /><span>{uiText('shell_loading')}…</span></main>
   if (isDemoMode()) {
     const widget = readDemoParams().widget
     if (widget) return <DemoWidgetView widget={widget} />

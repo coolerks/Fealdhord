@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,7 @@ import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/c
 import type { Group } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
 export function ArchivedGroups() {
+  const uiText = useUI()
   const cache = useQueryClient()
   const [deleting, setDeleting] = useState<Group | null>(null)
   const archived = useQuery({ queryKey: archivedGroupsKey, queryFn: () => api.ArchivedGroups(), retry: false })
@@ -30,9 +32,9 @@ export function ArchivedGroups() {
   const error = change.isError ? groupActionError(change.error) : undefined
 
   return <SettingSection title="已归档分组" actions={archived.isError && <Button size="sm" variant="outline"
-    onClick={() => void archived.refetch()}>重试</Button>}>
+    onClick={() => void archived.refetch()}>{uiText('reader_retry')}</Button>}>
     <SettingCard>
-      {archived.isPending && <SettingRow><span role="status">正在读取…</span></SettingRow>}
+      {archived.isPending && <SettingRow><span role="status">{uiText('common_loading')}</span></SettingRow>}
       {archived.isError && <SettingRow><FieldError>无法读取已归档分组。</FieldError></SettingRow>}
       {archived.isSuccess && items.length === 0 && <SettingRow><span className="text-muted-foreground">暂无已归档分组</span></SettingRow>}
       {items.map(item => <SettingRow key={item.id}>
@@ -40,9 +42,9 @@ export function ArchivedGroups() {
         <span className="min-w-0 flex-1 truncate" title={item.name}>{item.name}</span>
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" aria-label={`恢复分组 ${item.name}`} disabled={busy}
-            onClick={() => change.mutate({ id: item.id, remove: false })}>恢复</Button>
+            onClick={() => change.mutate({ id: item.id, remove: false })}>{uiText('common_restore')}</Button>
           <Button size="sm" variant="ghost" aria-label={`删除分组 ${item.name}`} disabled={busy}
-            onClick={() => { change.reset(); setDeleting(item) }}>删除</Button>
+            onClick={() => { change.reset(); setDeleting(item) }}>{uiText('common_delete')}</Button>
         </div>
       </SettingRow>)}
     </SettingCard>

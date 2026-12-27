@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
   developerMode: boolean
   onDeveloperModeChange: (enabled: boolean) => void
 }) {
+  const uiText = useUI()
   const info = useQuery({ queryKey: ['desktop-info'], queryFn: desktopAPI.info, staleTime: Infinity, retry: false })
 
   function copyVersion() {
@@ -66,7 +68,7 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
     <SettingSection title="支持与调试">
       <SettingCard>
         <SettingRow>
-          <span className="text-[13px]">连接诊断</span>
+          <span className="text-[13px]">{uiText('common_diagnostics')}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => useWorkspace.setState({ diagnosticsOpen: true })}>
             <AnimatedGlyph meaning="activity" />运行诊断
           </Button>

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -30,6 +31,7 @@ const percentage = (n: number) => Number.isInteger(n) && n >= 0 && n <= 100
 const display = (n: number) => Number.isFinite(n) ? n : ''
 
 export function ScoringEditor({ rules, close }: { rules: Rules, close: () => void }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const [policy, setPolicy] = useState<Policy>(() => ({
     weights: rules.weights ?? presets[0].weights, preference: rules.preference,
@@ -131,7 +133,7 @@ export function ScoringEditor({ rules, close }: { rules: Rules, close: () => voi
     </DialogBody>
     <DialogFooter>
       <Button variant="ghost" disabled={busy} onClick={() => setPolicy({ ...policy, weights: presets[0].weights, minimumScore: 75, minimumQuality: 60 })}>恢复默认权重与门槛</Button>
-      <Button variant="outline" disabled={save.isPending} onClick={close}>取消</Button>
+      <Button variant="outline" disabled={save.isPending} onClick={close}>{uiText('list_cancel')}</Button>
       <Button disabled={!valid || busy} onClick={() => save.mutate()}>应用方案</Button>
     </DialogFooter>
   </DialogContent>

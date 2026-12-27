@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -253,6 +254,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
 }
 
 export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState }) {
+  const uiText = useUI()
   const { readyPrompt, applying, applyNow, dismissReadyPrompt, ignorePromptVersion } = monitor
 
   return (
@@ -285,7 +287,7 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
               void ignorePromptVersion()
             }}
           >
-            忽略此版本
+            {uiText('common_skip')}
           </Button>
           <div className="flex items-center gap-2">
             <Button
