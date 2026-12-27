@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -48,13 +48,6 @@ const categoryOrder = new Map<BuiltinToolCategory, number>(
   builtinToolCategories.map((item, index) => [item.id, index]),
 )
 const categoryInfo = new Map(builtinToolCategories.map(item => [item.id, item]))
-
-const permissionSegments: readonly { value: PermissionValue; label: string }[] = [
-  { value: 'default', label: '默认' },
-  { value: 'bypass', label: '放行' },
-  { value: 'ask', label: '审批' },
-  { value: 'deny', label: '拒绝' },
-]
 
 function buildGroups(t: ReturnType<typeof useUI>, items: readonly ToolPermission[], query: string, source: SourceFilter, status: StatusFilter) {
   const term = query.trim().toLowerCase()
@@ -129,6 +122,14 @@ function ToolGroupCard({
   onChangeOne: (id: string, mode: PermissionValue) => void
   onChangeGroup: (group: ToolGroup, mode: PermissionValue) => void
 }) {
+  const uiText = useUI()
+  const locale = useLocale()
+  const permissionSegments: readonly { value: PermissionValue; label: string }[] = [
+    { value: 'default', label: uiText('look_default') },
+    { value: 'bypass', label: uiText('permission_allow') },
+    { value: 'ask', label: uiText('permission_ask') },
+    { value: 'deny', label: uiText('approval_deny') },
+  ]
   const groupPending = group.entries.some(entry => pendingIds.has(entry.tool.id))
   const allDisconnected = group.availableCount === 0
 
@@ -146,12 +147,12 @@ function ToolGroupCard({
           </span>
           <AnimatedGlyph meaning={group.icon} className="size-3.5 shrink-0 text-muted-foreground [&_svg]:size-3.5" />
           <span className="truncate text-[13px] font-medium">{group.title}</span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{group.entries.length} 项</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{uiText('permission_count', { n: group.entries.length.toLocaleString(locale) })}</span>
           {group.customizedCount > 0 && (
-            <StatusBadge tone="active">已改 {group.customizedCount}</StatusBadge>
+            <StatusBadge tone="active">{uiText('permission_changed', { n: group.customizedCount.toLocaleString(locale) })}</StatusBadge>
           )}
           {allDisconnected && (
-            <StatusBadge tone="muted">已断开</StatusBadge>
+            <StatusBadge tone="muted">{uiText('permission_offline')}</StatusBadge>
           )}
         </button>
 
@@ -162,9 +163,9 @@ function ToolGroupCard({
               size="xs"
               variant="ghost"
               disabled={groupPending || (allDisconnected && group.customizedCount === 0)}
-              aria-label={`批量设置 ${group.title}`}
+              aria-label={uiText('permission_batchGroup', { name: group.title })}
             >
-              批量设置
+              {uiText('permission_batch')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -173,21 +174,21 @@ function ToolGroupCard({
               onSelect={() => onChangeGroup(group, 'bypass')}
             >
               <AnimatedGlyph meaning="key" />
-              整组放行
+              {uiText('permission_allAllow')}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={allDisconnected}
               onSelect={() => onChangeGroup(group, 'ask')}
             >
               <AnimatedGlyph meaning="clipboard-check" />
-              整组需要审批
+              {uiText('permission_allAsk')}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={allDisconnected}
               onSelect={() => onChangeGroup(group, 'deny')}
             >
               <AnimatedGlyph meaning="x" />
-              整组拒绝
+              {uiText('permission_allDeny')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -195,7 +196,7 @@ function ToolGroupCard({
               onSelect={() => onChangeGroup(group, 'default')}
             >
               <AnimatedGlyph meaning="undo" />
-              整组恢复默认
+              {uiText('permission_allDefault')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -218,9 +219,9 @@ function ToolGroupCard({
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="truncate text-[13px] font-medium leading-snug">{displayName}</span>
-                        {!tool.available && <StatusBadge tone="muted">不可用</StatusBadge>}
+                        {!tool.available && <StatusBadge tone="muted">{uiText('files_unavailable')}</StatusBadge>}
                         {tool.available && !tool.mode && tool.requiresApproval && (
-                          <StatusBadge tone="muted">默认需审批</StatusBadge>
+                          <StatusBadge tone="muted">{uiText('permission_required')}</StatusBadge>
                         )}
                       </div>
                       {tool.description && (
@@ -231,7 +232,7 @@ function ToolGroupCard({
                 </SimpleTooltip>
 
                 <ChoiceTabs
-                  aria-label={`${displayName} 调用权限`}
+                  aria-label={uiText('permission_call', { name: displayName })}
                   value={value}
                   disabled={rowPending}
                   onValueChange={next => {
@@ -245,7 +246,7 @@ function ToolGroupCard({
                       key={segment.value}
                       content={
                         segment.value === 'default'
-                          ? (tool.requiresApproval ? '默认（需要审批）' : '默认（放行）')
+                          ? (tool.requiresApproval ? uiText('permission_defaultAsk') : uiText('permission_defaultAllow'))
                           : undefined
                       }
                     >
@@ -269,6 +270,7 @@ function ToolGroupCard({
 
 export function ToolPermissionsSettings() {
   const uiText = useUI()
+  const locale = useLocale()
   const cache = useQueryClient()
   const permissions = useQuery({ queryKey: toolPermissionsKey, queryFn: api.ToolPermissions, retry: false })
   const [query, setQuery] = useState('')
@@ -277,7 +279,8 @@ export function ToolPermissionsSettings() {
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set())
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set())
   const [confirmResetAll, setConfirmResetAll] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const [failed, setSaveError] = useState(false)
+  const saveError = failed ? uiText('permission_save') : ''
 
   const items = useMemo(() => permissions.data ?? [], [permissions.data])
   const hasExternal = useMemo(() => items.some(tool => Boolean(tool.connection)), [items])
@@ -300,7 +303,7 @@ export function ToolPermissionsSettings() {
       }
     },
     onMutate: async changes => {
-      setSaveError('')
+      setSaveError(false)
       const ids = changes.map(item => item.id)
       setPendingIds(current => {
         const next = new Set(current)
@@ -318,7 +321,7 @@ export function ToolPermissionsSettings() {
       return { ids }
     },
     onError: () => {
-      setSaveError('保存工具权限失败，请重试。')
+      setSaveError(true)
       void cache.invalidateQueries({ queryKey: toolPermissionsKey })
     },
     onSettled: (_data, _error, _variables, context) => {
@@ -396,11 +399,11 @@ export function ToolPermissionsSettings() {
       <DefaultShellSetting />
       {permissions.isError ? (
         <SettingSection
-          title="工具权限"
+          title={uiText('permission_title')}
           actions={<Button size="sm" variant="outline" onClick={() => void permissions.refetch()}>{uiText('reader_retry')}</Button>}
         >
           <SettingCard>
-            <SettingRow><FieldError>无法读取工具权限。</FieldError></SettingRow>
+            <SettingRow><FieldError>{uiText('permission_load')}</FieldError></SettingRow>
           </SettingCard>
         </SettingSection>
       ) : (
@@ -411,8 +414,8 @@ export function ToolPermissionsSettings() {
                 <AnimatedGlyph meaning="search" className="size-3.5 [&_svg]:size-3.5" />
               </InputGroupAddon>
               <InputGroupInput
-                aria-label="筛选工具"
-                placeholder="搜索工具名称、连接或说明…"
+                aria-label={uiText('permission_filter')}
+                placeholder={uiText('permission_search')}
                 value={query}
                 onChange={event => setQuery(event.target.value)}
               />
@@ -420,7 +423,7 @@ export function ToolPermissionsSettings() {
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     size="icon-xs"
-                    aria-label="清空搜索"
+                    aria-label={uiText('permission_clear')}
                     onClick={() => setQuery('')}
                   >
                     <AnimatedGlyph meaning="x" className="size-3.5 [&_svg]:size-3.5" />
@@ -433,7 +436,7 @@ export function ToolPermissionsSettings() {
               <div className="flex flex-wrap items-center gap-2">
                 {hasExternal && (
                   <ChoiceTabs
-                    aria-label="筛选工具来源"
+                    aria-label={uiText('permission_source')}
                     value={activeSource}
                     onValueChange={next => {
                       if (next === 'all' || next === 'builtin' || next === 'external') setSource(next)
@@ -441,12 +444,12 @@ export function ToolPermissionsSettings() {
                   >
                     <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
                     <TabsTrigger value="builtin">{uiText('common_builtin')}</TabsTrigger>
-                    <TabsTrigger value="external">外部</TabsTrigger>
+                    <TabsTrigger value="external">{uiText('permission_external')}</TabsTrigger>
                   </ChoiceTabs>
                 )}
 
                 <ChoiceTabs
-                  aria-label="筛选权限状态"
+                  aria-label={uiText('permission_status')}
                   value={status}
                   onValueChange={next => {
                     if (next === 'all' || next === 'customized') setStatus(next)
@@ -454,7 +457,7 @@ export function ToolPermissionsSettings() {
                 >
                   <TabsTrigger value="all">{uiText('nav_shortAll')}</TabsTrigger>
                   <TabsTrigger value="customized">
-                    已自定义{customizedItems.length > 0 ? ` ${customizedItems.length}` : ''}
+                    {uiText('permission_custom')}{customizedItems.length > 0 ? ` ${customizedItems.length.toLocaleString(locale)}` : ''}
                   </TabsTrigger>
                 </ChoiceTabs>
               </div>
@@ -469,7 +472,7 @@ export function ToolPermissionsSettings() {
                   onClick={() => setConfirmResetAll(true)}
                 >
                   <AnimatedGlyph meaning="undo" />
-                  恢复全部默认
+                  {uiText('permission_reset')}
                 </Button>
               )}
             </div>
@@ -479,7 +482,7 @@ export function ToolPermissionsSettings() {
 
           {permissions.isPending ? (
             <SettingCard>
-              <SettingRow><span role="status" className="text-[13px] text-muted-foreground">正在读取工具权限…</span></SettingRow>
+              <SettingRow><span role="status" className="text-[13px] text-muted-foreground">{uiText('permission_loading')}</span></SettingRow>
             </SettingCard>
           ) : !hasVisibleGroups ? (
             <SettingCard>
@@ -487,17 +490,17 @@ export function ToolPermissionsSettings() {
                 icon={<AnimatedGlyph meaning="sliders-horizontal" />}
                 title={
                   query.trim()
-                    ? '没有匹配的工具'
+                    ? uiText('permission_noMatch')
                     : status === 'customized'
-                      ? '还没有自定义权限规则'
-                      : '暂无可用工具'
+                      ? uiText('permission_noRules')
+                      : uiText('permission_empty')
                 }
               />
             </SettingCard>
           ) : (
             <div className="space-y-5">
-              {renderSection('内置工具', builtin)}
-              {renderSection('外部 MCP 工具', external)}
+              {renderSection(uiText('permission_builtins'), builtin)}
+              {renderSection(uiText('permission_mcp'), external)}
             </div>
           )}
         </>
@@ -505,9 +508,9 @@ export function ToolPermissionsSettings() {
 
       <ConfirmDialog
         open={confirmResetAll}
-        title="恢复全部工具为默认权限？"
-        description={`将清除全部 ${customizedItems.length} 项自定义权限规则。`}
-        confirmLabel="确认恢复"
+        title={uiText('permission_confirm')}
+        description={uiText('permission_warning', { n: customizedItems.length.toLocaleString(locale) })}
+        confirmLabel={uiText('permission_restore')}
         busy={batchSave.isPending}
         error={confirmResetAll && saveError ? saveError : undefined}
         onOpenChange={open => { if (!open) setConfirmResetAll(false) }}

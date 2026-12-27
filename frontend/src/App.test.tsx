@@ -565,7 +565,7 @@ describe('Phase 1 阅读 Shell', () => {
     })
 
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: '权限与终端' }))
+    await user.click(await screen.findByRole('button', { name: '权限与终端' }, { timeout: 4000 }))
     await user.click(await screen.findByRole('button', { name: '默认审批方式' }))
     await user.click(screen.getByRole('option', { name: '自定义权限' }))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith(expect.objectContaining({ chat_approval_mode: 'custom' }), expect.any(Number)))
@@ -578,6 +578,16 @@ describe('Phase 1 阅读 Shell', () => {
     await waitFor(() => expect(toolPermissions.SaveToolPermission).toHaveBeenCalledWith('builtin:article.search', 'ask'))
 
     await user.type(screen.getByRole('textbox', { name: '筛选工具' }), 'beta')
+    const { choose } = await import('@/i18n')
+    try {
+      act(() => choose('en'))
+      expect(screen.getByRole('textbox', { name: 'Filter tools' })).toHaveValue('beta')
+      expect(await screen.findByRole('tablist', { name: 'Permission to call lookup' })).toBeVisible()
+      expect(toolPermissions.SaveToolPermission).toHaveBeenCalledTimes(1)
+    } finally {
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
     const betaControl = await screen.findByRole('tablist', { name: 'lookup 调用权限' })
     await user.click(within(betaControl).getByRole('tab', { name: '拒绝' }))
     await waitFor(() => expect(toolPermissions.SaveToolPermission).toHaveBeenLastCalledWith('mcp:two', 'deny'))
