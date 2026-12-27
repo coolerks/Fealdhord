@@ -1,3 +1,4 @@
+import { choose } from '@/i18n'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
@@ -121,6 +122,19 @@ describe('ChatWorkspacePanel', () => {
       content: 'package main\nfunc main() {}',
       language: 'go',
     })
+  })
+
+  it('切换语言时更新已显示的错误且不重读工作区', async () => {
+    mockApi.WorkspaceInfo.mockRejectedValueOnce(new Error('unavailable'))
+    render(<ChatWorkspacePanel {...panelProps} />)
+    expect(await screen.findByText('无法读取工作区信息')).toBeInTheDocument()
+    try {
+      act(() => choose('en'))
+      expect(await screen.findByText('Couldn’t load workspace information')).toBeInTheDocument()
+      expect(mockApi.WorkspaceInfo).toHaveBeenCalledTimes(1)
+    } finally {
+      act(() => choose('zh-Hans'))
+    }
   })
 
   it('lazy loads nested folders on expand and opens file preview on click', async () => {

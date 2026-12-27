@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { translateUI, useLocale, useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Events } from '@wailsio/runtime'
 import {
@@ -97,9 +97,9 @@ function previewAffected(previewPath: string, eventPath: string, kind: Workspace
   return false
 }
 
-function formatFileSize(bytes: number): string {
+function formatFileSize(bytes: number, locale: string): string {
   if (!Number.isFinite(bytes) || bytes < 0) return ''
-  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024) return `${bytes.toLocaleString(locale)} B`
   const units = ['KB', 'MB', 'GB']
   let value = bytes / 1024
   let idx = 0
@@ -107,24 +107,25 @@ function formatFileSize(bytes: number): string {
     value /= 1024
     idx++
   }
-  return `${value >= 100 ? value.toFixed(0) : value.toFixed(1)} ${units[idx]}`
+  const digits = value >= 100 ? 0 : 1
+  return `${value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[idx]}`
 }
 
-function formatModTime(ms: number): string {
+function formatModTime(ms: number, locale: string): string {
   if (!ms) return ''
   try {
-    return new Date(ms).toLocaleString()
+    return new Date(ms).toLocaleString(locale)
   } catch {
     return ''
   }
 }
 
-async function copyText(text: string, label: string) {
+async function copyText(text: string, kind: 'path' | 'text') {
   try {
     await navigator.clipboard.writeText(text)
-    void notify(`已复制${label}`)
+    void notify(translateUI(kind === 'path' ? 'files_pathOk' : 'files_textOk'))
   } catch {
-    void notify(`无法复制${label}`, undefined, true)
+    void notify(translateUI(kind === 'path' ? 'files_pathFail' : 'files_textFail'), undefined, true)
   }
 }
 
@@ -150,7 +151,7 @@ export function ChatWorkspacePanel({
   const uiText = useUI()
   const [info, setInfo] = useState<WorkspaceInfoModel | null>(null)
   const [infoLoading, setInfoLoading] = useState(false)
-  const [infoError, setInfoError] = useState('')
+  const [infoError, setInfoError] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [pages, setPages] = useState<Record<string, LoadedDirectory>>({})
   const [loadingDirs, setLoadingDirs] = useState<Record<string, boolean>>({})
@@ -207,7 +208,7 @@ export function ChatWorkspacePanel({
     scope.info = token
     const isCurrent = () => requests.current === scope && scope.info === token
     setInfoLoading(true)
-    setInfoError('')
+    setInfoError(false)
     try {
       const next = await WorkspaceInfo(scope.conversationId)
       if (!isCurrent()) return
@@ -225,7 +226,7 @@ export function ChatWorkspacePanel({
         }
       }
     } catch {
-      if (isCurrent()) setInfoError('无法读取工作区信息')
+      if (isCurrent()) setInfoError(true)
     } finally {
       if (isCurrent()) setInfoLoading(false)
     }
@@ -311,17 +312,17 @@ export function ChatWorkspacePanel({
   }, [conversationId, loadDir])
 
   const revealPath = useCallback((path: string) => {
-    void RevealWorkspacePath(conversationId, path).catch(() => notify('无法在文件管理器中显示', undefined, true))
+    void RevealWorkspacePath(conversationId, path).catch(() => notify(translateUI('files_reveal'), undefined, true))
   }, [conversationId])
 
   const openExternal = useCallback((path: string) => {
-    void OpenWorkspacePath(conversationId, path).catch(() => notify('无法使用默认应用打开', undefined, true))
+    void OpenWorkspacePath(conversationId, path).catch(() => notify(translateUI('files_open'), undefined, true))
   }, [conversationId])
 
   const saveAs = useCallback((path: string) => {
     void SaveWorkspaceFileAs(conversationId, path).then(saved => {
-      if (saved) void notify('文件已另存为')
-    }).catch(() => notify('另存为失败', undefined, true))
+      if (saved) void notify(translateUI('files_saved'))
+    }).catch(() => notify(translateUI('files_saveFail'), undefined, true))
   }, [conversationId])
 
   if (!open) return null
@@ -350,7 +351,7 @@ export function ChatWorkspacePanel({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="刷新文件列表"
+                  aria-label={uiText('files_refresh')}
                   onClick={refreshExpanded}
                 >
                   <AnimatedGlyph icon={RefreshCw} meaning="refresh" className="size-3.5 [&_svg]:size-3.5" />
@@ -361,7 +362,7 @@ export function ChatWorkspacePanel({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="关闭文件面板"
+                  aria-label={uiText('files_close')}
                   onClick={onClose}
                 >
                   <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
@@ -378,10 +379,10 @@ export function ChatWorkspacePanel({
               </div>
             )}
             {infoError && (
-              <div className="p-4 text-xs text-destructive">{infoError}</div>
+              <div className="p-4 text-xs text-destructive">{uiText('files_info')}</div>
             )}
             {!infoLoading && !infoError && info && (info.roots ?? []).length === 0 && (
-              <div className="p-4 text-xs text-muted-foreground">当前会话暂无可用的本地目录。</div>
+              <div className="p-4 text-xs text-muted-foreground">{uiText('files_none')}</div>
             )}
             {info && (info.roots ?? []).map(root => (
               <RootBranch
@@ -448,19 +449,19 @@ function RootBranch({
               <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-90')} aria-hidden="true" />
               <FileTypeIcon name={root.name} isDir open={isOpen} className="size-4" />
               <span className="min-w-0 flex-1 truncate font-medium">{root.name}</span>
-              {root.unavailable && <span className="shrink-0 text-[11px] text-destructive">不可用</span>}
+              {root.unavailable && <span className="shrink-0 text-[11px] text-destructive">{uiText('files_unavailable')}</span>}
             </button>
           </ContextMenuTrigger>
         </SimpleTooltip>
         <ContextMenuContent className="action-menu">
           <ContextMenuItem disabled={!root.exists} onSelect={() => onOpenExternal(root.path)}>
-            <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />打开文件夹
+            <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />{uiText('files_folder')}
           </ContextMenuItem>
           <ContextMenuItem disabled={!root.exists} onSelect={() => onReveal(root.path)}>
             <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />{uiText('common_reveal')}
           </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => void copyText(root.path, '路径')}>
+          <ContextMenuItem onSelect={() => void copyText(root.path, 'path')}>
             <AnimatedGlyph icon={Copy} meaning="copy" />{uiText('common_path')}
           </ContextMenuItem>
         </ContextMenuContent>
@@ -470,7 +471,7 @@ function RootBranch({
         <div role="group">
           {!root.exists ? (
             <div className="py-2 pl-7 pr-3 text-xs text-muted-foreground">
-              {root.unavailable ? '目录不存在或无法访问' : '尚未生成任何文件'}
+              {root.unavailable ? uiText('files_gone') : uiText('files_noFiles')}
             </div>
           ) : loading && !page ? (
             <div className="space-y-1.5 py-1.5 pl-7 pr-3">
@@ -478,7 +479,7 @@ function RootBranch({
               <Skeleton className="h-5 w-1/2" />
             </div>
           ) : page && (page.entries ?? []).length === 0 ? (
-            <div className="py-1.5 pl-7 pr-3 text-xs text-muted-foreground">空目录</div>
+            <div className="py-1.5 pl-7 pr-3 text-xs text-muted-foreground">{uiText('files_empty')}</div>
           ) : page ? (
             <TreeChildren
               rootIndex={root.index}
@@ -531,6 +532,7 @@ function TreeChildren({
   onOpenExternal: (path: string) => void
   onSaveAs: (path: string) => void
 }) {
+  const locale = useLocale()
   const uiText = useUI()
   const indentPx = 10 + depth * 14
   const entries = page.entries ?? []
@@ -571,7 +573,7 @@ function TreeChildren({
               <ContextMenuContent className="action-menu">
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSelectFile(entry.path)}>
-                    <AnimatedGlyph icon={Eye} meaning="eye" />预览文件
+                    <AnimatedGlyph icon={Eye} meaning="eye" />{uiText('files_preview')}
                   </ContextMenuItem>
                 )}
                 <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>
@@ -582,11 +584,11 @@ function TreeChildren({
                 </ContextMenuItem>
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSaveAs(entry.path)}>
-                    <AnimatedGlyph icon={Download} meaning="download" />另存为…
+                    <AnimatedGlyph icon={Download} meaning="download" />{uiText('files_saveMenu')}
                   </ContextMenuItem>
                 )}
                 <ContextMenuSeparator />
-                <ContextMenuItem onSelect={() => void copyText(entry.path, '路径')}>
+                <ContextMenuItem onSelect={() => void copyText(entry.path, 'path')}>
                   <AnimatedGlyph icon={Copy} meaning="copy" />{uiText('common_path')}
                 </ContextMenuItem>
               </ContextMenuContent>
@@ -600,7 +602,7 @@ function TreeChildren({
                   </div>
                 ) : childPage && (childPage.entries ?? []).length === 0 ? (
                   <div className="py-1 pr-3 text-xs text-muted-foreground" style={{ paddingInlineStart: `${indentPx + 18}px` }}>
-                    空目录
+                    {uiText('files_empty')}
                   </div>
                 ) : childPage ? (
                   <TreeChildren
@@ -633,7 +635,7 @@ function TreeChildren({
           disabled={Boolean(loadingDirs[dirKey(rootIndex, relPath)])}
           onClick={() => onLoadMore(rootIndex, relPath, page.nextOffset)}
         >
-          加载更多（剩余 {Math.max(0, page.total - page.nextOffset)} 项）
+          {uiText('files_more', { n: Math.max(0, page.total - page.nextOffset).toLocaleString(locale) })}
         </Button>
       )}
     </>
@@ -664,7 +666,8 @@ function WorkspaceFileViewer({
   const uiText = useUI()
   const [preview, setPreview] = useState<WorkspaceFilePreview | null>(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const locale = useLocale()
+  const [error, setError] = useState(false)
   const [mdMode, setMdMode] = useState<'rendered' | 'source'>('rendered')
   const [imageActual, setImageActual] = useState(false)
   const [highlighted, setHighlighted] = useState<{ path: string; content: string; result?: ReturnType<typeof highlightText> }>()
@@ -677,7 +680,7 @@ function WorkspaceFileViewer({
   useEffect(() => {
     let alive = true
     setLoading(true)
-    setError('')
+    setError(false)
     setImageActual(false)
     void ReadWorkspaceFile(conversationId, target.path)
       .then(data => {
@@ -692,7 +695,7 @@ function WorkspaceFileViewer({
       .catch(() => {
         if (alive) {
           setPreview(null)
-          setError('文件不存在、已移动或无访问权限。')
+          setError(true)
         }
       })
       .finally(() => {
@@ -743,12 +746,12 @@ function WorkspaceFileViewer({
     <>
       <header className="chat-workspace-panel-header">
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <SimpleTooltip content="返回文件树">
+          <SimpleTooltip content={uiText('files_tree')}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="返回文件树"
+              aria-label={uiText('files_tree')}
               onClick={onBack}
             >
               <AnimatedGlyph icon={ArrowLeft} meaning="arrow-left" className="size-3.5 [&_svg]:size-3.5" />
@@ -770,17 +773,17 @@ function WorkspaceFileViewer({
               className="h-7 px-2 text-xs"
               onClick={() => setMdMode(m => (m === 'rendered' ? 'source' : 'rendered'))}
             >
-              {mdMode === 'rendered' ? '源码' : '预览'}
+              {mdMode === 'rendered' ? uiText('files_source') : uiText('theme_preview')}
             </Button>
           )}
           {preview && preview.content && (
-            <SimpleTooltip content="复制内容">
+            <SimpleTooltip content={uiText('files_copy')}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="复制文件内容"
-                onClick={() => void copyText(preview.content ?? '', '文件内容')}
+                aria-label={uiText('files_copyFile')}
+                onClick={() => void copyText(preview.content ?? '', 'text')}
               >
                 <AnimatedGlyph icon={Copy} meaning="copy" className="size-3.5 [&_svg]:size-3.5" />
               </Button>
@@ -808,12 +811,12 @@ function WorkspaceFileViewer({
               <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content="另存为">
+          <SimpleTooltip content={uiText('files_save')}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="另存为"
+              aria-label={uiText('files_save')}
               onClick={() => onSaveAs(target.path)}
             >
               <AnimatedGlyph icon={Download} meaning="download" className="size-3.5 [&_svg]:size-3.5" />
@@ -824,7 +827,7 @@ function WorkspaceFileViewer({
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label="关闭文件面板"
+              aria-label={uiText('files_close')}
               onClick={onClose}
             >
               <AnimatedGlyph icon={X} meaning="x" className="size-4 [&_svg]:size-4" />
@@ -844,15 +847,15 @@ function WorkspaceFileViewer({
         )}
         {!loading && error && (
           <div className="flex flex-col items-start gap-3 p-4 text-sm text-muted-foreground">
-            <p className="text-destructive">{error}</p>
-            <Button type="button" size="sm" variant="outline" onClick={onBack}>返回文件列表</Button>
+            <p className="text-destructive">{uiText('files_missing')}</p>
+            <Button type="button" size="sm" variant="outline" onClick={onBack}>{uiText('files_list')}</Button>
           </div>
         )}
         {!loading && !error && preview && (
           <>
             {preview.truncated && (
               <div className="border-b border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground">
-                文件较大，仅预览前 2 MB，可用默认应用打开查看完整内容。
+                {uiText('files_large')}
               </div>
             )}
             {preview.kind === 'markdown' && mdMode === 'rendered' && (
@@ -903,7 +906,7 @@ function WorkspaceFileViewer({
                   onClick={() => setImageActual(v => !v)}
                 />
                 <div className="mt-2 text-xs text-muted-foreground">
-                  {formatFileSize(preview.size)} · 点击切换{imageActual ? '适应窗口' : '原始尺寸'}
+                  {formatFileSize(preview.size, locale)} · {uiText(imageActual ? 'files_fit' : 'files_actual')}
                 </div>
               </div>
             )}
@@ -912,7 +915,7 @@ function WorkspaceFileViewer({
                 <FileTypeIcon name={preview.name} className="size-12" />
                 <div className="max-w-full truncate text-sm font-medium">{preview.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {formatFileSize(preview.size)}{preview.modTime ? ` · ${formatModTime(preview.modTime)}` : ''}
+                  {formatFileSize(preview.size, locale)}{preview.modTime ? ` · ${formatModTime(preview.modTime, locale)}` : ''}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                   <Button type="button" size="sm" onClick={() => onOpenExternal(preview.path)}>
