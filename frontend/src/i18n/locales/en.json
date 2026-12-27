@@ -1669,5 +1669,14 @@
   "context_working": "Summarizing…",
   "context_generate": "Summarize with current model",
   "context_restore": "Restore previous context",
-  "context_reset": "Reset context from here"
+  "context_reset": "Reset context from here",
+  "approval_task": "Task",
+  "approval_time": "Time",
+  "approval_next": "Next run",
+  "approval_content": "Content",
+  "approval_directory": "Working directory",
+  "approval_ask": "Allow the AI to use this tool?",
+  "approval_deny": "Deny",
+  "approval_allow": "Allow this call",
+  "approval_summary": "{{label}} ({{tool}})"
 }

@@ -1669,5 +1669,14 @@
   "context_working": "正在整理…",
   "context_generate": "使用目前模型產生摘要",
   "context_restore": "還原歷史上下文",
-  "context_reset": "從此處重設上下文"
+  "context_reset": "從此處重設上下文",
+  "approval_task": "任務",
+  "approval_time": "時間",
+  "approval_next": "下次執行",
+  "approval_content": "內容",
+  "approval_directory": "工作目錄",
+  "approval_ask": "允許 AI 呼叫工具？",
+  "approval_deny": "拒絕",
+  "approval_allow": "允許這次呼叫",
+  "approval_summary": "{{label}}（{{tool}}）"
 }

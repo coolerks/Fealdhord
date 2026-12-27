@@ -1669,5 +1669,14 @@
   "context_working": "要約中…",
   "context_generate": "現在のモデルで要約",
   "context_restore": "以前のコンテキストを復元",
-  "context_reset": "ここからコンテキストをリセット"
+  "context_reset": "ここからコンテキストをリセット",
+  "approval_task": "タスク",
+  "approval_time": "時刻",
+  "approval_next": "次回実行",
+  "approval_content": "内容",
+  "approval_directory": "作業ディレクトリ",
+  "approval_ask": "AI にこのツールの使用を許可しますか？",
+  "approval_deny": "拒否",
+  "approval_allow": "今回のみ許可",
+  "approval_summary": "{{label}}（{{tool}}）"
 }

@@ -1669,5 +1669,14 @@
   "context_working": "Создание сводки…",
   "context_generate": "Создать сводку текущей моделью",
   "context_restore": "Восстановить прежний контекст",
-  "context_reset": "Сбросить контекст отсюда"
+  "context_reset": "Сбросить контекст отсюда",
+  "approval_task": "Задание",
+  "approval_time": "Время",
+  "approval_next": "Следующий запуск",
+  "approval_content": "Содержимое",
+  "approval_directory": "Рабочая папка",
+  "approval_ask": "Разрешить ИИ использовать этот инструмент?",
+  "approval_deny": "Отклонить",
+  "approval_allow": "Разрешить этот вызов",
+  "approval_summary": "{{label}} ({{tool}})"
 }

@@ -1669,5 +1669,14 @@
   "context_working": "正在整理…",
   "context_generate": "用当前模型生成摘要",
   "context_restore": "恢复历史上下文",
-  "context_reset": "从这里重置上下文"
+  "context_reset": "从这里重置上下文",
+  "approval_task": "任务",
+  "approval_time": "时间",
+  "approval_next": "下次执行",
+  "approval_content": "内容",
+  "approval_directory": "工作目录",
+  "approval_ask": "允许 AI 调用工具？",
+  "approval_deny": "拒绝",
+  "approval_allow": "允许本次调用",
+  "approval_summary": "{{label}}（{{tool}}）"
 }

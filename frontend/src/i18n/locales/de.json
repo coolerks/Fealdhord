@@ -1669,5 +1669,14 @@
   "context_working": "Wird zusammengefasst…",
   "context_generate": "Mit aktuellem Modell zusammenfassen",
   "context_restore": "Vorherigen Kontext wiederherstellen",
-  "context_reset": "Kontext ab hier zurücksetzen"
+  "context_reset": "Kontext ab hier zurücksetzen",
+  "approval_task": "Aufgabe",
+  "approval_time": "Zeit",
+  "approval_next": "Nächster Lauf",
+  "approval_content": "Inhalt",
+  "approval_directory": "Arbeitsverzeichnis",
+  "approval_ask": "Der KI die Nutzung dieses Werkzeugs erlauben?",
+  "approval_deny": "Ablehnen",
+  "approval_allow": "Diesen Aufruf erlauben",
+  "approval_summary": "{{label}} ({{tool}})"
 }

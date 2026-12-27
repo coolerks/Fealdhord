@@ -1669,5 +1669,14 @@
   "context_working": "요약 중…",
   "context_generate": "현재 모델로 요약",
   "context_restore": "이전 컨텍스트 복원",
-  "context_reset": "여기서 컨텍스트 초기화"
+  "context_reset": "여기서 컨텍스트 초기화",
+  "approval_task": "작업",
+  "approval_time": "시간",
+  "approval_next": "다음 실행",
+  "approval_content": "내용",
+  "approval_directory": "작업 디렉터리",
+  "approval_ask": "AI의 도구 사용을 허용할까요?",
+  "approval_deny": "거부",
+  "approval_allow": "이번 호출 허용",
+  "approval_summary": "{{label}}({{tool}})"
 }

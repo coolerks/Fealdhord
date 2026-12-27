@@ -1,4 +1,5 @@
-import { useUI } from '@/i18n'
+import { BUILTIN_INBOX_CHANNEL_ID } from '@/lib/notifications'
+import { useLocale, useUI } from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -29,6 +30,7 @@ export function useInlineApproval(id: string, enabled: boolean) {
 
 function ScheduleApproval({ args }: { args: string }) {
   const uiText = useUI()
+  const locale = useLocale()
   let task: Task | undefined
   try {
     const candidate: Task = JSON.parse(args)
@@ -46,16 +48,18 @@ function ScheduleApproval({ args }: { args: string }) {
   const { data: navigation } = useQuery({ queryKey: navigationQueryKey, queryFn: () => navigationAPI.list(), enabled: Boolean(task?.categories?.length), retry: false })
   const { data: next } = useQuery({ queryKey: ['notifications', 'preview-task', task], queryFn: () => PreviewTask(task!), enabled: Boolean(task), retry: false })
   if (!task) return <pre className="whitespace-pre-wrap break-all text-xs">{args}</pre>
-  const targets = task.channels?.map(id => channels?.find(channel => channel.id === id)?.name ?? id)
+  const list = new Intl.ListFormat(locale, { type: 'unit', style: 'short' })
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
+  const targets = task.channels?.map(id => id === BUILTIN_INBOX_CHANNEL_ID ? uiText('scheduled_inbox') : channels?.find(channel => channel.id === id)?.name ?? id)
   const categories = task.categories?.map(id => navigation?.categories?.find(category => category.id === id)?.name ?? id)
   return <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 break-words text-sm">
-    <dt className="text-muted-foreground">任务</dt><dd>{task.name}</dd>
-    <dt className="text-muted-foreground">时间</dt><dd>{task.calendar.once_at || task.calendar.local_time} · {task.calendar.timezone}</dd>
-    {task.calendar.kind === 'weekly' && <><dt className="text-muted-foreground">星期</dt><dd>{task.calendar.weekdays?.map(day => ['日', '一', '二', '三', '四', '五', '六'][day]).join('、')}</dd></>}
-    {next && <><dt className="text-muted-foreground">下次执行</dt><dd>{new Date(next).toLocaleString()}</dd></>}
-    <dt className="text-muted-foreground">{uiText('delivery_channels')}</dt><dd>{targets?.join('、') || uiText('shared_app')}</dd>
-    {task.action !== 'reminder' && <><dt className="text-muted-foreground">{uiText('categories')}</dt><dd>{categories?.join('、') || '全部分类'}</dd></>}
-    {task.text && <><dt className="text-muted-foreground">内容</dt><dd className="max-h-36 overflow-auto whitespace-pre-wrap">{task.text}</dd></>}
+    <dt className="text-muted-foreground">{uiText('approval_task')}</dt><dd>{task.name}</dd>
+    <dt className="text-muted-foreground">{uiText('approval_time')}</dt><dd>{task.calendar.once_at || task.calendar.local_time} · {task.calendar.timezone}</dd>
+    {task.calendar.kind === 'weekly' && <><dt className="text-muted-foreground">{uiText('taskEdit_days')}</dt><dd>{list.format((task.calendar.weekdays ?? []).map(day => weekday.format(Date.UTC(2023, 0, 1 + day))))}</dd></>}
+    {next && <><dt className="text-muted-foreground">{uiText('approval_next')}</dt><dd>{new Date(next).toLocaleString(locale)}</dd></>}
+    <dt className="text-muted-foreground">{uiText('delivery_channels')}</dt><dd>{list.format(targets ?? []) || uiText('shared_app')}</dd>
+    {task.action !== 'reminder' && <><dt className="text-muted-foreground">{uiText('categories')}</dt><dd>{list.format(categories ?? []) || uiText('shell_categories')}</dd></>}
+    {task.text && <><dt className="text-muted-foreground">{uiText('approval_content')}</dt><dd className="max-h-36 overflow-auto whitespace-pre-wrap">{task.text}</dd></>}
   </dl>
 }
 
@@ -72,7 +76,7 @@ function ShellApproval({ args }: { args: string }) {
       <dt className="text-muted-foreground">Shell</dt>
       <dd className="break-all font-mono">{request.shell}</dd>
     </>}
-    <dt className="text-muted-foreground">工作目录</dt>
+    <dt className="text-muted-foreground">{uiText('approval_directory')}</dt>
     <dd className="break-all font-mono">{typeof request?.workdir === 'string' ? request.workdir : ''}</dd>
     <dt className="text-muted-foreground">{uiText('shared_command')}</dt>
     <dd><pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono">
@@ -107,18 +111,18 @@ export function ToolApproval({ action, inline = false, onStop, stopping }: {
   })
   const Footer = inline ? 'div' : DialogFooter
   const meta = getToolMeta(action.tool)
-  const toolSummary = meta.label === action.tool ? action.tool : `${meta.label}（${action.tool}）`
+  const toolSummary = meta.label === action.tool ? action.tool : uiText('approval_summary', { label: meta.label, tool: action.tool })
   return <>
       {inline ? <div className="flex items-start gap-2">
         <AnimatedGlyph meaning={meta.icon} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0">
-          <h3 className="text-sm font-medium">允许 AI 调用工具？</h3>
+          <h3 className="text-sm font-medium">{uiText('approval_ask')}</h3>
           <p className="truncate text-xs text-muted-foreground" title={toolSummary}>{toolSummary}</p>
         </div>
       </div> : <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <AnimatedGlyph meaning={meta.icon} className="size-4 shrink-0 text-muted-foreground" />
-          允许 AI 调用工具？
+          {uiText('approval_ask')}
         </DialogTitle>
         <DialogDescription>{action.principal} · {toolSummary}</DialogDescription>
       </DialogHeader>}
@@ -135,8 +139,8 @@ export function ToolApproval({ action, inline = false, onStop, stopping }: {
       </DialogBody>}
       <Footer className={inline ? 'flex flex-wrap justify-end gap-2' : undefined}>
         {onStop && <Button type="button" variant="ghost" className="sm:mr-auto" disabled={stopping || decision.isPending} onClick={onStop}>{uiText('common_stop')}</Button>}
-        <Button type="button" variant="outline" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: false })}>拒绝</Button>
-        <Button type="button" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: true })}>允许本次调用</Button>
+        <Button type="button" variant="outline" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: false })}>{uiText('approval_deny')}</Button>
+        <Button type="button" disabled={stopping || decision.isPending} onClick={() => decision.mutate({ id: action.id, allow: true })}>{uiText('approval_allow')}</Button>
       </Footer>
   </>
 }

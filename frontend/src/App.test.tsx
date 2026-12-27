@@ -1368,7 +1368,7 @@ describe('Phase 1 阅读 Shell', () => {
     chat.Messages.mockResolvedValue([])
     const { client } = setup()
     await user.click(await screen.findByRole('tab', { name: 'AI' }))
-    const textarea = screen.getByRole('textbox', { name: '消息' })
+    const textarea = await screen.findByRole('textbox', { name: '消息' })
     await user.type(textarea, '保留这份草稿')
     expect(screen.getByRole('button', { name: '审批方式' })).toHaveTextContent('需要审批')
     const command = 'printf "%s" "保留完整命令"\nprintf "第二行"'

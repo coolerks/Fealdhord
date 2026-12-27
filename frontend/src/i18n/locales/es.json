@@ -1669,5 +1669,14 @@
   "context_working": "Resumiendo…",
   "context_generate": "Resumir con el modelo actual",
   "context_restore": "Restaurar contexto anterior",
-  "context_reset": "Restablecer el contexto desde aquí"
+  "context_reset": "Restablecer el contexto desde aquí",
+  "approval_task": "Tarea",
+  "approval_time": "Hora",
+  "approval_next": "Próxima ejecución",
+  "approval_content": "Contenido",
+  "approval_directory": "Directorio de trabajo",
+  "approval_ask": "¿Permitir que la IA use esta herramienta?",
+  "approval_deny": "Denegar",
+  "approval_allow": "Permitir esta llamada",
+  "approval_summary": "{{label}} ({{tool}})"
 }
