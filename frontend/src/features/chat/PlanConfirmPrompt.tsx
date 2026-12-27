@@ -73,14 +73,14 @@ export function PlanConfirmPrompt({ pending, onDecision, onStop, stopping }: {
         resolve.mutate({ decision: 'revise', note: feedback.trim() })
       }}>
         <Input
-          aria-label="修改意见"
-          placeholder="输入对计划的修改或补充意见…"
+          aria-label={uiText('prompt_feedback')}
+          placeholder={uiText('prompt_revise')}
           value={feedback}
           disabled={resolve.isPending}
           onChange={event => setFeedback(event.target.value)}
           autoFocus
         />
-        <Button type="submit" size="sm" disabled={!feedback.trim() || resolve.isPending}>发送意见</Button>
+        <Button type="submit" size="sm" disabled={!feedback.trim() || resolve.isPending}>{uiText('prompt_send')}</Button>
         <Button type="button" size="sm" variant="ghost" disabled={resolve.isPending} onClick={() => setRevising(false)}>{uiText('list_cancel')}</Button>
       </form>
     )}
@@ -89,19 +89,19 @@ export function PlanConfirmPrompt({ pending, onDecision, onStop, stopping }: {
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" disabled={resolve.isPending}
           onClick={() => resolve.mutate({ decision: 'reject', note: '' })}>
-          <X className="size-3.5" />不执行计划
+          <X className="size-3.5" />{uiText('prompt_deny')}
         </Button>
         <Button type="button" size="sm" variant="outline" disabled={resolve.isPending}
           onClick={() => setRevising(true)}>
-          <MessageSquare className="size-3.5" />修改计划
+          <MessageSquare className="size-3.5" />{uiText('prompt_change')}
         </Button>
         <Button type="button" size="sm" disabled={resolve.isPending}
           onClick={() => resolve.mutate({ decision: 'approve', note: '' })}>
-          <Check className="size-3.5" />确认并执行
+          <Check className="size-3.5" />{uiText('prompt_run')}
         </Button>
       </div>
     )}
 
-    {resolve.isError && <p role="alert" className="text-xs text-destructive">无法提交计划确认，请重试。</p>}
+    {resolve.isError && <p role="alert" className="text-xs text-destructive">{uiText('prompt_failed')}</p>}
   </div>
 }

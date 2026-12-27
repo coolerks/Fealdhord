@@ -1855,5 +1855,22 @@
   "work_elapsed": "所要時間 {{time}}",
   "work_record": "記録を見る",
   "work_steer": "途中のガイド",
-  "work_view": "作業過程を見る"
+  "work_view": "作業過程を見る",
+  "prompt_ask": "以下をご確認ください",
+  "prompt_multi": "複数選択",
+  "prompt_list": "質問一覧",
+  "prompt_number": "質問 {{n}}",
+  "prompt_detail": "補足説明",
+  "prompt_answer": "補足説明または回答を入力（任意）…",
+  "prompt_skip": "スキップ",
+  "prompt_previous": "前の質問",
+  "prompt_next": "次の質問",
+  "prompt_submit": "回答を送信",
+  "prompt_feedback": "修正意見",
+  "prompt_revise": "計画の修正点や補足を入力…",
+  "prompt_send": "意見を送信",
+  "prompt_deny": "計画を実行しない",
+  "prompt_change": "計画を修正",
+  "prompt_run": "確認して実行",
+  "prompt_failed": "計画の確認を送信できません。再試行してください。"
 }

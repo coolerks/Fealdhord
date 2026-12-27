@@ -1855,5 +1855,22 @@
   "work_elapsed": "用时 {{time}}",
   "work_record": "查看记录",
   "work_steer": "中途引导",
-  "work_view": "查看工作过程"
+  "work_view": "查看工作过程",
+  "prompt_ask": "请确认以下问题",
+  "prompt_multi": "多选",
+  "prompt_list": "问题列表",
+  "prompt_number": "问题 {{n}}",
+  "prompt_detail": "补充说明",
+  "prompt_answer": "补充说明或直接输入你的回答（可选）…",
+  "prompt_skip": "跳过",
+  "prompt_previous": "上一题",
+  "prompt_next": "下一题",
+  "prompt_submit": "提交回答",
+  "prompt_feedback": "修改意见",
+  "prompt_revise": "输入对计划的修改或补充意见…",
+  "prompt_send": "发送意见",
+  "prompt_deny": "不执行计划",
+  "prompt_change": "修改计划",
+  "prompt_run": "确认并执行",
+  "prompt_failed": "无法提交计划确认，请重试。"
 }

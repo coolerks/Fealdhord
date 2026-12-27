@@ -1855,5 +1855,22 @@
   "work_elapsed": "Took {{time}}",
   "work_record": "View log",
   "work_steer": "Mid-turn guidance",
-  "work_view": "View work details"
+  "work_view": "View work details",
+  "prompt_ask": "Please clarify the following",
+  "prompt_multi": "Multiple choice",
+  "prompt_list": "Questions",
+  "prompt_number": "Question {{n}}",
+  "prompt_detail": "Additional details",
+  "prompt_answer": "Add details or type your answer (optional)…",
+  "prompt_skip": "Skip",
+  "prompt_previous": "Previous question",
+  "prompt_next": "Next question",
+  "prompt_submit": "Submit answers",
+  "prompt_feedback": "Feedback",
+  "prompt_revise": "Suggest changes or additions to the plan…",
+  "prompt_send": "Send feedback",
+  "prompt_deny": "Don’t execute plan",
+  "prompt_change": "Revise plan",
+  "prompt_run": "Confirm and run",
+  "prompt_failed": "Couldn’t submit your decision. Try again."
 }

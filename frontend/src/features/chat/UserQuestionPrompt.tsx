@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -38,6 +38,7 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
   stopping?: boolean
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const cache = useQueryClient()
   const questions = pending.questions ?? []
   const [step, setStep] = useState(0)
@@ -97,8 +98,8 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <AnimatedGlyph meaning="circle-help" className="chat-activity-glyph shrink-0 text-muted-foreground" />
-          <span className="truncate text-sm font-medium">{current.header || '请确认以下问题'}</span>
-          {current.multi_select && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">多选</span>}
+          <span className="truncate text-sm font-medium">{current.header || uiText('prompt_ask')}</span>
+          {current.multi_select && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{uiText('prompt_multi')}</span>}
         </div>
         {total > 1 && (
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{currentIndex + 1} / {total}</span>
@@ -106,11 +107,11 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
       </div>
 
       {total > 1 && (
-        <TabsList aria-label="问题列表">
+        <TabsList aria-label={uiText('prompt_list')}>
           {questions.map((item, index) => (
             <TabsTrigger key={item.id || index} value={String(index)} disabled={busy}>
               {hasAnswer(drafts[index]) && <Check aria-hidden="true" />}
-              {item.header || `问题 ${index + 1}`}
+              {item.header || uiText('prompt_number', { n: (index + 1).toLocaleString(locale) })}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -160,8 +161,8 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
           </div>
 
           <Input
-            aria-label="补充说明"
-            placeholder="补充说明或直接输入你的回答（可选）…"
+            aria-label={uiText('prompt_detail')}
+            placeholder={uiText('prompt_answer')}
             value={currentDraft.note}
             disabled={busy}
             maxLength={1000}
@@ -188,20 +189,20 @@ export function UserQuestionPrompt({ pending, onStop, stopping }: {
         )}
         <Button type="button" variant="outline" size="sm" disabled={busy}
           onClick={() => submit.mutate({ answers: [], cancelled: true })}>
-          跳过
+          {uiText('prompt_skip')}
         </Button>
         {total > 1 && currentIndex > 0 && (
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setStep(currentIndex - 1)}>
-            上一题
+            {uiText('prompt_previous')}
           </Button>
         )}
         {currentIndex < total - 1 ? (
           <Button type="button" size="sm" disabled={busy} onClick={() => setStep(currentIndex + 1)}>
-            下一题
+            {uiText('prompt_next')}
           </Button>
         ) : (
           <Button type="button" size="sm" disabled={busy || !anyAnswered} onClick={sendAnswers}>
-            提交回答
+            {uiText('prompt_submit')}
           </Button>
         )}
       </div>

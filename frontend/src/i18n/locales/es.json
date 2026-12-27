@@ -1855,5 +1855,22 @@
   "work_elapsed": "Duración: {{time}}",
   "work_record": "Ver registro",
   "work_steer": "Orientación durante el turno",
-  "work_view": "Ver proceso"
+  "work_view": "Ver proceso",
+  "prompt_ask": "Aclara lo siguiente",
+  "prompt_multi": "Selección múltiple",
+  "prompt_list": "Preguntas",
+  "prompt_number": "Pregunta {{n}}",
+  "prompt_detail": "Detalles adicionales",
+  "prompt_answer": "Añade detalles o escribe tu respuesta (opcional)…",
+  "prompt_skip": "Omitir",
+  "prompt_previous": "Pregunta anterior",
+  "prompt_next": "Pregunta siguiente",
+  "prompt_submit": "Enviar respuestas",
+  "prompt_feedback": "Comentarios",
+  "prompt_revise": "Sugiere cambios o adiciones al plan…",
+  "prompt_send": "Enviar comentarios",
+  "prompt_deny": "No ejecutar el plan",
+  "prompt_change": "Modificar plan",
+  "prompt_run": "Confirmar y ejecutar",
+  "prompt_failed": "No se pudo enviar la decisión. Inténtalo de nuevo."
 }

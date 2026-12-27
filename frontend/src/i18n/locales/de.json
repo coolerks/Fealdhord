@@ -1855,5 +1855,22 @@
   "work_elapsed": "Dauer: {{time}}",
   "work_record": "Protokoll anzeigen",
   "work_steer": "Hinweis während der Antwort",
-  "work_view": "Ablauf anzeigen"
+  "work_view": "Ablauf anzeigen",
+  "prompt_ask": "Bitte Folgendes klären",
+  "prompt_multi": "Mehrfachauswahl",
+  "prompt_list": "Fragen",
+  "prompt_number": "Frage {{n}}",
+  "prompt_detail": "Zusatzangaben",
+  "prompt_answer": "Ergänzung oder Antwort eingeben (optional)…",
+  "prompt_skip": "Überspringen",
+  "prompt_previous": "Vorige Frage",
+  "prompt_next": "Nächste Frage",
+  "prompt_submit": "Antworten senden",
+  "prompt_feedback": "Änderungswünsche",
+  "prompt_revise": "Änderungen oder Ergänzungen zum Plan eingeben…",
+  "prompt_send": "Feedback senden",
+  "prompt_deny": "Plan nicht ausführen",
+  "prompt_change": "Plan ändern",
+  "prompt_run": "Bestätigen und ausführen",
+  "prompt_failed": "Entscheidung nicht gesendet. Erneut versuchen."
 }

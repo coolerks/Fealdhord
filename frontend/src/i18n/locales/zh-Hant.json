@@ -1855,5 +1855,22 @@
   "work_elapsed": "耗時 {{time}}",
   "work_record": "檢視記錄",
   "work_steer": "中途引導",
-  "work_view": "檢視工作過程"
+  "work_view": "檢視工作過程",
+  "prompt_ask": "請確認以下問題",
+  "prompt_multi": "複選",
+  "prompt_list": "問題清單",
+  "prompt_number": "問題 {{n}}",
+  "prompt_detail": "補充說明",
+  "prompt_answer": "補充說明或直接輸入回答（選填）…",
+  "prompt_skip": "略過",
+  "prompt_previous": "上一題",
+  "prompt_next": "下一題",
+  "prompt_submit": "提交回答",
+  "prompt_feedback": "修改意見",
+  "prompt_revise": "輸入對計畫的修改或補充意見…",
+  "prompt_send": "傳送意見",
+  "prompt_deny": "不執行計畫",
+  "prompt_change": "修改計畫",
+  "prompt_run": "確認並執行",
+  "prompt_failed": "無法提交計畫確認，請重試。"
 }

@@ -1855,5 +1855,22 @@
   "work_elapsed": "소요 시간 {{time}}",
   "work_record": "기록 보기",
   "work_steer": "진행 중 안내",
-  "work_view": "작업 과정 보기"
+  "work_view": "작업 과정 보기",
+  "prompt_ask": "다음 사항을 확인하세요",
+  "prompt_multi": "복수 선택",
+  "prompt_list": "질문 목록",
+  "prompt_number": "질문 {{n}}",
+  "prompt_detail": "추가 설명",
+  "prompt_answer": "설명이나 답변 입력(선택 사항)…",
+  "prompt_skip": "건너뛰기",
+  "prompt_previous": "이전 질문",
+  "prompt_next": "다음 질문",
+  "prompt_submit": "답변 제출",
+  "prompt_feedback": "수정 의견",
+  "prompt_revise": "계획 수정 또는 추가 의견 입력…",
+  "prompt_send": "의견 보내기",
+  "prompt_deny": "계획 실행 안 함",
+  "prompt_change": "계획 수정",
+  "prompt_run": "확인 후 실행",
+  "prompt_failed": "계획 확인을 제출할 수 없습니다. 다시 시도하세요."
 }
