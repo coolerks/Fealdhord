@@ -949,6 +949,15 @@ describe('Phase 1 阅读 Shell', () => {
     const draft = within(dialog).getByLabelText('保留给模型的摘要（可选）')
     const generate = within(dialog).getByRole('button', { name: '用当前模型生成摘要' })
     await user.type(draft, '自己整理的摘要')
+    const { choose } = await import('@/i18n')
+    try {
+      act(() => choose('de'))
+      expect(within(dialog).getByText('1.500')).toBeInTheDocument()
+      expect(within(dialog).getByLabelText('Zusammenfassung für das Modell (optional)')).toHaveValue('自己整理的摘要')
+    } finally {
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
     chat.GenerateContextSummary.mockRejectedValueOnce(new Error('ContextSummaryInvalid'))
     await user.click(generate)
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('模型返回的内容无法用作摘要')
