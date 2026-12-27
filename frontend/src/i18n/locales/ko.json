@@ -1872,5 +1872,20 @@
   "prompt_deny": "계획 실행 안 함",
   "prompt_change": "계획 수정",
   "prompt_run": "확인 후 실행",
-  "prompt_failed": "계획 확인을 제출할 수 없습니다. 다시 시도하세요."
+  "prompt_failed": "계획 확인을 제출할 수 없습니다. 다시 시도하세요.",
+  "inlineChat_width": "AI 도우미 사이드바 너비 조절",
+  "inlineChat_side": "AI 도우미 사이드바",
+  "inlineChat_window": "AI 도우미 플로팅 창",
+  "inlineChat_resizeX": "AI 플로팅 창 너비 조절",
+  "inlineChat_resizeY": "AI 플로팅 창 높이 조절",
+  "inlineChat_count": "편집한 파일: {{n}}개",
+  "inlineChat_open": "기본 앱으로 {{name}} 열기",
+  "inlineChat_show": "파일 관리자에서 {{name}} 표시",
+  "inlineChat_collapse": "목록 접기",
+  "inlineChat_all": "파일 {{n}}개 모두 보기({{left}}개 더 있음)",
+  "inlineChat_code": "[코드]",
+  "inlineChat_empty": "(빈 메시지)",
+  "inlineChat_running": "답변 중…",
+  "inlineChat_nav": "대화 차례 탐색",
+  "inlineChat_jump": "{{n}}번째 대화로 이동: {{text}}"
 }

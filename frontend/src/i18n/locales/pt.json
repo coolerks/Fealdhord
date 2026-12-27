@@ -1872,5 +1872,20 @@
   "prompt_deny": "Não executar plano",
   "prompt_change": "Alterar plano",
   "prompt_run": "Confirmar e executar",
-  "prompt_failed": "Não foi possível enviar a decisão. Tente novamente."
+  "prompt_failed": "Não foi possível enviar a decisão. Tente novamente.",
+  "inlineChat_width": "Ajustar largura da barra lateral de IA",
+  "inlineChat_side": "Barra lateral do assistente de IA",
+  "inlineChat_window": "Janela flutuante do assistente de IA",
+  "inlineChat_resizeX": "Ajustar largura da janela de IA",
+  "inlineChat_resizeY": "Ajustar altura da janela de IA",
+  "inlineChat_count": "Arquivos editados: {{n}}",
+  "inlineChat_open": "Abrir {{name}} no aplicativo padrão",
+  "inlineChat_show": "Mostrar {{name}} no gerenciador de arquivos",
+  "inlineChat_collapse": "Recolher lista",
+  "inlineChat_all": "Mostrar todos os {{n}} arquivos (mais {{left}})",
+  "inlineChat_code": "[Código]",
+  "inlineChat_empty": "(Mensagem vazia)",
+  "inlineChat_running": "Respondendo…",
+  "inlineChat_nav": "Navegação por turnos",
+  "inlineChat_jump": "Ir ao turno {{n}}: {{text}}"
 }

@@ -1872,5 +1872,20 @@
   "prompt_deny": "不执行计划",
   "prompt_change": "修改计划",
   "prompt_run": "确认并执行",
-  "prompt_failed": "无法提交计划确认，请重试。"
+  "prompt_failed": "无法提交计划确认，请重试。",
+  "inlineChat_width": "调整 AI 助手侧栏宽度",
+  "inlineChat_side": "AI 助手侧栏",
+  "inlineChat_window": "AI 助手悬浮窗",
+  "inlineChat_resizeX": "调整 AI 悬浮窗宽度",
+  "inlineChat_resizeY": "调整 AI 悬浮窗高度",
+  "inlineChat_count": "已编辑 {{n}} 个文件",
+  "inlineChat_open": "用默认应用打开 {{name}}",
+  "inlineChat_show": "在文件管理器中显示 {{name}}",
+  "inlineChat_collapse": "收起列表",
+  "inlineChat_all": "展开全部 {{n}} 个文件（还有 {{left}} 个）",
+  "inlineChat_code": "[代码]",
+  "inlineChat_empty": "（空消息）",
+  "inlineChat_running": "正在回复…",
+  "inlineChat_nav": "对话轮次导航",
+  "inlineChat_jump": "跳转到第 {{n}} 轮：{{text}}"
 }

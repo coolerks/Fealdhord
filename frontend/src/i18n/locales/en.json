@@ -1872,5 +1872,20 @@
   "prompt_deny": "Don’t execute plan",
   "prompt_change": "Revise plan",
   "prompt_run": "Confirm and run",
-  "prompt_failed": "Couldn’t submit your decision. Try again."
+  "prompt_failed": "Couldn’t submit your decision. Try again.",
+  "inlineChat_width": "Resize AI assistant sidebar",
+  "inlineChat_side": "AI assistant sidebar",
+  "inlineChat_window": "AI assistant floating window",
+  "inlineChat_resizeX": "Resize floating AI window width",
+  "inlineChat_resizeY": "Resize floating AI window height",
+  "inlineChat_count": "Files edited: {{n}}",
+  "inlineChat_open": "Open {{name}} with default app",
+  "inlineChat_show": "Show {{name}} in file manager",
+  "inlineChat_collapse": "Collapse list",
+  "inlineChat_all": "Show all {{n}} files ({{left}} more)",
+  "inlineChat_code": "[Code]",
+  "inlineChat_empty": "(Empty message)",
+  "inlineChat_running": "Replying…",
+  "inlineChat_nav": "Chat turn navigation",
+  "inlineChat_jump": "Jump to turn {{n}}: {{text}}"
 }

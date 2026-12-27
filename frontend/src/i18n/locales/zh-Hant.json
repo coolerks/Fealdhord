@@ -1872,5 +1872,20 @@
   "prompt_deny": "不執行計畫",
   "prompt_change": "修改計畫",
   "prompt_run": "確認並執行",
-  "prompt_failed": "無法提交計畫確認，請重試。"
+  "prompt_failed": "無法提交計畫確認，請重試。",
+  "inlineChat_width": "調整 AI 助理側欄寬度",
+  "inlineChat_side": "AI 助理側欄",
+  "inlineChat_window": "AI 助理浮動視窗",
+  "inlineChat_resizeX": "調整 AI 浮動視窗寬度",
+  "inlineChat_resizeY": "調整 AI 浮動視窗高度",
+  "inlineChat_count": "已編輯 {{n}} 個檔案",
+  "inlineChat_open": "用預設應用程式開啟 {{name}}",
+  "inlineChat_show": "在檔案管理員中顯示 {{name}}",
+  "inlineChat_collapse": "收合清單",
+  "inlineChat_all": "展開全部 {{n}} 個檔案（還有 {{left}} 個）",
+  "inlineChat_code": "[程式碼]",
+  "inlineChat_empty": "（空訊息）",
+  "inlineChat_running": "正在回覆…",
+  "inlineChat_nav": "對話輪次導覽",
+  "inlineChat_jump": "跳至第 {{n}} 輪：{{text}}"
 }

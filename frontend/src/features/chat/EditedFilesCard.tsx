@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI, translateUI } from '@/i18n'
 import { useMemo, useState } from 'react'
 import {
   ChevronRight,
@@ -60,9 +60,9 @@ export function extractEditedFiles(tools?: readonly ReplyToolStep[] | null): Edi
 async function copyFilePath(path: string) {
   try {
     await navigator.clipboard.writeText(path)
-    void notify('已复制路径')
+    void notify(translateUI('files_pathOk'))
   } catch {
-    void notify('无法复制路径', undefined, true)
+    void notify(translateUI('files_pathFail'), undefined, true)
   }
 }
 
@@ -80,17 +80,19 @@ export function EditedFilesCard({
   onSaveFileAs?: (path: string) => void
 }) {
   const uiText = useUI()
+  const locale = useLocale()
   const files = useMemo(() => extractEditedFiles(tools), [tools])
   const [collapsed, setCollapsed] = useState(false)
   const [showAll, setShowAll] = useState(false)
 
   if (files.length === 0) return null
 
+  const editedCount = uiText('inlineChat_count', { n: files.length.toLocaleString(locale) })
   const hasOverflow = files.length > DEFAULT_VISIBLE_COUNT
   const visibleFiles = showAll ? files : files.slice(0, DEFAULT_VISIBLE_COUNT)
 
   return (
-    <div className="chat-edited-files-card" aria-label={`已编辑 ${files.length} 个文件`}>
+    <div className="chat-edited-files-card" aria-label={editedCount}>
       <Button
         type="button"
         variant="ghost"
@@ -102,7 +104,7 @@ export function EditedFilesCard({
           <FileDiff className="size-3.5" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground">
-          已编辑 {files.length} 个文件
+          {editedCount}
         </span>
         <ChevronRight
           className={cn(
@@ -144,7 +146,7 @@ export function EditedFilesCard({
                           variant="ghost"
                           size="icon-sm"
                           className="size-6"
-                          aria-label={`用默认应用打开 ${file.name}`}
+                          aria-label={uiText('inlineChat_open', { name: file.name })}
                           onClick={() => onOpenExternalFile(file.path)}
                         >
                           <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
@@ -158,7 +160,7 @@ export function EditedFilesCard({
                           variant="ghost"
                           size="icon-sm"
                           className="size-6"
-                          aria-label={`在文件管理器中显示 ${file.name}`}
+                          aria-label={uiText('inlineChat_show', { name: file.name })}
                           onClick={() => onRevealFile(file.path)}
                         >
                           <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
@@ -171,7 +173,7 @@ export function EditedFilesCard({
               <ContextMenuContent className="action-menu">
                 {onOpenFile && (
                   <ContextMenuItem onSelect={() => onOpenFile(file.path)}>
-                    <AnimatedGlyph icon={Eye} meaning="eye" />预览文件
+                    <AnimatedGlyph icon={Eye} meaning="eye" />{uiText('files_preview')}
                   </ContextMenuItem>
                 )}
                 {onOpenExternalFile && (
@@ -186,7 +188,7 @@ export function EditedFilesCard({
                 )}
                 {onSaveFileAs && (
                   <ContextMenuItem onSelect={() => onSaveFileAs(file.path)}>
-                    <AnimatedGlyph icon={Download} meaning="download" />另存为…
+                    <AnimatedGlyph icon={Download} meaning="download" />{uiText('files_saveMenu')}
                   </ContextMenuItem>
                 )}
                 <ContextMenuSeparator />
@@ -203,7 +205,7 @@ export function EditedFilesCard({
               className="chat-edited-files-more"
               onClick={() => setShowAll(v => !v)}
             >
-              {showAll ? '收起列表' : `展开全部 ${files.length} 个文件（还有 ${files.length - DEFAULT_VISIBLE_COUNT} 个）`}
+              {showAll ? uiText('inlineChat_collapse') : uiText('inlineChat_all', { n: files.length.toLocaleString(locale), left: (files.length - DEFAULT_VISIBLE_COUNT).toLocaleString(locale) })}
             </button>
           )}
         </div>

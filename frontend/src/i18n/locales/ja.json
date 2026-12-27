@@ -1872,5 +1872,20 @@
   "prompt_deny": "計画を実行しない",
   "prompt_change": "計画を修正",
   "prompt_run": "確認して実行",
-  "prompt_failed": "計画の確認を送信できません。再試行してください。"
+  "prompt_failed": "計画の確認を送信できません。再試行してください。",
+  "inlineChat_width": "AI サイドバーの幅を調整",
+  "inlineChat_side": "AI アシスタントのサイドバー",
+  "inlineChat_window": "AI アシスタントのフローティングウィンドウ",
+  "inlineChat_resizeX": "AI ウィンドウの幅を調整",
+  "inlineChat_resizeY": "AI ウィンドウの高さを調整",
+  "inlineChat_count": "編集したファイル数：{{n}}",
+  "inlineChat_open": "既定のアプリで {{name}} を開く",
+  "inlineChat_show": "ファイルマネージャーで {{name}} を表示",
+  "inlineChat_collapse": "一覧を折りたたむ",
+  "inlineChat_all": "全 {{n}} 件を表示（残り {{left}} 件）",
+  "inlineChat_code": "[コード]",
+  "inlineChat_empty": "（空のメッセージ）",
+  "inlineChat_running": "返信中…",
+  "inlineChat_nav": "会話ターンの移動",
+  "inlineChat_jump": "ターン {{n}} に移動：{{text}}"
 }

@@ -1872,5 +1872,20 @@
   "prompt_deny": "Ne pas exécuter le plan",
   "prompt_change": "Modifier le plan",
   "prompt_run": "Confirmer et exécuter",
-  "prompt_failed": "Impossible d’envoyer la décision. Réessayez."
+  "prompt_failed": "Impossible d’envoyer la décision. Réessayez.",
+  "inlineChat_width": "Ajuster la largeur du panneau IA",
+  "inlineChat_side": "Panneau de l’assistant IA",
+  "inlineChat_window": "Fenêtre flottante de l’assistant IA",
+  "inlineChat_resizeX": "Ajuster la largeur de la fenêtre IA",
+  "inlineChat_resizeY": "Ajuster la hauteur de la fenêtre IA",
+  "inlineChat_count": "Fichiers modifiés : {{n}}",
+  "inlineChat_open": "Ouvrir {{name}} avec l’application par défaut",
+  "inlineChat_show": "Afficher {{name}} dans le gestionnaire de fichiers",
+  "inlineChat_collapse": "Réduire la liste",
+  "inlineChat_all": "Afficher les {{n}} fichiers ({{left}} de plus)",
+  "inlineChat_code": "[Code]",
+  "inlineChat_empty": "(Message vide)",
+  "inlineChat_running": "Réponse en cours…",
+  "inlineChat_nav": "Navigation entre les tours",
+  "inlineChat_jump": "Aller au tour {{n}} : {{text}}"
 }

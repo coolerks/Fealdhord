@@ -1872,5 +1872,20 @@
   "prompt_deny": "Не выполнять план",
   "prompt_change": "Изменить план",
   "prompt_run": "Подтвердить и выполнить",
-  "prompt_failed": "Не удалось отправить решение. Повторите попытку."
+  "prompt_failed": "Не удалось отправить решение. Повторите попытку.",
+  "inlineChat_width": "Изменить ширину боковой панели ИИ",
+  "inlineChat_side": "Боковая панель ИИ-помощника",
+  "inlineChat_window": "Плавающее окно ИИ-помощника",
+  "inlineChat_resizeX": "Изменить ширину окна ИИ",
+  "inlineChat_resizeY": "Изменить высоту окна ИИ",
+  "inlineChat_count": "Изменено файлов: {{n}}",
+  "inlineChat_open": "Открыть {{name}} в приложении по умолчанию",
+  "inlineChat_show": "Показать {{name}} в файловом менеджере",
+  "inlineChat_collapse": "Свернуть список",
+  "inlineChat_all": "Показать все файлы ({{n}}, ещё {{left}})",
+  "inlineChat_code": "[Код]",
+  "inlineChat_empty": "(Пустое сообщение)",
+  "inlineChat_running": "Подготовка ответа…",
+  "inlineChat_nav": "Навигация по ходам беседы",
+  "inlineChat_jump": "Перейти к ходу {{n}}: {{text}}"
 }

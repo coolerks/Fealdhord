@@ -1872,5 +1872,20 @@
   "prompt_deny": "Plan nicht ausführen",
   "prompt_change": "Plan ändern",
   "prompt_run": "Bestätigen und ausführen",
-  "prompt_failed": "Entscheidung nicht gesendet. Erneut versuchen."
+  "prompt_failed": "Entscheidung nicht gesendet. Erneut versuchen.",
+  "inlineChat_width": "Breite der KI-Seitenleiste ändern",
+  "inlineChat_side": "KI-Seitenleiste",
+  "inlineChat_window": "Schwebendes KI-Fenster",
+  "inlineChat_resizeX": "Breite des KI-Fensters ändern",
+  "inlineChat_resizeY": "Höhe des KI-Fensters ändern",
+  "inlineChat_count": "Bearbeitete Dateien: {{n}}",
+  "inlineChat_open": "{{name}} mit Standard-App öffnen",
+  "inlineChat_show": "{{name}} im Dateimanager anzeigen",
+  "inlineChat_collapse": "Liste einklappen",
+  "inlineChat_all": "Alle {{n}} Dateien anzeigen (noch {{left}})",
+  "inlineChat_code": "[Code]",
+  "inlineChat_empty": "(Leere Nachricht)",
+  "inlineChat_running": "Antwort läuft…",
+  "inlineChat_nav": "Navigation im Chatverlauf",
+  "inlineChat_jump": "Zu Runde {{n}} springen: {{text}}"
 }

@@ -1,3 +1,4 @@
+import { translateUI, useLocale, useUI } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
@@ -11,9 +12,9 @@ export type ChatTurn = {
   running: boolean
 }
 
-function cleanPreview(markdown: string): string {
+function cleanPreview(markdown: string, uiText: typeof translateUI): string {
   return markdown
-    .replace(/```[\s\S]*?```/g, ' [代码] ')
+    .replace(/```[\s\S]*?```/g, ' ' + uiText('inlineChat_code') + ' ')
     .replace(/`([^`]+)`/g, '$1')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -27,18 +28,18 @@ function cleanPreview(markdown: string): string {
     .join('\n')
 }
 
-export function buildChatTurns(messages: readonly Message[] | null | undefined): ChatTurn[] {
+export function buildChatTurns(messages: readonly Message[] | null | undefined, uiText = translateUI): ChatTurn[] {
   if (!messages?.length) return []
   const turns: ChatTurn[] = []
   for (let i = 0; i < messages.length; i++) {
     const current = messages[i]
     if (current.role !== 'user') continue
     const next = messages[i + 1]?.role === 'assistant' ? messages[i + 1] : undefined
-    const question = current.text.replace(/\s+/g, ' ').trim() || '（空消息）'
+    const question = current.text.replace(/\s+/g, ' ').trim() || uiText('inlineChat_empty')
     const answerPreview = next?.text.trim()
-      ? cleanPreview(next.text)
+      ? cleanPreview(next.text, uiText)
       : next?.status === 'running'
-        ? '正在回复…'
+        ? uiText('inlineChat_running')
         : ''
     turns.push({
       id: current.id,
@@ -69,7 +70,9 @@ export function ChatTimelineRail({
   messages: readonly Message[] | null | undefined
   viewport: RefObject<HTMLDivElement | null>
 }) {
-  const turns = useMemo(() => buildChatTurns(messages), [messages])
+  const uiText = useUI()
+  const locale = useLocale()
+  const turns = useMemo(() => buildChatTurns(messages, uiText), [messages, uiText])
   const railRef = useRef<HTMLDivElement>(null)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [activeID, setActiveID] = useState<string>('')
@@ -136,7 +139,7 @@ export function ChatTimelineRail({
   return (
     <nav
       ref={railRef}
-      aria-label="对话轮次导航"
+      aria-label={uiText('inlineChat_nav')}
       className="chat-timeline-rail"
       onPointerLeave={() => setHoveredIndex(null)}
     >
@@ -151,7 +154,7 @@ export function ChatTimelineRail({
                 <button
                   type="button"
                   data-rail-turn={turn.id}
-                  aria-label={`跳转到第 ${index + 1} 轮：${turn.question}`}
+                  aria-label={uiText('inlineChat_jump', { n: (index + 1).toLocaleString(locale), text: turn.question })}
                   aria-current={isActive ? 'location' : undefined}
                   className="chat-rail-tick-button"
                   onPointerEnter={() => setHoveredIndex(index)}

@@ -1872,5 +1872,20 @@
   "prompt_deny": "No ejecutar el plan",
   "prompt_change": "Modificar plan",
   "prompt_run": "Confirmar y ejecutar",
-  "prompt_failed": "No se pudo enviar la decisión. Inténtalo de nuevo."
+  "prompt_failed": "No se pudo enviar la decisión. Inténtalo de nuevo.",
+  "inlineChat_width": "Ajustar ancho del panel de IA",
+  "inlineChat_side": "Panel del asistente de IA",
+  "inlineChat_window": "Ventana flotante del asistente de IA",
+  "inlineChat_resizeX": "Ajustar ancho de ventana flotante de IA",
+  "inlineChat_resizeY": "Ajustar altura de ventana flotante de IA",
+  "inlineChat_count": "Archivos editados: {{n}}",
+  "inlineChat_open": "Abrir {{name}} con la aplicación predeterminada",
+  "inlineChat_show": "Mostrar {{name}} en el gestor de archivos",
+  "inlineChat_collapse": "Contraer lista",
+  "inlineChat_all": "Ver los {{n}} archivos ({{left}} más)",
+  "inlineChat_code": "[Código]",
+  "inlineChat_empty": "(Mensaje vacío)",
+  "inlineChat_running": "Respondiendo…",
+  "inlineChat_nav": "Navegación por turnos",
+  "inlineChat_jump": "Ir al turno {{n}}: {{text}}"
 }

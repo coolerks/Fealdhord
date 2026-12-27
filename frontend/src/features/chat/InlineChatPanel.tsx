@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -27,6 +28,7 @@ export function InlineChatPanel({
   motionMode: 'full' | 'subtle' | 'off'
   hidden?: boolean
 }) {
+  const uiText = useUI()
   const inlineOpen = useChatTarget(state => state.inlineOpen)
   const inlineContext = useChatTarget(state => state.inlineContext)
   const readerGalleryOpen = useChatTarget(state => state.readerGalleryOpen)
@@ -158,7 +160,7 @@ export function InlineChatPanel({
     >
       <Splitter
         reverse
-        label="调整 AI 助手侧栏宽度"
+        label={uiText('inlineChat_width')}
         value={dockedWidth}
         min={MIN_WIDTH}
         max={maxDockedWidth}
@@ -175,7 +177,7 @@ export function InlineChatPanel({
       <aside
         ref={panelRef}
         className="inline-chat-panel inline-chat-docked"
-        aria-label="AI 助手侧栏"
+        aria-label={uiText('inlineChat_side')}
         data-inline-chat="docked"
         style={{ '--inline-chat-width': `${dockedWidth}px` } as CSSProperties}
       >
@@ -189,7 +191,7 @@ export function InlineChatPanel({
       key="inline-chat-floating"
       ref={panelRef}
       className={cn('inline-chat-panel inline-chat-floating')}
-      aria-label="AI 助手悬浮窗"
+      aria-label={uiText('inlineChat_window')}
       data-inline-chat="floating"
       style={{
         width: `${floatingWidth}px`,
@@ -204,14 +206,14 @@ export function InlineChatPanel({
         className="inline-chat-resize-left"
         role="separator"
         aria-orientation="vertical"
-        aria-label="调整 AI 悬浮窗宽度"
+        aria-label={uiText('inlineChat_resizeX')}
         onPointerDown={startFloatingResize('width')}
       />
       <div
         className="inline-chat-resize-top"
         role="separator"
         aria-orientation="horizontal"
-        aria-label="调整 AI 悬浮窗高度"
+        aria-label={uiText('inlineChat_resizeY')}
         onPointerDown={startFloatingResize('height')}
       />
       <div
