@@ -763,6 +763,18 @@ describe('Phase 1 阅读 Shell', () => {
     expect(screen.getByRole('option', { name: '技能' }).querySelector('[data-meaning="blocks"]')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: '计划模式' }).querySelector('[data-meaning="clipboard-check"]')).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: '关闭工具调用' })).not.toBeInTheDocument()
+    const { choose } = await import('@/i18n')
+    try {
+      act(() => choose('en'))
+      expect(screen.getByRole('listbox', { name: 'Slash commands' })).toBeVisible()
+      await user.type(input, 'skills')
+      expect(screen.getByRole('option', { name: 'Skills' })).toBeVisible()
+      await user.keyboard('{Enter}')
+      expect(await screen.findByRole('option', { name: 'reading-notes' })).toBeVisible()
+      await user.keyboard('{Escape}')
+    } finally {
+      act(() => choose('zh-Hans'))
+    }
     await user.type(input, 'skills')
     expect(screen.getByRole('option', { name: '技能' })).toBeInTheDocument()
     await user.keyboard('{Enter}')

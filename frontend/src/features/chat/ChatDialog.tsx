@@ -84,8 +84,6 @@ function prepareSendAttachments(attachments: ComposerAttachment[]): SendAttachme
   }))
 }
 
-const globalTarget = { kind: 'global', id: '', label: 'AI 助手' }
-const defaultEffortOption = { value: ':default', label: '使用服务默认' }
 const slashCommand = /^\/([^\s/\\]*)$/u
 type WorkspaceView = {
   sidebar: HTMLElement | null; collapsed: boolean; theme: string
@@ -129,6 +127,7 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
   suspended: boolean
   active?: boolean
 }) {
+  const uiText = useUI()
   const present = active && !suspended
   const surface = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -147,9 +146,9 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
       trigger?.focus({ preventScroll: true })
     })
   }
-  return <motion.main ref={surface} hidden={suspended} className={cn('reading-workspace chat-workspace', suspended && 'settings-obscured')} aria-label="AI 助手工作区"
+  return <motion.main ref={surface} hidden={suspended} className={cn('reading-workspace chat-workspace', suspended && 'settings-obscured')} aria-label={uiText('slash_workspace')}
     inert={!present} aria-hidden={!present || undefined} {...chatTransition(motionMode, active)}>
-    <ChatSession target={globalTarget} close={returnToReading} workspace={{ sidebar, collapsed, theme, motionMode, present }} />
+    <ChatSession target={{ kind: 'global', id: '', label: uiText('chat') }} close={returnToReading} workspace={{ sidebar, collapsed, theme, motionMode, present }} />
   </motion.main>
 }
 
@@ -354,7 +353,7 @@ function ChatSession({ target, close, workspace, inline }: {
       let createdConversation: Conversation | null = null
       let createdGroup = ''
       if (!id) {
-        const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || '新对话'
+        const titleSource = messageText.trim() || messageSelection.trim() || sendAttachments[0]?.name || uiText('chatPref_new-chat')
         const title = Array.from(titleSource).slice(0, 64).join('')
         createdGroup = override?.newConversation || inline ? '' : draftGroup
         createdConversation = inline
@@ -797,30 +796,31 @@ function ChatSession({ target, close, workspace, inline }: {
     .filter(skill => selectedSkills.length < 3 || selectedSkills.includes(skill.name))
     .map(skill => ({
       key: `skill:${skill.name}`, label: skill.name, icon: 'blocks', graphic: <SkillIcon {...skill} />,
-      detail: selectedSkills.includes(skill.name) ? '移除此技能' : skill.description,
+      detail: selectedSkills.includes(skill.name) ? uiText('slash_remove') : skill.description,
       action: 'skill', value: skill.name,
     }))
   const actions: SlashItem[] = [
-    { key: 'skills', label: '技能', icon: 'blocks', detail: '应用已启用的技能', aliases: ['skill'], page: 'skills' },
-    { key: 'new', label: '新对话', icon: 'plus', detail: '开启空白对话', aliases: ['new-chat'], action: 'new' },
-    { key: 'plan', label: '计划模式', icon: 'clipboard-check', detail: planMode ? '关闭计划模式' : '先澄清需求并确认计划后再执行', aliases: ['plan', '计划'], action: 'plan' },
-    ...(modelOptions.length ? [{ key: 'model', label: '模型', icon: 'box', page: 'models' } satisfies SlashItem] : []),
-    ...(effortLevels.length ? [{ key: 'reasoning', label: '思考档位', icon: 'brain', detail: selectedEffortLabel,
+    { key: 'skills', label: uiText('slash_skills'), icon: 'blocks', detail: uiText('slash_apply'), aliases: ['skill'], page: 'skills' },
+    { key: 'new', label: uiText('chatPref_new-chat'), icon: 'plus', detail: uiText('slash_blank'), aliases: ['new-chat'], action: 'new' },
+    { key: 'plan', label: uiText('slash_plan'), icon: 'clipboard-check', detail: planMode ? uiText('slash_off') : uiText('slash_planHint'), aliases: ['plan', '计划'], action: 'plan' },
+    ...(modelOptions.length ? [{ key: 'model', label: uiText('reply_model'), icon: 'box', page: 'models' } satisfies SlashItem] : []),
+    ...(effortLevels.length ? [{ key: 'reasoning', label: uiText('common_effort'), icon: 'brain', detail: selectedEffortLabel,
       aliases: ['effort', '推理'], page: 'effort' } satisfies SlashItem] : []),
-    ...(modelReady ? [{ key: 'context', label: '上下文', icon: 'gauge', detail: '查看用量、整理或重置上下文',
+    ...(modelReady ? [{ key: 'context', label: uiText('slash_context'), icon: 'gauge', detail: uiText('slash_usage'),
       aliases: ['status', 'compact', '压缩', '整理'], action: 'context' } satisfies SlashItem] : []),
-    { key: 'tasks', label: '定时任务', icon: 'calendar-days', detail: '查看或修改计划', aliases: ['schedule'], action: 'tasks' },
-    { key: 'settings', label: 'AI 设置', icon: 'settings', action: 'settings' },
+    { key: 'tasks', label: uiText('common_tasks'), icon: 'calendar-days', detail: uiText('slash_schedule'), aliases: ['schedule'], action: 'tasks' },
+    { key: 'settings', label: uiText('shell_ai'), icon: 'settings', action: 'settings' },
     ...skillCommands,
   ]
+  const defaultEffortOption = { value: ':default', label: uiText('slash_default') }
   const pages: Record<SlashPage, SlashItem[]> = {
     actions,
-    skills: [...skillCommands, { key: 'manage-skills', label: '管理技能', icon: 'settings', action: 'settings' }],
+    skills: [...skillCommands, { key: 'manage-skills', label: uiText('slash_manage'), icon: 'settings', action: 'settings' }],
     models: modelOptions.map(option => ({ key: option.value, label: option.label, aliases: option.keywords, icon: 'box',
-      detail: option.value === modelID ? '当前模型' : undefined, action: 'model', value: option.value })),
+      detail: option.value === modelID ? uiText('slash_model') : undefined, action: 'model', value: option.value })),
     effort: modelID ? [defaultEffortOption, ...effortLevels].map(level => ({
       key: level.value, label: level.label, icon: 'brain',
-      detail: (reasoningEffort || defaultEffortOption.value) === level.value ? '当前档位' : undefined,
+      detail: (reasoningEffort || defaultEffortOption.value) === level.value ? uiText('slash_level') : undefined,
       action: 'effort', value: level.value,
     })) : [],
   }
@@ -830,7 +830,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const slashActive = slashItems.find(item => item.key === highlightedSlash) ?? slashItems[0]
   const slashOpen = slashQuery !== undefined && !send.isPending &&
     (slashQuery === '' || slashItems.length > 0 || slashPage !== 'actions')
-  const slashLabel = { actions: '斜杠命令', skills: '选择技能', models: '切换模型', effort: '选择思考档位' }[slashPage]
+  const slashLabel = { actions: uiText('slash_title'), skills: uiText('slash_choose'), models: uiText('slash_switch'), effort: uiText('slash_effort') }[slashPage]
   function chooseSlash(item: SlashItem) {
     setHighlightedSlash('')
     if ('page' in item) {
@@ -1234,8 +1234,8 @@ function ChatSession({ target, close, workspace, inline }: {
     {workspace && tasksOpen && <ScheduledTasks collapsed={workspace.collapsed} onBack={() => setTasksOpen(false)} onOpenConversation={openScheduledConversation} />}
     <div ref={chatContent} hidden={tasksOpen} className={tasksOpen ? undefined : 'contents'}>
     {workspace ? <header className="workspace-toolbar chat-header" data-sidebar-collapsed={workspace.collapsed}>
-      {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label="返回定时任务" onClick={openTasks} />}
-      <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
+      {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label={uiText('slash_back')} onClick={openTasks} />}
+      <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? uiText('chat') : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? uiText('chatPref_new-chat')) : uiText('chatPref_new-chat'))}</h1>
       {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label={uiText('common_tasks')} onClick={openTasks} />}
       {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label={uiText('chatPref_new-chat')} aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
@@ -1260,7 +1260,7 @@ function ChatSession({ target, close, workspace, inline }: {
           <TooltipContent>{uiText('common_conversations')}</TooltipContent>
         </Tooltip>
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold" title={activeConversation?.title ?? inline.label}>
-          {activeConversation?.title ?? '新对话'}
+          {activeConversation?.title ?? uiText('chatPref_new-chat')}
         </h2>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
@@ -1475,13 +1475,13 @@ function ChatSession({ target, close, workspace, inline }: {
           </div>}
           {planMode && <div className="chat-chip border-primary/40 bg-primary/10 text-primary">
             <ClipboardList className="size-3 shrink-0" aria-hidden="true" />
-            <span>计划模式</span>
-            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label="关闭计划模式" disabled={send.isPending} onClick={() => setPlanMode(false)}><X /></Button>
+            <span>{uiText('slash_plan')}</span>
+            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={uiText('slash_off')} disabled={send.isPending} onClick={() => setPlanMode(false)}><X /></Button>
           </div>}
           {selectedSkills.map(name => <div key={name} className="chat-chip">
             <SkillIcon {...skills.data?.find(skill => skill.name === name)} />
             <span className="truncate">{name}</span>
-            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={`移除技能 ${name}`} disabled={send.isPending} onClick={() => toggleSkill(name)}><X /></Button>
+            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={uiText('slash_removeName', { name })} disabled={send.isPending} onClick={() => toggleSkill(name)}><X /></Button>
           </div>)}
           {attachments.map(item => <div key={item.id} className={cn('chat-chip max-w-56', item.kind === 'image' && !modelSupportsImage && 'border-destructive/60 text-destructive')}>
             {item.kind === 'image' && item.preview
@@ -1582,8 +1582,8 @@ function ChatSession({ target, close, workspace, inline }: {
                 if (modelID) setEffortChoices(current => ({ ...current, [modelID]: effort === defaultEffortOption.value ? '' : effort }))
               }}
             />
-              : configuration.isError ? <Button type="button" size="sm" variant="ghost" onClick={() => void configuration.refetch()}>重新读取模型</Button>
-                : configuration.isPending ? <span role="status" className="px-2 text-xs text-muted-foreground">正在读取模型…</span>
+              : configuration.isError ? <Button type="button" size="sm" variant="ghost" onClick={() => void configuration.refetch()}>{uiText('slash_reload')}</Button>
+                : configuration.isPending ? <span role="status" className="px-2 text-xs text-muted-foreground">{uiText('slash_loading')}</span>
                   : <Button type="button" size="sm" variant="ghost" onClick={() => showSettings('ai')}>{uiText('reader_configure')}</Button>}
             <AnimatePresence initial={false}>
               {active && (
