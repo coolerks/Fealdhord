@@ -1966,5 +1966,14 @@
   "openui_tag": "新增標籤",
   "openui_option": "選項 {{n}}",
   "openui_tabs": "內容分頁",
-  "openui_group": "群組 {{n}}"
+  "openui_group": "群組 {{n}}",
+  "domain_strong": "強烈推薦",
+  "domain_neutral": "按需參考",
+  "domain_skip": "建議略過",
+  "domain_overall": "綜合評估",
+  "domain_add": "新增訂閱 {{name}}",
+  "domain_sources": "{{n}} 個來源",
+  "domain_pace": "閱讀節奏",
+  "domain_time": "時長",
+  "domain_streak": "連續"
 }

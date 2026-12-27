@@ -1966,5 +1966,14 @@
   "openui_tag": "Add tag",
   "openui_option": "Option {{n}}",
   "openui_tabs": "Content tabs",
-  "openui_group": "Group {{n}}"
+  "openui_group": "Group {{n}}",
+  "domain_strong": "Highly recommended",
+  "domain_neutral": "For reference",
+  "domain_skip": "Consider skipping",
+  "domain_overall": "Overall assessment",
+  "domain_add": "Subscribe to {{name}}",
+  "domain_sources": "Feeds: {{n}}",
+  "domain_pace": "Reading pace",
+  "domain_time": "Duration",
+  "domain_streak": "Streak"
 }

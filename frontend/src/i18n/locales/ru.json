@@ -1966,5 +1966,14 @@
   "openui_tag": "Добавить метку",
   "openui_option": "Вариант {{n}}",
   "openui_tabs": "Вкладки содержимого",
-  "openui_group": "Группа {{n}}"
+  "openui_group": "Группа {{n}}",
+  "domain_strong": "Настоятельно рекомендуется",
+  "domain_neutral": "Для справки",
+  "domain_skip": "Можно пропустить",
+  "domain_overall": "Общая оценка",
+  "domain_add": "Подписаться на {{name}}",
+  "domain_sources": "Лент: {{n}}",
+  "domain_pace": "Темп чтения",
+  "domain_time": "Длительность",
+  "domain_streak": "Серия"
 }

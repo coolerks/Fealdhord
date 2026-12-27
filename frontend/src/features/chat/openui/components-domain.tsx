@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { useQuery } from '@tanstack/react-query'
 import { Bookmark, CalendarClock, Check, Clock, ExternalLink, FileText, Flame, FolderOpen, Gem, Layers, Plus, Rss, Sparkles, Star } from 'lucide-react'
@@ -31,6 +32,7 @@ export const ArticleCardComponent = defineComponent({
     compact: z.boolean().optional(),
   }),
   component: function ArticleCardView({ props }) {
+    const uiText = useUI()
     const triggerAction = useTriggerAction()
     const nested = useOpenUINestedSurface()
     const interactive = Boolean(props.articleId || props.url)
@@ -85,13 +87,13 @@ export const ArticleCardComponent = defineComponent({
       >
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-start gap-2">
-            {props.unread && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-(--unread-indicator)" aria-label="未读" />}
+            {props.unread && <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-(--unread-indicator)" aria-label={uiText('unread')} />}
             <h5 className="line-clamp-2 text-[13px] font-medium leading-snug text-foreground group-hover:text-primary">
               {props.title}
             </h5>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            {props.favorited && <Bookmark className="size-3.5 fill-amber-400 text-amber-500" aria-label="已收藏" />}
+            {props.favorited && <Bookmark className="size-3.5 fill-amber-400 text-amber-500" aria-label={uiText('article_saved')} />}
             {hasScore && (
               <span className={cn('rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums', scoreTone)}>
                 {props.score}
@@ -139,7 +141,9 @@ export const ArticleListComponent = defineComponent({
     subtitle: z.string().optional(),
     icon: z.string().optional(),
   }),
-  component: ({ props, renderNode }) => {
+  component: function ArticleListView({ props, renderNode }) {
+    const uiText = useUI()
+    const locale = useLocale()
     const items = props.items ?? []
     return (
       <section className="min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card">
@@ -152,7 +156,7 @@ export const ArticleListComponent = defineComponent({
             </div>
           </div>
           <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-            {items.length} 篇
+            {uiText('brief_count', { n: items.length.toLocaleString(locale) })}
           </span>
         </header>
         <OpenUINestedSurface.Provider value={true}>
@@ -179,6 +183,8 @@ export const FeedCardComponent = defineComponent({
     icon: z.string().optional(),
   }),
   component: function FeedCardView({ props }) {
+    const uiText = useUI()
+    const locale = useLocale()
     const triggerAction = useTriggerAction()
     const nested = useOpenUINestedSurface()
     const interactive = Boolean(props.feedId)
@@ -219,7 +225,7 @@ export const FeedCardComponent = defineComponent({
             <span className="truncate text-xs font-semibold text-foreground">{props.title}</span>
             {typeof props.unreadCount === 'number' && Number.isFinite(props.unreadCount) && (
               <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary tabular-nums">
-                {props.unreadCount} 未读
+                {uiText('palette_unread', { n: props.unreadCount.toLocaleString(locale) })}
               </span>
             )}
           </div>
@@ -295,11 +301,11 @@ export const HighlightCardComponent = defineComponent({
   },
 })
 
-const verdictLabels: Record<string, { label: string; cls: string }> = {
-  recommended: { label: '强烈推荐', cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' },
-  worth_reading: { label: '值得阅读', cls: 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25' },
-  neutral: { label: '按需参考', cls: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' },
-  skip: { label: '建议跳过', cls: 'bg-muted text-muted-foreground border-border' },
+const verdictLabels: Record<string, { label: Parameters<ReturnType<typeof useUI>>[0]; cls: string }> = {
+  recommended: { label: 'domain_strong', cls: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' },
+  worth_reading: { label: 'overview_worth', cls: 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25' },
+  neutral: { label: 'domain_neutral', cls: 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25' },
+  skip: { label: 'domain_skip', cls: 'bg-muted text-muted-foreground border-border' },
 }
 
 export const ScoreBreakdownComponent = defineComponent({
@@ -320,7 +326,8 @@ export const ScoreBreakdownComponent = defineComponent({
       }),
     ),
   }),
-  component: ({ props }) => {
+  component: function AssessmentView({ props }) {
+    const uiText = useUI()
     const maxScore = props.maxScore && props.maxScore > 0 ? props.maxScore : 100
     const verdict = props.verdict ? verdictLabels[props.verdict] : undefined
     return (
@@ -329,7 +336,7 @@ export const ScoreBreakdownComponent = defineComponent({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <Star className="size-3.5 fill-amber-400 text-amber-500" />
-              <span>{props.title || '综合评估'}</span>
+              <span>{props.title || uiText('domain_overall')}</span>
             </div>
             {props.summary && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{props.summary}</p>}
           </div>
@@ -340,7 +347,7 @@ export const ScoreBreakdownComponent = defineComponent({
             </span>
             {verdict && (
               <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-medium', verdict.cls)}>
-                {verdict.label}
+                {uiText(verdict.label)}
               </span>
             )}
           </div>
@@ -552,6 +559,7 @@ export const FeedSubscribeCardComponent = defineComponent({
     icon: z.string().optional(),
   }),
   component: function FeedSubscribeCardView({ props }) {
+    const uiText = useUI()
     const triggerAction = useTriggerAction()
     const nested = useOpenUINestedSurface()
     const prefs = useWorkspace(state => state.preferences)
@@ -654,16 +662,16 @@ export const FeedSubscribeCardComponent = defineComponent({
           {subscribed ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
               <Check className="size-3" />
-              <span>已订阅</span>
+              <span>{uiText('feed_subscribed')}</span>
             </span>
           ) : (
-            <SimpleTooltip content="添加订阅">
+            <SimpleTooltip content={uiText('common_subscribe')}>
               <Button
                 type="button"
                 variant="outline"
                 size="icon-sm"
                 disabled={!safeUrl}
-                aria-label={`添加订阅 ${props.title}`}
+                aria-label={uiText('domain_add', { name: props.title })}
                 onClick={handleAdd}
                 className="rounded-lg hover:border-primary/50 hover:bg-primary/8 hover:text-primary"
               >
@@ -687,7 +695,9 @@ export const FeedSubscribeListComponent = defineComponent({
     icon: z.string().optional(),
     layout: z.enum(['list', 'grid']).optional(),
   }),
-  component: ({ props, renderNode }) => {
+  component: function FeedListView({ props, renderNode }) {
+    const uiText = useUI()
+    const locale = useLocale()
     const items = props.items ?? []
     const isGrid = props.layout === 'grid'
 
@@ -703,7 +713,7 @@ export const FeedSubscribeListComponent = defineComponent({
               </div>
             </div>
             <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-              {items.length} 个源
+              {uiText('domain_sources', { n: items.length.toLocaleString(locale) })}
             </span>
           </header>
           <OpenUINestedSurface.Provider value={false}>
@@ -728,7 +738,7 @@ export const FeedSubscribeListComponent = defineComponent({
             </div>
           </div>
           <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-            {items.length} 个源
+            {uiText('domain_sources', { n: items.length.toLocaleString(locale) })}
           </span>
         </header>
         <OpenUINestedSurface.Provider value={true}>
@@ -754,13 +764,14 @@ export const DailyDigestCardComponent = defineComponent({
     followUpPrompt: z.string().optional().describe('Optional follow-up question button sent back to assistant'),
   }),
   component: function DailyDigestCardView({ props }) {
+    const uiText = useUI()
     const triggerAction = useTriggerAction()
     return (
       <section className="min-w-0 rounded-xl border border-primary/25 bg-card p-4">
         <header className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" />
-            <h4 className="text-[13px] font-semibold text-foreground">今日简报</h4>
+            <h4 className="text-[13px] font-semibold text-foreground">{uiText('module_briefing')}</h4>
           </div>
           <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
             {props.date}
@@ -821,6 +832,8 @@ export const TopicClusterCardComponent = defineComponent({
     ),
   }),
   component: function TopicClusterCardView({ props }) {
+    const uiText = useUI()
+    const locale = useLocale()
     const triggerAction = useTriggerAction()
     const items = props.articles ?? []
     return (
@@ -831,7 +844,7 @@ export const TopicClusterCardComponent = defineComponent({
             <h4 className="truncate text-[13px] font-semibold text-foreground">{props.topic}</h4>
           </div>
           <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground tabular-nums">
-            {items.length} 篇
+            {uiText('brief_count', { n: items.length.toLocaleString(locale) })}
           </span>
         </header>
         {props.summary && <p className="mb-2.5 text-xs leading-relaxed text-muted-foreground">{props.summary}</p>}
@@ -887,6 +900,8 @@ export const ReadingPaceCardComponent = defineComponent({
       .optional(),
   }),
   component: function ReadingPaceCardView({ props }) {
+    const uiText = useUI()
+    const locale = useLocale()
     const pct = props.totalCount && props.totalCount > 0 ? Math.min(100, Math.round((props.readCount / props.totalCount) * 100)) : 100
     const days = props.weekDays ?? []
     const maxMin = Math.max(5, ...days.map(d => d.minutes))
@@ -894,23 +909,23 @@ export const ReadingPaceCardComponent = defineComponent({
       <section className="min-w-0 space-y-3 rounded-xl border border-border/75 bg-card p-3.5">
         <header className="flex items-center gap-2">
           <Flame className="size-4 text-primary" />
-          <h4 className="text-[13px] font-semibold text-foreground">阅读节奏</h4>
+          <h4 className="text-[13px] font-semibold text-foreground">{uiText('domain_pace')}</h4>
         </header>
         <div className="grid grid-cols-3 gap-2">
           <div className="rounded-lg bg-muted/45 p-2">
-            <div className="text-[11px] text-muted-foreground">已读</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('article_read')}</div>
             <div className="text-base font-semibold tabular-nums text-foreground">
-              {props.readCount}
-              {props.totalCount != null && <span className="text-xs font-normal text-muted-foreground">/{props.totalCount}</span>}
+              {props.readCount.toLocaleString(locale)}
+              {props.totalCount != null && <span className="text-xs font-normal text-muted-foreground">/{props.totalCount.toLocaleString(locale)}</span>}
             </div>
           </div>
           <div className="rounded-lg bg-muted/45 p-2">
-            <div className="text-[11px] text-muted-foreground">时长</div>
-            <div className="text-base font-semibold tabular-nums text-foreground">{props.readingMinutes}m</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('domain_time')}</div>
+            <div className="text-base font-semibold tabular-nums text-foreground">{props.readingMinutes.toLocaleString(locale, { style: 'unit', unit: 'minute' })}</div>
           </div>
           <div className="rounded-lg bg-muted/45 p-2">
-            <div className="text-[11px] text-muted-foreground">连续</div>
-            <div className="text-base font-semibold tabular-nums text-foreground">{props.streakDays} 天</div>
+            <div className="text-[11px] text-muted-foreground">{uiText('domain_streak')}</div>
+            <div className="text-base font-semibold tabular-nums text-foreground">{uiText('prefs_days', { total: props.streakDays.toLocaleString(locale) })}</div>
           </div>
         </div>
         {props.totalCount != null && <Progress value={pct} className="h-1.5" />}
@@ -950,13 +965,14 @@ export const OnThisDayCardComponent = defineComponent({
     ),
   }),
   component: function OnThisDayCardView({ props }) {
+    const uiText = useUI()
     const triggerAction = useTriggerAction()
     const items = props.items ?? []
     return (
       <section className="min-w-0 rounded-xl border border-border/75 bg-card p-3.5">
         <header className="mb-2.5 flex items-center gap-2">
           <CalendarClock className="size-4 text-primary" />
-          <h4 className="text-[13px] font-semibold text-foreground">{props.title || '历史上的今天'}</h4>
+          <h4 className="text-[13px] font-semibold text-foreground">{props.title || uiText('module_on_this_day')}</h4>
         </header>
         <div className="space-y-2">
           {items.map((item, idx) => (

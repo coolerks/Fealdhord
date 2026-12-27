@@ -1966,5 +1966,14 @@
   "openui_tag": "タグを追加",
   "openui_option": "選択肢 {{n}}",
   "openui_tabs": "コンテンツタブ",
-  "openui_group": "グループ {{n}}"
+  "openui_group": "グループ {{n}}",
+  "domain_strong": "強くおすすめ",
+  "domain_neutral": "必要に応じて参照",
+  "domain_skip": "スキップを推奨",
+  "domain_overall": "総合評価",
+  "domain_add": "{{name}} を購読",
+  "domain_sources": "フィード数：{{n}}",
+  "domain_pace": "読書ペース",
+  "domain_time": "時間",
+  "domain_streak": "連続"
 }

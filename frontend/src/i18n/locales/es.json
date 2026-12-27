@@ -1966,5 +1966,14 @@
   "openui_tag": "Añadir etiqueta",
   "openui_option": "Opción {{n}}",
   "openui_tabs": "Pestañas de contenido",
-  "openui_group": "Grupo {{n}}"
+  "openui_group": "Grupo {{n}}",
+  "domain_strong": "Muy recomendable",
+  "domain_neutral": "Como referencia",
+  "domain_skip": "Se sugiere omitir",
+  "domain_overall": "Evaluación general",
+  "domain_add": "Suscribirse a {{name}}",
+  "domain_sources": "Fuentes: {{n}}",
+  "domain_pace": "Ritmo de lectura",
+  "domain_time": "Duración",
+  "domain_streak": "Racha"
 }

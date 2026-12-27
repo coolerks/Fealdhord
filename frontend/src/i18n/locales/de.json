@@ -1966,5 +1966,14 @@
   "openui_tag": "Tag hinzufügen",
   "openui_option": "Option {{n}}",
   "openui_tabs": "Inhaltsregister",
-  "openui_group": "Gruppe {{n}}"
+  "openui_group": "Gruppe {{n}}",
+  "domain_strong": "Sehr empfehlenswert",
+  "domain_neutral": "Bei Bedarf lesen",
+  "domain_skip": "Überspringen empfohlen",
+  "domain_overall": "Gesamtbewertung",
+  "domain_add": "{{name}} abonnieren",
+  "domain_sources": "Feeds: {{n}}",
+  "domain_pace": "Lesetempo",
+  "domain_time": "Dauer",
+  "domain_streak": "Serie"
 }

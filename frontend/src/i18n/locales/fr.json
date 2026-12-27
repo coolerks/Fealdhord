@@ -1966,5 +1966,14 @@
   "openui_tag": "Ajouter une étiquette",
   "openui_option": "Option {{n}}",
   "openui_tabs": "Onglets de contenu",
-  "openui_group": "Groupe {{n}}"
+  "openui_group": "Groupe {{n}}",
+  "domain_strong": "Vivement recommandé",
+  "domain_neutral": "Pour référence",
+  "domain_skip": "À ignorer de préférence",
+  "domain_overall": "Évaluation globale",
+  "domain_add": "S’abonner à {{name}}",
+  "domain_sources": "Flux : {{n}}",
+  "domain_pace": "Rythme de lecture",
+  "domain_time": "Durée",
+  "domain_streak": "Série"
 }

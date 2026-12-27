@@ -1966,5 +1966,14 @@
   "openui_tag": "添加标签",
   "openui_option": "选项 {{n}}",
   "openui_tabs": "内容标签",
-  "openui_group": "分组 {{n}}"
+  "openui_group": "分组 {{n}}",
+  "domain_strong": "强烈推荐",
+  "domain_neutral": "按需参考",
+  "domain_skip": "建议跳过",
+  "domain_overall": "综合评估",
+  "domain_add": "添加订阅 {{name}}",
+  "domain_sources": "{{n}} 个源",
+  "domain_pace": "阅读节奏",
+  "domain_time": "时长",
+  "domain_streak": "连续"
 }

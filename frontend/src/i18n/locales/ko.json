@@ -1966,5 +1966,14 @@
   "openui_tag": "태그 추가",
   "openui_option": "옵션 {{n}}",
   "openui_tabs": "콘텐츠 탭",
-  "openui_group": "그룹 {{n}}"
+  "openui_group": "그룹 {{n}}",
+  "domain_strong": "강력 추천",
+  "domain_neutral": "참고용",
+  "domain_skip": "건너뛰기 권장",
+  "domain_overall": "종합 평가",
+  "domain_add": "{{name}} 구독",
+  "domain_sources": "피드 {{n}}개",
+  "domain_pace": "읽기 속도",
+  "domain_time": "시간",
+  "domain_streak": "연속"
 }
