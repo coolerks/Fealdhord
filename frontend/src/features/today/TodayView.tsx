@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useUI, useLocale } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -62,6 +62,7 @@ export function TodayView({
 }) {
   const client = useQueryClient()
   const t = useUI()
+  const locale = useLocale()
   const preferences = useWorkspace(s => s.preferences)!
   const patch = useWorkspace(s => s.patch)
   const showSettings = useWorkspace(s => s.showSettings)
@@ -116,10 +117,10 @@ export function TodayView({
         useWorkspace.setState({ overviewNote: highlightId ? { article: articleId, id: highlightId } : undefined })
         openArticle(articleId)
       } catch (err) {
-        void notify(err instanceof Error ? err.message : '打开文章失败', undefined, true)
+        void notify(err instanceof Error ? err.message : t('today_openError'), undefined, true)
       }
     },
-    [client, openArticle],
+    [client, openArticle, t],
   )
 
   const handleToggleRead = useCallback(
@@ -187,25 +188,25 @@ export function TodayView({
       const md = buildTodayMarkdown(snap)
       const savedPath = await todayAPI.exportMarkdown(`fealdhord-today-${snap.date_key}.md`, md)
       if (savedPath) {
-        void notify('今日日报已导出', savedPath)
+        void notify(t('today_exported'), savedPath)
       }
     } catch (err) {
-      void notify(err instanceof Error ? err.message : '导出日报失败', undefined, true)
+      void notify(err instanceof Error ? err.message : t('today_exportError'), undefined, true)
     }
-  }, [snapshotQuery.data])
+  }, [snapshotQuery.data, t])
 
   const handleRetryFeed = useCallback(
     async (feedId: string) => {
       try {
         await rssAPI.start([feedId])
-        void notify('已开始刷新订阅源')
+        void notify(t('today_refreshing'))
         invalidateRSS(client)
         void client.invalidateQueries({ queryKey: todayQueryRoot })
       } catch (err) {
-        void notify(err instanceof Error ? err.message : '刷新失败', undefined, true)
+        void notify(err instanceof Error ? err.message : t('today_refreshError'), undefined, true)
       }
     },
-    [client],
+    [client, t],
   )
 
   const handleRefreshFeeds = useCallback(() => {
@@ -249,7 +250,14 @@ export function TodayView({
   }, [client, showTranslated, snapshotQuery.data, style, targetLang])
 
   const localizedSnapshot = useMemo(() => {
-    const snap = snapshotQuery.data
+    let snap = snapshotQuery.data
+    if (snap && locale !== 'zh-Hans') {
+      const date = new Date(snap.date_key + 'T12:00:00')
+      if (!Number.isNaN(date.getTime())) snap = {...snap,
+        display_date: date.toLocaleDateString(locale, {dateStyle:'medium'}),
+        weekday: date.toLocaleDateString(locale, {weekday:'long'}),
+      }
+    }
     if (!snap || !showTranslated || style === 'focus') return snap
     const mapArticle = (a: ArticleItem): ArticleItem => ({
       ...a,
@@ -264,7 +272,7 @@ export function TodayView({
       rare_gems: snap.rare_gems.map(g => ({ ...g, article: mapArticle(g.article) })),
       topics: snap.topics.map(t => ({ ...t, articles: t.articles.map(mapArticle) })),
     }
-  }, [showTranslated, snapshotQuery.data, style])
+  }, [locale, showTranslated, snapshotQuery.data, style])
 
   const sharedProps: TodayViewSharedProps | null = localizedSnapshot
     ? {
@@ -311,15 +319,15 @@ export function TodayView({
         <div className="flex min-w-0 items-center gap-2">
           <Sun className="size-4 shrink-0 text-primary" />
           <h1 className="truncate text-sm font-semibold text-foreground">
-            {snapshotQuery.data
-              ? snapshotQuery.data.is_today
-                ? `今天 · ${snapshotQuery.data.display_date} ${snapshotQuery.data.weekday}`
-                : `${snapshotQuery.data.date_key} · ${snapshotQuery.data.weekday}`
-              : '今天'}
+            {localizedSnapshot
+              ? localizedSnapshot.is_today
+                ? `${t('cmd_today')} · ${localizedSnapshot.display_date} ${localizedSnapshot.weekday}`
+                : `${localizedSnapshot.display_date} · ${localizedSnapshot.weekday}`
+              : t('cmd_today')}
           </h1>
           {snapshotQuery.data?.window_mode === 'last_24h' && (
             <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-              含过去 24 小时
+              {t('today_window')}
             </span>
           )}
           <div className="ml-1 flex items-center gap-0.5">
@@ -329,13 +337,13 @@ export function TodayView({
                   variant="ghost"
                   size="icon"
                   className="size-7"
-                  aria-label="前一天"
+                  aria-label={t('today_previous')}
                   onClick={() => setSelectedDate(shiftDateKey(currentDateKey, -1))}
                 >
                   <ChevronLeft className="size-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>前一天</TooltipContent>
+              <TooltipContent>{t('today_previous')}</TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -344,13 +352,13 @@ export function TodayView({
                   variant="ghost"
                   size="icon"
                   className="size-7"
-                  aria-label="选择历史日期"
+                  aria-label={t('today_date')}
                   onClick={() => setCalendarOpen(true)}
                 >
                   <CalendarDays className="size-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>日历回溯</TooltipContent>
+              <TooltipContent>{t('today_calendar')}</TooltipContent>
             </Tooltip>
 
             <Tooltip>
@@ -360,7 +368,7 @@ export function TodayView({
                   size="icon"
                   className="size-7"
                   disabled={isAtToday}
-                  aria-label="后一天"
+                  aria-label={t('today_next')}
                   onClick={() => {
                     const next = shiftDateKey(currentDateKey, 1)
                     setSelectedDate(next >= todayKey ? '' : next)
@@ -369,12 +377,12 @@ export function TodayView({
                   <ChevronRight className="size-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>后一天</TooltipContent>
+              <TooltipContent>{t('today_next')}</TooltipContent>
             </Tooltip>
 
             {!isAtToday && (
               <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-primary" onClick={() => setSelectedDate('')}>
-                回今天
+                {t('today_reset')}
               </Button>
             )}
           </div>
@@ -383,7 +391,7 @@ export function TodayView({
         <div className="flex flex-wrap items-center gap-2">
           {/* 4 套风格一键实时切换 */}
           <ChoiceTabs
-            aria-label="Today 视图风格"
+            aria-label={t('today_styles')}
             value={style}
             onValueChange={v => patch({ today_style: v as TodayStyle })}
           >
@@ -398,20 +406,20 @@ export function TodayView({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8" aria-label="向 AI 提问今日内容" onClick={() => handleAskAI()}>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={t('today_ask')} onClick={() => handleAskAI()}>
                 <Sparkles className="size-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>基于今日内容问 AI</TooltipContent>
+            <TooltipContent>{t('today_prompt')}</TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8" aria-label="导出今日日报" onClick={() => void handleExportMarkdown()}>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={t('today_export')} onClick={() => void handleExportMarkdown()}>
                 <Download className="size-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>导出 Markdown 日报</TooltipContent>
+            <TooltipContent>{t('today_markdown')}</TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -420,13 +428,13 @@ export function TodayView({
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                aria-label="刷新订阅"
+                aria-label={t('cmd_refresh')}
                 onClick={handleRefreshFeeds}
               >
                 <RefreshCw className="size-4" />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>刷新全部订阅</TooltipContent>
+            <TooltipContent>{t('today_refreshAll')}</TooltipContent>
           </Tooltip>
 
           <Button
@@ -436,7 +444,7 @@ export function TodayView({
             onClick={() => setCustomizeOpen(true)}
           >
             <SlidersHorizontal className="size-3.5" />
-            自定义模块
+            {t('today_configure')}
           </Button>
         </div>
       </header>
@@ -456,12 +464,12 @@ export function TodayView({
           </div>
         ) : snapshotQuery.isError ? (
           <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
-            <div className="text-sm font-medium text-foreground">加载 Today 数据失败</div>
+            <div className="text-sm font-medium text-foreground">{t('today_failed')}</div>
             <div className="text-xs text-muted-foreground">
-              {snapshotQuery.error instanceof Error ? snapshotQuery.error.message : '请稍后重试'}
+              {snapshotQuery.error instanceof Error ? snapshotQuery.error.message : t('today_retry')}
             </div>
             <Button size="sm" onClick={() => void snapshotQuery.refetch()}>
-              重试
+              {t('reader_retry')}
             </Button>
           </div>
         ) : sharedProps ? (

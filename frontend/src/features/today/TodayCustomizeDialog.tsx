@@ -56,13 +56,13 @@ export function TodayCustomizeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal className="size-4 text-primary" />
-            <span>自定义 Today</span>
+            <span>{t('today_custom')}</span>
           </DialogTitle>
         </DialogHeader>
         <DialogBody className="space-y-5 pt-1">
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">显示模块</h3>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('today_modules')}</h3>
               {hiddenSet.size > 0 && (
                 <Button
                   variant="ghost"
@@ -71,12 +71,13 @@ export function TodayCustomizeDialog({
                   onClick={() => patch({ today_hidden_modules: [] })}
                 >
                   <RotateCcw className="size-3" />
-                  全部显示
+                  {t('menu_showAll')}
                 </Button>
               )}
             </div>
             <div className="divide-y divide-border/50 rounded-xl border border-border/70 bg-card/50">
               {TODAY_MODULES.map(mod => {
+                const label = t(`module_${mod.id}`)
                 const visible = !hiddenSet.has(mod.id)
                 return (
                   <label
@@ -84,12 +85,12 @@ export function TodayCustomizeDialog({
                     className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-muted/40"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-foreground">{mod.label}</div>
-                      <div className="text-xs text-muted-foreground">{mod.description}</div>
+                      <div className="text-sm font-medium text-foreground">{label}</div>
+                      <div className="text-xs text-muted-foreground">{t(`hint_${mod.id}`)}</div>
                     </div>
                     <Switch
                       checked={visible}
-                      aria-label={`显示${mod.label}`}
+                      aria-label={t('today_show', {name: label})}
                       onCheckedChange={checked => toggleModule(mod.id, checked)}
                     />
                   </label>
@@ -101,16 +102,16 @@ export function TodayCustomizeDialog({
           <Separator />
 
           <section className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">简报与内容过滤</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t('today_filter')}</h3>
 
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="text-sm font-medium text-foreground">AI 简报自动刷新</div>
-                <div className="text-xs text-muted-foreground">查看今天且有新文章时按小时自动更新</div>
+                <div className="text-sm font-medium text-foreground">{t('today_refresh')}</div>
+                <div className="text-xs text-muted-foreground">{t('today_hint')}</div>
               </div>
               <div className="w-44 shrink-0">
                 <SearchableSelect
-                  label="AI 简报自动刷新频率"
+                  label={t('today_rate')}
                   value={refreshHours}
                   options={briefingOptions(t)}
                   onValueChange={v => patch({ today_briefing_refresh_hours: Number(v) || 0 })}
@@ -119,11 +120,11 @@ export function TodayCustomizeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-foreground">排除分类</div>
+              <div className="text-sm font-medium text-foreground">{t('today_categories')}</div>
               <SearchableSelect
-                label="排除不进入 Today 的分类"
+                label={t('today_excludeCats')}
                 multipleDisplay="tags"
-                placeholder="选择不参与 Today 的分类"
+                placeholder={t('today_chooseCats')}
                 value={excludedCategories}
                 options={categoryOptions}
                 onValueChange={id => toggleExclusion(excludedCategories, id, 'today_excluded_categories')}
@@ -131,11 +132,11 @@ export function TodayCustomizeDialog({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-sm font-medium text-foreground">排除订阅源</div>
+              <div className="text-sm font-medium text-foreground">{t('today_feeds')}</div>
               <SearchableSelect
-                label="排除不进入 Today 的订阅源"
+                label={t('today_excludeFeeds')}
                 multipleDisplay="tags"
-                placeholder="选择不参与 Today 的订阅源"
+                placeholder={t('today_chooseFeeds')}
                 value={excludedFeeds}
                 options={feedOptions}
                 onValueChange={id => toggleExclusion(excludedFeeds, id, 'today_excluded_feeds')}
