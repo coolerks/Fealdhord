@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -105,6 +106,7 @@ export function ReaderHighlights({
   containerRef: React.RefObject<HTMLElement | null>
   htmlKey: string
 }) {
+  const t = useUI()
   const client = useQueryClient()
   const customColors = useWorkspace(state => state.preferences?.custom_highlight_colors)
   const highlightHoverEnabled = useWorkspace(state => state.preferences?.highlight_hover_note_enabled ?? true)
@@ -130,14 +132,15 @@ export function ReaderHighlights({
   const allColorOptions = useMemo(() => {
     const presetVals = new Set<string>(PRESET_HIGHLIGHT_COLORS.map(c => c.value.toLowerCase()))
     const extras = (customColors ?? []).filter(c => c && !presetVals.has(c.toLowerCase())).map(value => ({ value, label: value }))
-    return [...PRESET_HIGHLIGHT_COLORS, ...extras]
-  }, [customColors])
+    const colors = { '#fde68a': 'note_amber', '#bbf7d0': 'note_mint', '#bfdbfe': 'note_blue', '#fbcfe8': 'note_pink', '#ddd6fe': 'note_purple' } as const
+    return [...PRESET_HIGHLIGHT_COLORS.map(({value}) => ({value, label: t(colors[value])})), ...extras]
+  }, [customColors, t])
 
   const query = useQuery({
     queryKey: articleHighlightsKey(articleId),
     queryFn: async () => {
       const res = await libraryAPI.ListHighlights({ article_id: articleId })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载高亮')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || t('note_load'))
       return res.data.items ?? []
     },
     enabled: Boolean(articleId),
@@ -155,11 +158,11 @@ export function ReaderHighlights({
       const block = highlights.find(item => item.id === focusNote.id)?.block_id
       const target = range?.startContainer.parentElement ?? (block && containerRef.current?.querySelector<HTMLElement>(`[data-tr-block="${CSS.escape(block)}"]`))
       if (target) target.scrollIntoView({block:'center'})
-      else void notify('原文已打开，暂时无法定位这条高亮')
+      else void notify(t('note_locate'))
       useWorkspace.setState({ overviewNote: undefined })
     })
     return () => cancelAnimationFrame(frame)
-  },[articleId,focusNote,query.data,containerRef,highlights,htmlKey])
+  },[articleId,focusNote,query.data,containerRef,highlights,htmlKey,t])
 
   const invalidate = useCallback(() => {
     void client.invalidateQueries({ queryKey: articleHighlightsKey(articleId) })
@@ -194,7 +197,7 @@ export function ReaderHighlights({
         color: input.color,
         note: input.note,
       })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '创建高亮失败')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || t('note_create'))
       return res.data
     },
     onSuccess: () => {
@@ -203,14 +206,14 @@ export function ReaderHighlights({
       window.getSelection()?.removeAllRanges()
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '创建高亮失败', undefined, true)
+      void notify(error instanceof Error ? error.message : t('note_create'), undefined, true)
     },
   })
 
   const updateMutation = useMutation({
     mutationFn: async (input: { id: string; color: string; note: string }) => {
       const res = await libraryAPI.UpdateHighlight(input)
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '更新高亮失败')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || t('note_update'))
       return res.data
     },
     onSuccess: () => {
@@ -218,7 +221,7 @@ export function ReaderHighlights({
       setPopover(null)
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '更新高亮失败', undefined, true)
+      void notify(error instanceof Error ? error.message : t('note_update'), undefined, true)
     },
   })
 
@@ -226,7 +229,7 @@ export function ReaderHighlights({
     mutationFn: async (ids: string[]) => {
       for (const id of ids) {
         const res = await libraryAPI.DeleteHighlight({ id })
-        if (!res.ok) throw new Error(res.error?.message || '取消高亮失败')
+        if (!res.ok) throw new Error(res.error?.message || t('note_delete'))
       }
       return ids
     },
@@ -250,7 +253,7 @@ export function ReaderHighlights({
       })
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '取消高亮失败', undefined, true)
+      void notify(error instanceof Error ? error.message : t('note_delete'), undefined, true)
     },
   })
 
@@ -340,7 +343,7 @@ export function ReaderHighlights({
         const existingPlain = exactMatches.find(item => !item.note?.trim())
         if (existingPlain) {
           if ((existingPlain.color || DEFAULT_HIGHLIGHT_COLOR).toLowerCase() === desiredColor.toLowerCase()) {
-            void notify('该段已高亮，点击或右键可编辑或取消高亮')
+            void notify(t('note_exists'))
           } else {
             updateMutation.mutate({ id: existingPlain.id, color: desiredColor, note: '' })
           }
@@ -348,7 +351,7 @@ export function ReaderHighlights({
           return
         }
         if (exactMatches.length > 0) {
-          void notify('该段已存在高亮批注，点击或右键可查看与修改')
+          void notify(t('note_duplicate'))
           window.getSelection()?.removeAllRanges()
           return
         }
@@ -377,7 +380,7 @@ export function ReaderHighlights({
       setAddingColor(false)
       setPopover({ kind: 'create', draftAnchor: action.anchor, anchorRect })
     })
-  }, [articleId, colorDraft, createMutation, deleteManyMutation, highlights, openEditPopover, updateMutation])
+  }, [articleId, colorDraft, createMutation, deleteManyMutation, highlights, openEditPopover, updateMutation, t])
 
   // 计算高亮半透明叠层几何与异侧段落前批注图标（相同位置只绘制一次底色，避免叠成深色）
   useLayoutEffect(() => {
@@ -668,7 +671,7 @@ export function ReaderHighlights({
           <HoverCardTrigger asChild>
             <button
               type="button"
-              aria-label={`查看本段 ${marker.items.length} 条批注`}
+              aria-label={t('note_show', {total: String(marker.items.length)})}
               className="inline-flex size-5 items-center justify-center rounded-md border border-border/80 bg-amber-500/15 text-amber-700 transition-colors hover:bg-amber-500/25 dark:text-amber-300"
               onClick={event => {
                 event.stopPropagation()
@@ -685,7 +688,7 @@ export function ReaderHighlights({
                 <div key={item.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <span className="inline-block size-2.5 rounded-full" style={{ backgroundColor: item.color || DEFAULT_HIGHLIGHT_COLOR }} />
-                    <span>{item.target_side === 'translation' ? '译文摘录' : '原文摘录'}</span>
+                    <span>{item.target_side === 'translation' ? t('note_translation') : t('note_original')}</span>
                   </div>
                   <blockquote className="border-l-2 border-border pl-2 text-foreground/90">{item.exact}</blockquote>
                   {item.note && <p className="whitespace-pre-wrap text-foreground">{item.note}</p>}
@@ -701,21 +704,21 @@ export function ReaderHighlights({
         <div
           ref={popoverRef}
           role="dialog"
-          aria-label={popover.kind === 'edit' ? '编辑高亮与批注' : '添加批注'}
+          aria-label={popover.kind === 'edit' ? t('note_edit') : t('note_add')}
           style={{ left: resolvedPos.left, top: resolvedPos.top }}
           className="fixed z-50 flex max-h-[min(380px,calc(100dvh-24px))] w-80 flex-col overflow-hidden rounded-xl border border-border bg-popover text-sm text-popover-foreground shadow-lg"
           onMouseDown={event => event.stopPropagation()}
         >
           {popover.kind === 'edit' && popover.items.length > 1 && (
             <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/35 px-3 py-1.5 text-[11px] text-muted-foreground">
-              <span>此处共有 {popover.items.length} 条记录（第 {popover.activeIndex + 1} 条）</span>
+              <span>{t('note_position', {total: String(popover.items.length), index: String(popover.activeIndex + 1)})}</span>
               <div className="flex items-center gap-0.5">
                 <Button
                   type="button"
                   size="icon-xs"
                   variant="ghost"
                   className="size-5"
-                  aria-label="上一条"
+                  aria-label={t('note_previous')}
                   onClick={() => switchEditIndex(popover.activeIndex - 1)}
                 >
                   <ChevronLeft className="size-3.5" />
@@ -725,7 +728,7 @@ export function ReaderHighlights({
                   size="icon-xs"
                   variant="ghost"
                   className="size-5"
-                  aria-label="下一条"
+                  aria-label={t('note_next')}
                   onClick={() => switchEditIndex(popover.activeIndex + 1)}
                 >
                   <ChevronRight className="size-3.5" />
@@ -740,7 +743,7 @@ export function ReaderHighlights({
                 <SimpleTooltip key={item.value} content={item.label}>
                   <button
                     type="button"
-                    aria-label={`选择颜色 ${item.label}`}
+                    aria-label={t('note_color', {color:item.label})}
                     style={{ backgroundColor: item.value }}
                     className={`size-5 rounded-full border transition-transform ${colorDraft.toLowerCase() === item.value.toLowerCase() ? 'scale-110 ring-2 ring-ring ring-offset-1' : 'border-foreground/15 hover:scale-105'}`}
                     onClick={() => setColorDraft(item.value)}
@@ -748,14 +751,14 @@ export function ReaderHighlights({
                 </SimpleTooltip>
               ))}
               <Popover.Root open={addingColor} onOpenChange={setAddingColor}>
-                <SimpleTooltip content="添加自定义颜色">
+                <SimpleTooltip content={t('note_custom')}>
                   <Popover.Trigger asChild>
                     <Button
                       type="button"
                       size="icon-xs"
                       variant="outline"
                       className="size-5 rounded-full"
-                      aria-label="添加自定义颜色"
+                      aria-label={t('note_custom')}
                     >
                       <Plus className="size-3" />
                     </Button>
@@ -773,20 +776,20 @@ export function ReaderHighlights({
                   >
                     <ColorPicker value={newColor} onChange={setNewColor} />
                     <div className="flex justify-end gap-1.5">
-                      <Button type="button" size="xs" variant="ghost" onClick={() => setAddingColor(false)}>取消</Button>
-                      <Button type="button" size="xs" onClick={() => addCustomColor(newColor)}>添加颜色</Button>
+                      <Button type="button" size="xs" variant="ghost" onClick={() => setAddingColor(false)}>{t('list_cancel')}</Button>
+                      <Button type="button" size="xs" onClick={() => addCustomColor(newColor)}>{t('note_newColor')}</Button>
                     </div>
                   </Popover.Content>
                 </Popover.Portal>
               </Popover.Root>
             </div>
             <div className="flex shrink-0 items-center gap-0.5">
-              <SimpleTooltip content="询问 AI">
+              <SimpleTooltip content={t('note_ask')}>
                 <Button
                   type="button"
                   size="icon-xs"
                   variant="ghost"
-                  aria-label="询问 AI"
+                  aria-label={t('note_ask')}
                   onClick={() => {
                     const text = activeEditItem?.exact ?? (popover.kind === 'create' ? popover.draftAnchor.exact : '')
                     sendQuoteToChat(text, { target: 'inline', context: { kind: 'article', id: articleId, label: articleTitle } })
@@ -802,7 +805,7 @@ export function ReaderHighlights({
             <Textarea
               ref={textareaRef}
               rows={3}
-              placeholder="写下你的批注或想法…"
+              placeholder={t('note_placeholder')}
               value={noteDraft}
               disabled={busy}
               onChange={event => setNoteDraft(event.target.value)}
@@ -827,14 +830,14 @@ export function ReaderHighlights({
                   disabled={busy}
                   onClick={() => deleteManyMutation.mutate([activeEditItem.id])}
                 >
-                  <Eraser className="size-3.5" />取消高亮
+                  <Eraser className="size-3.5" />{t('note_clear')}
                 </Button>
               )}
-              {isDirty && <span className="text-[11px] text-muted-foreground">未保存</span>}
+              {isDirty && <span className="text-[11px] text-muted-foreground">{t('note_dirty')}</span>}
             </div>
             <div className="flex items-center gap-1.5">
-              <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>取消</Button>
-              <Button type="button" size="xs" disabled={busy} onClick={submitPopover}>保存</Button>
+              <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => setPopover(null)}>{t('list_cancel')}</Button>
+              <Button type="button" size="xs" disabled={busy} onClick={submitPopover}>{t('note_save')}</Button>
             </div>
           </div>
         </div>,
@@ -845,7 +848,7 @@ export function ReaderHighlights({
         <div
           ref={hoverCardRef}
           role="dialog"
-          aria-label="批注预览"
+          aria-label={t('note_preview')}
           style={computePopoverPosition(hoverNote.anchorRect, 304, Math.min(280, 64 + hoverNote.items.length * 72))}
           className="fixed z-40 flex max-h-72 w-[304px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-xs text-popover-foreground shadow-lg"
           onMouseEnter={() => {
@@ -864,8 +867,8 @@ export function ReaderHighlights({
           }}
         >
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
-            <span>{hoverNote.items.length > 1 ? `共 ${hoverNote.items.length} 条批注` : '批注'}</span>
-            <span>点击可编辑</span>
+            <span>{hoverNote.items.length > 1 ? t('note_total', {total:String(hoverNote.items.length)}) : t('note_note')}</span>
+            <span>{t('note_click')}</span>
           </div>
           <div className="min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
             {hoverNote.items.map((item, idx) => (
@@ -881,25 +884,25 @@ export function ReaderHighlights({
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5 opacity-80 group-hover:opacity-100">
-                    <SimpleTooltip content="编辑批注">
+                    <SimpleTooltip content={t('note_modify')}>
                       <Button
                         type="button"
                         size="icon-xs"
                         variant="ghost"
                         className="size-5"
-                        aria-label="编辑批注"
+                        aria-label={t('note_modify')}
                         onClick={() => openEditPopover(hoverNote.items, hoverNote.anchorRect, idx)}
                       >
                         <Pencil className="size-3" />
                       </Button>
                     </SimpleTooltip>
-                    <SimpleTooltip content="取消高亮">
+                    <SimpleTooltip content={t('note_clear')}>
                       <Button
                         type="button"
                         size="icon-xs"
                         variant="ghost"
                         className="size-5 text-destructive hover:text-destructive"
-                        aria-label="取消高亮"
+                        aria-label={t('note_clear')}
                         disabled={busy}
                         onClick={() => deleteManyMutation.mutate([item.id])}
                       >

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { createPortal } from 'react-dom'
@@ -71,6 +72,7 @@ export function ArticleHTML({
   translationMode?: TranslationDisplayMode
   viewport: RefObject<HTMLDivElement | null>
 }) {
+  const t = useUI()
   const container = useRef<HTMLDivElement>(null)
   const renderedTranslations = useRef(new Map<string, { html: string; restore: () => void }>())
   const safeHTML = useMemo(() => ({ __html: html }), [html])
@@ -83,9 +85,9 @@ export function ArticleHTML({
       if (!readerImageID(image)) continue
       image.tabIndex = imagesAllowed ? 0 : -1
       image.setAttribute('role', 'button')
-      image.setAttribute('aria-label', image.alt ? `查看图片：${image.alt}` : '查看图片')
+      image.setAttribute('aria-label', image.alt ? t('notes_alt', {alt:image.alt}) : t('notes_image'))
     }
-  }, [html, imagesAllowed])
+  }, [html, imagesAllowed, t])
 
   useLayoutEffect(() => {
     const rendered = renderedTranslations.current

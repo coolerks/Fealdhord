@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useLocale } from '@/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,6 +19,7 @@ import type { Highlight } from '../../../bindings/github.com/coolerks/Fealdhord/
 const pageSize = 100
 
 export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string) => void }) {
+  const t = useUI()
   const locale = useLocale()
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), [locale])
   const client = useQueryClient()
@@ -31,7 +33,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const res = await libraryAPI.ListHighlights({ search: search.trim(), limit: pageSize, offset: pageParam })
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法加载笔记')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || t('notes_load'))
       return res.data
     },
     getNextPageParam: (page, _pages, offset) => {
@@ -46,16 +48,16 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
   const deleteMutation = useMutation({
     mutationFn: async (item: Highlight) => {
       const res = await libraryAPI.DeleteHighlight({ id: item.id })
-      if (!res.ok) throw new Error(res.error?.message || '删除失败')
+      if (!res.ok) throw new Error(res.error?.message || t('notes_removeError'))
       return item
     },
     onSuccess: item => {
       void client.invalidateQueries({ queryKey: allHighlightsKey })
       void client.invalidateQueries({ queryKey: articleHighlightsKey(item.article_id) })
-      void notify('已删除高亮笔记')
+      void notify(t('notes_deleted'))
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '删除失败', undefined, true)
+      void notify(error instanceof Error ? error.message : t('notes_removeError'), undefined, true)
     },
   })
 
@@ -70,14 +72,14 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
       if (existing) existing.items.push(item)
       else map.set(item.article_id, {
         articleId: item.article_id,
-        title: item.article_title || '无标题文章',
+        title: item.article_title || t('notes_untitled'),
         url: item.article_url,
         feedTitle: item.feed_title,
         items: [item],
       })
     }
     return Array.from(map.values())
-  }, [query.data?.pages])
+  }, [query.data?.pages, t])
 
   async function copyExportMarkdown(articleId = '') {
     if (exporting) return
@@ -85,31 +87,31 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
     try {
       const res = await libraryAPI.ExportHighlightsMarkdown({ article_id: articleId })
       if (!res.ok || !res.data) {
-        void notify(res.error?.message || '导出失败', undefined, true)
+        void notify(res.error?.message || t('notes_exportError'), undefined, true)
         return
       }
       if (!res.data.markdown) {
-        void notify('没有可导出的高亮笔记')
+        void notify(t('notes_noExport'))
         return
       }
       await native.copy(res.data.markdown)
-      void notify(`已复制 ${res.data.count} 条高亮的 Markdown，可直接粘贴至 Obsidian / Logseq`)
+      void notify(t('notes_copied', {total: String(res.data.count)}))
     } finally {
       setExporting(false)
     }
   }
 
   return (
-    <section ref={sectionRef} className="flex min-h-0 flex-1 flex-col" aria-label="高亮与笔记">
+    <section ref={sectionRef} className="flex min-h-0 flex-1 flex-col" aria-label={t('notes_title')}>
       <header className="workspace-toolbar articles-toolbar">
         <div className="articles-heading">
-          <h1>笔记</h1>
-          <span>{total} 条</span>
+          <h1>{t('nav_notes')}</h1>
+          <span>{t('notes_count', {total: String(total)})}</span>
         </div>
         <div className="toolbar-actions flex items-center gap-2">
           <Input
-            aria-label="搜索高亮与批注"
-            placeholder="搜索摘录、批注或文章…"
+            aria-label={t('notes_search')}
+            placeholder={t('notes_placeholder')}
             className="h-8 w-52"
             value={search}
             onChange={event => setSearch(event.target.value)}
@@ -121,20 +123,20 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
             disabled={exporting || total === 0}
             onClick={() => { void copyExportMarkdown('') }}
           >
-            <Copy className="size-3.5" />导出全部 Markdown
+            <Copy className="size-3.5" />{t('notes_exportAll')}
           </Button>
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-4 p-4">
-          {query.isPending && <p role="status" className="text-sm text-muted-foreground">正在加载笔记…</p>}
-          {query.isError && !query.isFetchNextPageError && <p role="alert" className="text-sm text-destructive">无法读取笔记，请重试。</p>}
+          {query.isPending && <p role="status" className="text-sm text-muted-foreground">{t('notes_pending')}</p>}
+          {query.isError && !query.isFetchNextPageError && <p role="alert" className="text-sm text-destructive">{t('notes_failed')}</p>}
           {query.isSuccess && grouped.length === 0 && (
             <Empty className="py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon"><Highlighter /></EmptyMedia>
-                <EmptyTitle>{search.trim() ? '没有匹配的笔记' : '还没有高亮与批注'}</EmptyTitle>
-                <EmptyDescription>在阅读文章时划选文字即可创建高亮或批注。</EmptyDescription>
+                <EmptyTitle>{search.trim() ? t('notes_none') : t('notes_empty')}</EmptyTitle>
+                <EmptyDescription>{t('notes_hint')}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           )}
@@ -153,10 +155,10 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button type="button" size="xs" variant="ghost" onClick={() => onOpenArticle(group.articleId)}>
-                    <BookOpen className="size-3.5" />打开原文
+                    <BookOpen className="size-3.5" />{t('action_original')}
                   </Button>
                   <Button type="button" size="xs" variant="ghost" disabled={exporting} onClick={() => { void copyExportMarkdown(group.articleId) }}>
-                    <Copy className="size-3.5" />导出 MD
+                    <Copy className="size-3.5" />{t('notes_md')}
                   </Button>
                 </div>
               </div>
@@ -181,8 +183,8 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
                             </p>
                           )}
                           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-                            <span>{item.target_side === 'translation' ? '译文' : '原文'}</span>
-                            {item.orphaned && <span className="text-amber-600 dark:text-amber-400">失效高亮</span>}
+                            <span>{item.target_side === 'translation' ? t('notes_translation') : t('notes_original')}</span>
+                            {item.orphaned && <span className="text-amber-600 dark:text-amber-400">{t('notes_orphan')}</span>}
                             {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
                           </div>
                         </div>
@@ -190,7 +192,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
                           type="button"
                           size="icon-xs"
                           variant="ghost"
-                          aria-label="删除高亮"
+                          aria-label={t('notes_remove')}
                           disabled={deleteMutation.isPending}
                           onClick={() => deleteMutation.mutate(item)}
                         >
@@ -206,7 +208,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
           {query.hasNextPage && (
             <Button type="button" size="sm" variant="outline" disabled={query.isFetching}
               onClick={() => { void query.fetchNextPage() }}>
-              {query.isFetchingNextPage ? '正在加载…' : query.isFetchNextPageError ? '重新加载更多笔记' : '加载更多笔记'}
+              {query.isFetchingNextPage ? t('notes_loading') : query.isFetchNextPageError ? t('notes_retry') : t('notes_more')}
             </Button>
           )}
         </div>
