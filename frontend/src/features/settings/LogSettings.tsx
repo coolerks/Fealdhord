@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
@@ -21,8 +21,8 @@ const availableDatesKey = ['app-log', 'available-dates'] as const
 const maxLiveEntries = 500
 const retentionSaveDelayMs = 500
 
-const levelOptions = [
-  { value: 'all', label: '所有', keywords: ['all', '全部', '所有'] },
+const levelOptions = (uiText: ReturnType<typeof useUI>) => [
+  { value: 'all', label: uiText('logView_all'), keywords: ['all', '全部'] },
   { value: 'DEBUG', label: 'DEBUG', keywords: ['debug', '调试'] },
   { value: 'INFO', label: 'INFO', keywords: ['info', '信息'] },
   { value: 'WARN', label: 'WARN', keywords: ['warn', 'warning', '警告'] },
@@ -49,11 +49,11 @@ function formatEntryClock(timestamp: number): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`
 }
 
-function formatFileSize(bytes: number): string {
+function formatFileSize(bytes: number, locale: string): string {
   if (bytes <= 0) return ''
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KB`
+  return `${(bytes / (1024 * 1024)).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`
 }
 
 function formatAttrs(attrs?: Record<string, unknown> | null): string {
@@ -69,6 +69,7 @@ function matchesLevel(entryLevel: string, filter: string): boolean {
 
 export function LogSettings() {
   const uiText = useUI()
+  const locale = useLocale()
   const client = useQueryClient()
   const preferences = useWorkspace(state => state.preferences)!
   const patch = useWorkspace(state => state.patch)
@@ -138,13 +139,13 @@ export function LogSettings() {
       }
     },
     onError: cause => {
-      void notify('无法使用日志文件夹', cause instanceof Error ? cause.message : undefined, true)
+      void notify(uiText('logView_unusable'), cause instanceof Error ? cause.message : undefined, true)
     },
   })
 
   const openDir = useMutation({
     mutationFn: () => logAPI.OpenDir(),
-    onError: () => { void notify('无法打开日志文件夹', undefined, true) },
+    onError: () => { void notify(uiText('logView_openError'), undefined, true) },
   })
 
   const exportRange = useMutation({
@@ -157,11 +158,11 @@ export function LogSettings() {
     }),
     onSuccess: result => {
       if (result.cancelled) return
-      void notify(`已导出 ${result.count} 条日志`, result.path)
+      void notify(uiText('logView_exported', { n: result.count.toLocaleString(locale) }), result.path)
     },
     onError: cause => {
-      const detail = cause instanceof Error ? cause.message : '请重试。'
-      void notify('导出日志失败', detail, true)
+      const detail = cause instanceof Error ? cause.message : uiText('logView_retry')
+      void notify(uiText('logView_exportError'), detail, true)
     },
   })
 
@@ -252,31 +253,33 @@ export function LogSettings() {
   const displayedDir = customDir || defaultDirQuery.data || ''
 
   const dateOptions = useMemo(() => availableDates.map((item, index) => {
-    const suffix = index === 0 ? '（今天）' : index === 1 ? '（昨天）' : ''
-    const sizeText = item.hasLog ? formatFileSize(item.size) : '无日志'
+    const parsed = new Date(item.date + 'T00:00:00')
+    const date = locale === 'zh-Hans' || Number.isNaN(parsed.getTime()) ? item.date : parsed.toLocaleDateString(locale)
+    const label = index === 0 ? uiText('logView_today', { date }) : index === 1 ? uiText('logView_yesterday', { date }) : date
+    const sizeText = item.hasLog ? formatFileSize(item.size, locale) : uiText('logView_none')
     return {
       value: item.date,
-      label: `${item.date}${suffix}`,
+      label,
       description: sizeText,
-      keywords: [item.date, suffix],
+      keywords: [item.date, label],
     }
-  }), [availableDates])
+  }), [availableDates, locale, uiText])
 
   return (
     <div className="space-y-6">
-      <SettingSection title="日志存储">
+      <SettingSection title={uiText('logView_storage')}>
         {storage && storage.state !== 'ready' && (
           <p role="alert" className="text-sm text-destructive">
-            {storage.state === 'pending' ? '日志存储设置尚未加载。' : '日志无法写入文件夹，请检查目录权限和磁盘空间。'}
-            新日志仅在实时视图中暂存。
+            {storage.state === 'pending' ? uiText('logView_pending') : uiText('logView_writeError')}
+            {uiText('logView_temporary')}
           </p>
         )}
         {storage?.state === 'ready' && storage.hasGap && (
-          <p role="status" className="text-sm text-muted-foreground">日志已恢复写入，本次运行期间的历史记录可能不完整。</p>
+          <p role="status" className="text-sm text-muted-foreground">{uiText('logView_recovered')}</p>
         )}
         <SettingCard>
           <SettingRow>
-            <FieldLabel htmlFor="log-retention-days" className="font-normal">日志保留天数</FieldLabel>
+            <FieldLabel htmlFor="log-retention-days" className="font-normal">{uiText('logView_retention')}</FieldLabel>
             <div className="flex items-center gap-2">
               <Input
                 id="log-retention-days"
@@ -303,14 +306,14 @@ export function LogSettings() {
                   }
                 }}
               />
-              <span className="text-xs text-muted-foreground">天（1–90）</span>
+              <span className="text-xs text-muted-foreground">{uiText('logView_days')}</span>
             </div>
           </SettingRow>
           <SettingRow className="flex-wrap gap-3">
             <div className="min-w-0 flex-1">
-              <div className="text-sm">日志文件夹</div>
+              <div className="text-sm">{uiText('logView_folder')}</div>
               <div className="mt-0.5 truncate text-xs text-muted-foreground" title={displayedDir}>
-                {displayedDir || '正在读取…'}
+                {displayedDir || uiText('common_loading')}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -321,7 +324,7 @@ export function LogSettings() {
                 disabled={pickDir.isPending}
                 onClick={() => pickDir.mutate()}
               >
-                选择目录
+                {uiText('logView_choose')}
               </Button>
               <Button
                 type="button"
@@ -329,10 +332,10 @@ export function LogSettings() {
                 variant="outline"
                 disabled={openDir.isPending}
                 onClick={() => openDir.mutate()}
-                aria-label="打开日志文件夹"
+                aria-label={uiText('logView_openFolder')}
               >
                 <FolderOpen className="size-3.5" aria-hidden="true" />
-                打开
+                {uiText('logView_open')}
               </Button>
               {customDir && (
                 <Button
@@ -343,7 +346,7 @@ export function LogSettings() {
                     patch({ log_dir: '' })
                     void client.invalidateQueries({ queryKey: availableDatesKey })
                   }}
-                  aria-label="恢复默认日志文件夹"
+                  aria-label={uiText('logView_reset')}
                 >
                   <RotateCcw className="size-3.5" aria-hidden="true" />
                   {uiText('look_reset')}
@@ -352,17 +355,17 @@ export function LogSettings() {
             </div>
           </SettingRow>
         </SettingCard>
-        {pickDir.isError && <FieldError>无法选择日志文件夹，请重试。</FieldError>}
+        {pickDir.isError && <FieldError>{uiText('logView_pickError')}</FieldError>}
       </SettingSection>
 
       <Tabs value={mode} onValueChange={next => { if (next === 'live' || next === 'history') setMode(next) }} className="block">
         <SettingSection
-          title="运行日志"
+          title={uiText('logView_title')}
           actions={
             <TabsList
-              aria-label="日志查看模式"
+              aria-label={uiText('logView_mode')}
             >
-              <TabsTrigger value="live">实时</TabsTrigger>
+              <TabsTrigger value="live">{uiText('logView_live')}</TabsTrigger>
               <TabsTrigger value="history">{uiText('menu_history')}</TabsTrigger>
             </TabsList>
           }
@@ -373,17 +376,17 @@ export function LogSettings() {
                 <div className="flex flex-wrap items-center gap-2">
                   <SearchableSelect
                     id="log-level-filter"
-                    label="日志级别"
+                    label={uiText('logView_level')}
                     className="min-w-28"
                     value={level}
-                    options={levelOptions}
+                    options={levelOptions(uiText)}
                     onValueChange={setLevel}
                   />
                   {mode === 'history' && (
                     <>
                       <SearchableSelect
                         id="log-date-filter"
-                        label="日志日期"
+                        label={uiText('logView_date')}
                         className="min-w-44"
                         placeholder={uiText('day_choose')}
                         disabled={dateOptions.length === 0}
@@ -393,7 +396,7 @@ export function LogSettings() {
                       />
                       <div className="flex items-center gap-1.5">
                         <Input
-                          aria-label="开始时间"
+                          aria-label={uiText('logView_start')}
                           type="time"
                           className="w-28"
                           value={startTime}
@@ -402,7 +405,7 @@ export function LogSettings() {
                         />
                         <span className="text-xs text-muted-foreground">{uiText('common_to')}</span>
                         <Input
-                          aria-label="结束时间"
+                          aria-label={uiText('logView_end')}
                           type="time"
                           className="w-28"
                           value={endTime}
@@ -424,7 +427,7 @@ export function LogSettings() {
                         onClick={() => setPaused(prev => !prev)}
                       >
                         {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
-                        {paused ? '继续滚动' : '暂停滚动'}
+                        {paused ? uiText('logView_resume') : uiText('logView_pause')}
                       </Button>
                       <Button
                         type="button"
@@ -434,7 +437,7 @@ export function LogSettings() {
                         onClick={() => setLiveEntries([])}
                       >
                         <Trash2 className="size-3.5" aria-hidden="true" />
-                        清空视图
+                        {uiText('logView_clear')}
                       </Button>
                     </>
                   ) : (
@@ -446,7 +449,7 @@ export function LogSettings() {
                       onClick={() => exportRange.mutate()}
                     >
                       <Download className="size-3.5" aria-hidden="true" />
-                      {exportRange.isPending ? '导出中…' : '导出日志'}
+                      {exportRange.isPending ? uiText('logView_exporting') : uiText('logView_export')}
                     </Button>
                   )}
                 </div>
@@ -454,28 +457,28 @@ export function LogSettings() {
 
               {invalidTimeRange && (
                 <div className="px-3.5 py-2">
-                  <FieldError>结束时间不能早于开始时间。</FieldError>
+                  <FieldError>{uiText('logView_range')}</FieldError>
                 </div>
               )}
 
               {mode === 'history' && historyQuery.isError && (
                 <div className="px-3.5 py-2">
-                  <FieldError>{historyQuery.error instanceof Error ? historyQuery.error.message : '读取历史日志失败。'}</FieldError>
+                  <FieldError>{historyQuery.error instanceof Error ? historyQuery.error.message : uiText('logView_historyError')}</FieldError>
                 </div>
               )}
 
               <div
                 ref={viewportRef}
                 role="log"
-                aria-label="后端运行日志"
+                aria-label={uiText('logView_backend')}
                 aria-live={mode === 'live' && !paused ? 'polite' : 'off'}
                 className="h-96 select-text overflow-y-auto bg-muted/20 p-3 font-mono text-xs leading-relaxed"
               >
                 {mode === 'history' && historyQuery.isFetching ? (
-                  <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">正在加载日志…</p>
+                  <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">{uiText('logView_loading')}</p>
                 ) : displayedEntries.length === 0 ? (
                   <p className="py-12 text-center font-sans text-[13px] text-muted-foreground">
-                    {mode === 'live' ? '暂无运行日志' : '该时间范围内没有匹配的日志'}
+                    {mode === 'live' ? uiText('logView_empty') : uiText('logView_noMatch')}
                   </p>
                 ) : (
                   <ul className="space-y-1">
@@ -499,7 +502,7 @@ export function LogSettings() {
 
               {mode === 'history' && historyQuery.data?.truncated && (
                 <div className="border-t border-border px-3.5 py-2 text-xs text-muted-foreground">
-                  仅展示前 {displayedEntries.length} 条（共 {historyQuery.data.total} 条），点击「导出日志」可导出全部匹配记录。
+                  {uiText('logView_limit', { shown: displayedEntries.length.toLocaleString(locale), total: historyQuery.data.total.toLocaleString(locale) })}
                 </div>
               )}
             </SettingCard>
