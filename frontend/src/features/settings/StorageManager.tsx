@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Database, Eye, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
@@ -20,7 +20,7 @@ import type { ArticleCleanupRequest } from '../../../bindings/github.com/coolerk
 
 const storageScanKey = ['library', 'storage-scan'] as const
 
-function formatBytes(bytes: number): string {
+function localizedBytes(bytes: number, locale: string): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB']
   let val = bytes
@@ -29,16 +29,16 @@ function formatBytes(bytes: number): string {
     val /= 1024
     idx++
   }
-  return `${val >= 100 || idx === 0 ? Math.round(val) : val.toFixed(1)} ${units[idx]}`
+  return `${val >= 100 || idx === 0 ? Math.round(val) : val.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${units[idx]}`
 }
 
-const cleanupTimeOptions = [
-  { value: '365', label: '早于 1 年' },
-  { value: '180', label: '早于 180 天' },
-  { value: '90', label: '早于 90 天' },
-  { value: '30', label: '早于 30 天' },
-  { value: '0', label: '不限时间' },
-  { value: 'custom', label: '自定义天数…' },
+const cleanupTimeOptions = (uiText: ReturnType<typeof useUI>) => [
+  { value: '365', label: uiText('storageView_year') },
+  { value: '180', label: uiText('storageView_older', { n: '180' }) },
+  { value: '90', label: uiText('storageView_older', { n: '90' }) },
+  { value: '30', label: uiText('storageView_older', { n: '30' }) },
+  { value: '0', label: uiText('storageView_any') },
+  { value: 'custom', label: uiText('storageView_custom') },
 ]
 
 function bucketToPreset(key: string): { preset: string; custom?: string } | null {
@@ -65,12 +65,22 @@ type CleanupPreview = { request: ArticleCleanupRequest; result: ArticleCleanupPr
 
 export function StorageManager() {
   const uiText = useUI()
+  const locale = useLocale()
+  const formatBytes = (bytes: number) => localizedBytes(bytes, locale)
+  const number = (n: number) => (n ?? 0).toLocaleString(locale)
+  const bucketLabels: Record<string, string> = {
+    '7d': uiText('storageView_week'),
+    '30d': uiText('storageView_rangeDays', { range: '7–30' }),
+    '90d': uiText('storageView_rangeDays', { range: '30–90' }),
+    '365d': uiText('storageView_rangeYear'),
+    older: uiText('storageView_year'),
+  }
   const client = useQueryClient()
   const scan = useQuery({
     queryKey: storageScanKey,
     queryFn: async () => {
       const res = await libraryAPI.ScanStorage()
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '无法扫描存储占用')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('storageView_scanError'))
       return res.data
     },
     retry: false,
@@ -112,7 +122,7 @@ export function StorageManager() {
     queryKey: ['library', 'cleanup-preview', cleanupRequest],
     queryFn: async () => {
       const res = await libraryAPI.PreviewArticleCleanup(cleanupRequest)
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '预览失败')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('storageView_previewFailed'))
       return { request: cleanupRequest, result: res.data } satisfies CleanupPreview
     },
     enabled: validTime,
@@ -130,34 +140,34 @@ export function StorageManager() {
   const coreDbBytes = Math.max(0, dbBytes - rebuildableDbBytes)
 
   const segments = [
-    { key: 'media', label: '图片缓存', bytes: mediaBytes, color: 'bg-sky-500' },
-    { key: 'db', label: '文章数据库', bytes: coreDbBytes, color: 'bg-emerald-500' },
-    { key: 'rebuildable', label: '正文与 AI 缓存', bytes: rebuildableDbBytes, color: 'bg-amber-500' },
+    { key: 'media', label: uiText('storageView_media'), bytes: mediaBytes, color: 'bg-sky-500' },
+    { key: 'db', label: uiText('storageView_db'), bytes: coreDbBytes, color: 'bg-emerald-500' },
+    { key: 'rebuildable', label: uiText('storageView_rebuild'), bytes: rebuildableDbBytes, color: 'bg-amber-500' },
   ]
 
   const cacheRows = [
     {
       key: 'media' as const,
-      label: '图片缓存',
-      meta: mediaBytes > 0 ? '本地图片' : '空',
+      label: uiText('storageView_media'),
+      meta: mediaBytes > 0 ? uiText('storageView_local') : uiText('storageView_empty'),
       bytes: mediaBytes,
     },
     {
       key: 'reader' as const,
-      label: 'Reader 正文缓存',
-      meta: data ? `${data.reader_cache_count} 篇` : '',
+      label: uiText('storageView_reader'),
+      meta: data ? uiText('storageView_articles', { n: number(data.reader_cache_count) }) : '',
       bytes: readerBytes,
     },
     {
       key: 'translation' as const,
-      label: '译文缓存',
-      meta: data ? `${data.translation_cache_count} 条` : '',
+      label: uiText('storageView_translation'),
+      meta: data ? uiText('storageView_entries', { n: number(data.translation_cache_count) }) : '',
       bytes: translationBytes,
     },
     {
       key: 'summary' as const,
-      label: '摘要缓存',
-      meta: data ? `${data.summary_cache_count} 条` : '',
+      label: uiText('storageView_summary'),
+      meta: data ? uiText('storageView_entries', { n: number(data.summary_cache_count) }) : '',
       bytes: summaryBytes,
     },
   ]
@@ -177,7 +187,7 @@ export function StorageManager() {
         translation_cache: selectedCaches.translation,
         summary_cache: selectedCaches.summary,
       })
-      if (!res.ok) throw new Error(res.error?.message || '清理缓存失败')
+      if (!res.ok) throw new Error(res.error?.message || uiText('storageView_cacheError'))
       return res.data
     },
     onSuccess: () => {
@@ -185,23 +195,24 @@ export function StorageManager() {
       setSelectedCaches({ media: false, reader: false, translation: false, summary: false })
       void client.invalidateQueries({ queryKey: storageScanKey })
       void client.invalidateQueries({ queryKey: ['media', 'cache-size'] })
-      void notify('所选缓存已清理（文章记录未受影响）')
+      void notify(uiText('storageView_cacheDone'))
     },
   })
 
   const compactMutation = useMutation({
     mutationFn: async () => {
       const res = await libraryAPI.CompactDatabase()
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '压缩数据库失败')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('storageView_compactError'))
       return res.data
     },
     onSuccess: res => {
       void client.invalidateQueries({ queryKey: storageScanKey })
       const saved = Math.max(0, res.before_bytes - res.after_bytes)
-      void notify(`数据库已压缩（${formatBytes(res.before_bytes)} → ${formatBytes(res.after_bytes)}${saved > 0 ? `，释放 ${formatBytes(saved)}` : ''}）`)
+      const sizes = { before: formatBytes(res.before_bytes), after: formatBytes(res.after_bytes) }
+      void notify(saved > 0 ? uiText('storageView_saved', { ...sizes, size: formatBytes(saved) }) : uiText('storageView_compacted', sizes))
     },
     onError: error => {
-      void notify(error instanceof Error ? error.message : '压缩数据库失败', undefined, true)
+      void notify(error instanceof Error ? error.message : uiText('storageView_compactError'), undefined, true)
     },
   })
 
@@ -217,7 +228,7 @@ export function StorageManager() {
         void notify(res.error.message, undefined, true)
         return
       }
-      if (!res.ok || !res.data) throw new Error(res.error?.message || '清理文章失败')
+      if (!res.ok || !res.data) throw new Error(res.error?.message || uiText('storageView_articleError'))
       return res.data
     },
     onSuccess: res => {
@@ -228,51 +239,52 @@ export function StorageManager() {
       void client.invalidateQueries({ queryKey: storageScanKey })
       void client.invalidateQueries({ queryKey: ['library', 'cleanup-preview'] })
       void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-      void notify(`已彻底清理 ${res.deleted} 篇文章（已自动创建一致快照）`)
+      void notify(uiText('storageView_deleted', { n: number(res.deleted) }))
     },
   })
 
-  const currentPreview = livePreview.data
+  const currentPreview = validTime && keyword.trim() === debouncedKeyword ? livePreview.data : undefined
   const matchCount = currentPreview?.result.count ?? 0
   const sampleTitles = currentPreview?.result.sample_titles ?? []
 
   return (
     <>
       <SettingSection
-        title="存储空间管理"
+        title={uiText('storageView_title')}
         actions={
           <div className="flex items-center gap-1.5">
             <Button type="button" size="sm" variant="outline" disabled={scan.isFetching} onClick={() => { void scan.refetch() }}>
-              <RefreshCw className={cn('size-3.5', scan.isFetching && 'animate-spin')} />重新扫描
+              <RefreshCw className={cn('size-3.5', scan.isFetching && 'animate-spin')} />{uiText('storageView_rescan')}
             </Button>
             <Button type="button" size="sm" variant="outline" disabled={compactMutation.isPending} onClick={() => compactMutation.mutate()}>
-              <Database className="size-3.5" />{compactMutation.isPending ? '压缩中…' : '压缩数据库'}
+              <Database className="size-3.5" />{compactMutation.isPending ? uiText('storageView_compacting') : uiText('storageView_compact')}
             </Button>
           </div>
         }
       >
         <SettingCard>
-          {scan.isPending && <SettingRow><span className="text-[13px] text-muted-foreground" role="status">正在扫描本地存储…</span></SettingRow>}
-          {scan.isError && <SettingRow><FieldError>无法扫描本地存储占用。</FieldError></SettingRow>}
+          {scan.isPending && <SettingRow><span className="text-[13px] text-muted-foreground" role="status">{uiText('storageView_scanning')}</span></SettingRow>}
+          {scan.isError && <SettingRow><FieldError>{uiText('storageView_unavailable')}</FieldError></SettingRow>}
           {data && (
             <div className="space-y-3 px-3.5 py-3">
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                   <span className="text-lg font-semibold tabular-nums">{formatBytes(totalBytes)}</span>
                   <span className="text-xs text-muted-foreground">
-                    活跃 {data.article_count} 篇{data.archived_article_count > 0 ? ` · 已归档 ${data.archived_article_count} 篇` : ''}
+                    {uiText('storageView_active', { n: number(data.article_count) })}
+                    {data.archived_article_count > 0 && <> · {uiText('storageView_archived', { n: number(data.archived_article_count) })}</>}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  全文索引约 {formatBytes(data.fts_bytes)}
+                  {uiText('storageView_index', { size: formatBytes(data.fts_bytes) })}
                 </span>
               </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label="存储占用分布">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted" role="img" aria-label={uiText('storageView_distribution')}>
                 {segments.map(seg => {
                   if (totalBytes <= 0 || seg.bytes <= 0) return null
                   const ratio = (seg.bytes / totalBytes) * 100
                   return (
-                    <SimpleTooltip key={seg.key} content={`${seg.label}：${formatBytes(seg.bytes)}`}>
+                    <SimpleTooltip key={seg.key} content={`${seg.label} · ${formatBytes(seg.bytes)}`}>
                       <div
                         className={cn('h-full transition-all first:rounded-l-full last:rounded-r-full', seg.color)}
                         style={{ width: `${ratio}%`, minWidth: '4px' }}
@@ -320,7 +332,7 @@ export function StorageManager() {
           {data && (
             <SettingRow className="bg-muted/20">
               <span className="text-xs text-muted-foreground tabular-nums">
-                {anyCacheSelected ? `已选 ${formatBytes(selectedCacheBytes)} 可重建缓存` : '勾选可重建缓存进行清理，不删除文章'}
+                {anyCacheSelected ? uiText('storageView_selected', { size: formatBytes(selectedCacheBytes) }) : uiText('storageView_hint')}
               </span>
               <Button
                 type="button"
@@ -329,19 +341,21 @@ export function StorageManager() {
                 disabled={!anyCacheSelected || cleanCacheMutation.isPending}
                 onClick={() => setConfirmCleanCache(true)}
               >
-                {cleanCacheMutation.isPending ? '清理中…' : '清理已选缓存'}
+                {cleanCacheMutation.isPending ? uiText('storageView_clearing') : uiText('storageView_clear')}
               </Button>
             </SettingRow>
           )}
         </SettingCard>
       </SettingSection>
 
-      <SettingSection title="文章清理">
+      <SettingSection title={uiText('storageView_cleanup')}>
         {data && (data.time_buckets ?? []).length > 0 && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {(data.time_buckets ?? []).map(bucket => {
-              const target = bucketToPreset(bucket.key)
-              const active = isBucketActive(bucket.key, timePreset, customDays)
+              const aliases: Record<string, string> = { older: 'gt_365d', '365d': '90_365d', '90d': '30_90d', '30d': '7_30d' }
+              const bucketKey = aliases[bucket.key] ?? bucket.key
+              const target = bucketToPreset(bucketKey)
+              const active = isBucketActive(bucketKey, timePreset, customDays)
               return (
                 <button
                   key={bucket.key}
@@ -359,8 +373,8 @@ export function StorageManager() {
                       : 'border-border bg-card/50 hover:border-ring/60 hover:bg-muted/30',
                   )}
                 >
-                  <div className="text-muted-foreground">{bucket.label}</div>
-                  <div className="mt-0.5 text-[13px] font-semibold tabular-nums">{bucket.count} 篇</div>
+                  <div className="text-muted-foreground">{bucketLabels[bucket.key] ?? bucket.label}</div>
+                  <div className="mt-0.5 text-[13px] font-semibold tabular-nums">{uiText('storageView_articles', { n: number(bucket.count) })}</div>
                   <div className="text-[11px] text-muted-foreground tabular-nums">{formatBytes(bucket.bytes)}</div>
                 </button>
               )
@@ -370,14 +384,14 @@ export function StorageManager() {
 
         <SettingCard>
           <SettingRow>
-            <FieldLabel htmlFor="cleanup-time-range" className="font-normal">时间范围</FieldLabel>
+            <FieldLabel htmlFor="cleanup-time-range" className="font-normal">{uiText('storageView_time')}</FieldLabel>
             <div className="flex items-center gap-2">
               <SearchableSelect
                 id="cleanup-time-range"
-                label="时间范围"
+                label={uiText('storageView_time')}
                 className="w-40"
                 value={timePreset}
-                options={cleanupTimeOptions}
+                options={cleanupTimeOptions(uiText)}
                 onValueChange={setTimePreset}
               />
               {timePreset === 'custom' && (
@@ -392,53 +406,53 @@ export function StorageManager() {
                     value={customDays}
                     onChange={event => setCustomDays(event.target.value)}
                   />
-                  <span className="text-xs text-muted-foreground">天</span>
+                  <span className="text-xs text-muted-foreground">{uiText('storageView_days')}</span>
                 </div>
               )}
             </div>
           </SettingRow>
 
           <SettingRow>
-            <FieldLabel htmlFor="cleanup-keyword" className="font-normal">关键词筛选</FieldLabel>
+            <FieldLabel htmlFor="cleanup-keyword" className="font-normal">{uiText('storageView_keyword')}</FieldLabel>
             <Input
               id="cleanup-keyword"
               className="w-56"
-              placeholder="匹配标题、摘要或正文（可选）"
+              placeholder={uiText('storageView_placeholder')}
               value={keyword}
               onChange={event => setKeyword(event.target.value)}
             />
           </SettingRow>
 
           <SettingRow>
-            <FieldLabel htmlFor="cleanup-protect-unread" className="font-normal">保护未读文章</FieldLabel>
+            <FieldLabel htmlFor="cleanup-protect-unread" className="font-normal">{uiText('storageView_unread')}</FieldLabel>
             <Switch id="cleanup-protect-unread" checked={protectUnread} onCheckedChange={setProtectUnread} />
           </SettingRow>
 
           <SettingRow>
-            <FieldLabel htmlFor="cleanup-protect-chat" className="font-normal">保护被 AI 会话引用的文章</FieldLabel>
+            <FieldLabel htmlFor="cleanup-protect-chat" className="font-normal">{uiText('storageView_chat')}</FieldLabel>
             <Switch id="cleanup-protect-chat" checked={protectChat} onCheckedChange={setProtectChat} />
           </SettingRow>
 
           <SettingRow className="bg-muted/20">
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {livePreview.isFetching ? (
-                <span className="text-muted-foreground" role="status">正在计算匹配文章…</span>
+                <span className="text-muted-foreground" role="status">{uiText('storageView_calculating')}</span>
               ) : livePreview.isError ? (
-                <FieldError>预览失败，请检查筛选条件。</FieldError>
+                <FieldError>{uiText('storageView_checkFilters')}</FieldError>
               ) : (
                 <span className="text-muted-foreground" role="status">
-                  匹配 <span className="font-semibold text-foreground tabular-nums">{matchCount}</span> 篇
-                  {matchCount > 0 && `（约 ${formatBytes(currentPreview?.result.estimated_bytes ?? 0)}）`}
+                  {uiText('storageView_matches', { n: number(matchCount) })}
+                  {matchCount > 0 && uiText('storageView_estimate', { size: formatBytes(currentPreview?.result.estimated_bytes ?? 0) })}
                 </span>
               )}
               <StatusBadge tone="active" className="gap-1">
-                <ShieldCheck className="size-3" />已保护收藏与高亮
+                <ShieldCheck className="size-3" />{uiText('storageView_protected')}
               </StatusBadge>
             </div>
             <div className="flex items-center gap-1.5">
               {matchCount > 0 && sampleTitles.length > 0 && (
                 <Button type="button" size="sm" variant="outline" onClick={() => setSampleOpen(true)}>
-                  <Eye className="size-3.5" />查看名单
+                  <Eye className="size-3.5" />{uiText('storageView_view')}
                 </Button>
               )}
               <Button
@@ -452,7 +466,7 @@ export function StorageManager() {
                 }}
               >
                 <Trash2 className="size-3.5" />
-                {matchCount > 0 ? `清理 ${matchCount} 篇文章` : '清理文章'}
+                {matchCount > 0 ? uiText('storageView_delete', { n: number(matchCount) }) : uiText('storageView_remove')}
               </Button>
             </div>
           </SettingRow>
@@ -462,7 +476,7 @@ export function StorageManager() {
       <Dialog open={sampleOpen} onOpenChange={setSampleOpen}>
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>待清理文章样本（共匹配 {matchCount} 篇）</DialogTitle>
+            <DialogTitle>{uiText('storageView_sample', { n: number(matchCount) })}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <ul className="divide-y divide-border text-xs">
@@ -472,7 +486,7 @@ export function StorageManager() {
             </ul>
             {matchCount > sampleTitles.length && (
               <p className="mt-2 text-xs text-muted-foreground">
-                仅展示前 {sampleTitles.length} 篇样本，共将清理 {matchCount} 篇文章。
+                {uiText('storageView_sampleInfo', { shown: number(sampleTitles.length), total: number(matchCount) })}
               </p>
             )}
           </DialogBody>
@@ -482,13 +496,14 @@ export function StorageManager() {
               type="button"
               size="sm"
               variant="destructive"
+              disabled={!currentPreview || !matchCount || livePreview.isFetching}
               onClick={() => {
                 setSampleOpen(false)
                 executeCleanupMutation.reset()
                 if (currentPreview) setConfirmation(currentPreview)
               }}
             >
-              <Trash2 className="size-3.5" />清理 {matchCount} 篇文章
+              <Trash2 className="size-3.5" />{uiText('storageView_delete', { n: number(matchCount) })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -496,23 +511,23 @@ export function StorageManager() {
 
       <ConfirmDialog
         open={confirmCleanCache}
-        title="确认清理所选缓存？"
-        description="仅清理勾选的可重建缓存，不会删除任何文章、收藏或高亮笔记。清理后建议执行一次压缩数据库以回收磁盘空间。"
-        confirmLabel="确认清理"
+        title={uiText('storageView_confirmCache')}
+        description={uiText('storageView_cacheWarning')}
+        confirmLabel={uiText('storageView_confirm')}
         busy={cleanCacheMutation.isPending}
-        error={cleanCacheMutation.isError ? (cleanCacheMutation.error instanceof Error ? cleanCacheMutation.error.message : '清理失败') : undefined}
+        error={cleanCacheMutation.isError ? (cleanCacheMutation.error instanceof Error ? cleanCacheMutation.error.message : uiText('storageView_failed')) : undefined}
         onOpenChange={open => { if (!open && !cleanCacheMutation.isPending) setConfirmCleanCache(false) }}
         onConfirm={() => cleanCacheMutation.mutate()}
       />
 
       <ConfirmDialog
         open={Boolean(confirmation)}
-        title={`确认永久删除 ${confirmation?.result.count ?? 0} 篇文章？`}
-        description="清理前将自动创建一致数据库快照。删除后的文章无法恢复，订阅刷新时也不会再重新拉取，关联的 AI 会话将变为只读。"
+        title={uiText('storageView_confirmDelete', { n: number(confirmation?.result.count ?? 0) })}
+        description={uiText('storageView_warning')}
         confirmLabel={uiText('shell_confirmDelete')}
         destructive
         busy={executeCleanupMutation.isPending}
-        error={executeCleanupMutation.isError ? (executeCleanupMutation.error instanceof Error ? executeCleanupMutation.error.message : '清理失败') : undefined}
+        error={executeCleanupMutation.isError ? (executeCleanupMutation.error instanceof Error ? executeCleanupMutation.error.message : uiText('storageView_failed')) : undefined}
         onOpenChange={open => { if (!open && !executeCleanupMutation.isPending) setConfirmation(null) }}
         onConfirm={() => { if (confirmation) executeCleanupMutation.mutate(confirmation) }}
       />
