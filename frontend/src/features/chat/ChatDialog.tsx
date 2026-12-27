@@ -111,12 +111,6 @@ function chatTransition(mode: WorkspaceView['motionMode'], active: boolean) {
   }
 }
 
-const statusLabels: Record<string, string> = {
-  failed: '回复失败',
-  cancelled: '已取消',
-  interrupted: '上次回复已中断',
-}
-
 export function InlineChatSession({ inline }: { inline: InlineChatView }) {
   const target = { kind: inline.kind, id: inline.id, label: inline.label }
   return <ChatSession key={`inline:${inline.kind}:${inline.id}`} target={target} close={inline.onClose} inline={inline} />
@@ -157,6 +151,11 @@ function ChatSession({ target, close, workspace, inline }: {
 }) {
   const uiText = useUI()
   const locale = useLocale()
+  const statusLabels: Record<string, string> = {
+    failed: uiText('chatMsg_failed'),
+    cancelled: uiText('delivery_cancelled'),
+    interrupted: uiText('chatMsg_interrupted'),
+  }
   const rich = Boolean(workspace || inline)
   const cache = useQueryClient()
   const showSettings = useWorkspace(state => state.showSettings)
@@ -478,7 +477,7 @@ function ChatSession({ target, close, workspace, inline }: {
         composer.current?.focus({ preventScroll: true })
       }
     },
-    onError: () => { void notify('无法创建聊天分支', undefined, true) },
+    onError: () => { void notify(uiText('chatMsg_branch'), undefined, true) },
   })
   const manageConversation = useMutation({
     mutationFn: async ({ action, item }: { action: ConversationAction; item: Conversation }) => {
@@ -521,7 +520,7 @@ function ChatSession({ target, close, workspace, inline }: {
         return
       }
       return api.OpenWorkspacePath(convId, target.path)
-    }).catch(() => notify('无法打开会话目录', undefined, true))
+    }).catch(() => notify(uiText('chatMsg_folder'), undefined, true))
   }
   function openGroupFolder(group: Group) {
     void api.GroupDetails(group.id).then(details => {
@@ -745,7 +744,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const pendingSkill = useChatTarget(state => workspace ? state.pendingSkill : null)
   const applyPendingSkill = useEffectEvent((name: string) => {
     if (selectedSkills.length >= 3 && !selectedSkills.includes(name)) {
-      void notify('最多选择 3 个 Skill，请先移除一个。')
+      void notify(uiText('chatMsg_skillLimit'))
       return
     }
     setSelectedSkills(current => addChatSkill(current, name))
@@ -987,7 +986,7 @@ function ChatSession({ target, close, workspace, inline }: {
         useWorkspace.getState().patch({ selected_article_id: article.id, reader_open: true })
         if (workspace) close()
       }).catch(() => {
-        if (navigation === openUINavigation.current) void notify('无法打开文章', undefined, true)
+        if (navigation === openUINavigation.current) void notify(uiText('chatMsg_article'), undefined, true)
       })
       return
     }
@@ -1025,7 +1024,7 @@ function ChatSession({ target, close, workspace, inline }: {
       const rawUrl = typeof event.params?.url === 'string' ? event.params.url : ''
       const safeUrl = safeExternalURL(rawUrl)
       if (!safeUrl) {
-        void notify('无效的订阅源地址', undefined, true)
+        void notify(uiText('chatMsg_feed'), undefined, true)
         return
       }
       const title = typeof event.params?.title === 'string' ? event.params.title.trim() : undefined
@@ -1388,11 +1387,11 @@ function ChatSession({ target, close, workspace, inline }: {
           )}
         {statusLabels[message.status] && <p className={cn('mt-1 text-sm', message.status === 'failed' ? 'text-destructive' : 'text-muted-foreground')}>
           {statusLabels[message.status]}{message.details?.limit
-            ? ` · 已达到${message.details.limit.kind === 'model_rounds' ? '模型轮次' : '工具调用'}上限（${message.details.limit.value}${message.details.limit.kind === 'model_rounds' ? ' 轮' : ' 次'}），已保留部分回复。`
+            ? <> · {uiText(message.details.limit.kind === 'model_rounds' ? 'chatMsg_rounds' : 'chatMsg_tools', { n: message.details.limit.value.toLocaleString(locale) })}</>
             : errorLabels[message.errorCode] && ` · ${errorLabels[message.errorCode]}`}
           {rich && message.details?.limit && <Button type="button" size="xs" variant="link"
-            onClick={() => showSettings('chat')}>在设置中修改上限</Button>}
-          {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && ` · 已自动重试 ${message.details?.work?.retryCount} 次`}
+            onClick={() => showSettings('chat')}>{uiText('chatMsg_settings')}</Button>}
+          {message.status === 'failed' && Boolean(message.details?.work?.retryCount) && <> · {uiText('chatMsg_retries', { n: (message.details?.work?.retryCount ?? 0).toLocaleString(locale) })}</>}
         </p>}
         {message.role === 'assistant' && message.status !== 'running' && <ReplyActions message={message} branchDisabled={branch.isPending || send.isPending || isReadOnlyConversation}
           onBranch={() => branch.mutate({ id: conversationId, messageId: message.id })} />}
@@ -1446,12 +1445,12 @@ function ChatSession({ target, close, workspace, inline }: {
             </Button>
           )}
         </section>
-      ) : inlinePlan ? <section aria-label="计划确认" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+      ) : inlinePlan ? <section aria-label={uiText('chatMsg_plan')} className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         {rich && <div className="flex">{approvalSelect}</div>}
         <PlanConfirmPrompt key={inlinePlan.id} pending={inlinePlan}
           onDecision={decision => { if (decision === 'approve' || decision === 'reject') setPlanMode(false) }}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
-      </section> : inlineQuestion ? <section aria-label="AI 提问" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+      </section> : inlineQuestion ? <section aria-label={uiText('chatMsg_question')} className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         {rich && <div className="flex">{approvalSelect}</div>}
         <UserQuestionPrompt key={inlineQuestion.id} pending={inlineQuestion}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
@@ -1470,7 +1469,7 @@ function ChatSession({ target, close, workspace, inline }: {
           {selection.trim() && <div className="chat-chip max-w-full border-border/80 bg-muted/60">
             <MessageSquareText className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
             <SimpleTooltip content={selection}><span className="truncate">{selection.replace(/\s+/g, ' ').trim()}</span></SimpleTooltip>
-            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label="移除引用" disabled={send.isPending}
+            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={uiText('chatMsg_unquote')} disabled={send.isPending}
               onClick={() => setSelection('')}><X /></Button>
           </div>}
           {planMode && <div className="chat-chip border-primary/40 bg-primary/10 text-primary">
@@ -1492,11 +1491,11 @@ function ChatSession({ target, close, workspace, inline }: {
                   ? <ImageIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                   : <FileIcon className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
             <SimpleTooltip content={item.path || item.name}><span className="truncate">{item.name}</span></SimpleTooltip>
-            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={`移除 ${item.name}`} disabled={send.isPending}
+            <Button type="button" size="icon-xs" variant="ghost" className="size-5 rounded-full" aria-label={uiText('chatMsg_remove', { name: item.name })} disabled={send.isPending}
               onClick={() => setAttachments(current => current.filter(entry => entry.id !== item.id))}><X /></Button>
           </div>)}
         </div>}
-        <Textarea ref={composer} className="chat-input" aria-label="消息"
+        <Textarea ref={composer} className="chat-input" aria-label={uiText('chatMsg_message')}
           placeholder={active ? (busySendMode === 'steer' ? uiText('queue_guideInput') : uiText('queue_input')) : inline ? uiText('queue_inline') : uiText('queue_message')}
           value={draft}
           onPaste={event => void handleComposerPaste(event)}
@@ -1707,11 +1706,12 @@ function ChatSession({ target, close, workspace, inline }: {
 }
 
 function UserQuotePill({ text }: { text: string }) {
+  const uiText = useUI()
   const preview = text.replace(/\s+/g, ' ').trim()
   if (!preview) return null
   return <HoverCard openDelay={180} closeDelay={120}>
     <HoverCardTrigger asChild>
-      <button type="button" className="chat-user-quote-pill" aria-label={`引用内容：${preview}`}>
+      <button type="button" className="chat-user-quote-pill" aria-label={uiText('chatMsg_quoteName', { text: preview })}>
         <MessageSquareText className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="truncate">{preview}</span>
       </button>
@@ -1719,7 +1719,7 @@ function UserQuotePill({ text }: { text: string }) {
     <HoverCardContent align="end" side="top" className="w-80 max-w-[min(85vw,380px)] p-3">
       <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <MessageSquareText className="size-3.5" aria-hidden="true" />
-        <span>引用内容</span>
+        <span>{uiText('chatMsg_quote')}</span>
       </div>
       <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground">{text}</p>
     </HoverCardContent>
@@ -1727,6 +1727,7 @@ function UserQuotePill({ text }: { text: string }) {
 }
 
 function UserCopyButton({ text }: { text: string }) {
+  const uiText = useUI()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -1737,17 +1738,17 @@ function UserCopyButton({ text }: { text: string }) {
     try {
       await native.copy(text)
       setCopied(true)
-      void notify('已复制消息')
+      void notify(uiText('chatMsg_copied'))
     } catch {
-      void notify('无法复制消息', undefined, true)
+      void notify(uiText('chatMsg_copyFail'), undefined, true)
     }
   }
   return <Tooltip>
     <TooltipTrigger asChild>
-      <Button type="button" variant="ghost" size="icon-xs" className="chat-user-copy" aria-label="复制消息" onClick={() => void copy()}>
+      <Button type="button" variant="ghost" size="icon-xs" className="chat-user-copy" aria-label={uiText('chatMsg_copy')} onClick={() => void copy()}>
         {copied ? <Check /> : <Copy />}
       </Button>
     </TooltipTrigger>
-    <TooltipContent>{copied ? '已复制' : '复制'}</TooltipContent>
+    <TooltipContent>{copied ? uiText('reader_copied') : uiText('menu_copy')}</TooltipContent>
   </Tooltip>
 }
