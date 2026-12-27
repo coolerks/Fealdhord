@@ -767,7 +767,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <SettingRow>
               <FieldLabel htmlFor="reader-toolbar-pinned" className="font-normal">常驻工具栏按钮</FieldLabel>
               <SearchableSelect id="reader-toolbar-pinned" label="常驻工具栏按钮" className="min-w-44"
-                options={[...readerToolbarOptions]}
+                options={readerToolbarOptions.map(item => ({...item, label: t(`action_${item.value}`)}))}
                 value={preferences.reader_toolbar_pinned}
                 multipleDisplay="placeholder"
                 placeholder={preferences.reader_toolbar_pinned.length ? `已常驻 ${preferences.reader_toolbar_pinned.length} 项` : '全部放入更多'}

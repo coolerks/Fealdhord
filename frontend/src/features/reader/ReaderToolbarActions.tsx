@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { AssessmentDialog } from '@/features/article-ai/AssessmentShortcut'
 import { useRef, useState } from 'react'
 import { Archive, Download, Trash2 } from 'lucide-react'
@@ -66,10 +67,10 @@ type Props = {
   onAI: (selection: string) => void
 }
 
-const translationDisplayOptions: ReadonlyArray<{ value: TranslationDisplayMode; label: string }> = [
-  { value: 'bilingual', label: '双语对照' },
-  { value: 'translated', label: '仅看译文' },
-  { value: 'original', label: '仅看原文' },
+const translationDisplayOptions: ReadonlyArray<{ value: TranslationDisplayMode }> = [
+  { value: 'bilingual' },
+  { value: 'translated' },
+  { value: 'original' },
 ]
 const languageOptions = defaultTranslationLanguages.map(({ code, label, promptName }) => ({
   value: code, label, keywords: [promptName],
@@ -79,13 +80,14 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
   translation: ReaderTranslationControls
   onChooseLanguage: () => void
 }) {
+  const t = useUI()
   const completed = translation.bodyStatus === 'completed'
   const skipped = translation.bodyStatus === 'skipped_same_lang'
   const hasPartial = translation.bodyStatus === 'partial'
   const languageLabel = languageOptions.find(item => item.value === translation.targetLang)?.label ?? translation.targetLang
   return <>
     <DropdownMenuRadioGroup
-      aria-label="译文显示方式"
+      aria-label={t('tools_mode')}
       value={translation.displayMode}
       onValueChange={next => {
         if (next === 'bilingual' || next === 'translated' || next === 'original') {
@@ -94,30 +96,30 @@ function TranslationMenuItems({ translation, onChooseLanguage }: {
       }}
     >
       {translationDisplayOptions.map(option => (
-        <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>
+        <DropdownMenuRadioItem key={option.value} value={option.value}>{t(`tools_${option.value}`)}</DropdownMenuRadioItem>
       ))}
     </DropdownMenuRadioGroup>
     <DropdownMenuSeparator />
     <DropdownMenuItem onSelect={onChooseLanguage}>
-      <AnimatedGlyph meaning="languages" />目标语言（{languageLabel}）
+      <AnimatedGlyph meaning="languages" />{t('tools_target', {language: languageLabel})}
     </DropdownMenuItem>
     <DropdownMenuSeparator />
     {hasPartial && !translation.translating && <>
       <DropdownMenuLabel className="max-w-64 whitespace-normal font-normal">
-        {`已译 ${translation.translatedBlocks}/${translation.totalBlocks} 段`}
+        {t('tools_progress', {done:String(translation.translatedBlocks),total:String(translation.totalBlocks)})}
         {translation.error && <div className="text-muted-foreground">{translation.error}</div>}
       </DropdownMenuLabel>
-      {translation.onSettings && <DropdownMenuItem onSelect={translation.onSettings}>翻译设置</DropdownMenuItem>}
+      {translation.onSettings && <DropdownMenuItem onSelect={translation.onSettings}>{t('reader_settings')}</DropdownMenuItem>}
       {translation.translatedBlocks < translation.totalBlocks &&
-        <DropdownMenuItem onSelect={translation.onLocateUntranslated}>定位未译段落</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={translation.onLocateUntranslated}>{t('tools_locate')}</DropdownMenuItem>}
     </>}
     {translation.translating ? (
       <DropdownMenuItem onSelect={translation.onCancel}>
-        <AnimatedGlyph meaning="x" />取消翻译
+        <AnimatedGlyph meaning="x" />{t('reader_cancelTranslate')}
       </DropdownMenuItem>
     ) : (
       <DropdownMenuItem disabled={!translation.canTranslate} onSelect={() => translation.onTranslate(completed || skipped)}>
-        <AnimatedGlyph meaning="refresh" />{completed ? '重新翻译' : skipped ? '仍要翻译' : hasPartial ? '继续翻译' : '翻译正文'}
+        <AnimatedGlyph meaning="refresh" />{completed ? t('tools_repeat') : skipped ? t('tools_force') : hasPartial ? t('tools_resume') : t('tools_body')}
       </DropdownMenuItem>
     )}
   </>
@@ -128,6 +130,7 @@ export function ReaderToolbarActions({
   onRefresh, onFavorite, onRead, onOriginal, onShare, onExport, onArchive, onDelete, readSelection, aiStatus = 'idle', onAI,
 }: Props) {
   const aiPinned = pinned.includes('ai')
+  const t = useUI()
   const [assessmentOpen, setAssessmentOpen] = useState(false)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
@@ -138,9 +141,10 @@ export function ReaderToolbarActions({
   const selection = useRef('')
   const afterMenuClose = useRef<(() => void) | null>(null)
   const showSettings = useWorkspace(state => state.showSettings)
-  const pinnedOptions = readerToolbarOptions.filter(option => pinned.includes(option.value))
-  const overflowOptions = readerToolbarOptions.filter(option => !pinned.includes(option.value))
-  const readLabel = isRead ? '标为未读' : '标为已读'
+  const options = readerToolbarOptions.map(option => ({...option, label:t(`action_${option.value}`)}))
+  const pinnedOptions = options.filter(option => pinned.includes(option.value))
+  const overflowOptions = options.filter(option => !pinned.includes(option.value))
+  const readLabel = isRead ? t('tools_unread') : t('list_mark')
 
   function openCategories(trigger: HTMLButtonElement | null) {
     returnFocus.current = trigger
@@ -192,7 +196,7 @@ export function ReaderToolbarActions({
       {pinnedOptions.map(({ value, label, icon, meaning }) => {
         if (value === 'view') {
           return <TabsList key={value} className="toolbar-icon-tabs" aria-label={label}>
-            {readerViews.map(mode => <SimpleTooltip key={mode.value} content={mode.label}><TabsTrigger value={mode.value} aria-label={mode.label}>
+            {readerViews.map(mode => <SimpleTooltip key={mode.value} content={t(`action_${mode.value}`)}><TabsTrigger value={mode.value} aria-label={t(`action_${mode.value}`)}>
               <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />
             </TabsTrigger></SimpleTooltip>)}
           </TabsList>
@@ -211,7 +215,7 @@ export function ReaderToolbarActions({
         if (value === 'summary') {
           if (!summary) return null
           return <SemanticButton key={value} icon={icon} meaning={summary.pending ? 'x' : meaning}
-            label={summary.pending ? '取消摘要' : label}
+            label={summary.pending ? t('tools_stop') : label}
             active={summary.pending}
             aria-pressed={summary.pending || undefined}
             disabled={!summary.pending && (summary.disabled || summary.resolved)}
@@ -227,9 +231,9 @@ export function ReaderToolbarActions({
       })}
     </div>
     <DropdownMenu>
-      <SimpleTooltip content="更多">
+      <SimpleTooltip content={t('tools_more')}>
         <DropdownMenuTrigger asChild>
-          <Button ref={moreTrigger} variant="ghost" size="icon" aria-label="更多"
+          <Button ref={moreTrigger} variant="ghost" size="icon" aria-label={t('tools_more')}
             className={!aiPinned && aiStatus !== 'idle' ? 'ai-status-trigger' : undefined}
             data-ai-status={!aiPinned && aiStatus !== 'idle' ? aiStatus : undefined}
             onPointerDown={() => { selection.current = readSelection() }}
@@ -250,7 +254,7 @@ export function ReaderToolbarActions({
                   <DropdownMenuSubContent sideOffset={4}>
                     <DropdownMenuRadioGroup aria-label={label} value={view} onValueChange={onViewChange}>
                       {readerViews.map(mode => <DropdownMenuRadioItem key={mode.value} value={mode.value}>
-                        <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />{mode.label}
+                        <AnimatedGlyph icon={mode.icon} meaning={mode.meaning} />{t(`action_${mode.value}`)}
                       </DropdownMenuRadioItem>)}
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
@@ -273,7 +277,7 @@ export function ReaderToolbarActions({
               if (!summary) return null
               return <DropdownMenuItem key={value} disabled={!summary.pending && (summary.disabled || summary.resolved)}
                 onSelect={summary.pending ? summary.onCancel : summary.onGenerate}>
-                <AnimatedGlyph meaning={summary.pending ? 'x' : meaning} />{summary.pending ? '取消摘要' : label}
+                <AnimatedGlyph meaning={summary.pending ? 'x' : meaning} />{summary.pending ? t('tools_stop') : label}
               </DropdownMenuItem>
             }
             if (value === 'favorite') {
@@ -285,7 +289,7 @@ export function ReaderToolbarActions({
               <AnimatedGlyph icon={icon} meaning={meaning} />
               <span className="flex-1">{value === 'read' ? readLabel : label}</span>
               {value === 'ai' && aiStatus !== 'idle' && (
-                <span className="ai-menu-status-dot" data-ai-status={aiStatus} aria-label={aiStatus === 'running' ? '正在回答' : '已有新回答'} />
+                <span className="ai-menu-status-dot" data-ai-status={aiStatus} aria-label={aiStatus === 'running' ? t('tools_running') : t('tools_answer')} />
               )}
             </DropdownMenuItem>
           })}
@@ -296,28 +300,28 @@ export function ReaderToolbarActions({
         </DropdownMenuGroup>
         {onShare && <DropdownMenuItem onSelect={() => {
           afterMenuClose.current = () => { if (moreTrigger.current) onShare(moreTrigger.current) }
-        }}><AnimatedGlyph meaning="send" />发送到…</DropdownMenuItem>}
+        }}><AnimatedGlyph meaning="send" />{t('tools_send')}</DropdownMenuItem>}
         {onExport && <DropdownMenuItem onSelect={() => {
           afterMenuClose.current = onExport
-        }}><Download />导出文章…</DropdownMenuItem>}
+        }}><Download />{t('tools_export')}</DropdownMenuItem>}
         {(onArchive || onDelete) && <>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
             {onArchive && <DropdownMenuItem onSelect={() => { afterMenuClose.current = onArchive }}>
-              <Archive />归档文章
+              <Archive />{t('tools_archive')}
             </DropdownMenuItem>}
             {onDelete && <DropdownMenuItem variant="destructive" onSelect={() => { afterMenuClose.current = onDelete }}>
-              <Trash2 />永久删除
+              <Trash2 />{t('tools_delete')}
             </DropdownMenuItem>}
           </DropdownMenuGroup>
         </>}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem onSelect={() => { afterMenuClose.current = () => setAssessmentOpen(true) }}>
-            <AnimatedGlyph meaning="ai" />文章 AI 评估
+            <AnimatedGlyph meaning="ai" />{t('nav_assess')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { afterMenuClose.current = () => showSettings('reader') }}>
-            <AnimatedGlyph meaning="settings" />工具栏设置…
+            <AnimatedGlyph meaning="settings" />{t('tools_settings')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -337,8 +341,8 @@ export function ReaderToolbarActions({
         if (trigger?.isConnected) trigger.focus()
         else moreTrigger.current?.focus()
       }}>
-        <DialogHeader><DialogTitle>目标语言</DialogTitle></DialogHeader>
-        <SearchableSelect label="目标语言" value={translation.targetLang} options={languageOptions}
+        <DialogHeader><DialogTitle>{t('tools_language')}</DialogTitle></DialogHeader>
+        <SearchableSelect label={t('tools_language')} value={translation.targetLang} options={languageOptions}
           announceSelection onValueChange={translation.onTargetLangChange} />
       </DialogContent>
     </Dialog>}

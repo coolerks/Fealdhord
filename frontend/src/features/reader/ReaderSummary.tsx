@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -48,6 +49,7 @@ export type ReaderSummaryProps = {
 export function ReaderSummary({
   pending, error, needsModel, text, collapsed, onToggle, onCancel, onRetry, onConfigureModel,
 }: ReaderSummaryProps) {
+  const t = useUI()
   const areaID = useId()
   const [copied, setCopied] = useState(false)
   const [entering, setEntering] = useState(false)
@@ -90,19 +92,19 @@ export function ReaderSummary({
       <AnimatedGlyph meaning="badge-alert" className="reader-operation-icon" />
       <p role="alert" className="min-w-0 flex-1 m-0">{error}</p>
       {needsModel
-        ? <Button variant="outline" size="sm" onClick={onConfigureModel}>配置模型</Button>
-        : <Button variant="ghost" size="sm" onClick={onRetry}>重试摘要</Button>}
+        ? <Button variant="outline" size="sm" onClick={onConfigureModel}>{t('reader_configure')}</Button>
+        : <Button variant="ghost" size="sm" onClick={onRetry}>{t('reader_retrySummary')}</Button>}
     </div>}
 
     {pending && (
-      <section aria-label="文章摘要" className="reader-summary" data-state="pending">
+      <section aria-label={t('reader_articleSummary')} className="reader-summary" data-state="pending">
         <div className="reader-summary-surface">
           <div className="reader-summary-header">
             <div className="reader-summary-heading">
               <AnimatedGlyph meaning="ai" className="reader-summary-icon" />
-              <span className="reader-summary-status chat-thinking-label" role="status">正在生成文章摘要…</span>
+              <span className="reader-summary-status chat-thinking-label" role="status">{t('reader_pending')}</span>
             </div>
-            <Button type="button" variant="ghost" size="sm" className="reader-summary-cancel" onClick={onCancel}>取消</Button>
+            <Button type="button" variant="ghost" size="sm" className="reader-summary-cancel" onClick={onCancel}>{t('list_cancel')}</Button>
           </div>
           <div className="reader-summary-skeleton" aria-hidden="true">
             <span className="reader-summary-skeleton-line" style={{ width: '100%' }} />
@@ -115,7 +117,7 @@ export function ReaderSummary({
 
     {!pending && text && (
       <section
-        aria-label="文章摘要"
+        aria-label={t('reader_articleSummary')}
         className="reader-summary"
         data-state="ready"
         data-collapsed={collapsed ? 'true' : 'false'}
@@ -131,24 +133,24 @@ export function ReaderSummary({
               onClick={onToggle}
             >
               <AnimatedGlyph meaning="ai" className="reader-summary-icon" />
-              <span className="reader-summary-title">摘要</span>
+              <span className="reader-summary-title">{t('reader_summaryTitle')}</span>
               <ChevronDown className="reader-summary-chevron" aria-hidden="true" />
             </button>
             {!collapsed && (
-              <SimpleTooltip content={copied ? '已复制' : '复制摘要'}>
+              <SimpleTooltip content={copied ? t('reader_copied') : t('reader_copySummary')}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   className="reader-summary-copy"
-                  aria-label={copied ? '摘要已复制' : '复制摘要'}
+                  aria-label={copied ? t('reader_summaryCopied') : t('reader_copySummary')}
                   onClick={copySummary}
                 >
                   <AnimatedGlyph meaning={copied ? 'check' : 'copy'} />
                 </Button>
               </SimpleTooltip>
             )}
-            {copied && <span className="sr-only" role="status">摘要已复制</span>}
+            {copied && <span className="sr-only" role="status">{t('reader_summaryCopied')}</span>}
           </div>
           <div id={areaID} className="reader-summary-collapse" inert={collapsed || undefined} aria-hidden={collapsed || undefined}>
             <div className="reader-summary-collapse-inner">

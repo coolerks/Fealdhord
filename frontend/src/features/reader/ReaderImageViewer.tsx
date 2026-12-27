@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { ChevronLeft, ChevronRight, Copy, Minus, Plus, X } from 'lucide-react'
@@ -37,6 +38,7 @@ export function ReaderImageViewer({ images, initialIndex, origin, readingViewpor
   backdropClose: boolean
   onClose: () => void
 }) {
+  const t = useUI()
   const viewer = useRef<HTMLElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const cleanupExit = useRef<(() => void) | null>(null)
@@ -306,7 +308,7 @@ export function ReaderImageViewer({ images, initialIndex, origin, readingViewpor
   return <ContextMenu>
     <ContextMenuTrigger asChild>
       <section ref={viewer} className="reader-image-viewer" data-reader-image-viewer="" data-entered={entered || !entry} data-leaving={leaving}
-        aria-label="看图模式" tabIndex={-1}
+        aria-label={t('reader_viewer')} tabIndex={-1}
         onPointerMove={revealControls} onFocus={revealControls}
         onKeyDown={event => {
           revealControls()
@@ -331,20 +333,20 @@ export function ReaderImageViewer({ images, initialIndex, origin, readingViewpor
           })}
         </div>
         <div className="reader-image-controls" data-visible={controlsVisible} inert={leaving}>
-          <Button variant="ghost" size="icon-sm" aria-label="上一张" disabled={index === 0} onClick={() => stepImage(-1)}><ChevronLeft /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('reader_previousImage')} disabled={index === 0} onClick={() => stepImage(-1)}><ChevronLeft /></Button>
           <span className="reader-image-count">{index + 1} / {images.length}</span>
-          <Button variant="ghost" size="icon-sm" aria-label="下一张" disabled={index === images.length - 1} onClick={() => stepImage(1)}><ChevronRight /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('reader_nextImage')} disabled={index === images.length - 1} onClick={() => stepImage(1)}><ChevronRight /></Button>
           <div className="reader-image-scale">
             <Slider value={[zoom]} min={minZoom} max={maxZoom} step={0.1} disabled={Boolean(slide)}
-              thumbProps={{ 'aria-label': '图片缩放', 'aria-valuetext': `${Math.round(zoom)}%` }}
+              thumbProps={{ 'aria-label': t('reader_zoom'), 'aria-valuetext': `${Math.round(zoom)}%` }}
               onValueChange={([value]) => setZoomImmediately(value)} />
             <span>{Math.round(zoom)}%</span>
           </div>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="退出看图" onClick={close} disabled={leaving}><X /></Button>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('reader_exit')} onClick={close} disabled={leaving}><X /></Button>
         </div>
       </section>
     </ContextMenuTrigger>
-    <ContextMenuContent aria-label="看图操作"
+    <ContextMenuContent aria-label={t('reader_imageActions')}
       onCloseAutoFocus={event => {
         event.preventDefault()
         viewer.current?.focus({ preventScroll: true })
@@ -354,17 +356,17 @@ export function ReaderImageViewer({ images, initialIndex, origin, readingViewpor
         close()
       }}>
       <ContextMenuGroup>
-        <ContextMenuItem onSelect={() => { void copyReaderImage(image.id) }}><Copy />复制图片</ContextMenuItem>
-        <ContextMenuItem disabled={Boolean(slide) || zoom >= maxZoom} onSelect={() => scaleZoom(1.25)}><Plus />放大</ContextMenuItem>
-        <ContextMenuItem disabled={Boolean(slide) || zoom <= minZoom} onSelect={() => scaleZoom(1 / 1.25)}><Minus />缩小</ContextMenuItem>
+        <ContextMenuItem onSelect={() => { void copyReaderImage(image.id) }}><Copy />{t('reader_copyImage')}</ContextMenuItem>
+        <ContextMenuItem disabled={Boolean(slide) || zoom >= maxZoom} onSelect={() => scaleZoom(1.25)}><Plus />{t('reader_in')}</ContextMenuItem>
+        <ContextMenuItem disabled={Boolean(slide) || zoom <= minZoom} onSelect={() => scaleZoom(1 / 1.25)}><Minus />{t('reader_out')}</ContextMenuItem>
       </ContextMenuGroup>
       <ContextMenuSeparator />
       <ContextMenuGroup>
-        <ContextMenuItem disabled={index === 0} onSelect={() => stepImage(-1)}><ChevronLeft />上一张</ContextMenuItem>
-        <ContextMenuItem disabled={index === images.length - 1} onSelect={() => stepImage(1)}><ChevronRight />下一张</ContextMenuItem>
+        <ContextMenuItem disabled={index === 0} onSelect={() => stepImage(-1)}><ChevronLeft />{t('reader_previousImage')}</ContextMenuItem>
+        <ContextMenuItem disabled={index === images.length - 1} onSelect={() => stepImage(1)}><ChevronRight />{t('reader_nextImage')}</ContextMenuItem>
       </ContextMenuGroup>
       <ContextMenuSeparator />
-      <ContextMenuItem onSelect={close}><X />退出看图</ContextMenuItem>
+      <ContextMenuItem onSelect={close}><X />{t('reader_exit')}</ContextMenuItem>
     </ContextMenuContent>
   </ContextMenu>
 }
@@ -377,6 +379,7 @@ function ZoomedImage({ image, zoom, entry, onReady, onAvailable, onBackdropClick
   onAvailable?: () => void
   onBackdropClick?: () => void
 }) {
+  const t = useUI()
   const scroll = useRef<HTMLDivElement>(null)
   const scrollPosition = useRef({ x: 0.5, y: 0.5 })
   const drag = useRef<{
@@ -482,7 +485,7 @@ function ZoomedImage({ image, zoom, entry, onReady, onAvailable, onBackdropClick
     <div className="reader-image-canvas" onClick={event => {
       if (event.target === event.currentTarget) onBackdropClick?.()
     }}>
-      {failed ? <p role="alert">图片无法显示</p> : <img ref={picture} src={image.src} alt={image.alt} draggable={false}
+      {failed ? <p role="alert">{t('reader_failed')}</p> : <img ref={picture} src={image.src} alt={image.alt} draggable={false}
         data-entry-pending={Boolean(entry && (!fit || !loaded))}
         style={fit ? { width: natural.width * fit, height: natural.height * fit } : { maxWidth: '100%', maxHeight: '100%' }}
         onError={() => {

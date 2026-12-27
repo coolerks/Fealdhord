@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
@@ -90,6 +91,7 @@ export function ReaderFindBar({
   contentKey: string
   onClose: () => void
 }) {
+  const t = useUI()
   const inputRef = useRef<HTMLInputElement>(null)
   const rangesRef = useRef<Range[]>([])
   const [query, setQuery] = useState('')
@@ -186,15 +188,15 @@ export function ReaderFindBar({
   return (
     <div
       role="search"
-      aria-label="在文章内查找"
+      aria-label={t('reader_find')}
       className="reader-find-bar absolute top-2 right-4 z-20 flex items-center gap-1 rounded-xl border border-border bg-popover/95 p-1.5 shadow-md backdrop-blur-sm"
     >
       <Input
         ref={inputRef}
         id="reader-find-input"
         type="search"
-        aria-label="查找文章内容"
-        placeholder="在文章内查找…"
+        aria-label={t('reader_findText')}
+        placeholder={t('reader_placeholder')}
         value={query}
         onChange={event => setQuery(event.target.value)}
         onKeyDown={event => {
@@ -216,14 +218,14 @@ export function ReaderFindBar({
           aria-live="polite"
           className="min-w-12 shrink-0 px-1 text-center text-xs text-muted-foreground tabular-nums"
         >
-          {matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : '无匹配'}
+          {matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : t('reader_empty')}
         </span>
       )}
       <Button
         type="button"
         variant="ghost"
         size="icon-xs"
-        aria-label="上一个匹配"
+        aria-label={t('reader_prev')}
         disabled={matchCount === 0}
         onClick={() => step(-1)}
       >
@@ -233,7 +235,7 @@ export function ReaderFindBar({
         type="button"
         variant="ghost"
         size="icon-xs"
-        aria-label="下一个匹配"
+        aria-label={t('reader_next')}
         disabled={matchCount === 0}
         onClick={() => step(1)}
       >
@@ -243,7 +245,7 @@ export function ReaderFindBar({
         type="button"
         variant="ghost"
         size="icon-xs"
-        aria-label="关闭查找"
+        aria-label={t('reader_close')}
         onClick={onClose}
       >
         <X className="size-3.5" />

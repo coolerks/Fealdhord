@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useIsPresent } from 'motion/react'
 import { toggleInlineChat, useChatTarget, useContextAIStatus } from '@/features/chat/chat-scope'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -55,11 +56,13 @@ export function Reader(props:ReaderProps){
 }
 
 export function ReaderEmpty() {
- return <Empty className="reader-empty"><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={BookOpen} meaning="book"/></EmptyMedia><EmptyTitle>选择文章</EmptyTitle></EmptyHeader></Empty>
+ const t = useUI()
+ return <Empty className="reader-empty"><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={BookOpen} meaning="book"/></EmptyMedia><EmptyTitle>{t('reader_choose')}</EmptyTitle></EmptyHeader></Empty>
 }
 
 function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiveOpenMode,overlay,navDirection=0,onClose,onFavorite,onRead,onShare,onArchive,onDelete,onAnchor,markedRef,assignReaderRoot}:ReaderProps&{effectiveOpenMode:'feed'|'full';markedRef:RefObject<string>;assignReaderRoot:(root:HTMLElement|null)=>void}){
  const content=useRef<HTMLDivElement>(null),articleEl=useRef<HTMLElement>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null),pending=useRef<number|null>(null),save=useRef(onAnchor),title=useRef<HTMLHeadingElement>(null)
+ const t = useUI()
  const showSettings = useWorkspace(state => state.showSettings)
  const findRequest = useWorkspace(state => state.readerFindRequest?.articleID === article?.id ? state.readerFindRequest : null)
  const [dismissedFindRequest, setDismissedFindRequest] = useState(findRequest)
@@ -202,7 +205,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  },[articleID,preferences.reader_auto_read,article?.isRead,hasContent,loading,body.query.isError,onRead,markedRef])
  useLayoutEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);if(articleID&&pending.current!==null)save.current(`reader|${articleID}`,{article_id:articleID,offset:pending.current});pending.current=null},[articleID])
  function openLink(resourceID=''){
-  if(articleID)void readerAPI.open(articleID,resourceID).catch(error=>useWorkspace.setState({commandError:error instanceof Error?error.message:'无法打开链接。'}))
+  if(articleID)void readerAPI.open(articleID,resourceID).catch(error=>useWorkspace.setState({commandError:error instanceof Error?error.message:t('reader_openError')}))
  }
  function viewImage(target: HTMLImageElement) {
   if (!imagesAllowed || !readerImageID(target) || target.hidden) return false
@@ -227,10 +230,10 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   setGallery(undefined)
   requestAnimationFrame(() => target?.focus({ preventScroll: true }))
  }
- return <aside ref={assignReaderRoot} className="reader-pane" aria-label="阅读面板" data-article-id={articleID}>
+ return <aside ref={assignReaderRoot} className="reader-pane" aria-label={t('reader_pane')} data-article-id={articleID}>
   <Tabs className="reader-tabs gap-0" value={view} onValueChange={changeView} activationMode="manual">
   {article && <header className="workspace-toolbar reader-toolbar" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
-   <div className="toolbar-start"><SemanticButton icon={ChevronLeft} meaning="chevron-left" label={overlay?'返回文章浏览':'收起阅读面板'} onClick={onClose}/>
+   <div className="toolbar-start"><SemanticButton icon={ChevronLeft} meaning="chevron-left" label={overlay?t('reader_back'):t('list_collapse')} onClick={onClose}/>
     {article && <span className="reader-toolbar-title" data-visible={showToolbarTitle} title={headingTitle} aria-hidden="true">{headingTitle}</span>}
    </div>
    <ReaderToolbarActions articleID={article.id} pinned={preferences.reader_toolbar_pinned} view={view} onViewChange={changeView}
@@ -319,8 +322,8 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
    {subTranslatedTitle && <p className="reader-translated-title">{subTranslatedTitle}</p>}
    {(body.extracting||body.error)&&<div className="reader-operation" data-tone={body.extracting ? 'info' : 'warning'} role="status">
     {body.extracting ? <>
-     <span className="min-w-0 flex-1">正在提取网页正文…</span>
-     <Button variant="ghost" size="sm" onClick={body.cancel}>取消提取</Button>
+     <span className="min-w-0 flex-1">{t('reader_extracting')}</span>
+     <Button variant="ghost" size="sm" onClick={body.cancel}>{t('reader_cancelExtract')}</Button>
     </> : <>
      <AnimatedGlyph meaning="badge-alert" className="reader-operation-icon" />
      <p role="alert" className="min-w-0 flex-1 m-0">{body.error}</p>
@@ -329,8 +332,8 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
    {!body.extracting && (translation.translating || (translation.error && translation.bodyStatus !== 'partial')) && (
     <div className="reader-operation" data-tone={translation.translating ? 'info' : 'warning'} role="status">
      {translation.translating ? <>
-      <span className="min-w-0 flex-1">{translation.record?.translatedBlocks ? `已翻译 ${translation.record.translatedBlocks}/${translation.record.totalBlocks} 段` : '正在生成首批译文…'}</span>
-      <Button variant="ghost" size="sm" onClick={translation.cancel}>取消翻译</Button>
+      <span className="min-w-0 flex-1">{translation.record?.translatedBlocks ? t('reader_progress', { done: String(translation.record.translatedBlocks), total: String(translation.record.totalBlocks) }) : t('reader_loading')}</span>
+      <Button variant="ghost" size="sm" onClick={translation.cancel}>{t('reader_cancelTranslate')}</Button>
      </> : <>
       <AnimatedGlyph meaning="badge-alert" className="reader-operation-icon" />
       <p role="alert" className="min-w-0 flex-1 m-0">
@@ -338,12 +341,12 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
       </p>
       <div className="flex shrink-0 items-center gap-1.5">
        {translation.errorCode === 'ConfigurationError' && translation.usingAIModel &&
-        <Button variant="outline" size="sm" onClick={() => showSettings('ai')}>配置模型</Button>}
+        <Button variant="outline" size="sm" onClick={() => showSettings('ai')}>{t('reader_configure')}</Button>}
        {(translation.errorCode === 'ConfigurationError' || (!translation.usingAIModel &&
          ['AuthenticationError', 'CredentialError', 'CredentialRequired', 'InvalidEndpoint'].includes(translation.errorCode))) &&
-        <Button variant="ghost" size="sm" onClick={() => showSettings('translation')}>翻译设置</Button>
+        <Button variant="ghost" size="sm" onClick={() => showSettings('translation')}>{t('reader_settings')}</Button>
        }
-       <Button variant="ghost" size="sm" onClick={() => { void translation.translate(false) }}>重试</Button>
+       <Button variant="ghost" size="sm" onClick={() => { void translation.translate(false) }}>{t('reader_retry')}</Button>
       </div>
      </>}
     </div>
@@ -383,7 +386,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
        <Skeleton className="h-[0.8em] w-2/3" />
       </div>
      </div>
-    ) : body.query.isError&&!hasContent?<div role="alert">正文读取失败。<Button variant="ghost" onClick={()=>{void body.query.refetch()}}>重试</Button></div>:body.html?<ArticleHTML viewport={content} html={body.html} imagesAllowed={imagesAllowed} theme={preferences.reader_code_theme} translationBlocks={translation.blocksMap} translationMode={translation.effectiveDisplayMode} />:body.text.split(/\n\n+/).map((paragraph,index)=><p key={index}>{paragraph}</p>)}
+    ) : body.query.isError&&!hasContent?<div role="alert">{t('reader_error')}<Button variant="ghost" onClick={()=>{void body.query.refetch()}}>{t('reader_retry')}</Button></div>:body.html?<ArticleHTML viewport={content} html={body.html} imagesAllowed={imagesAllowed} theme={preferences.reader_code_theme} translationBlocks={translation.blocksMap} translationMode={translation.effectiveDisplayMode} />:body.text.split(/\n\n+/).map((paragraph,index)=><p key={index}>{paragraph}</p>)}
     {!loading && body.html && <ReaderHighlights
       articleId={article.id}
       articleTitle={article.title}

@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,7 @@ export function ReaderOutline({ mode, html, translationKey, prose, viewport, ine
   inert: boolean
 }) {
   const panelID = useId()
+  const t = useUI()
   const [snapshot, setSnapshot] = useState<{ html: string; translationKey?: string; headings: HTMLHeadingElement[] }>()
   const [current, setCurrent] = useState<HTMLHeadingElement>()
   const [open, setOpen] = useState(false)
@@ -127,11 +129,11 @@ export function ReaderOutline({ mode, html, translationKey, prose, viewport, ine
       event.currentTarget.querySelector<HTMLButtonElement>('.reader-outline-ticks')?.focus()
       setOpen(false)
     }}>
-    <Button className="reader-outline-ticks" variant="ghost" aria-label="文章目录" aria-expanded={open} aria-controls={panelID}
+    <Button className="reader-outline-ticks" variant="ghost" aria-label={t('reader_outline')} aria-expanded={open} aria-controls={panelID}
       onClick={() => setOpen(true)}>
       {headings.map((heading, index) => <span key={index} aria-hidden="true" data-current={heading === current} />)}
     </Button>
-    <nav id={panelID} className="reader-outline-panel" aria-label="文章目录">
+    <nav id={panelID} className="reader-outline-panel" aria-label={t('reader_outline')}>
       <ul>
         {headings.map((heading, index) => <li key={index}>
           <Button type="button" variant="ghost" aria-current={heading === current ? 'location' : undefined}
