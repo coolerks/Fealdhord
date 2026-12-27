@@ -450,7 +450,7 @@ function ChatSession({ target, close, workspace, inline }: {
         setAttachments(current => current === sent.attachments ? [] : current)
         setSelectedSkills(current => current === sent.skills ? [] : current)
       }
-      void notify('已将引导加入本轮对话')
+      void notify(uiText('queue_steered'))
     },
     onError: (error, payload) => {
       if (payload.queuedID) settleQueuedChatMessage(payload.conversationId, payload.queuedID, 'released')
@@ -1059,7 +1059,7 @@ function ChatSession({ target, close, workspace, inline }: {
         planMode,
         fromOpenUI: true,
       })
-      void notify('已加入待发队列')
+      void notify(uiText('queue_added'))
       return
     }
     send.mutate({ text, newConversation: false, fromOpenUI: true })
@@ -1497,7 +1497,7 @@ function ChatSession({ target, close, workspace, inline }: {
           </div>)}
         </div>}
         <Textarea ref={composer} className="chat-input" aria-label="消息"
-          placeholder={active ? (busySendMode === 'steer' ? '输入引导消息，AI 将在下一轮次接收…' : '输入消息加入排队，当前完成后自动发送…') : inline ? '输入消息，或直接发送引用…（/ 打开命令）' : '输入消息…（输入 / 打开命令，支持粘贴文件/文件夹/图片）'}
+          placeholder={active ? (busySendMode === 'steer' ? uiText('queue_guideInput') : uiText('queue_input')) : inline ? uiText('queue_inline') : uiText('queue_message')}
           value={draft}
           onPaste={event => void handleComposerPaste(event)}
           onFocus={() => setComposerFocused(true)}
@@ -1598,13 +1598,13 @@ function ChatSession({ target, close, workspace, inline }: {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button type="submit" size="icon-sm" variant="secondary" className="rounded-full"
-                        aria-label={busySendMode === 'steer' ? '发送引导' : '加入排队'} disabled={!canBusySend}>
+                        aria-label={busySendMode === 'steer' ? uiText('queue_send') : uiText('queue_add')} disabled={!canBusySend}>
                         <MorphingContent stateKey={busySendMode}>
                           {busySendMode === 'steer' ? <CornerDownRight /> : <ArrowUp />}
                         </MorphingContent>
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>{busySendMode === 'steer' ? '发送引导（下一轮次接收）' : '加入排队（本次完成后发送）'}</TooltipContent>
+                    <TooltipContent>{busySendMode === 'steer' ? uiText('queue_next') : uiText('queue_after')}</TooltipContent>
                   </Tooltip>
                 </motion.span>
               )}
