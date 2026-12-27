@@ -12,13 +12,13 @@ import { SettingCard, SettingRow } from './settings-primitives'
 const shellSettingsKey = ['ai-platform', 'shell-settings'] as const
 const selectId = 'default-shell'
 
-function saveErrorMessage(error: Error, custom: boolean) {
+function saveErrorMessage(uiText: ReturnType<typeof useUI>, error: Error, custom: boolean) {
   const message = String(error)
-  if (message.includes('InvalidShellPath')) return '请输入 Shell 可执行文件的绝对路径。'
+  if (message.includes('InvalidShellPath')) return uiText('terminal_absolute')
   if (message.includes('ShellUnavailable')) {
-    return custom ? '此路径下的 Shell 无法执行，请检查文件是否存在及执行权限。' : '所选 Shell 已不可用，请选择其他 Shell。'
+    return custom ? uiText('terminal_invalid') : uiText('terminal_gone')
   }
-  return '保存默认 Shell 失败，请重试。'
+  return uiText('terminal_failed')
 }
 
 export function DefaultShellSetting() {
@@ -38,13 +38,13 @@ export function DefaultShellSetting() {
   })
   const selected = settings.data?.defaultShell
   const customPath = settings.data?.customPath
-  const error = save.error && saveErrorMessage(save.error, draft !== null)
+  const error = save.error && saveErrorMessage(uiText, save.error, draft !== null)
   const options = (settings.data?.options ?? []).map(option => {
     const isDefault = option.id === 'auto'
-    const label = isDefault ? `应用默认（${option.label}）` : option.label
+    const label = isDefault ? uiText('terminal_auto', { name: option.label }) : option.label
     return {
       value: option.id,
-      label: option.path ? label : `${label} · 不可用`,
+      label: option.path ? label : uiText('terminal_unavailable', { name: label }),
       keywords: [option.label, option.path ?? ''],
       description: option.path,
       disabled: !isDefault && !option.path,
@@ -52,8 +52,8 @@ export function DefaultShellSetting() {
   })
   options.push({
     value: 'custom',
-    label: selected === 'custom' && !settings.data?.customAvailable ? '自定义路径 · 不可用' : '自定义路径',
-    keywords: ['自定义', customPath ?? ''],
+    label: selected === 'custom' && !settings.data?.customAvailable ? uiText('terminal_unavailable', { name: uiText('terminal_custom') }) : uiText('terminal_custom'),
+    keywords: [uiText('common_custom'), customPath ?? ''],
     description: customPath,
     disabled: false,
   })
@@ -68,14 +68,14 @@ export function DefaultShellSetting() {
     <SettingCard>
       <SettingRow>
         <div className="min-w-0">
-          <label htmlFor={selectId} className="text-sm font-medium">默认 Shell</label>
-          <p className="text-xs text-muted-foreground">用于全局 AI 的命令工具，保存后从下一轮对话起生效。</p>
+          <label htmlFor={selectId} className="text-sm font-medium">{uiText('terminal_title')}</label>
+          <p className="text-xs text-muted-foreground">{uiText('terminal_hint')}</p>
           {selected === 'custom' && customPath && <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{customPath}</p>}
         </div>
         {settings.isError ? (
-          <Button size="sm" variant="outline" onClick={() => void settings.refetch()}>重试读取 Shell 设置</Button>
+          <Button size="sm" variant="outline" onClick={() => void settings.refetch()}>{uiText('terminal_reload')}</Button>
         ) : (
-          <SearchableSelect id={selectId} label="默认 Shell" className="min-w-40"
+          <SearchableSelect id={selectId} label={uiText('terminal_title')} className="min-w-40"
             options={options} value={selected ?? ''}
             placeholder={uiText('common_loading')} disabled={!settings.data || save.isPending} alwaysShowSearch announceSelection
             onValueChange={id => {
@@ -88,7 +88,7 @@ export function DefaultShellSetting() {
             }} />
         )}
       </SettingRow>
-      {settings.isError && <SettingRow><FieldError>无法读取 Shell 设置。</FieldError></SettingRow>}
+      {settings.isError && <SettingRow><FieldError>{uiText('terminal_load')}</FieldError></SettingRow>}
       {error && draft === null && <SettingRow><FieldError>{error}</FieldError></SettingRow>}
       <Dialog open={draft !== null} onOpenChange={open => { if (!open) closeEditor() }}>
         {draft !== null && (
@@ -100,15 +100,15 @@ export function DefaultShellSetting() {
             }
           }}>
             <DialogHeader>
-              <DialogTitle>自定义 Shell 路径</DialogTitle>
-              <DialogDescription>输入可执行文件的绝对路径。也可用 ~ 指代用户目录。</DialogDescription>
+              <DialogTitle>{uiText('terminal_edit')}</DialogTitle>
+              <DialogDescription>{uiText('terminal_home')}</DialogDescription>
             </DialogHeader>
             <form className="grid gap-4" onSubmit={event => {
               event.preventDefault()
               if (draft.trim() && !save.isPending) save.mutate({ path: draft })
             }}>
               <Field data-invalid={Boolean(error)}>
-                <FieldLabel htmlFor="custom-shell-path">可执行文件路径</FieldLabel>
+                <FieldLabel htmlFor="custom-shell-path">{uiText('terminal_path')}</FieldLabel>
                 <Input id="custom-shell-path" value={draft} disabled={save.isPending} aria-invalid={Boolean(error)}
                   aria-describedby={error ? 'custom-shell-error' : undefined} spellCheck={false} autoComplete="off"
                   onChange={event => {
@@ -119,7 +119,7 @@ export function DefaultShellSetting() {
               </Field>
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={save.isPending} onClick={closeEditor}>{uiText('list_cancel')}</Button>
-                <Button type="submit" disabled={!draft.trim() || save.isPending}>{save.isPending ? '正在保存…' : '保存'}</Button>
+                <Button type="submit" disabled={!draft.trim() || save.isPending}>{save.isPending ? uiText('proxy_saving') : uiText('note_save')}</Button>
               </DialogFooter>
             </form>
           </DialogContent>

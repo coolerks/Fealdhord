@@ -2010,5 +2010,19 @@
   "permission_mcp": "Herramientas MCP externas",
   "permission_confirm": "¿Restaurar permisos de todas las herramientas?",
   "permission_warning": "Se eliminarán todas las reglas personalizadas ({{n}}).",
-  "permission_restore": "Confirmar restauración"
+  "permission_restore": "Confirmar restauración",
+  "terminal_absolute": "Introduce la ruta absoluta del ejecutable del shell.",
+  "terminal_invalid": "No se puede ejecutar el shell. Comprueba el archivo y sus permisos de ejecución.",
+  "terminal_gone": "Shell no disponible. Elige otro.",
+  "terminal_failed": "No se pudo guardar el shell. Inténtalo de nuevo.",
+  "terminal_auto": "Predeterminado ({{name}})",
+  "terminal_unavailable": "{{name}} · No disponible",
+  "terminal_custom": "Ruta personalizada",
+  "terminal_title": "Shell predeterminado",
+  "terminal_hint": "La herramienta de comandos de IA global lo usará desde el próximo turno.",
+  "terminal_reload": "Recargar ajustes de shell",
+  "terminal_load": "No se pudo cargar la configuración del shell.",
+  "terminal_edit": "Ruta de shell personalizada",
+  "terminal_home": "Introduce la ruta absoluta del ejecutable. Usa ~ para tu carpeta personal.",
+  "terminal_path": "Ruta del ejecutable"
 }

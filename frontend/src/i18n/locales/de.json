@@ -2010,5 +2010,19 @@
   "permission_mcp": "Externe MCP-Werkzeuge",
   "permission_confirm": "Alle Werkzeugrechte zurücksetzen?",
   "permission_warning": "Alle eigenen Regeln werden gelöscht ({{n}}).",
-  "permission_restore": "Zurücksetzen bestätigen"
+  "permission_restore": "Zurücksetzen bestätigen",
+  "terminal_absolute": "Absoluten Pfad zur Shell-Datei eingeben.",
+  "terminal_invalid": "Shell nicht ausführbar. Datei und Ausführungsrechte prüfen.",
+  "terminal_gone": "Shell nicht verfügbar. Andere auswählen.",
+  "terminal_failed": "Standard-Shell nicht gespeichert. Erneut versuchen.",
+  "terminal_auto": "App-Standard ({{name}})",
+  "terminal_unavailable": "{{name}} · Nicht verfügbar",
+  "terminal_custom": "Eigener Pfad",
+  "terminal_title": "Standard-Shell",
+  "terminal_hint": "Das globale KI-Befehlswerkzeug nutzt diese Shell ab der nächsten Runde.",
+  "terminal_reload": "Shell-Einstellungen neu laden",
+  "terminal_load": "Shell-Einstellungen nicht verfügbar.",
+  "terminal_edit": "Eigener Shell-Pfad",
+  "terminal_home": "Absoluten Dateipfad eingeben. ~ steht für das Benutzerverzeichnis.",
+  "terminal_path": "Pfad zur ausführbaren Datei"
 }

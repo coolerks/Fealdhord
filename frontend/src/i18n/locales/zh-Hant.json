@@ -2010,5 +2010,19 @@
   "permission_mcp": "外部 MCP 工具",
   "permission_confirm": "將全部工具還原為預設權限？",
   "permission_warning": "將清除全部 {{n}} 項自訂權限規則。",
-  "permission_restore": "確認還原"
+  "permission_restore": "確認還原",
+  "terminal_absolute": "請輸入 Shell 執行檔的絕對路徑。",
+  "terminal_invalid": "此路徑下的 Shell 無法執行，請檢查檔案是否存在及執行權限。",
+  "terminal_gone": "所選 Shell 已無法使用，請選擇其他 Shell。",
+  "terminal_failed": "儲存預設 Shell 失敗，請重試。",
+  "terminal_auto": "應用程式預設（{{name}}）",
+  "terminal_unavailable": "{{name}} · 無法使用",
+  "terminal_custom": "自訂路徑",
+  "terminal_title": "預設 Shell",
+  "terminal_hint": "供全域 AI 命令工具使用，儲存後從下一輪對話起生效。",
+  "terminal_reload": "重新讀取 Shell 設定",
+  "terminal_load": "無法讀取 Shell 設定。",
+  "terminal_edit": "自訂 Shell 路徑",
+  "terminal_home": "輸入執行檔的絕對路徑。也可用 ~ 指代使用者目錄。",
+  "terminal_path": "執行檔路徑"
 }

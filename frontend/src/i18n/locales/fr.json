@@ -2010,5 +2010,19 @@
   "permission_mcp": "Outils MCP externes",
   "permission_confirm": "Rétablir les autorisations par défaut de tous les outils ?",
   "permission_warning": "Toutes les règles personnalisées seront supprimées ({{n}}).",
-  "permission_restore": "Confirmer la réinitialisation"
+  "permission_restore": "Confirmer la réinitialisation",
+  "terminal_absolute": "Saisissez le chemin absolu de l’exécutable du shell.",
+  "terminal_invalid": "Impossible de lancer ce shell. Vérifiez le fichier et ses droits d’exécution.",
+  "terminal_gone": "Shell indisponible. Choisissez-en un autre.",
+  "terminal_failed": "Échec de l’enregistrement du shell. Réessayez.",
+  "terminal_auto": "Par défaut ({{name}})",
+  "terminal_unavailable": "{{name}} · Indisponible",
+  "terminal_custom": "Chemin personnalisé",
+  "terminal_title": "Shell par défaut",
+  "terminal_hint": "L’outil de commande de l’IA globale l’utilisera dès le prochain tour.",
+  "terminal_reload": "Recharger les paramètres du shell",
+  "terminal_load": "Impossible de charger les paramètres du shell.",
+  "terminal_edit": "Chemin du shell personnalisé",
+  "terminal_home": "Saisissez le chemin absolu de l’exécutable. Utilisez ~ pour le dossier personnel.",
+  "terminal_path": "Chemin de l’exécutable"
 }

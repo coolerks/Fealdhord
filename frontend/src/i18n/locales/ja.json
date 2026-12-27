@@ -2010,5 +2010,19 @@
   "permission_mcp": "外部 MCP ツール",
   "permission_confirm": "全ツールの権限を既定に戻しますか？",
   "permission_warning": "カスタム権限ルール {{n}} 件をすべて削除します。",
-  "permission_restore": "復元を確認"
+  "permission_restore": "復元を確認",
+  "terminal_absolute": "シェル実行ファイルの絶対パスを入力してください。",
+  "terminal_invalid": "シェルを実行できません。ファイルの存在と実行権限を確認してください。",
+  "terminal_gone": "選択したシェルは利用できません。別のシェルを選択してください。",
+  "terminal_failed": "既定のシェルを保存できません。再試行してください。",
+  "terminal_auto": "アプリの既定（{{name}}）",
+  "terminal_unavailable": "{{name}} · 利用不可",
+  "terminal_custom": "カスタムパス",
+  "terminal_title": "既定のシェル",
+  "terminal_hint": "グローバル AI のコマンドツールで次のターンから使用します。",
+  "terminal_reload": "シェル設定を再読み込み",
+  "terminal_load": "シェル設定を読み込めません。",
+  "terminal_edit": "カスタムシェルのパス",
+  "terminal_home": "実行ファイルの絶対パスを入力してください。ホームディレクトリには ~ を使えます。",
+  "terminal_path": "実行ファイルのパス"
 }

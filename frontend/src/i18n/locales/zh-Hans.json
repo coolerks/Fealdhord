@@ -2010,5 +2010,19 @@
   "permission_mcp": "外部 MCP 工具",
   "permission_confirm": "恢复全部工具为默认权限？",
   "permission_warning": "将清除全部 {{n}} 项自定义权限规则。",
-  "permission_restore": "确认恢复"
+  "permission_restore": "确认恢复",
+  "terminal_absolute": "请输入 Shell 可执行文件的绝对路径。",
+  "terminal_invalid": "此路径下的 Shell 无法执行，请检查文件是否存在及执行权限。",
+  "terminal_gone": "所选 Shell 已不可用，请选择其他 Shell。",
+  "terminal_failed": "保存默认 Shell 失败，请重试。",
+  "terminal_auto": "应用默认（{{name}}）",
+  "terminal_unavailable": "{{name}} · 不可用",
+  "terminal_custom": "自定义路径",
+  "terminal_title": "默认 Shell",
+  "terminal_hint": "用于全局 AI 的命令工具，保存后从下一轮对话起生效。",
+  "terminal_reload": "重试读取 Shell 设置",
+  "terminal_load": "无法读取 Shell 设置。",
+  "terminal_edit": "自定义 Shell 路径",
+  "terminal_home": "输入可执行文件的绝对路径。也可用 ~ 指代用户目录。",
+  "terminal_path": "可执行文件路径"
 }

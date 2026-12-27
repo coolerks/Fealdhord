@@ -2010,5 +2010,19 @@
   "permission_mcp": "Ferramentas MCP externas",
   "permission_confirm": "Restaurar permissões padrão de todas as ferramentas?",
   "permission_warning": "Todas as regras personalizadas serão removidas ({{n}}).",
-  "permission_restore": "Confirmar restauração"
+  "permission_restore": "Confirmar restauração",
+  "terminal_absolute": "Digite o caminho absoluto do executável do shell.",
+  "terminal_invalid": "Não foi possível executar o shell. Confira o arquivo e as permissões de execução.",
+  "terminal_gone": "Shell indisponível. Escolha outro.",
+  "terminal_failed": "Falha ao salvar o shell padrão. Tente novamente.",
+  "terminal_auto": "Padrão do aplicativo ({{name}})",
+  "terminal_unavailable": "{{name}} · Indisponível",
+  "terminal_custom": "Caminho personalizado",
+  "terminal_title": "Shell padrão",
+  "terminal_hint": "A ferramenta de comandos da IA global usará este shell no próximo turno.",
+  "terminal_reload": "Recarregar configurações do shell",
+  "terminal_load": "Não foi possível carregar as configurações do shell.",
+  "terminal_edit": "Caminho personalizado do shell",
+  "terminal_home": "Digite o caminho absoluto do executável. Use ~ para a pasta pessoal.",
+  "terminal_path": "Caminho do executável"
 }

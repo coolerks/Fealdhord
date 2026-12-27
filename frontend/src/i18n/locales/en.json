@@ -2010,5 +2010,19 @@
   "permission_mcp": "External MCP tools",
   "permission_confirm": "Restore default permissions for all tools?",
   "permission_warning": "All custom permission rules will be cleared ({{n}}).",
-  "permission_restore": "Confirm reset"
+  "permission_restore": "Confirm reset",
+  "terminal_absolute": "Enter the absolute path to the shell executable.",
+  "terminal_invalid": "Can’t run this shell. Check that the file exists and is executable.",
+  "terminal_gone": "Selected shell unavailable. Choose another.",
+  "terminal_failed": "Couldn’t save default shell. Try again.",
+  "terminal_auto": "App default ({{name}})",
+  "terminal_unavailable": "{{name}} · Unavailable",
+  "terminal_custom": "Custom path",
+  "terminal_title": "Default shell",
+  "terminal_hint": "The global AI command tool uses this shell starting with the next turn.",
+  "terminal_reload": "Reload shell settings",
+  "terminal_load": "Couldn’t load shell settings.",
+  "terminal_edit": "Custom shell path",
+  "terminal_home": "Enter the absolute path to the executable. Use ~ for your home folder.",
+  "terminal_path": "Executable path"
 }
