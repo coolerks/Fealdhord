@@ -36,14 +36,6 @@ import '@/features/reader/reader-prose.css'
 type PreviewTab = 'pages' | 'components' | 'readme'
 type RealPreviewScene = 'today' | 'reader' | 'category' | 'chat' | 'settings'
 
-const REAL_SCENE_OPTIONS: { value: RealPreviewScene; label: string }[] = [
-  { value: 'today', label: '今天' },
-  { value: 'reader', label: '文章与阅读' },
-  { value: 'category', label: '分类概览' },
-  { value: 'chat', label: 'AI 助手' },
-  { value: 'settings', label: '设置' },
-]
-
 export type ThemePreviewDialogProps = {
   themeId: string | null
   initialMode: 'light' | 'dark'
@@ -53,15 +45,6 @@ export type ThemePreviewDialogProps = {
   onClose: () => void
   onApply: (lightId: string, darkId: string) => void
 }
-
-const sampleSelectOptions = [
-  { value: 'editorial', label: '刊物 · 瑞士印刷社论', keywords: ['editorial', 'print', 'serif'] },
-  { value: 'brutalist', label: '新粗野主义 · 波普设计', keywords: ['brutalist', 'pop', 'bold'] },
-  { value: 'retro-os', label: '经典桌面 · 复古工作站', keywords: ['retro', 'classic', 'bevel'] },
-  { value: 'terminal', label: '终端 · 极客仪表盘', keywords: ['terminal', 'cli', 'mono'] },
-  { value: 'neumorphism', label: '新拟态 · 同色浮雕', keywords: ['neumorphism', 'emboss', 'soft'] },
-  { value: 'sujian', label: '素笺 · 宣纸花笺', keywords: ['sujian', 'paper', 'ink'] },
-]
 
 export function ThemePreviewDialog({
   themeId,
@@ -73,6 +56,21 @@ export function ThemePreviewDialog({
   onApply,
 }: ThemePreviewDialogProps) {
   const uiText = useUI()
+  const sampleSelectOptions = [
+    { value: 'editorial', label: uiText('preview_editorial'), keywords: ['editorial', 'print', 'serif'] },
+    { value: 'brutalist', label: uiText('preview_brutalist'), keywords: ['brutalist', 'pop', 'bold'] },
+    { value: 'retro-os', label: uiText('preview_retro'), keywords: ['retro', 'classic', 'bevel'] },
+    { value: 'terminal', label: uiText('preview_terminal'), keywords: ['terminal', 'cli', 'mono'] },
+    { value: 'neumorphism', label: uiText('preview_neo'), keywords: ['neumorphism', 'emboss', 'soft'] },
+    { value: 'sujian', label: uiText('preview_paper'), keywords: ['sujian', 'paper', 'ink'] },
+  ]
+  const REAL_SCENE_OPTIONS: { value: RealPreviewScene; label: string }[] = [
+    { value: 'today', label: uiText('cmd_today') },
+    { value: 'reader', label: uiText('preview_reader') },
+    { value: 'category', label: uiText('preview_category') },
+    { value: 'chat', label: uiText('chat') },
+    { value: 'settings', label: uiText('settings') },
+  ]
   const [modeOverride, setModeOverride] = useState<{ id: string | null; value: 'light' | 'dark' } | null>(null)
   const [tabOverride, setTabOverride] = useState<{ id: string | null; value: PreviewTab } | null>(null)
   const [previewScene, setPreviewScene] = useState<RealPreviewScene>('today')
@@ -138,7 +136,7 @@ export function ThemePreviewDialog({
 
   const handleOpenURL = (url: string) => {
     void themesAPI.openURL(url).catch(() => {
-      toast.add({ title: '无法打开链接', description: url })
+      toast.add({ title: uiText('reader_openError'), description: url })
     })
   }
 
@@ -151,7 +149,7 @@ export function ThemePreviewDialog({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-base truncate">
-                  {manifest?.name ?? '主题预览'}
+                  {manifest?.name ?? uiText('preview_title')}
                 </DialogTitle>
                 {manifest?.version && (
                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
@@ -165,12 +163,12 @@ export function ThemePreviewDialog({
                 )}
                 {summary?.source === 'ai' && (
                   <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                    AI 生成
+                    {uiText('preview_generated')}
                   </span>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-muted-foreground">
-                {manifest?.author && <span>作者：{manifest.author}</span>}
+                {manifest?.author && <span>{uiText('preview_author')} · {manifest.author}</span>}
                 {manifest?.description && <span className="truncate max-w-[420px]">{manifest.description}</span>}
                 {manifest?.url && (
                   <SimpleTooltip content={manifest.url}>
@@ -179,7 +177,7 @@ export function ThemePreviewDialog({
                       className="inline-flex items-center gap-1 text-primary hover:underline"
                       onClick={() => handleOpenURL(manifest.url!)}
                     >
-                      <span>主页链接</span>
+                      <span>{uiText('preview_homepage')}</span>
                       <ExternalLink className="size-3" />
                     </button>
                   </SimpleTooltip>
@@ -189,7 +187,7 @@ export function ThemePreviewDialog({
 
             <div className="flex items-center gap-2 flex-wrap">
               {summary && (
-                <ChoiceTabs aria-label="预览配色" value={mode} onValueChange={v => { if (v === 'light' || v === 'dark') setMode(v) }}>
+                <ChoiceTabs aria-label={uiText('preview_colors')} value={mode} onValueChange={v => { if (v === 'light' || v === 'dark') setMode(v) }}>
                   <TabsTrigger value="light" disabled={!summary.hasLight}>
                     <Sun className="size-3.5" />
                     <span>{uiText('look_light')}</span>
@@ -210,7 +208,7 @@ export function ThemePreviewDialog({
                       onClick={() => onApply(manifest.id, manifest.id)}
                       disabled={activeLightThemeId === manifest.id && activeDarkThemeId === manifest.id}
                     >
-                      同时应用
+                      {uiText('preview_both')}
                     </Button>
                   )}
                   {summary.hasLight && (
@@ -221,7 +219,7 @@ export function ThemePreviewDialog({
                       onClick={() => onApply(manifest.id, '')}
                       disabled={activeLightThemeId === manifest.id}
                     >
-                      {activeLightThemeId === manifest.id ? '当前浅色' : '设为浅色'}
+                      {activeLightThemeId === manifest.id ? uiText('preview_currentLight') : uiText('preview_setLight')}
                     </Button>
                   )}
                   {summary.hasDark && (
@@ -232,7 +230,7 @@ export function ThemePreviewDialog({
                       onClick={() => onApply('', manifest.id)}
                       disabled={activeDarkThemeId === manifest.id}
                     >
-                      {activeDarkThemeId === manifest.id ? '当前深色' : '设为深色'}
+                      {activeDarkThemeId === manifest.id ? uiText('preview_currentDark') : uiText('preview_setDark')}
                     </Button>
                   )}
                 </div>
@@ -241,26 +239,26 @@ export function ThemePreviewDialog({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <TabsList aria-label="主题预览">
+            <TabsList aria-label={uiText('preview_title')}>
               <TabsTrigger value="pages">
                 <BookOpen className="size-3.5" />
-                <span>真实界面</span>
+                <span>{uiText('preview_pages')}</span>
               </TabsTrigger>
               <TabsTrigger value="components">
                 <Layers className="size-3.5" />
-                <span>组件样式</span>
+                <span>{uiText('preview_components')}</span>
               </TabsTrigger>
               {hasIntroTab && (
                 <TabsTrigger value="readme">
                   <FileText className="size-3.5" />
-                  <span>主题介绍</span>
+                  <span>{uiText('preview_about')}</span>
                 </TabsTrigger>
               )}
             </TabsList>
 
             {tab === 'pages' && (
               <ChoiceTabs
-                aria-label="预览页面场景"
+                aria-label={uiText('preview_scenes')}
                 value={previewScene}
                 onValueChange={v => setPreviewScene(v as RealPreviewScene)}
               >
@@ -284,14 +282,14 @@ export function ThemePreviewDialog({
             <Empty className="h-full">
               <EmptyHeader>
                 <EmptyMedia variant="icon"><Palette className="size-5" /></EmptyMedia>
-                <EmptyTitle>无法加载主题详情</EmptyTitle>
-                <EmptyDescription>主题文件可能已被移除或格式损坏。</EmptyDescription>
+                <EmptyTitle>{uiText('preview_failed')}</EmptyTitle>
+                <EmptyDescription>{uiText('preview_missing')}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           ) : tab === 'pages' ? (
             <iframe
               ref={realFrameRef}
-              title="真实界面主题预览"
+              title={uiText('preview_real')}
               className="block size-full min-h-[640px] rounded-xl border border-border bg-background shadow-sm"
               src={`${window.location.pathname}?demo=1&embeddedPreview=1&scene=${previewScene}&previewTheme=${encodeURIComponent(manifest.id)}&previewMode=${mode}`}
             />
@@ -315,23 +313,23 @@ export function ThemePreviewDialog({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* 按钮与操作 */}
                     <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-                      <div className="text-xs font-semibold text-muted-foreground">按钮与切换控件</div>
+                      <div className="text-xs font-semibold text-muted-foreground">{uiText('preview_controls')}</div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm">主要按钮</Button>
-                        <Button size="sm" variant="secondary">次要按钮</Button>
-                        <Button size="sm" variant="outline">描边按钮</Button>
-                        <Button size="sm" variant="ghost">幽灵按钮</Button>
-                        <Button size="sm" variant="destructive">危险操作</Button>
-                        <Button size="sm" disabled>禁用态</Button>
+                        <Button size="sm">{uiText('preview_primary')}</Button>
+                        <Button size="sm" variant="secondary">{uiText('preview_secondary')}</Button>
+                        <Button size="sm" variant="outline">{uiText('preview_outline')}</Button>
+                        <Button size="sm" variant="ghost">{uiText('preview_ghost')}</Button>
+                        <Button size="sm" variant="destructive">{uiText('preview_danger')}</Button>
+                        <Button size="sm" disabled>{uiText('preview_disabled')}</Button>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <ChoiceTabs aria-label="示例翻译显示" value={sampleToggle} onValueChange={setSampleToggle}>
-                          <TabsTrigger value="bilingual">双语</TabsTrigger>
+                        <ChoiceTabs aria-label={uiText('preview_toggle')} value={sampleToggle} onValueChange={setSampleToggle}>
+                          <TabsTrigger value="bilingual">{uiText('preview_bilingual')}</TabsTrigger>
                           <TabsTrigger value="translated">{uiText('notes_translation')}</TabsTrigger>
-                          <TabsTrigger value="original">原文</TabsTrigger>
+                          <TabsTrigger value="original">{uiText('notes_original')}</TabsTrigger>
                         </ChoiceTabs>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <span>快捷键</span>
+                          <span>{uiText('preview_keys')}</span>
                           <Kbd>⌘</Kbd>
                           <Kbd>K</Kbd>
                         </div>
@@ -340,52 +338,52 @@ export function ThemePreviewDialog({
 
                     {/* 表单输入 */}
                     <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-                      <div className="text-xs font-semibold text-muted-foreground">输入与选择器（可真实聚焦交互）</div>
+                      <div className="text-xs font-semibold text-muted-foreground">{uiText('preview_inputs')}</div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <Input defaultValue="搜索订阅或文章…" aria-label="示例输入框" />
+                        <Input placeholder={uiText('preview_search')} aria-label={uiText('preview_input')} />
                         <SearchableSelect
-                          label="示例主题选择"
+                          label={uiText('preview_select')}
                           value={sampleSelect}
                           options={sampleSelectOptions}
                           onValueChange={setSampleSelect}
-                          placeholder="选择主题示例"
+                          placeholder={uiText('preview_choose')}
                           alwaysShowSearch
                           portalContainer={container}
                         />
                       </div>
                       <Textarea
                         rows={2}
-                        defaultValue="多行文本输入区，可测试聚焦外环（--ring）、边框与选中色。"
-                        aria-label="示例多行输入框"
+                        placeholder={uiText('preview_text')}
+                        aria-label={uiText('preview_area')}
                       />
                     </div>
 
                     {/* 开关、复选与滑块 */}
                     <div className="p-4 rounded-xl border border-border bg-card space-y-3.5">
-                      <div className="text-xs font-semibold text-muted-foreground">布尔选项与滑块</div>
+                      <div className="text-xs font-semibold text-muted-foreground">{uiText('preview_switches')}</div>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs">打开文章时自动生成摘要</span>
-                        <Switch checked={sampleSwitch} onCheckedChange={setSampleSwitch} aria-label="示例开关" />
+                        <span className="text-xs">{uiText('preview_summary')}</span>
+                        <Switch checked={sampleSwitch} onCheckedChange={setSampleSwitch} aria-label={uiText('preview_switch')} />
                       </div>
                       <label className="flex items-center gap-2 text-xs cursor-pointer">
                         <Checkbox checked={sampleCheck} onCheckedChange={v => setSampleCheck(v === true)} />
-                        <span>列表优先显示译文标题与摘要</span>
+                        <span>{uiText('preview_translated')}</span>
                       </label>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span>正文字号缩放</span>
+                          <span>{uiText('preview_scale')}</span>
                           <span>{sampleSlider[0]}%</span>
                         </div>
-                        <Slider value={sampleSlider} onValueChange={setSampleSlider} max={100} step={5} />
+                        <Slider aria-label={uiText('preview_scale')} value={sampleSlider} onValueChange={setSampleSlider} max={100} step={5} />
                       </div>
                     </div>
 
                     {/* 浮层、进度与反馈 */}
                     <div className="p-4 rounded-xl border border-border bg-card space-y-3">
-                      <div className="text-xs font-semibold text-muted-foreground">浮层表面、进度与通知提示</div>
+                      <div className="text-xs font-semibold text-muted-foreground">{uiText('preview_feedback')}</div>
                       <div className="p-3 rounded-lg border border-border" style={{ background: 'var(--popover)', color: 'var(--popover-foreground)' }}>
-                        <div className="text-xs font-medium">Popover / 下拉浮层表面</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">用于命令面板、模型详情卡片与右键菜单。</div>
+                        <div className="text-xs font-medium">{uiText('preview_surface')}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5">{uiText('preview_menus')}</div>
                       </div>
                       <div className="space-y-1.5">
                         <Progress value={68} />
@@ -395,7 +393,7 @@ export function ThemePreviewDialog({
                         </div>
                       </div>
                       <div className="flex items-center justify-between px-3 py-2 rounded-lg border border-border bg-muted/60 text-xs">
-                        <span>主题切换成功（Toast 预览）</span>
+                        <span>{uiText('preview_toast')}</span>
                         <span className="text-primary font-medium">{uiText('menu_undo')}</span>
                       </div>
                     </div>
@@ -408,12 +406,12 @@ export function ThemePreviewDialog({
                   {previewImageUrl && (
                     <div className="space-y-2">
                       <div className="text-xs font-medium text-muted-foreground">
-                        {mode === 'dark' ? '深色模式预览图' : '浅色模式预览图'}
+                        {mode === 'dark' ? uiText('preview_dark') : uiText('preview_light')}
                       </div>
                       <div className="rounded-lg overflow-hidden border border-border bg-card">
                         <img
                           src={previewImageUrl}
-                          alt={`${manifest.name} 预览图`}
+                          alt={uiText('preview_image', { name: manifest.name })}
                           className="w-full max-h-[360px] object-contain"
                         />
                       </div>
@@ -460,7 +458,7 @@ export function ThemePreviewDialog({
                       </ReactMarkdown>
                     </div>
                   ) : (
-                    <div className="text-xs text-muted-foreground">此主题未提供 README 说明文档。</div>
+                    <div className="text-xs text-muted-foreground">{uiText('preview_readme')}</div>
                   )}
                 </div>
               )}

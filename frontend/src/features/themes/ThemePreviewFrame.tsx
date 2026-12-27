@@ -1,10 +1,11 @@
+import { useLocale, useUI } from '@/i18n'
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DEFAULT_THEME_ID } from '@/lib/themes'
 import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaultThemeAttributes'
 
 const previewDocument = `<!doctype html>
-<html lang="zh-CN" data-theme-preview>
+<html data-theme-preview>
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'">
@@ -29,18 +30,21 @@ export function ThemePreviewFrame({ themeID, mode, css, onEscape, children }: {
   onEscape: () => void
   children: (container: HTMLElement) => ReactNode
 }) {
+  const uiText = useUI()
+  const locale = useLocale()
   const [frame, setFrame] = useState<{ document: Document; mount: HTMLElement } | 'unavailable' | null>(null)
   const defaultAttributes = useDefaultThemeAttributes()
 
   useLayoutEffect(() => {
     if (!frame || frame === 'unavailable') return
     const root = frame.document.documentElement
+    root.setAttribute('lang', locale)
     root.classList.toggle('dark', mode === 'dark')
     root.setAttribute('data-theme', mode)
     root.setAttribute('data-color-theme', themeID)
     root.style.setProperty('color-scheme', mode)
     applyDefaultThemeAttributes(root, themeID === DEFAULT_THEME_ID ? defaultAttributes : undefined)
-  }, [frame, mode, themeID, defaultAttributes])
+  }, [frame, mode, themeID, defaultAttributes, locale])
 
   useLayoutEffect(() => {
     if (!frame || frame === 'unavailable' || !css) return
@@ -64,7 +68,7 @@ export function ThemePreviewFrame({ themeID, mode, css, onEscape, children }: {
 
   return <>
     <iframe
-      title="主题预览内容"
+      title={uiText('preview_frame')}
       className="block size-full min-h-0 rounded-xl border-0 bg-background"
       hidden={frame === 'unavailable'}
       sandbox="allow-same-origin"
@@ -80,7 +84,7 @@ export function ThemePreviewFrame({ themeID, mode, css, onEscape, children }: {
         setFrame({ document: target, mount })
       }}
     />
-    {frame === 'unavailable' && <p role="status" className="p-4 text-muted-foreground">无法加载主题预览。</p>}
+    {frame === 'unavailable' && <p role="status" className="p-4 text-muted-foreground">{uiText('preview_load')}</p>}
     {frame && frame !== 'unavailable' && createPortal(children(frame.mount), frame.mount)}
   </>
 }

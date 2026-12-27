@@ -1,3 +1,4 @@
+import { choose } from '@/i18n'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { useWorkspace } from '@/stores/workspace'
@@ -21,6 +22,16 @@ it('只在独立预览文档安装样式和控件，且能够切换外观及退�
   expect(screen.queryByRole('button', { name: '预览按钮' })).not.toBeInTheDocument()
   fireEvent.click(within(target.body).getByRole('button', { name: '预览按钮' }))
   expect(click).toHaveBeenCalledOnce()
+  const button = target.querySelector('button')
+  try {
+    act(() => choose('en'))
+    expect(frame).toHaveAttribute('title', 'Theme preview content')
+    expect(target.documentElement.lang).toBe('en')
+    expect(target.querySelector('button')).toBe(button)
+  } finally {
+    act(() => choose('zh-Hans'))
+    localStorage.removeItem('fealdhord.ui-language')
+  }
 
   view.rerender(<ThemePreviewFrame themeID="paper" mode="dark" css="" onEscape={close}>{sample}</ThemePreviewFrame>)
   expect(target.documentElement).toHaveClass('dark')

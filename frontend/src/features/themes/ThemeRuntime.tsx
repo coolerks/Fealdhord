@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
@@ -11,6 +12,7 @@ import { applyDefaultThemeAttributes, useDefaultThemeAttributes } from './defaul
 export const THEME_LIST_QUERY_KEY = ['themes', 'list'] as const
 
 export function ThemeRuntime({ motionMode }: { motionMode?: MotionMode }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const appearance = useWorkspace(state => state.preferences?.theme ?? 'system')
   const lightThemeID = useWorkspace(state => state.preferences?.light_theme_id)
@@ -121,8 +123,8 @@ export function ThemeRuntime({ motionMode }: { motionMode?: MotionMode }) {
       if (payload?.reason === 'fallback') {
         void syncPreferences()
         toast.add({
-          title: '已自动恢复默认主题',
-          description: '当前激活的主题目录已删除或样式文件不可用，已回退为默认主题。',
+          title: uiText('theme_fallback'),
+          description: uiText('theme_reason'),
         })
       }
     })
@@ -132,12 +134,11 @@ export function ThemeRuntime({ motionMode }: { motionMode?: MotionMode }) {
       void syncPreferences()
       void client.invalidateQueries({ queryKey: THEME_LIST_QUERY_KEY })
       if (payload?.byAi) {
-        const label = payload.appliedThemeName ? `「${payload.appliedThemeName}」` : '新主题'
         toast.add({
-          title: `AI 已应用主题${label}`,
-          description: '如不满意，可点击撤销恢复先前主题。',
+          title: payload.appliedThemeName ? uiText('theme_applied', { name: payload.appliedThemeName }) : uiText('theme_fresh'),
+          description: uiText('theme_undo'),
           actionProps: {
-            children: '撤销',
+            children: uiText('menu_undo'),
             onClick: () => {
               void themesAPI.apply(
                 payload.prevLightThemeId || DEFAULT_THEME_ID,
@@ -154,7 +155,7 @@ export function ThemeRuntime({ motionMode }: { motionMode?: MotionMode }) {
       offChanged()
       offApplied()
     }
-  }, [client])
+  }, [client, uiText])
 
   return null
 }
