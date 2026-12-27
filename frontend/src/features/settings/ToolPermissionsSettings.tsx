@@ -56,7 +56,7 @@ const permissionSegments: readonly { value: PermissionValue; label: string }[] =
   { value: 'deny', label: '拒绝' },
 ]
 
-function buildGroups(items: readonly ToolPermission[], query: string, source: SourceFilter, status: StatusFilter) {
+function buildGroups(t: ReturnType<typeof useUI>, items: readonly ToolPermission[], query: string, source: SourceFilter, status: StatusFilter) {
   const term = query.trim().toLowerCase()
   const groupMap = new Map<string, ToolGroup>()
 
@@ -66,7 +66,7 @@ function buildGroups(items: readonly ToolPermission[], query: string, source: So
     if (source === 'external' && !isExternal) continue
     if (status === 'customized' && !tool.mode) continue
 
-    const meta = getToolMeta(tool.name)
+    const meta = getToolMeta(tool.name, t)
     const displayName = isExternal ? tool.name : meta.label
     const category: BuiltinToolCategory = meta.category ?? 'app'
     const searchText = [displayName, tool.name, tool.connection ?? '', tool.description ?? ''].join(' ').toLowerCase()
@@ -78,7 +78,7 @@ function buildGroups(items: readonly ToolPermission[], query: string, source: So
       const cat = categoryInfo.get(category)
       group = {
         id: groupId,
-        title: isExternal ? (tool.connection ?? '外部工具') : (cat?.label ?? '应用与视图'),
+        title: isExternal ? (tool.connection ?? t('toolCategory_external')) : t(cat?.labelKey ?? 'toolCategory_app'),
         icon: isExternal ? 'webhook' : (cat?.icon ?? 'sliders-horizontal'),
         isExternal,
         entries: [],
@@ -286,8 +286,8 @@ export function ToolPermissionsSettings() {
   const autoExpand = Boolean(query.trim()) || status === 'customized'
 
   const { builtin, external } = useMemo(
-    () => buildGroups(items, query, activeSource, status),
-    [items, query, activeSource, status],
+    () => buildGroups(uiText, items, query, activeSource, status),
+    [uiText, items, query, activeSource, status],
   )
   const hasVisibleGroups = builtin.length > 0 || external.length > 0
 

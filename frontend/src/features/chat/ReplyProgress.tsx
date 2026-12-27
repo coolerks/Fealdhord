@@ -11,6 +11,7 @@ import { ChatMarkdown } from './ChatMarkdown'
 import type { OpenUIActionPayload } from './openui/actions'
 import { EditedFilesCard } from './EditedFilesCard'
 import type { RevealBatch } from './stream-reveal'
+import { useUI } from '@/i18n'
 import { getToolMeta, summarizeToolActivity } from './tool-meta'
 
 const statusLabels: Record<string, string> = {
@@ -103,7 +104,8 @@ function ToolStep({ tool }: { tool: ReplyToolStep }) {
   if (statusTrack.prev !== tool.status) {
     setStatusTrack({ prev: tool.status, settled: statusTrack.prev === 'running' && tool.status === 'completed' })
   }
-  const meta = getToolMeta(tool.name)
+  const uiText = useUI()
+  const meta = getToolMeta(tool.name, uiText)
   const isRunning = tool.status === 'running'
   const status = statusLabels[tool.status] ?? '状态未知'
   const tone = statusTone(tool.status)
@@ -178,6 +180,7 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
   waiting: boolean
   activeRound: boolean
 }) {
+  const uiText = useUI()
   const panelId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const entries = normalizeEntries(sections)
@@ -198,7 +201,7 @@ function ActivityRound({ sections, running, waiting, activeRound }: {
 
   if (entries.length === 0) return null
 
-  const runningMeta = runningTool ? getToolMeta(runningTool.name) : undefined
+  const runningMeta = runningTool ? getToolMeta(runningTool.name, uiText) : undefined
   const activity = runningMeta
     ? { text: runningMeta.runningSummary, icon: runningMeta.icon }
     : activeReasoningOnly

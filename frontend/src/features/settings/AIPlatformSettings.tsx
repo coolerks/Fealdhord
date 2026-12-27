@@ -55,9 +55,9 @@ const formatAuditTime = (value: string) => {
   return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(date)
 }
 
-function toolOption(name: string, tool?: Tool) {
+function toolOption(t: ReturnType<typeof useUI>, name: string, tool?: Tool) {
   const description = tool?.description
-  const meta = getToolMeta(name)
+  const meta = getToolMeta(name, t)
   return {
     value: name,
     label: meta.label,
@@ -252,7 +252,7 @@ export function MCPSettings() {
                 value={config.tools ?? []}
                 multipleDisplay="placeholder"
                 placeholder={config.tools?.length ? `已选 ${config.tools.length} 项` : '选择工具'}
-                options={(tools.data ?? []).map(tool => toolOption(tool.name, tool))}
+                options={(tools.data ?? []).map(tool => toolOption(uiText, tool.name, tool))}
                 onValueChange={name => {
                   const selected = config.tools ?? []
                   setDraft({ ...config, tools: selected.includes(name) ? selected.filter(item => item !== name) : [...selected, name] })
@@ -559,7 +559,7 @@ export function MCPSettings() {
                   multipleDisplay="placeholder"
                   value={selectedGrantTools}
                   disabled={busy}
-                  options={allowedGrantTools.map(name => toolOption(name, tools.data?.find(tool => tool.name === name)))}
+                  options={allowedGrantTools.map(name => toolOption(uiText, name, tools.data?.find(tool => tool.name === name)))}
                   onValueChange={name => setGrantEditor({
                     ...grantEditor,
                     tools: grantEditor.tools.includes(name)

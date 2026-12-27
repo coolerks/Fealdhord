@@ -110,7 +110,7 @@ export function ToolApproval({ action, inline = false, onStop, stopping }: {
     },
   })
   const Footer = inline ? 'div' : DialogFooter
-  const meta = getToolMeta(action.tool)
+  const meta = getToolMeta(action.tool, uiText)
   const toolSummary = meta.label === action.tool ? action.tool : uiText('approval_summary', { label: meta.label, tool: action.tool })
   return <>
       {inline ? <div className="flex items-start gap-2">
