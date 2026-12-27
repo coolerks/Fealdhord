@@ -52,38 +52,39 @@ import * as ChatAPI from '../../../../bindings/github.com/coolerks/Fealdhord/int
 import * as NotificationAPI from '../../../../bindings/github.com/coolerks/Fealdhord/internal/notification/api'
 import { EmptyDateBanner, TodayCover, todayCoverSrc } from '../TodayModules'
 import { todayQueryRoot } from '../today-api'
-import { formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
+import { formatDayKey, formatPeriod, formatDuration, formatTimeShort, type ArticleItem, type TodayViewSharedProps } from '../today-types'
 
 type FeedViewTab = 'picks' | 'all' | 'read_later' | 'topics'
 type MemoryTab = 'on_this_day' | 'notes' | 'rare'
 
-function formatNextRun(ms?: number): string {
-  if (!ms || ms <= 0) return '未排程'
+function formatNextRun(uiText: ReturnType<typeof useUI>, locale: string, ms?: number): string {
+  if (!ms || ms <= 0) return uiText('hub_unscheduled')
   const diff = ms - Date.now()
-  if (diff <= 0) return '即将执行'
+  if (diff <= 0) return uiText('hub_soon')
   const mins = Math.round(diff / 60_000)
-  if (mins < 60) return `${mins} 分钟后`
+  const relative = new Intl.RelativeTimeFormat(locale)
+  if (mins < 60) return relative.format(mins, 'minute')
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours} 小时后`
-  const d = new Date(ms)
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  if (hours < 24) return relative.format(hours, 'hour')
+  return new Date(ms).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
 }
 
-function featuredStateLabel(state?: string): { text: string; active: boolean } {
+function featuredStateLabel(uiText: ReturnType<typeof useUI>, state?: string): { text: string; active: boolean } {
   switch (state) {
     case 'ready':
     case 'running':
-      return { text: '运行正常', active: true }
+      return { text: uiText('hub_running'), active: true }
     case 'paused':
-      return { text: '已暂停', active: false }
+      return { text: uiText('palette_paused'), active: false }
     case 'backoff':
-      return { text: '限流退避中', active: false }
+      return { text: uiText('hub_backoff'), active: false }
     case 'disabled':
-      return { text: '未开启', active: false }
+      return { text: uiText('hub_off'), active: false }
     case 'unconfigured':
-      return { text: '未配模型', active: false }
+      return { text: uiText('hub_noModel'), active: false }
     default:
-      return { text: '待命', active: true }
+      return { text: uiText('hub_idle'), active: true }
   }
 }
 
@@ -91,7 +92,7 @@ function featuredStateLabel(state?: string): { text: string; active: boolean } {
  * C 端「资讯 + 全景状态 + 原地控制」个人工作台（Home Hub）：
  * - 顶部 6 格全景实时状态矩阵（今日消化 / 阅读与连续 / 全库资产 / 订阅健康 / AI与翻译 / 自动化与扩展）
  * - 左栏（7/12）：今日简报 + 快捷 AI 提问与最近会话续聊 + 清爽资讯流
- * - 右栏（5/12）：原地快捷控制开关 & 即时操作 + 自动化/MCP/技能实时状态 + 7 天趋势与订阅动态 + 个人沉淀 + 全应用直达
+ * - 右栏（5/12）：原地快捷控制开关 & 即时操作 + 自动化/MCP/技能实时状态 + 7 天趋势与订阅雷达 + 个人沉淀 + 全应用直达
  */
 export function BentoView(props: TodayViewSharedProps) {
   const uiText = useUI()
@@ -182,16 +183,21 @@ export function BentoView(props: TodayViewSharedProps) {
   const providerLabel = useMemo(() => {
     const id = aiSettings?.translationEngine || 'ai'
     const meta = defaultTranslationProviders.find(p => p.id === id)
-    return meta ? meta.label.replace(/（.*?）/, '') : 'AI 模型'
-  }, [aiSettings?.translationEngine])
+    if (!meta || id === 'ai') return uiText('hub_model')
+    const names: Record<string, string> = {
+      google_free: 'Google Translate', alibaba: 'Alibaba Cloud', caiyun: 'Caiyun', baidu: 'Baidu', youdao: 'Youdao',
+    }
+    if (!locale.startsWith('zh') && names[id]) return names[id]
+    return meta.label.replace(/（.*?）/, '')
+  }, [aiSettings?.translationEngine, locale, uiText])
 
-  const featuredBadge = featuredStateLabel(featuredStatus?.state)
+  const featuredBadge = featuredStateLabel(uiText, featuredStatus?.state)
 
   const availableFeedTabs: { id: FeedViewTab; label: string; count?: number; enabled: boolean }[] = [
-    { id: 'picks', label: '今日必读', count: snapshot.picks.length, enabled: show('picks') },
-    { id: 'all', label: '全部新文', count: snapshot.articles.length, enabled: show('article_stream') },
-    { id: 'read_later', label: '稍后读', count: snapshot.read_later_total, enabled: show('read_later') },
-    { id: 'topics', label: '同题专题', count: snapshot.topics.length, enabled: show('topics') && snapshot.topics.length > 0 },
+    { id: 'picks', label: uiText('module_picks'), count: snapshot.picks.length, enabled: show('picks') },
+    { id: 'all', label: uiText('hub_new'), count: snapshot.articles.length, enabled: show('article_stream') },
+    { id: 'read_later', label: uiText('focus_later'), count: snapshot.read_later_total, enabled: show('read_later') },
+    { id: 'topics', label: uiText('focus_topics'), count: snapshot.topics.length, enabled: show('topics') && snapshot.topics.length > 0 },
   ]
   const visibleFeedTabs = availableFeedTabs.filter(t => t.enabled)
   const activeFeedTab: FeedViewTab = visibleFeedTabs.some(t => t.id === feedTab)
@@ -214,9 +220,9 @@ export function BentoView(props: TodayViewSharedProps) {
   )
 
   const memoryTabs: { id: MemoryTab; label: string; count: number; enabled: boolean }[] = [
-    { id: 'on_this_day', label: '历史上的今天', count: snapshot.on_this_day.length, enabled: show('on_this_day') },
-    { id: 'notes', label: '今日笔记', count: snapshot.today_notes.length, enabled: show('today_notes') },
-    { id: 'rare', label: '低频更新', count: snapshot.rare_gems.length, enabled: show('rare_gems') && snapshot.rare_gems.length > 0 },
+    { id: 'on_this_day', label: uiText('module_on_this_day'), count: snapshot.on_this_day.length, enabled: show('on_this_day') },
+    { id: 'notes', label: uiText('focus_notes'), count: snapshot.today_notes.length, enabled: show('today_notes') },
+    { id: 'rare', label: uiText('focus_rare'), count: snapshot.rare_gems.length, enabled: show('rare_gems') && snapshot.rare_gems.length > 0 },
   ]
   const visibleMemoryTabs = memoryTabs.filter(t => t.enabled)
   const activeMemoryTab: MemoryTab = visibleMemoryTabs.some(t => t.id === memoryTab)
@@ -234,7 +240,7 @@ export function BentoView(props: TodayViewSharedProps) {
       await markQueryReadWithUndo(
         client,
         { scope: { kind: 'all', id: '' }, sort: 'published_desc' },
-        { beforeDays: 7, label: '7 天前的未读文章' },
+        { beforeDays: 7, label: uiText('hub_old') },
       )
       void client.invalidateQueries({ queryKey: todayQueryRoot })
     } finally {
@@ -243,20 +249,20 @@ export function BentoView(props: TodayViewSharedProps) {
   }
 
   const shortcuts = [
-    { label: '添加订阅', icon: Rss, onClick: () => showSettings('feeds') },
-    { label: '分类管理', icon: FolderPlus, onClick: () => showSettings('categories') },
-    { label: '文章评估', icon: Sparkles, onClick: () => showSettings('article-ai') },
-    { label: '翻译引擎', icon: Languages, onClick: () => showSettings('translation') },
-    { label: '外观主题', icon: Palette, onClick: () => showSettings('appearance') },
-    { label: '全部笔记', icon: Highlighter, onClick: () => selectScope('notes') },
-    { label: '归档管理', icon: Bookmark, onClick: () => showSettings('archives') },
-    { label: '存储与日志', icon: HardDrive, onClick: () => showSettings('data') },
+    { label: uiText('common_subscribe'), icon: Rss, onClick: () => showSettings('feeds') },
+    { label: uiText('cmd_categories'), icon: FolderPlus, onClick: () => showSettings('categories') },
+    { label: uiText('nav_assess'), icon: Sparkles, onClick: () => showSettings('article-ai') },
+    { label: uiText('hub_engine'), icon: Languages, onClick: () => showSettings('translation') },
+    { label: uiText('appearance'), icon: Palette, onClick: () => showSettings('appearance') },
+    { label: uiText('nav_notes'), icon: Highlighter, onClick: () => selectScope('notes') },
+    { label: uiText('archives'), icon: Bookmark, onClick: () => showSettings('archives') },
+    { label: uiText('data'), icon: HardDrive, onClick: () => showSettings('data') },
   ]
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
       {/* 一、6 格全景实时状态矩阵 */}
-      <section aria-label="全局实时状态" className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label={uiText('hub_status')} className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         {/* 1. 今日消化 */}
         <button
           type="button"
@@ -267,12 +273,12 @@ export function BentoView(props: TodayViewSharedProps) {
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>今日消化</span>
+            <span>{uiText('hub_progress')}</span>
             <span className="tabular-nums">{readPct}%</span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1 text-lg font-semibold tracking-tight tabular-nums text-foreground">
             <AnimatedNumber value={snapshot.stats.read_articles} />
-            <span className="text-xs font-normal text-muted-foreground">/ {snapshot.stats.total_articles} 篇</span>
+            <span className="text-xs font-normal text-muted-foreground">/ {snapshot.stats.total_articles}</span>
           </div>
           <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
             <div className="h-full rounded-full bg-foreground/80 transition-all duration-300" style={{ width: `${readPct}%` }} />
@@ -286,14 +292,14 @@ export function BentoView(props: TodayViewSharedProps) {
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>专注阅读</span>
-            <span className="tabular-nums">连续 {snapshot.stats.streak_days} 天</span>
+            <span>{uiText('press_reading')}</span>
+            <span className="tabular-nums">{uiText('press_streak', { days: snapshot.stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' }) })}</span>
           </div>
           <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
             {formatDuration(snapshot.stats.reading_seconds, locale)}
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            本周累计 {formatDuration(weekTotalSeconds, locale)}
+            {uiText('hub_week')} {formatDuration(weekTotalSeconds, locale)}
           </div>
         </button>
 
@@ -304,7 +310,7 @@ export function BentoView(props: TodayViewSharedProps) {
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>全库未读</span>
+            <span>{uiText('hub_unread')}</span>
             <span className="tabular-nums">{totalCategories} {uiText('categories')}</span>
           </div>
           <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
@@ -313,7 +319,7 @@ export function BentoView(props: TodayViewSharedProps) {
           <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
             <span>{uiText('favorites')} {totalFavoritesLibrary}</span>
             <span>·</span>
-            <span>稍后读 {snapshot.read_later_total}</span>
+            <span>{uiText('focus_later')} {snapshot.read_later_total}</span>
           </div>
         </button>
 
@@ -324,41 +330,41 @@ export function BentoView(props: TodayViewSharedProps) {
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>订阅源</span>
+            <span>{uiText('palette_feed')}</span>
             {refreshPending ? (
               <LoaderCircle className="size-3 animate-spin text-primary" />
             ) : failedCount > 0 ? (
               <span className="inline-flex items-center gap-0.5 text-destructive">
                 <AlertCircle className="size-3" />
-                {failedCount} 异常
+                {uiText('hub_errors', { n: String(failedCount) })}
               </span>
             ) : (
               <span className="size-1.5 rounded-full bg-emerald-500" />
             )}
           </div>
           <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            {totalFeeds} <span className="text-xs font-normal text-muted-foreground">个源</span>
+            {totalFeeds} <span className="text-xs font-normal text-muted-foreground">{uiText('feeds')}</span>
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            {refreshPending ? '正在刷新…' : `每 ${preferences?.refresh_interval_minutes ?? 30} 分钟自动同步`}
+            {refreshPending ? uiText('hub_refresh') : uiText('hub_sync', { n: String(preferences?.refresh_interval_minutes ?? 30) })}
           </div>
         </button>
 
-        {/* 5. AI 与翻译 */}
+        {/* 5. 翻译 */}
         <button
           type="button"
           onClick={() => showSettings('article-ai')}
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>AI 与翻译</span>
+            <span>AI / {uiText('translation')}</span>
             <span className={cn('size-1.5 rounded-full', featuredBadge.active && snapshot.ai_available ? 'bg-emerald-500' : 'bg-amber-500')} />
           </div>
           <div className="mt-1.5 truncate text-sm font-semibold text-foreground">
-            评估：{featuredBadge.text}
+            {uiText('nav_assess')} · {featuredBadge.text}
           </div>
           <div className="mt-1 truncate text-[11px] text-muted-foreground">
-            {providerLabel} · {preferences?.list_show_translated ? '译文开' : '仅原文'}
+            {providerLabel} · {preferences?.list_show_translated ? uiText('focus_translated') : uiText('layout_source')}
           </div>
         </button>
 
@@ -369,14 +375,14 @@ export function BentoView(props: TodayViewSharedProps) {
           className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
         >
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>扩展与定时</span>
+            <span>{uiText('hub_extensions')}</span>
             <span className={cn('size-1.5 rounded-full', connectedMCP.length > 0 || enabledTasks.length > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/40')} />
           </div>
           <div className="mt-1.5 truncate text-sm font-semibold tabular-nums text-foreground">
-            MCP {connectedMCP.length}/{mcpClients?.length ?? 0} · 技能 {enabledSkillsCount}
+            MCP {connectedMCP.length}/{mcpClients?.length ?? 0} · Skills {enabledSkillsCount}
           </div>
           <div className="mt-1 truncate text-[11px] text-muted-foreground tabular-nums">
-            定时 {enabledTasks.length} · 通知渠道 {enabledChannels.length}
+            {uiText('common_tasks')} {enabledTasks.length} · {uiText('common_channels')} {enabledChannels.length}
           </div>
         </button>
       </section>
@@ -400,7 +406,7 @@ export function BentoView(props: TodayViewSharedProps) {
                   {snapshot.briefing?.generated_at ? (
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       {formatTimeShort(snapshot.briefing.generated_at, locale)}
-                      {snapshot.briefing.stale ? ' · 有新文章' : ''}
+                      {snapshot.briefing.stale ? ' · ' + uiText('hub_updated') : ''}
                     </span>
                   ) : null}
                 </div>
@@ -413,7 +419,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     onClick={() => props.onGenerateBriefing(Boolean(report))}
                   >
                     {props.briefingPending ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
-                    {report ? '刷新' : '生成'}
+                    {report ? uiText('common_refresh') : uiText('hub_generate')}
                   </Button>
                 )}
               </header>
@@ -453,10 +459,10 @@ export function BentoView(props: TodayViewSharedProps) {
               ) : (
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {snapshot.articles.length === 0
-                    ? '当前日期暂无文章。'
+                    ? uiText('press_none')
                     : snapshot.ai_available
-                      ? '点击右上角「生成」梳理今日要点与热点脉络。'
-                      : '配置 AI 模型后可自动生成今日全库简报。'}
+                      ? uiText('hub_hint')
+                      : uiText('hub_ai')}
                 </p>
               )}
 
@@ -473,18 +479,18 @@ export function BentoView(props: TodayViewSharedProps) {
                 <Input
                   value={quickAsk}
                   onChange={e => setQuickAsk(e.target.value)}
-                  placeholder="针对今日内容向 AI 提问，或输入任意指令…"
+                  placeholder={uiText('hub_prompt')}
                   aria-label={uiText('today_ask')}
                   className="h-8 flex-1 rounded-lg bg-muted/35 text-xs focus-visible:bg-background"
                 />
                 <Button type="submit" size="sm" variant="secondary" className="h-8 px-3 text-xs" disabled={!quickAsk.trim()}>
-                  提问
+                  {uiText('hub_ask')}
                 </Button>
               </form>
 
               {recentChats && recentChats.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                  <span className="shrink-0">最近对话：</span>
+                  <span className="shrink-0">{uiText('hub_recent')}</span>
                   {recentChats.map(conv => (
                     <button
                       key={conv.id}
@@ -492,7 +498,7 @@ export function BentoView(props: TodayViewSharedProps) {
                       onClick={() => openGlobalConversation(conv.id)}
                       className="max-w-44 truncate rounded-md bg-muted/55 px-2 py-0.5 text-foreground/85 transition-colors hover:bg-muted hover:text-primary"
                     >
-                      {conv.title || '未命名对话'}
+                      {conv.title || uiText('palette_unnamed')}
                     </button>
                   ))}
                 </div>
@@ -552,11 +558,11 @@ export function BentoView(props: TodayViewSharedProps) {
                   {activeFeedTab !== 'topics' && unreadIdsInTab.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => props.onMarkAllRead(unreadIdsInTab, `当前列表 ${unreadIdsInTab.length} 篇文章`)}
+                      onClick={() => props.onMarkAllRead(unreadIdsInTab, uiText('day_articles', { n: String(unreadIdsInTab.length) }))}
                       className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                     >
                       <CheckCheck className="size-3.5" />
-                      全标已读
+                      {uiText('nav_markAll')}
                     </button>
                   )}
                 </div>
@@ -568,7 +574,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     <div key={cluster.id} className="py-3 first:pt-0 last:pb-0">
                       <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-foreground">
                         <span>{cluster.title}</span>
-                        <span className="font-normal text-muted-foreground tabular-nums">{cluster.articles.length} 篇</span>
+                        <span className="font-normal text-muted-foreground tabular-nums">{cluster.articles.length}</span>
                       </div>
                       <div className="space-y-1">
                         {cluster.articles.map(a => (
@@ -587,7 +593,7 @@ export function BentoView(props: TodayViewSharedProps) {
                   ))}
                 </div>
               ) : displayedArticles.length === 0 ? (
-                <div className="py-10 text-center text-xs text-muted-foreground">当前分类下没有文章</div>
+                <div className="py-10 text-center text-xs text-muted-foreground">{uiText('hub_noResults')}</div>
               ) : (
                 <div className="divide-y divide-border/50">
                   {displayedArticles.map((article, idx) => {
@@ -647,7 +653,7 @@ export function BentoView(props: TodayViewSharedProps) {
                             variant="ghost"
                             size="icon"
                             className="size-7"
-                            aria-label={article.is_favorite ? '取消收藏' : '收藏'}
+                            aria-label={article.is_favorite ? uiText('article_unsave') : uiText('favorites')}
                             onClick={e => {
                               e.stopPropagation()
                               onToggleFavorite(article)
@@ -659,7 +665,7 @@ export function BentoView(props: TodayViewSharedProps) {
                             variant="ghost"
                             size="icon"
                             className="size-7"
-                            aria-label={article.is_read ? '标为未读' : '标为已读'}
+                            aria-label={article.is_read ? uiText('tools_unread') : uiText('list_mark')}
                             onClick={e => {
                               e.stopPropagation()
                               onToggleRead(article)
@@ -682,7 +688,7 @@ export function BentoView(props: TodayViewSharedProps) {
           {/* 1. 原地控制中心（不跳设置页，直接开关与直接执行） */}
           <section className="rounded-xl border border-border/75 bg-card p-5 space-y-4">
             <header className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">快捷控制</h2>
+              <h2 className="text-sm font-semibold text-foreground">{uiText('hub_controls')}</h2>
               <button
                 type="button"
                 onClick={() => useWorkspace.setState({ paletteOpen: true })}
@@ -697,7 +703,7 @@ export function BentoView(props: TodayViewSharedProps) {
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" size="sm" className="h-9 justify-start gap-2 text-xs font-normal" onClick={props.onRefreshFeeds} disabled={refreshPending}>
                 <RefreshCw className={cn('size-3.5 text-muted-foreground', refreshPending && 'animate-spin text-primary')} />
-                {refreshPending ? '正在刷新订阅…' : '刷新全部订阅'}
+                {refreshPending ? uiText('hub_refresh') : uiText('today_refreshAll')}
               </Button>
               <Button variant="outline" size="sm" className="h-9 justify-start gap-2 text-xs font-normal" onClick={props.onOpenSaveURL}>
                 <Link2 className="size-3.5 text-muted-foreground" />
@@ -707,7 +713,7 @@ export function BentoView(props: TodayViewSharedProps) {
                 variant="outline"
                 size="sm"
                 className="h-9 justify-start gap-2 text-xs font-normal"
-                onClick={() => openChat({ kind: 'global', id: '', label: 'AI 助手' })}
+                onClick={() => openChat({ kind: 'global', id: '', label: uiText('chat') })}
               >
                 <BotMessageSquare className="size-3.5 text-muted-foreground" />
                 {uiText('cmd_chat')}
@@ -720,7 +726,7 @@ export function BentoView(props: TodayViewSharedProps) {
                 onClick={() => void handleMarkOlderThan7Days()}
               >
                 {cleaningOld ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5 text-muted-foreground" />}
-                清 7 天前未读
+                {uiText('hub_clean')}
               </Button>
             </div>
 
@@ -728,12 +734,12 @@ export function BentoView(props: TodayViewSharedProps) {
             {preferences && (
               <div className="divide-y divide-border/50 border-t border-border/50 pt-1 text-xs">
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="text-foreground/90">外观模式</span>
+                  <span className="text-foreground/90">{uiText('appearance')}</span>
                   <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
                     {([
-                      { id: 'light', label: '浅色', icon: Sun },
-                      { id: 'dark', label: '深色', icon: Moon },
-                      { id: 'system', label: '自动', icon: Monitor },
+                      { id: 'light', label: uiText('look_light'), icon: Sun },
+                      { id: 'dark', label: uiText('look_dark'), icon: Moon },
+                      { id: 'system', label: uiText('hub_auto'), icon: Monitor },
                     ] as const).map(opt => {
                       const Icon = opt.icon
                       const active = preferences.theme === opt.id
@@ -756,11 +762,11 @@ export function BentoView(props: TodayViewSharedProps) {
                 </div>
 
                 <div className="flex items-center justify-between py-2.5">
-                  <span className="text-foreground/90">阅读布局</span>
+                  <span className="text-foreground/90">{uiText('hub_layout')}</span>
                   <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
                     {([
-                      { id: 'drawer', label: '抽屉' },
-                      { id: 'fill', label: '铺满' },
+                      { id: 'drawer', label: uiText('layout_drawer') },
+                      { id: 'fill', label: uiText('layout_fill') },
                     ] as const).map(opt => {
                       const active = (preferences.reader_layout === 'fill' ? 'fill' : 'drawer') === opt.id
                       return (
@@ -790,10 +796,10 @@ export function BentoView(props: TodayViewSharedProps) {
                 </label>
 
                 <label className="flex cursor-pointer items-center justify-between py-2.5 last:pb-0">
-                  <span className="text-foreground/90">打开正文自动标为已读</span>
+                  <span className="text-foreground/90">{uiText('hub_read')}</span>
                   <Switch
                     checked={preferences.reader_auto_read}
-                    aria-label="打开正文自动标为已读"
+                    aria-label={uiText('hub_read')}
                     onCheckedChange={checked => patch({ reader_auto_read: checked })}
                   />
                 </label>
@@ -804,9 +810,9 @@ export function BentoView(props: TodayViewSharedProps) {
           {/* 2. 自动化、MCP 与技能实时状态 */}
           <section className="rounded-xl border border-border/75 bg-card p-5 space-y-4">
             <header className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">自动化与扩展</h2>
+              <h2 className="text-sm font-semibold text-foreground">{uiText('hub_extensions')}</h2>
               <button type="button" onClick={() => showSettings('notifications')} className="text-[11px] text-muted-foreground hover:text-foreground">
-                管理
+                {uiText('hub_manage')}
               </button>
             </header>
 
@@ -814,10 +820,10 @@ export function BentoView(props: TodayViewSharedProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />{uiText('common_tasks')}</span>
-                <span className="tabular-nums">{enabledTasks.length} 个运行中</span>
+                <span className="tabular-nums">{enabledTasks.length} {uiText('hub_active')}</span>
               </div>
               {enabledTasks.length === 0 ? (
-                <div className="text-xs text-muted-foreground">暂无启用的定时任务</div>
+                <div className="text-xs text-muted-foreground">{uiText('hub_noTasks')}</div>
               ) : (
                 <div className="divide-y divide-border/50">
                   {enabledTasks.slice(0, 3).map(task => (
@@ -828,7 +834,7 @@ export function BentoView(props: TodayViewSharedProps) {
                       className="flex w-full items-center justify-between gap-2 py-1.5 text-left text-xs transition-colors hover:text-primary"
                     >
                       <span className="truncate font-medium text-foreground/90">{task.name}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{formatNextRun(task.next_at)}</span>
+                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{formatNextRun(uiText, locale, task.next_at)}</span>
                     </button>
                   ))}
                 </div>
@@ -847,9 +853,9 @@ export function BentoView(props: TodayViewSharedProps) {
                   MCP
                 </div>
                 <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {connectedMCP.length} 已连
+                  {connectedMCP.length} {uiText('hub_connected')}
                 </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">{mcpToolCount} 个工具</div>
+                <div className="text-[10px] text-muted-foreground tabular-nums">{mcpToolCount} {uiText('hub_tools')}</div>
               </button>
 
               <button
@@ -862,9 +868,9 @@ export function BentoView(props: TodayViewSharedProps) {
                   Skills
                 </div>
                 <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {enabledSkillsCount} 启用
+                  {enabledSkillsCount} {uiText('palette_enabled')}
                 </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">共 {skills?.length ?? 0} 个</div>
+                <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {skills?.length ?? 0}</div>
               </button>
 
               <button
@@ -877,9 +883,9 @@ export function BentoView(props: TodayViewSharedProps) {
                   {uiText('common_channels')}
                 </div>
                 <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {enabledChannels.length} 启用
+                  {enabledChannels.length} {uiText('palette_enabled')}
                 </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">共 {notifyChannels?.length ?? 0} 个</div>
+                <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {notifyChannels?.length ?? 0}</div>
               </button>
             </div>
           </section>
@@ -890,7 +896,7 @@ export function BentoView(props: TodayViewSharedProps) {
               {show('reading_pace') && snapshot.stats.week_days.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-foreground">近 7 天阅读</h2>
+                    <h2 className="text-sm font-semibold text-foreground">{uiText('hub_seven')}</h2>
                     <button type="button" onClick={props.onOpenStats} className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground">
                       <BarChart3 className="size-3" />
                       {uiText('stats')}
@@ -900,12 +906,12 @@ export function BentoView(props: TodayViewSharedProps) {
                     {snapshot.stats.week_days.map(day => {
                       const h = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
                       return (
-                        <SimpleTooltip key={day.date_key} content={`${day.date_key} · ${formatDuration(day.reading_seconds, locale)}`}>
+                        <SimpleTooltip key={day.date_key} content={`${formatDayKey(day.date_key, locale)} · ${formatDuration(day.reading_seconds, locale)}`}>
                           <div className="flex flex-col items-center gap-1">
                             <div className="flex h-10 w-full items-end justify-center">
                               <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />
                             </div>
-                            <span className="text-[10px] text-muted-foreground">{day.label.replace('周', '')}</span>
+                            <span className="text-[10px] text-muted-foreground">{formatDayKey(day.date_key, locale, true)}</span>
                           </div>
                         </SimpleTooltip>
                       )
@@ -917,7 +923,7 @@ export function BentoView(props: TodayViewSharedProps) {
               {show('feed_pulse') && (snapshot.feed_pulse.active_feeds.length > 0 || snapshot.feed_pulse.failed_feeds.length > 0) && (
                 <div className={cn('space-y-2', show('reading_pace') && 'border-t border-border/50 pt-4')}>
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-semibold text-foreground">订阅动态</h3>
+                    <h3 className="text-xs font-semibold text-foreground">{uiText('focus_pulse')}</h3>
                     <button type="button" onClick={() => showSettings('logs')} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
                       <FileText className="size-3" />
                       {uiText('logs')}
@@ -930,7 +936,7 @@ export function BentoView(props: TodayViewSharedProps) {
                         <div key={f.feed_id} className="flex items-center justify-between gap-2 rounded-lg bg-destructive/8 px-2.5 py-1.5 text-xs">
                           <div className="min-w-0 flex-1">
                             <div className="truncate font-medium text-foreground">{f.title}</div>
-                            <div className="truncate text-[11px] text-destructive/85">{f.last_error || `连续失败 ${f.error_count} 次`}</div>
+                            <div className="truncate text-[11px] text-destructive/85">{f.last_error || uiText('hub_failures', { n: String(f.error_count) })}</div>
                           </div>
                           <Button variant="ghost" size="sm" className="h-6 shrink-0 px-2 text-[11px]" onClick={() => props.onRetryFeed(f.feed_id)}>
                             {uiText('reader_retry')}
@@ -949,7 +955,7 @@ export function BentoView(props: TodayViewSharedProps) {
                             <span className="truncate">{f.title}</span>
                           </span>
                           <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
-                            {f.article_count} 篇{f.unread_count > 0 ? ` · ${f.unread_count} 未读` : ''}
+                            {uiText('day_articles', { n: String(f.article_count) })}{f.unread_count > 0 ? ' · ' + uiText('palette_unread', { n: String(f.unread_count) }) : ''}
                           </span>
                         </div>
                       ))}
@@ -985,7 +991,7 @@ export function BentoView(props: TodayViewSharedProps) {
 
               {activeMemoryTab === 'on_this_day' && (
                 snapshot.on_this_day.length === 0 ? (
-                  <p className="py-3 text-xs text-muted-foreground">暂无往期同日记录</p>
+                  <p className="py-3 text-xs text-muted-foreground">{uiText('hub_noPast')}</p>
                 ) : (
                   <div className="divide-y divide-border/50">
                     {snapshot.on_this_day.map((item, idx) => (
@@ -996,7 +1002,7 @@ export function BentoView(props: TodayViewSharedProps) {
                         className="group block w-full py-2 text-left first:pt-0 last:pb-0"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                          <span>{item.period_label}</span>
+                          <span>{formatPeriod(item.period_label, locale)}</span>
                           <span className="truncate">{item.feed_title}</span>
                         </div>
                         <div className="mt-0.5 line-clamp-1 text-[13px] text-foreground/90 group-hover:text-primary">{item.title}</div>
@@ -1008,7 +1014,7 @@ export function BentoView(props: TodayViewSharedProps) {
 
               {activeMemoryTab === 'notes' && (
                 snapshot.today_notes.length === 0 ? (
-                  <p className="py-3 text-xs text-muted-foreground">当日尚未记录高亮或批注</p>
+                  <p className="py-3 text-xs text-muted-foreground">{uiText('hub_noNotes')}</p>
                 ) : (
                   <div className="divide-y divide-border/50">
                     {snapshot.today_notes.map(note => (
