@@ -1,3 +1,4 @@
+import { startLanguage } from './i18n'
 import { disableAutoOpenUIDevtools } from '@/features/chat/openui/devtools'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
@@ -5,6 +6,7 @@ import { AccessGate } from './features/settings/Access'
 import App from './App'
 import './style.css'
 
+startLanguage()
 disableAutoOpenUIDevtools()
 
 const root = document.getElementById('root')

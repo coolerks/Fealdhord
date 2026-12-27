@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { CategoryOverview, CategoryTabs } from '@/features/categories/CategoryOverview'
 import { useOverviewTimer } from '@/features/categories/overview-data'
@@ -110,6 +111,7 @@ function ReaderTransition({ children, className, mode }: {
 }
 
 export function Shell() {
+  const ui = useUI()
   useRSSSync()
   useChatActivityTracker()
   const chatKind = useChatTarget(state => state.target?.kind)
@@ -685,7 +687,7 @@ export function Shell() {
             <div className="flex items-center gap-1">
               <NotificationBell />
               <SemanticButton id={chatVisible ? 'open-ai-settings' : 'open-settings'} icon={Settings}
-                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : '打开设置')}
+                label={updaterMonitor.downloadTooltip ?? (chatVisible ? 'AI 设置' : ui('open'))}
                 meaning="settings"
                 spinning={updaterMonitor.downloading}
                 onClick={() => showSettings(updaterMonitor.downloading ? 'about' : (chatVisible ? 'ai' : undefined))} />

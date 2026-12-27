@@ -19,7 +19,10 @@
     "demo:generate": "node scripts/generate-demo-bindings.mjs",
     "preview": "vite preview",
     "icons:generate": "node scripts/generate-icon-stills.mjs",
-    "openui:prompt": "node scripts/generate-openui-prompt.mjs"
+    "openui:prompt": "node scripts/generate-openui-prompt.mjs",
+    "i18n:check": "node scripts/i18n.mjs check",
+    "i18n:lint": "node scripts/i18n.mjs lint",
+    "i18n:report": "node scripts/i18n.mjs report"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -34,12 +37,14 @@
     "cmdk": "1.1.1",
     "cn": "0.5.2",
     "highlight.js": "11.11.1",
+    "i18next": "27.2.17",
     "lucide-react": "1.68.0",
     "mermaid": "12.3.0",
     "motion": "14.9.1",
     "radix-ui": "1.8.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-i18next": "18.0.5",
     "react-markdown": "10.1.0",
     "recharts": "3.11.3",
     "remark-gfm": "4.0.1",

@@ -388,6 +388,24 @@ describe('Phase 1 阅读 Shell', () => {
     expect(chat.Delete).toHaveBeenCalledWith(entry.id, true)
   }, 12000)
 
+  it('界面语言按英文别名搜索，键盘切换繁体并恢复简体', async () => {
+    const user = userEvent.setup()
+    api.get.mockResolvedValue({ preferences: preferencesFixture({ settings_open_mode: 'full' }), revision: 0 })
+    setup(true)
+    await screen.findByRole("button", { name: "打开文章：测试文章 0" })
+    await user.click(await screen.findByRole('button', { name: '打开设置' }))
+    await user.click(await screen.findByRole('button', { name: '界面语言' }, { timeout: 5000 }))
+    const input = await screen.findByRole('combobox', { name: '搜索界面语言' })
+    await user.type(input, 'Traditional')
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('main', { name: '設定' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('zh-Hant')
+    await user.click(screen.getByRole('button', { name: '介面語言' }))
+    await user.click(await screen.findByRole('option', { name: '简体中文' }))
+    expect(await screen.findByRole('main', { name: '设置' })).toBeInTheDocument()
+    localStorage.removeItem('fealdhord.ui-language')
+  })
+
   it('全屏设置替换两栏并返回阅读，保存对话框为下次打开方式', async () => {
     const animate = vi.spyOn(workspaceMotion, 'animateWorkspaceEntry')
     const user = userEvent.setup()

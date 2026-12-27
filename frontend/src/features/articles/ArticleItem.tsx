@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { useLocale, useUI } from '@/i18n'
 import { AssessmentShortcut } from '@/features/article-ai/AssessmentShortcut'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { memo, useState } from 'react'
@@ -19,9 +21,12 @@ type Props = {
   onOpen: (id: string) => void; onFavorite: (id: string) => void; onRead: (id: string) => void
   onShare?: (article: Article, trigger: HTMLButtonElement) => void
 }
-const articleDateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' })
+
 
 export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showTranslated=true, feedIcon, article, mode, selected, width, imageMode, index=0, selectionMode=false, checked=false, onToggleSelect, onOpen, onFavorite, onRead, onShare }: Props) {
+  const t = useUI()
+  const locale = useLocale()
+  const articleDateFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }), [locale])
   const [failedURL, setFailedURL] = useState('')
   const [loadedURL, setLoadedURL] = useState('')
   const imageHeight = coverHeight(article, width, imageMode)
@@ -55,7 +60,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
     </div>
   )
   const time = new Date(article.publishedAt)
-  const label = Number.isNaN(time.getTime()) ? '时间未知' : articleDateFormat.format(time)
+  const label = Number.isNaN(time.getTime()) ? t('unknownTime') : articleDateFormat.format(time)
   return <div
     className={cn(
       'article-item',

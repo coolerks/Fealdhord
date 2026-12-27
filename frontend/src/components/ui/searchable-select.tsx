@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useRef, useState } from 'react'
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { Popover } from 'radix-ui'
@@ -88,9 +89,10 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
   alwaysShowSearch?: boolean
   grouped?: boolean
 }) {
+  const ui = useUI()
   const [search, setSearch] = useState('')
   const showSearch = alwaysShowSearch || options.length >= 10 || search.length > 0
-  return <Command label={`搜索${label}`} className={cn('gap-1 p-0',
+  return <Command label={ui('searchLabel', { label })} className={cn('gap-1 p-0',
     showSearch ? '[&_[data-slot=command-input-wrapper]]:p-0' : '[&_[data-slot=command-input-wrapper]]:sr-only')}
     onKeyDown={event => {
       if (onBack && event.key === 'ArrowLeft' && !search && !event.nativeEvent.isComposing) onBack()
@@ -98,11 +100,11 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
       const active = event.currentTarget.querySelector('[cmdk-item][data-selected=true]')?.getAttribute('data-value')
       if (active) onExpand(active)
     }}>
-    <CommandInput ref={input} value={search} onValueChange={setSearch} placeholder="输入文字搜索…" />
+    <CommandInput ref={input} value={search} onValueChange={setSearch} placeholder={ui('search')} />
     <CommandList aria-multiselectable={multiple || undefined} showScrollbar className={cn('min-w-0',
       showSearch ? 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]'
         : 'max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-0.625rem))]')}>
-      <CommandEmpty>没有匹配项</CommandEmpty>
+      <CommandEmpty>{ui('empty')}</CommandEmpty>
       {grouped ? children : <CommandGroup className="p-0">{children}</CommandGroup>}
     </CommandList>
   </Command>
@@ -110,7 +112,7 @@ function SelectList({ label, options, multiple, input, onExpand, onBack, childre
 
 export function SearchableSelect({
   id, label, options, value, onValueChange, disabled, className, variant = 'outline',
-  announceSelection = false, placeholder = '请选择', multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch, portalContainer, showSelectedIcon = false, triggerTooltip,
+  announceSelection = false, placeholder, multipleDisplay = 'tags', submenus, onSubValueChange, alwaysShowSearch, portalContainer, showSelectedIcon = false, triggerTooltip,
 }: {
   id?: string
   label: string
@@ -131,6 +133,7 @@ export function SearchableSelect({
   triggerTooltip?: string
 }) {
   const [open, setOpen] = useState(false)
+  const ui = useUI()
   const [expanded, setExpanded] = useState<{ value: string; anchor: HTMLDivElement } | null>(null)
   const [content, setContent] = useState<HTMLDivElement | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -174,7 +177,7 @@ export function SearchableSelect({
           className={cn('searchable-select-label truncate', !selected && (!multiple || (multipleDisplay === 'tags' && selectedOptions.length === 0)) && 'text-muted-foreground')}
           style={selected?.labelStyle}
         >
-          {selected?.label ?? placeholder}
+          {selected?.label ?? placeholder ?? ui('choose')}
         </span>
       )}
       {summary && <span className="searchable-select-summary max-w-24 shrink-0 truncate text-muted-foreground">{summary}</span>}

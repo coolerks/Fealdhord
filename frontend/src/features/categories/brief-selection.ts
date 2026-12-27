@@ -15,7 +15,7 @@ export function selectSources(sources: OverviewSource[], reading: Reading, filte
         !f ||
         (f.ids
           ? f.ids.includes(s.id)
-          : f.label === '未读'
+          : f.label === 'unread'
             ? reading?.[s.id]?.read === false
             : reading?.[s.id]?.favorite),
     ),

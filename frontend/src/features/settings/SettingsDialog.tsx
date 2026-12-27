@@ -1,3 +1,4 @@
+import { choose, languageOptions, useLanguage, useUI } from '@/i18n'
 import { AccessSettings } from './Access'
 import { webMode } from '@/lib/access'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
@@ -105,49 +106,49 @@ function RangeRow({ name, label, value, min, max, step = 1, unit = '', onChange 
 type SectionEntry = { id: SettingsTab; title: string; icon: LucideIcon; meaning: IconMeaning }
 type SectionGroup = { label: string; items: SectionEntry[] }
 
-const sectionGroups: SectionGroup[] = [
-  {
-    label: '常规',
-    items: [
-      { id: 'general', title: '通用', icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
-      { id: 'appearance', title: '外观与主题', icon: Palette, meaning: 'palette' },
-      { id: 'notifications', title: '通知', icon: Bell, meaning: 'bell' },
-    ],
-  },
-  {
-    label: '阅读与内容',
-    items: [
-      { id: 'reader', title: '浏览与阅读', icon: BookOpen, meaning: 'book-text' },
-      { id: 'feeds', title: '订阅', icon: Rss, meaning: 'radio-tower' },
-      { id: 'categories', title: '分类', icon: FolderTree, meaning: 'folder-tree' },
-    ],
-  },
-  {
-    label: 'AI 与扩展',
-    items: [
-      { id: 'ai', title: '服务与模型', icon: Sparkles, meaning: 'ai' },
-      { id: 'chat', title: 'AI 助手', icon: MessageSquare, meaning: 'message-square' },
-      { id: 'article-ai', title: '文章 AI', icon: Bot, meaning: 'bot' },
-      { id: 'translation', title: '翻译', icon: Languages, meaning: 'languages' },
-      { id: 'tool-permissions', title: '权限与终端', icon: ShieldCheck, meaning: 'shield-check' },
-      { id: 'mcp', title: 'MCP', icon: Plug, meaning: 'webhook' },
-      { id: 'skills', title: 'Skills', icon: Blocks, meaning: 'blocks' },
-    ],
-  },
-  {
-    label: '数据与系统',
-    items: [
-      { id: 'data', title: '数据与存储', icon: Database, meaning: 'database-backup' },
-      { id: 'backup', title: '备份与恢复', icon: Cloud, meaning: 'cloud-backup' },
-      { id: 'archives', title: '归档管理', icon: Archive, meaning: 'box' },
-      { id: 'stats', title: '统计', icon: ChartSpline, meaning: 'chart-spline' },
-      { id: 'logs', title: '日志', icon: ScrollText, meaning: 'file-text' },
-      { id: 'about', title: '关于', icon: Info, meaning: 'circle-help' },
-    ],
-  },
-]
-
-const allSections = sectionGroups.flatMap(group => group.items)
+function localizedGroups(t: ReturnType<typeof useUI>): SectionGroup[] {
+  return [
+    {
+      label: t('basic'),
+      items: [
+        { id: 'general', title: t('general'), icon: SlidersHorizontal, meaning: 'sliders-horizontal' },
+        { id: 'appearance', title: t('appearance'), icon: Palette, meaning: 'palette' },
+        { id: 'notifications', title: t('notifications'), icon: Bell, meaning: 'bell' },
+      ],
+    },
+    {
+      label: t('content'),
+      items: [
+        { id: 'reader', title: t('reader'), icon: BookOpen, meaning: 'book-text' },
+        { id: 'feeds', title: t('feeds'), icon: Rss, meaning: 'radio-tower' },
+        { id: 'categories', title: t('categories'), icon: FolderTree, meaning: 'folder-tree' },
+      ],
+    },
+    {
+      label: t('extensions'),
+      items: [
+        { id: 'ai', title: t('ai'), icon: Sparkles, meaning: 'ai' },
+        { id: 'chat', title: t('chat'), icon: MessageSquare, meaning: 'message-square' },
+        { id: 'article-ai', title: t('article-ai'), icon: Bot, meaning: 'bot' },
+        { id: 'translation', title: t('translation'), icon: Languages, meaning: 'languages' },
+        { id: 'tool-permissions', title: t('tool-permissions'), icon: ShieldCheck, meaning: 'shield-check' },
+        { id: 'mcp', title: 'MCP', icon: Plug, meaning: 'webhook' },
+        { id: 'skills', title: 'Skills', icon: Blocks, meaning: 'blocks' },
+      ],
+    },
+    {
+      label: t('software'),
+      items: [
+        { id: 'data', title: t('data'), icon: Database, meaning: 'database-backup' },
+        { id: 'backup', title: t('backup'), icon: Cloud, meaning: 'cloud-backup' },
+        { id: 'archives', title: t('archives'), icon: Archive, meaning: 'box' },
+        { id: 'stats', title: t('stats'), icon: ChartSpline, meaning: 'chart-spline' },
+        { id: 'logs', title: t('logs'), icon: ScrollText, meaning: 'file-text' },
+        { id: 'about', title: t('about'), icon: Info, meaning: 'circle-help' },
+      ],
+    },
+  ]
+}
 const chatRetryOptions = Array.from({ length: 11 }, (_, count) => ({
   value: String(count),
   label: count === 0 ? '不重试' : `${count} 次`,
@@ -157,6 +158,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
   sidebar: HTMLElement | null
   motionMode: ReturnType<typeof effectiveMotion>
 }) {
+  const t = useUI()
+  const language = useLanguage()
+  const sectionGroups = localizedGroups(t)
+  const allSections = sectionGroups.flatMap(group => group.items)
   const preferences = useWorkspace(state => state.preferences)
   const fullscreen = useWorkspace(state => state.settingsPresentation === 'full')
   const close = useWorkspace(state => state.closeSettings)
@@ -185,8 +190,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
 
   const trimmedSettingsSearch = settingsSearch.trim()
   const matchedSettings = useMemo(
-    () => (trimmedSettingsSearch ? searchSettingsRegistry(trimmedSettingsSearch) : []),
-    [trimmedSettingsSearch],
+    () => (trimmedSettingsSearch ? searchSettingsRegistry(trimmedSettingsSearch, t) : []),
+    [trimmedSettingsSearch, t],
   )
 
   // 设置页内按 Cmd/Ctrl+F 或 / 快速聚焦侧栏搜索框
@@ -361,8 +366,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
               if (target) selectMatchedSetting(target.item)
             }
           }}
-          placeholder="搜索设置项…"
-          aria-label="搜索设置项"
+          placeholder={t('searchSettings') + '…'}
+          aria-label={t('searchSettings')}
           className="h-8 pl-8 pr-7 text-[13px]"
         />
         {settingsSearch && (
@@ -410,9 +415,9 @@ export function SettingsDialog({ sidebar, motionMode }: {
       )}
     </nav>
   ) : (
-    <nav aria-label="设置分区" className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'} onKeyDown={moveSidebarFocus}>
+    <nav aria-label={t('sections')} className={fullscreen ? 'settings-workspace-nav' : 'settings-nav'} onKeyDown={moveSidebarFocus}>
       {sectionGroups.map(group => (
-        <div key={group.label} className="settings-nav-group">
+        <div key={group.items[0].id} className="settings-nav-group">
           <div className="settings-nav-heading">{group.label}</div>
           <div className="settings-nav-items">
             {group.items.filter(item => availableSetting(item.id)).map(({ id, title: itemTitle, icon: Icon, meaning }) => (
@@ -459,6 +464,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const content = createPortal(
     <div className="space-y-6">
       {tab === 'general' && <>
+        <SettingCard>
+          <SettingRow settingId="general:language">
+            <FieldLabel htmlFor="interface-language" className="font-normal">{t('language')}</FieldLabel>
+            <SearchableSelect id="interface-language" label={t('language')} value={language}
+              options={[{ value: 'system', label: t('system'), keywords: ['system', '跟随系统'] }, ...languageOptions]}
+              alwaysShowSearch onValueChange={choose} />
+          </SettingRow>
+        </SettingCard>
         <AccessSettings />
         <SettingSection title="窗口与交互">
           <SettingCard>
@@ -956,14 +969,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
           inert={fullCollapsed} aria-hidden={fullCollapsed || undefined}>
           <div className="sidebar-titlebar" />
           <div className="system-nav">
-            <SidebarAction id="settings-back" label="返回" meaning="chevron-left" shortcut="Escape" onClick={close} />
+            <SidebarAction id="settings-back" label={t('back')} meaning="chevron-left" shortcut="Escape" onClick={close} />
           </div>
           {settingsSearchBox}
           {navigation}
         </aside>,
         sidebar,
       )}
-      <main ref={workspaceMain} className="reading-workspace settings-workspace" aria-label="设置">
+      <main ref={workspaceMain} className="reading-workspace settings-workspace" aria-label={t('settings')}>
         <header className="workspace-toolbar settings-workspace-heading">
           <h1 className="truncate text-sm font-semibold tracking-[-0.01em]">{title}</h1>
         </header>
@@ -974,7 +987,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
     </> : (
       <Dialog open onOpenChange={value => { if (!value) close() }}>
         <DialogContent aria-describedby={undefined} className="settings-dialog" onCloseAutoFocus={event => event.preventDefault()}>
-          <DialogHeader><div className="flex items-center gap-2">{toggle}<DialogTitle>设置</DialogTitle></div></DialogHeader>
+          <DialogHeader><div className="flex items-center gap-2">{toggle}<DialogTitle>{t('settings')}</DialogTitle></div></DialogHeader>
           <div className="settings-expand">
             <SemanticButton icon={Maximize} meaning="maximize" label="全屏设置"
               onClick={() => useWorkspace.setState({ settingsPresentation: 'full' })} />

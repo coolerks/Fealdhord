@@ -1,0 +1,90 @@
+import { createInstance } from 'i18next'
+import { initReactI18next, useTranslation } from 'react-i18next'
+import { useCallback, useSyncExternalStore } from 'react'
+import type base from './locales/zh-Hans.json'
+
+const names = {
+  en: ['English', 'English', '英语'],
+  'zh-Hans': ['简体中文', 'Simplified Chinese', '简体中文'],
+  'zh-Hant': ['繁體中文', 'Traditional Chinese', '繁体中文'],
+  ja: ['日本語', 'Japanese', '日语'],
+  ko: ['한국어', 'Korean', '韩语'],
+  es: ['Español', 'Spanish', '西班牙语'],
+  fr: ['Français', 'French', '法语'],
+  de: ['Deutsch', 'German', '德语'],
+  pt: ['Português', 'Portuguese', '葡萄牙语'],
+  ru: ['Русский', 'Russian', '俄语'],
+}
+type Locale = keyof typeof names
+type Choice = Locale | 'system'
+const supported = (value: string): value is Locale => Object.hasOwn(names, value)
+export const languageOptions = Object.entries(names).map(([value, [label, ...aliases]]) =>
+  ({ value, label, keywords: [value, ...aliases] }))
+
+export function detect(tags: readonly string[]): Locale {
+  for (const tag of tags) {
+    try {
+      const locale = new Intl.Locale(tag.replaceAll('_', '-'))
+      if (locale.language === 'zh') return locale.maximize().script === 'Hant' ? 'zh-Hant' : 'zh-Hans'
+      if (supported(locale.language)) return locale.language
+    } catch { continue }
+  }
+  return 'en'
+}
+
+const resources = Object.fromEntries(Object.entries(
+  import.meta.glob<typeof base>('./locales/*.json', { eager: true, import: 'default' }),
+).map(([path, translation]) => [path.slice('./locales/'.length, -5), { translation }]))
+const key = 'fealdhord.ui-language'
+function read(): Choice {
+  try {
+    const stored = localStorage.getItem(key)
+    if (stored && supported(stored)) return stored
+    if (!stored && localStorage.getItem('fealdhord.command-palette.recent.v1')) return 'zh-Hans'
+  } catch { /* 存储不可用时保留当前会话选择 */ }
+  return 'system'
+}
+let choice: Choice = 'system'
+const listeners = new Set<() => void>()
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+const instance = createInstance()
+void instance.use(initReactI18next).init({
+  resources, lng: 'zh-Hans', fallbackLng: ['en', 'zh-Hans'],
+  initAsync: false, interpolation: { escapeValue: false },
+})
+function apply(next: Choice) {
+  choice = next
+  const locale = next === 'system' ? detect(navigator.languages?.length ? navigator.languages : [navigator.language]) : next
+  document.documentElement.lang = locale
+  if (instance.language !== locale) void instance.changeLanguage(locale)
+  listeners.forEach(listener => listener())
+}
+export function choose(value: string) {
+  if (value !== 'system' && !supported(value)) return
+  try { localStorage.setItem(key, value) } catch { /* 仅当前会话生效 */ }
+  apply(value)
+}
+export function startLanguage() {
+  choose(read())
+  const refresh = () => { if (choice === 'system') apply(choice) }
+  const sync = (event: StorageEvent) => { if (event.key === key) apply(read()) }
+  window.addEventListener('languagechange', refresh)
+  window.addEventListener('storage', sync)
+  return () => {
+    window.removeEventListener('languagechange', refresh)
+    window.removeEventListener('storage', sync)
+  }
+}
+export function useLanguage() {
+  return useSyncExternalStore(subscribe, () => choice)
+}
+export function useLocale() {
+  return useTranslation(undefined, { i18n: instance }).i18n.language
+}
+export function useUI() {
+  const { t } = useTranslation(undefined, { i18n: instance })
+  return useCallback((key: keyof typeof base, values?: Record<string, string>) => t(key, values ?? {}), [t])
+}

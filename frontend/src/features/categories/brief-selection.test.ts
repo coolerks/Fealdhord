@@ -38,8 +38,8 @@ it('日期、议题、来源、未读与收藏按交集筛选，保留原始引�
     feed: { label: '日报', ids: ['a', 'b'] },
     date: { label: '12/12', ids: ['b', 'd'] },
   }
-  const result = selectSources(sources, reading, { ...filters, status: { label: '未读' } })
+  const result = selectSources(sources, reading, { ...filters, status: { label: 'unread' } })
   expect(result).toEqual([sources[1]])
   expect(recommend(result, reading, [{ text: '证据', refs: [2] }], sources, 3)[0].reason).toBe('证据')
-  expect(selectSources(sources, reading, { status: { label: '收藏' } })).toHaveLength(3)
+  expect(selectSources(sources, reading, { status: { label: 'favorites' } })).toHaveLength(3)
 })

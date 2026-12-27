@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, BookOpenCheck, CheckCheck, Highlighter, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -21,6 +22,7 @@ export function ReadingStatus({
   filters,
   select,
 }: Actions & { sources: OverviewSource[]; visible: OverviewSource[]; reading: Reading }) {
+  const t = useUI()
   const client = useQueryClient()
   const mark = useMutation({ mutationFn: (ids: string[]) => batchSetReadWithUndo(client, ids, true) })
   if (!sources.length || !sources.every((s) => reading?.[s.id])) return null
@@ -55,7 +57,7 @@ export function ReadingStatus({
       </div>
       <progress aria-label="本期阅读进度" className="brief-progress" max={sources.length} value={read} />
       <div className="mt-2 flex gap-2">
-        {(['未读', '收藏'] as const).map((name, i) => (
+        {(['unread', 'favorites'] as const).map((name, i) => (
           <Button
             key={name}
             size="xs"
@@ -63,7 +65,7 @@ export function ReadingStatus({
             aria-pressed={filters.status?.label === name}
             onClick={() => select('status', name)}
           >
-            {name} {i ? favorite : sources.length - read}
+            {t(name)} {i ? favorite : sources.length - read}
           </Button>
         ))}
       </div>
@@ -98,6 +100,9 @@ export function Topics({
 }
 
 export function ActiveFilters({ filters, select, clear, total }: Actions & { clear: () => void; total: number }) {
+  const t = useUI()
+  const display = (key: string, value: string) =>
+    key === 'status' && (value === 'unread' || value === 'favorites') ? t(value) : value
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       {Object.entries(filters).map(([key, f]) => (
@@ -105,10 +110,10 @@ export function ActiveFilters({ filters, select, clear, total }: Actions & { cle
           size="xs"
           variant="secondary"
           key={key}
-          aria-label={'移除筛选 ' + f.label}
+          aria-label={'移除筛选 ' + display(key, f.label)}
           onClick={() => select(key as Dimension, f.label)}
         >
-          <span className="max-w-36 truncate">{f.label}</span>
+          <span className="max-w-36 truncate">{display(key, f.label)}</span>
           <X />
         </Button>
       ))}

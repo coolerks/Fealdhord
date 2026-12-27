@@ -1,3 +1,4 @@
+import { useLocale } from '@/i18n'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Copy, Highlighter, Trash2 } from 'lucide-react'
@@ -13,10 +14,12 @@ import { DEFAULT_HIGHLIGHT_COLOR } from '@/features/reader/highlight-anchor'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import type { Highlight } from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/models'
 
-const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
 const pageSize = 100
 
 export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string) => void }) {
+  const locale = useLocale()
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), [locale])
   const client = useQueryClient()
   const sectionRef = useRef<HTMLElement>(null)
   const [search, setSearch] = useState('')
