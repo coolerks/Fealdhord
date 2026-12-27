@@ -4,7 +4,7 @@ import { SkillIcon, SkillMarks } from '@/components/skill-mark'
 import { clearSelectionWithin } from '@/app/TextSelection'
 import { ChatSlashMenu } from './ChatSlashMenu'
 import type { SlashItem, SlashPage } from './ChatSlashMenu'
-import { AppMark, pickGreeting } from './ChatGreeting'
+import { AppMark, pickGreetingKey } from './ChatGreeting'
 import { ChatContext } from './ChatContext'
 import { ScheduledTasks } from './ScheduledTasks'
 import { ModelBrand, ModelDetails } from '@/features/settings/ModelMetadata'
@@ -172,7 +172,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const [previewState, setPreviewState] = useState<{ conversationId: string; target: FilePreviewTarget } | null>(null)
   const [filesPanelWidthDraft, setFilesPanelWidthDraft] = useState<number | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
-  const [greeting, setGreeting] = useState(() => pickGreeting())
+  const [greeting, setGreeting] = useState(() => pickGreetingKey())
   const [draft, setDraft] = useState('')
   const [composerFocused, setComposerFocused] = useState(false)
   const [slashDismissed, setSlashDismissed] = useState(false)
@@ -666,7 +666,7 @@ function ChatSession({ target, close, workspace, inline }: {
       send.reset()
       cancel.reset()
     }
-    if (!id && (conversationId !== '' || tasksOpen)) setGreeting(pickGreeting())
+    if (!id && (conversationId !== '' || tasksOpen)) setGreeting(pickGreetingKey())
     if (rich && !id) composer.current?.focus({ preventScroll: true })
   }
   function newConversation() {
@@ -1342,7 +1342,7 @@ function ChatSession({ target, close, workspace, inline }: {
       )}
       {isEmptyWorkspace && <div className="chat-empty-state">
         <AppMark className={inline ? 'size-10' : 'size-14'} />
-        <p className={cn('font-medium text-foreground', inline ? 'text-base' : 'text-lg')}>{greeting}</p>
+        <p className={cn('font-medium text-foreground', inline ? 'text-base' : 'text-lg')}>{uiText(greeting)}</p>
       </div>}
       {messages.data?.map(message => <section key={message.id} data-message-id={message.id} className="chat-message group/message" data-role={message.role}>
         {message.role === 'assistant'

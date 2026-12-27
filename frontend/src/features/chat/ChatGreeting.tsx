@@ -1,49 +1,50 @@
+import { translateUI } from '@/i18n'
 import { useId } from 'react'
 
 type TimeSlot = 'morning' | 'noon' | 'afternoon' | 'evening' | 'night' | 'lateNight'
 
-const greetingsBySlot: Record<TimeSlot, readonly string[]> = {
+const greetingsBySlot: Record<TimeSlot, readonly Parameters<typeof translateUI>[0][]> = {
   morning: [
-    '早上好，要看看订阅里有没有新文章吗？',
-    '早安，想先刷一遍未读摘要，还是搜点感兴趣的话题？',
-    '早上好，今天想从哪个订阅或分类开始读？',
-    '早安，需要我帮你梳理一下早间阅读内容吗？',
-    '早上好，今天想找些什么文章来读？',
+    'greeting_feeds',
+    'greeting_unread',
+    'greeting_start',
+    'greeting_organize',
+    'greeting_find',
   ],
   noon: [
-    '中午好，午休时间想快速翻翻未读文章吗？',
-    '中午好，要帮你挑几篇值得细读的内容吗？',
-    '中午好，想围绕某个主题在订阅里找点文章吗？',
-    '中午好，想随手读点轻松的，还是整理一下未读摘要？',
-    '中午好，有什么文章或话题想让我帮你找找吗？',
+    'greeting_skim',
+    'greeting_pick',
+    'greeting_topic',
+    'greeting_light',
+    'greeting_search',
   ],
   afternoon: [
-    '下午好，想查点订阅里的文章，还是聊聊刚读到的内容？',
-    '下午好，需要帮你总结一下某个分类或主题的文章吗？',
-    '下午好，今天有什么感兴趣的方向想深入搜一搜？',
-    '下午好，要看看精选里有哪些值得一读的文章吗？',
-    '下午好，有什么想快速定位或对照阅读的文章吗？',
+    'greeting_discuss',
+    'greeting_summarize',
+    'greeting_explore',
+    'greeting_featured',
+    'greeting_compare',
   ],
   evening: [
-    '傍晚好，需要我帮你把今天的阅读内容整理成摘要吗？',
-    '傍晚好，今天读到的文章里，有想继续深挖的话题吗？',
-    '傍晚好，想清理一下未读列表，还是看看精选文章？',
-    '傍晚好，需要我按主题帮你梳理一下最近的文章吗？',
-    '傍晚好，想回顾一下今天关注过的内容吗？',
+    'greeting_digest',
+    'greeting_deeper',
+    'greeting_sort',
+    'greeting_themes',
+    'greeting_revisit',
   ],
   night: [
-    '晚上好，今晚想挑几篇长文慢慢读，还是先看摘要？',
-    '晚上好，今天有哪些收藏或文章想一起聊聊？',
-    '晚上好，想复盘一下今天的阅读收获，还是随便逛逛订阅？',
-    '晚上好，需要帮你从订阅里找些感兴趣的内容吗？',
-    '晚上好，今晚准备读点什么呢？',
+    'greeting_long',
+    'greeting_favorites',
+    'greeting_review',
+    'greeting_browse',
+    'greeting_read',
   ],
   lateNight: [
-    '夜深了，想安静翻几篇好文章，还是快速扫一眼未读？',
-    '夜深了，有什么想顺手查一下的文章或线索吗？',
-    '这么晚还在阅读，需要我帮你提炼一下重点吗？',
-    '夜深人静，有哪篇文章的想法想一起聊聊吗？',
-    '夜深了，想给今天的阅读简单收个尾吗？',
+    'greeting_quiet',
+    'greeting_lookup',
+    'greeting_points',
+    'greeting_ideas',
+    'greeting_recap',
   ],
 }
 
@@ -56,10 +57,14 @@ export function timeSlotForHour(hour: number): TimeSlot {
   return 'lateNight'
 }
 
-export function pickGreeting(now = new Date(), random = Math.random): string {
+export function pickGreetingKey(now = new Date(), random = Math.random) {
   const options = greetingsBySlot[timeSlotForHour(now.getHours())]
   const index = Math.min(options.length - 1, Math.floor(random() * options.length))
   return options[index]
+}
+
+export function pickGreeting(now = new Date(), random = Math.random) {
+  return translateUI(pickGreetingKey(now, random))
 }
 
 /** 提取自 build/appicon.svg 的三层悬浮折页图形（不含外层圆角矩形底板）。 */
