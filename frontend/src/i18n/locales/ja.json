@@ -1364,5 +1364,9 @@
   "pair_select": "ペアリングメッセージを受信しました。宛先を選択してください。",
   "pair_waiting": "ペアリングメッセージを待機中",
   "pair_timeout": "ペアリングがタイムアウトしました",
-  "pair_unavailable": "現在ペアリング状態を取得できません"
+  "pair_unavailable": "現在ペアリング状態を取得できません",
+  "shared_command": "コマンド",
+  "shared_selected": "選択した記事数：{{n}}",
+  "shared_exit": "バッチを終了 · すべての記事",
+  "shared_app": "アプリ内"
 }

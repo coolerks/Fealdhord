@@ -298,7 +298,7 @@ export function ProviderConfigDialog({
     <div className="flex items-center gap-1">
       <Dialog>
         <DialogTrigger asChild>
-          <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">操作步骤</Button>
+          <Button type="button" variant="ghost" size="xs" className="text-muted-foreground">{uiText('channel_help')}</Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
@@ -317,7 +317,7 @@ export function ProviderConfigDialog({
             void native.openURL(guide.docsURL)
           }}
         >
-          查看官方文档
+          {uiText('channel_docs')}
         </a>
       </Button>
     </div>

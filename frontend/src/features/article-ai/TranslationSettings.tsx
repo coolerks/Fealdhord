@@ -452,7 +452,7 @@ export function TranslationSettings() {
                   className="w-28"
                   aria-invalid={!validBatchSize || undefined}
                   aria-describedby="translation-batch-hint"
-                  placeholder="自动"
+                  placeholder={uiText('hub_auto')}
                   value={batchRaw}
                   onChange={event => {
                     const next = event.target.value

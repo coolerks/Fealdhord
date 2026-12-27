@@ -385,7 +385,7 @@ export function LogSettings() {
                         id="log-date-filter"
                         label="日志日期"
                         className="min-w-44"
-                        placeholder="选择日期"
+                        placeholder={uiText('day_choose')}
                         disabled={dateOptions.length === 0}
                         value={effectiveDate}
                         options={dateOptions}

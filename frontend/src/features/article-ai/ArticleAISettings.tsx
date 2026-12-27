@@ -212,7 +212,7 @@ export function ArticleAISettings() {
       <SettingSection title={uiText('reader_articleSummary')}>
         <SettingCard>
           <SettingRow>
-            <FieldLabel htmlFor="summary-on-open" className="font-normal">打开文章时自动生成摘要</FieldLabel>
+            <FieldLabel htmlFor="summary-on-open" className="font-normal">{uiText('preview_summary')}</FieldLabel>
             <Switch id="summary-on-open" disabled={testing} checked={summary.onOpen}
               onCheckedChange={onOpen => enqueueSave(current => ({ ...current, summary: { ...(current.summary ?? defaultSummary), onOpen } }))} />
           </SettingRow>

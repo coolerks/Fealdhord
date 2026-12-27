@@ -1364,5 +1364,9 @@
   "pair_select": "Mensaje recibido. Selecciona destinatarios.",
   "pair_waiting": "Esperando mensaje de vinculación",
   "pair_timeout": "Tiempo de vinculación agotado",
-  "pair_unavailable": "Estado de vinculación no disponible temporalmente"
+  "pair_unavailable": "Estado de vinculación no disponible temporalmente",
+  "shared_command": "Comando",
+  "shared_selected": "Artículos seleccionados: {{n}}",
+  "shared_exit": "Salir del lote · Todos los artículos",
+  "shared_app": "En la aplicación"
 }

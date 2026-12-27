@@ -121,7 +121,7 @@ export function ArchivedArticles() {
         open={Boolean(deleting)}
         title={deleting ? `永久删除“${deleting.title || '无标题'}”？` : ''}
         description="永久删除后无法恢复，刷新订阅时也不会再次拉取此文章。关联的 AI 会话将变为只读。"
-        confirmLabel="确认永久删除"
+        confirmLabel={t('shell_confirmDelete')}
         destructive
         busy={change.isPending}
         error={deleting ? error : undefined}

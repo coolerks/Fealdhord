@@ -372,7 +372,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <Selection id="notification-task-frequency" label="重复方式" value={task.calendar.kind} options={frequencies} onChange={value => setCalendar({ kind: value })} />
-        <Selection id="notification-task-timezone" label="时区" value={task.calendar.timezone} options={zones} onChange={value => setCalendar({ timezone: value })} />
+        <Selection id="notification-task-timezone" label={uiText('delivery_zone')} value={task.calendar.timezone} options={zones} onChange={value => setCalendar({ timezone: value })} />
       </div>
       {task.calendar.kind === 'once'
         ? <TextField id="notification-task-once" label="执行时间" type="datetime-local" value={task.calendar.once_at?.slice(0, 16) ?? ''} onChange={value => setCalendar({ once_at: value })} />

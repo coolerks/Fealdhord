@@ -1364,5 +1364,9 @@
   "pair_select": "Mensagem de pareamento recebida. Selecione os destinatários.",
   "pair_waiting": "Aguardando mensagem de pareamento",
   "pair_timeout": "Tempo de pareamento esgotado",
-  "pair_unavailable": "Estado do pareamento temporariamente indisponível"
+  "pair_unavailable": "Estado do pareamento temporariamente indisponível",
+  "shared_command": "Comando",
+  "shared_selected": "Artigos selecionados: {{n}}",
+  "shared_exit": "Sair do lote · Todos os artigos",
+  "shared_app": "No aplicativo"
 }

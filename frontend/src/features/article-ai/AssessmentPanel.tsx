@@ -147,12 +147,12 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
           <ChoiceTabs aria-label={t('common_purpose')} value={filter.task} onValueChange={task => { update({ task, state: '', batch: '', target: '' }); setMode('missing') }}>
             <TabsTrigger value="featured">精选评分</TabsTrigger><TabsTrigger value="classification">自动分类</TabsTrigger>
           </ChoiceTabs>
-          {fixed ? <span>已选 {fixed.length} 篇</span> : filter.batch ? <Button variant="outline" size="sm" onClick={() => reset()}>退出批次 · 全部文章</Button> :
+          {fixed ? <span>{t('shared_selected', { n: String(fixed.length) })}</span> : filter.batch ? <Button variant="outline" size="sm" onClick={() => reset()}>{t('shared_exit')}</Button> :
             <SearchableSelect label="评估时间范围" value={period} options={options({ '1': '最近 24 小时', '7': '最近 7 天', '30': '最近 30 天', all: '全部历史', custom: '自定义日期' })}
               onValueChange={v => { setPeriod(v); setDates({ start: '', end: '' }); update({ from: Number(v) ? Date.now() - Number(v) * 86400000 : 0, until: 0 }) }} />}
         </div>
         {!filter.batch && period === 'custom' && <div className="flex items-center gap-2">
-          <Input type="date" aria-label="开始日期" value={dates.start} onChange={e => { const start = e.target.value; setDates({ ...dates, start }); update({ from: start ? new Date(start + 'T00:00:00').getTime() : 0 }) }} />
+          <Input type="date" aria-label={t('overview_start')} value={dates.start} onChange={e => { const start = e.target.value; setDates({ ...dates, start }); update({ from: start ? new Date(start + 'T00:00:00').getTime() : 0 }) }} />
           {t('common_to')}<Input type="date" aria-label={t('shell_end')} value={dates.end} onChange={e => { const end = e.target.value; setDates({ ...dates, end }); const d = new Date(end + 'T00:00:00'); update({ until: end ? d.setDate(d.getDate() + 1) : 0 }) }} />
         </div>}
         {details && !fixed && !filter.batch && <div className="grid grid-cols-2 gap-2">
@@ -210,7 +210,7 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
       {!fixed && !feed && !!data?.batches?.length && <div className="max-h-52 space-y-2 overflow-auto p-4">
         <h3 className="font-medium">手动任务 · {task}</h3>
         {data.batches.map(b => <div key={b.id} className="flex flex-wrap items-center gap-1">
-          <Button variant={filter.batch === b.id ? 'secondary' : 'ghost'} size="sm" onClick={() => reset(b.id)}>{b.target && (rules.data?.categories?.find(r => r.id === b.target)?.name ?? "单分类") + " · "}{time(b.created)} · {b.done}/{b.total} 完成</Button>
+          <Button variant={filter.batch === b.id ? 'secondary' : 'ghost'} size="sm" onClick={() => reset(b.id)}>{b.target && (rules.data?.categories?.find(r => r.id === b.target)?.name ?? "单分类") + " · "}{time(b.created)} · {b.done}/{b.total} {t('channel_done')}</Button>
           <span className="mr-auto text-xs text-muted-foreground">{b.failed > 0 && b.failed + ' 失败 '}{b.running > 0 && '评估中 '}{b.pending > 0 && '排队中 '}{b.paused > 0 && '已暂停 '}{b.total > b.done + b.failed + b.running + b.pending + b.paused && '已取消'}</span>
           {!!(b.pending || b.paused) && Object.entries({ [b.paused ? 'resume' : 'pause']: b.paused ? '恢复' : '暂停', cancel: '取消剩余' }).map(([command, label]) =>
             <Button key={command} size="sm" variant="outline" disabled={action.isPending} onClick={() => action.mutate({ command, batch: b.id })}>{label}</Button>)}

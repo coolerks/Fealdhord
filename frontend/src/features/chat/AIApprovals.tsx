@@ -53,13 +53,14 @@ function ScheduleApproval({ args }: { args: string }) {
     <dt className="text-muted-foreground">时间</dt><dd>{task.calendar.once_at || task.calendar.local_time} · {task.calendar.timezone}</dd>
     {task.calendar.kind === 'weekly' && <><dt className="text-muted-foreground">星期</dt><dd>{task.calendar.weekdays?.map(day => ['日', '一', '二', '三', '四', '五', '六'][day]).join('、')}</dd></>}
     {next && <><dt className="text-muted-foreground">下次执行</dt><dd>{new Date(next).toLocaleString()}</dd></>}
-    <dt className="text-muted-foreground">接收渠道</dt><dd>{targets?.join('、') || '应用内'}</dd>
+    <dt className="text-muted-foreground">{uiText('delivery_channels')}</dt><dd>{targets?.join('、') || uiText('shared_app')}</dd>
     {task.action !== 'reminder' && <><dt className="text-muted-foreground">{uiText('categories')}</dt><dd>{categories?.join('、') || '全部分类'}</dd></>}
     {task.text && <><dt className="text-muted-foreground">内容</dt><dd className="max-h-36 overflow-auto whitespace-pre-wrap">{task.text}</dd></>}
   </dl>
 }
 
 function ShellApproval({ args }: { args: string }) {
+  const uiText = useUI()
   let request: { command?: unknown; workdir?: unknown; shell?: unknown }
   try {
     request = JSON.parse(args)
@@ -73,7 +74,7 @@ function ShellApproval({ args }: { args: string }) {
     </>}
     <dt className="text-muted-foreground">工作目录</dt>
     <dd className="break-all font-mono">{typeof request?.workdir === 'string' ? request.workdir : ''}</dd>
-    <dt className="text-muted-foreground">命令</dt>
+    <dt className="text-muted-foreground">{uiText('shared_command')}</dt>
     <dd><pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 font-mono">
       {typeof request?.command === 'string' ? request.command : args}
     </pre></dd>

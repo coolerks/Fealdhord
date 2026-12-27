@@ -469,7 +469,7 @@ export function AISettings() {
       open={Boolean(deletingProvider)}
       title={deletingProvider ? `删除服务“${deletingProvider.name}”？` : ''}
       description="同时删除该服务的模型和用途分配。"
-      confirmLabel="确认删除"
+      confirmLabel={uiText('theme_confirm')}
       busy={busy}
       error={mutation.isError && deletingProvider ? configError(mutation.error) : undefined}
       onOpenChange={open => { if (!open) { setDeletingProvider(null); mutation.reset() } }}
@@ -488,7 +488,7 @@ export function AISettings() {
       open={Boolean(deletingModel)}
       title={deletingModel ? `删除模型“${deletingModel.displayName}”？` : ''}
       description="同时清除该模型的用途分配。"
-      confirmLabel="确认删除"
+      confirmLabel={uiText('theme_confirm')}
       busy={busy}
       error={mutation.isError && deletingModel ? configError(mutation.error) : undefined}
       onOpenChange={open => { if (!open) { setDeletingModel(null); mutation.reset() } }}

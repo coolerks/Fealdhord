@@ -140,7 +140,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         </Field>
         {isStdio ? <>
           <Field>
-            <FieldLabel htmlFor="mcp-command">命令</FieldLabel>
+            <FieldLabel htmlFor="mcp-command">{uiText('shared_command')}</FieldLabel>
             <Input id="mcp-command" required disabled={busy} value={config.command}
               onChange={event => patch({ command: event.target.value })} />
           </Field>

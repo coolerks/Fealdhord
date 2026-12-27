@@ -1364,5 +1364,9 @@
   "pair_select": "已收到配对消息，请勾选收件目标",
   "pair_waiting": "正在等待配对消息",
   "pair_timeout": "配对已超时",
-  "pair_unavailable": "暂时无法读取配对状态"
+  "pair_unavailable": "暂时无法读取配对状态",
+  "shared_command": "命令",
+  "shared_selected": "已选 {{n}} 篇",
+  "shared_exit": "退出批次 · 全部文章",
+  "shared_app": "应用内"
 }

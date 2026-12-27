@@ -384,7 +384,7 @@ export function StorageManager() {
                 <div className="flex items-center gap-1.5">
                   <Input
                     id="cleanup-custom-days"
-                    aria-label="早于天数"
+                    aria-label={uiText('feed_days')}
                     type="number"
                     min={1}
                     max={36500}
@@ -509,7 +509,7 @@ export function StorageManager() {
         open={Boolean(confirmation)}
         title={`确认永久删除 ${confirmation?.result.count ?? 0} 篇文章？`}
         description="清理前将自动创建一致数据库快照。删除后的文章无法恢复，订阅刷新时也不会再重新拉取，关联的 AI 会话将变为只读。"
-        confirmLabel="确认永久删除"
+        confirmLabel={uiText('shell_confirmDelete')}
         destructive
         busy={executeCleanupMutation.isPending}
         error={executeCleanupMutation.isError ? (executeCleanupMutation.error instanceof Error ? executeCleanupMutation.error.message : '清理失败') : undefined}

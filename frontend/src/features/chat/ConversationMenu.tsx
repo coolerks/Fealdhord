@@ -87,7 +87,7 @@ export function RenameConversationDialog({ item, title, busy, error, onChange, o
   const valid = new TextEncoder().encode(title.trim()).length <= 320 && Boolean(title.trim())
   return <Dialog open={Boolean(item)} onOpenChange={open => { if (!open && !busy) onClose() }}>
     {item && <DialogContent aria-describedby={undefined}>
-      <DialogHeader><DialogTitle>重命名会话</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>{uiText('chatPref_rename')}</DialogTitle></DialogHeader>
       <form className="flex flex-col gap-4" onSubmit={event => {
         event.preventDefault()
         if (valid && !busy) onConfirm()

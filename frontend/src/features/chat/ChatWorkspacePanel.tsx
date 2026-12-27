@@ -327,7 +327,7 @@ export function ChatWorkspacePanel({
   if (!open) return null
 
   return (
-    <aside className="chat-workspace-panel" aria-label="工作区文件">
+    <aside className="chat-workspace-panel" aria-label={uiText('chatPref_files')}>
       {previewTarget ? (
         <WorkspaceFileViewer
           conversationId={conversationId}
@@ -343,7 +343,7 @@ export function ChatWorkspacePanel({
       ) : (
         <>
           <header className="chat-workspace-panel-header">
-            <span className="truncate text-sm font-medium text-foreground">工作区文件</span>
+            <span className="truncate text-sm font-medium text-foreground">{uiText('chatPref_files')}</span>
             <div className="flex shrink-0 items-center gap-1">
               <SimpleTooltip content={uiText('common_refresh')}>
                 <Button

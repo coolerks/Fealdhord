@@ -1364,5 +1364,9 @@
   "pair_select": "Pairing message received. Select recipients.",
   "pair_waiting": "Waiting for pairing message",
   "pair_timeout": "Pairing timed out",
-  "pair_unavailable": "Pairing status temporarily unavailable"
+  "pair_unavailable": "Pairing status temporarily unavailable",
+  "shared_command": "Command",
+  "shared_selected": "Articles selected: {{n}}",
+  "shared_exit": "Exit batch · All articles",
+  "shared_app": "In app"
 }

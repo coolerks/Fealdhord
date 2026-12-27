@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { Switch } from '@/components/ui/switch'
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,6 +15,7 @@ const formatPercent = new Intl.NumberFormat(undefined, { style: 'percent', maxim
 export function ChatContext({ id, modelId, modelRevision, disabled, attachments, open, onOpenChange }: {
   id: string; modelId: string; modelRevision: number; disabled: boolean; attachments: { id: string; title: string }[]; open: boolean; onOpenChange: (open: boolean) => void
 }) {
+  const uiText = useUI()
   const cache = useQueryClient()
   const [preview, setPreview] = useState(false)
   const [summary, setSummary] = useState<string>()
@@ -53,7 +55,7 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
       <HoverCard open={preview && !open} onOpenChange={setPreview} openDelay={250}>
         <HoverCardTrigger asChild>
           <DialogTrigger asChild>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="会话上下文"
+            <Button type="button" size="icon-sm" variant="ghost" aria-label={uiText('chatPref_context')}
               aria-description={percent ? `已占用输入预算 ${percent}（估算）` : undefined}>
               <svg viewBox="0 0 24 24" fill="none" strokeWidth="3" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" className="stroke-muted-foreground/25" />
@@ -74,7 +76,7 @@ export function ChatContext({ id, modelId, modelRevision, disabled, attachments,
         </HoverCardContent>
       </HoverCard>
       <DialogContent>
-        <DialogHeader><DialogTitle>会话上下文</DialogTitle>
+        <DialogHeader><DialogTitle>{uiText('chatPref_context')}</DialogTitle>
           <DialogDescription>可以保留可见聊天记录，并从当前消息之后重新积累模型上下文。</DialogDescription></DialogHeader>
         <DialogBody className="flex flex-col gap-3">
         {state.isPending && <p role="status" className="text-sm text-muted-foreground">读取上下文…</p>}

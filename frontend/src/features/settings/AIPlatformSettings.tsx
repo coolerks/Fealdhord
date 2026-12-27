@@ -447,7 +447,7 @@ export function MCPSettings() {
                 <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2.5 text-xs">
                   {toolCount > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-muted-foreground">工具</span>
+                      <span className="mr-1 text-muted-foreground">{uiText('hub_tools')}</span>
                       <MCPToolList tools={item.tools ?? []} />
                     </div>
                   )}
@@ -795,7 +795,7 @@ export function SkillsSettings() {
       open={Boolean(deleting)}
       title={deleting ? `删除 Skill“${deleting}”？` : ''}
       description="删除后无法在对话中调用此 Skill。"
-      confirmLabel="确认删除"
+      confirmLabel={uiText('theme_confirm')}
       busy={busy}
       error={deleting ? mutationError : undefined}
       onOpenChange={open => { if (!open) { setDeleting(null); mutation.reset() } }}

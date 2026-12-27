@@ -329,7 +329,7 @@ export function StatsPanel() {
               value={heatmapTab}
               onValueChange={next => { if (next) setHeatmapTab(next as HeatmapTab) }}
             >
-              <TabsTrigger value="duration">阅读时长</TabsTrigger>
+              <TabsTrigger value="duration">{uiText('stream_duration')}</TabsTrigger>
               <TabsTrigger value="articles_read">阅读文章</TabsTrigger>
               <TabsTrigger value="articles_added">新增文章</TabsTrigger>
               <TabsTrigger value="ai_calls">AI 使用</TabsTrigger>

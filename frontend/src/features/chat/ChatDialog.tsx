@@ -1169,7 +1169,7 @@ function ChatSession({ target, close, workspace, inline }: {
         aria-hidden={workspace.collapsed || !workspace.present || undefined} {...chatTransition(workspace.motionMode, workspace.present)}>
         <div className="sidebar-titlebar" />
         <div className="system-nav">
-          <SidebarAction label="新对话" meaning="add" shortcut={newConversationShortcut} disabled={send.isPending} onClick={newConversation} />
+          <SidebarAction label={uiText('chatPref_new-chat')} meaning="add" shortcut={newConversationShortcut} disabled={send.isPending} onClick={newConversation} />
           <Button variant={tasksOpen || Boolean(scheduledContext) ? 'secondary' : 'ghost'} className={cn('nav-item', (tasksOpen || Boolean(scheduledContext)) && 'is-current')}
             aria-current={tasksOpen || Boolean(scheduledContext) ? 'page' : undefined} onClick={openTasks}>
             {(tasksOpen || Boolean(scheduledContext)) && <span className="nav-selected-surface" />}
@@ -1237,7 +1237,7 @@ function ChatSession({ target, close, workspace, inline }: {
       {scheduledContext && <SemanticButton icon={CornerDownRight} meaning="chevron-left" label="返回定时任务" onClick={openTasks} />}
       <h1>{scheduledContext?.conversation.title ?? activeConversation?.title ?? (conversationId ? 'AI 助手' : draftGroup ? (groupItems.find(group => group.id === draftGroup)?.name ?? '新对话') : '新对话')}</h1>
       {workspace.collapsed && <SemanticButton icon={CalendarClock} meaning="calendar-days" label={uiText('common_tasks')} onClick={openTasks} />}
-      {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label="新对话" aria-keyshortcuts={newConversationShortcut}
+      {workspace.collapsed && <SemanticButton icon={Plus} meaning="add" label={uiText('chatPref_new-chat')} aria-keyshortcuts={newConversationShortcut}
         disabled={send.isPending} onClick={newConversation} />}
       <ChatToolbarActions
         pinned={chatToolbarPinned}
@@ -1297,7 +1297,7 @@ function ChatSession({ target, close, workspace, inline }: {
               <X className="size-3.5" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>收起</TooltipContent>
+          <TooltipContent>{uiText('inbox_collapse')}</TooltipContent>
         </Tooltip>
       </div>
     </header>}
@@ -1455,7 +1455,7 @@ function ChatSession({ target, close, workspace, inline }: {
         {rich && <div className="flex">{approvalSelect}</div>}
         <UserQuestionPrompt key={inlineQuestion.id} pending={inlineQuestion}
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
-      </section> : inlineApproval ? <section aria-label="工具审批" className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
+      </section> : inlineApproval ? <section aria-label={uiText('chatPref_approvals')} className="chat-composer-form chat-composer-approval flex flex-col gap-3 px-4 py-3">
         {rich && <div className="flex">{approvalSelect}</div>}
         <ToolApproval key={inlineApproval.id} action={inlineApproval} inline
           onStop={() => cancel.mutate(conversationId)} stopping={cancel.isPending} />
@@ -1620,11 +1620,11 @@ function ChatSession({ target, close, workspace, inline }: {
                 </Tooltip>
               : <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button type="submit" size="icon-sm" className="rounded-full" aria-label="发送" disabled={!canSend}>
+                    <Button type="submit" size="icon-sm" className="rounded-full" aria-label={uiText('share_send')} disabled={!canSend}>
                       <MorphingContent stateKey="send"><ArrowUp /></MorphingContent>
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>发送</TooltipContent>
+                  <TooltipContent>{uiText('share_send')}</TooltipContent>
                 </Tooltip>}
           </div>
         </div>

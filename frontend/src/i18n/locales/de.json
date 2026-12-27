@@ -1364,5 +1364,9 @@
   "pair_select": "Kopplungsnachricht erhalten. Empfänger auswählen.",
   "pair_waiting": "Warten auf Kopplungsnachricht",
   "pair_timeout": "Zeitüberschreitung bei der Kopplung",
-  "pair_unavailable": "Kopplungsstatus vorübergehend nicht verfügbar"
+  "pair_unavailable": "Kopplungsstatus vorübergehend nicht verfügbar",
+  "shared_command": "Befehl",
+  "shared_selected": "Ausgewählte Artikel: {{n}}",
+  "shared_exit": "Stapel verlassen · Alle Artikel",
+  "shared_app": "In der App"
 }

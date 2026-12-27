@@ -1364,5 +1364,9 @@
   "pair_select": "Message de jumelage reçu. Sélectionnez les destinataires.",
   "pair_waiting": "En attente du message de jumelage",
   "pair_timeout": "Délai de jumelage dépassé",
-  "pair_unavailable": "État du jumelage momentanément indisponible"
+  "pair_unavailable": "État du jumelage momentanément indisponible",
+  "shared_command": "Commande",
+  "shared_selected": "Articles sélectionnés : {{n}}",
+  "shared_exit": "Quitter le lot · Tous les articles",
+  "shared_app": "Dans l’application"
 }
