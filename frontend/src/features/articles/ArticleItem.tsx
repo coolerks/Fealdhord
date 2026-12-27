@@ -90,7 +90,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
         onClick={event => event.stopPropagation()}
       >
         <Checkbox
-          aria-label={`选择文章：${displayTitle}`}
+          aria-label={t('article_select', {title: displayTitle})}
           checked={checked}
           onClick={event => {
             event.stopPropagation()
@@ -102,7 +102,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
     {selectionMode && mode !== 'masonry' && (
       <div className="flex shrink-0 items-center" onClick={event => event.stopPropagation()}>
         <Checkbox
-          aria-label={`选择文章：${displayTitle}`}
+          aria-label={t('article_select', {title: displayTitle})}
           checked={checked}
           onClick={event => {
             event.stopPropagation()
@@ -118,16 +118,16 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
           {!selectionMode && article.featured && (
             <Dialog>
               <DialogTrigger asChild>
-                <Button type="button" variant="ghost" size="icon-xs" className="relative z-10 size-5" aria-label={`查看精选理由：${displayTitle}`}>
+                <Button type="button" variant="ghost" size="icon-xs" className="relative z-10 size-5" aria-label={t('article_reasonFor', {title: displayTitle})}>
                   <Sparkles aria-hidden="true" />
                 </Button>
               </DialogTrigger>
               <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
-                <DialogHeader><DialogTitle>精选理由</DialogTitle></DialogHeader>
+                <DialogHeader><DialogTitle>{t('article_reason')}</DialogTitle></DialogHeader>
                 <DialogBody className="space-y-2 text-sm">
                   <div className="flex flex-wrap gap-x-3 font-medium tabular-nums">
-                    <span>重要性 {article.featured.importance.toFixed(2)}</span>
-                    <span>相关性 {article.featured.relevance.toFixed(2)}</span>
+                    <span>{t('article_importance', {score: article.featured.importance.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2})})}</span>
+                    <span>{t('article_relevance', {score: article.featured.relevance.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2})})}</span>
                   </div>
                   {article.featured.reason && <p className="break-words text-muted-foreground">{article.featured.reason}</p>}
                 </DialogBody>
@@ -138,7 +138,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
         </span>
       </div>
       <SimpleTooltip content={displayTitle !== article.title ? article.title : undefined}>
-        <button type="button" className="article-title" data-article-trigger={article.id} aria-label={`打开文章：${displayTitle}`} aria-description={article.isRead ? '已读' : '未读'} aria-current={selected || undefined} onClick={event => {
+        <button type="button" className="article-title" data-article-trigger={article.id} aria-label={t('article_open', {title: displayTitle})} aria-description={article.isRead ? t('article_read') : t('unread')} aria-current={selected || undefined} onClick={event => {
           if (selectionMode) {
             event.stopPropagation()
             onToggleSelect?.(article.id, event.shiftKey)
@@ -148,14 +148,14 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
         }}>{article.titleMatches?.length ? article.titleMatches.reduce<React.ReactNode[]>((parts,range,index)=>{const previous=article.titleMatches?.[index-1]?.end ?? 0;parts.push(article.title.slice(previous,range.start),<mark key={index}>{article.title.slice(range.start,range.end)}</mark>);if(index===(article.titleMatches?.length ?? 0)-1)parts.push(article.title.slice(range.end));return parts},[]) : displayTitle}</button>
       </SimpleTooltip>
       {displaySummary && <p className="article-summary">{displaySummary}</p>}
-      <div className="article-flags">{article.isFavorite && <span role="img" aria-label="已收藏" className="favorite-indicator"><AnimatedGlyph icon={Star} meaning="favorite"/></span>}{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
+      <div className="article-flags">{article.isFavorite && <span role="img" aria-label={t('article_saved')} className="favorite-indicator"><AnimatedGlyph icon={Star} meaning="favorite"/></span>}{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
     </div>
     {mode === 'list' && cover}
     {!selectionMode && <div className="article-quick-actions">
       <AssessmentShortcut ids={[article.id]} />
-      {onShare && <SemanticButton icon={Send} meaning="send" label="发送到" onClick={event => onShare(article, event.currentTarget)} />}
-      <SemanticButton icon={article.isFavorite ? Star : Bookmark} meaning="favorite" active={article.isFavorite} label={article.isFavorite ? '取消收藏' : '收藏文章'} onClick={() => onFavorite(article.id)} />
-      <SemanticButton icon={article.isRead ? Circle : CircleCheck} meaning={article.isRead?"unread":"read"} label={article.isRead ? '标记未读' : '标记已读'} onClick={() => onRead(article.id)} />
+      {onShare && <SemanticButton icon={Send} meaning="send" label={t('article_send')} onClick={event => onShare(article, event.currentTarget)} />}
+      <SemanticButton icon={article.isFavorite ? Star : Bookmark} meaning="favorite" active={article.isFavorite} label={article.isFavorite ? t('article_unsave') : t('article_save')} onClick={() => onFavorite(article.id)} />
+      <SemanticButton icon={article.isRead ? Circle : CircleCheck} meaning={article.isRead?"unread":"read"} label={article.isRead ? t('article_markUnread') : t('article_markRead')} onClick={() => onRead(article.id)} />
     </div>}
   </div>
 })
