@@ -61,6 +61,15 @@ export default async function HomePage({
     { key: m.dp4Key, text: m.dp4Text },
   ];
 
+  const heroPills = [
+    m.heroPill1,
+    m.heroPill2,
+    m.heroPill3,
+    m.heroPill4,
+    m.heroPill5,
+    m.heroPill6,
+  ];
+
   const softwareJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
@@ -85,23 +94,23 @@ export default async function HomePage({
       />
 
       {/* Hero */}
-      <section className="relative isolate pt-14 pb-20 sm:pt-24 sm:pb-24">
+      <section className="relative isolate pt-10 pb-16 sm:pt-14 sm:pb-20">
         <div
           aria-hidden="true"
-          className="fh-hero-wash pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px]"
+          className="fh-hero-wash pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-4 -z-10 mx-auto hidden max-w-[1320px] overflow-hidden lg:block"
+          className="pointer-events-none absolute inset-x-0 top-2 -z-10 mx-auto hidden max-w-[1320px] overflow-hidden lg:block"
         >
-          <HeroFoldBackdrop className="h-[420px] w-full" />
+          <HeroFoldBackdrop className="h-[380px] w-full" />
         </div>
 
         <div className="mx-auto w-full max-w-[1160px] px-5 sm:px-8">
-          <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
             <Link
               href={localePath(locale, '/changelog')}
-              className="group mb-7 inline-flex items-center gap-2 rounded-full border border-[var(--fh-border-strong)] bg-[var(--fh-surface)] px-3.5 py-1 text-xs font-medium text-[var(--fh-muted)] shadow-2xs transition-colors hover:border-[var(--fh-accent)] hover:text-[var(--fh-ink)]"
+              className="group mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--fh-border-strong)] bg-[var(--fh-surface)] px-3.5 py-1 text-xs font-medium text-[var(--fh-muted)] shadow-2xs transition-colors hover:border-[var(--fh-accent)] hover:text-[var(--fh-ink)]"
             >
               <span className="size-1.5 rounded-full bg-[var(--fh-accent)]" />
               <span className="font-mono text-[11px] text-[var(--fh-ink)]">
@@ -112,24 +121,35 @@ export default async function HomePage({
               <ArrowUpRight className="size-3 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
 
-            <h1 className="font-editorial text-balance text-4xl font-semibold tracking-[-0.025em] text-[var(--fh-ink)] sm:text-[54px] sm:leading-[1.14]">
+            <h1 className="font-editorial text-balance text-3xl font-semibold tracking-[-0.03em] text-[var(--fh-ink)] sm:text-[42px] sm:leading-[1.18] lg:text-[48px]">
               {m.heroTitle}
             </h1>
 
-            <p className="mt-5 max-w-2xl text-balance text-[15px] leading-[1.85] text-[var(--fh-muted)] sm:text-[16px]">
+            <p className="mt-4 max-w-2xl text-balance text-[15px] leading-[1.75] text-[var(--fh-muted)] sm:text-[16px]">
               {m.heroSubtitle}
             </p>
 
-            <div className="mt-8">
+            <div className="mt-7">
               <HeroDownloadActions align="center" locale={locale} />
             </div>
 
-            <p className="mt-5 font-mono text-[11.5px] tracking-[0.05em] text-[var(--fh-faint)]">
-              macOS · Windows · Linux · Docker / Web · ~20 MB
-            </p>
+            <ul
+              aria-label={m.navWorkflow}
+              className="mt-6 flex flex-wrap items-center justify-center gap-2"
+            >
+              {heroPills.map((label) => (
+                <li
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fh-border)] bg-[var(--fh-surface)]/90 px-3 py-1 text-[12px] font-medium text-[var(--fh-muted)]"
+                >
+                  <span className="size-1 rounded-full bg-[var(--fh-accent)]/70" />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="mt-14 sm:mt-16">
+          <div className="mt-10 sm:mt-12">
             <RealAppEmbed
               variant="showcase"
               locale={locale}

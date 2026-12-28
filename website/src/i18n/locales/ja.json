@@ -25,7 +25,7 @@
   "heroSeal": "閲",
   "heroBadge": "オープンソース・無料 · 更新履歴を見る",
   "heroTitle": "腰を据えて一本の記事を読み切る感覚を、もう一度。",
-  "heroSubtitle": "読み方に正解はひとつではありません。軽快なローカルデスクトップアプリとしても、自分のサーバーで動かすブラウザ版としても使えます。翻訳エンジン、S3暗号化バックアップ、通知チャネル、AIモデルまで——すべて自由に組み合わせられます。",
+  "heroSubtitle": "読み方に正解はひとつではありません——ローカルデスクトップでも自前サーバーでも、必要な機能だけを自由に組み合わせられます。",
   "heroEmbedTitle": "Fealdhord ワークベンチ",
   "heroDownloadPlatform": "{{platform}} 版をダウンロード",
   "heroDownloadFree": "Fealdhord を無料ダウンロード",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "自分のサーバーやNASでFealdhordを動かす",
   "dlSelfHostDesc": "マルチアーキテクチャのDocker Composeイメージまたは単体サーバーバイナリで簡単に構築でき、HTTPSと初回パスワード設定を備えています。",
   "dlSelfHostGuide": "セルフホストガイドを読む",
-  "dlSelfHostReleases": "GitHub Releasesでサーバー版を見る"
+  "dlSelfHostReleases": "GitHub Releasesでサーバー版を見る",
+  "heroPill1": "デスクトップ ~20 MB",
+  "heroPill2": "セルフホスト Web",
+  "heroPill3": "対訳・翻訳",
+  "heroPill4": "任意 S3 暗号化バックアップ",
+  "heroPill5": "多チャネル通知",
+  "heroPill6": "任意 AI & MCP"
 }

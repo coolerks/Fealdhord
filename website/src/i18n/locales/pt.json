@@ -25,7 +25,7 @@
   "heroSeal": "L",
   "heroBadge": "Código aberto e grátis · Notas de versão",
   "heroTitle": "Redescubra o prazer de sentar e ler um artigo até o fim.",
-  "heroSubtitle": "Ler não precisa ter uma única fórmula. Use como um app leve no desktop ou hospede no seu próprio servidor para abrir no navegador; combine livremente tradução, backup criptografado em S3, canais de notificação e modelos de IA—tudo sob sua escolha.",
+  "heroSubtitle": "Ler não precisa ter uma única fórmula: use no seu computador ou no seu próprio servidor e combine o restante livremente.",
   "heroEmbedTitle": "Bancada Fealdhord",
   "heroDownloadPlatform": "Baixar para {{platform}}",
   "heroDownloadFree": "Baixar Fealdhord grátis",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "Rode o Fealdhord no seu servidor ou NAS",
   "dlSelfHostDesc": "Imagens Docker Compose multiarquitetura e binários de servidor com HTTPS integrado e configuração inicial segura.",
   "dlSelfHostGuide": "Ler guia de auto-hospedagem",
-  "dlSelfHostReleases": "Ver binários de servidor no GitHub Releases"
+  "dlSelfHostReleases": "Ver binários de servidor no GitHub Releases",
+  "heroPill1": "Desktop ~20 MB",
+  "heroPill2": "Web auto-hospedada",
+  "heroPill3": "Tradução bilíngue",
+  "heroPill4": "Backup S3 opcional",
+  "heroPill5": "Canais de notificação",
+  "heroPill6": "IA e MCP opcionais"
 }

@@ -25,7 +25,7 @@
   "heroSeal": "R",
   "heroBadge": "Open-source & free · Release notes",
   "heroTitle": "Rediscover the joy of sitting down to finish an article.",
-  "heroSubtitle": "Reading shouldn’t have only one right setup. Run Fealdhord as a fast local desktop app or self-host it on your own server for browser access; plug in your preferred translation engines, optional S3 encrypted backups, notification channels, and AI models—mix and match freely.",
+  "heroSubtitle": "Reading shouldn’t have only one setup—run it locally on desktop or self-host it on your own server, and mix and match everything else freely.",
   "heroEmbedTitle": "Fealdhord Workbench",
   "heroDownloadPlatform": "Download for {{platform}}",
   "heroDownloadFree": "Download Fealdhord Free",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "Run Fealdhord on your own server or NAS",
   "dlSelfHostDesc": "Deploy with multi-arch Docker Compose images or standalone server binaries, complete with built-in HTTPS and first-visit password setup.",
   "dlSelfHostGuide": "Read self-hosting guide",
-  "dlSelfHostReleases": "View server binaries on GitHub Releases"
+  "dlSelfHostReleases": "View server binaries on GitHub Releases",
+  "heroPill1": "Native Desktop ~20 MB",
+  "heroPill2": "Self-Hosted Web",
+  "heroPill3": "Bilingual Translation",
+  "heroPill4": "Optional S3 Backup",
+  "heroPill5": "9 Notification Channels",
+  "heroPill6": "Optional AI & MCP"
 }

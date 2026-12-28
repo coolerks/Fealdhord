@@ -25,7 +25,7 @@
   "heroSeal": "독",
   "heroBadge": "오픈소스 무료 · 변경 기록 보기",
   "heroTitle": "자리에 앉아 글 한 편을 끝까지 읽는 감각을 되찾으세요.",
-  "heroSubtitle": "읽는 방식에 정답은 하나가 아닙니다. 가벼운 로컬 데스크톱 앱으로 쓰거나 직접 서버에 올려 브라우저로 열 수 있습니다. 원하는 번역 엔진, S3 암호화 백업, 알림 채널, AI 모델까지 모두 자유롭게 조합하세요.",
+  "heroSubtitle": "읽는 방식에 정답은 하나가 아닙니다—로컬 데스크톱이나 개인 서버에 올려 두고, 필요한 기능만 자유롭게 조합하세요.",
   "heroEmbedTitle": "Fealdhord 워크벤치",
   "heroDownloadPlatform": "{{platform}}용 다운로드",
   "heroDownloadFree": "Fealdhord 무료 다운로드",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "직접 운영하는 서버나 NAS에서 실행하기",
   "dlSelfHostDesc": "멀티 아키텍처 Docker Compose 이미지와 독립 서버 바이너리를 제공하며 내장 HTTPS와 최초 비밀번호 설정을 지원합니다.",
   "dlSelfHostGuide": "셀프 호스팅 가이드 읽기",
-  "dlSelfHostReleases": "GitHub Releases에서 서버 바이너리 보기"
+  "dlSelfHostReleases": "GitHub Releases에서 서버 바이너리 보기",
+  "heroPill1": "네이티브 데스크톱 ~20 MB",
+  "heroPill2": "셀프 호스팅 Web",
+  "heroPill3": "이중언어 번역",
+  "heroPill4": "선택형 S3 암호화 백업",
+  "heroPill5": "다중 알림 채널",
+  "heroPill6": "선택형 AI & MCP"
 }

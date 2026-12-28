@@ -55,11 +55,12 @@
   --fh-accent-ring: rgba(96, 165, 250, 0.35);
 }
 
-/* 轻刊物感衬线：仅用于大标题与极少量展示文字 */
+/* 现代无衬线展示字体（Windows / macOS 均保持利落一致，避免回退粗宋体） */
 .font-editorial {
   font-family:
-    "Iowan Old Style", "Newsreader", "Source Han Serif SC", "Noto Serif SC",
-    "Songti SC", Georgia, serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
+    sans-serif;
 }
 
 /* 极克制的顶部折页蓝氛围光 */

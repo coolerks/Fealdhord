@@ -25,7 +25,7 @@
   "heroSeal": "閱",
   "heroBadge": "開源免費 · 查看更新日誌",
   "heroTitle": "找回坐下來讀完一篇文章的感覺。",
-  "heroSubtitle": "你的閱讀方式，不該只有一種答案。你可以把它當成輕快的本機桌面軟體，也可以架在伺服器上用瀏覽器使用；需要時再接上喜歡的翻譯引擎、S3 加密備份、通知管道與 AI 模型——一切自由搭配，不替你做決定。",
+  "heroSubtitle": "你的閱讀方式，不該只有一種答案——裝在本機電腦，或架在自己的伺服器，一切自由搭配，不替你做決定。",
   "heroEmbedTitle": "折棧工作台",
   "heroDownloadPlatform": "下載 {{platform}} 版",
   "heroDownloadFree": "免費下載折棧",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "在自己的伺服器或 NAS 上執行折棧",
   "dlSelfHostDesc": "支援 Docker Compose 雙架構映像檔與五平台單一二進位檔，內建 HTTPS 與首次存取設密，在任意瀏覽器開啟即可閱讀。",
   "dlSelfHostGuide": "閱讀自託管部署指南",
-  "dlSelfHostReleases": "在 GitHub Releases 查看伺服器包"
+  "dlSelfHostReleases": "在 GitHub Releases 查看伺服器包",
+  "heroPill1": "本機桌面 ~20 MB",
+  "heroPill2": "自託管 Web",
+  "heroPill3": "雙語對照翻譯",
+  "heroPill4": "自有 S3 加密備份",
+  "heroPill5": "多平台通知",
+  "heroPill6": "按需 AI 與 MCP"
 }

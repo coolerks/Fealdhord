@@ -25,7 +25,7 @@
   "heroSeal": "L",
   "heroBadge": "Open source et gratuit · Notes de version",
   "heroTitle": "Retrouvez le plaisir de vous poser pour lire un article jusqu’au bout.",
-  "heroSubtitle": "Il n’y a pas qu’une seule manière de lire. Utilisez Fealdhord comme une application de bureau légère ou hébergez-le sur votre propre serveur pour le lire dans le navigateur ; ajoutez librement traduction, sauvegarde chiffrée S3, canaux de notification et modèles IA selon vos envies.",
+  "heroSubtitle": "Il n’y a pas qu’une seule façon de lire : utilisez-le sur votre ordinateur ou sur votre serveur, et combinez le reste en toute liberté.",
   "heroEmbedTitle": "Bureau Fealdhord",
   "heroDownloadPlatform": "Télécharger pour {{platform}}",
   "heroDownloadFree": "Télécharger Fealdhord gratuitement",
@@ -284,5 +284,11 @@
   "dlSelfHostTitle": "Exécutez Fealdhord sur votre serveur ou NAS",
   "dlSelfHostDesc": "Images Docker Compose multi-architectures ou binaires serveur autonomes avec HTTPS intégré et configuration initiale sécurisée.",
   "dlSelfHostGuide": "Consulter le guide d’auto-hébergement",
-  "dlSelfHostReleases": "Voir les binaires serveur sur GitHub Releases"
+  "dlSelfHostReleases": "Voir les binaires serveur sur GitHub Releases",
+  "heroPill1": "Bureau ~20 Mo",
+  "heroPill2": "Web auto-hébergé",
+  "heroPill3": "Traduction bilingue",
+  "heroPill4": "Sauvegarde S3 optionnelle",
+  "heroPill5": "Canaux de notification",
+  "heroPill6": "IA et MCP à la carte"
 }
