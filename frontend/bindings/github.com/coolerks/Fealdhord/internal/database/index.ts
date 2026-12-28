@@ -36,6 +36,8 @@ export type {
     ReadingOverview,
     ReadingStatsSnapshot,
     RereadArticleStat,
+    SearchSnippet,
+    SearchTextRange,
     StorageTimeBucket,
     TodayDayMark,
     TodayFailedFeedRow,

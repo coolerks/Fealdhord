@@ -30,10 +30,11 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 	if query.Read == "read" {
 		return []string{}, nil
 	}
-	match, segments, err := compileSearch(query.Search)
+	parsed, err := parseSearchQuery(query.Search)
 	if err != nil {
 		return nil, err
 	}
+	match := parsed.FTSMatch
 	if query.Search != "" && match == "" {
 		return []string{}, nil
 	}
@@ -67,15 +68,12 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 	}
 
 	join := ""
-	content := "''"
-	terms := cjkSearchTerms(segments)
+	extraCols := "'','','','','',''"
 	if match != "" {
 		join += " JOIN article_fts ON article_fts.rowid=a.rowid "
 		conditions = append(conditions, "article_fts MATCH ?")
 		args = append(args, match)
-		if len(terms) > 0 {
-			content = searchTextProjection
-		}
+		extraCols = "a.title,a.author,a.summary,a.content_text,a.search_translated_text,a.search_feed_title"
 	}
 	if query.Scope.Kind == "featured" {
 		profile, err := loadArticleAISnapshot(ctx, s.queries, "", "featured", false)
@@ -94,7 +92,7 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 		args = append(args, since, profile.ProfileKey, profile.Settings.MinimumImportance, profile.Settings.MinimumRelevance)
 	}
 
-	statement := `SELECT a.id, ` + content + `
+	statement := `SELECT a.id, ` + extraCols + `
  FROM articles a
  JOIN feeds f ON f.id=a.feed_id
  LEFT JOIN reading_states r ON r.article_id=a.id
@@ -109,11 +107,12 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 
 	ids := []string{}
 	for rows.Next() {
-		var id, fullText string
-		if err := rows.Scan(&id, &fullText); err != nil {
+		var id string
+		var doc searchDoc
+		if err := rows.Scan(&id, &doc.Title, &doc.Author, &doc.Summary, &doc.Content, &doc.TranslatedText, &doc.FeedTitle); err != nil {
 			return nil, err
 		}
-		if matchesSearchText(fullText, terms) {
+		if match == "" || matchesParsedSearch(doc, parsed) {
 			ids = append(ids, id)
 		}
 	}

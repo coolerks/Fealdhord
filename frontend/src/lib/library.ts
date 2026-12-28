@@ -1,8 +1,17 @@
+export type TextMatchRange = { start: number; end: number }
+export type SearchSnippet = {
+  field: 'translated_summary' | 'summary' | 'content' | 'author' | 'feed' | string
+  text: string
+  matches: TextMatchRange[]
+}
+
 export type Article = {
   revision?: number
   feedID?: string
   url?: string
-  titleMatches?: {start:number;end:number}[]
+  titleMatches?: TextMatchRange[]
+  translatedTitleMatches?: TextMatchRange[]
+  matchSnippet?: SearchSnippet
   id: string
   title: string
   translatedTitle?: string
@@ -18,7 +27,7 @@ export type Article = {
   cover?: { url: string; width?: number; height?: number; alt?: string }
 }
 export const articleQueryKey = ['library', 'articles'] as const
-export type LibraryPage={items:Article[];hasMore:boolean;nextCursor?:string;snapshotID?:string;searchLimited?:boolean}
+export type LibraryPage={items:Article[];hasMore:boolean;nextCursor?:string;snapshotID?:string;searchLimited?:boolean;totalCount?:number}
 
 export function filterArticles(articles: Article[], scope: string, search: string, sort: 'newest' | 'oldest') {
   const term = search.trim().toLocaleLowerCase()

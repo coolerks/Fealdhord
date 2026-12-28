@@ -25,6 +25,7 @@ import { native } from '@/lib/native'
 import { captureTextTarget, editText } from '@/lib/text-actions'
 import { isCommand,runCommand } from '@/lib/commands'
 import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
+import { extractPrimarySearchTerm } from '@/lib/search-history'
 import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { AnimatedNumber } from '@/components/animated-number'
@@ -296,6 +297,11 @@ export function Shell() {
   const open = useCallback((id: string) => {
     const found = data.find(article => article.id === id) ?? findCachedArticle(client, id)
     if (found) cacheArticle(client, found)
+    const state = useWorkspace.getState()
+    if (state.searchOpen && state.search.trim()) {
+      const primary = extractPrimarySearchTerm(state.search)
+      if (primary) requestReaderFind(id, primary)
+    }
     patch({ selected_article_id: id, reader_open: true })
   }, [client, data, patch])
   const openFromOverview = useCallback((id: string) => {
@@ -745,7 +751,7 @@ export function Shell() {
             </Suspense>
           ) : <>
           <section className="article-pane relative" aria-label={uiText('shell_browse')} inert={fillReader && readerVisible} aria-hidden={fillReader && readerVisible || undefined}>
-            <Toolbar categoryTabs={enabled ? <CategoryTabs feed={feedScope} page="articles"/> : null} count={articles.length} overlay={overlay} hasSelection={Boolean(selected)}
+            <Toolbar categoryTabs={enabled ? <CategoryTabs feed={feedScope} page="articles"/> : null} count={articles.length} totalCount={library.totalCount} searchLimited={library.searchLimited} overlay={overlay} hasSelection={Boolean(selected)}
               shareDisabled={articles.length === 0 || library.searchPending}
               selectionMode={selectionMode}
               onToggleSelectionMode={() => {
@@ -755,7 +761,7 @@ export function Shell() {
               onShare={trigger => setSharing({ articles: articles.slice(0, maxArticleShareCount), batch: true, trigger })} />
             {!settingsOpen && <RefreshStatus />}
             <ArticleViewTransition view={preferences.article_view_mode} motion={mode} host={articleTransitionHost}>
-              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
+              {articles.length > 0 || library.hasNextPage ? <ArticleCollection feedIcons={feedIcons} articles={articles} preferences={preferences} queryKey={queryKey} selectedID={preferences.selected_article_id} selectionMode={selectionMode} selectedIDs={selectedIDs} onToggleSelect={toggleSelectArticle} onOpen={open} onFavorite={favorite} onRead={read} onShare={shareArticle} onAnchor={saveAnchor} nextCursor={library.nextCursor} loadingMore={library.isFetchingNextPage} onLoadMore={loadMore} /> : <LibraryEmpty scope={preferences.selected_scope} searching={emptySearch} loading={isLoading} failed={isError} canExpandAll={emptySearch && library.effectiveScope.kind !== 'all'} hasActiveFilters={emptySearch && (useWorkspace.getState().searchTimeRange !== 'all' || useWorkspace.getState().searchSourceFilter !== null || useWorkspace.getState().readFilter !== 'all' || useWorkspace.getState().favoriteFilter !== 'all')} onExpandAll={() => useWorkspace.setState({ searchScopeOverride: 'all', searchSourceFilter: null })} onResetFilters={() => useWorkspace.getState().resetSearchFilters()} onRetry={() => { void refetch() }} onClearSearch={() => useWorkspace.setState({ search: '' })} onSettings={showSettings} />}
             </ArticleViewTransition>
             <AnimatePresence>
             {selectionMode && (

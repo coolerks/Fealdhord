@@ -42,6 +42,8 @@ export interface Article {
     "feed_id": string;
     "url": string;
     "title_matches": TextRange[] | null;
+    "translated_title_matches"?: TextRange[] | null;
+    "match_snippet"?: database$0.SearchSnippet | null;
     "id": string;
     "title": string;
     "translated_title"?: string;
@@ -334,6 +336,7 @@ export interface Page {
     "next_cursor": string;
     "snapshot_id": string;
     "search_limited": boolean;
+    "total_count"?: number;
     "items": Article[] | null;
     "has_more": boolean;
 }

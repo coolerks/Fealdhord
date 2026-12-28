@@ -302,6 +302,17 @@ export interface RereadArticleStat {
     "last_read_at": number;
 }
 
+export interface SearchSnippet {
+    "field": string;
+    "text": string;
+    "matches": SearchTextRange[] | null;
+}
+
+export interface SearchTextRange {
+    "start": number;
+    "end": number;
+}
+
 export interface StorageTimeBucket {
     "key": string;
     "label": string;

@@ -138,6 +138,9 @@ func (s *Store) UpsertArticle(ctx context.Context, input ArticleInput) (id strin
 	if err != nil {
 		return "", err
 	}
+	if id != "" {
+		s.syncArticleSearchExtra(ctx, id)
+	}
 	return id, nil
 }
 

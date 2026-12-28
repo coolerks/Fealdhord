@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { coverHeight } from './layout'
+import { HighlightText } from './HighlightText'
 import { cn } from '@/lib/utils'
 import { FeedIcon } from '@/features/feeds/FeedIcon'
 
@@ -33,8 +34,18 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
   const coverURL = article.cover?.url ?? ''
   const showCover = imagesAllowed && imageHeight > 0 && coverURL !== failedURL
   const coverReady = !coverURL || loadedURL === coverURL
-  const displayTitle = showTranslated && article.translatedTitle && !article.titleMatches?.length ? article.translatedTitle : article.title
+  const hasTranslatedTitle = Boolean(showTranslated && article.translatedTitle)
+  const displayTitle = hasTranslatedTitle ? article.translatedTitle! : article.title
+  const activeTitleMatches = hasTranslatedTitle ? article.translatedTitleMatches : article.titleMatches
   const displaySummary = showTranslated && article.translatedSummary ? article.translatedSummary : article.summary
+  const snippet = article.matchSnippet && article.matchSnippet.matches.length > 0 ? article.matchSnippet : undefined
+  const snippetBadge = snippet?.field === 'content'
+    ? t('search_matchContent')
+    : snippet?.field === 'author'
+      ? t('search_matchAuthor')
+      : snippet?.field === 'feed'
+        ? t('search_matchFeed')
+        : null
   const batchSelected = selectionMode && checked
   const cover = showCover && article.cover && (
     <div className="article-cover" style={mode === 'masonry' ? { height: imageHeight } : undefined}>
@@ -145,9 +156,16 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
             return
           }
           onOpen(article.id)
-        }}>{article.titleMatches?.length ? article.titleMatches.reduce<React.ReactNode[]>((parts,range,index)=>{const previous=article.titleMatches?.[index-1]?.end ?? 0;parts.push(article.title.slice(previous,range.start),<mark key={index}>{article.title.slice(range.start,range.end)}</mark>);if(index===(article.titleMatches?.length ?? 0)-1)parts.push(article.title.slice(range.end));return parts},[]) : displayTitle}</button>
+        }}><HighlightText text={displayTitle} ranges={activeTitleMatches} /></button>
       </SimpleTooltip>
-      {displaySummary && <p className="article-summary">{displaySummary}</p>}
+      {snippet ? (
+        <p className="article-summary">
+          {snippetBadge && <span className="article-match-badge">{snippetBadge}</span>}
+          <HighlightText text={snippet.text} ranges={snippet.matches} />
+        </p>
+      ) : (
+        displaySummary && <p className="article-summary">{displaySummary}</p>
+      )}
       <div className="article-flags">{article.isFavorite && <span role="img" aria-label={t('article_saved')} className="favorite-indicator"><AnimatedGlyph icon={Star} meaning="favorite"/></span>}{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
     </div>
     {mode === 'list' && cover}

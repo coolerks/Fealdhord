@@ -162,7 +162,13 @@ func (s *Store) AppendTranslationProgress(ctx context.Context, input sqlc.Append
 }
 
 func (s *Store) SaveArticleTranslation(ctx context.Context, params sqlc.SaveArticleTranslationParams) error {
-	return s.queries.SaveArticleTranslation(ctx, params)
+	if err := s.queries.SaveArticleTranslation(ctx, params); err != nil {
+		return err
+	}
+	if params.SourceMode == "summary" {
+		s.syncArticleSearchExtra(ctx, params.ArticleID)
+	}
+	return nil
 }
 
 func (s *Store) CurrentTranslationSource(ctx context.Context, articleID string) (sqlc.GetCurrentTranslationSourceRow, error) {
@@ -186,7 +192,7 @@ func (s *Store) SaveArticleTitleTranslation(ctx context.Context, params sqlc.Sav
 }
 
 func (s *Store) saveCurrentArticleTranslation(ctx context.Context, params sqlc.SaveArticleTranslationParams, onlyIfMissing bool) error {
-	return s.transaction(ctx, func(q *sqlc.Queries) error {
+	err := s.transaction(ctx, func(q *sqlc.Queries) error {
 		source, err := q.GetCurrentTranslationSource(ctx, params.ArticleID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrConflict
@@ -216,16 +222,26 @@ func (s *Store) saveCurrentArticleTranslation(ctx context.Context, params sqlc.S
 			ArticleID: params.ArticleID, TargetLang: params.TargetLang, SourceMode: params.SourceMode,
 		})
 	})
+	if err == nil && params.SourceMode == "summary" {
+		s.syncArticleSearchExtra(ctx, params.ArticleID)
+	}
+	return err
 }
 
 func (s *Store) DeleteArticleTranslations(ctx context.Context, articleID, targetLang string) error {
+	var err error
 	if targetLang == "" {
-		return s.queries.DeleteAllArticleTranslations(ctx, articleID)
+		err = s.queries.DeleteAllArticleTranslations(ctx, articleID)
+	} else {
+		err = s.queries.DeleteArticleTranslations(ctx, sqlc.DeleteArticleTranslationsParams{
+			ArticleID:  articleID,
+			TargetLang: targetLang,
+		})
 	}
-	return s.queries.DeleteArticleTranslations(ctx, sqlc.DeleteArticleTranslationsParams{
-		ArticleID:  articleID,
-		TargetLang: targetLang,
-	})
+	if err == nil {
+		s.syncArticleSearchExtra(ctx, articleID)
+	}
+	return err
 }
 
 // NextArticleForTranslation 返回最近窗口内需要后台自动翻译的一篇文章 ID。

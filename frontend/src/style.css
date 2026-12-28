@@ -399,7 +399,9 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
   background-clip: padding-box;
   translate: none;
 }
-.search-row { padding: 4px 14px 8px; border-bottom: 1px solid var(--border); animation: reveal-search 160ms var(--ease-standard); }
+.search-row { display: flex; flex-direction: column; gap: 6px; padding: 6px 14px 8px; border-bottom: 1px solid var(--border); animation: reveal-search 160ms var(--ease-standard); }
+.search-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.article-match-badge { display: inline-flex; align-items: center; margin-inline-end: 6px; padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); font-size: 10px; font-weight: 500; line-height: 1.5; vertical-align: baseline; }
 @keyframes reveal-search { from { opacity: 0; transform: translateY(-4px); } }
 .library-empty { flex: 1; min-height: 0; gap: 24px; padding: 28px; }
 .library-empty [data-slot=empty-header] { max-width: 260px; gap: 12px; }

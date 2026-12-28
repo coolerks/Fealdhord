@@ -8,7 +8,7 @@ export type LibraryData = InfiniteData<LibraryPage>
 export function libraryKey(query:ArticleQuery) {
   const {cursor: _cursor, ...key} = query
   void _cursor
-  if((!query.limit || query.limit===50) && query.scope.kind==='all' && !query.search && query.sort==='published_desc' && query.favorite===undefined && (!query.read || query.read==='all')) return articleQueryKey
+  if((!query.limit || query.limit===50) && query.scope.kind==='all' && !query.search && !query.since && !query.until && query.sort==='published_desc' && query.favorite===undefined && (!query.read || query.read==='all')) return articleQueryKey
   return [...articleQueryKey,key] as const
 }
 export function libraryArticles(data:LibraryData|undefined):Article[] {

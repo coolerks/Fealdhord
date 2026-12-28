@@ -4,14 +4,14 @@ import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { useEffect, useRef, useState } from 'react'
 import { toggleInlineChat, useContextAIStatus } from '@/features/chat/chat-scope'
-import { ArrowDownWideNarrow, CheckSquare, CircleCheck, LayoutGrid, List, PanelRightClose, PanelRightOpen, RefreshCw, Search, Send, SlidersHorizontal, Sparkles, X } from 'lucide-react'
+import { ArrowDownWideNarrow, CheckSquare, CircleCheck, LayoutGrid, List, PanelRightClose, PanelRightOpen, RefreshCw, Search, Send, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent, DropdownMenuPortal } from '@/components/ui/dropdown-menu'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { ArticleSearchBar } from '@/features/articles/ArticleSearchBar'
 import { SemanticButton } from '@/components/semantic-button'
 import { useWorkspace } from '@/stores/workspace'
 import { useNavigation } from '@/features/categories/use-navigation'
@@ -32,9 +32,9 @@ function resolveToolbarTier(width: number | null, hasCategoryTabs: boolean): Too
   return 'tight'
 }
 
-export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisabled, onShare, selectionMode = false, onToggleSelectionMode }: {
+export function Toolbar({ categoryTabs, count, totalCount, searchLimited = false, overlay, hasSelection, shareDisabled, onShare, selectionMode = false, onToggleSelectionMode }: {
   categoryTabs?: React.ReactNode
-  count: number; overlay: boolean; hasSelection: boolean
+  count: number; totalCount?: number; searchLimited?: boolean; overlay: boolean; hasSelection: boolean
   shareDisabled: boolean; onShare: (trigger: HTMLButtonElement) => void
   selectionMode?: boolean; onToggleSelectionMode?: () => void
 }) {
@@ -120,7 +120,11 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
       <div className="toolbar-lead">
         <div className={cn('articles-heading', hideHeadingVisually && 'sr-only')}>
           <h1>{title}</h1>
-          <span>{t('list_count', {total: String(count)})}</span>
+          <span>{
+            search.trim() !== '' && totalCount !== undefined
+              ? t(searchLimited ? 'search_foundLimited' : 'search_found', { total: String(totalCount) })
+              : t('list_count', { total: String(count) })
+          }</span>
         </div>
         {categoryTabs}
       </div>
@@ -317,7 +321,7 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
         </div>
       </div>
     </header>
-    {searchOpen && <div className="search-row"><InputGroup><InputGroupAddon><AnimatedGlyph icon={Search} meaning="search" /></InputGroupAddon><InputGroupInput id="article-search" aria-label={t('list_search')} placeholder={t('list_placeholder')} maxLength={512} value={search} onChange={event => useWorkspace.setState({ search: event.target.value })} /><InputGroupAddon align="inline-end"><InputGroupButton aria-label={t('list_clear')} size="icon-xs" onClick={() => useWorkspace.setState({ search: '', searchOpen: false })}><AnimatedGlyph icon={X} meaning="x" /></InputGroupButton></InputGroupAddon></InputGroup></div>}
+    {searchOpen && <ArticleSearchBar scopeTitle={title} />}
     <Dialog open={customDaysOpen} onOpenChange={setCustomDaysOpen}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-xs">
         <DialogHeader><DialogTitle>{t('list_markOlder')}</DialogTitle></DialogHeader>

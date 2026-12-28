@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
 func TestQueryPaginationScopeSearchAndSnapshot(t *testing.T) {
@@ -244,4 +246,106 @@ func TestArchivedFeedArticlesReturnToOriginalScopesOnRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertVisibility(1)
+}
+
+func TestSearchV2TranslatedPrefixOperatorsSnippetsAndCount(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	feed1, err := s.EnsureFeed(ctx, "https://flavio.example/rss", "Flavio Copes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	feed2, err := s.EnsureFeed(ctx, "https://openai.example/rss", "OpenAI News")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	art1, err := s.UpsertArticle(ctx, ArticleInput{
+		FeedID:    feed1,
+		GUID:      "g1",
+		Title:     "Moving the AGI bar",
+		Author:    "Flavio",
+		Summary:   "Two years ago an autonomous agentic workflow sounded like sci-fi.",
+		Text:      "Detailed guide on how Claude Code and Pocketdive control your Mac with voice.",
+		FetchedAt: 1000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	art2, err := s.UpsertArticle(ctx, ArticleInput{
+		FeedID:    feed2,
+		GUID:      "g2",
+		Title:     "Agentic safety update",
+		Author:    "Research Team",
+		Summary:   "Safety research for OpenAI agents.",
+		Text:      "OpenAI published new evals for autonomous agents.",
+		FetchedAt: 2000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 保存 art1 的中文译文标题与译文摘要
+	src, err := s.CurrentTranslationSource(ctx, art1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveArticleTranslation(ctx, sqlc.SaveArticleTranslationParams{
+		ArticleID:         art1,
+		TargetLang:        "zh-CN",
+		SourceMode:        "summary",
+		ContentHash:       src.ContentHash,
+		DetectedLang:      "en",
+		Status:            "completed",
+		TranslatedTitle:   "我们已经超越了对AGI的旧定义",
+		TranslatedSummary: "两年前，自主智能体工作流听起来还像科幻小说。",
+		BlocksJson:        "[]",
+		UpdatedAt:         3000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. 搜中文译文标题与译文摘要
+	page, err := s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "旧定义"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art1 || page.TotalCount != 1 {
+		t.Fatalf("中文译文标题搜索失败: items=%d total=%d err=%v", len(page.Items), page.TotalCount, err)
+	}
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "智能体"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art1 {
+		t.Fatalf("中文译文摘要搜索失败: %+v err=%v", page.Items, err)
+	}
+	if snippet := page.MatchSnippets[art1]; snippet == nil || snippet.Field != "translated_summary" || len(snippet.Matches) == 0 {
+		t.Fatalf("应返回译文摘要命中片段: %+v", snippet)
+	}
+
+	// 2. 英文前缀匹配：agent 命中 agentic / agents，并返回 total_count=2
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "agent", Limit: 1})
+	if err != nil || len(page.Items) != 1 || page.TotalCount != 2 || page.NextCursor == "" {
+		t.Fatalf("英文前缀匹配与总数统计失败: items=%d total=%d next=%q err=%v", len(page.Items), page.TotalCount, page.NextCursor, err)
+	}
+
+	// 3. 排除词：agent -OpenAI 只命中 art1
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "agent -OpenAI"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art1 {
+		t.Fatalf("排除词语法失败: items=%d err=%v", len(page.Items), err)
+	}
+
+	// 4. 精确短语 + 正文片段提取
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: `"Claude Code"`})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art1 {
+		t.Fatalf("精确短语搜索失败: items=%d err=%v", len(page.Items), err)
+	}
+	if snippet := page.MatchSnippets[art1]; snippet == nil || snippet.Field != "content" || len(snippet.Matches) == 0 {
+		t.Fatalf("应返回正文命中片段: %+v", snippet)
+	}
+
+	// 5. 字段限定：feed: 与 author:
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "feed:Flavio"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art1 {
+		t.Fatalf("feed: 字段搜索失败: items=%d err=%v", len(page.Items), err)
+	}
+	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "author:Research"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art2 {
+		t.Fatalf("author: 字段搜索失败: items=%d err=%v", len(page.Items), err)
+	}
 }

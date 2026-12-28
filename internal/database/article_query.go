@@ -61,6 +61,8 @@ func parseArticleTimeBound(raw string, endOfDay bool) (int64, bool, error) {
 type QueryPage struct {
 	Items                  []sqlc.ListArticlesRow
 	Featured               map[string]FeaturedAssessment
+	MatchSnippets          map[string]*SearchSnippet
+	TotalCount             int
 	NextCursor, SnapshotID string
 	SearchLimited          bool
 }
@@ -218,11 +220,13 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		}
 	}
 	out.SnapshotID = fmt.Sprintf("%d:%d", cursor.Upper, cursor.Generation)
-	match, segments, err := compileSearch(query.Search)
+	parsed, err := parseSearchQuery(query.Search)
 	if err != nil {
 		return out, err
 	}
-	// 仅标点的非空查询不退化为无界全库查询。
+	match := parsed.FTSMatch
+	highlightTerms := SearchTerms(query.Search)
+	// 仅标点或纯排除词的非空查询不退化为无界全库查询。
 	if query.Search != "" && match == "" {
 		return out, nil
 	}
@@ -264,16 +268,15 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if query.Favorite != nil && !*query.Favorite {
 		conditions = append(conditions, "fav.article_id IS NULL")
 	}
-	join, score, content := "", "0.0", "''"
-	terms := cjkSearchTerms(segments)
+	join, score := "", "0.0"
+	extraCols := ",'','',''"
 	if match != "" {
 		join = " JOIN article_fts ON article_fts.rowid=a.rowid "
-		conditions = append(conditions, "article_fts MATCH ?", "article_fts.rank MATCH 'bm25(5,2,2,1,1)'")
+		conditions = append(conditions, "article_fts MATCH ?", "article_fts.rank MATCH '"+articleFTSRankExpr+"'")
 		args = append(args, match)
 		score = "article_fts.rank"
-		if len(terms) > 0 {
-			content = searchTextProjection
-		}
+		extraCols = ",a.content_text,a.search_translated_text,a.search_feed_title"
+		out.MatchSnippets = make(map[string]*SearchSnippet)
 	}
 	if featured {
 		join += featuredJoins
@@ -309,7 +312,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	}
 	statement := `SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500),a.sort_at,a.feed_id,f.title,
  COALESCE(r.is_read,0),CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END,
- m.url,m.width,m.height,m.alt,a.revision,` + score + `,` + content + projection + `
+ m.url,m.width,m.height,m.alt,a.revision,` + score + extraCols + projection + `
  FROM articles a JOIN feeds f ON f.id=a.feed_id JOIN article_query_birth birth ON birth.article_id=a.id
  LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
  LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready' ` + join + `
@@ -322,13 +325,15 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	}
 	scanned := 0
 	last := cursor
+	countTotal := match != "" && query.Cursor == ""
+	pageFull := false
 	for rows.Next() {
 		row := sqlc.ListArticlesRow{}
 		var rank float64
-		var fullText string
+		var contentText, translatedText, searchFeedTitle string
 		var assessment FeaturedAssessment
 		fields := []any{&row.ID, &row.Title, &row.Url, &row.Author, &row.Summary, &row.SortAt, &row.FeedID, &row.FeedTitle,
-			&row.IsRead, &row.IsFavorite, &row.CoverUrl, &row.CoverWidth, &row.CoverHeight, &row.CoverAlt, &row.Revision, &rank, &fullText}
+			&row.IsRead, &row.IsFavorite, &row.CoverUrl, &row.CoverWidth, &row.CoverHeight, &row.CoverAlt, &row.Revision, &rank, &contentText, &translatedText, &searchFeedTitle}
 		if featured {
 			fields = append(fields, &assessment.Importance, &assessment.Relevance, &assessment.Reason, &assessment.EvaluatedAt)
 		}
@@ -338,27 +343,61 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		}
 		if scanned >= 1000 && match != "" {
 			out.SearchLimited = true
-			out.NextCursor = s.encodeCursor(last)
+			if !pageFull {
+				out.NextCursor = s.encodeCursor(last)
+			}
 			break
 		}
 		scanned++
-		valid := matchesSearchText(fullText, terms)
-		if valid && len(out.Items) == query.Limit {
+		doc := searchDoc{
+			Title:          row.Title,
+			Author:         row.Author,
+			Summary:        row.Summary,
+			Content:        contentText,
+			TranslatedText: translatedText,
+			FeedTitle:      searchFeedTitle,
+		}
+		if doc.FeedTitle == "" {
+			doc.FeedTitle = row.FeedTitle
+		}
+		valid := match == "" || matchesParsedSearch(doc, parsed)
+		if !valid {
+			if !pageFull {
+				last.At = row.SortAt
+				last.ID = row.ID
+				last.Rank = rank
+			}
+			continue
+		}
+		if countTotal {
+			out.TotalCount++
+		}
+		if pageFull {
+			continue
+		}
+		if len(out.Items) == query.Limit {
 			out.NextCursor = s.encodeCursor(last)
-			break
+			pageFull = true
+			if !countTotal {
+				break
+			}
+			continue
 		}
 		last.At = row.SortAt
 		last.ID = row.ID
 		last.Rank = rank
-		if valid {
-			out.Items = append(out.Items, row)
-			if featured {
-				out.Featured[row.ID] = assessment
+		out.Items = append(out.Items, row)
+		if featured {
+			out.Featured[row.ID] = assessment
+		}
+		if match != "" {
+			if snippet := BuildSearchSnippet(doc, highlightTerms); snippet != nil {
+				out.MatchSnippets[row.ID] = snippet
 			}
 		}
 	}
-	if elapsed := time.Since(started); query.Scope.Kind == "category" && elapsed >= 100*time.Millisecond {
-		slog.DebugContext(ctx, "分类文章查询耗时较长", "component", "database", "category_id", query.Scope.ID, "duration_ms", elapsed.Milliseconds(), "scanned", scanned)
+	if elapsed := time.Since(started); (query.Scope.Kind == "category" || match != "") && elapsed >= 100*time.Millisecond {
+		slog.DebugContext(ctx, "文章查询耗时较长", "component", "database", "scope", query.Scope.Kind, "has_search", match != "", "duration_ms", elapsed.Milliseconds(), "scanned", scanned, "total_count", out.TotalCount)
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()

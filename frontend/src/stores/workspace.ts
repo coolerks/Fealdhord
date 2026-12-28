@@ -15,6 +15,8 @@ export type SettingsHighlightTarget = {
   matchText?: string
   nonce: number
 }
+export type SearchTimeRange = 'all' | 'today' | '7d' | '30d'
+export type SearchSourceFilter = { kind: 'feed' | 'category'; id: string } | null
 type Workspace = {
   overviewNote?: { article: string; id: string }
   categoryPage?: 'articles' | 'overview'
@@ -25,9 +27,13 @@ type Workspace = {
   saveError: string | null
   saveStatus: 'saved' | 'saving' | 'error'
   search: string
+  searchScopeOverride: 'current' | 'all'
+  searchTimeRange: SearchTimeRange
+  searchSourceFilter: SearchSourceFilter
   sort: 'newest' | 'oldest' | 'relevance'
   readFilter:'all'|'read'|'unread'
   favoriteFilter:'all'|'favorites'|'unstarred'
+  resetSearchFilters: () => void
   transferIntent:'import'|'export'|null
   readerModeRequestID:string|null
   readerFindRequest: { articleID: string; query: string } | null
@@ -79,7 +85,10 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, openArticleRequest: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, onboardingOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', searchScopeOverride: 'current', searchTimeRange: 'all', searchSourceFilter: null, sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, openArticleRequest: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, onboardingOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  resetSearchFilters() {
+    set({ searchScopeOverride: 'current', searchTimeRange: 'all', searchSourceFilter: null, readFilter: 'all', favoriteFilter: 'all' })
+  },
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -113,7 +122,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
     writer?.enqueue(patch, version)
   },
   selectScope(scope, id = '') {
-    set({ categoryPage: undefined })
+    set({ categoryPage: undefined, searchScopeOverride: 'current', searchSourceFilter: null })
     const { preferences, patch } = get()
     const filledReader = preferences?.article_view_mode === 'masonry' && preferences.reader_layout === 'fill'
     patch({ selected_scope: scope, selected_scope_id: id, ...(filledReader && { reader_open: false }) })

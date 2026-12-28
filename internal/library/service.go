@@ -28,26 +28,29 @@ type TextRange struct {
 	End   int `json:"end"`
 }
 type Article struct {
-	Revision          int64                        `json:"revision"`
-	FeedID            string                       `json:"feed_id"`
-	URL               string                       `json:"url"`
-	TitleMatches      []TextRange                  `json:"title_matches"`
-	ID                string                       `json:"id"`
-	Title             string                       `json:"title"`
-	TranslatedTitle   string                       `json:"translated_title,omitempty"`
-	FeedTitle         string                       `json:"feed_title"`
-	Summary           string                       `json:"summary"`
-	TranslatedSummary string                       `json:"translated_summary,omitempty"`
-	Featured          *database.FeaturedAssessment `json:"featured,omitempty"`
-	SortAt            string                       `json:"sort_at"`
-	IsRead            bool                         `json:"is_read"`
-	IsFavorite        bool                         `json:"is_favorite"`
-	Cover             *Cover                       `json:"cover,omitempty"`
+	Revision               int64                        `json:"revision"`
+	FeedID                 string                       `json:"feed_id"`
+	URL                    string                       `json:"url"`
+	TitleMatches           []TextRange                  `json:"title_matches"`
+	TranslatedTitleMatches []TextRange                  `json:"translated_title_matches,omitempty"`
+	MatchSnippet           *database.SearchSnippet      `json:"match_snippet,omitempty"`
+	ID                     string                       `json:"id"`
+	Title                  string                       `json:"title"`
+	TranslatedTitle        string                       `json:"translated_title,omitempty"`
+	FeedTitle              string                       `json:"feed_title"`
+	Summary                string                       `json:"summary"`
+	TranslatedSummary      string                       `json:"translated_summary,omitempty"`
+	Featured               *database.FeaturedAssessment `json:"featured,omitempty"`
+	SortAt                 string                       `json:"sort_at"`
+	IsRead                 bool                         `json:"is_read"`
+	IsFavorite             bool                         `json:"is_favorite"`
+	Cover                  *Cover                       `json:"cover,omitempty"`
 }
 type Page struct {
 	NextCursor    string    `json:"next_cursor"`
 	SnapshotID    string    `json:"snapshot_id"`
 	SearchLimited bool      `json:"search_limited"`
+	TotalCount    int       `json:"total_count,omitempty"`
 	Items         []Article `json:"items"`
 	HasMore       bool      `json:"has_more"`
 }

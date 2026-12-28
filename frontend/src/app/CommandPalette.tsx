@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Palette,
   Rss,
+  Search,
   Settings,
   Sparkles,
   Sun,
@@ -32,6 +33,8 @@ import type { CommandDescriptor, PaletteSubmenu } from '@/lib/command-registry'
 import { getFrecencyBoost, getRecentPaletteEntries, recordPaletteUsage, removePaletteEntry } from '@/lib/command-history'
 import type { RecentPaletteEntry } from '@/lib/command-history'
 import { fuzzyMatchText, scoreSearchableItem } from '@/lib/fuzzy-search'
+import { HighlightText as ArticleHighlightText } from '@/features/articles/HighlightText'
+import { pushSearchHistory } from '@/lib/search-history'
 import type { MatchRange } from '@/lib/fuzzy-search'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { libraryAPI } from '@/lib/library-api'
@@ -1173,8 +1176,13 @@ export function CommandPalette() {
             {!submenu && matchedArticles.length > 0 && (
               <CommandGroup heading={t('menu_article')}>
                 {matchedArticles.map(article => {
-                  const displayTitle = article.translatedTitle || article.title
-                  const titleRanges = trimmed ? fuzzyMatchText(displayTitle, trimmed)?.ranges : undefined
+                  const hasTranslated = Boolean(article.translatedTitle)
+                  const displayTitle = hasTranslated ? article.translatedTitle! : article.title
+                  const backendRanges = hasTranslated ? article.translatedTitleMatches : article.titleMatches
+                  const titleRanges = backendRanges && backendRanges.length > 0
+                    ? backendRanges
+                    : (trimmed ? fuzzyMatchText(displayTitle, trimmed)?.ranges.map(([start, end]) => ({ start, end })) : undefined)
+                  const snippet = article.matchSnippet && article.matchSnippet.matches.length > 0 ? article.matchSnippet : undefined
                   return (
                     <CommandItem
                       key={article.id}
@@ -1182,13 +1190,51 @@ export function CommandPalette() {
                       onSelect={() => openArticleItem(article)}
                     >
                       <FileText className="size-4 shrink-0 text-muted-foreground" />
-                      <HighlightText text={displayTitle} ranges={titleRanges} className="min-w-0 flex-1 truncate" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate">
+                          <ArticleHighlightText text={displayTitle} ranges={titleRanges} />
+                        </div>
+                        {snippet && (
+                          <div className="truncate text-xs text-muted-foreground">
+                            <ArticleHighlightText text={snippet.text} ranges={snippet.matches} />
+                          </div>
+                        )}
+                      </div>
                       <span className="ml-2 max-w-36 shrink-0 truncate text-xs text-muted-foreground">
                         {article.feedTitle}
                       </span>
                     </CommandItem>
                   )
                 })}
+                {trimmed && (
+                  <CommandItem
+                    value={`article-view-all:${trimmed}`}
+                    onSelect={() => {
+                      pushSearchHistory(trimmed)
+                      closePalette()
+                      leaveSettingsAndChat()
+                      const ws = useWorkspace.getState()
+                      if (ws.preferences?.selected_scope === 'today' || ws.preferences?.selected_scope === 'notes') {
+                        ws.selectScope('all')
+                      }
+                      useWorkspace.setState({
+                        search: trimmed,
+                        searchOpen: true,
+                        searchScopeOverride: 'all',
+                        searchSourceFilter: null,
+                      })
+                      requestAnimationFrame(() => document.getElementById('article-search')?.focus())
+                    }}
+                  >
+                    <Search className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 truncate text-primary">{t('search_viewAllResults')}</span>
+                    {articlesQuery.data?.totalCount !== undefined && (
+                      <span className="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {t(articlesQuery.data.searchLimited ? 'search_foundLimited' : 'search_found', { total: String(articlesQuery.data.totalCount) })}
+                      </span>
+                    )}
+                  </CommandItem>
+                )}
               </CommandGroup>
             )}
 

@@ -101,7 +101,7 @@ func Builtins(s Services) *Registry {
 		return result
 	}
 	registerPlanningTool(r, "article.list", "按范围、状态、订阅或时间列出文章摘要。scope.kind 可为 all/unread/favorites/featured/feed/category（feed/category 需提供 scope.id），read 可为 all/read/unread，since/until 支持 YYYY-MM-DD（本地时区）或 RFC3339，sort 可为 published_desc/published_asc", query)
-	registerPlanningTool(r, "article.search", "按关键词搜索本地文章。查询使用 search 字段，支持 since/until 时间范围，返回稳定文章 ID 和摘要", query)
+	registerPlanningTool(r, "article.search", "按关键词搜索本地文章（含标题、译文标题与译文摘要、作者、订阅源名与正文）。支持英文前缀匹配、\"精确短语\"、-排除词、title:/author:/summary:/feed: 字段限定及 since/until 时间范围，返回稳定文章 ID、命中总数 total_count 与高亮片段 match_snippet", query)
 	registerPlanningTool(r, "article.stats", "只读聚合统计文章更新频次与分布。支持 days（默认 30，0 表示全部）、since/until（YYYY-MM-DD 或 RFC3339）、scope（all/unread/favorites/feed/category）与 top_feeds，返回总量、按日更新数、按订阅源与按分类统计", func(ctx context.Context, input database.ArticleStatsQuery) any {
 		return s.Library.GetArticleStats(ctx, input)
 	})

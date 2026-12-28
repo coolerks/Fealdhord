@@ -155,7 +155,7 @@ func (s *Service) Query(ctx context.Context, request QueryRequest) ListResult {
 		out.Error = safeError(err)
 		return out
 	}
-	result := &Page{Items: []Article{}, HasMore: page.NextCursor != "", NextCursor: page.NextCursor, SnapshotID: page.SnapshotID, SearchLimited: page.SearchLimited}
+	result := &Page{Items: []Article{}, HasMore: page.NextCursor != "", NextCursor: page.NextCursor, SnapshotID: page.SnapshotID, SearchLimited: page.SearchLimited, TotalCount: page.TotalCount}
 	covers := s.coverAllowed == nil || s.coverAllowed(ctx)
 	for _, row := range page.Items {
 		article := projectArticle(row, covers)
@@ -164,10 +164,22 @@ func (s *Service) Query(ctx context.Context, request QueryRequest) ListResult {
 		}
 		if request.Search != "" {
 			article.TitleMatches = titleMatches(row.Title, request.Search)
+			if snippet, ok := page.MatchSnippets[row.ID]; ok {
+				article.MatchSnippet = snippet
+			}
 		}
 		result.Items = append(result.Items, article)
 	}
 	s.attachTranslations(ctx, result.Items)
+	if request.Search != "" {
+		for i := range result.Items {
+			if result.Items[i].TranslatedTitle != "" {
+				if matches := titleMatches(result.Items[i].TranslatedTitle, request.Search); len(matches) > 0 {
+					result.Items[i].TranslatedTitleMatches = matches
+				}
+			}
+		}
+	}
 	out.OK = true
 	out.Data = result
 	return out

@@ -11,12 +11,16 @@ type Props = {
   searching: boolean
   loading: boolean
   failed: boolean
+  canExpandAll?: boolean
+  hasActiveFilters?: boolean
   onRetry: () => void
   onClearSearch: () => void
+  onExpandAll?: () => void
+  onResetFilters?: () => void
   onSettings: (section: 'article-ai' | 'feeds') => void
 }
 
-export function LibraryEmpty({ scope, searching, loading, failed, onRetry, onClearSearch, onSettings }: Props) {
+export function LibraryEmpty({ scope, searching, loading, failed, canExpandAll = false, hasActiveFilters = false, onRetry, onClearSearch, onExpandAll, onResetFilters, onSettings }: Props) {
   const uiText = useUI()
   const featured = scope === 'featured'
   const status = useQuery({
@@ -48,8 +52,19 @@ export function LibraryEmpty({ scope, searching, loading, failed, onRetry, onCle
 
   let action = null
   if (failed) action = <Button variant="outline" onClick={onRetry}>{uiText('libraryUI_retry')}</Button>
-  else if (!loading && searching) action = <Button variant="outline" onClick={onClearSearch}>{uiText('general_clear')}</Button>
-  else if (!loading && (featured || scope === 'all')) {
+  else if (!loading && searching) {
+    action = (
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {canExpandAll && onExpandAll && (
+          <Button variant="default" size="sm" onClick={onExpandAll}>{uiText('search_emptyExpandAll')}</Button>
+        )}
+        {hasActiveFilters && onResetFilters && (
+          <Button variant="outline" size="sm" onClick={onResetFilters}>{uiText('search_resetFilters')}</Button>
+        )}
+        <Button variant="outline" size="sm" onClick={onClearSearch}>{uiText('general_clear')}</Button>
+      </div>
+    )
+  } else if (!loading && (featured || scope === 'all')) {
     action = <Button variant="outline" onClick={() => onSettings(featured ? 'article-ai' : 'feeds')}>{featured ? uiText('libraryUI_ai') : uiText('libraryUI_manage')}</Button>
   }
 
