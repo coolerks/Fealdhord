@@ -202,4 +202,17 @@ describe('OnboardingDialog', () => {
     expect(useWorkspace.getState().onboardingOpen).toBe(true)
     expect(useWorkspace.getState().settingsOpen).toBe(false)
   })
+
+  it('点击遮罩空白区域不会误关闭新手引导', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<OnboardingDialog />)
+
+    expect(await screen.findByText('欢迎使用折栈')).toBeInTheDocument()
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]')
+    expect(overlay).not.toBeNull()
+    await user.click(overlay!)
+
+    expect(useWorkspace.getState().onboardingOpen).toBe(true)
+    expect(useWorkspace.getState().preferences?.onboarding_completed).toBe(false)
+  })
 })

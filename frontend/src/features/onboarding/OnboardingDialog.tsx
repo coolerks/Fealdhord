@@ -61,7 +61,11 @@ export function OnboardingDialog() {
           if (!nextOpen) finishAndClose(false)
         }}
       >
-        <DialogContent className="flex h-[min(84dvh,38rem)] max-h-[84dvh] w-[min(94vw,52rem)] max-w-[min(94vw,52rem)] sm:max-w-[52rem] flex-row gap-0 overflow-hidden p-0 shadow-2xl">
+        <DialogContent
+          className="flex h-[min(84dvh,38rem)] max-h-[84dvh] w-[min(94vw,52rem)] max-w-[min(94vw,52rem)] sm:max-w-[52rem] flex-row gap-0 overflow-hidden p-0 shadow-2xl"
+          onPointerDownOutside={event => event.preventDefault()}
+          onInteractOutside={event => event.preventDefault()}
+        >
           {/* 左侧步骤导航栏 */}
           <aside className="hidden w-54 shrink-0 flex-col border-r border-border/70 bg-muted/35 sm:flex">
             <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
