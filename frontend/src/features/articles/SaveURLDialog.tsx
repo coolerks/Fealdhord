@@ -33,7 +33,7 @@ export function SaveURLDialog({
   const [error, setError] = useState('')
 
   const feedOptions = [
-    { value: ':read_later', label: '稍后读（默认）' },
+    { value: ':read_later', label: uiText('libraryUI_later') },
     ...(navigation.data?.feeds ?? []).map(f => ({ value: f.id, label: f.title })),
   ]
 
@@ -50,20 +50,20 @@ export function SaveURLDialog({
         published_at: publishedAt.trim() || undefined,
       })
       if (!res.ok || !res.data) {
-        setError(res.error?.message || '保存网页失败，请检查链接。')
+        setError(res.error?.message || uiText('libraryUI_check'))
         return
       }
       const first = res.data.results?.[0]
       if (!first?.article_id) {
-        setError(first?.error || '无法提取该网页正文。')
+        setError(first?.error || uiText('libraryUI_extract'))
         return
       }
       invalidateRSS(client)
-      void notify(`已保存到${feedId === ':read_later' ? '稍后读' : '指定订阅'}：${first.title || trimmed}`)
+      void notify(uiText(feedId === ':read_later' ? 'libraryUI_savedLater' : 'libraryUI_savedFeed', { title: first.title || trimmed }))
       onClose()
       onSaved?.(first.article_id, res.data.feed_id)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '保存网页失败')
+      setError(err instanceof Error ? err.message : uiText('libraryUI_failed'))
     } finally {
       setBusy(false)
     }
@@ -73,7 +73,7 @@ export function SaveURLDialog({
     <Dialog open={open} onOpenChange={next => { if (!next && !busy) onClose() }}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>保存网页</DialogTitle>
+          <DialogTitle>{uiText('libraryUI_savePage')}</DialogTitle>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
           event.preventDefault()
@@ -81,7 +81,7 @@ export function SaveURLDialog({
         }}>
           <DialogBody className="space-y-3">
             <Field>
-              <FieldLabel htmlFor="save-web-url">网页链接</FieldLabel>
+              <FieldLabel htmlFor="save-web-url">{uiText('libraryUI_url')}</FieldLabel>
               <Input
                 id="save-web-url"
                 type="url"
@@ -93,10 +93,10 @@ export function SaveURLDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="save-web-feed">保存到订阅</FieldLabel>
+              <FieldLabel htmlFor="save-web-feed">{uiText('libraryUI_feed')}</FieldLabel>
               <SearchableSelect
                 id="save-web-feed"
-                label="保存到订阅"
+                label={uiText('libraryUI_feed')}
                 className="w-full"
                 disabled={busy}
                 value={feedId}
@@ -105,7 +105,7 @@ export function SaveURLDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="save-web-title">自定义标题（可选，留空自动提取）</FieldLabel>
+              <FieldLabel htmlFor="save-web-title">{uiText('libraryUI_title')}</FieldLabel>
               <Input
                 id="save-web-title"
                 disabled={busy}
@@ -114,7 +114,7 @@ export function SaveURLDialog({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="save-web-date">发布日期（可选，默认当前日期）</FieldLabel>
+              <FieldLabel htmlFor="save-web-date">{uiText('libraryUI_date')}</FieldLabel>
               <Input
                 id="save-web-date"
                 type="date"
@@ -127,7 +127,7 @@ export function SaveURLDialog({
           </DialogBody>
           <DialogFooter>
             <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
-            <Button type="submit" size="sm" disabled={busy || !url.trim()}>{busy ? '正在抓取…' : '保存'}</Button>
+            <Button type="submit" size="sm" disabled={busy || !url.trim()}>{busy ? uiText('libraryUI_fetch') : uiText('note_save')}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -257,7 +257,7 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
     ref: parent,
     className: cn('article-scroll', mode === 'masonry' && 'masonry-scroll'),
     'data-density': preferences.list_density,
-    'aria-label': mode === 'masonry' ? '瀑布流文章' : '文章列表',
+    'aria-label': mode === 'masonry' ? uiText('libraryUI_masonry') : uiText('libraryUI_list'),
     onScroll: () => {
       if (restoring.current) return
       capture()
@@ -279,6 +279,6 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
       })}
     </ol>
     {nextCursor && <div ref={end} aria-hidden="true" className="h-px" />}
-    {loadingMore && <p className="library-limit" role="status">正在载入更多文章…</p>}
+    {loadingMore && <p className="library-limit" role="status">{uiText('libraryUI_more')}</p>}
   </ScrollArea>
 }

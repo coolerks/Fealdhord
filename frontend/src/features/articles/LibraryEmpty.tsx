@@ -26,31 +26,31 @@ export function LibraryEmpty({ scope, searching, loading, failed, onRetry, onCle
     retry: false,
     refetchInterval: 15_000,
   })
-  let title = '暂无文章'
-  if (scope === 'favorites') title = '暂无收藏'
-  if (scope === 'unread') title = '没有未读文章'
+  let title = uiText('libraryUI_empty')
+  if (scope === 'favorites') title = uiText('libraryUI_favorites')
+  if (scope === 'unread') title = uiText('libraryUI_unread')
   if (featured) {
     const titles: Record<string, string> = {
-      disabled: '精选尚未启用',
-      unconfigured: '精选尚未分配可用模型',
-      ready: '暂无符合条件的精选文章',
-      pending: '等待评估精选文章',
-      paused: status.data?.code === 'BudgetExceeded' ? '精选评估已达到请求预算' :
-        status.data?.code === 'RateLimitError' ? '精选评估暂时受模型限流' :
-        status.data?.code === 'AuthenticationError' || status.data?.code === 'CredentialError' ? '精选模型凭据不可用' : '精选评估等待重试',
+      disabled: uiText('libraryUI_disabled'),
+      unconfigured: uiText('libraryUI_unconfigured'),
+      ready: uiText('libraryUI_ready'),
+      pending: uiText('libraryUI_pending'),
+      paused: status.data?.code === 'BudgetExceeded' ? uiText('libraryUI_budget') :
+        status.data?.code === 'RateLimitError' ? uiText('libraryUI_rate') :
+        status.data?.code === 'AuthenticationError' || status.data?.code === 'CredentialError' ? uiText('libraryUI_auth') : uiText('libraryUI_retrying'),
     }
-    title = status.isError ? '暂时无法读取精选评估状态' : titles[status.data?.state ?? ''] ?? '正在读取精选评估状态…'
+    title = status.isError ? uiText('libraryUI_statusFailed') : titles[status.data?.state ?? ''] ?? uiText('libraryUI_status')
   }
-  if (searching) title = '没有找到匹配文章'
-  if (loading) title = '正在读取文章…'
-  if (failed) title = '暂时无法读取文章'
+  if (searching) title = uiText('libraryUI_noMatch')
+  if (loading) title = uiText('libraryUI_loading')
+  if (failed) title = uiText('libraryUI_loadError')
   const Icon = failed ? CircleAlert : searching ? Search : featured ? Sparkles : Rss
 
   let action = null
-  if (failed) action = <Button variant="outline" onClick={onRetry}>重新读取文章</Button>
+  if (failed) action = <Button variant="outline" onClick={onRetry}>{uiText('libraryUI_retry')}</Button>
   else if (!loading && searching) action = <Button variant="outline" onClick={onClearSearch}>{uiText('general_clear')}</Button>
   else if (!loading && (featured || scope === 'all')) {
-    action = <Button variant="outline" onClick={() => onSettings(featured ? 'article-ai' : 'feeds')}>{featured ? '文章 AI 设置' : '订阅管理'}</Button>
+    action = <Button variant="outline" onClick={() => onSettings(featured ? 'article-ai' : 'feeds')}>{featured ? uiText('libraryUI_ai') : uiText('libraryUI_manage')}</Button>
   }
 
   return <Empty className="library-empty">
