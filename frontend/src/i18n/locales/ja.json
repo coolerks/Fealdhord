@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Fealdhord バックアップを選択",
   "dialog_log": "ログファイル (*.log)",
   "dialog_mermaid": "Mermaid 画像を保存",
-  "dialog_all": "すべてのファイル"
+  "dialog_all": "すべてのファイル",
+  "notice_taskDone": "定期タスク完了",
+  "notice_taskFailed": "定期タスク失敗",
+  "notice_taskName": "定期タスク「{{name}}」が失敗しました",
+  "notice_failure": "{{name}} への通知送信に失敗しました",
+  "notice_unknown": "{{name}} への通知結果が不明です",
+  "notice_delivery": "外部通知の問題",
+  "notice_check": "送信できませんでした。配信履歴を確認してください。",
+  "notice_verify": "送信結果を確認できません。まず配信履歴を確認してください。"
 }

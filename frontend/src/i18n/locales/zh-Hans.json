@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "选择折栈备份包",
   "dialog_log": "日志文件 (*.log)",
   "dialog_mermaid": "保存 Mermaid 图片",
-  "dialog_all": "所有文件"
+  "dialog_all": "所有文件",
+  "notice_taskDone": "定时任务已完成",
+  "notice_taskFailed": "定时任务执行失败",
+  "notice_taskName": "定时任务「{{name}}」执行失败",
+  "notice_failure": "{{name}} 通知发送失败",
+  "notice_unknown": "{{name}} 通知结果未知",
+  "notice_delivery": "外部通知发送异常",
+  "notice_check": "外部通知渠道投递失败，请前往投递历史查看详情。",
+  "notice_verify": "外部平台未返回明确结果，请先在投递历史核对是否已送达。"
 }

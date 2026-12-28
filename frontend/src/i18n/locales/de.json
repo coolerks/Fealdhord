@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Fealdhord-Sicherung wählen",
   "dialog_log": "Protokolldatei (*.log)",
   "dialog_mermaid": "Mermaid-Bild speichern",
-  "dialog_all": "Alle Dateien"
+  "dialog_all": "Alle Dateien",
+  "notice_taskDone": "Geplante Aufgabe abgeschlossen",
+  "notice_taskFailed": "Geplante Aufgabe fehlgeschlagen",
+  "notice_taskName": "Aufgabe „{{name}}“ fehlgeschlagen",
+  "notice_failure": "Versand über {{name}} fehlgeschlagen",
+  "notice_unknown": "Versandstatus für {{name}} unbekannt",
+  "notice_delivery": "Problem mit externer Benachrichtigung",
+  "notice_check": "Versand fehlgeschlagen. Details im Zustellverlauf.",
+  "notice_verify": "Zustellung nicht bestätigt. Zuerst Zustellverlauf prüfen."
 }

@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Выбрать копию Fealdhord",
   "dialog_log": "Файл журнала (*.log)",
   "dialog_mermaid": "Сохранить изображение Mermaid",
-  "dialog_all": "Все файлы"
+  "dialog_all": "Все файлы",
+  "notice_taskDone": "Задача по расписанию выполнена",
+  "notice_taskFailed": "Ошибка задачи по расписанию",
+  "notice_taskName": "Ошибка задачи «{{name}}»",
+  "notice_failure": "Ошибка доставки через {{name}}",
+  "notice_unknown": "Статус доставки через {{name}} неизвестен",
+  "notice_delivery": "Проблема с внешним уведомлением",
+  "notice_check": "Ошибка отправки. Проверьте историю доставки.",
+  "notice_verify": "Доставка не подтверждена. Сначала проверьте историю."
 }

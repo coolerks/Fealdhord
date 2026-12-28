@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Choisir une sauvegarde Fealdhord",
   "dialog_log": "Journal (*.log)",
   "dialog_mermaid": "Enregistrer l’image Mermaid",
-  "dialog_all": "Tous les fichiers"
+  "dialog_all": "Tous les fichiers",
+  "notice_taskDone": "Tâche planifiée terminée",
+  "notice_taskFailed": "Échec de la tâche planifiée",
+  "notice_taskName": "Échec de la tâche « {{name}} »",
+  "notice_failure": "Échec de l’envoi sur {{name}}",
+  "notice_unknown": "État d’envoi inconnu sur {{name}}",
+  "notice_delivery": "Problème de notification externe",
+  "notice_check": "Échec de l’envoi. Consultez l’historique des envois.",
+  "notice_verify": "Envoi non confirmé. Vérifiez d’abord l’historique."
 }

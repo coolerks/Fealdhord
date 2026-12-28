@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "選擇折棧備份檔",
   "dialog_log": "記錄檔 (*.log)",
   "dialog_mermaid": "儲存 Mermaid 圖片",
-  "dialog_all": "全部檔案"
+  "dialog_all": "全部檔案",
+  "notice_taskDone": "排程任務已完成",
+  "notice_taskFailed": "排程任務執行失敗",
+  "notice_taskName": "排程任務「{{name}}」執行失敗",
+  "notice_failure": "{{name}} 通知傳送失敗",
+  "notice_unknown": "{{name}} 通知結果未知",
+  "notice_delivery": "外部通知傳送異常",
+  "notice_check": "外部通知傳送失敗，請查看投遞紀錄。",
+  "notice_verify": "外部平台未確認結果，請先在投遞紀錄核對。"
 }

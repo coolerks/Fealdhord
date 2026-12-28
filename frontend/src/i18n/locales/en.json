@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Choose a Fealdhord backup",
   "dialog_log": "Log file (*.log)",
   "dialog_mermaid": "Save Mermaid image",
-  "dialog_all": "All files"
+  "dialog_all": "All files",
+  "notice_taskDone": "Scheduled task completed",
+  "notice_taskFailed": "Scheduled task failed",
+  "notice_taskName": "Scheduled task “{{name}}” failed",
+  "notice_failure": "Delivery failed for {{name}}",
+  "notice_unknown": "Delivery status unknown for {{name}}",
+  "notice_delivery": "External notification issue",
+  "notice_check": "Delivery failed. Check delivery history for details.",
+  "notice_verify": "The service did not confirm delivery. Check delivery history first."
 }

@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Fealdhord 백업 선택",
   "dialog_log": "로그 파일 (*.log)",
   "dialog_mermaid": "Mermaid 이미지 저장",
-  "dialog_all": "모든 파일"
+  "dialog_all": "모든 파일",
+  "notice_taskDone": "예약 작업 완료",
+  "notice_taskFailed": "예약 작업 실패",
+  "notice_taskName": "예약 작업 “{{name}}” 실패",
+  "notice_failure": "{{name}} 알림 전송 실패",
+  "notice_unknown": "{{name}} 알림 전송 결과 알 수 없음",
+  "notice_delivery": "외부 알림 문제",
+  "notice_check": "전송 실패. 전송 기록을 확인하세요.",
+  "notice_verify": "서비스가 전송을 확인하지 않았습니다. 전송 기록을 먼저 확인하세요."
 }

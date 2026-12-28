@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
 import { useWorkspace } from '@/stores/workspace'
 import { preferencesFixture } from '@/test/fixtures'
+import { choose } from '@/i18n'
 import en from '@/i18n/locales/en.json'
 import { localizedInboxText, notify, presentInboxEvent, shouldSendSystemNotification, toastFeedback } from './notifications'
 import type { InboxEvent } from '../../bindings/github.com/coolerks/Fealdhord/internal/notification/models'
@@ -81,4 +82,24 @@ it('历史 AI 通知按当前语言显示并保留独立系统模板，未知类
   expect(text?.system_title).toBe('AI awaiting confirmation')
   expect(localizedInboxText({ ...item, source: 'delivery' })).toBeUndefined()
   expect(localizedInboxText({ ...item, kind: 'future_kind' })).toBeUndefined()
+})
+
+it('备份和投递提醒随语言切换，保留任务结果与名称，未知模板原样回退', () => {
+  const task = { source: 'scheduled_task', kind: 'task_failed', title: '定时任务「周报「A」」执行失败', body: '原始结果' }
+  const delivery = { source: 'delivery', kind: 'delivery_unknown', title: '研究组 通知结果未知' }
+  try {
+    choose('en')
+    expect(localizedInboxText(task)).toMatchObject({
+      title: 'Scheduled task “周报「A」” failed', body: task.body, system_body: '周报「A」',
+    })
+    expect(localizedInboxText({ ...task, kind: 'task_done' })?.title).toBe(task.title)
+    expect(localizedInboxText(delivery)?.system_body).toBe('Delivery status unknown for 研究组')
+    expect(localizedInboxText({ ...delivery, title: 'Custom channel text' })).toBeUndefined()
+    expect(localizedInboxText({ source: 'backup', kind: 'backup_failed' })?.body).toBe(en.shell_help)
+    choose('zh-Hant')
+    expect(localizedInboxText(delivery)?.title).toBe('研究组 通知結果未知')
+  } finally {
+    choose('zh-Hans')
+    localStorage.removeItem('fealdhord.ui-language')
+  }
 })

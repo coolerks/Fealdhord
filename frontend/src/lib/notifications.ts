@@ -123,7 +123,29 @@ export function aiNoticeText(kind: keyof typeof aiNoticeKeys, t = translateUI) {
   }
 }
 
-export function localizedInboxText(item: Pick<InboxItem, 'source' | 'kind'>, t = translateUI) {
+export function localizedInboxText(item: Pick<InboxItem, 'source' | 'kind'> & Partial<Pick<InboxItem, 'title' | 'body'>>, t = translateUI) {
+  if (item.source === 'backup' && item.kind === 'backup_failed') {
+    return { title: t('shell_backup'), body: t('shell_help'), system_title: t('shell_backup'), system_body: t('shell_help') }
+  }
+  // 旧记录仅保存完整标题。只解析已知类型的固定外层模板，保留名称与任务结果原文。
+  if (item.source === 'scheduled_task' && item.title) {
+    if (item.kind === 'task_done') {
+      return { title: item.title, body: item.body, system_title: t('notice_taskDone'), system_body: item.title }
+    }
+    if (item.kind === 'task_failed') {
+      const name = /^定时任务「(.+)」执行失败$/su.exec(item.title)?.[1]
+      if (!name) return
+      return { title: t('notice_taskName', { name }), body: item.body, system_title: t('notice_taskFailed'), system_body: name }
+    }
+  }
+  if (item.source === 'delivery' && item.title && (item.kind === 'delivery_failed' || item.kind === 'delivery_unknown')) {
+    const unknown = item.kind === 'delivery_unknown'
+    const suffix = unknown ? ' 通知结果未知' : ' 通知发送失败'
+    if (!item.title.endsWith(suffix)) return
+    const name = item.title.slice(0, -suffix.length)
+    const title = t(unknown ? 'notice_unknown' : 'notice_failure', { name })
+    return { title, body: t(unknown ? 'notice_verify' : 'notice_check'), system_title: t('notice_delivery'), system_body: title }
+  }
   if (item.source !== 'ai' || !Object.hasOwn(aiNoticeKeys, item.kind)) return
   return aiNoticeText(item.kind as keyof typeof aiNoticeKeys, t)
 }

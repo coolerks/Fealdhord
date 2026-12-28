@@ -3199,5 +3199,13 @@
   "dialog_pickBackup": "Elegir copia de Fealdhord",
   "dialog_log": "Registro (*.log)",
   "dialog_mermaid": "Guardar imagen Mermaid",
-  "dialog_all": "Todos los archivos"
+  "dialog_all": "Todos los archivos",
+  "notice_taskDone": "Tarea programada completada",
+  "notice_taskFailed": "Error en la tarea programada",
+  "notice_taskName": "Falló la tarea «{{name}}»",
+  "notice_failure": "Error de envío en {{name}}",
+  "notice_unknown": "Estado de envío desconocido en {{name}}",
+  "notice_delivery": "Problema de notificación externa",
+  "notice_check": "Error de envío. Consulta el historial de entregas.",
+  "notice_verify": "El servicio no confirmó la entrega. Revisa primero el historial."
 }

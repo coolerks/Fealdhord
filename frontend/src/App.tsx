@@ -54,11 +54,10 @@ function PreferencesGate() {
   }, [preferences])
   useEffect(() => {
     if (isDemoMode()) return
-    const off = Events.On('fealdhord:backup-notice', (ev: { data?: Array<{ title?: string; body?: string }> | { title?: string; body?: string } }) => {
-      const payload = Array.isArray(ev?.data) ? ev.data[0] : ev?.data
+    const off = Events.On('fealdhord:backup-notice', () => {
       toast.add({
-        title: payload?.title || uiText('shell_backup'),
-        description: payload?.body || uiText('shell_help'),
+        title: uiText('shell_backup'),
+        description: uiText('shell_help'),
         type: 'warning',
         actionProps: {
           children: uiText('shell_viewBackup'),
