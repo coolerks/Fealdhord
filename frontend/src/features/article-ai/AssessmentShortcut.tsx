@@ -13,7 +13,7 @@ export function AssessmentDialog({ ids, feed, close }: ({ ids: string[], feed?: 
     <DialogContent aria-describedby={undefined} className="sm:max-w-xl">
       <DialogHeader><DialogTitle>{uiText('nav_assess')}</DialogTitle></DialogHeader>
       <DialogBody>{settings.data ? <AssessmentPanel key={feed ?? ids?.join(',')} feed={feed} fixed={ids} requests={settings.data.requestsPerHour} tokens={settings.data.tokensPerHour} /> :
-        settings.isError ? '读取评估设置失败' : '正在读取设置'}</DialogBody>
+        settings.isError ? uiText('trialUI_loadError') : uiText('trialUI_loading')}</DialogBody>
     </DialogContent>
   </Dialog>
 }

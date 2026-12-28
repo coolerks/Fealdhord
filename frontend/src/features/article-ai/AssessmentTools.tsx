@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -12,27 +13,42 @@ import { articleAIErrorMessage } from './settings-query'
 const key = ['article-ai', 'assessment']
 
 export function ScoreDetails({ values, evidence }: { values?: number[] | null, evidence?: Evidence | null }) {
+  const uiText = useUI()
+  const locale = useLocale()
   if (values?.length !== 5) return null
-  const dimensions = evidence ? dimensionLabels : ['个人相关性', '内容质量', '实用价值', '重要程度', '长期价值']
+  const dimensions = evidence ? dimensionLabels(uiText) : [uiText('scoreUI_personal'), uiText('scoreUI_quality'), uiText('scoreUI_practicalValue'), uiText('scoreUI_importance'), uiText('scoreUI_longTerm')]
+  const sufficiency: Record<string, string> = {
+    充分: uiText('trialUI_full'), 部分充分: uiText('trialUI_partial'),
+    不足: uiText('trialUI_short'), 无效: uiText('trialUI_invalid'),
+  }
+  const flags: Record<string, string> = {
+    广告: uiText('trialUI_ad'), 垃圾: uiText('trialUI_spam'), 明确排除: uiText('trialUI_explicit'),
+    标题党: uiText('trialUI_clickbait'), 营销: uiText('trialUI_marketing'), 拼凑: uiText('trialUI_compilation'),
+    夸大: uiText('trialUI_exaggerated'), 简单转载: uiText('trialUI_repost'),
+  }
+  const flag = evidence && evidence.flag !== '无' ? flags[evidence.flag] ?? evidence.flag : ''
   return <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
-    {evidence ? <span>{evidence.kind} · 内容{evidence.sufficiency}{evidence.flag !== '无' && ' · ' + evidence.flag + (evidence.ceiling ? '（最高 ' + evidence.ceiling + ' 分）' : '（排除）')}</span> : <span>旧版</span>}
-    {dimensions.map((name, i) => <span key={name}>{name} {Math.round(values[i] * 100)}</span>)}
+    {evidence ? <span>{evidence.kind} · {sufficiency[evidence.sufficiency] ?? evidence.sufficiency}
+      {flag && <> · {evidence.ceiling ? uiText('trialUI_cap', { flag, n: evidence.ceiling.toLocaleString(locale) }) : uiText('trialUI_excluded', { flag })}</>}
+    </span> : <span>{uiText('trialUI_legacy')}</span>}
+    {dimensions.map((name, i) => <span key={name}>{name} {Math.round(values[i] * 100).toLocaleString(locale)}</span>)}
   </div>
 }
 
 export function Feedback({ item, target }: { item: Item, target: string }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const [open, setOpen] = useState(false)
   const vote = useMutation({
     mutationFn: (v: number) => SaveFeedback(item.id, target, v),
     onSuccess: async () => { await client.invalidateQueries({ queryKey: key }); setOpen(false) },
   })
-  const labels = target ? ['符合分类', '不符合分类'] : ['值得推荐', '不感兴趣']
+  const labels = target ? [uiText('trialUI_fits'), uiText('trialUI_wrong')] : [uiText('trialUI_recommend'), uiText('trialUI_uninterested')]
   return <div className="space-y-1">
-    <Button variant="ghost" size="xs" aria-expanded={open} onClick={() => setOpen(!open)}>{item.feedback ? labels[item.feedback > 0 ? 0 : 1] : '反馈'}</Button>
+    <Button variant="ghost" size="xs" aria-expanded={open} onClick={() => setOpen(!open)}>{item.feedback ? labels[item.feedback > 0 ? 0 : 1] : uiText('trialUI_feedback')}</Button>
     {open && <>
-      <p className="text-xs text-muted-foreground">提交后，后续同用途评估会将最近 6 个反馈标题和判断作为示例发送给模型。反馈不改变人工分类。</p>
-      <div className="flex gap-1">{[1, -1, 0].map((v, i) => <Button key={v} size="xs" variant="outline" disabled={vote.isPending || (item.feedback ?? 0) === v} onClick={() => vote.mutate(v)}>{labels[i] ?? '撤回'}</Button>)}</div>
+      <p className="text-xs text-muted-foreground">{uiText('trialUI_privacy')}</p>
+      <div className="flex gap-1">{[1, -1, 0].map((v, i) => <Button key={v} size="xs" variant="outline" disabled={vote.isPending || (item.feedback ?? 0) === v} onClick={() => vote.mutate(v)}>{labels[i] ?? uiText('trialUI_withdraw')}</Button>)}</div>
       {vote.error && <p role="alert">{articleAIErrorMessage(vote.error)}</p>}
     </>}
   </div>
@@ -41,6 +57,8 @@ export function Feedback({ item, target }: { item: Item, target: string }) {
 type Comparison = { evidence?: Evidence | null, title: string, before: string, after: string, reason?: string, dimensions?: number[] | null }
 
 export function TrialDialog({ filter, rules, available }: { filter: Filter, rules: Rules, available: number }) {
+  const uiText = useUI()
+  const locale = useLocale()
   const [size, setSize] = useState('10')
   const [rows, setRows] = useState<Comparison[]>([])
   const [error, setError] = useState('')
@@ -65,7 +83,7 @@ export function TrialDialog({ filter, rules, available }: { filter: Filter, rule
       }
       for (const item of items.slice(0, count)) {
         if (signal.aborted) break
-        const before = item.evaluated ? (featured ? item.score + ' 分' : item.categories || '无生效分类') : '未评估'
+        const before = item.evaluated ? (featured ? uiText('trialUI_points', { n: item.score.toLocaleString(locale) }) : item.categories || uiText('trialUI_noActive')) : uiText('trialUI_unevaluated')
         const request = TrialAssessment(item.id, filter.task, filter.target ?? '')
         const cancel = () => { void request.cancel() }
         signal.addEventListener('abort', cancel)
@@ -75,8 +93,8 @@ export function TrialDialog({ filter, rules, available }: { filter: Filter, rule
           const score = trialScore(result.dimensions ?? [], rules, result.evidence)
           const matches = result.matches ?? []
           const categories = matches.filter(m => m.confidence >= (rules.categories?.find(r => r.id === m.id)?.threshold ?? 0.7))
-          const after = featured ? Math.round(score ?? 0) + ' 分' : categories.map(m => m.name).join('、') || '无达标候选'
-          const reason = featured ? result.scores.reason : matches.map(m => m.name + ' ' + Math.round(m.confidence * 100) + '% ' + m.reason).join(' · ')
+          const after = featured ? uiText('trialUI_points', { n: Math.round(score ?? 0).toLocaleString(locale) }) : new Intl.ListFormat(locale, { type: 'unit' }).format(categories.map(m => m.name)) || uiText('trialUI_noCandidate')
+          const reason = featured ? result.scores.reason : matches.map(m => m.name + ' ' + m.confidence.toLocaleString(locale, { style: 'percent' }) + ' ' + m.reason).join(' · ')
           setRows(prev => [...prev, { title: item.title, before, after, reason, evidence: result.evidence, dimensions: result.dimensions }])
         } finally { signal.removeEventListener('abort', cancel) }
       }
@@ -85,17 +103,17 @@ export function TrialDialog({ filter, rules, available }: { filter: Filter, rule
     } finally { setRunning(false) }
   }
   return <DialogContent aria-describedby={undefined} className="sm:max-w-xl">
-    <DialogHeader><DialogTitle>批量试跑 · {featured ? '精选评分' : '自动分类'}</DialogTitle></DialogHeader>
+    <DialogHeader><DialogTitle>{uiText('trialUI_batch')} · {featured ? uiText('articleConfig_featured') : uiText('articleConfig_classification')}</DialogTitle></DialogHeader>
     <DialogBody className="space-y-3 text-sm">
-      <SearchableSelect label="试跑样本数" value={size} disabled={running} options={['5', '10', '20', '50'].map(value => ({ value, label: '前 ' + value + ' 篇' }))} onValueChange={setSize} />
-      <p className="text-xs text-muted-foreground">按当前明细顺序试跑，使用已保存的规则并消耗模型额度。仅对比结果，分类候选按阈值计算，不写入正式数据。</p>
+      <SearchableSelect label={uiText('trialUI_size')} value={size} disabled={running} options={['5', '10', '20', '50'].map(value => ({ value, label: uiText('trialUI_first', { n: value }) }))} onValueChange={setSize} />
+      <p className="text-xs text-muted-foreground">{uiText('trialUI_hint')}</p>
       {rows.map((row, i) => <div key={i} className="space-y-1 border-t pt-2">
         <p>{row.title}</p><p className="font-medium">{row.before} → {row.after}</p>
         <ScoreDetails values={row.dimensions} evidence={row.evidence} /><p className="text-xs text-muted-foreground">{row.reason}</p>
       </div>)}
       {error && <p role="alert">{error}</p>}
     </DialogBody>
-    <DialogFooter>{running ? <Button variant="outline" onClick={() => active.current?.abort()}>停止试跑 · {rows.length}/{count}</Button> :
-      <Button disabled={!count} onClick={() => void run()}>试跑 {count} 篇</Button>}</DialogFooter>
+    <DialogFooter>{running ? <Button variant="outline" onClick={() => active.current?.abort()}>{uiText('trialUI_stop')} · {rows.length}/{count}</Button> :
+      <Button disabled={!count} onClick={() => void run()}>{uiText('trialUI_run', { n: count.toLocaleString(locale) })}</Button>}</DialogFooter>
   </DialogContent>
 }
