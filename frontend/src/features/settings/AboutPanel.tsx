@@ -24,40 +24,40 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
   const info = useQuery({ queryKey: ['desktop-info'], queryFn: desktopAPI.info, staleTime: Infinity, retry: false })
 
   function copyVersion() {
-    const label = [info.data?.name ?? '折栈', info.data?.version].filter(Boolean).join(' ')
+    const label = [info.data?.name ?? uiText('menu_product'), info.data?.version].filter(Boolean).join(' ')
     void native.copy(label).then(() => {
-      toast.add({ title: '已复制版本信息', description: label })
+      toast.add({ title: uiText('aboutUI_copied'), description: label })
     }).catch(() => {
-      toast.add({ title: '无法复制版本信息', type: 'error' })
+      toast.add({ title: uiText('aboutUI_copyError'), type: 'error' })
     })
   }
 
   return <div className="space-y-6">
     <SettingCard divided={false} className="flex flex-col items-center gap-1.5 px-4 py-7 text-center">
       <img src={appIcon} alt="" className="size-20" />
-      <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em]">{info.data?.name ?? '折栈'}</h2>
+      <h2 className="mt-1 text-lg font-semibold tracking-[-0.02em]">{info.data?.name ?? uiText('menu_product')}</h2>
       {info.data && <p className="text-xs text-muted-foreground tabular-nums">{info.data.version}</p>}
-      {info.isError && <Button variant="ghost" size="sm" onClick={() => { void info.refetch() }}>重试读取版本</Button>}
+      {info.isError && <Button variant="ghost" size="sm" onClick={() => { void info.refetch() }}>{uiText('aboutUI_retry')}</Button>}
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Button asChild variant="outline" size="sm">
           <a href={websiteURL} data-animated-trigger onClick={event => {
             event.preventDefault()
-            void native.openURL(websiteURL).catch(() => { void notify('无法打开官网与文档', undefined, true) })
+            void native.openURL(websiteURL).catch(() => { void notify(uiText('aboutUI_siteError'), undefined, true) })
           }}>
-            <AnimatedGlyph meaning="external-link" />官网与文档
+            <AnimatedGlyph meaning="external-link" />{uiText('aboutUI_site')}
           </a>
         </Button>
         <Button asChild variant="outline" size="sm">
           <a href={sourceURL} data-animated-trigger onClick={event => {
             event.preventDefault()
-            void native.openURL(sourceURL).catch(() => { void notify('无法打开源码仓库', undefined, true) })
+            void native.openURL(sourceURL).catch(() => { void notify(uiText('aboutUI_sourceError'), undefined, true) })
           }}>
-            <AnimatedGlyph meaning="external-link" />查看源码
+            <AnimatedGlyph meaning="external-link" />{uiText('aboutUI_source')}
           </a>
         </Button>
         {info.data && (
           <Button type="button" variant="outline" size="sm" onClick={copyVersion}>
-            <AnimatedGlyph meaning="copy" />复制版本
+            <AnimatedGlyph meaning="copy" />{uiText('aboutUI_copy')}
           </Button>
         )}
       </div>
@@ -65,16 +65,16 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
 
     <UpdateSection />
 
-    <SettingSection title="支持与调试">
+    <SettingSection title={uiText('aboutUI_support')}>
       <SettingCard>
         <SettingRow>
           <span className="text-[13px]">{uiText('common_diagnostics')}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => useWorkspace.setState({ diagnosticsOpen: true })}>
-            <AnimatedGlyph meaning="activity" />运行诊断
+            <AnimatedGlyph meaning="activity" />{uiText('aboutUI_diagnose')}
           </Button>
         </SettingRow>
         <SettingRow>
-          <FieldLabel htmlFor="developer-mode" className="font-normal">开发者模式</FieldLabel>
+          <FieldLabel htmlFor="developer-mode" className="font-normal">{uiText('aboutUI_developer')}</FieldLabel>
           <Switch id="developer-mode" checked={developerMode} onCheckedChange={onDeveloperModeChange} />
         </SettingRow>
       </SettingCard>
