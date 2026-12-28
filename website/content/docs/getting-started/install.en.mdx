@@ -1,0 +1,66 @@
+---
+title: Installation & First Launch
+description: Resolve macOS Gatekeeper, Windows SmartScreen prompts, Linux WebKitGTK dependencies, and update channels.
+---
+
+Because open-source preview builds don’t yet ship with commercial code-signing certificates, macOS or Windows may display a security prompt on first launch. Follow the one-time steps below.
+
+## macOS Installation & First Launch [#macos]
+
+1. Open the `.dmg` image and drag **Fealdhord** into **Applications**.
+2. **If macOS says “unidentified developer” or “cannot be opened”**:
+   - Right-click the app in **Applications** → **Open** → **Open anyway**; or
+   - Open **System Settings → Privacy & Security** and click **Open Anyway**.
+3. **If macOS says the app is “damaged”** (quarantine attribute on Apple Silicon):
+   Run this command in Terminal to clear the download quarantine flag:
+
+```bash
+xattr -cr /Applications/折栈.app
+```
+
+> This only removes the `com.apple.quarantine` download flag and does not modify app binaries.
+
+## Windows Installation & First Launch [#windows]
+
+1. Run `Fealdhord-*-windows-amd64-setup.exe` (or `arm64` on ARM devices).
+2. **If Windows SmartScreen appears**:
+   1. Click **More info**;
+   2. Click **Run anyway** to install. Subsequent launches will not prompt again.
+3. **Portable builds**: Extract the `.zip` or run the standalone `.exe` directly without installation.
+
+## Linux Installation & Dependencies [#linux]
+
+### AppImage (Recommended)
+
+```bash
+chmod +x Fealdhord-*-linux-*.AppImage
+./Fealdhord-*-linux-*.AppImage
+```
+
+### Ubuntu / Debian (`.deb`)
+
+```bash
+sudo apt update
+sudo apt install -y libwebkit2gtk-4.1-0
+sudo dpkg -i Fealdhord-*-linux-*.deb
+```
+
+### Fedora / RHEL (`.rpm`)
+
+```bash
+sudo dnf install -y webkit2gtk4.1
+sudo dnf install -y ./Fealdhord-*-linux-*.rpm
+```
+
+### Arch Linux (`.pkg.tar.zst`)
+
+```bash
+sudo pacman -S webkit2gtk-4.1
+sudo pacman -U Fealdhord-*-linux-*.pkg.tar.zst
+```
+
+## Update Channels & Checksums
+
+In **Settings → Data & System → About**, choose from **Stable**, **Beta**, or **Alpha**. Every downloaded update is verified against `SHA256SUMS.txt` before installation.
+
+- [About & Software Updates Reference](/en/docs/reference/settings/data-system)

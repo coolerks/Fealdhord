@@ -1,0 +1,24 @@
+---
+title: 從其他閱讀器遷移
+description: 透過標準 OPML 檔案，將 Inoreader、Feedly、NetNewsWire、Follow 等閱讀器的訂閱一鍵遷入折棧。
+---
+
+本頁說明如何將現有 RSS 閱讀器中的訂閱源與分類目錄完整匯入折棧。
+
+## 第一步：從原閱讀器匯出 `.opml` 檔案
+
+- **Inoreader**：偏好設定 → 匯入/匯出 → 匯出訂閱為 OPML。
+- **Feedly**：開啟 [feedly.com/i/opml](https://feedly.com/i/opml) 並點擊「Download your Feedly OPML」。
+- **NetNewsWire (macOS)**：檔案 → 匯出訂閱（Export Subscriptions…）。
+- **Follow / Folo**：設定 → 訂閱清單 → 匯出 OPML。
+- **Miniflux / FreshRSS**：設定 → 匯入/匯出 → 匯出 OPML。
+
+## 第二步：在折棧中匯入 OPML
+
+1. 進入 **「設定 → 閱讀與內容 → 訂閱」**（或資料與儲存頁）。
+2. 點擊 **「匯入 OPML」** 並選擇剛匯出的 `.opml` 檔案。
+3. 折棧會自動保留原資料夾分類並批次匯入，重複訂閱會自動略過。
+4. 按 `⌘/Ctrl + R` 重新整理即可拉取最新文章。
+
+- [網路代理設定](/zh-Hant/docs/extensions/proxy)
+- [資料與隱私](/zh-Hant/docs/privacy-data)

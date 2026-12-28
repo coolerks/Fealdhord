@@ -1,0 +1,21 @@
+---
+title: AI Providers & Models
+description: Connect OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, or local Ollama, and assign different models per task.
+---
+
+> **Optional & Private**: AI features are completely optional. When enabled, Fealdhord sends content directly to your configured provider (or stays 100% offline with local Ollama). All API keys are encrypted in your OS keychain.
+
+## Steps
+
+1. Open **Settings → AI & Extensions → Services & Models**.
+2. Click **Add service** and choose a preset (OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Ollama, or any OpenAI-compatible endpoint).
+3. Enter your base URL and API key, click **Test connection**, and fetch or add models.
+4. Under **Task Assignments**, pick the best model for each workload:
+   - **AI Assistant**: strong reasoning model;
+   - **Summaries / Category Overview**: fast lightweight model;
+   - **5D Scoring / Translation**: cost-effective model.
+
+<RealAppEmbed clickToLoad scene="settings" settingsTab="ai" height={560} title="AI Providers & Models" />
+
+- For 100% offline AI, run Ollama locally and use `http://127.0.0.1:11434/v1`.
+- [AI & Extensions Settings Reference](/en/docs/reference/settings/ai-extensions)

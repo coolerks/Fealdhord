@@ -1,0 +1,24 @@
+---
+title: Données et vie privée
+description: Dossiers locaux, sauvegardes, trousseau système et transparence réseau.
+---
+
+Fealdhord est **local-first** : abonnements, articles, index de recherche, notes et statistiques restent sur votre ordinateur.
+
+## Dossiers de données locaux
+
+| Plateforme | Chemin par défaut |
+| --- | --- |
+| **macOS** | `~/Library/Application Support/Fealdhord/` |
+| **Windows** | `%APPDATA%\Fealdhord\` |
+| **Linux** | `~/.config/Fealdhord/` (ou `$XDG_CONFIG_HOME/Fealdhord/`) |
+
+## Protection des identifiants
+
+Les clés API, mots de passe proxy et jetons MCP sont stockés dans le trousseau natif du système (Keychain, Credential Manager ou Secret Service), jamais en clair.
+
+## Transparence réseau
+
+- **Flux et texte intégral** : requêtes HTTP GET en lecture seule vers vos sources.
+- **Recherche locale, notes, statistiques et thèmes** : 100 % hors ligne.
+- **Traduction / IA optionnelle** : uniquement à la demande vers votre fournisseur (Ollama local reste hors ligne).

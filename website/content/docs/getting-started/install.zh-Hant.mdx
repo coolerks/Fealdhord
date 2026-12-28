@@ -1,0 +1,62 @@
+---
+title: 安裝與首次開啟
+description: 處理 macOS Gatekeeper、Windows SmartScreen 首次開啟攔截、Linux 相依套件安裝以及更新管道說明。
+---
+
+由於折棧目前尚未購買商業程式碼簽章憑證，首次在 macOS 或 Windows 上開啟時系統會彈出安全攔截提示。依本頁步驟操作一次即可正常使用。
+
+## macOS 安裝與首次開啟 [#macos]
+
+1. 開啟下載的 `.dmg` 檔案，將「折棧」拖入「應用程式（Applications）」資料夾。
+2. **若提示「無法驗證開發者」或「無法開啟」**：
+   - 方法 A：在「應用程式」中**右鍵**點擊「折棧」→ 選擇「開啟」→ 在彈窗中點擊「仍要開啟」。
+   - 方法 B：開啟「系統設定 → 隱私權與安全性」，捲動找到攔截紀錄並點擊「仍要開啟」。
+3. **若提示「已損毀，無法開啟」**：
+   開啟「終端機（Terminal）」，執行以下指令清除下載隔離屬性後再啟動：
+
+```bash
+xattr -cr /Applications/折栈.app
+```
+
+## Windows 安裝與首次開啟 [#windows]
+
+1. 建議執行 `Fealdhord-*-windows-amd64-setup.exe`（ARM 裝置選 `arm64`）。
+2. **若出現藍色 SmartScreen 提示**：點擊 **「其他資訊」** → **「仍要執行」** 即可安裝，後續啟動不會再次攔截。
+3. **免安裝可攜版**：解壓 `.zip` 或直接執行單檔 `.exe`。
+
+## Linux 安裝與相依套件 [#linux]
+
+### AppImage（推薦）
+
+```bash
+chmod +x Fealdhord-*-linux-*.AppImage
+./Fealdhord-*-linux-*.AppImage
+```
+
+### Ubuntu / Debian（`.deb`）
+
+```bash
+sudo apt update
+sudo apt install -y libwebkit2gtk-4.1-0
+sudo dpkg -i Fealdhord-*-linux-*.deb
+```
+
+### Fedora / RHEL（`.rpm`）
+
+```bash
+sudo dnf install -y webkit2gtk4.1
+sudo dnf install -y ./Fealdhord-*-linux-*.rpm
+```
+
+### Arch Linux（`.pkg.tar.zst`）
+
+```bash
+sudo pacman -S webkit2gtk-4.1
+sudo pacman -U Fealdhord-*-linux-*.pkg.tar.zst
+```
+
+## 更新管道與校驗
+
+在「設定 → 資料與系統 → 關於」可選擇 **Stable / Beta / Alpha** 管道，每次更新皆自動校驗 `SHA256SUMS.txt`。
+
+- [關於與軟體更新設定](/zh-Hant/docs/reference/settings/data-system)

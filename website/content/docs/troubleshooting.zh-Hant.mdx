@@ -1,0 +1,29 @@
+---
+title: 故障排查與 FAQ
+description: 常見安裝、訂閱擷取、翻譯、AI 連線與效能問題的快速定位與解決辦法。
+---
+
+## 安裝與啟動
+
+### macOS 提示「已損毀」或「無法驗證開發者」
+執行 `xattr -cr /Applications/折栈.app` 或於系統設定允許開啟，詳見 [安裝與首次開啟](/zh-Hant/docs/getting-started/install#macos)。
+
+### Windows 彈出 SmartScreen 警告
+點擊 **「其他資訊」→「仍要執行」**，詳見 [Windows 安裝](/zh-Hant/docs/getting-started/install#windows)。
+
+## 訂閱與搜尋
+
+### 部分海外來源逾時或圖片無法載入
+前往 **「設定 → 通用 → 網路代理」** 開啟跟隨系統代理或填寫 HTTP / SOCKS5 代理並測試連線。
+
+### 搜尋找不到剛拉取的文章
+前往 **「設定 → 資料與系統 → 資料與儲存」** 點擊 **「重建全文搜尋索引」**。
+
+## AI 與翻譯
+
+### 摘要或 AI 助理提示未設定模型
+前往 [設定 AI 服務與模型](/zh-Hant/docs/ai/setup) 填入 API Key 或連接本機 Ollama；所有閱讀與免費翻譯皆可免 AI 使用。
+
+## 日誌與回報
+
+可在 **「設定 → 資料與系統 → 日誌」** 查看自動去敏的日誌，並至 [GitHub Issues](https://github.com/coolerks/Fealdhord/issues) 回報。

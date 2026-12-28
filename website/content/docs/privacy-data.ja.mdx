@@ -1,0 +1,28 @@
+---
+title: データとプライバシー
+description: ローカル保存パス、バックアップと復元、OS キーチェーン保護、通信の透明性一覧。
+---
+
+Fealdhord は**ローカルファースト**です。購読・本文・検索インデックス・メモ・読書統計はすべてローカル PC に保存されます。
+
+## ローカルデータ保存先
+
+| プラットフォーム | 既定のディレクトリ |
+| --- | --- |
+| **macOS** | `~/Library/Application Support/Fealdhord/` |
+| **Windows** | `%APPDATA%\Fealdhord\` |
+| **Linux** | `~/.config/Fealdhord/`（または `$XDG_CONFIG_HOME/Fealdhord/`） |
+
+## 認証情報の保護（OS キーチェーン）
+
+API キー・プロキシパスワード・MCP トークンは設定ファイルやログに平文保存されず、macOS Keychain / Windows 資格情報マネージャー / Linux Secret Service で暗号化保管されます。
+
+## 通信の透明性
+
+| 機能 | 通信 | 送信先 |
+| --- | --- | --- |
+| RSS 取得・全文抽出 | あり | 購読先サイトへの読み取り専用 GET のみ |
+| 検索・メモ・統計・テーマ | **なし** | 完全ローカル |
+| 無料翻訳 | 翻訳実行時のみ | 選択した翻訳エンジンへ対象段落のみ送信 |
+| AI 機能 | **任意** | 設定したプロバイダ（ローカル Ollama はオフライン） |
+| アップデート確認 | 確認時のみ | 静的マニフェスト（`fealdhord.vercel.app/updates/*.json`） |

@@ -1,0 +1,38 @@
+---
+title: Data & Privacy
+description: Local storage paths, backup & restore, OS keychain credential protection, and full network transparency.
+---
+
+Fealdhord is **local-first**: your subscriptions, full articles, search index, highlights, notes, and reading stats stay on your computer with zero central tracking servers.
+
+## Local Data Directories
+
+| Platform | Default path |
+| --- | --- |
+| **macOS** | `~/Library/Application Support/Fealdhord/` |
+| **Windows** | `%APPDATA%\Fealdhord\` |
+| **Linux** | `~/.config/Fealdhord/` (or `$XDG_CONFIG_HOME/Fealdhord/`) |
+
+Open **Settings → Data & System → Data & Storage** to reveal the folder or inspect database, image cache, and log usage.
+
+## Credential Protection (OS Keychain)
+
+API keys, proxy passwords, MCP tokens, and notification secrets are never written in plain text to config files or logs. They are stored in your OS keychain:
+- macOS: Keychain
+- Windows: Credential Manager
+- Linux: Secret Service / Keyring
+
+## Network Transparency
+
+| Feature | Network? | Destination |
+| --- | --- | --- |
+| RSS sync & full-text fetch | Yes | Read-only HTTP GET to your subscribed feeds only |
+| Local search, notes, stats, themes | **No** | 100% local |
+| Free translation (Edge / Google) | On demand | Selected paragraphs sent only when you click Translate |
+| AI Assistant / Summary / Scoring | **Optional** | Sent only to your configured provider (offline with local Ollama) |
+| Update checks | On check | Static release manifest (`fealdhord.vercel.app/updates/*.json`) |
+
+## Backup & Restore
+
+- **Feeds only**: Export OPML under **Settings → Reading & Content → Feeds**.
+- **Full encrypted backup**: Export `.fhbak` or sync to your own S3 bucket under **Settings → Data & System → Backup & Restore**.

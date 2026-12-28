@@ -1,0 +1,34 @@
+---
+title: Troubleshooting & FAQ
+description: Quick fixes for installation prompts, feed timeouts, search indexing, translation, and AI connectivity.
+---
+
+## Installation & Launch
+
+### macOS says “damaged” or “unidentified developer”
+Run `xattr -cr /Applications/折栈.app` or allow the app in **System Settings → Privacy & Security**. See [Installation & First Launch](/en/docs/getting-started/install#macos).
+
+### Windows SmartScreen warning
+Click **More info → Run anyway**. See [Windows Installation](/en/docs/getting-started/install#windows).
+
+## Feeds & Search
+
+### Feeds time out or images fail to load
+Open **Settings → General → Network Proxy**, enable system proxy or set your HTTP/SOCKS5 proxy, click **Test connection**, then refresh feeds.
+
+### Newly fetched articles don’t appear in search
+Open **Settings → Data & System → Data & Storage** and click **Rebuild full-text search index**.
+
+## AI & Translation
+
+### Summary or AI Assistant says no model is configured
+Configure your own API key or local Ollama under [AI Providers & Models](/en/docs/ai/setup). All reading and free translation features work without AI.
+
+### AI replies time out or get interrupted
+1. Click **Test connection** under **Settings → AI & Extensions → Services & Models**.
+2. Increase **Auto-retry count** under **Settings → AI & Extensions → AI Assistant**.
+3. Verify your network proxy covers the provider domain.
+
+## Logs & Reporting Issues
+
+Inspect redacted logs in **Settings → Data & System → Logs**, then open an issue on [GitHub Issues](https://github.com/coolerks/Fealdhord/issues) with your OS, Fealdhord version, and log snippet.

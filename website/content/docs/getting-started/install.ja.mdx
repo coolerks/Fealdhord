@@ -1,0 +1,55 @@
+---
+title: インストールと初回起動
+description: macOS Gatekeeper、Windows SmartScreen、Linux WebKitGTK 依存関係と更新チャネルの説明。
+---
+
+オープンソースのプレビュー版は商用コード署名を取得していないため、初回起動時に OS の警告が表示される場合があります。初回のみ以下の手順で許可してください。
+
+## macOS でのインストールと初回起動 [#macos]
+
+1. `.dmg` を開き、アプリを **アプリケーション** フォルダへドラッグします。
+2. **「開発元を検証できない」「開けません」と出る場合**：右クリック → **開く** → **開く**、または **システム設定 → プライバシーとセキュリティ** から許可します。
+3. **「壊れているため開けません」と出る場合**：ターミナルで隔離属性を解除します：
+
+```bash
+xattr -cr /Applications/折栈.app
+```
+
+## Windows でのインストールと初回起動 [#windows]
+
+1. `Fealdhord-*-windows-amd64-setup.exe`（ARM は `arm64`）を実行します。
+2. **SmartScreen が表示された場合**：**詳細情報** → **実行** をクリックしてインストールします。
+
+## Linux でのインストールと依存関係 [#linux]
+
+### AppImage（推奨）
+
+```bash
+chmod +x Fealdhord-*-linux-*.AppImage
+./Fealdhord-*-linux-*.AppImage
+```
+
+### Ubuntu / Debian (`.deb`)
+
+```bash
+sudo apt update && sudo apt install -y libwebkit2gtk-4.1-0
+sudo dpkg -i Fealdhord-*-linux-*.deb
+```
+
+### Fedora / RHEL (`.rpm`)
+
+```bash
+sudo dnf install -y webkit2gtk4.1
+sudo dnf install -y ./Fealdhord-*-linux-*.rpm
+```
+
+### Arch Linux (`.pkg.tar.zst`)
+
+```bash
+sudo pacman -S webkit2gtk-4.1
+sudo pacman -U Fealdhord-*-linux-*.pkg.tar.zst
+```
+
+## 更新チャネル
+
+**設定 → データとシステム → このアプリについて** で **Stable / Beta / Alpha** を選択でき、すべての更新は `SHA256SUMS.txt` で自動検証されます。

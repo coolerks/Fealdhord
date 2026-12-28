@@ -1,0 +1,24 @@
+---
+title: Daten & Datenschutz
+description: Lokale Speicherpfade, Sicherung & Wiederherstellung, Schlüsselbund-Schutz und Netzwerktransparenz.
+---
+
+Fealdhord ist **Local-First**: Abonnements, Artikel, Suchindex, Notizen und Statistiken bleiben lokal auf deinem Rechner.
+
+## Lokale Datenverzeichnisse
+
+| Plattform | Standardpfad |
+| --- | --- |
+| **macOS** | `~/Library/Application Support/Fealdhord/` |
+| **Windows** | `%APPDATA%\Fealdhord\` |
+| **Linux** | `~/.config/Fealdhord/` (oder `$XDG_CONFIG_HOME/Fealdhord/`) |
+
+## Schutz sensibler Zugangsdaten
+
+API-Schlüssel, Proxy-Passwörter und MCP-Tokens werden im Betriebssystem-Schlüsselbund (Keychain / Credential Manager / Secret Service) gespeichert, niemals im Klartext.
+
+## Netzwerktransparenz
+
+- **RSS & Volltext**: nur lesende HTTP-GET-Anfragen an deine abonnierten Quellen.
+- **Lokale Suche, Notizen, Statistik & Designs**: 100 % offline.
+- **Übersetzung / optionale KI**: nur bei Auslösung an den konfigurierten Anbieter (lokales Ollama bleibt offline).

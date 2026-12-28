@@ -1,0 +1,43 @@
+---
+title: Installation et premier lancement
+description: Gérer macOS Gatekeeper, Windows SmartScreen, les dépendances Linux et les canaux de mise à jour.
+---
+
+Les préversions open source ne disposant pas encore de signature commerciale, macOS ou Windows peuvent afficher une alerte au premier lancement.
+
+## macOS [#macos]
+
+1. Ouvrez le `.dmg` et glissez l’application dans **Applications**.
+2. Si développeur non identifié : clic droit → **Ouvrir** → **Ouvrir**.
+3. Si l’app est indiquée comme endommagée, supprimez la quarantaine dans le Terminal :
+
+```bash
+xattr -cr /Applications/折栈.app
+```
+
+## Windows [#windows]
+
+1. Lancez `Fealdhord-*-windows-amd64-setup.exe` (ou `arm64`).
+2. Si SmartScreen s’affiche, cliquez sur **Informations complémentaires** → **Exécuter quand même**.
+
+## Linux [#linux]
+
+```bash
+# AppImage (Recommandé)
+chmod +x Fealdhord-*-linux-*.AppImage
+./Fealdhord-*-linux-*.AppImage
+
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y libwebkit2gtk-4.1-0
+sudo dpkg -i Fealdhord-*-linux-*.deb
+
+# Fedora / RHEL
+sudo dnf install -y webkit2gtk4.1 && sudo dnf install -y ./Fealdhord-*-linux-*.rpm
+
+# Arch Linux
+sudo pacman -S webkit2gtk-4.1 && sudo pacman -U Fealdhord-*-linux-*.pkg.tar.zst
+```
+
+## Canaux de mise à jour
+
+Choisissez **Stable**, **Beta** ou **Alpha** dans **Paramètres → Données et système → À propos**. Chaque paquet est vérifié via `SHA256SUMS.txt`.

@@ -1,0 +1,21 @@
+---
+title: 他のリーダーから移行
+description: 標準 OPML ファイルを使って Inoreader、Feedly、NetNewsWire、Follow などから一括移行できます。
+---
+
+既存の RSS リーダーの購読リストとフォルダ構造を OPML でそのまま Fealdhord へ取り込めます。
+
+## ステップ 1：元のリーダーから `.opml` を書き出す
+
+- **Inoreader**：環境設定 → インポート/エクスポート → OPML で書き出し
+- **Feedly**：[feedly.com/i/opml](https://feedly.com/i/opml) からダウンロード
+- **NetNewsWire (macOS)**：ファイル → Export Subscriptions…
+- **Follow / Folo**：設定 → 購読リスト → OPML エクスポート
+- **Miniflux / FreshRSS**：設定 → インポート/エクスポート → OPML エクスポート
+
+## ステップ 2：Fealdhord にインポート
+
+1. **設定 → 閲覧とコンテンツ → 購読** を開きます。
+2. **OPML をインポート** をクリックし、書き出したファイルを選択します。
+3. フォルダ構成をカテゴリとして自動復元し、重複フィードはスキップされます。
+4. `⌘/Ctrl + R` で最新記事を取得します。

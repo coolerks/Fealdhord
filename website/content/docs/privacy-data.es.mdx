@@ -1,0 +1,24 @@
+---
+title: Datos y privacidad
+description: Rutas de almacenamiento local, copias de seguridad, llavero del sistema y transparencia de red.
+---
+
+Fealdhord es **local-first**: suscripciones, artículos, índice de búsqueda, notas y estadísticas permanecen en tu equipo.
+
+## Rutas de datos locales
+
+| Plataforma | Ruta predeterminada |
+| --- | --- |
+| **macOS** | `~/Library/Application Support/Fealdhord/` |
+| **Windows** | `%APPDATA%\Fealdhord\` |
+| **Linux** | `~/.config/Fealdhord/` (o `$XDG_CONFIG_HOME/Fealdhord/`) |
+
+## Protección de credenciales
+
+Las claves API, contraseñas de proxy y tokens MCP se guardan en el llavero nativo del sistema (Keychain, Credential Manager o Secret Service), nunca en texto plano.
+
+## Transparencia de red
+
+- **Feeds y texto completo**: solo peticiones HTTP GET de solo lectura a tus fuentes.
+- **Búsqueda local, notas, estadísticas y temas**: 100 % sin conexión.
+- **Traducción gratuita / IA opcional**: solo cuando la activas y hacia el proveedor elegido (Ollama local funciona sin red).

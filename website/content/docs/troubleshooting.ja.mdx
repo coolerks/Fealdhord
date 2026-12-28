@@ -1,0 +1,19 @@
+---
+title: トラブルシューティングと FAQ
+description: インストール警告、フィード取得、検索、翻訳、AI 接続のよくある問題と解決方法。
+---
+
+## インストールと起動
+
+- **macOS の警告**：`xattr -cr /Applications/折栈.app` を実行してください（[詳細](/ja/docs/getting-started/install#macos)）。
+- **Windows SmartScreen**：**詳細情報 → 実行** をクリックします（[詳細](/ja/docs/getting-started/install#windows)）。
+
+## フィードと検索
+
+- **取得タイムアウト**：**設定 → 一般 → プロキシ** でシステムプロキシまたはカスタムプロキシを設定して接続テストを行ってください。
+- **検索に新着が出ない**：**設定 → データとシステム → データとストレージ** で **全文検索インデックスを再構築** を実行します。
+
+## AI と翻訳
+
+- **モデル未設定のエラー**：[AI サービスとモデル設定](/ja/docs/ai/setup) で API キーまたはローカル Ollama を設定してください。
+- **ログと報告**：**設定 → データとシステム → ログ** のマスク済みログを添えて [GitHub Issues](https://github.com/coolerks/Fealdhord/issues) へご報告ください。
