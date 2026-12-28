@@ -1,3 +1,4 @@
+import { effortLabel } from '@/features/settings/effort-label'
 import { useUI } from '@/i18n'
 import { useLocale } from '@/i18n'
 import { SkillIcon, SkillMarks } from '@/components/skill-mark'
@@ -252,7 +253,7 @@ function ChatSession({ target, close, workspace, inline }: {
   const modelSupportsImage = Boolean(selectedConfig?.metadata?.modalities?.includes('image'))
   const hasImageAttachment = attachments.some(item => item.kind === 'image')
   const imageBlocked = Boolean(rich && hasImageAttachment && !modelSupportsImage)
-  const effortLevels = selectedConfig?.reasoningLevels ?? []
+  const effortLevels = (selectedConfig?.reasoningLevels ?? []).map(level => ({ ...level, label: effortLabel(level, uiText) }))
   const reasoningEffort = modelID ? effortChoices[modelID] : undefined
   const selectedEffortLabel = effortLevels.find(level => level.value === reasoningEffort)?.label
   const invalidEffort = Boolean(reasoningEffort && !effortLevels.some(option => option.value === reasoningEffort))

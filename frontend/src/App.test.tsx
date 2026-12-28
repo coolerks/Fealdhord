@@ -1254,6 +1254,18 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(levels.getByRole('button', { name: '添加档位' }))
     await user.type(levels.getAllByRole('textbox', { name: '显示名称' }).at(-1)!, '深度')
     await user.type(levels.getAllByRole('textbox', { name: '参数值' }).at(-1)!, 'custom_max')
+    const { choose } = await import('@/i18n')
+    try {
+      act(() => choose('en'))
+      expect(levels.getAllByRole('textbox', { name: 'Display name' }).map(input => (input as HTMLInputElement).value))
+        .toEqual(['Low', 'High', 'Extra high', '深度'])
+      expect(levels.getAllByRole('textbox', { name: 'Parameter value' }).map(input => (input as HTMLInputElement).value))
+        .toEqual(['low', 'high', 'xhigh', 'custom_max'])
+      expect(saveAIModel).not.toHaveBeenCalled()
+    } finally {
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
     await user.click(screen.getByRole('button', { name: '保存模型' }))
     expect(saveAIModel).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       reasoningLevels: [{ label: '低', value: 'low' }, { label: '高', value: 'high' },

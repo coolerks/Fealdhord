@@ -1,3 +1,4 @@
+import { effortLabel } from '@/features/settings/effort-label'
 import { useLocale, useUI } from '@/i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -339,7 +340,7 @@ function TaskEditor({ task, busy, error, onChange, onCancel, onSave }: {
     }),
   ]
   const selectedModel = enabledModels.find(item => item.id === task.model_id)
-  const effortLevels = selectedModel?.reasoningLevels ?? []
+  const effortLevels = (selectedModel?.reasoningLevels ?? []).map(level => ({ ...level, label: effortLabel(level, uiText) }))
   const effortOptions = [
     { value: ':default', label: uiText('slash_default') },
     ...effortLevels.map(level => ({ value: level.value, label: level.label })),

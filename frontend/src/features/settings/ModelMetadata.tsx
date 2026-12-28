@@ -55,7 +55,7 @@ export function ModelDetails({ metadata, providerName }: { metadata?: Metadata; 
     </>}
     {metadata?.source && <><dt className="text-muted-foreground">{uiText('catalogUI_source')}</dt>
       <SimpleTooltip content={metadata.updatedAt ? new Date(metadata.updatedAt).toLocaleString(locale) : undefined}>
-        <dd className="text-right">{metadata.source}</dd>
+        <dd className="text-right">{metadata.source === '手动' ? uiText('track_manual') : metadata.source}</dd>
       </SimpleTooltip>
     </>}
   </dl>
