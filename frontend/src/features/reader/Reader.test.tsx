@@ -1,3 +1,4 @@
+import { choose } from '@/i18n'
 import { StrictMode, useRef } from 'react'
 import { readdirSync } from 'node:fs'
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query'
@@ -1140,4 +1141,24 @@ it('修改目标语言后重新读取摘要，同一个正文不继续显示旧�
   expect(await screen.findByText('The update ships next month.')).toBeVisible()
   expect(screen.queryByText('本次更新将在下月发布。')).not.toBeInTheDocument()
   expect(summaryMock.generate).toHaveBeenCalledTimes(1)
+})
+
+it('切换界面语言保留阅读位置和文章正文，不重新取文或标记已读', async () => {
+  const { onRead } = setup()
+  const body = await screen.findByText('订阅正文')
+  await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1))
+  const requests = api.get.mock.calls.length
+  const scroller = document.querySelector('.reader-content')!
+  scroller.scrollTop = 124
+  try {
+    act(() => choose('en'))
+    expect(await screen.findByRole('button', { name: 'More' })).toBeInTheDocument()
+    expect(screen.getByText('订阅正文')).toBe(body)
+    expect(document.querySelector('.reader-content')?.scrollTop).toBe(124)
+    expect(api.get).toHaveBeenCalledTimes(requests)
+    expect(onRead).toHaveBeenCalledTimes(1)
+  } finally {
+    act(() => choose('zh-Hans'))
+    localStorage.removeItem('fealdhord.ui-language')
+  }
 })

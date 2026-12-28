@@ -29,6 +29,10 @@ vi.mock('@/lib/native',()=>({native:host}))
 const authorize = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/desktop/notifier', () => ({ Authorize: authorize, Send: vi.fn() }))
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }))
+vi.mock(import('@wailsio/runtime'), async importOriginal => {
+  const runtime = await importOriginal()
+  return { ...runtime, Events: { ...runtime.Events, Emit: vi.fn(runtime.Events.Emit) } }
+})
 vi.mock('@/lib/preferences', () => ({ preferencesAPI: api }))
 const library=vi.hoisted(()=>({list:vi.fn<() => Promise<LibraryPage>>(async()=>({items:[],hasMore:false})),article:vi.fn(),text:vi.fn(async()=>''),setRead:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{}),setFavorite:vi.fn<(id: string, value: boolean) => Promise<void>>(async()=>{})}))
 vi.mock('@/lib/library-api',()=>({libraryAPI:library}))
@@ -391,6 +395,37 @@ describe('Phase 1 阅读 Shell', () => {
     expect(chat.Delete).toHaveBeenCalledWith(entry.id, true)
   }, 12000)
 
+  it('桌面切换同步菜单，Web 切换仅更新本地界面', async () => {
+    const { Events } = await import('@wailsio/runtime')
+    const { status } = await import('@/lib/access')
+    const { choose } = await import('@/i18n')
+    const emit = vi.mocked(Events.Emit).mockResolvedValue(true)
+    let web = false
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ web, authenticated: true, configured: true })))
+    vi.stubEnv('MODE', 'development')
+    try {
+      await status()
+      const desktop = setup()
+      act(() => choose('ja'))
+      expect(emit).toHaveBeenCalledWith('fealdhord:ui-language', 'ja')
+      desktop.unmount()
+      web = true
+      await status()
+      emit.mockClear()
+      const browser = setup()
+      act(() => choose('de'))
+      expect(document.documentElement.lang).toBe('de')
+      expect(emit.mock.calls.filter(([name]) => name === 'fealdhord:ui-language')).toHaveLength(0)
+      browser.unmount()
+    } finally {
+      web = false
+      await status()
+      vi.unstubAllEnvs()
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
+  })
+
   it('界面语言按英文别名搜索，键盘切换繁体并恢复简体', async () => {
     const user = userEvent.setup()
     api.get.mockResolvedValue({ preferences: preferencesFixture({ settings_open_mode: 'full' }), revision: 0 })
@@ -454,6 +489,16 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(await screen.findByRole('tab', { name: 'AI' }))
     const chatInput = await screen.findByRole('textbox', { name: '消息' })
     await user.type(chatInput, '未发送草稿')
+    const { choose } = await import('@/i18n')
+    try {
+      act(() => choose('en'))
+      const translated = await screen.findByRole('textbox', { name: 'Message' })
+      expect(translated).toBe(chatInput)
+      expect(translated).toHaveValue('未发送草稿')
+    } finally {
+      act(() => choose('zh-Hans'))
+      localStorage.removeItem('fealdhord.ui-language')
+    }
     await user.click(screen.getByRole('button', { name: 'AI 设置' }))
     const dialog = await screen.findByRole('dialog', { name: '设置' })
     expect(animate).not.toHaveBeenCalled()

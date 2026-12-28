@@ -1,3 +1,4 @@
+import { useLocale } from '@/i18n'
 import * as React from 'react'
 import * as RechartsPrimitive from 'recharts'
 import { cn } from '@/lib/utils'
@@ -92,6 +93,7 @@ function ChartTooltipContent({
   nameKey,
   labelKey,
 }: ChartTooltipContentProps) {
+  const locale = useLocale()
   const { config } = useChart()
 
   const tooltipLabel = React.useMemo(() => {
@@ -176,7 +178,7 @@ function ChartTooltipContent({
                     </div>
                     {item.value !== undefined && item.value !== null && (
                       <span className="text-foreground font-mono font-medium tabular-nums">
-                        {typeof item.value === 'number' ? item.value.toLocaleString() : String(item.value)}
+                        {typeof item.value === 'number' ? item.value.toLocaleString(locale) : String(item.value)}
                       </span>
                     )}
                   </div>

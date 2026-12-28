@@ -147,6 +147,8 @@ export function GlobalChat({ sidebar, collapsed, theme, motionMode, onReady, sus
   </motion.main>
 }
 
+const draftLimit = 2700
+
 function ChatSession({ target, close, workspace, inline }: {
   target: NonNullable<ReturnType<typeof useChatTarget.getState>['target']>; close: () => void; workspace?: WorkspaceView; inline?: InlineChatView
 }) {
@@ -1508,7 +1510,7 @@ function ChatSession({ target, close, workspace, inline }: {
             setSlashDismissed(false)
             setHighlightedSlash('')
             if (!slashCommand.test(next)) setSlashPage('actions')
-          }} maxLength={2700}
+          }} maxLength={draftLimit}
           readOnly={send.isPending}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return
@@ -1562,8 +1564,8 @@ function ChatSession({ target, close, workspace, inline }: {
             {approvalSelect}
           </div>
           <div className="chat-composer-actions">
-            {draft.length >= 2400 && <span className={cn('px-1 text-xs tabular-nums', draft.length >= 2700 ? 'text-destructive' : 'text-muted-foreground')}>
-              {draft.length.toLocaleString()} / 2,700
+            {draft.length >= 2400 && <span className={cn('px-1 text-xs tabular-nums', draft.length >= draftLimit ? 'text-destructive' : 'text-muted-foreground')}>
+              {draft.length.toLocaleString(locale)} / {draftLimit.toLocaleString(locale)}
             </span>}
             {selectedConfig && modelID && <ChatContext id={conversationId} modelId={modelID} modelRevision={selectedConfig.revision}
               disabled={active || send.isPending} attachments={[]} open={contextOpen} onOpenChange={setContextOpen} />}
