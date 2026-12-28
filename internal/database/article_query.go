@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -235,7 +236,8 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		args = append(args, query.Scope.ID)
 	}
 	if query.Scope.Kind == "category" {
-		conditions = append(conditions, "EXISTS(SELECT 1 FROM effective_article_categories ec WHERE ec.article_id=a.id AND ec.category_id=?)")
+		// 按分类一次取出有效文章 ID，避免为每篇候选文章重复查询去重视图。
+		conditions = append(conditions, "a.id IN (SELECT ec.article_id FROM effective_article_categories ec WHERE ec.category_id=?)")
 		args = append(args, query.Scope.ID)
 	}
 	if sinceMS, ok, _ := parseArticleTimeBound(query.Since, false); ok {
@@ -313,6 +315,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
  LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready' ` + join + `
  WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY ` + order + ` LIMIT ?`
 	args = append(args, scanLimit)
+	started := time.Now()
 	rows, err := tx.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return out, err
@@ -353,6 +356,9 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 				out.Featured[row.ID] = assessment
 			}
 		}
+	}
+	if elapsed := time.Since(started); query.Scope.Kind == "category" && elapsed >= 100*time.Millisecond {
+		slog.DebugContext(ctx, "分类文章查询耗时较长", "component", "database", "category_id", query.Scope.ID, "duration_ms", elapsed.Milliseconds(), "scanned", scanned)
 	}
 	if err = rows.Err(); err != nil {
 		rows.Close()
