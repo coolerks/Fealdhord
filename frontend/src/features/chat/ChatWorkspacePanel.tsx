@@ -577,7 +577,7 @@ function TreeChildren({
                   </ContextMenuItem>
                 )}
                 <ContextMenuItem onSelect={() => onOpenExternal(entry.path)}>
-                  <AnimatedGlyph icon={ExternalLink} meaning="external-link" />{uiText('common_openFile')}
+                  <AnimatedGlyph icon={entry.isDir ? FolderOpen : ExternalLink} meaning={entry.isDir ? 'folder-output' : 'external-link'} />{entry.isDir ? uiText('files_folder') : uiText('common_openFile')}
                 </ContextMenuItem>
                 <ContextMenuItem onSelect={() => onReveal(entry.path)}>
                   <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText('common_reveal')}

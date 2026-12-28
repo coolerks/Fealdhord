@@ -10,8 +10,8 @@ import type { CategoryInfo } from '@/lib/navigation-api'
 import { AnimatePresence, motion } from 'motion/react'
 import { EASE_MOVE, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import { AnimatedNumber } from '@/components/animated-number'
-import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Sparkles, Star, Sun } from 'lucide-react'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { Circle, CircleCheck, Highlighter, LibraryBig, Plus, Settings, Sparkles, Star, Sun } from 'lucide-react'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
 import { runCommand } from '@/lib/commands'
@@ -65,14 +65,22 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
     <SidebarAction id="open-command" label={t('nav_palette')} meaning="search" shortcut={native.isMac() ? 'Meta+K' : 'Control+K'} aria-haspopup="dialog" onClick={openCommands} />
     {scopes.map(({ id, title, short, icon: Icon, meaning }) => {
       const count = id==='all'||id==='unread' ? navigation.data?.totals.unread ?? 0 : id==='favorites' ? navigation.data?.totals.favorites ?? 0 : 0
+      const button = <Button key={id} data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?SPRING_SNAPPY:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={meaning} /><span>{short}</span>{count > 0 && <AnimatedNumber value={count} className="nav-count" />}</Button>
+      if (id === 'notes') return button
+      const canRefresh = id === 'today' || id === 'all' || id === 'unread'
+      const markReadDisabled = (id === 'all' || id === 'unread') && count === 0
       return <ContextMenu key={id}>
-        <ContextMenuTrigger asChild>
-          <Button data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?SPRING_SNAPPY:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={meaning} /><span>{short}</span>{count > 0 && <AnimatedNumber value={count} className="nav-count" />}</Button>
-        </ContextMenuTrigger>
+        <ContextMenuTrigger asChild>{button}</ContextMenuTrigger>
         <ContextMenuContent aria-label={t('nav_actions', {title: title})} className="action-menu">
-          <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: id, id: '' }, sort: 'published_desc' }, { label: title }) }}>
+          <ContextMenuItem disabled={markReadDisabled} onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: id, id: '' }, sort: 'published_desc' }, { label: title }) }}>
             <CircleCheck />{t('nav_markAll')}
           </ContextMenuItem>
+          {canRefresh && <>
+            <ContextMenuSeparator />
+            <ContextMenuItem onSelect={() => runCommand('refresh', client)}>
+              <AnimatedGlyph meaning="refresh" />{t('cmd_refresh')}
+            </ContextMenuItem>
+          </>}
         </ContextMenuContent>
       </ContextMenu>
     })}</nav>
@@ -98,10 +106,12 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
                   </ContextMenuTrigger>
                 </SimpleTooltip>
                 <ContextMenuContent aria-label={t('nav_actions', {title: feed.title})} className="action-menu">
-                  <ContextMenuItem onSelect={() => setAssessmentFeed(feed.id)}><Sparkles />{t('nav_assess')}</ContextMenuItem>
-                  <ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>
+                  <ContextMenuItem disabled={feed.unread === 0} onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'feed', id: feed.id }, sort: 'published_desc' }, { label: feed.title }) }}>
                     <CircleCheck />{t('nav_markAll')}
                   </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem onSelect={() => setAssessmentFeed(feed.id)}><Sparkles />{t('nav_assess')}</ContextMenuItem>
+                  <ContextMenuItem onSelect={() => showSettings('feeds')}><AnimatedGlyph icon={Settings} meaning="settings" />{t('nav_manage', {title: t('feeds')})}</ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>
             })}
@@ -118,7 +128,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
       const active=preferences.selected_scope==='category'&&preferences.selected_scope_id===category.id
       const hasChildren=Boolean(children.get(category.id)?.length),open=expanded.has(category.id)
       const categoryColor = /^#([a-f0-9]{6}|[a-f0-9]{8})$/i.test(category.color) ? category.color : undefined
-      return <li key={category.id}><div className="nav-tree-row" style={{paddingInlineStart:depth*16}}>{hasChildren && <Button variant="ghost" size="icon" className="nav-tree-disclosure" aria-label={t(open?'nav_collapse':'nav_expand', {title: category.name})} aria-expanded={open} onClick={()=>setExpanded(current=>{const next=new Set(current);if(next.has(category.id))next.delete(category.id);else next.add(category.id);return next})}><span className="inline-flex" style={{rotate:open?'90deg':undefined}}><AnimatedGlyph meaning="chevron-right"/></span></Button>}<ContextMenu><ContextMenuTrigger asChild><Button data-navigation={category.id} variant={active?'secondary':'ghost'} className="nav-item" aria-label={t('nav_category', {title: categoryPath(category,navigation.data?.categories ?? [])})} aria-current={active?'page':undefined} onClick={()=>selectScope('category', category.id)}><span className={cn('inline-flex shrink-0', categoryColor && 'category-glyph')} style={{color:categoryColor}}><CustomIcon value={category.icon} fallback="folder"/></span><span className="nav-node-label">{category.name}</span>{category.unread>0&&<AnimatedNumber value={category.unread} className="nav-count" />}</Button></ContextMenuTrigger><ContextMenuContent aria-label={t('nav_actions', {title: category.name})} className="action-menu"><ContextMenuItem onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'category', id: category.id }, sort: 'published_desc' }, { label: category.name }) }}><CircleCheck />{t('nav_markAll')}</ContextMenuItem></ContextMenuContent></ContextMenu></div>{hasChildren && (motionMode === 'off' ? open && tree(category.id,depth+1) :
+      return <li key={category.id}><div className="nav-tree-row" style={{paddingInlineStart:depth*16}}>{hasChildren && <Button variant="ghost" size="icon" className="nav-tree-disclosure" aria-label={t(open?'nav_collapse':'nav_expand', {title: category.name})} aria-expanded={open} onClick={()=>setExpanded(current=>{const next=new Set(current);if(next.has(category.id))next.delete(category.id);else next.add(category.id);return next})}><span className="inline-flex" style={{rotate:open?'90deg':undefined}}><AnimatedGlyph meaning="chevron-right"/></span></Button>}<ContextMenu><ContextMenuTrigger asChild><Button data-navigation={category.id} variant={active?'secondary':'ghost'} className="nav-item" aria-label={t('nav_category', {title: categoryPath(category,navigation.data?.categories ?? [])})} aria-current={active?'page':undefined} onClick={()=>selectScope('category', category.id)}><span className={cn('inline-flex shrink-0', categoryColor && 'category-glyph')} style={{color:categoryColor}}><CustomIcon value={category.icon} fallback="folder"/></span><span className="nav-node-label">{category.name}</span>{category.unread>0&&<AnimatedNumber value={category.unread} className="nav-count" />}</Button></ContextMenuTrigger><ContextMenuContent aria-label={t('nav_actions', {title: category.name})} className="action-menu"><ContextMenuItem disabled={category.unread === 0} onSelect={() => { void markQueryReadWithUndo(client, { scope: { kind: 'category', id: category.id }, sort: 'published_desc' }, { label: category.name }) }}><CircleCheck />{t('nav_markAll')}</ContextMenuItem><ContextMenuSeparator /><ContextMenuItem onSelect={() => showSettings('categories')}><AnimatedGlyph icon={Settings} meaning="settings" />{t('nav_manage', {title: t('categories')})}</ContextMenuItem></ContextMenuContent></ContextMenu></div>{hasChildren && (motionMode === 'off' ? open && tree(category.id,depth+1) :
         <div inert={!open} aria-hidden={!open || undefined}>
           <AnimatePresence initial={false}>
             {open && <motion.div key="children" className="overflow-hidden"

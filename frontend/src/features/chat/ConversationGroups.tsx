@@ -7,7 +7,8 @@ import { Archive, ChevronRight, Folder, FolderOpen, Pencil, Trash2, X } from 'lu
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { webMode } from '@/lib/access'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -66,8 +67,9 @@ export function GroupMenu({ children, onAction, disabled }: { children: ReactEle
       }))
     }}>{children}</ContextMenuTrigger>
     <ContextMenuContent aria-label={uiText('group_actions')} className="action-menu">
-      <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><AnimatedGlyph icon={FolderOpen} meaning="folder-output" />{uiText('conversation_folder')}</ContextMenuItem>
+      {!webMode && <ContextMenuItem disabled={disabled} onSelect={() => onAction('open-folder')}><AnimatedGlyph icon={FolderOpen} meaning="folder-output" />{uiText('conversation_folder')}</ContextMenuItem>}
       <ContextMenuItem disabled={disabled} onSelect={() => onAction('edit')}><AnimatedGlyph icon={Pencil} meaning="square-pen" />{uiText('group_edit')}</ContextMenuItem>
+      <ContextMenuSeparator />
       <ContextMenuItem disabled={disabled} onSelect={() => onAction('archive')}><AnimatedGlyph icon={Archive} meaning="archive" />{uiText('group_archive')}</ContextMenuItem>
       <ContextMenuItem disabled={disabled} variant="destructive" onSelect={() => onAction('remove')}><AnimatedGlyph icon={Trash2} meaning="delete" />{uiText('group_remove')}</ContextMenuItem>
     </ContextMenuContent>

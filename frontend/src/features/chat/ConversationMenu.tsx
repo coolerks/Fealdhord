@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { ConfirmDialog } from '@/features/settings/settings-primitives'
+import { webMode } from '@/lib/access'
 import type { Conversation } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
 export type ConversationAction = 'rename' | 'pin' | 'branch' | 'archive' | 'delete' | 'open-folder'
@@ -43,7 +44,7 @@ export function ConversationMenu({ item, active, busy, onAction, children }: {
     }}>{children}</ContextMenuTrigger>
     <ContextMenuContent aria-label={uiText('conversation_actions')} className="action-menu">
       <ContextMenuGroup>
-        <ContextMenuItem onSelect={() => onAction('open-folder', item)}><FolderOpen />{uiText('conversation_folder')}</ContextMenuItem>
+        {!webMode && <ContextMenuItem onSelect={() => onAction('open-folder', item)}><FolderOpen />{uiText('conversation_folder')}</ContextMenuItem>}
         <ContextMenuItem onSelect={() => onAction('rename', item)}><Pencil />{uiText('conversation_rename')}</ContextMenuItem>
         <ContextMenuItem onSelect={() => onAction('pin', item)}>
           {item.pinned ? <><PinOff />{uiText('conversation_unpin')}</> : <><Pin />{uiText('conversation_pin')}</>}
