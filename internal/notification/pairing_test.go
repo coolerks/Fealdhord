@@ -293,7 +293,7 @@ func TestTelegramPairingIsTemporaryAndRequiresConfirmation(t *testing.T) {
 	if got := api.RecipientPairingStatus(pair.ID); got.State != "listening" || !slices.Equal(got.Targets, []string{"42"}) {
 		t.Fatalf("unexpected status %+v", got)
 	}
-	channels, err := api.ListChannels(t.Context())
+	channels, err := api.ListExternalChannels(t.Context())
 	if err != nil || len(channels) != 0 {
 		t.Fatalf("pairing must not persist a channel: %v, %v", channels, err)
 	}

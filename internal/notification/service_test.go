@@ -360,20 +360,37 @@ func TestDeliveryLogsDistinguishAcceptanceUnknownAndStateConflict(t *testing.T) 
 	recoverWhileSending = true
 	send()
 
-	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
-	if len(lines) != 3 {
-		t.Fatalf("应分别记录接受、未知和冲突: %s", logs.String())
+	if strings.Contains(logs.String(), "fixture-private") {
+		t.Fatal("日志暴露了私有消息或传输错误")
+	}
+	var deliveries []map[string]any
+	alerts := 0
+	for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+		var entry map[string]any
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			t.Fatal(err)
+		}
+		if entry["component"] == "notification" && entry["source"] == "delivery" && entry["kind"] == "delivery_unknown" {
+			if id, _ := entry["inbox_id"].(string); id == "" {
+				t.Fatal("未知结果告警缺少收件箱记录 ID")
+			}
+			alerts++
+			continue
+		}
+		if id, _ := entry["delivery_id"].(string); id != "" {
+			deliveries = append(deliveries, entry)
+		}
+	}
+	if len(deliveries) != 3 || alerts != 1 {
+		t.Fatalf("应记录三次投递和一次未知结果告警，实际为 %d 和 %d", len(deliveries), alerts)
 	}
 	for i, want := range []struct{ level, state, code string }{
 		{"INFO", "accepted", ""}, {"WARN", "unknown", "response_unknown"}, {"WARN", "accepted", "Conflict"},
 	} {
-		var entry map[string]any
-		if err := json.Unmarshal([]byte(lines[i]), &entry); err != nil {
-			t.Fatal(err)
-		}
+		entry := deliveries[i]
 		if entry["level"] != want.level || entry["state"] != want.state || entry["code"] != want.code ||
-			entry["component"] != "notification" || entry["delivery_id"] == "" || strings.Contains(lines[i], "fixture-private") {
-			t.Fatalf("投递日志状态或字段不正确: %s", lines[i])
+			entry["component"] != "notification" {
+			t.Fatalf("投递日志状态或字段不正确: %v", entry)
 		}
 	}
 	rows, err := s.q.ListNotificationDeliveries(ctx)

@@ -114,7 +114,7 @@ func TestWeChatBindingKeepsTokenInCredentialStore(t *testing.T) {
 	if strings.Contains(string(data), botToken) || strings.Contains(string(data), "local_context") {
 		t.Fatal("credential returned to frontend")
 	}
-	channels, err := service.ListChannels(t.Context())
+	channels, err := service.ListExternalChannels(t.Context())
 	if err != nil || len(channels) != 0 {
 		t.Fatalf("pairing wrote a channel before confirmation: %v %v", channels, err)
 	}

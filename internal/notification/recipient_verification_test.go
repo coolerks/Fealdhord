@@ -100,8 +100,8 @@ func TestRecipientVerificationChecksTargetCodeAndRevision(t *testing.T) {
 	if err := confirm(a, codes[b.Target]); err == nil {
 		t.Fatal("accepted the other target's code")
 	}
-	current, err := s.ListChannels(ctx)
-	if err != nil || len(current) != 1 || current[0].Verified {
+	current, err := s.ListExternalChannels(ctx)
+	if err != nil || len(current) != 1 || current[0].ID != channel.ID || current[0].Verified {
 		t.Fatalf("channel verified before code confirmation: %+v, %v", current, err)
 	}
 	if err := confirm(a, codes[a.Target]); err != nil {
@@ -110,8 +110,15 @@ func TestRecipientVerificationChecksTargetCodeAndRevision(t *testing.T) {
 	if err := confirm(a, codes[a.Target]); err == nil {
 		t.Fatal("accepted a used code")
 	}
-	current, err = s.ListChannels(ctx)
-	if err != nil || !current[0].Verified || !current[0].Recipients[0].Verified || current[0].Recipients[1].Verified {
+	current, err = s.ListExternalChannels(ctx)
+	if err != nil || len(current) != 1 || current[0].ID != channel.ID || !current[0].Verified || len(current[0].Recipients) != 2 {
+		t.Fatalf("verified channel %+v, %v", current, err)
+	}
+	verified := make(map[string]bool)
+	for _, recipient := range current[0].Recipients {
+		verified[recipient.Target] = recipient.Verified
+	}
+	if _, exists := verified[b.Target]; !exists || !verified[a.Target] || verified[b.Target] {
 		t.Fatalf("recipient flags %+v, %v", current, err)
 	}
 	for range verificationAttempts {
