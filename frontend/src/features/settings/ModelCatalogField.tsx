@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import type { Metadata } from '../../../bindings/github.com/coolerks/Fealdhord/internal/ai/models'
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
@@ -14,6 +15,7 @@ export function ModelCatalogField({ provider, value, excluded, disabled, onSelec
   disabled: boolean
   onSelect: (id: string, name: string, metadata?: Metadata) => void
 }) {
+  const uiText = useUI()
   const catalog = useQuery({
     queryKey: ['ai-model-catalog', provider.id, provider.revision],
     queryFn: async ({ signal }) => {
@@ -32,15 +34,15 @@ export function ModelCatalogField({ provider, value, excluded, disabled, onSelec
   const items = (catalog.data ?? []).filter(item => !excluded.includes(item.id))
   return <Field>
     <div className="flex items-center gap-1">
-      <FieldLabel htmlFor="ai-model-catalog">服务模型</FieldLabel>
-      <SemanticButton icon={RefreshCw} meaning="refresh" label="刷新服务模型"
+      <FieldLabel htmlFor="ai-model-catalog">{uiText('catalogUI_models')}</FieldLabel>
+      <SemanticButton icon={RefreshCw} meaning="refresh" label={uiText('catalogUI_refresh')}
         size="icon-xs" className="model-catalog-refresh"
         disabled={disabled || catalog.isFetching} aria-busy={catalog.isFetching}
         onClick={() => void catalog.refetch()} />
     </div>
-    <SearchableSelect id="ai-model-catalog" label="服务模型" className="w-full"
+    <SearchableSelect id="ai-model-catalog" label={uiText('catalogUI_models')} className="w-full"
       value={value} disabled={disabled || !items.length}
-      placeholder={catalog.isFetching ? '正在获取模型…' : '从服务选择模型'}
+      placeholder={catalog.isFetching ? uiText('catalogUI_loading') : uiText('catalogUI_select')}
       options={items.map(item => ({
         value: item.id,
         label: item.displayName && item.displayName !== item.id ? `${item.displayName} · ${item.id}` : item.id,
@@ -50,9 +52,9 @@ export function ModelCatalogField({ provider, value, excluded, disabled, onSelec
         if (item) onSelect(item.id, item.displayName, item.metadata)
       }} />
     {catalog.isError && <p role="status" className="text-muted-foreground">
-      {String(catalog.error).includes('AuthenticationError') ? '获取模型失败，请检查服务密钥。' : '无法获取服务模型列表，可以手动填写。'}
+      {String(catalog.error).includes('AuthenticationError') ? uiText('catalogUI_auth') : uiText('catalogUI_failed')}
     </p>}
     {catalog.isSuccess && !catalog.isFetching && !items.length &&
-      <p role="status" className="text-muted-foreground">没有可添加的模型，可以手动填写。</p>}
+      <p role="status" className="text-muted-foreground">{uiText('catalogUI_empty')}</p>}
   </Field>
 }

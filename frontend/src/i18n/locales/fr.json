@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "Environ 5 secondes",
   "aboutUI_progress": "Progression du test de connexion",
   "aboutUI_start": "Lancer la vérification",
-  "aboutUI_cancel": "Annuler la vérification"
+  "aboutUI_cancel": "Annuler la vérification",
+  "catalogUI_models": "Modèles du fournisseur",
+  "catalogUI_refresh": "Actualiser les modèles du fournisseur",
+  "catalogUI_loading": "Chargement des modèles…",
+  "catalogUI_select": "Choisir un modèle du fournisseur",
+  "catalogUI_auth": "Impossible de charger les modèles. Vérifiez la clé du fournisseur.",
+  "catalogUI_failed": "Liste indisponible. Saisissez un modèle manuellement.",
+  "catalogUI_empty": "Aucun modèle à ajouter. Saisissez-en un manuellement.",
+  "catalogUI_text": "Texte",
+  "catalogUI_audio": "Audio",
+  "catalogUI_video": "Vidéo",
+  "catalogUI_context": "Contexte de {{n}}",
+  "catalogUI_inputs": "Entrées acceptées",
+  "catalogUI_window": "Fenêtre de contexte",
+  "catalogUI_limit": "Sortie maximale",
+  "catalogUI_reference": "Tarif indicatif par million de jetons",
+  "catalogUI_price": "Prix par million de jetons",
+  "catalogUI_source": "Source"
 }

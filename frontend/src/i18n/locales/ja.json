@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "約 5 秒",
   "aboutUI_progress": "接続確認の進捗",
   "aboutUI_start": "確認を開始",
-  "aboutUI_cancel": "確認をキャンセル"
+  "aboutUI_cancel": "確認をキャンセル",
+  "catalogUI_models": "プロバイダーのモデル",
+  "catalogUI_refresh": "モデル一覧を更新",
+  "catalogUI_loading": "モデルを取得中…",
+  "catalogUI_select": "プロバイダーからモデルを選択",
+  "catalogUI_auth": "モデルを取得できません。サービスのキーを確認してください。",
+  "catalogUI_failed": "一覧を取得できません。手動で入力できます。",
+  "catalogUI_empty": "追加可能なモデルがありません。手動で入力できます。",
+  "catalogUI_text": "テキスト",
+  "catalogUI_audio": "音声",
+  "catalogUI_video": "動画",
+  "catalogUI_context": "コンテキスト {{n}}",
+  "catalogUI_inputs": "対応入力",
+  "catalogUI_window": "コンテキストウィンドウ",
+  "catalogUI_limit": "最大出力",
+  "catalogUI_reference": "カタログ参考価格 / 100 万トークン",
+  "catalogUI_price": "価格 / 100 万トークン",
+  "catalogUI_source": "情報源"
 }

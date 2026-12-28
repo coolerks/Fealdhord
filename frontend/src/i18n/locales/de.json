@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "Etwa 5 Sekunden",
   "aboutUI_progress": "Fortschritt der Verbindungsprüfung",
   "aboutUI_start": "Prüfung starten",
-  "aboutUI_cancel": "Prüfung abbrechen"
+  "aboutUI_cancel": "Prüfung abbrechen",
+  "catalogUI_models": "Anbietermodelle",
+  "catalogUI_refresh": "Anbietermodelle aktualisieren",
+  "catalogUI_loading": "Modelle werden geladen…",
+  "catalogUI_select": "Anbietermodell wählen",
+  "catalogUI_auth": "Abruf fehlgeschlagen. Anbieterschlüssel prüfen.",
+  "catalogUI_failed": "Modellliste nicht verfügbar. Manuelle Eingabe möglich.",
+  "catalogUI_empty": "Keine weiteren Modelle. Manuelle Eingabe möglich.",
+  "catalogUI_text": "Text",
+  "catalogUI_audio": "Audio",
+  "catalogUI_video": "Video",
+  "catalogUI_context": "Kontext: {{n}}",
+  "catalogUI_inputs": "Unterstützte Eingaben",
+  "catalogUI_window": "Kontextfenster",
+  "catalogUI_limit": "Maximale Ausgabe",
+  "catalogUI_reference": "Katalogrichtpreis pro Million Token",
+  "catalogUI_price": "Preis pro Million Token",
+  "catalogUI_source": "Quelle"
 }

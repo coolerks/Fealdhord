@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "About 5 seconds",
   "aboutUI_progress": "Connection check progress",
   "aboutUI_start": "Start check",
-  "aboutUI_cancel": "Cancel check"
+  "aboutUI_cancel": "Cancel check",
+  "catalogUI_models": "Provider models",
+  "catalogUI_refresh": "Refresh provider models",
+  "catalogUI_loading": "Fetching models…",
+  "catalogUI_select": "Choose a provider model",
+  "catalogUI_auth": "Couldn’t fetch models. Check the provider key.",
+  "catalogUI_failed": "Couldn’t fetch models. Enter one manually.",
+  "catalogUI_empty": "No models to add. Enter one manually.",
+  "catalogUI_text": "Text",
+  "catalogUI_audio": "Audio",
+  "catalogUI_video": "Video",
+  "catalogUI_context": "{{n}} context",
+  "catalogUI_inputs": "Supported inputs",
+  "catalogUI_window": "Context window",
+  "catalogUI_limit": "Maximum output",
+  "catalogUI_reference": "Catalog estimate per million tokens",
+  "catalogUI_price": "Price per million tokens",
+  "catalogUI_source": "Source"
 }

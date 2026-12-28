@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "Unos 5 segundos",
   "aboutUI_progress": "Progreso de comprobación de conexión",
   "aboutUI_start": "Iniciar comprobación",
-  "aboutUI_cancel": "Cancelar comprobación"
+  "aboutUI_cancel": "Cancelar comprobación",
+  "catalogUI_models": "Modelos del proveedor",
+  "catalogUI_refresh": "Actualizar modelos del proveedor",
+  "catalogUI_loading": "Obteniendo modelos…",
+  "catalogUI_select": "Elegir modelo del proveedor",
+  "catalogUI_auth": "No se pudieron obtener los modelos. Revisa la clave del proveedor.",
+  "catalogUI_failed": "No se obtuvo la lista. Introduce un modelo manualmente.",
+  "catalogUI_empty": "No hay modelos para añadir. Introduce uno manualmente.",
+  "catalogUI_text": "Texto",
+  "catalogUI_audio": "Audio",
+  "catalogUI_video": "Vídeo",
+  "catalogUI_context": "Contexto de {{n}}",
+  "catalogUI_inputs": "Entradas admitidas",
+  "catalogUI_window": "Ventana de contexto",
+  "catalogUI_limit": "Salida máxima",
+  "catalogUI_reference": "Precio de referencia por millón de tokens",
+  "catalogUI_price": "Precio por millón de tokens",
+  "catalogUI_source": "Fuente"
 }

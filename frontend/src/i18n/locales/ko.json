@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "약 5초",
   "aboutUI_progress": "연결 확인 진행률",
   "aboutUI_start": "확인 시작",
-  "aboutUI_cancel": "확인 취소"
+  "aboutUI_cancel": "확인 취소",
+  "catalogUI_models": "공급자 모델",
+  "catalogUI_refresh": "공급자 모델 새로고침",
+  "catalogUI_loading": "모델 가져오는 중…",
+  "catalogUI_select": "공급자 모델 선택",
+  "catalogUI_auth": "모델 가져오기 실패. 공급자 키를 확인하세요.",
+  "catalogUI_failed": "모델 목록을 가져오지 못했습니다. 직접 입력할 수 있습니다.",
+  "catalogUI_empty": "추가할 모델이 없습니다. 직접 입력할 수 있습니다.",
+  "catalogUI_text": "텍스트",
+  "catalogUI_audio": "오디오",
+  "catalogUI_video": "동영상",
+  "catalogUI_context": "컨텍스트 {{n}}",
+  "catalogUI_inputs": "지원 입력",
+  "catalogUI_window": "컨텍스트 창",
+  "catalogUI_limit": "최대 출력",
+  "catalogUI_reference": "카탈로그 참고 가격 / 백만 토큰",
+  "catalogUI_price": "가격 / 백만 토큰",
+  "catalogUI_source": "정보 출처"
 }

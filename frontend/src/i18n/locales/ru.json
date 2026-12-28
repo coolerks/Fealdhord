@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "Около 5 секунд",
   "aboutUI_progress": "Ход проверки подключения",
   "aboutUI_start": "Начать проверку",
-  "aboutUI_cancel": "Отменить проверку"
+  "aboutUI_cancel": "Отменить проверку",
+  "catalogUI_models": "Модели провайдера",
+  "catalogUI_refresh": "Обновить модели провайдера",
+  "catalogUI_loading": "Загрузка моделей…",
+  "catalogUI_select": "Выбрать модель провайдера",
+  "catalogUI_auth": "Не удалось получить модели. Проверьте ключ провайдера.",
+  "catalogUI_failed": "Список недоступен. Введите модель вручную.",
+  "catalogUI_empty": "Нет моделей для добавления. Введите вручную.",
+  "catalogUI_text": "Текст",
+  "catalogUI_audio": "Аудио",
+  "catalogUI_video": "Видео",
+  "catalogUI_context": "Контекст: {{n}}",
+  "catalogUI_inputs": "Поддерживаемый ввод",
+  "catalogUI_window": "Контекстное окно",
+  "catalogUI_limit": "Максимальный вывод",
+  "catalogUI_reference": "Ориентир каталога за миллион токенов",
+  "catalogUI_price": "Цена за миллион токенов",
+  "catalogUI_source": "Источник"
 }

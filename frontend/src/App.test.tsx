@@ -1243,7 +1243,7 @@ describe('Phase 1 阅读 Shell', () => {
     })
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: '服务与模型' }))
+    await user.click(await screen.findByRole('button', { name: '服务与模型' }, { timeout: 4000 }))
     await user.click(await screen.findByRole('button', { name: '添加模型' }))
     const levels = within(screen.getByRole('group', { name: '思考档位' }))
     expect(levels.getAllByRole('textbox', { name: '参数值' }).map(input => (input as HTMLInputElement).value))

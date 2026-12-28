@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "約 5 秒",
   "aboutUI_progress": "連線檢查進度",
   "aboutUI_start": "開始檢查",
-  "aboutUI_cancel": "取消檢查"
+  "aboutUI_cancel": "取消檢查",
+  "catalogUI_models": "服務模型",
+  "catalogUI_refresh": "重新整理服務模型",
+  "catalogUI_loading": "正在取得模型…",
+  "catalogUI_select": "從服務選擇模型",
+  "catalogUI_auth": "取得模型失敗，請檢查服務金鑰。",
+  "catalogUI_failed": "無法取得服務模型清單，可手動填寫。",
+  "catalogUI_empty": "沒有可新增的模型，可手動填寫。",
+  "catalogUI_text": "文字",
+  "catalogUI_audio": "音訊",
+  "catalogUI_video": "影片",
+  "catalogUI_context": "{{n}} 上下文",
+  "catalogUI_inputs": "支援輸入",
+  "catalogUI_window": "上下文視窗",
+  "catalogUI_limit": "最大輸出",
+  "catalogUI_reference": "目錄參考價 / 百萬權杖",
+  "catalogUI_price": "價格 / 百萬權杖",
+  "catalogUI_source": "資訊來源"
 }

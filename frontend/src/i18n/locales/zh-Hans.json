@@ -2549,5 +2549,22 @@
   "aboutUI_estimate": "约 5 秒",
   "aboutUI_progress": "连接检查进度",
   "aboutUI_start": "开始检查",
-  "aboutUI_cancel": "取消检查"
+  "aboutUI_cancel": "取消检查",
+  "catalogUI_models": "服务模型",
+  "catalogUI_refresh": "刷新服务模型",
+  "catalogUI_loading": "正在获取模型…",
+  "catalogUI_select": "从服务选择模型",
+  "catalogUI_auth": "获取模型失败，请检查服务密钥。",
+  "catalogUI_failed": "无法获取服务模型列表，可以手动填写。",
+  "catalogUI_empty": "没有可添加的模型，可以手动填写。",
+  "catalogUI_text": "文字",
+  "catalogUI_audio": "音频",
+  "catalogUI_video": "视频",
+  "catalogUI_context": "{{n}} 上下文",
+  "catalogUI_inputs": "支持输入",
+  "catalogUI_window": "上下文窗口",
+  "catalogUI_limit": "最大输出",
+  "catalogUI_reference": "目录参考价 / 百万令牌",
+  "catalogUI_price": "价格 / 百万令牌",
+  "catalogUI_source": "信息来源"
 }
