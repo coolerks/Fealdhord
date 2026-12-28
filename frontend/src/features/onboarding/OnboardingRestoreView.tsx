@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { FieldError, FieldLabel } from '@/components/ui/field'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SettingCard, SettingRow } from '@/features/settings/settings-primitives'
 import * as backupAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/backup/service'
@@ -275,38 +275,185 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
 
       {source === 's3' && (
         <div className="space-y-3">
-          <SettingCard className="p-3.5 space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="ob-s3-endpoint">Endpoint</FieldLabel>
-                <Input id="ob-s3-endpoint" value={endpoint} placeholder="https://s3.amazonaws.com" onChange={e => setEndpoint(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ob-s3-bucket">Bucket</FieldLabel>
-                <Input id="ob-s3-bucket" value={bucket} placeholder="my-backups" onChange={e => setBucket(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ob-s3-region">Region</FieldLabel>
-                <Input id="ob-s3-region" value={region} placeholder="auto / us-east-1" onChange={e => setRegion(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ob-s3-prefix">Prefix</FieldLabel>
-                <Input id="ob-s3-prefix" value={prefix} placeholder="optional" onChange={e => setPrefix(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ob-s3-ak">Access Key</FieldLabel>
-                <Input id="ob-s3-ak" value={accessKey} onChange={e => setAccessKey(e.target.value)} />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ob-s3-sk">Secret Key</FieldLabel>
-                <Input id="ob-s3-sk" type="password" value={secretKey} placeholder={configQuery.data?.has_s3_secret ? '••••••••' : ''} onChange={e => setSecretKey(e.target.value)} />
-              </Field>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Switch checked={pathStyle} onCheckedChange={setPathStyle} />
-                Path-style
-              </label>
+          <SettingCard>
+            <SettingRow>
+              <div className="flex items-center gap-1.5">
+                <FieldLabel htmlFor="ob-s3-endpoint" className="font-normal">
+                  {uiText('backupUI_endpoint')}
+                </FieldLabel>
+                <HoverCard openDelay={150} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={uiText('backupUI_endpointHelp')}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                    </button>
+                  </HoverCardTrigger>
+                  <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
+                    <div className="font-medium text-foreground">{uiText('backupUI_s3Endpoint')}</div>
+                    <p className="text-muted-foreground">{uiText('backupUI_endpointHint')}</p>
+                  </HoverCardContent>
+                </HoverCard>
+              </div>
+              <Input
+                id="ob-s3-endpoint"
+                className="max-w-72"
+                placeholder="https://<account>.r2.cloudflarestorage.com"
+                value={endpoint}
+                onChange={e => setEndpoint(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <FieldLabel htmlFor="ob-s3-bucket" className="font-normal">
+                {uiText('backupUI_bucket')}
+              </FieldLabel>
+              <Input
+                id="ob-s3-bucket"
+                className="max-w-72"
+                placeholder={uiText('backupUI_bucketName')}
+                value={bucket}
+                onChange={e => setBucket(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <div className="flex items-center gap-1.5">
+                <FieldLabel htmlFor="ob-s3-prefix" className="font-normal">
+                  {uiText('backupUI_prefix')}
+                </FieldLabel>
+                <HoverCard openDelay={150} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={uiText('backupUI_prefixHelp')}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                    </button>
+                  </HoverCardTrigger>
+                  <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
+                    <div className="font-medium text-foreground">{uiText('backupUI_objectPrefix')}</div>
+                    <p className="text-muted-foreground">
+                      {uiText('backupUI_prefixHint', { path: '<prefix>/fealdhord/<deviceID>/' })}
+                    </p>
+                  </HoverCardContent>
+                </HoverCard>
+              </div>
+              <Input
+                id="ob-s3-prefix"
+                className="max-w-72"
+                placeholder={uiText('backupUI_optional')}
+                value={prefix}
+                onChange={e => setPrefix(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <FieldLabel htmlFor="ob-s3-region" className="font-normal">
+                {uiText('backupUI_region')}
+              </FieldLabel>
+              <Input
+                id="ob-s3-region"
+                className="max-w-72"
+                placeholder={uiText('backupUI_regionHint')}
+                value={region}
+                onChange={e => setRegion(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <FieldLabel htmlFor="ob-s3-ak" className="font-normal">
+                Access Key
+              </FieldLabel>
+              <Input
+                id="ob-s3-ak"
+                className="max-w-72"
+                placeholder="AKIA..."
+                value={accessKey}
+                onChange={e => setAccessKey(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <FieldLabel htmlFor="ob-s3-sk" className="font-normal">
+                Secret
+              </FieldLabel>
+              <Input
+                id="ob-s3-sk"
+                type="password"
+                className="max-w-72"
+                placeholder={configQuery.data?.has_s3_secret ? uiText('backupUI_unchanged') : 'Secret Access Key'}
+                value={secretKey}
+                onChange={e => setSecretKey(e.target.value)}
+              />
+            </SettingRow>
+
+            <SettingRow>
+              <div className="flex items-center gap-1.5">
+                <FieldLabel id="ob-s3-path-style-label" className="font-normal">
+                  {uiText('backupUI_access')}
+                </FieldLabel>
+                <HoverCard openDelay={150} closeDelay={100}>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={uiText('backupUI_accessHelp')}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                    </button>
+                  </HoverCardTrigger>
+                  <HoverCardContent align="start" className="w-80 space-y-2.5 text-xs leading-relaxed">
+                    <div className="font-medium text-foreground">{uiText('backupUI_position')}</div>
+                    <div className="space-y-1.5">
+                      <div>
+                        <div className="font-medium text-foreground">{uiText('backupUI_virtualDefault')}</div>
+                        <code className="block truncate rounded bg-muted px-1.5 py-1 text-[11px] text-muted-foreground">
+                          https://bucket.s3.example.com/backup.fhbak
+                        </code>
+                        <p className="mt-0.5 text-muted-foreground">{uiText('backupUI_virtualHint')}</p>
+                      </div>
+                      <div>
+                        <div className="font-medium text-foreground">{uiText('backupUI_path')}</div>
+                        <code className="block truncate rounded bg-muted px-1.5 py-1 text-[11px] text-muted-foreground">
+                          https://s3.example.com/bucket/backup.fhbak
+                        </code>
+                        <p className="mt-0.5 text-muted-foreground">{uiText('backupUI_pathHint')}</p>
+                      </div>
+                    </div>
+                  </HoverCardContent>
+                </HoverCard>
+              </div>
+              <ChoiceTabs
+                aria-labelledby="ob-s3-path-style-label"
+                value={pathStyle ? 'path' : 'vhost'}
+                onValueChange={value => setPathStyle(value === 'path')}
+              >
+                <TabsTrigger value="vhost">
+                  <AnimatedGlyph meaning="earth" />
+                  {uiText('backupUI_virtual')}
+                </TabsTrigger>
+                <TabsTrigger value="path">
+                  <AnimatedGlyph meaning="folder" />
+                  {uiText('backupUI_path')}
+                </TabsTrigger>
+              </ChoiceTabs>
+            </SettingRow>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3">
+              <div className="min-w-0 flex-1">
+                {s3Error && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <FieldError>{s3Error}</FieldError>
+                    <Button type="button" variant="link" size="xs" className="h-auto p-0 text-xs" onClick={onOpenProxy}>
+                      {uiText('onboarding_openProxy')}
+                    </Button>
+                  </div>
+                )}
+              </div>
               <Button
                 type="button"
                 size="sm"
@@ -317,14 +464,6 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
                 {s3Connecting ? uiText('backupUI_testing') : uiText('onboarding_s3FetchList')}
               </Button>
             </div>
-            {s3Error && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <FieldError>{s3Error}</FieldError>
-                <Button type="button" variant="link" size="xs" className="h-auto p-0 text-xs" onClick={onOpenProxy}>
-                  {uiText('onboarding_openProxy')}
-                </Button>
-              </div>
-            )}
           </SettingCard>
 
           {remoteItems !== null && (

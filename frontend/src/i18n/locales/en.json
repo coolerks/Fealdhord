@@ -3321,5 +3321,8 @@
   "onboarding_restoreMeta": "Device: {{device}} · Version {{version}} · {{files}} files",
   "onboarding_cmdOpen": "Open Getting Started Guide",
   "onboarding_prev": "Back",
-  "onboarding_next": "Next"
+  "onboarding_next": "Next",
+  "onboarding_closeConfirmTitle": "Close Getting Started?",
+  "onboarding_closeConfirmDesc": "Any changes and subscriptions you added will be kept. You can reopen Getting Started anytime in Settings → About.",
+  "onboarding_closeConfirmAction": "Close guide"
 }

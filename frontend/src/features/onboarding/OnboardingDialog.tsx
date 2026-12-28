@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ArrowLeft, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/features/settings/settings-primitives'
 import { NetworkProxySettings } from '@/features/settings/NetworkProxySettings'
 import { useWorkspace } from '@/stores/workspace'
 import appIcon from '../../../../build/appicon.png'
@@ -34,6 +35,7 @@ export function OnboardingDialog() {
   const [step, setStep] = useState(0)
   const [restoreMode, setRestoreMode] = useState(false)
   const [proxyOpen, setProxyOpen] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
 
   const totalSteps = STEP_KEYS.length
   const isFirst = step === 0
@@ -50,6 +52,7 @@ export function OnboardingDialog() {
     setStep(0)
     setRestoreMode(false)
     setProxyOpen(false)
+    setConfirmCloseOpen(false)
     closeOnboarding()
   }
 
@@ -58,7 +61,7 @@ export function OnboardingDialog() {
       <Dialog
         open={open}
         onOpenChange={nextOpen => {
-          if (!nextOpen) finishAndClose(false)
+          if (!nextOpen) setConfirmCloseOpen(true)
         }}
       >
         <DialogContent
@@ -163,7 +166,7 @@ export function OnboardingDialog() {
                 size="sm"
                 variant="ghost"
                 className="text-muted-foreground hover:text-foreground"
-                onClick={() => finishAndClose(false)}
+                onClick={() => setConfirmCloseOpen(true)}
               >
                 {isInitialRun ? uiText('onboarding_skip') : uiText('common_close')}
               </Button>
@@ -201,6 +204,15 @@ export function OnboardingDialog() {
           </DialogBody>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={confirmCloseOpen}
+        title={uiText('onboarding_closeConfirmTitle')}
+        description={uiText('onboarding_closeConfirmDesc')}
+        confirmLabel={uiText('onboarding_closeConfirmAction')}
+        onOpenChange={setConfirmCloseOpen}
+        onConfirm={() => finishAndClose(false)}
+      />
     </>
   )
 }

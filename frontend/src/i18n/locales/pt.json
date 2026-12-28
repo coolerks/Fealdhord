@@ -3321,5 +3321,8 @@
   "onboarding_restoreMeta": "Dispositivo: {{device}} · Versão {{version}} · {{files}} arquivos",
   "onboarding_cmdOpen": "Abrir guia inicial",
   "onboarding_prev": "Voltar",
-  "onboarding_next": "Avançar"
+  "onboarding_next": "Avançar",
+  "onboarding_closeConfirmTitle": "Fechar o guia inicial?",
+  "onboarding_closeConfirmDesc": "As alterações e assinaturas adicionadas serão mantidas. Você pode reabrir o guia a qualquer momento em Configurações → Sobre.",
+  "onboarding_closeConfirmAction": "Fechar guia"
 }

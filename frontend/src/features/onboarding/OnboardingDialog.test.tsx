@@ -146,7 +146,7 @@ describe('OnboardingDialog', () => {
     expect(useWorkspace.getState().preferences?.selected_scope).toBe('today')
   })
 
-  it('跳过引导时标记已完成且保留此前步骤修改的偏好', async () => {
+  it('跳过引导时弹出二次确认提示，确认后标记已完成且保留此前步骤修改的偏好', async () => {
     const user = userEvent.setup()
     renderWithProviders(<OnboardingDialog />)
 
@@ -154,20 +154,30 @@ describe('OnboardingDialog', () => {
     await user.click(screen.getByLabelText('列表显示译文标题与摘要'))
     await user.click(screen.getByRole('button', { name: '跳过引导' }))
 
+    // 应先弹出关闭确认提示，说明可在设置-关于中重新打开
+    expect(await screen.findByText('关闭新手引导？')).toBeInTheDocument()
+    expect(screen.getByText(/设置 → 关于/)).toBeInTheDocument()
+    expect(useWorkspace.getState().onboardingOpen).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: '确认关闭' }))
     expect(useWorkspace.getState().onboardingOpen).toBe(false)
     expect(useWorkspace.getState().preferences?.onboarding_completed).toBe(true)
     expect(useWorkspace.getState().preferences?.list_show_translated).toBe(false)
   })
 
-  it('S3 连接测试失败时显示错误并提供配置网络代理快捷入口', async () => {
+  it('S3 恢复表单展示与设置页一致的说明气泡，且连接失败时提供配置网络代理快捷入口', async () => {
     mockTestS3.mockResolvedValue({ connected: false, can_write: false, can_delete: false, message: 'dial tcp timeout' })
     const user = userEvent.setup()
     renderWithProviders(<OnboardingDialog />)
 
     await user.click(screen.getByRole('button', { name: '恢复备份' }))
     await user.click(screen.getByRole('tab', { name: /S3 云端备份/ }))
-    await user.type(screen.getByLabelText('Endpoint'), 'https://s3.example.com')
-    await user.type(screen.getByLabelText('Bucket'), 'demo-bucket')
+    expect(screen.getByRole('button', { name: '接口地址说明' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '前缀说明' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '访问方式说明' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('接口地址'), 'https://s3.example.com')
+    await user.type(screen.getByLabelText('存储桶'), 'demo-bucket')
     await user.type(screen.getByLabelText('Access Key'), 'AKIA123')
     await user.click(screen.getByRole('button', { name: '连接并获取备份列表' }))
 

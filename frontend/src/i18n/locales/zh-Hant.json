@@ -3308,5 +3308,8 @@
   "onboarding_restoreMeta": "裝置：{{device}} · 版本 {{version}} · 共 {{files}} 個檔案",
   "onboarding_cmdOpen": "開啟新手引導",
   "onboarding_prev": "上一步",
-  "onboarding_next": "下一步"
+  "onboarding_next": "下一步",
+  "onboarding_closeConfirmTitle": "關閉新手引導？",
+  "onboarding_closeConfirmDesc": "已修改的設定和新增的內容都會保留。之後可隨時在「設定 → 關於」中重新開啟新手引導。",
+  "onboarding_closeConfirmAction": "確認關閉"
 }

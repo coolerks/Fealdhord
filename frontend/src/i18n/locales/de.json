@@ -3321,5 +3321,8 @@
   "onboarding_restoreMeta": "Gerät: {{device}} · Version {{version}} · {{files}} Dateien",
   "onboarding_cmdOpen": "Einführung öffnen",
   "onboarding_prev": "Zurück",
-  "onboarding_next": "Weiter"
+  "onboarding_next": "Weiter",
+  "onboarding_closeConfirmTitle": "Einführung schließen?",
+  "onboarding_closeConfirmDesc": "Alle vorgenommenen Einstellungen und hinzugefügten Inhalte bleiben erhalten. Du kannst die Einführung jederzeit unter Einstellungen → Über wieder öffnen.",
+  "onboarding_closeConfirmAction": "Schließen"
 }

@@ -3308,5 +3308,8 @@
   "onboarding_restoreMeta": "端末：{{device}} · バージョン {{version}} · {{files}} 件のファイル",
   "onboarding_cmdOpen": "スタートガイドを開く",
   "onboarding_prev": "戻る",
-  "onboarding_next": "次へ"
+  "onboarding_next": "次へ",
+  "onboarding_closeConfirmTitle": "スタートガイドを閉じますか？",
+  "onboarding_closeConfirmDesc": "変更した設定や追加した内容は保持されます。あとから「設定 → このアプリについて」でいつでも再度開けます。",
+  "onboarding_closeConfirmAction": "閉じる"
 }

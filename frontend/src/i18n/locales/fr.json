@@ -3321,5 +3321,8 @@
   "onboarding_restoreMeta": "Appareil : {{device}} · Version {{version}} · {{files}} fichiers",
   "onboarding_cmdOpen": "Ouvrir le guide de démarrage",
   "onboarding_prev": "Précédent",
-  "onboarding_next": "Suivant"
+  "onboarding_next": "Suivant",
+  "onboarding_closeConfirmTitle": "Fermer le guide de démarrage ?",
+  "onboarding_closeConfirmDesc": "Vos modifications et abonnements seront conservés. Vous pourrez rouvrir le guide à tout moment dans Paramètres → À propos.",
+  "onboarding_closeConfirmAction": "Fermer"
 }

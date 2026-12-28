@@ -3347,5 +3347,8 @@
   "onboarding_restoreMeta": "Устройство: {{device}} · Версия {{version}} · файлов: {{files}}",
   "onboarding_cmdOpen": "Открыть руководство по началу работы",
   "onboarding_prev": "Назад",
-  "onboarding_next": "Далее"
+  "onboarding_next": "Далее",
+  "onboarding_closeConfirmTitle": "Закрыть руководство?",
+  "onboarding_closeConfirmDesc": "Все внесённые настройки и добавленные подписки сохранятся. Вы сможете снова открыть руководство в разделе «Настройки → О приложении».",
+  "onboarding_closeConfirmAction": "Закрыть"
 }
