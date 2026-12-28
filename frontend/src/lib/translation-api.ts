@@ -1,3 +1,4 @@
+import type { useUI } from '@/i18n'
 import * as API from '../../bindings/github.com/coolerks/Fealdhord/internal/translation/api'
 import type {
   LanguageOption,
@@ -82,6 +83,15 @@ export const defaultTranslationProviders: ProviderMeta[] = [
     supportedLanguages: ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'ru'],
   },
 ]
+
+export function localizedProviders(t: ReturnType<typeof useUI>) {
+  const names: Record<string, string> = {
+    ai: t('translateUI_ai'), microsoft_edge: t('translateUI_microsoft_edge'),
+    google_free: t('translateUI_google_free'), alibaba: t('translateUI_alibaba'),
+    caiyun: t('translateUI_caiyun'), baidu: t('translateUI_baidu'), youdao: t('translateUI_youdao'),
+  }
+  return defaultTranslationProviders.map(item => ({ ...item, label: names[item.id] ?? item.label }))
+}
 
 const errorMessages: Record<string, string> = {
   Busy: '该文章正在翻译中，请稍候。',

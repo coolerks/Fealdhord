@@ -1,6 +1,6 @@
 import { StrictMode, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -119,6 +119,17 @@ it('翻译方式仅包含 2 个免费方式、已添加的 BYOK 供应商和所�
   await user.click(screen.getByRole('option', { name: '百度翻译' }))
   await waitFor(() => expect(api.setTranslationMethod).toHaveBeenLastCalledWith('baidu', '', 2))
   await waitFor(() => expect(engineSelect).toHaveTextContent('百度翻译'))
+  const { choose } = await import('@/i18n')
+  try {
+    act(() => choose('en'))
+    expect(engineSelect).toHaveTextContent('Baidu Translate')
+    expect(document.getElementById('translation-target-lang')).toHaveTextContent('简体中文')
+    expect(api.setTranslationMethod).toHaveBeenCalledTimes(2)
+    expect(api.save).not.toHaveBeenCalled()
+  } finally {
+    act(() => choose('zh-Hans'))
+    localStorage.removeItem('fealdhord.ui-language')
+  }
   expect(screen.queryByLabelText('翻译提示词')).toBeNull()
 })
 

@@ -17,7 +17,7 @@ import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { invalidateRSS } from '@/lib/refresh'
 import {
   defaultTranslationLanguages,
-  defaultTranslationProviders,
+  localizedProviders,
   translationAPI,
   translationErrorMessage,
   type ProviderConfig,
@@ -37,18 +37,12 @@ import {
 export const translationProviderConfigsKey = ['translation', 'provider-configs'] as const
 
 const autoSaveDelayMs = 500
-const byokProviders = defaultTranslationProviders.filter(item => item.group === 'byok')
-const freeProviders = defaultTranslationProviders.filter(item => item.group === 'free')
 
 function parseBatchKiB(raw: string) {
   if (raw === '') return 0
   if (!/^\d+$/.test(raw)) return null
   const value = Number(raw)
   return Number.isSafeInteger(value) && value >= 1 && value <= 1024 ? value : null
-}
-
-function providerLabel(id: string) {
-  return defaultTranslationProviders.find(item => item.id === id)?.label ?? id
 }
 
 function providerEditionLabel(id: string, edition?: string) {
@@ -58,6 +52,10 @@ function providerEditionLabel(id: string, edition?: string) {
 
 export function TranslationSettings() {
   const uiText = useUI()
+  const defaultTranslationProviders = localizedProviders(uiText)
+  const byokProviders = defaultTranslationProviders.filter(item => item.group === 'byok')
+  const freeProviders = defaultTranslationProviders.filter(item => item.group === 'free')
+  const providerLabel = (id: string) => defaultTranslationProviders.find(item => item.id === id)?.label ?? id
   const overviewTranslation = useOverviewTranslation()
   const cache = useQueryClient()
   const settings = useArticleAISettings()
@@ -115,9 +113,9 @@ export function TranslationSettings() {
   if (!value) {
     return settings.isError ? (
       <SettingCard divided={false}>
-        <SettingEmpty title="无法读取翻译设置" action={<Button size="sm" variant="outline" onClick={() => void settings.refetch()}>重新读取翻译设置</Button>} />
+        <SettingEmpty title={uiText('translateUI_loadError')} action={<Button size="sm" variant="outline" onClick={() => void settings.refetch()}>{uiText('translateUI_reload')}</Button>} />
       </SettingCard>
-    ) : <p role="status" className="text-[13px] text-muted-foreground">正在读取翻译设置…</p>
+    ) : <p role="status" className="text-[13px] text-muted-foreground">{uiText('translateUI_loading')}</p>
   }
 
   const configuredProviders = providerConfigsQuery.data ?? []
@@ -170,14 +168,14 @@ export function TranslationSettings() {
     const inactiveModel = aiModels.find(item => item.id === assignedModelId)
     engineOptions.unshift({
       value: `ai:${assignedModelId}`,
-      label: `${inactiveModel?.displayName ?? 'AI 模型'}（已停用）`,
+      label: uiText('modelUI_inactive', { name: inactiveModel?.displayName ?? uiText('translateUI_ai') }),
       keywords: ['ai', inactiveModel?.name ?? ''],
       disabled: true,
     } as typeof engineOptions[number])
   } else if (!isAI && !isFree && !configuredIds.has(translationEngine)) {
     engineOptions.unshift({
       value: translationEngine,
-      label: `${providerLabel(translationEngine)}（未添加）`,
+      label: uiText('translateUI_missing', { name: providerLabel(translationEngine) }),
       keywords: [translationEngine],
       disabled: true,
     } as typeof engineOptions[number])
@@ -266,7 +264,7 @@ export function TranslationSettings() {
     setAssignError('')
     enqueueSave(current => current, {
       commit: current => SetTranslationMethod(engine, modelId, current.revision),
-      failureMessage: '切换翻译方式失败，请检查所选服务或模型后重试。',
+      failureMessage: uiText('translateUI_switchError'),
       onSuccess: () => {
         if (!unmountedRef.current) setSavingEngine(false)
         if (modelId) {
@@ -285,7 +283,7 @@ export function TranslationSettings() {
   return (
     <div className="space-y-6">
       <SettingSection
-        title="翻译供应商"
+        title={uiText('translateUI_providers')}
         actions={
           <Button
             type="button"
@@ -294,18 +292,18 @@ export function TranslationSettings() {
             disabled={remainingBYOKIds.length === 0 || deleteProvider.isPending}
             onClick={() => setDialogState({ mode: 'add' })}
           >
-            <AnimatedGlyph meaning="plus" />添加供应商
+            <AnimatedGlyph meaning="plus" />{uiText('translateUI_add')}
           </Button>
         }
       >
         <SettingCard>
           {providerConfigsQuery.isError ? (
             <SettingEmpty
-              title="无法读取翻译供应商"
+              title={uiText('translateUI_providerError')}
               action={<Button size="sm" variant="outline" onClick={() => void providerConfigsQuery.refetch()}>{uiText('reader_retry')}</Button>}
             />
           ) : configuredProviders.length === 0 ? (
-            <SettingEmpty icon={<AnimatedGlyph meaning="server" />} title="还没有添加翻译供应商" />
+            <SettingEmpty icon={<AnimatedGlyph meaning="server" />} title={uiText('translateUI_empty')} />
           ) : configuredProviders.map(cfg => {
             const configured = isProviderConfigured(cfg.id, cfg)
             const editionText = providerEditionLabel(cfg.id, cfg.edition)
@@ -317,7 +315,7 @@ export function TranslationSettings() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">{providerLabel(cfg.id)}</span>
                     <StatusBadge tone={configured ? 'active' : 'muted'}>
-                      {configured ? `已配置${cfg.secretMasked ? ` · ${cfg.secretMasked}` : ''}` : '未配置密钥'}
+                      {configured ? [uiText('translateUI_configured'), cfg.secretMasked].filter(Boolean).join(' · ') : uiText('translateUI_noKey')}
                     </StatusBadge>
                     {editionText && <StatusBadge tone="muted">{editionText}</StatusBadge>}
                   </div>
@@ -336,7 +334,7 @@ export function TranslationSettings() {
                     disabled={!configured || isTesting || deleteProvider.isPending}
                     onClick={() => void runProviderTest(cfg.id)}
                   >
-                    {isTesting ? '测试中…' : '测试连接'}
+                    {isTesting ? uiText('backupUI_testing') : uiText('backupUI_test')}
                   </Button>
                   <Button
                     type="button"
@@ -364,15 +362,15 @@ export function TranslationSettings() {
       </SettingSection>
 
       <SettingSection title={uiText('reader_settings')}>
-        {missingProvider && <FieldError>当前翻译供应商已移除。请选择可用的翻译方式。</FieldError>}
+        {missingProvider && <FieldError>{uiText('translateUI_gone')}</FieldError>}
         <SettingCard>
           <SettingRow>
-            <FieldLabel htmlFor="translation-engine" className="font-normal">翻译方式</FieldLabel>
+            <FieldLabel htmlFor="translation-engine" className="font-normal">{uiText('translateUI_method')}</FieldLabel>
             <SearchableSelect
               id="translation-engine"
-              label="翻译方式"
+              label={uiText('translateUI_method')}
               className="min-w-56 max-w-[65%]"
-              placeholder="选择翻译方式"
+              placeholder={uiText('translateUI_choose')}
               disabled={savingEngine}
               value={selectedEngineValue}
               options={engineOptions}
@@ -381,7 +379,7 @@ export function TranslationSettings() {
           </SettingRow>
           {isFree && <FreeProviderTestRow engineId={translationEngine} />}
           <SettingRow>
-            <FieldLabel htmlFor="automatic-translate" className="font-normal">新文章自动翻译</FieldLabel>
+            <FieldLabel htmlFor="automatic-translate" className="font-normal">{uiText('translateUI_automatic')}</FieldLabel>
             <Switch
               id="automatic-translate"
               checked={value.autoTranslate}
@@ -391,9 +389,9 @@ export function TranslationSettings() {
           <SettingRow>
             <div className="min-w-0">
               <FieldLabel htmlFor="translation-target-lang" className="font-normal">{uiText('tools_language')}</FieldLabel>
-              <p className="text-xs text-muted-foreground">同时用于文章摘要和翻译。</p>
+              <p className="text-xs text-muted-foreground">{uiText('translateUI_scopeHint')}</p>
               {!targetLangSupported && (
-                <FieldError>当前翻译方式暂不支持译为该目标语言，请切换语言或翻译方式。</FieldError>
+                <FieldError>{uiText('translateUI_unsupported')}</FieldError>
               )}
             </div>
             <SearchableSelect
@@ -410,7 +408,7 @@ export function TranslationSettings() {
             />
           </SettingRow>
           <SettingRow>
-            <FieldLabel id="auto-translate-scope-label" className="font-normal">后台自动翻译范围</FieldLabel>
+            <FieldLabel id="auto-translate-scope-label" className="font-normal">{uiText('translateUI_scope')}</FieldLabel>
             <ChoiceTabs
               aria-labelledby="auto-translate-scope-label"
               value={value.autoTranslateScope === 'full' ? 'full' : 'summary'}
@@ -420,16 +418,16 @@ export function TranslationSettings() {
                 }
               }}
             >
-              <TabsTrigger value="summary"><AnimatedGlyph meaning="book-text" />标题与摘要</TabsTrigger>
-              <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />含全文</TabsTrigger>
+              <TabsTrigger value="summary"><AnimatedGlyph meaning="book-text" />{uiText('translateUI_summary')}</TabsTrigger>
+              <TabsTrigger value="full"><AnimatedGlyph meaning="scan-text" />{uiText('translateUI_full')}</TabsTrigger>
             </ChoiceTabs>
           </SettingRow>
           <SettingRow>
-            <FieldLabel htmlFor="overview-translate" className="font-normal">自动翻译概览中的「更多文章」</FieldLabel>
+            <FieldLabel htmlFor="overview-translate" className="font-normal">{uiText('translateUI_overview')}</FieldLabel>
             <Switch id="overview-translate" checked={overviewTranslation} onCheckedChange={setOverviewTranslation} />
           </SettingRow>
           <SettingRow>
-            <FieldLabel htmlFor="translate-on-open" className="font-normal">打开文章时自动翻译正文</FieldLabel>
+            <FieldLabel htmlFor="translate-on-open" className="font-normal">{uiText('translateUI_open')}</FieldLabel>
             <Switch
               id="translate-on-open"
               checked={value.translateOnOpen}
@@ -440,8 +438,8 @@ export function TranslationSettings() {
             <>
               <SettingRow>
                 <div>
-                  <FieldLabel htmlFor="translation-batch-kib" className="font-normal">单批正文上限（KiB）</FieldLabel>
-                  <p id="translation-batch-hint" className="text-xs text-muted-foreground">留空使用自动上限 50 KiB，实际大小随模型预算调整。</p>
+                  <FieldLabel htmlFor="translation-batch-kib" className="font-normal">{uiText('translateUI_batch')}</FieldLabel>
+                  <p id="translation-batch-hint" className="text-xs text-muted-foreground">{uiText('translateUI_batchHint')}</p>
                 </div>
                 <Input
                   id="translation-batch-kib"
@@ -478,12 +476,12 @@ export function TranslationSettings() {
               </SettingRow>
               <div className="p-3.5">
                 <Field>
-                  <FieldLabel htmlFor="translation-prompt">翻译提示词</FieldLabel>
+                  <FieldLabel htmlFor="translation-prompt">{uiText('translateUI_prompt')}</FieldLabel>
                   <Textarea
                     id="translation-prompt"
                     rows={2}
                     disabled={savingPrompt}
-                    placeholder="可选：术语表、语气或专有名词保留要求"
+                    placeholder={uiText('translateUI_placeholder')}
                     value={translationPromptValue}
                     maxLength={4096}
                     onChange={event => setTranslationPromptDraft(event.target.value)}
@@ -497,7 +495,7 @@ export function TranslationSettings() {
                         disabled={savingPrompt}
                         onClick={() => setTranslationPromptDraft(null)}
                       >
-                        放弃更改
+                        {uiText('translateUI_discard')}
                       </Button>
                       <Button
                         type="button"
@@ -551,9 +549,10 @@ export function TranslationSettings() {
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={open => { if (!open) setDeleting(null) }}
-        title="删除翻译供应商"
+        title={uiText('translateUI_delete')}
         description={deleting
-          ? `将移除「${providerLabel(deleting.id)}」已保存的密钥。${deleting.id === translationEngine ? '重新配置该供应商或选择其他翻译方式前，自动翻译将暂停。' : ''}`
+          ? [uiText('translateUI_remove', { name: providerLabel(deleting.id) }),
+            deleting.id === translationEngine && uiText('translateUI_pause')].filter(Boolean).join(' ')
           : ''}
         confirmLabel={uiText('common_delete')}
         busy={deleteProvider.isPending}
