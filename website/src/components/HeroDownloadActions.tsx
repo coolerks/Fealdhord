@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { track } from '@vercel/analytics';
 import { ArrowUpRight, Download } from 'lucide-react';
 import releasesData from '@/data/releases.json';
+import { i18n, localePath, type Locale } from '@/lib/i18n';
+import { formatMessage, getMessages } from '@/i18n';
 
 type PlatformKey = 'darwin' | 'windows' | 'linux';
 
@@ -57,11 +59,16 @@ function pickRecommendedAsset(platform: PlatformKey): AssetItem | null {
 }
 
 export function HeroDownloadActions({
-  tone = 'riso',
+  tone = 'ink',
+  align = 'center',
+  locale = i18n.defaultLanguage,
 }: {
-  tone?: 'riso' | 'night';
+  tone?: 'ink' | 'night';
+  align?: 'left' | 'center';
+  locale?: Locale;
 }) {
   const [platform, setPlatform] = useState<PlatformKey | null>(null);
+  const m = getMessages(locale);
 
   useEffect(() => {
     setPlatform(detectPlatform());
@@ -73,21 +80,26 @@ export function HeroDownloadActions({
   }, [platform]);
 
   const primaryLabel = platform
-    ? `下载 ${PLATFORM_LABEL[platform]} 版`
-    : '免费下载折栈';
+    ? formatMessage(m.heroDownloadPlatform, { platform: PLATFORM_LABEL[platform] })
+    : m.heroDownloadFree;
 
   const isNight = tone === 'night';
+  const downloadHref = localePath(locale, '/download');
 
   const primaryClass = isNight
-    ? 'inline-flex h-11 items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#edf1f7] bg-[#edf1f7] px-5.5 text-sm font-semibold text-[#0d111a] shadow-[3px_3px_0_0_#f6c453] transition hover:-translate-x-px hover:-translate-y-px hover:shadow-[4px_4px_0_0_#f6c453]'
-    : 'riso-btn-primary inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5.5 text-sm font-semibold';
+    ? 'inline-flex h-10 items-center justify-center gap-2 rounded-[2px] bg-[#edeee9] px-6 text-sm font-medium tracking-wider text-[#0b1013] transition-colors hover:bg-white'
+    : 'ink-btn-primary inline-flex h-10 items-center justify-center gap-2 px-6 text-sm font-medium tracking-wider';
 
   const secondaryClass = isNight
-    ? 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-white/25 px-4.5 text-sm font-medium text-[#dce3f0] transition hover:border-white/50 hover:text-white'
-    : 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-[var(--riso-line-strong)] bg-[var(--riso-surface)] px-4.5 text-sm font-medium text-[var(--riso-ink)] transition hover:border-[var(--riso-ink)]';
+    ? 'inline-flex h-10 items-center justify-center gap-1.5 rounded-[2px] border border-white/25 bg-transparent px-5 text-sm font-medium tracking-wider text-[#d4dee0] transition-colors hover:border-white/50 hover:text-white'
+    : 'ink-btn-ghost inline-flex h-10 items-center justify-center gap-1.5 px-5 text-sm font-medium tracking-wider';
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
+    <div
+      className={`flex flex-wrap items-center gap-3 ${
+        align === 'left' ? 'justify-start' : 'justify-center'
+      }`}
+    >
       {recommended ? (
         <a
           href={recommended.url}
@@ -103,18 +115,18 @@ export function HeroDownloadActions({
           }}
           className={primaryClass}
         >
-          <Download className="size-4" />
+          <Download className="size-3.5" />
           <span>{primaryLabel}</span>
         </a>
       ) : (
-        <Link href="/download" className={primaryClass}>
-          <Download className="size-4" />
+        <Link href={downloadHref} className={primaryClass}>
+          <Download className="size-3.5" />
           <span>{primaryLabel}</span>
         </Link>
       )}
 
-      <Link href="/download" className={secondaryClass}>
-        <span>全部平台与校验</span>
+      <Link href={downloadHref} className={secondaryClass}>
+        <span>{m.heroAllPlatforms}</span>
         <ArrowUpRight className="size-3.5 opacity-70" />
       </Link>
     </div>

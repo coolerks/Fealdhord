@@ -1,5 +1,6 @@
 import { docs } from '@/.source';
 import { loader } from 'fumadocs-core/source';
+import { i18n } from '@/lib/i18n';
 
 const mdxSource = docs.toFumadocsSource();
 const resolvedSource = {
@@ -12,4 +13,5 @@ const resolvedSource = {
 export const source = loader({
   baseUrl: '/docs',
   source: resolvedSource,
+  i18n,
 });

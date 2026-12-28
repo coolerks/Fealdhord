@@ -1,0 +1,10 @@
+{
+  "title": "확장 및 연동",
+  "pages": [
+    "mcp-client",
+    "mcp-server",
+    "skills",
+    "proxy",
+    "update-manifest-schema"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "擴充與整合",
+  "pages": [
+    "mcp-client",
+    "mcp-server",
+    "skills",
+    "proxy",
+    "update-manifest-schema"
+  ]
+}

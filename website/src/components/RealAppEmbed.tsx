@@ -10,7 +10,10 @@ import {
   RotateCcw,
   Sun,
 } from 'lucide-react';
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import themesData from '@/data/builtin-themes.json';
+import { resolveLocale, type Locale } from '@/lib/i18n';
+import { formatMessage, getMessages } from '@/i18n';
 
 export type DemoScene =
   | 'today'
@@ -35,14 +38,6 @@ interface ThemeMeta {
 
 const THEMES = themesData as ThemeMeta[];
 
-const SCENE_TABS: { id: DemoScene; label: string }[] = [
-  { id: 'today', label: '今天' },
-  { id: 'category', label: '分类概览' },
-  { id: 'reader', label: '阅读器' },
-  { id: 'chat', label: 'AI 助手' },
-  { id: 'settings', label: '设置' },
-];
-
 export interface RealAppEmbedProps {
   scene?: DemoScene;
   embedMode?: 'full' | 'panel';
@@ -59,9 +54,9 @@ export interface RealAppEmbedProps {
   clickToInteract?: boolean;
   clickToLoad?: boolean;
   title?: string;
-  /** default：文档页标准外栏；riso：官网孔版画册展框 */
-  variant?: 'default' | 'riso';
+  variant?: 'default' | 'ink';
   showBottomBar?: boolean;
+  locale?: Locale;
 }
 
 export function RealAppEmbed({
@@ -78,10 +73,24 @@ export function RealAppEmbed({
   showSceneTabs = false,
   showThemePicker = false,
   clickToInteract = false,
-  title = '折栈',
+  title,
   variant = 'default',
   showBottomBar = true,
+  locale: propLocale,
 }: RealAppEmbedProps) {
+  const i18nCtx = useI18n();
+  const locale = propLocale ?? resolveLocale(i18nCtx.locale);
+  const m = getMessages(locale);
+  const resolvedTitle = title ?? m.brandShort;
+
+  const sceneTabs: { id: DemoScene; label: string }[] = [
+    { id: 'today', label: m.embedTabToday },
+    { id: 'category', label: m.embedTabCategory },
+    { id: 'reader', label: m.embedTabReader },
+    { id: 'chat', label: m.embedTabChat },
+    { id: 'settings', label: m.embedTabSettings },
+  ];
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const fullscreenRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -114,7 +123,7 @@ export function RealAppEmbed({
   }, [propMode]);
 
   useEffect(() => {
-    if (variant !== 'riso' || propMode !== undefined) return;
+    if (variant !== 'ink' || propMode !== undefined) return;
     const syncSiteTheme = () => {
       setMode(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     };
@@ -127,7 +136,7 @@ export function RealAppEmbed({
     return () => observer.disconnect();
   }, [variant, propMode]);
 
-  const isRiso = variant === 'riso';
+  const isInk = variant === 'ink';
   const isWindowMode = initialEmbedMode === 'full' || isFullscreen;
   const shouldRenderIframe = visible;
 
@@ -226,16 +235,16 @@ export function RealAppEmbed({
   const iframeSrc = `/app-demo/index.html?${queryParams}#r=${reloadNonce}`;
   const iframeKey = `${isWindowMode ? 'win' : 'widget'}-${reloadNonce}`;
 
-  if (isRiso) {
+  if (isInk) {
     return (
       <div ref={wrapperRef} className="not-prose">
-        <div className="riso-frame overflow-hidden rounded-[22px] p-2 sm:p-3">
+        <div className="ink-scroll-mount">
           <div
             ref={fullscreenRef}
             className={
               isFullscreen
                 ? 'relative flex h-screen w-screen flex-col overflow-hidden bg-fd-background'
-                : 'relative overflow-hidden rounded-[14px] border border-[var(--riso-line)] bg-fd-card shadow-sm'
+                : 'relative overflow-hidden border border-[var(--ink-line)] bg-fd-card'
             }
             style={isFullscreen ? undefined : { height }}
           >
@@ -245,7 +254,7 @@ export function RealAppEmbed({
                   key={iframeKey}
                   ref={iframeRef}
                   src={iframeSrc}
-                  title={title}
+                  title={resolvedTitle}
                   className="block h-full w-full border-0"
                   loading={eager ? 'eager' : 'lazy'}
                   allow="clipboard-write"
@@ -261,12 +270,12 @@ export function RealAppEmbed({
                         // ignore
                       }
                     }}
-                    className="group absolute inset-0 z-10 flex items-end justify-end bg-transparent p-4 transition hover:bg-black/[0.015] dark:hover:bg-white/[0.015]"
-                    aria-label="点击开始与真实界面交互"
+                    className="group absolute inset-0 z-10 flex items-end justify-end bg-transparent p-4 transition-colors hover:bg-black/[0.015] dark:hover:bg-white/[0.015]"
+                    aria-label={m.embedInteractAria}
                   >
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-[var(--riso-ink)] bg-[var(--riso-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--riso-ink)] shadow-[3px_3px_0_0_var(--riso-yellow)] transition group-hover:-translate-x-px group-hover:-translate-y-px">
-                      <MousePointerClick className="size-3.5 text-[var(--riso-blue)]" />
-                      点击操作真实界面
+                    <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-[var(--ink-line-strong)] bg-[var(--ink-surface)]/95 px-3.5 py-1.5 font-ink text-xs tracking-wider text-[var(--ink-charcoal)] transition-colors group-hover:border-[var(--ink-indigo)]">
+                      <MousePointerClick className="size-3.5 text-[var(--ink-indigo)]" />
+                      {m.embedInteractInk}
                     </span>
                   </button>
                 )}
@@ -276,26 +285,26 @@ export function RealAppEmbed({
                     onClick={() => {
                       void toggleFullscreen();
                     }}
-                    className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-1.5 rounded-xl border border-fd-border bg-fd-background/95 px-3.5 py-2 text-xs font-medium text-fd-foreground shadow-lg backdrop-blur transition hover:bg-fd-muted"
-                    title="退出全屏（Esc）"
+                    className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-1.5 rounded-[2px] border border-fd-border bg-fd-background/95 px-3.5 py-2 text-xs font-medium text-fd-foreground transition-colors hover:bg-fd-muted"
+                    title={m.embedExitFullscreenTitle}
                   >
                     <Minimize2 className="size-3.5" />
-                    退出全屏
+                    {m.embedExitFullscreen}
                   </button>
                 )}
               </>
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-[var(--riso-surface)] text-xs text-[var(--riso-faint)]">
-                正在载入折栈真实界面…
+              <div className="flex h-full w-full items-center justify-center bg-[var(--ink-surface)] font-ink text-xs tracking-widest text-[var(--ink-faint)]">
+                {m.embedLoadingInk}
               </div>
             )}
           </div>
 
           {showBottomBar && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1.5 pb-0.5 text-xs">
-              <div className="flex flex-wrap items-center gap-1">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ink-line)] pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-5">
                 {showSceneTabs ? (
-                  SCENE_TABS.map((t) => {
+                  sceneTabs.map((t) => {
                     const active = scene === t.id;
                     return (
                       <button
@@ -305,10 +314,10 @@ export function RealAppEmbed({
                           setScene(t.id);
                           setInteractive(true);
                         }}
-                        className={`rounded-lg px-3 py-1 font-medium transition ${
+                        className={`relative pb-0.5 font-ink tracking-[0.08em] transition-colors ${
                           active
-                            ? 'border border-[var(--riso-ink)] bg-[var(--riso-surface)] text-[var(--riso-ink)] shadow-[2px_2px_0_0_var(--riso-yellow)]'
-                            : 'text-[var(--riso-muted)] hover:text-[var(--riso-ink)]'
+                            ? 'text-[var(--ink-charcoal)] after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[1.5px] after:bg-[var(--ink-seal)]'
+                            : 'text-[var(--ink-faint)] hover:text-[var(--ink-charcoal)]'
                         }`}
                       >
                         {t.label}
@@ -316,30 +325,29 @@ export function RealAppEmbed({
                     );
                   })
                 ) : (
-                  <div className="flex items-center gap-2 font-mono text-[11px] tracking-wider text-[var(--riso-faint)] uppercase">
-                    <span className="size-1.5 rounded-full bg-[var(--riso-blue)]" />
-                    <span>INTERACTIVE · {title}</span>
-                  </div>
+                  <span className="font-ink text-xs tracking-[0.12em] text-[var(--ink-faint)]">
+                    {formatMessage(m.embedCanvasPrefix, { title: resolvedTitle })}
+                  </span>
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-4 text-[11px] tracking-wider text-[var(--ink-muted)]">
                 {propMode === undefined && (
                   <button
                     type="button"
-                    onClick={() => setMode((m) => (m === 'light' ? 'dark' : 'light'))}
-                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--riso-muted)] transition hover:bg-[var(--riso-surface)] hover:text-[var(--riso-ink)]"
-                    title="切换窗口浅色/深色"
+                    onClick={() => setMode((cur) => (cur === 'light' ? 'dark' : 'light'))}
+                    className="inline-flex items-center gap-1 transition-colors hover:text-[var(--ink-charcoal)]"
+                    title={m.embedToggleThemeTitle}
                   >
                     {mode === 'light' ? (
                       <>
                         <Moon className="size-3" />
-                        <span>深色</span>
+                        <span>{m.embedNightView}</span>
                       </>
                     ) : (
                       <>
                         <Sun className="size-3" />
-                        <span>浅色</span>
+                        <span>{m.embedDayView}</span>
                       </>
                     )}
                   </button>
@@ -350,11 +358,11 @@ export function RealAppEmbed({
                   onClick={() => {
                     void toggleFullscreen();
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium text-[var(--riso-muted)] transition hover:bg-[var(--riso-surface)] hover:text-[var(--riso-ink)]"
-                  title="全屏体验真实界面"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-[var(--ink-charcoal)]"
+                  title={m.embedFullscreenTitle}
                 >
                   <Maximize2 className="size-3" />
-                  <span>全屏</span>
+                  <span>{m.embedFullscreen}</span>
                 </button>
               </div>
             </div>
@@ -364,14 +372,13 @@ export function RealAppEmbed({
     );
   }
 
-  // 文档页 default 模式保持原样
   return (
     <div ref={wrapperRef} className="not-prose my-6">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {showSceneTabs ? (
-            <div className="inline-flex items-center gap-0.5 rounded-xl border border-fd-border/80 bg-fd-card/80 p-1 text-xs shadow-2xs backdrop-blur">
-              {SCENE_TABS.map((t) => (
+            <div className="inline-flex items-center gap-0.5 rounded-xl border border-fd-border/80 bg-fd-card/80 p-1 text-xs backdrop-blur">
+              {sceneTabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -379,9 +386,9 @@ export function RealAppEmbed({
                     setScene(t.id);
                     setInteractive(true);
                   }}
-                  className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                  className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                     scene === t.id
-                      ? 'bg-fd-primary text-fd-primary-foreground shadow-xs'
+                      ? 'bg-fd-primary text-fd-primary-foreground'
                       : 'text-fd-muted-foreground hover:text-fd-foreground'
                   }`}
                 >
@@ -390,7 +397,7 @@ export function RealAppEmbed({
               ))}
             </div>
           ) : (
-            <span className="text-xs font-medium text-fd-muted-foreground">{title}</span>
+            <span className="text-xs font-medium text-fd-muted-foreground">{resolvedTitle}</span>
           )}
         </div>
 
@@ -399,26 +406,26 @@ export function RealAppEmbed({
             <button
               type="button"
               onClick={() => setMode('light')}
-              className={`inline-flex items-center rounded-md px-2 py-1 transition ${
+              className={`inline-flex items-center rounded-md px-2 py-1 transition-colors ${
                 mode === 'light'
-                  ? 'bg-fd-muted text-fd-foreground shadow-xs'
+                  ? 'bg-fd-muted text-fd-foreground'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
               }`}
-              aria-label="浅色模式"
-              title="浅色模式"
+              aria-label={m.embedLightMode}
+              title={m.embedLightMode}
             >
               <Sun className="size-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setMode('dark')}
-              className={`inline-flex items-center rounded-md px-2 py-1 transition ${
+              className={`inline-flex items-center rounded-md px-2 py-1 transition-colors ${
                 mode === 'dark'
-                  ? 'bg-fd-muted text-fd-foreground shadow-xs'
+                  ? 'bg-fd-muted text-fd-foreground'
                   : 'text-fd-muted-foreground hover:text-fd-foreground'
               }`}
-              aria-label="深色模式"
-              title="深色模式"
+              aria-label={m.embedDarkMode}
+              title={m.embedDarkMode}
             >
               <Moon className="size-3.5" />
             </button>
@@ -427,9 +434,9 @@ export function RealAppEmbed({
           <button
             type="button"
             onClick={() => setReloadNonce((n) => n + 1)}
-            className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-card/80 p-1.5 text-fd-muted-foreground transition hover:bg-fd-muted hover:text-fd-foreground"
-            title="重置演示状态"
-            aria-label="重置演示状态"
+            className="inline-flex items-center rounded-lg border border-fd-border/80 bg-fd-card/80 p-1.5 text-fd-muted-foreground transition-colors hover:bg-fd-muted hover:text-fd-foreground"
+            title={m.embedResetDemo}
+            aria-label={m.embedResetDemo}
           >
             <RotateCcw className="size-3.5" />
           </button>
@@ -439,11 +446,11 @@ export function RealAppEmbed({
             onClick={() => {
               void toggleFullscreen();
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-fd-border/80 bg-fd-card/80 px-2.5 py-1 text-xs font-medium text-fd-muted-foreground transition hover:bg-fd-muted hover:text-fd-foreground"
-            title="进入浏览器全屏体验"
+            className="inline-flex items-center gap-1 rounded-lg border border-fd-border/80 bg-fd-card/80 px-2.5 py-1 text-xs font-medium text-fd-muted-foreground transition-colors hover:bg-fd-muted hover:text-fd-foreground"
+            title={m.embedFullscreenExpTitle}
           >
             <Maximize2 className="size-3.5" />
-            <span className="hidden sm:inline">全屏体验</span>
+            <span className="hidden sm:inline">{m.embedFullscreenExp}</span>
           </button>
         </div>
       </div>
@@ -458,7 +465,7 @@ export function RealAppEmbed({
                 key={t.id}
                 type="button"
                 onClick={() => setThemeId(t.id)}
-                className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
+                className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
                   active
                     ? 'border-fd-primary bg-fd-primary/10 font-semibold text-fd-foreground'
                     : 'border-fd-border/80 bg-fd-background text-fd-muted-foreground hover:border-fd-foreground/30 hover:text-fd-foreground'
@@ -483,9 +490,7 @@ export function RealAppEmbed({
         className={
           isFullscreen
             ? 'relative flex h-screen w-screen flex-col overflow-hidden bg-fd-background'
-            : initialEmbedMode === 'full'
-              ? 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-[0_20px_55px_-16px_rgba(0,0,0,0.18)] dark:shadow-[0_26px_65px_-16px_rgba(0,0,0,0.58)]'
-              : 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card shadow-sm'
+            : 'relative overflow-hidden rounded-2xl border border-fd-border/90 bg-fd-card'
         }
         style={isFullscreen ? undefined : { height }}
       >
@@ -495,7 +500,7 @@ export function RealAppEmbed({
               key={iframeKey}
               ref={iframeRef}
               src={iframeSrc}
-              title={title}
+              title={resolvedTitle}
               className="block h-full w-full border-0"
               loading={eager ? 'eager' : 'lazy'}
               allow="clipboard-write"
@@ -511,12 +516,12 @@ export function RealAppEmbed({
                     // ignore
                   }
                 }}
-                className="group absolute inset-0 z-10 flex items-end justify-end bg-transparent p-4 transition hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
-                aria-label="点击开始与真实界面交互"
+                className="group absolute inset-0 z-10 flex items-end justify-end bg-transparent p-4 transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.02]"
+                aria-label={m.embedInteractAria}
               >
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/95 px-3 py-1.5 text-xs font-medium text-fd-foreground shadow-md backdrop-blur transition group-hover:scale-[1.02]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/95 px-3 py-1.5 text-xs font-medium text-fd-foreground backdrop-blur transition-colors group-hover:bg-fd-muted">
                   <MousePointerClick className="size-3.5 text-fd-primary" />
-                  点击开始交互
+                  {m.embedInteractDefault}
                 </span>
               </button>
             )}
@@ -526,17 +531,17 @@ export function RealAppEmbed({
                 onClick={() => {
                   void toggleFullscreen();
                 }}
-                className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/90 px-3 py-1.5 text-xs font-medium text-fd-foreground shadow-lg backdrop-blur transition hover:bg-fd-muted"
-                title="退出全屏（Esc）"
+                className="fixed right-4 bottom-4 z-50 inline-flex items-center gap-1.5 rounded-full border border-fd-border bg-fd-background/90 px-3 py-1.5 text-xs font-medium text-fd-foreground backdrop-blur transition-colors hover:bg-fd-muted"
+                title={m.embedExitFullscreenTitle}
               >
                 <Minimize2 className="size-3.5" />
-                退出全屏
+                {m.embedExitFullscreen}
               </button>
             )}
           </>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-fd-muted/20 text-xs text-fd-muted-foreground">
-            正在加载折栈真实界面…
+            {m.embedLoadingDefault}
           </div>
         )}
       </div>

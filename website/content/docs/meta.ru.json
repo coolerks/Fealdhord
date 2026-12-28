@@ -1,0 +1,15 @@
+{
+  "title": "Документация Fealdhord",
+  "pages": [
+    "index",
+    "getting-started",
+    "reading",
+    "ai",
+    "customization",
+    "extensions",
+    "privacy-data",
+    "troubleshooting",
+    "reference",
+    "changelog"
+  ]
+}

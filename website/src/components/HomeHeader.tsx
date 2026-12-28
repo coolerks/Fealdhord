@@ -3,17 +3,22 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
+import { i18n, localePath, type Locale } from '@/lib/i18n';
+import { getMessages } from '@/i18n';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
-const NAV_ITEMS = [
-  { label: '工作流', href: '/#workflow' },
-  { label: '主题', href: '/#themes' },
-  { label: '文档', href: '/docs' },
-  { label: '更新日志', href: '/changelog' },
-];
-
-export function HomeHeader() {
+export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const m = getMessages(locale);
+
+  const navItems = [
+    { label: m.navWorkflow, href: localePath(locale, '/#workflow') },
+    { label: m.navThemes, href: localePath(locale, '/#themes') },
+    { label: m.navOwnership, href: localePath(locale, '/#ownership') },
+    { label: m.navDocs, href: localePath(locale, '/docs') },
+    { label: m.navChangelog, href: localePath(locale, '/changelog') },
+  ];
 
   useEffect(() => {
     const root = document.documentElement;
@@ -37,67 +42,64 @@ export function HomeHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 h-15 w-full border-b border-[rgba(19,23,34,0.1)] bg-[#fdfdfc]/88 backdrop-blur-xl dark:border-[rgba(237,241,247,0.1)] dark:bg-[#0d111a]/88">
-      <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between px-5 sm:px-8">
+    <header className="sticky top-0 z-40 h-14 w-full border-b border-[rgba(23,28,29,0.1)] bg-[#f5f4ef]/88 backdrop-blur-md dark:border-[rgba(237,238,233,0.1)] dark:bg-[#0b1013]/88">
+      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-5 sm:px-8">
         <Link
-          href="/"
-          className="group inline-flex items-center gap-2.5 text-[#131722] dark:text-[#edf1f7]"
+          href={localePath(locale, '/')}
+          className="inline-flex items-center gap-2.5 text-[#171c1d] dark:text-[#edeee9]"
         >
-          <img
-            src="/appicon.png"
-            alt="折栈 Fealdhord"
-            className="size-6.5 rounded-[7px] ring-1 ring-black/15 transition group-hover:-rotate-3 dark:ring-white/20"
-          />
-          <span className="text-[15px] font-bold tracking-tight">折栈</span>
-          <span className="hidden rounded border border-[rgba(19,23,34,0.15)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.12em] text-[#525969] uppercase sm:inline dark:border-white/15 dark:text-[#9aa4b8]">
-            Fealdhord
+          <span className="inline-flex size-6 items-center justify-center rounded-[2px] border border-[#b83326] bg-[#b83326]/10 font-ink text-xs font-semibold text-[#b83326] dark:border-[#e26354] dark:bg-[#e26354]/15 dark:text-[#e26354]">
+            {m.sealMark}
           </span>
+          <span className="font-ink text-[17px] font-semibold tracking-[0.14em]">{m.brandShort}</span>
         </Link>
 
-        <nav aria-label="主导航" className="hidden items-center gap-7 md:flex">
-          {NAV_ITEMS.map((item) => (
+        <nav aria-label={m.navAria} className="hidden items-center gap-7 md:flex">
+          {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-[13.5px] font-medium text-[#525969] transition hover:text-[#131722] dark:text-[#9aa4b8] dark:hover:text-[#edf1f7]"
+              className="font-ink text-[14px] tracking-[0.08em] text-[#586366] transition-colors hover:text-[#171c1d] dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 sm:gap-3">
           <a
             href="https://github.com/coolerks/Fealdhord"
             target="_blank"
             rel="noreferrer"
-            className="hidden rounded-lg px-2.5 py-1.5 text-[13.5px] font-medium text-[#525969] transition hover:bg-black/[0.04] hover:text-[#131722] sm:inline-flex dark:text-[#9aa4b8] dark:hover:bg-white/[0.06] dark:hover:text-[#edf1f7]"
+            className="hidden text-xs tracking-wider text-[#586366] transition-colors hover:text-[#171c1d] lg:inline-flex dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
           >
             GitHub
           </a>
 
+          <LanguageSwitcher locale={locale} />
+
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-            title={isDark ? '切换到浅色模式' : '切换到深色模式'}
-            className="inline-flex size-8.5 items-center justify-center rounded-lg border border-transparent text-[#525969] transition hover:border-[rgba(19,23,34,0.15)] hover:text-[#131722] dark:text-[#9aa4b8] dark:hover:border-white/15 dark:hover:text-[#edf1f7]"
+            aria-label={isDark ? m.navSwitchLight : m.navSwitchDark}
+            title={isDark ? m.navSwitchLight : m.navSwitchDark}
+            className="inline-flex size-8 items-center justify-center rounded-[2px] text-[#586366] transition-colors hover:text-[#171c1d] dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
           >
             {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
 
           <Link
-            href="/download"
-            className="inline-flex h-8.5 items-center justify-center rounded-lg border-[1.5px] border-[#131722] bg-[#131722] px-3.5 text-[13px] font-semibold text-white shadow-[2px_2px_0_0_#2554d7] transition hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_0_#2554d7] dark:border-[#edf1f7] dark:bg-[#edf1f7] dark:text-[#0d111a] dark:shadow-[2px_2px_0_0_#608eff]"
+            href={localePath(locale, '/download')}
+            className="ink-btn-primary inline-flex h-8 items-center justify-center px-3.5 font-ink text-[13px] tracking-[0.08em]"
           >
-            下载
+            {m.navDownload}
           </Link>
 
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="打开菜单"
-            className="inline-flex size-8.5 items-center justify-center rounded-lg text-[#131722] hover:bg-black/[0.05] md:hidden dark:text-[#edf1f7] dark:hover:bg-white/[0.08]"
+            aria-label={m.navOpenMenu}
+            className="inline-flex size-8 items-center justify-center text-[#171c1d] md:hidden dark:text-[#edeee9]"
           >
             {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -105,14 +107,14 @@ export function HomeHeader() {
       </div>
 
       {mobileOpen && (
-        <div className="border-b border-[rgba(19,23,34,0.1)] bg-[#fdfdfc]/96 px-5 py-3 backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-[#0d111a]/96">
+        <div className="border-b border-[rgba(23,28,29,0.1)] bg-[#f5f4ef] px-5 py-3 md:hidden dark:border-white/10 dark:bg-[#0b1013]">
           <nav className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-2.5 py-2 text-sm font-medium text-[#131722] hover:bg-black/[0.04] dark:text-[#edf1f7] dark:hover:bg-white/[0.06]"
+                className="py-2 font-ink text-sm tracking-[0.08em] text-[#171c1d] dark:text-[#edeee9]"
               >
                 {item.label}
               </Link>
@@ -121,9 +123,9 @@ export function HomeHeader() {
               href="https://github.com/coolerks/Fealdhord"
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg px-2.5 py-2 text-sm font-medium text-[#525969] hover:bg-black/[0.04] dark:text-[#9aa4b8] dark:hover:bg-white/[0.06]"
+              className="py-2 text-sm text-[#586366] dark:text-[#91a0a5]"
             >
-              GitHub 仓库
+              {m.navGithubRepo}
             </a>
           </nav>
         </div>

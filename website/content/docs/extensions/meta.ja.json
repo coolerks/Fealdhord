@@ -1,0 +1,10 @@
+{
+  "title": "拡張と連携",
+  "pages": [
+    "mcp-client",
+    "mcp-server",
+    "skills",
+    "proxy",
+    "update-manifest-schema"
+  ]
+}

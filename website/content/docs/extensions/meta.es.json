@@ -1,0 +1,10 @@
+{
+  "title": "Extensiones e integraciones",
+  "pages": [
+    "mcp-client",
+    "mcp-server",
+    "skills",
+    "proxy",
+    "update-manifest-schema"
+  ]
+}

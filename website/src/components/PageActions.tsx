@@ -11,6 +11,8 @@ import {
   Sparkles,
   Terminal,
 } from 'lucide-react';
+import { i18n, type Locale } from '@/lib/i18n';
+import { getMessages } from '@/i18n';
 
 function GithubMark({ className }: { className?: string }) {
   return (
@@ -22,9 +24,16 @@ function GithubMark({ className }: { className?: string }) {
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://fealdhord.vercel.app';
 
-export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
+export function LLMCopyButton({
+  markdownUrl,
+  locale = i18n.defaultLanguage,
+}: {
+  markdownUrl: string;
+  locale?: Locale;
+}) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'copied'>('idle');
   const cacheRef = useRef<string | null>(null);
+  const m = getMessages(locale);
 
   const handleCopy = async () => {
     try {
@@ -56,7 +65,7 @@ export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
       ) : (
         <Copy className="size-3.5" />
       )}
-      <span>{status === 'copied' ? '已复制 Markdown' : '复制 Markdown'}</span>
+      <span>{status === 'copied' ? m.paCopiedMd : m.paCopyMd}</span>
     </button>
   );
 }
@@ -64,12 +73,15 @@ export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
 export function ViewOptions({
   markdownUrl,
   githubUrl,
+  locale = i18n.defaultLanguage,
 }: {
   markdownUrl: string;
   githubUrl: string;
+  locale?: Locale;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const m = getMessages(locale);
 
   useEffect(() => {
     if (!open) return;
@@ -90,34 +102,14 @@ export function ViewOptions({
   }, [open]);
 
   const fullMdUrl = `${SITE_URL}${markdownUrl}`;
-  const prompt = encodeURIComponent(`请阅读这份折栈 Fealdhord 文档并回答我的问题：${fullMdUrl}`);
+  const prompt = encodeURIComponent(`${m.paPromptPrefix}${fullMdUrl}`);
 
   const items = [
-    {
-      label: '在 GitHub 查看',
-      href: githubUrl,
-      icon: GithubMark,
-    },
-    {
-      label: '查看 Markdown 原文',
-      href: markdownUrl,
-      icon: FileText,
-    },
-    {
-      label: '在 ChatGPT 中打开',
-      href: `https://chatgpt.com/?hints=search&q=${prompt}`,
-      icon: MessageSquare,
-    },
-    {
-      label: '在 Claude 中打开',
-      href: `https://claude.ai/new?q=${prompt}`,
-      icon: Sparkles,
-    },
-    {
-      label: '在 Cursor 中打开',
-      href: `https://cursor.com/link/prompt?text=${prompt}`,
-      icon: Terminal,
-    },
+    { label: m.paViewGithub, href: githubUrl, icon: GithubMark },
+    { label: m.paViewRawMd, href: markdownUrl, icon: FileText },
+    { label: m.paOpenChatGPT, href: `https://chatgpt.com/?hints=search&q=${prompt}`, icon: MessageSquare },
+    { label: m.paOpenClaude, href: `https://claude.ai/new?q=${prompt}`, icon: Sparkles },
+    { label: m.paOpenCursor, href: `https://cursor.com/link/prompt?text=${prompt}`, icon: Terminal },
   ];
 
   return (
@@ -129,7 +121,7 @@ export function ViewOptions({
         onClick={() => setOpen((v) => !v)}
         className="inline-flex items-center gap-1.5 rounded-lg border border-fd-border bg-fd-secondary/60 px-3 py-1.5 text-xs font-medium text-fd-secondary-foreground transition hover:bg-fd-accent hover:text-fd-accent-foreground"
       >
-        <span>打开</span>
+        <span>{m.paOpen}</span>
         <ChevronDown className={`size-3.5 transition ${open ? 'rotate-180' : ''}`} />
       </button>
 

@@ -1,0 +1,8 @@
+{
+  "title": "Démarrage",
+  "pages": [
+    "quickstart",
+    "install",
+    "migrate"
+  ]
+}
