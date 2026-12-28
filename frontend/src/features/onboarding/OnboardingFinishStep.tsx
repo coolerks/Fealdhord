@@ -26,9 +26,9 @@ export function OnboardingFinishStep() {
   ]
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-5 py-3">
+    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-5 py-4">
       <div className="text-center">
-        <h3 className="text-lg font-semibold tracking-[-0.02em]">{uiText('onboarding_finishHeading')}</h3>
+        <h3 className="text-xl font-semibold tracking-[-0.02em]">{uiText('onboarding_finishHeading')}</h3>
       </div>
 
       <div className="space-y-2.5">

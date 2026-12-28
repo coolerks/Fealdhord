@@ -12,9 +12,9 @@ export function OnboardingWelcomeStep({ onOpenRestore }: { onOpenRestore: () => 
   const language = useLanguage()
 
   return (
-    <div className="mx-auto flex max-w-lg flex-col gap-6 py-4">
+    <div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 py-4">
       <div className="flex flex-col items-center gap-3 text-center">
-        <img src={appIcon} alt="" className="size-16 rounded-2xl" />
+        <img src={appIcon} alt="" className="size-16 rounded-2xl shadow-sm" />
         <h3 className="text-xl font-semibold tracking-[-0.02em]">{uiText('onboarding_welcomeHeading')}</h3>
       </div>
 
