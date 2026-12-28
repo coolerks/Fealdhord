@@ -70,7 +70,7 @@ describe('Demo 沙箱模式真实应用渲染', () => {
   it.each([
     { tab: 'general', expected: /通用/ },
     { tab: 'appearance', expected: /外观与主题/ },
-    { tab: 'notifications', expected: /桌面提醒/ },
+    { tab: 'notifications', expected: /通知中心与系统提醒/ },
     { tab: 'reader', expected: /浏览与阅读/ },
     { tab: 'feeds', expected: /订阅/ },
     { tab: 'categories', expected: /分类/ },

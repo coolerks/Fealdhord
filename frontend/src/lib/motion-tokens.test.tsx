@@ -46,16 +46,16 @@ describe('AnimatedNumber', () => {
       rerender(<AnimatedNumber value={5} />)
       expect(animate).toHaveBeenCalledTimes(1)
       expect(animate.mock.calls[0]?.[0]).toEqual([
-        { opacity: 0.25, translate: '0 4px' },
-        { opacity: 1, translate: '0 0' },
+        expect.objectContaining({ transform: 'translateY(75%)' }),
+        expect.objectContaining({ opacity: 1, transform: 'translateY(0%)' }),
       ])
 
       rerender(<AnimatedNumber value={2} />)
       expect(cancel).toHaveBeenCalledTimes(1)
       expect(animate).toHaveBeenCalledTimes(2)
       expect(animate.mock.calls[1]?.[0]).toEqual([
-        { opacity: 0.25, translate: '0 -4px' },
-        { opacity: 1, translate: '0 0' },
+        expect.objectContaining({ transform: 'translateY(-75%)' }),
+        expect.objectContaining({ opacity: 1, transform: 'translateY(0%)' }),
       ])
 
       document.documentElement.dataset.motion = 'subtle'

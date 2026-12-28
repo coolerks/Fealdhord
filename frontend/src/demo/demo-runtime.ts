@@ -751,10 +751,6 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
       return conversations.slice(0, 1)
     case 'chat/api.Archived':
       return { items: [], hasMore: false }
-    case 'chat/api.ArchivedGroups':
-      return []
-    case 'chat/api.ListScheduledConversations':
-      return []
     case 'chat/api.DefaultWorkspaceDir':
       return '~/Documents/Fealdhord'
     case 'chat/api.WorkspaceInfo':

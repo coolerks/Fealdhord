@@ -3190,5 +3190,6 @@
   "plate_aurora": "北极之光",
   "plate_jelly": "深海水母",
   "plate_sky": "浮空之旅",
-  "plate_whale": "远洋巨鲸"
+  "plate_whale": "远洋巨鲸",
+  "runtime_reextract": "重新提取失败，已保留上次提取的正文。"
 }

@@ -3190,5 +3190,6 @@
   "plate_aurora": "Nordlicht",
   "plate_jelly": "Tiefseequalle",
   "plate_sky": "Luftreise",
-  "plate_whale": "Ozeanriese"
+  "plate_whale": "Ozeanriese",
+  "runtime_reextract": "Erneute Extraktion fehlgeschlagen. Der bisherige Text bleibt erhalten."
 }

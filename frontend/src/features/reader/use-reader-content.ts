@@ -7,7 +7,7 @@ import type { Article } from '@/lib/library'
 import type { Preferences } from '@/lib/preferences'
 export function useReaderContent(article:Article|undefined,preferences:Preferences){
  const uiText = useUI()
- const [mode,setMode]=useState<'feed'|'reader'>('feed'),[extracting,setExtracting]=useState(false),[error,setError]=useState<'' | 'runtime_updated' | 'runtime_extract' | 'runtime_cancel'>('')
+ const [mode,setMode]=useState<'feed'|'reader'>('feed'),[extracting,setExtracting]=useState(false),[error,setError]=useState<'' | 'runtime_updated' | 'runtime_extract' | 'runtime_reextract' | 'runtime_cancel'>('')
  const controller=useRef<AbortController|null>(null),generation=useRef(0)
  const client=useQueryClient(),id=article?.id,revision=article?.revision ?? 0
  const key=['reader','content',id,revision,mode,preferences.remote_images]
@@ -26,7 +26,7 @@ export function useReaderContent(article:Article|undefined,preferences:Preferenc
    client.setQueryData(['reader','content',id,revision,'reader',preferences.remote_images],detail)
    client.setQueryData<Detail>(['reader','content',id,revision,'feed',preferences.remote_images],previous=>previous?{...previous,has_cached:true}:previous)
    setMode('reader')
-  }catch{if(generation.current===version)setError('runtime_extract')}
+  }catch{if(generation.current===version)setError(mode === 'reader' ? 'runtime_reextract' : 'runtime_extract')}
   finally{if(generation.current===version){controller.current=null;setExtracting(false)}}
  }
  function cancel(){controller.current?.abort();generation.current++;controller.current=null;setExtracting(false);setError('runtime_cancel')}

@@ -3190,5 +3190,6 @@
   "plate_aurora": "オーロラ",
   "plate_jelly": "深海のクラゲ",
   "plate_sky": "空の旅",
-  "plate_whale": "大海のクジラ"
+  "plate_whale": "大海のクジラ",
+  "runtime_reextract": "再抽出に失敗しました。前回の本文を保持しました。"
 }

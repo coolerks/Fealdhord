@@ -3190,5 +3190,6 @@
   "plate_aurora": "Northern lights",
   "plate_jelly": "Deep-sea jellyfish",
   "plate_sky": "Sky voyage",
-  "plate_whale": "Ocean giant"
+  "plate_whale": "Ocean giant",
+  "runtime_reextract": "Re-extraction failed. The previous text was kept."
 }

@@ -3190,5 +3190,6 @@
   "plate_aurora": "북극광",
   "plate_jelly": "심해 해파리",
   "plate_sky": "하늘 여행",
-  "plate_whale": "대양의 고래"
+  "plate_whale": "대양의 고래",
+  "runtime_reextract": "재추출에 실패했습니다. 이전 본문을 유지했습니다."
 }

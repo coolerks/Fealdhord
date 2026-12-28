@@ -179,8 +179,10 @@ describe('ChatWorkspacePanel', () => {
     )
 
     await waitFor(() => expect(mockApi.ReadWorkspaceFile).toHaveBeenCalledWith('conv-1', '/tmp/project/src/main.go'))
-    expect(await screen.findByText('package main')).toBeInTheDocument()
-    expect(screen.getByText('func main() {}')).toBeInTheDocument()
+    const rows = await screen.findAllByRole('row')
+    expect(rows[0]).toHaveTextContent('package main')
+    expect(rows[1]).toHaveTextContent('func main() {}')
+    expect(rows[1]).toHaveAttribute('data-highlighted-line', 'true')
   })
   it('refreshes a preview after coalesced directory changes and direct writes', async () => {
     render(<ChatWorkspacePanel {...panelProps} previewTarget={{ path: '/tmp/project/src/main.go' }} />)

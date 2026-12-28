@@ -3190,5 +3190,6 @@
   "plate_aurora": "Aurora boreal",
   "plate_jelly": "Medusa das profundezas",
   "plate_sky": "Viagem pelo céu",
-  "plate_whale": "Gigante do oceano"
+  "plate_whale": "Gigante do oceano",
+  "runtime_reextract": "Falha ao extrair novamente. O texto anterior foi mantido."
 }
