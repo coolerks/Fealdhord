@@ -45,17 +45,13 @@ function parseBatchKiB(raw: string) {
   return Number.isSafeInteger(value) && value >= 1 && value <= 1024 ? value : null
 }
 
-function providerEditionLabel(id: string, edition?: string) {
-  if (!edition) return ''
-  return providerGuides[id]?.editions?.find(item => item.value === edition)?.label ?? ''
-}
-
 export function TranslationSettings() {
   const uiText = useUI()
   const defaultTranslationProviders = localizedProviders(uiText)
   const byokProviders = defaultTranslationProviders.filter(item => item.group === 'byok')
   const freeProviders = defaultTranslationProviders.filter(item => item.group === 'free')
   const providerLabel = (id: string) => defaultTranslationProviders.find(item => item.id === id)?.label ?? id
+  const guides = providerGuides(uiText)
   const overviewTranslation = useOverviewTranslation()
   const cache = useQueryClient()
   const settings = useArticleAISettings()
@@ -150,7 +146,7 @@ export function TranslationSettings() {
         value: cfg.id,
         label: meta?.label ?? cfg.id,
         keywords: [cfg.id, ...(meta?.aliases ?? [])],
-        disabled: !isProviderConfigured(cfg.id, cfg),
+        disabled: !isProviderConfigured(guides[cfg.id], cfg),
       }
     }),
     ...activeAIModels.map(item => {
@@ -305,8 +301,8 @@ export function TranslationSettings() {
           ) : configuredProviders.length === 0 ? (
             <SettingEmpty icon={<AnimatedGlyph meaning="server" />} title={uiText('translateUI_empty')} />
           ) : configuredProviders.map(cfg => {
-            const configured = isProviderConfigured(cfg.id, cfg)
-            const editionText = providerEditionLabel(cfg.id, cfg.edition)
+            const configured = isProviderConfigured(guides[cfg.id], cfg)
+            const editionText = guides[cfg.id]?.editions?.find(item => item.value === cfg.edition)?.label ?? ''
             const testResult = testResults[cfg.id]
             const isTesting = testingId === cfg.id
             return (

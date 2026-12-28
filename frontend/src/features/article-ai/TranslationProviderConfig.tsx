@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,7 @@ import { SearchableSelect } from '@/components/ui/searchable-select'
 import { StatusBadge } from '@/features/settings/settings-primitives'
 import { native } from '@/lib/native'
 import {
-  defaultTranslationProviders,
+  localizedProviders,
   translationAPI,
   translationErrorMessage,
   type ProviderConfig,
@@ -42,78 +42,78 @@ export interface ProviderGuide {
   editionLabel?: string
 }
 
-export const providerGuides: Record<string, ProviderGuide> = {
+export const providerGuides = (uiText: ReturnType<typeof useUI>): Record<string, ProviderGuide> => ({
   google_byok: {
-    title: 'Google Cloud Translation（v2 Basic）',
+    title: 'Google Cloud Translation (v2 Basic)',
     docsURL: 'https://cloud.google.com/translate/docs/setup',
-    steps: '先打开 [Google Cloud 控制台](https://console.cloud.google.com/apis/library/translate.googleapis.com) 并登录账号，选择或新建一个项目，点击**启用 Cloud Translation API**（需绑定结算账号，每月自带 50 万字符免费额度）；再到左侧 **API 和服务 → 凭据** 点击**创建凭据 → API 密钥**，复制生成的 **API Key** 粘贴到下方即可。',
+    steps: uiText('providerUI_google', { url: 'https://console.cloud.google.com/apis/library/translate.googleapis.com' }),
     secretLabel: 'API Key',
     secretPlaceholder: 'AIzaSy...',
-    endpointHint: '可选：留空使用官方 v2 地址；国内若配置了反向代理可填入完整接口 URL。',
+    endpointHint: uiText('providerUI_googleHint'),
   },
   microsoft_azure: {
     title: 'Microsoft Azure AI Translator',
     docsURL: 'https://learn.microsoft.com/azure/ai-services/translator/create-translator-resource',
-    steps: '打开 [Azure 门户](https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation) 创建 **Translator** 资源，定价层选择 **F0（免费，每月 200 万字符）** 或 **S1（按量付费）**；创建完成后进入资源的 **密钥和终结点** 页面，复制 **密钥 1** 填入下方，若资源不是“全球（Global）”而是指定区域（如 `eastasia`）或 Azure AI 多服务资源，还需把页面上的 **位置/区域** 填入区域框。',
-    secretLabel: '订阅密钥（Subscription Key）',
-    secretPlaceholder: '32 位密钥',
-    regionLabel: '资源区域（Region）',
-    regionPlaceholder: '例如 eastasia（全球单服务可留空）',
-    regionHint: '区域 Translator 资源与 Azure AI 多服务资源必填；全球单服务资源可留空。',
-    endpointHint: '可选：留空使用官方 Translator v3.0 地址。',
-    editionLabel: '订阅定价层',
+    steps: uiText('providerUI_azure', { url: 'https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation' }),
+    secretLabel: uiText('providerUI_subscription'),
+    secretPlaceholder: uiText('providerUI_key32'),
+    regionLabel: uiText('providerUI_region'),
+    regionPlaceholder: uiText('providerUI_regionExample'),
+    regionHint: uiText('providerUI_regionHint'),
+    endpointHint: uiText('providerUI_azureHint'),
+    editionLabel: uiText('providerUI_tier'),
     editions: [
-      { value: 'f0', label: 'F0 免费层（按 30,000 字/分钟限流防 429）' },
-      { value: 's1', label: 'S1+ 付费层（高并发）' },
+      { value: 'f0', label: uiText('providerUI_freeTier') },
+      { value: 's1', label: uiText('providerUI_paidTier') },
     ],
   },
   alibaba: {
-    title: '阿里云机器翻译（通用版）',
+    title: uiText('providerUI_aliTitle'),
     docsURL: 'https://help.aliyun.com/zh/machine-translation/developer-reference/api-alimt-2018-10-12-getbatchtranslate',
-    steps: '打开 [阿里云机器翻译控制台](https://translate.console.aliyun.com/) 开通 **机器翻译通用版**（新用户每月通常有 100 万字符免费额度）；再前往 [RAM 访问控制](https://ram.console.aliyun.com/users) 创建一个子用户，授予 **AliyunMTFullAccess** 权限并创建 **AccessKey**，将生成的 **AccessKey ID** 与 **AccessKey Secret** 分别填入下方。',
+    steps: uiText('providerUI_ali', { url: 'https://translate.console.aliyun.com/', ram: 'https://ram.console.aliyun.com/users' }),
     appIDLabel: 'AccessKey ID',
     appIDPlaceholder: 'LTAI5t...',
     secretLabel: 'AccessKey Secret',
     secretPlaceholder: 'AccessKey Secret',
-    endpointHint: '可选：留空默认使用华东 1（杭州）通用接入点。',
+    endpointHint: uiText('providerUI_aliHint'),
   },
   caiyun: {
-    title: '彩云小译',
+    title: uiText('translateUI_caiyun'),
     docsURL: 'https://docs.caiyunapp.com/lingocloud-api/',
-    steps: '打开 [彩云科技开放平台](https://platform.caiyunapp.com/) 登录并完成实名认证，进入 **应用管理** 新建一个翻译应用，在应用详情页找到 **令牌（Token）** 并复制到下方即可。注意：彩云小译支持**中↔英/日/韩**与**德/法/西/俄→中**，暂不支持非中文语种之间直译。',
+    steps: uiText('providerUI_caiyun', { url: 'https://platform.caiyunapp.com/' }),
     secretLabel: 'API Token',
-    secretPlaceholder: '彩云开放平台 Token',
+    secretPlaceholder: uiText('providerUI_token'),
   },
   baidu: {
-    title: '百度翻译开放平台',
+    title: uiText('providerUI_baiduTitle'),
     docsURL: 'https://fanyi-api.baidu.com/doc/21',
-    steps: '打开 [百度翻译开放平台](https://fanyi-api.baidu.com/manage/developer) 登录并开通 **通用文本翻译 API**，在 **开发者信息** 页面复制 **APP ID** 与 **密钥** 填入下方；完成个人实名认证可从标准版（1 QPS）升级到高级版（10 QPS），升级后请在下方同步切换**账户版本**以提升速度。',
+    steps: uiText('providerUI_baidu', { url: 'https://fanyi-api.baidu.com/manage/developer' }),
     appIDLabel: 'APP ID',
-    appIDPlaceholder: '例如 20240101000000000',
-    secretLabel: '密钥（Secret Key）',
-    secretPlaceholder: '开发者密钥',
-    editionLabel: '账户版本（决定并发速率）',
+    appIDPlaceholder: uiText('providerUI_example'),
+    secretLabel: uiText('providerUI_secret'),
+    secretPlaceholder: uiText('providerUI_developer'),
+    editionLabel: uiText('providerUI_account'),
     editions: [
-      { value: 'standard', label: '标准版（1 QPS）' },
-      { value: 'senior', label: '高级版（10 QPS）' },
-      { value: 'premium', label: '企业尊享版（100 QPS）' },
+      { value: 'standard', label: uiText('providerUI_standard') },
+      { value: 'senior', label: uiText('providerUI_senior') },
+      { value: 'premium', label: uiText('providerUI_premium') },
     ],
   },
   youdao: {
-    title: '有道智云',
+    title: uiText('translateUI_youdao'),
     docsURL: 'https://ai.youdao.com/DOCSIRMA/html/trans/api/plwbfy/index.html',
-    steps: '打开 [有道智云控制台](https://ai.youdao.com/console/) 登录后进入 **自然语言翻译服务** 创建实例并勾选 **文本翻译**；再到 **应用总览** 创建应用并绑定刚建的文本翻译实例，复制应用详情中的 **应用 ID（AppKey）** 和 **应用密钥（AppSecret）** 填入下方。若需开启网页 HTML 模式，需在控制台额外开通并绑定 **网页翻译** 服务。',
-    appIDLabel: '应用 ID（AppKey）',
-    appIDPlaceholder: '应用 ID',
-    secretLabel: '应用密钥（AppSecret）',
-    secretPlaceholder: '应用密钥',
-    editionLabel: '接口模式',
+    steps: uiText('providerUI_youdao', { url: 'https://ai.youdao.com/console/' }),
+    appIDLabel: uiText('providerUI_appKey'),
+    appIDPlaceholder: uiText('providerUI_id'),
+    secretLabel: uiText('providerUI_appSecret'),
+    secretPlaceholder: uiText('providerUI_key'),
+    editionLabel: uiText('providerUI_mode'),
     editions: [
-      { value: 'text', label: '批量文本翻译（默认，仅需开通文本翻译）' },
-      { value: 'html', label: '网页 HTML 翻译（需额外开通网页翻译服务）' },
+      { value: 'text', label: uiText('providerUI_text') },
+      { value: 'html', label: uiText('providerUI_html') },
     ],
   },
-}
+})
 
 function renderHighlightedSteps(text: string) {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)]+\))/gu).map((part, index) => {
@@ -151,13 +151,13 @@ function defaultEdition(id: string) {
   return ''
 }
 
-export function isProviderConfigured(engineId: string, config?: ProviderConfig) {
-  const guide = providerGuides[engineId]
+export function isProviderConfigured(guide: ProviderGuide | undefined, config?: ProviderConfig) {
   if (!guide || !config) return false
   return Boolean(config.hasSecret && (!guide.appIDLabel || config.appId))
 }
 
 export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; disabled?: boolean }) {
+  const uiText = useUI()
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<TestResult | null>(null)
 
@@ -183,13 +183,13 @@ export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; 
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-[13px]">免费接口</span>
-            <StatusBadge tone="warning">非官方</StatusBadge>
+            <span className="text-[13px]">{uiText('providerUI_free')}</span>
+            <StatusBadge tone="warning">{uiText('providerUI_unofficial')}</StatusBadge>
           </div>
-          <p className="text-xs text-muted-foreground">无需配置密钥，可能受网络、代理或频率限制。</p>
+          <p className="text-xs text-muted-foreground">{uiText('providerUI_freeHint')}</p>
         </div>
         <Button type="button" size="sm" variant="outline" disabled={disabled || testing} onClick={() => void runQuickTest()}>
-          {testing ? '测试中…' : '测试连接'}
+          {testing ? uiText('backupUI_testing') : uiText('backupUI_test')}
         </Button>
       </div>
       {testResult && <ProviderTestBanner result={testResult} />}
@@ -198,14 +198,16 @@ export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; 
 }
 
 export function ProviderTestBanner({ result }: { result: TestResult }) {
+  const uiText = useUI()
+  const locale = useLocale()
   if (result.ok) {
     return (
       <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">
-        连接成功（{result.latencyMs} ms）：{result.sampleOut}
+        {uiText('providerUI_success', { ms: result.latencyMs.toLocaleString(locale), sample: result.sampleOut ?? '' })}
       </p>
     )
   }
-  const msg = result.errorCode ? translationErrorMessage(new Error(result.errorCode)) : '连接测试失败。'
+  const msg = result.errorCode ? translationErrorMessage(new Error(result.errorCode)) : uiText('modelUI_testFailed')
   return <FieldError>{msg}</FieldError>
 }
 
@@ -230,7 +232,7 @@ export function ProviderConfigDialog({
   const defaultSelected = initialEngineId || availableIds?.[0] || ''
   const [selectedId, setSelectedId] = useState(defaultSelected)
   const engineId = mode === 'edit' ? (initialEngineId ?? '') : selectedId
-  const guide = providerGuides[engineId]
+  const guide = providerGuides(uiText)[engineId]
   const [appId, setAppId] = useState(initial?.appId ?? '')
   const [secret, setSecret] = useState('')
   const [clearSecret, setClearSecret] = useState(false)
@@ -253,7 +255,7 @@ export function ProviderConfigDialog({
     setTestResult(null)
   }, [open, mode, initial, initialEngineId, availableIds])
 
-  const selectableProviders = defaultTranslationProviders
+  const selectableProviders = localizedProviders(uiText)
     .filter(item => item.group === 'byok' && (!availableIds || availableIds.includes(item.id)))
     .map(item => ({
       value: item.id,
@@ -302,7 +304,7 @@ export function ProviderConfigDialog({
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{guide.title} 获取与配置步骤</DialogTitle>
+            <DialogTitle>{uiText('providerUI_help', { title: guide.title })}</DialogTitle>
             <DialogDescription className="leading-relaxed">
               {renderHighlightedSteps(guide.steps)}
             </DialogDescription>
@@ -327,7 +329,7 @@ export function ProviderConfigDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{mode === 'add' ? '添加翻译供应商' : `配置 ${guide?.title ?? engineId}`}</DialogTitle>
+          <DialogTitle>{mode === 'add' ? uiText('providerUI_add') : uiText('providerUI_config', { name: guide?.title ?? engineId })}</DialogTitle>
         </DialogHeader>
 
         <DialogBody>
@@ -394,7 +396,7 @@ export function ProviderConfigDialog({
                       disabled={busy}
                       onClick={() => { setClearSecret(true); setSecret('') }}
                     >
-                      清除已保存密钥
+                      {uiText('providerUI_clear')}
                     </Button>
                   )}
                 </div>
@@ -406,7 +408,7 @@ export function ProviderConfigDialog({
                   value={secret}
                   placeholder={
                     mode === 'edit' && initial?.hasSecret && !clearSecret
-                      ? `已保存（${initial.secretMasked || '****'}），留空保持不变`
+                      ? uiText('providerUI_saved', { mask: initial.secretMasked || '****' })
                       : guide.secretPlaceholder
                   }
                   onChange={event => {
@@ -447,16 +449,16 @@ export function ProviderConfigDialog({
 
               {guide.endpointHint && (
                 <Field>
-                  <FieldLabel htmlFor="tp-endpoint">自定义接口地址（可选）</FieldLabel>
+                  <FieldLabel htmlFor="tp-endpoint">{uiText('providerUI_endpoint')}</FieldLabel>
                   <Input
                     id="tp-endpoint"
                     type="url"
                     disabled={busy}
                     value={endpoint}
-                    placeholder="留空使用官方默认地址"
+                    placeholder={uiText('providerUI_default')}
                     onChange={event => setEndpoint(event.target.value)}
                   />
-                  <p className="text-xs text-muted-foreground">{guide.endpointHint} 仅支持 HTTPS。更换域名或端口时请重新输入密钥。</p>
+                  <p className="text-xs text-muted-foreground">{guide.endpointHint} {uiText('providerUI_https')}</p>
                 </Field>
               )}
             </>
@@ -469,10 +471,10 @@ export function ProviderConfigDialog({
 
         <DialogFooter>
           <Button type="button" size="sm" variant="outline" disabled={busy || !engineId} onClick={() => void handleTest()}>
-            {testing ? '测试中…' : '测试连接'}
+            {testing ? uiText('backupUI_testing') : uiText('backupUI_test')}
           </Button>
           <Button type="button" size="sm" disabled={busy || !engineId} onClick={() => save.mutate()}>
-            {save.isPending ? '保存中…' : (mode === 'add' ? '添加供应商' : '保存凭据')}
+            {save.isPending ? uiText('providerUI_saving') : (mode === 'add' ? uiText('translateUI_add') : uiText('providerUI_save'))}
           </Button>
         </DialogFooter>
       </DialogContent>
