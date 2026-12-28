@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query'
 import { invalidateRSS } from '@/lib/refresh'
@@ -6,25 +7,25 @@ import type { Settings } from '../../../bindings/github.com/coolerks/Fealdhord/i
 
 export const articleAISettingsKey = ['article-ai', 'settings'] as const
 
-const messages: Record<string, string> = {
-  Busy: '文章 AI 正在运行，请稍后重试。',
-  RequestBudgetExceeded: '这篇文章的单次请求超过每小时 Token 上限。',
-  BudgetExceeded: '已达到一小时的请求预算。',
-  ConfigurationError: '请先在用途分配中选择启用的模型。',
-  Conflict: '配置或文章已变化，请重新载入后再试。',
-  Disabled: '请先启用并保存对应功能。',
-  InvalidModelOutput: '模型返回的内容格式无效。',
-  NoCategories: '请先创建至少一个分类。',
-  NotFound: '文章已删除、已归档或所属订阅已归档。',
-  RateLimitError: '模型服务已限流，请稍后再试。',
-  Timeout: '模型服务响应超时。',
-  TooManyCategories: '自动分类目前最多支持 128 个分类。',
-  ValidationError: '请检查预算、评分阈值和提示词长度。',
-}
+const messages = {
+  Busy: 'articleErr_Busy',
+  RequestBudgetExceeded: 'articleErr_RequestBudgetExceeded',
+  BudgetExceeded: 'articleErr_BudgetExceeded',
+  ConfigurationError: 'articleErr_ConfigurationError',
+  Conflict: 'articleErr_Conflict',
+  Disabled: 'articleErr_Disabled',
+  InvalidModelOutput: 'articleErr_InvalidModelOutput',
+  NoCategories: 'articleErr_NoCategories',
+  NotFound: 'articleErr_NotFound',
+  RateLimitError: 'articleErr_RateLimitError',
+  Timeout: 'articleErr_Timeout',
+  TooManyCategories: 'articleErr_TooManyCategories',
+  ValidationError: 'articleErr_ValidationError',
+} as const
 
 export function articleAIErrorMessage(error: unknown) {
   const raw = error instanceof Error ? error.message : ''
-  return Object.entries(messages).find(([code]) => raw.includes(code))?.[1] ?? '文章 AI 请求失败，请检查设置后重试。'
+  return translateUI(Object.entries(messages).find(([code]) => raw.includes(code))?.[1] ?? 'articleErr_fallback')
 }
 
 export function useArticleAISettings(enabled = true) {

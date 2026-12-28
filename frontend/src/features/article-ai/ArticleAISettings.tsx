@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -24,16 +24,6 @@ const autoSaveDelayMs = 500
 type AutoDraftFieldKey = 'hanLimit' | 'englishLimit' | 'requestsPerHour' | 'tokensPerHour' | 'prompt'
 type ThresholdKey = 'minimumImportance' | 'minimumRelevance'
 
-const budgetSettings = [
-  { key: 'requestsPerHour', label: '每小时请求上限', min: 1, max: 1000, step: 1 },
-  { key: 'tokensPerHour', label: '每小时估算输入 token 上限', min: 1000, max: 2000000, step: 1 },
-] as const
-
-const thresholdSettings = [
-  { key: 'minimumImportance', label: '旧版评分最低重要性' },
-  { key: 'minimumRelevance', label: '旧版评分最低相关性' },
-] as const
-
 function parseBoundedInt(raw: string, min: number, max: number) {
   if (!/^\d+$/.test(raw)) return null
   const value = Number(raw)
@@ -42,6 +32,16 @@ function parseBoundedInt(raw: string, min: number, max: number) {
 
 export function ArticleAISettings() {
   const uiText = useUI()
+  const locale = useLocale()
+  const budgetSettings = [
+    { key: 'requestsPerHour', label: uiText('articleConfig_requests'), min: 1, max: 1000, step: 1 },
+    { key: 'tokensPerHour', label: uiText('articleConfig_tokens'), min: 1000, max: 2000000, step: 1 },
+  ] as const
+
+  const thresholdSettings = [
+    { key: 'minimumImportance', label: uiText('articleConfig_importance') },
+    { key: 'minimumRelevance', label: uiText('articleConfig_relevance') },
+  ] as const
   const settings = useArticleAISettings()
   const { value, currentValue, unmountedRef, saving, saveError, enqueueSave } = useArticleAISettingsQueue(settings.data)
   const [fieldDrafts, setFieldDrafts] = useState<Partial<Record<AutoDraftFieldKey, string>>>({})
@@ -150,9 +150,9 @@ export function ArticleAISettings() {
   if (!value) {
     return settings.isError ? (
       <SettingCard divided={false}>
-        <SettingEmpty title="无法读取文章 AI 设置" action={<Button size="sm" variant="outline" onClick={() => void settings.refetch()}>重新读取文章 AI 设置</Button>} />
+        <SettingEmpty title={uiText('articleConfig_failed')} action={<Button size="sm" variant="outline" onClick={() => void settings.refetch()}>{uiText('articleConfig_reload')}</Button>} />
       </SettingCard>
-    ) : <p role="status" className="text-[13px] text-muted-foreground">正在读取文章 AI 设置…</p>
+    ) : <p role="status" className="text-[13px] text-muted-foreground">{uiText('articleConfig_loading')}</p>
   }
 
   const busy = saving || testing
@@ -194,15 +194,15 @@ export function ArticleAISettings() {
   return <div className="space-y-6">
     <div className="space-y-6">
       <AssessmentPanel requests={value.requestsPerHour} tokens={value.tokensPerHour} />
-      <SettingSection title="自动评估">
+      <SettingSection title={uiText('articleConfig_auto')}>
         <SettingCard>
           <SettingRow>
-            <FieldLabel htmlFor="automatic-classification" className="font-normal">自动分类</FieldLabel>
+            <FieldLabel htmlFor="automatic-classification" className="font-normal">{uiText('articleConfig_classification')}</FieldLabel>
             <Switch id="automatic-classification" disabled={testing} checked={value.classification}
               onCheckedChange={classification => enqueueSave(current => ({ ...current, classification }))} />
           </SettingRow>
           <SettingRow>
-            <FieldLabel htmlFor="automatic-featured" className="font-normal">精选评分</FieldLabel>
+            <FieldLabel htmlFor="automatic-featured" className="font-normal">{uiText('articleConfig_featured')}</FieldLabel>
             <Switch id="automatic-featured" disabled={testing} checked={value.featured}
               onCheckedChange={featured => enqueueSave(current => ({ ...current, featured }))} />
           </SettingRow>
@@ -217,8 +217,8 @@ export function ArticleAISettings() {
               onCheckedChange={onOpen => enqueueSave(current => ({ ...current, summary: { ...(current.summary ?? defaultSummary), onOpen } }))} />
           </SettingRow>
           {([
-            { key: 'hanLimit', label: '中文短文阈值（字）' },
-            { key: 'englishLimit', label: '英文短文阈值（词）' },
+            { key: 'hanLimit', label: uiText('articleConfig_han') },
+            { key: 'englishLimit', label: uiText('articleConfig_english') },
           ] as const).map(({ key, label }) => {
             const raw = fieldDrafts[key] ?? (summary[key] > 0 ? String(summary[key]) : '')
             const valid = parseBoundedInt(raw, 1, Number.MAX_SAFE_INTEGER) !== null
@@ -252,12 +252,12 @@ export function ArticleAISettings() {
       </SettingSection>
 
       {showRules && (
-        <SettingSection title="规则与预算">
+        <SettingSection title={uiText('articleConfig_rules')}>
           <SettingCard>
             {value.classification && (
               <div className="p-3.5">
                 <Field>
-                  <FieldLabel htmlFor="classification-prompt">分类提示词</FieldLabel>
+                  <FieldLabel htmlFor="classification-prompt">{uiText('articleConfig_prompt')}</FieldLabel>
                   <Textarea
                     id="classification-prompt"
                     rows={3}
@@ -280,7 +280,7 @@ export function ArticleAISettings() {
                 <div key={key} className="space-y-2.5 px-3.5 py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <FieldLabel id={`article-ai-${key}`} className="font-normal">{label}</FieldLabel>
-                    <span className="range-value text-xs">{current.toFixed(2)}</span>
+                    <span className="range-value text-xs">{current.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                   </div>
                   <Slider
                     min={0}
@@ -288,7 +288,7 @@ export function ArticleAISettings() {
                     step={0.01}
                     disabled={testing}
                     value={[current]}
-                    thumbProps={{ 'aria-labelledby': `article-ai-${key}`, 'aria-valuetext': current.toFixed(2) }}
+                    thumbProps={{ 'aria-labelledby': `article-ai-${key}`, 'aria-valuetext': current.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}
                     onValueChange={([next]) => {
                       if (Number.isFinite(next)) {
                         setSliderDrafts(prev => ({ ...prev, [key]: Math.round(next * 100) / 100 }))
@@ -351,7 +351,7 @@ export function ArticleAISettings() {
             </div>
             <SettingRow className="bg-muted/25">
               <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                启用后会向已分配模型发送近期文章标题、摘要和部分正文。自动分类还会发送分类名称、描述及自定义提示词。
+                {uiText('articleConfig_privacy')}
               </p>
             </SettingRow>
           </SettingCard>
@@ -360,12 +360,12 @@ export function ArticleAISettings() {
       {saveError && <FieldError>{saveError}</FieldError>}
     </div>
 
-    <SettingSection title="效果试跑">
+    <SettingSection title={uiText('articleConfig_trial')}>
       <SettingCard>
         <SettingRow>
-          <span className="text-[13px]">选取近期文章测试当前分类或精选规则</span>
+          <span className="text-[13px]">{uiText('articleConfig_hint')}</span>
           <Button size="sm" variant="outline" onClick={() => setSampleOpen(true)}>
-            <AnimatedGlyph meaning="flask" />试跑一篇文章
+            <AnimatedGlyph meaning="flask" />{uiText('articleConfig_one')}
           </Button>
         </SettingRow>
       </SettingCard>
@@ -375,24 +375,24 @@ export function ArticleAISettings() {
       {sampleOpen && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>试跑文章 AI</DialogTitle>
+            <DialogTitle>{uiText('articleConfig_dialog')}</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="article-ai-sample">近期样本</FieldLabel>
+              <FieldLabel htmlFor="article-ai-sample">{uiText('articleConfig_samples')}</FieldLabel>
               <SearchableSelect
                 id="article-ai-sample"
-                label="近期样本"
+                label={uiText('articleConfig_samples')}
                 className="w-full"
                 placeholder={uiText('reader_choose')}
                 value={sample}
                 onValueChange={next => { setSample(next); setResult(undefined); setError('') }}
                 disabled={busy || !samples.data?.items.length}
-                options={(samples.data?.items ?? []).map(article => ({ value: article.id, label: article.title || '无标题' }))}
+                options={(samples.data?.items ?? []).map(article => ({ value: article.id, label: article.title || uiText('shell_untitled') }))}
               />
             </Field>
-            {samples.isError && <Button size="sm" variant="ghost" onClick={() => void samples.refetch()}>重新读取样本</Button>}
+            {samples.isError && <Button size="sm" variant="ghost" onClick={() => void samples.refetch()}>{uiText('articleConfig_reloadSamples')}</Button>}
             <Field>
               <FieldLabel htmlFor="article-ai-task">{uiText('common_purpose')}</FieldLabel>
               <SearchableSelect
@@ -402,14 +402,14 @@ export function ArticleAISettings() {
                 value={task}
                 disabled={busy}
                 onValueChange={next => { setTask(next); setResult(undefined); setError('') }}
-                options={[{ value: 'classification', label: '分类' }, { value: 'featured', label: '精选' }]}
+                options={[{ value: 'classification', label: uiText('categories') }, { value: 'featured', label: uiText('nav_featured') }]}
               />
             </Field>
             {error && <FieldError>{error}</FieldError>}
             {result && (
               <div role="status" className="space-y-2 rounded-lg border border-border bg-muted/35 p-3 text-[13px]">
                 {result.cached ? (
-                  <p>当前文章已评估。</p>
+                  <p>{uiText('articleConfig_evaluated')}</p>
                 ) : task === 'featured' ? (
                   <>
                     <ScoreDetails values={result.dimensions} evidence={result.evidence} />
@@ -420,20 +420,20 @@ export function ArticleAISettings() {
                     {result.matches.map(item => (
                       <li key={item.id} className="flex flex-wrap items-baseline gap-2">
                         <StatusBadge tone="active">{item.name} · {Math.round(item.confidence * 100)}%</StatusBadge>
-                        {item.confidence < (trialRules.data?.categories?.find(c => c.id === item.id)?.threshold ?? 0) && <span>未达阈值</span>}
+                        {item.confidence < (trialRules.data?.categories?.find(c => c.id === item.id)?.threshold ?? 0) && <span>{uiText('articleConfig_below')}</span>}
                         {item.reason && <span className="text-xs text-muted-foreground">{item.reason}</span>}
                       </li>
                     ))}
                   </ul>
-                ) : <p className="text-muted-foreground">无匹配分类。</p>}
+                ) : <p className="text-muted-foreground">{uiText('articleConfig_none')}</p>}
               </div>
             )}
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
-            {testing && <Button type="button" size="sm" variant="ghost" onClick={cancel}>取消评估</Button>}
-            <Button type="button" size="sm" variant="outline" disabled={busy || !sample} onClick={() => void evaluate(true)}>发送试跑</Button>
-            <Button type="button" size="sm" disabled={busy || !sample || !enabled} onClick={() => void evaluate(false)}>评估并应用</Button>
+            {testing && <Button type="button" size="sm" variant="ghost" onClick={cancel}>{uiText('articleConfig_cancel')}</Button>}
+            <Button type="button" size="sm" variant="outline" disabled={busy || !sample} onClick={() => void evaluate(true)}>{uiText('articleConfig_send')}</Button>
+            <Button type="button" size="sm" disabled={busy || !sample || !enabled} onClick={() => void evaluate(false)}>{uiText('articleConfig_apply')}</Button>
           </DialogFooter>
         </DialogContent>
       )}
