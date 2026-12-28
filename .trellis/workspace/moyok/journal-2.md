@@ -474,3 +474,28 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 97: 修复六项 Go 回归
+<!-- trellis-session: v=2 fp=76151453303a9117 -->
+
+**Date**: 2026-12-28
+**Task**: 修复六项 Go 回归
+**Branch**: `main`
+
+### Summary
+
+重建历史 v21 夹具，精简无人值守 OpenUI 提示，按外部渠道和结构化事件检验通知。全量 Go 测试通过。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c0068c45` | test: 通过历史迁移构造 v21 旧库并验证真实升级 |
+| `fc1ccb66` | fix: 移除无人值守 OpenUI 提示中冲突的交互示例 |
+| `207a5365` | test: 区分外部通知渠道与内置收件箱并核验告警日志 |
+| `29244a30` | docs: 记录六项 Go 回归验证及历史库构造规范 |
+
+### Status
+
+[OK] **Completed**

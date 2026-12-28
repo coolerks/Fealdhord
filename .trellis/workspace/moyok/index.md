@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-2.md`
-- **Total Sessions**: 96
+- **Total Sessions**: 97
 - **Last Active**: 2026-12-28
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-2.md` | ~476 | Active |
+| `journal-2.md` | ~501 | Active |
 | `journal-1.md` | ~1986 | Archived |
 <!-- @@@/auto:active-documents -->
 
@@ -30,6 +30,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 97 | 2026-12-28 | 修复六项 Go 回归 | `c0068c45`, `fc1ccb66`, `207a5365`, `29244a30` | `main` |
 | 96 | 2026-12-28 | 十语界面迁移与回归收尾 | `34c4b35b`, `987f5f8c`, `f706c764`, `d879be05`, `c63b6d3e`, `ce427f16` | `main` |
 | 95 | 2026-12-26 | Web 服务端发行与维护 | `4795d230`, `3bfbf1a1` | `main` |
 | 94 | 2026-12-26 | 折栈自托管 Web 与桌面密码保护阶段一至四 | `e8fca278` | `main` |
