@@ -2,13 +2,15 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { MotionGlobalConfig, processFrame } from 'motion'
 import { MotionConfig } from 'motion/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { AnimatedGlyph, IconMotionContext } from './animated-glyph'
 import { animatedIcons } from './icon-catalog'
 
-afterEach(() => { MotionGlobalConfig.useManualTiming = false })
+afterEach(() => { vi.useRealTimers(); MotionGlobalConfig.useManualTiming = false })
 
 it('StrictMode 首次悬停按需挂载的全部真实图标确实运动、归位并可重播', async () => {
+  // 无 Promise 的图标由 500 ms 定时器归位，须与 Motion 手动帧同步推进。
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   MotionGlobalConfig.useManualTiming = true
   processFrame(0)
   const names = Object.keys(animatedIcons) as (keyof typeof animatedIcons)[]
@@ -25,7 +27,7 @@ it('StrictMode 首次悬停按需挂载的全部真实图标确实运动、归�
   })
   const frames = new Map(names.map(name => [name, new Set<string>()]))
   for (let step = 1; step <= 750; step++) {
-    await act(async () => { processFrame(step * 16); await Promise.resolve() })
+    await act(async () => { processFrame(step * 16); vi.advanceTimersByTime(16); await Promise.resolve() })
     if (step % 4 !== 0) continue
     for (const [name, target] of targets) {
       const active = target.matches('[data-animating=true]') || target.querySelector('[data-animating=true]')
@@ -43,7 +45,7 @@ it('StrictMode 首次悬停按需挂载的全部真实图标确实运动、归�
   await act(async () => { processFrame(12200); await Promise.resolve() })
   expect(settings.querySelector('svg')?.style.transform).toContain('rotate(')
   for (let step = 1; step <= 250; step++) {
-    await act(async () => { processFrame(12200 + step * 16); await Promise.resolve() })
+    await act(async () => { processFrame(12200 + step * 16); vi.advanceTimersByTime(16); await Promise.resolve() })
   }
   expect(settings.querySelector('.icon-still')).toBeInTheDocument()
 }, 30000)

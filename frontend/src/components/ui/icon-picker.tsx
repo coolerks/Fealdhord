@@ -12,73 +12,69 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-const animatedMeta: Partial<Record<AnimatedIconName, string>> = {
-  'activity': '动态 脉冲 趋势',
-  'arrow-down-0-1': '排序 升序 数字',
-  'arrow-down-1-0': '排序 降序 数字',
-  'badge-alert': '警告 提醒 异常',
-  'bell': '通知 铃铛 提醒',
-  'blocks': '模块 积木 扩展 技能',
-  'book-text': '图书 文章 阅读 书籍',
-  'bookmark': '收藏 书签 星标',
-  'bot': '机器人 AI 智能',
-  'box': '盒子 归档 包裹',
-  'check-check': '已读 完成 双勾',
-  'check': '勾选 确认 完成',
-  'chevron-left': '左箭头 返回',
-  'chevron-right': '右箭头 展开',
-  'circle-check': '成功 完成 勾选',
-  'circle-dashed': '未读 虚线圆 待办',
-  'circle-help': '帮助 问号 关于',
-  'clipboard-check': '剪贴板 清单',
-  'clock': '时钟 时间 定时 日程',
-  'copy': '复制 文档',
-  'database-backup': '数据库 备份 存储',
-  'delete': '删除 退格 清理',
-  'download': '下载 导出',
-  'ellipsis': '更多 菜单',
-  'external-link': '外链 网页 链接',
-  'flask': '实验 科学 测试 化学',
-  'folder-open': '文件夹 目录 分类',
-  'folder-tree': '分类树 目录 层级',
-  'history': '历史 记录 时间',
-  'key': '密钥 钥匙 安全 密码',
-  'languages': '翻译 语言 国际',
-  'layers': '图层 列表 堆叠',
-  'layout-grid': '网格 瀑布流 视图',
-  'maximize': '最大化 全屏',
-  'message-square': '消息 对话 聊天 评论',
-  'minimize': '最小化 收起',
-  'monitor-cog': '系统 电脑 显示器 科技',
-  'moon': '深色 月亮 夜间',
-  'palette': '外观 调色板 设计 美术',
-  'panel-left-close': '收起侧栏',
-  'panel-left-open': '展开侧栏',
-  'panel-right-open': '右侧面板 抽屉',
-  'plus': '添加 新建 加号',
-  'radio-tower': '订阅 信号 RSS 广播',
-  'redo': '重做 前进',
-  'refresh-cw': '刷新 同步 更新',
-  'scan-text': '阅读 文本 扫描',
-  'search': '搜索 查找 放大镜',
-  'send': '发送 推送 分享',
-  'server': '服务器 后端 托管',
-  'settings': '设置 齿轮 配置',
-  'sliders-horizontal': '排版 滑块 调节 参数',
-  'sparkles': '精选 星光 AI 灵感',
-  'sun': '浅色 太阳 日间',
-  'undo': '撤销 返回',
-  'upload': '上传 导入',
-  'webhook': '接口 连接 MCP 钩子',
-  'wrench': '工具 扳手 维修 开发',
-  'x': '关闭 取消',
+const animatedMeta: Partial<Record<AnimatedIconName, [Parameters<ReturnType<typeof useUI>>[0], string]>> = {
+  'activity': ['glyph_activity', '动态 脉冲 趋势'],
+  'arrow-down-0-1': ['list_sort', '排序 升序 数字'],
+  'arrow-down-1-0': ['list_sort', '排序 降序 数字'],
+  'badge-alert': ['mcpEdit_warning', '警告 提醒 异常'],
+  'bell': ['notifications', '通知 铃铛 提醒'],
+  'blocks': ['glyph_blocks', '模块 积木 扩展 技能'],
+  'book-text': ['glyph_book', '图书 文章 阅读 书籍'],
+  'bookmark': ['action_favorite', '收藏 书签 星标'],
+  'bot': ['glyph_bot', '机器人 AI 智能'],
+  'box': ['glyph_box', '盒子 归档 包裹'],
+  'check-check': ['article_read', '已读 完成 双勾'],
+  'check': ['glyph_check', '勾选 确认 完成'],
+  'chevron-left': ['glyph_left', '左箭头 返回'],
+  'chevron-right': ['glyph_right', '右箭头 展开'],
+  'circle-check': ['glyph_success', '成功 完成 勾选'],
+  'circle-dashed': ['unread', '未读 虚线圆 待办'],
+  'circle-help': ['menu_help', '帮助 问号 关于'],
+  'clipboard-check': ['glyph_clipboard', '剪贴板 清单'],
+  'clock': ['glyph_clock', '时钟 时间 定时 日程'],
+  'copy': ['menu_copy', '复制 文档'],
+  'database-backup': ['glyph_database', '数据库 备份 存储'],
+  'delete': ['common_delete', '删除 退格 清理'],
+  'download': ['glyph_download', '下载 导出'],
+  'ellipsis': ['tools_more', '更多 菜单'],
+  'external-link': ['glyph_link', '外链 网页 链接'],
+  'flask': ['glyph_flask', '实验 科学 测试 化学'],
+  'folder-open': ['glyph_folder', '文件夹 目录 分类'],
+  'folder-tree': ['glyph_tree', '分类树 目录 层级'],
+  'history': ['menu_history', '历史 记录 时间'],
+  'key': ['glyph_key', '密钥 钥匙 安全 密码'],
+  'languages': ['action_translate', '翻译 语言 国际'],
+  'layers': ['glyph_layers', '图层 列表 堆叠'],
+  'layout-grid': ['glyph_grid', '网格 瀑布流 视图'],
+  'maximize': ['glyph_maximize', '最大化 全屏'],
+  'message-square': ['chatMsg_message', '消息 对话 聊天 评论'],
+  'minimize': ['cmd_minimize', '最小化 收起'],
+  'monitor-cog': ['glyph_system', '系统 电脑 显示器 科技'],
+  'moon': ['look_dark', '深色 月亮 夜间'],
+  'palette': ['glyph_appearance', '外观 调色板 设计 美术'],
+  'panel-left-close': ['glyph_collapse', '收起侧栏'],
+  'panel-left-open': ['shell_expand', '展开侧栏'],
+  'panel-right-open': ['glyph_panel', '右侧面板 抽屉'],
+  'plus': ['glyph_plus', '添加 新建 加号'],
+  'radio-tower': ['feeds', '订阅 信号 RSS 广播'],
+  'redo': ['menu_redo', '重做 前进'],
+  'refresh-cw': ['common_refresh', '刷新 同步 更新'],
+  'scan-text': ['day_read', '阅读 文本 扫描'],
+  'search': ['menu_search', '搜索 查找 放大镜'],
+  'send': ['share_send', '发送 推送 分享'],
+  'server': ['glyph_server', '服务器 后端 托管'],
+  'settings': ['settings', '设置 齿轮 配置'],
+  'sliders-horizontal': ['glyph_layout', '排版 滑块 调节 参数'],
+  'sparkles': ['nav_featured', '精选 星光 AI 灵感'],
+  'sun': ['look_light', '浅色 太阳 日间'],
+  'undo': ['menu_undo', '撤销 返回'],
+  'upload': ['glyph_upload', '上传 导入'],
+  'webhook': ['glyph_webhook', '接口 连接 MCP 钩子'],
+  'wrench': ['hub_tools', '工具 扳手 维修 开发'],
+  'x': ['common_close', '关闭 取消'],
 }
 
-const animatedList = (Object.keys(animatedIcons) as AnimatedIconName[]).map(name => ({
-  name,
-  search: `${name} ${animatedMeta[name] ?? ''}`.toLowerCase(),
-  title: animatedMeta[name]?.split(' ')[0] ?? name,
-}))
+const animatedNames = Object.keys(animatedIcons) as AnimatedIconName[]
 
 const staticKeywords: Record<string, string> = {
   Globe: '全球 网页 世界 国际 互联网',
@@ -161,9 +157,16 @@ export function IconPicker({
   const term = query.trim().toLowerCase()
 
   const filteredAnimated = useMemo(() => {
-    if (!term) return animatedList
-    return animatedList.filter(item => item.search.includes(term))
-  }, [term])
+    return animatedNames.map(name => {
+      const meta = animatedMeta[name]
+      const title = meta ? uiText(meta[0]) : ''
+      return {
+        name,
+        label: title ? `${title} (${name})` : name,
+        search: `${name} ${title} ${meta?.[1] ?? ''}`.toLowerCase(),
+      }
+    }).filter(item => !term || item.search.includes(term))
+  }, [term, uiText])
 
   const filteredStatic = useMemo(() => {
     if (!term) return staticList
@@ -191,9 +194,10 @@ export function IconPicker({
   }, [open, hasMore, tab, term, limit])
 
   const activeAnimated = resolveAnimatedIcon(value)
+  const displayKey = animatedMeta[activeAnimated ?? resolveAnimatedIcon(fallback) ?? 'folder-open']?.[0]
   const displayName = value.startsWith('lucide:')
     ? pascalToKebab(value.slice(7))
-    : (activeAnimated ? (animatedMeta[activeAnimated]?.split(' ')[0] ?? activeAnimated) : (animatedMeta[resolveAnimatedIcon(fallback) ?? 'folder-open']?.split(' ')[0] ?? fallback))
+    : displayKey ? uiText(displayKey) : activeAnimated ?? fallback
 
   return (
     <Popover.Root
@@ -282,10 +286,10 @@ export function IconPicker({
                     {filteredAnimated.slice(0, limit).map(item => {
                       const selected = activeAnimated === item.name
                       return (
-                        <SimpleTooltip key={item.name} content={`${item.title} (${item.name})`}>
+                        <SimpleTooltip key={item.name} content={item.label}>
                           <button
                             type="button"
-                            aria-label={`${item.title} (${item.name})`}
+                            aria-label={item.label}
                             aria-pressed={selected}
                             onClick={() => {
                               onChange(item.name)
