@@ -59,11 +59,10 @@ function pickRecommendedAsset(platform: PlatformKey): AssetItem | null {
 }
 
 export function HeroDownloadActions({
-  tone = 'ink',
   align = 'center',
   locale = i18n.defaultLanguage,
 }: {
-  tone?: 'ink' | 'night';
+  tone?: 'default' | 'ink' | 'night';
   align?: 'left' | 'center';
   locale?: Locale;
 }) {
@@ -83,16 +82,13 @@ export function HeroDownloadActions({
     ? formatMessage(m.heroDownloadPlatform, { platform: PLATFORM_LABEL[platform] })
     : m.heroDownloadFree;
 
-  const isNight = tone === 'night';
   const downloadHref = localePath(locale, '/download');
 
-  const primaryClass = isNight
-    ? 'inline-flex h-10 items-center justify-center gap-2 rounded-[2px] bg-[#edeee9] px-6 text-sm font-medium tracking-wider text-[#0b1013] transition-colors hover:bg-white'
-    : 'ink-btn-primary inline-flex h-10 items-center justify-center gap-2 px-6 text-sm font-medium tracking-wider';
+  const primaryClass =
+    'fh-btn-primary inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-medium';
 
-  const secondaryClass = isNight
-    ? 'inline-flex h-10 items-center justify-center gap-1.5 rounded-[2px] border border-white/25 bg-transparent px-5 text-sm font-medium tracking-wider text-[#d4dee0] transition-colors hover:border-white/50 hover:text-white'
-    : 'ink-btn-ghost inline-flex h-10 items-center justify-center gap-1.5 px-5 text-sm font-medium tracking-wider';
+  const secondaryClass =
+    'fh-btn-secondary inline-flex h-11 items-center justify-center gap-1.5 px-4 text-sm font-medium';
 
   return (
     <div
@@ -115,19 +111,19 @@ export function HeroDownloadActions({
           }}
           className={primaryClass}
         >
-          <Download className="size-3.5" />
+          <Download className="size-4" />
           <span>{primaryLabel}</span>
         </a>
       ) : (
         <Link href={downloadHref} className={primaryClass}>
-          <Download className="size-3.5" />
+          <Download className="size-4" />
           <span>{primaryLabel}</span>
         </Link>
       )}
 
       <Link href={downloadHref} className={secondaryClass}>
         <span>{m.heroAllPlatforms}</span>
-        <ArrowUpRight className="size-3.5 opacity-70" />
+        <ArrowUpRight className="size-4 opacity-60" />
       </Link>
     </div>
   );

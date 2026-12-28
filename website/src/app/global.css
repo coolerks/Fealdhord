@@ -15,381 +15,146 @@
 }
 
 /* ==========================================================================
-   折栈 Fealdhord — 中国水墨画卷 × 宋版线装善本官网系统 (Home Only)
-   零圆角盒堆砌 · 全扁平按钮 · 宣纸乌丝栏 · 彩墨动态风物
+   折栈 Fealdhord — Native Craft × Editorial Minimal (Direction A)
+   现代原生桌面 × 轻刊物感官网设计系统
    ========================================================================== */
-.fh-ink {
-  --ink-bg: #f5f4ef;
-  --ink-surface: #fbfbf8;
-  --ink-well: #ecebe4;
-  --ink-charcoal: #171c1d;
-  --ink-heavy: #2e3739;
-  --ink-muted: #586366;
-  --ink-faint: #889294;
-  --ink-line: rgba(23, 28, 29, 0.13);
-  --ink-line-strong: rgba(23, 28, 29, 0.28);
-  /* 传统矿物质彩墨 */
-  --ink-indigo: #235b73;
-  --ink-jade: #2e7a65;
-  --ink-ochre: #c6863d;
-  --ink-gold: #e0af48;
-  --ink-seal: #b83326;
-  --ink-seal-soft: rgba(184, 51, 38, 0.08);
-  background-color: var(--ink-bg);
-  color: var(--ink-charcoal);
+.fh-home {
+  --fh-bg: #fcfcfd;
+  --fh-surface: #ffffff;
+  --fh-subtle: #f4f5f7;
+  --fh-subtle-hover: #eceef2;
+  --fh-ink: #111827;
+  --fh-ink-2: #374151;
+  --fh-muted: #6b7280;
+  --fh-faint: #9ca3af;
+  --fh-border: rgba(17, 24, 39, 0.08);
+  --fh-border-strong: rgba(17, 24, 39, 0.14);
+  /* 源自 App Icon 的折页蓝 */
+  --fh-accent: #2563eb;
+  --fh-accent-hover: #1d4ed8;
+  --fh-accent-soft: rgba(37, 99, 235, 0.08);
+  --fh-accent-ring: rgba(37, 99, 235, 0.25);
+  background-color: var(--fh-bg);
+  color: var(--fh-ink);
 }
 
-.dark .fh-ink {
-  --ink-bg: #0b1013;
-  --ink-surface: #11181c;
-  --ink-well: #162026;
-  --ink-charcoal: #edeee9;
-  --ink-heavy: #cdd4d1;
-  --ink-muted: #91a0a5;
-  --ink-faint: #5e6e73;
-  --ink-line: rgba(237, 238, 233, 0.13);
-  --ink-line-strong: rgba(237, 238, 233, 0.26);
-  --ink-indigo: #5ca6c2;
-  --ink-jade: #55b398;
-  --ink-ochre: #dfa055;
-  --ink-gold: #f0c563;
-  --ink-seal: #e26354;
-  --ink-seal-soft: rgba(226, 99, 84, 0.14);
+.dark .fh-home {
+  --fh-bg: #0b0d10;
+  --fh-surface: #12151a;
+  --fh-subtle: #181c23;
+  --fh-subtle-hover: #1f252e;
+  --fh-ink: #f3f4f6;
+  --fh-ink-2: #d1d5db;
+  --fh-muted: #9ca3af;
+  --fh-faint: #6b7280;
+  --fh-border: rgba(255, 255, 255, 0.08);
+  --fh-border-strong: rgba(255, 255, 255, 0.16);
+  --fh-accent: #60a5fa;
+  --fh-accent-hover: #93c5fd;
+  --fh-accent-soft: rgba(96, 165, 250, 0.14);
+  --fh-accent-ring: rgba(96, 165, 250, 0.35);
 }
 
-/* 宋刻宋体主字体 */
-.font-ink {
+/* 轻刊物感衬线：仅用于大标题与极少量展示文字 */
+.font-editorial {
   font-family:
-    "Songti SC", "Source Han Serif SC", "Noto Serif SC", "STSong",
-    "Iowan Old Style", Georgia, serif;
+    "Iowan Old Style", "Newsreader", "Source Han Serif SC", "Noto Serif SC",
+    "Songti SC", Georgia, serif;
 }
 
-/* 宣纸自然纤维肌理 */
-.ink-xuan-paper {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='x'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23x)' opacity='0.03'/%3E%3C/svg%3E");
+/* 极克制的顶部折页蓝氛围光 */
+.fh-hero-wash {
+  background: radial-gradient(
+    ellipse 62% 48% at 50% -6%,
+    rgba(37, 99, 235, 0.09) 0%,
+    rgba(59, 130, 246, 0.03) 48%,
+    transparent 74%
+  );
 }
 
-/* 传统装裱画心框（零圆角盒感，外细墨线 + 宣纸白衬 + 内极细线） */
-.ink-scroll-mount {
-  background-color: var(--ink-surface);
-  border: 1px solid var(--ink-line-strong);
-  padding: 10px;
+.dark .fh-hero-wash {
+  background: radial-gradient(
+    ellipse 62% 48% at 50% -6%,
+    rgba(96, 165, 250, 0.14) 0%,
+    rgba(37, 99, 235, 0.04) 48%,
+    transparent 74%
+  );
 }
 
-@media (min-width: 640px) {
-  .ink-scroll-mount {
-    padding: 14px;
-  }
+/* 原生桌面窗口承载框 */
+.fh-window-frame {
+  background-color: var(--fh-surface);
+  border: 1px solid var(--fh-border-strong);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 32px -8px rgba(15, 23, 42, 0.08),
+    0 24px 64px -16px rgba(15, 23, 42, 0.06);
 }
 
-/* 古籍朱砂方印 */
-.ink-seal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.25px solid var(--ink-seal);
-  color: var(--ink-seal);
-  background-color: var(--ink-seal-soft);
-  border-radius: 2px;
-  line-height: 1;
+.dark .fh-window-frame {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 18px 44px -10px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset;
 }
 
-/* 纯粹扁平主按钮（无渐变、无阴影、无位移，微尖角如印章/书签） */
-.ink-btn-primary {
-  background-color: #1c4a5b;
-  color: #f5f4ef;
-  border: 1px solid #1c4a5b;
-  border-radius: 2px;
-  transition: background-color 150ms ease, border-color 150ms ease;
+/* 现代卡片容器 */
+.fh-card {
+  background-color: var(--fh-surface);
+  border: 1px solid var(--fh-border);
+  border-radius: 16px;
 }
 
-.ink-btn-primary:hover {
-  background-color: #143947;
-  border-color: #143947;
+/* 主按钮：原生质感圆角 */
+.fh-btn-primary {
+  background-color: #111827;
+  color: #ffffff;
+  border: 1px solid #111827;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.12);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 }
 
-.dark .ink-btn-primary {
-  background-color: #edeee9;
-  color: #0b1013;
-  border-color: #edeee9;
+.fh-btn-primary:hover {
+  background-color: #1f2937;
+  border-color: #1f2937;
 }
 
-.dark .ink-btn-primary:hover {
+.fh-btn-primary:active {
+  transform: scale(0.985);
+}
+
+.dark .fh-btn-primary {
+  background-color: #f3f4f6;
+  color: #0b0d10;
+  border-color: #f3f4f6;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.dark .fh-btn-primary:hover {
   background-color: #ffffff;
   border-color: #ffffff;
 }
 
-/* 纯粹扁平线框按钮 */
-.ink-btn-ghost {
-  background-color: transparent;
-  color: var(--ink-charcoal);
-  border: 1px solid var(--ink-line-strong);
-  border-radius: 2px;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+/* 次要按钮 */
+.fh-btn-secondary {
+  background-color: var(--fh-surface);
+  color: var(--fh-ink);
+  border: 1px solid var(--fh-border-strong);
+  border-radius: 10px;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
 }
 
-.ink-btn-ghost:hover {
-  border-color: var(--ink-indigo);
-  color: var(--ink-indigo);
-  background-color: rgba(35, 91, 115, 0.05);
+.fh-btn-secondary:hover {
+  background-color: var(--fh-subtle);
+  border-color: rgba(17, 24, 39, 0.22);
 }
 
-.ink-vertical {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
+.dark .fh-btn-secondary:hover {
+  border-color: rgba(255, 255, 255, 0.24);
 }
 
-/* ==========================================================================
-   水墨画风物微动效（纯 GPU transform / opacity，优雅舒缓）
-   ========================================================================== */
-@keyframes ink-cloud-drift {
-  0%, 100% {
-    transform: translate3d(-18px, 0, 0);
-  }
-  50% {
-    transform: translate3d(26px, -4px, 0);
-  }
-}
-
-@keyframes ink-cloud-drift-reverse {
-  0%, 100% {
-    transform: translate3d(20px, 0, 0);
-  }
-  50% {
-    transform: translate3d(-24px, 4px, 0);
-  }
-}
-
-@keyframes ink-bamboo-sway {
-  0%, 100% {
-    transform: rotate(-1.6deg);
-  }
-  50% {
-    transform: rotate(2.1deg);
-  }
-}
-
-@keyframes ink-bamboo-sway-alt {
-  0%, 100% {
-    transform: rotate(1.8deg);
-  }
-  50% {
-    transform: rotate(-1.5deg);
-  }
-}
-
-@keyframes ink-bird-glide {
-  0% {
-    transform: translate3d(-40px, 8px, 0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  50% {
-    transform: translate3d(45px, -12px, 0);
-    opacity: 0.95;
-  }
-  88% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translate3d(130px, -24px, 0);
-    opacity: 0;
-  }
-}
-
-@keyframes ink-boat-bob {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(-0.8deg);
-  }
-  50% {
-    transform: translate3d(5px, -3.5px, 0) rotate(1.2deg);
-  }
-}
-
-@keyframes ink-petal-fall {
-  0% {
-    transform: translate3d(0, -18px, 0) rotate(0deg);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.85;
-  }
-  60% {
-    transform: translate3d(-38px, 85px, 0) rotate(120deg);
-    opacity: 0.75;
-  }
-  100% {
-    transform: translate3d(-72px, 185px, 0) rotate(240deg);
-    opacity: 0;
-  }
-}
-
-@keyframes ink-sun-pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-
-@keyframes ink-ripple-sway {
-  0%, 100% {
-    transform: translate3d(-5px, 0, 0) scaleX(0.96);
-    opacity: 0.45;
-  }
-  50% {
-    transform: translate3d(6px, 0, 0) scaleX(1.06);
-    opacity: 0.78;
-  }
-}
-
-.ink-anim-cloud-1 {
-  animation: ink-cloud-drift 18s ease-in-out infinite;
-  will-change: transform;
-}
-
-.ink-anim-cloud-2 {
-  animation: ink-cloud-drift-reverse 22s ease-in-out infinite;
-  will-change: transform;
-}
-
-.ink-anim-bamboo-l {
-  transform-box: fill-box;
-  transform-origin: bottom left;
-  animation: ink-bamboo-sway 7.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.ink-anim-bamboo-r {
-  transform-box: fill-box;
-  transform-origin: bottom right;
-  animation: ink-bamboo-sway-alt 8.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.ink-anim-bird-1 {
-  animation: ink-bird-glide 16s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.ink-anim-bird-2 {
-  animation: ink-bird-glide 20s ease-in-out 5s infinite;
-  will-change: transform, opacity;
-}
-
-.ink-anim-boat {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-boat-bob 5.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-.ink-anim-petal-1 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-petal-fall 11s linear infinite;
-  will-change: transform, opacity;
-}
-
-.ink-anim-petal-2 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-petal-fall 14s linear 4s infinite;
-  will-change: transform, opacity;
-}
-
-.ink-anim-petal-3 {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-petal-fall 13s linear 7.5s infinite;
-  will-change: transform, opacity;
-}
-
-.ink-anim-sun {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-sun-pulse 8s ease-in-out infinite;
-}
-
-.ink-anim-ripple {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ink-ripple-sway 6s ease-in-out infinite;
-}
-
-/* 三行无缝无限轮播动画（GPU 合成 + 悬停暂停 + 尊重减弱动效） */
-@keyframes fealdhord-marquee-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes fealdhord-marquee-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.fealdhord-marquee-mask {
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 8%,
-    black 92%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 8%,
-    black 92%,
-    transparent 100%
-  );
-}
-
-.fealdhord-marquee-track {
-  display: flex;
-  width: max-content;
-  will-change: transform;
-}
-
-.fealdhord-marquee-track[data-direction='left'] {
-  animation: fealdhord-marquee-left var(--marquee-duration, 90s) linear infinite;
-}
-
-.fealdhord-marquee-track[data-direction='right'] {
-  animation: fealdhord-marquee-right var(--marquee-duration, 85s) linear infinite;
-}
-
-.fealdhord-marquee-row:hover .fealdhord-marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fealdhord-marquee-track,
-  .ink-anim-cloud-1,
-  .ink-anim-cloud-2,
-  .ink-anim-bamboo-l,
-  .ink-anim-bamboo-r,
-  .ink-anim-bird-1,
-  .ink-anim-bird-2,
-  .ink-anim-boat,
-  .ink-anim-petal-1,
-  .ink-anim-petal-2,
-  .ink-anim-petal-3,
-  .ink-anim-sun,
-  .ink-anim-ripple {
-    animation: none !important;
-  }
+.fh-btn-secondary:active {
+  transform: scale(0.985);
 }

@@ -71,7 +71,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
         aria-expanded={open}
         aria-haspopup="listbox"
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-[2px] px-2 text-xs text-[#586366] transition-colors hover:text-[#171c1d] dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#6b7280] transition-colors hover:bg-black/[0.04] hover:text-[#111827] dark:text-[#9ca3af] dark:hover:bg-white/[0.06] dark:hover:text-[#f3f4f6]"
       >
         <Globe className="size-3.5" />
         <span className="hidden sm:inline">{currentItem.name}</span>
@@ -81,7 +81,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1.5 w-48 rounded-lg border border-[rgba(23,28,29,0.14)] bg-[#f9f8f4] p-1.5 text-[#171c1d] shadow-lg dark:border-white/15 dark:bg-[#11171b] dark:text-[#edeee9]">
+        <div className="absolute right-0 top-full z-50 mt-1.5 w-48 rounded-xl border border-black/[0.09] bg-white p-1.5 text-[#111827] shadow-lg shadow-black/[0.08] dark:border-white/[0.12] dark:bg-[#14171d] dark:text-[#f3f4f6] dark:shadow-black/40">
           <input
             ref={inputRef}
             type="text"
@@ -89,11 +89,11 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder={m.langSearchPlaceholder}
             aria-label={m.langSearchPlaceholder}
-            className="mb-1.5 w-full rounded border border-[rgba(23,28,29,0.12)] bg-transparent px-2 py-1 text-xs outline-none focus:border-[#b83326] dark:border-white/15 dark:focus:border-[#e26354]"
+            className="mb-1.5 w-full rounded-lg border border-black/[0.08] bg-[#f4f5f7]/70 px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-[#2563eb] focus:bg-white dark:border-white/[0.1] dark:bg-white/[0.04] dark:focus:border-[#60a5fa] dark:focus:bg-[#181c23]"
           />
           <ul role="listbox" aria-label={m.langLabel} className="max-h-60 overflow-y-auto">
             {filtered.length === 0 ? (
-              <li className="px-2 py-2 text-center text-xs text-[#586366] dark:text-[#91a0a5]">
+              <li className="px-2 py-2 text-center text-xs text-[#6b7280] dark:text-[#9ca3af]">
                 {m.langNoMatch}
               </li>
             ) : (
@@ -104,14 +104,14 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
                     <button
                       type="button"
                       onClick={() => handleSelect(item.locale)}
-                      className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs transition-colors ${
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
                         active
-                          ? 'bg-[rgba(23,28,29,0.08)] font-medium dark:bg-white/10'
-                          : 'hover:bg-[rgba(23,28,29,0.05)] dark:hover:bg-white/5'
+                          ? 'bg-[#2563eb]/10 font-medium text-[#1d4ed8] dark:bg-[#60a5fa]/15 dark:text-[#93c5fd]'
+                          : 'hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
                       }`}
                     >
                       <span>{item.name}</span>
-                      {active && <Check className="size-3.5 text-[#b83326] dark:text-[#e26354]" />}
+                      {active && <Check className="size-3.5 text-[#2563eb] dark:text-[#60a5fa]" />}
                     </button>
                   </li>
                 );

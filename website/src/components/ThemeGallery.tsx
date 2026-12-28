@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { RealAppEmbed } from '@/components/RealAppEmbed';
 import themesData from '@/data/builtin-themes.json';
 import { localizeTheme } from '@/data/themes-i18n';
@@ -41,7 +42,7 @@ const FEATURED_IDS = [
 ];
 
 export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Locale }) {
-  const [themeId, setThemeId] = useState<string>('builtin:sujian');
+  const [themeId, setThemeId] = useState<string>('builtin:editorial');
   const [previewMode, setPreviewMode] = useState<'light' | 'dark'>('light');
   const [expanded, setExpanded] = useState<boolean>(false);
   const m = getMessages(locale);
@@ -56,53 +57,50 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
   return (
     <section
       id="themes"
-      className="mx-auto w-full max-w-[1200px] px-5 py-24 sm:px-8 sm:py-32"
+      className="mx-auto w-full max-w-[1160px] px-5 py-20 sm:px-8 sm:py-28"
     >
-      <div className="flex flex-col gap-6 border-b border-[var(--ink-line)] pb-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex items-center gap-2.5 text-xs tracking-[0.16em] text-[var(--ink-faint)]">
-            <span className="ink-seal size-5 font-ink text-[11px] font-semibold">
-              {m.themesSeal}
-            </span>
-            <span className="font-ink">{m.themesEyebrow}</span>
-          </div>
-          <h2 className="font-ink mt-3 text-3xl font-semibold tracking-[0.04em] text-[var(--ink-charcoal)] sm:text-4xl">
+          <p className="text-xs font-medium tracking-[0.06em] uppercase text-[var(--fh-accent)]">
+            {m.themesEyebrow}
+          </p>
+          <h2 className="font-editorial mt-2.5 text-3xl font-semibold tracking-[-0.02em] text-[var(--fh-ink)] sm:text-4xl">
             {m.themesHeading}
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-6 font-ink text-xs tracking-[0.12em]">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center rounded-lg border border-[var(--fh-border)] bg-[var(--fh-subtle)] p-0.5 text-xs font-medium">
             <button
               type="button"
               onClick={() => setPreviewMode('light')}
-              className={`pb-1 transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all ${
                 previewMode === 'light'
-                  ? 'border-b border-[var(--ink-seal)] text-[var(--ink-charcoal)]'
-                  : 'text-[var(--ink-faint)] hover:text-[var(--ink-charcoal)]'
+                  ? 'bg-[var(--fh-surface)] text-[var(--fh-ink)] shadow-xs'
+                  : 'text-[var(--fh-muted)] hover:text-[var(--fh-ink)]'
               }`}
             >
-              {m.themesLight}
+              <Sun className="size-3.5" />
+              <span>{m.themesLight}</span>
             </button>
             <button
               type="button"
               onClick={() => setPreviewMode('dark')}
-              className={`pb-1 transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 transition-all ${
                 previewMode === 'dark'
-                  ? 'border-b border-[var(--ink-seal)] text-[var(--ink-charcoal)]'
-                  : 'text-[var(--ink-faint)] hover:text-[var(--ink-charcoal)]'
+                  ? 'bg-[var(--fh-surface)] text-[var(--fh-ink)] shadow-xs'
+                  : 'text-[var(--fh-muted)] hover:text-[var(--fh-ink)]'
               }`}
             >
-              {m.themesDark}
+              <Moon className="size-3.5" />
+              <span>{m.themesDark}</span>
             </button>
           </div>
-
-          <span className="text-[var(--ink-line-strong)]">|</span>
 
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="pb-1 text-[var(--ink-indigo)] transition-opacity hover:opacity-75"
+            className="rounded-lg border border-[var(--fh-border)] bg-[var(--fh-surface)] px-3 py-1.5 text-xs font-medium text-[var(--fh-ink-2)] transition-colors hover:bg-[var(--fh-subtle)] hover:text-[var(--fh-ink)]"
           >
             {expanded
               ? m.themesCollapse
@@ -111,7 +109,7 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-stretch gap-2">
+      <div className="mt-8 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
         {visibleThemes.map((t) => {
           const p = t.preview[previewMode];
           const active = t.id === themeId;
@@ -120,21 +118,21 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
               key={t.id}
               type="button"
               onClick={() => setThemeId(t.id)}
-              className={`group flex min-w-[74px] flex-1 basis-[74px] flex-col justify-between border px-2.5 py-3 text-left transition-colors ${
+              className={`group flex flex-col justify-between rounded-xl border p-2 text-left transition-all ${
                 active
-                  ? 'border-[var(--ink-seal)] bg-[var(--ink-surface)]'
-                  : 'border-[var(--ink-line)] bg-[var(--ink-surface)]/65 hover:border-[var(--ink-line-strong)] hover:bg-[var(--ink-surface)]'
+                  ? 'border-[var(--fh-accent)] bg-[var(--fh-surface)] ring-2 ring-[var(--fh-accent-ring)]'
+                  : 'border-[var(--fh-border)] bg-[var(--fh-surface)] hover:border-[var(--fh-border-strong)]'
               }`}
             >
               <div
-                className="flex h-7 w-full items-center justify-between border px-1.5"
+                className="flex h-8 w-full items-center justify-between overflow-hidden rounded-md border px-1.5"
                 style={{
                   backgroundColor: p.background,
                   borderColor: p.border,
                 }}
               >
                 <span
-                  className="h-3.5 w-1.5"
+                  className="h-4 w-2 rounded-[2px]"
                   style={{ backgroundColor: p.sidebar }}
                 />
                 <span
@@ -143,45 +141,36 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
                 />
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between gap-1">
-                <span className="truncate font-ink text-xs tracking-wider text-[var(--ink-charcoal)]">
-                  {t.name}
-                </span>
-                {active && (
-                  <span className="size-1.5 shrink-0 bg-[var(--ink-seal)]" />
-                )}
-              </div>
+              <span className="mt-2 truncate text-[12px] font-medium text-[var(--fh-ink)]">
+                {t.name}
+              </span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
-        <div className="flex items-center gap-2.5">
-          <span className="ink-seal px-1.5 py-0.5 font-ink text-[10px]">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--fh-muted)]">
+        <div className="flex items-center gap-2">
+          <span className="rounded-md bg-[var(--fh-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--fh-accent)]">
             {m.themesSelected}
           </span>
-          <span className="font-ink font-semibold tracking-wider text-[var(--ink-charcoal)]">
-            {current.name}
-          </span>
-          <span className="text-[var(--ink-faint)]">·</span>
+          <span className="font-semibold text-[var(--fh-ink)]">{current.name}</span>
+          <span className="text-[var(--fh-faint)]">·</span>
           <span>{current.description}</span>
         </div>
-        <span className="font-ink text-[11px] tracking-wider text-[var(--ink-faint)]">
-          {m.themesAiHint}
-        </span>
+        <span className="text-[11.5px] text-[var(--fh-faint)]">{m.themesAiHint}</span>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4">
         <RealAppEmbed
-          variant="ink"
+          variant="showcase"
           locale={locale}
           embedMode="full"
           scene="articles"
           themeId={themeId}
           mode={previewMode}
           clickToInteract
-          height={640}
+          height={620}
           title={formatMessage(m.themesPreviewTitle, { name: current.name })}
         />
       </div>

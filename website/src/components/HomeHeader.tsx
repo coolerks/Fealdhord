@@ -42,16 +42,20 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
   };
 
   return (
-    <header className="sticky top-0 z-40 h-14 w-full border-b border-[rgba(23,28,29,0.1)] bg-[#f5f4ef]/88 backdrop-blur-md dark:border-[rgba(237,238,233,0.1)] dark:bg-[#0b1013]/88">
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-5 sm:px-8">
+    <header className="sticky top-0 z-40 h-14 w-full border-b border-black/[0.06] bg-[#fcfcfd]/82 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0b0d10]/82">
+      <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between px-5 sm:px-8">
         <Link
           href={localePath(locale, '/')}
-          className="inline-flex items-center gap-2.5 text-[#171c1d] dark:text-[#edeee9]"
+          className="inline-flex items-center gap-2.5 text-[#111827] transition-opacity hover:opacity-85 dark:text-[#f3f4f6]"
         >
-          <span className="inline-flex size-6 items-center justify-center rounded-[2px] border border-[#b83326] bg-[#b83326]/10 font-ink text-xs font-semibold text-[#b83326] dark:border-[#e26354] dark:bg-[#e26354]/15 dark:text-[#e26354]">
-            {m.sealMark}
-          </span>
-          <span className="font-ink text-[17px] font-semibold tracking-[0.14em]">{m.brandShort}</span>
+          <img
+            src="/appicon.png"
+            alt=""
+            width={26}
+            height={26}
+            className="size-[26px] rounded-[7px] shadow-xs ring-1 ring-black/[0.07] dark:ring-white/[0.12]"
+          />
+          <span className="text-[15px] font-semibold tracking-[-0.01em]">{m.brandShort}</span>
         </Link>
 
         <nav aria-label={m.navAria} className="hidden items-center gap-7 md:flex">
@@ -59,19 +63,19 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
             <Link
               key={item.href}
               href={item.href}
-              className="font-ink text-[14px] tracking-[0.08em] text-[#586366] transition-colors hover:text-[#171c1d] dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
+              className="text-[13.5px] font-medium text-[#6b7280] transition-colors hover:text-[#111827] dark:text-[#9ca3af] dark:hover:text-[#f3f4f6]"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <a
             href="https://github.com/coolerks/Fealdhord"
             target="_blank"
             rel="noreferrer"
-            className="hidden text-xs tracking-wider text-[#586366] transition-colors hover:text-[#171c1d] lg:inline-flex dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
+            className="hidden rounded-lg px-2 py-1.5 text-[13px] font-medium text-[#6b7280] transition-colors hover:bg-black/[0.04] hover:text-[#111827] lg:inline-flex dark:text-[#9ca3af] dark:hover:bg-white/[0.06] dark:hover:text-[#f3f4f6]"
           >
             GitHub
           </a>
@@ -83,14 +87,14 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
             onClick={toggleTheme}
             aria-label={isDark ? m.navSwitchLight : m.navSwitchDark}
             title={isDark ? m.navSwitchLight : m.navSwitchDark}
-            className="inline-flex size-8 items-center justify-center rounded-[2px] text-[#586366] transition-colors hover:text-[#171c1d] dark:text-[#91a0a5] dark:hover:text-[#edeee9]"
+            className="inline-flex size-8 items-center justify-center rounded-lg text-[#6b7280] transition-colors hover:bg-black/[0.04] hover:text-[#111827] dark:text-[#9ca3af] dark:hover:bg-white/[0.06] dark:hover:text-[#f3f4f6]"
           >
             {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
 
           <Link
             href={localePath(locale, '/download')}
-            className="ink-btn-primary inline-flex h-8 items-center justify-center px-3.5 font-ink text-[13px] tracking-[0.08em]"
+            className="fh-btn-primary ml-1 inline-flex h-8 items-center justify-center rounded-lg px-3.5 text-[13px] font-medium"
           >
             {m.navDownload}
           </Link>
@@ -99,7 +103,7 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={m.navOpenMenu}
-            className="inline-flex size-8 items-center justify-center text-[#171c1d] md:hidden dark:text-[#edeee9]"
+            className="inline-flex size-8 items-center justify-center rounded-lg text-[#111827] hover:bg-black/[0.04] md:hidden dark:text-[#f3f4f6] dark:hover:bg-white/[0.06]"
           >
             {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
@@ -107,14 +111,14 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
       </div>
 
       {mobileOpen && (
-        <div className="border-b border-[rgba(23,28,29,0.1)] bg-[#f5f4ef] px-5 py-3 md:hidden dark:border-white/10 dark:bg-[#0b1013]">
-          <nav className="flex flex-col gap-1">
+        <div className="border-b border-black/[0.06] bg-[#fcfcfd] px-5 py-3 md:hidden dark:border-white/[0.08] dark:bg-[#0b0d10]">
+          <nav className="flex flex-col gap-0.5">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className="py-2 font-ink text-sm tracking-[0.08em] text-[#171c1d] dark:text-[#edeee9]"
+                className="rounded-lg px-2 py-2 text-sm font-medium text-[#111827] hover:bg-black/[0.04] dark:text-[#f3f4f6] dark:hover:bg-white/[0.06]"
               >
                 {item.label}
               </Link>
@@ -123,7 +127,7 @@ export function HomeHeader({ locale = i18n.defaultLanguage }: { locale?: Locale 
               href="https://github.com/coolerks/Fealdhord"
               target="_blank"
               rel="noreferrer"
-              className="py-2 text-sm text-[#586366] dark:text-[#91a0a5]"
+              className="rounded-lg px-2 py-2 text-sm text-[#6b7280] hover:bg-black/[0.04] dark:text-[#9ca3af] dark:hover:bg-white/[0.06]"
             >
               {m.navGithubRepo}
             </a>
