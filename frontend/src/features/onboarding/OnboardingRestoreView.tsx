@@ -286,9 +286,9 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
                     <button
                       type="button"
                       aria-label={uiText('backupUI_endpointHelp')}
-                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                      <AnimatedGlyph meaning="circle-help" className="size-3 [&_svg]:size-3" />
                     </button>
                   </HoverCardTrigger>
                   <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
@@ -329,9 +329,9 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
                     <button
                       type="button"
                       aria-label={uiText('backupUI_prefixHelp')}
-                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                      <AnimatedGlyph meaning="circle-help" className="size-3 [&_svg]:size-3" />
                     </button>
                   </HoverCardTrigger>
                   <HoverCardContent align="start" className="w-72 space-y-1.5 text-xs leading-relaxed">
@@ -401,9 +401,9 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
                     <button
                       type="button"
                       aria-label={uiText('backupUI_accessHelp')}
-                      className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground/80 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <AnimatedGlyph meaning="circle-help" className="size-3.5" />
+                      <AnimatedGlyph meaning="circle-help" className="size-3 [&_svg]:size-3" />
                     </button>
                   </HoverCardTrigger>
                   <HoverCardContent align="start" className="w-80 space-y-2.5 text-xs leading-relaxed">

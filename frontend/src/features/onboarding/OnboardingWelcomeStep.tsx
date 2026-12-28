@@ -3,6 +3,8 @@ import { webMode } from '@/lib/access'
 import { Check } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { FieldLabel } from '@/components/ui/field'
+import { Switch } from '@/components/ui/switch'
 import { SettingCard, SettingRow } from '@/features/settings/settings-primitives'
 import appIcon from '../../../../build/appicon.png'
 
@@ -10,7 +12,6 @@ export function OnboardingWelcomeStep({ onOpenRestore }: { onOpenRestore: () => 
   const uiText = useUI()
   const language = useLanguage()
   const locale = useLocale()
-  const activeLocaleLabel = languageOptions.find(item => item.value === locale)?.label ?? locale
   const isSystem = language === 'system'
 
   return (
@@ -26,20 +27,16 @@ export function OnboardingWelcomeStep({ onOpenRestore }: { onOpenRestore: () => 
             <AnimatedGlyph meaning="languages" className="size-4 shrink-0 text-muted-foreground [&_svg]:size-4" />
             <span className="text-[13px] font-medium">{uiText('language')}</span>
           </div>
-          <button
-            type="button"
-            aria-pressed={isSystem}
-            onClick={() => choose('system')}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors ${
-              isSystem
-                ? 'border-primary bg-primary/10 font-medium text-primary'
-                : 'border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-            }`}
-          >
-            {isSystem && <Check className="size-3 shrink-0" />}
-            <span>{uiText('system')}</span>
-            <span className="opacity-65">· {activeLocaleLabel}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <FieldLabel htmlFor="ob-lang-system" className="text-xs font-normal text-muted-foreground">
+              {uiText('system')}
+            </FieldLabel>
+            <Switch
+              id="ob-lang-system"
+              checked={isSystem}
+              onCheckedChange={checked => choose(checked ? 'system' : locale)}
+            />
+          </div>
         </SettingRow>
 
         <div
@@ -48,20 +45,20 @@ export function OnboardingWelcomeStep({ onOpenRestore }: { onOpenRestore: () => 
           className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-5"
         >
           {languageOptions.map(option => {
-            const selected = language === option.value
+            const active = isSystem ? option.value === locale : language === option.value
             return (
               <button
                 key={option.value}
                 type="button"
-                aria-pressed={selected}
+                aria-pressed={active}
                 onClick={() => choose(option.value)}
                 className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs transition-colors ${
-                  selected
-                    ? 'border-primary bg-primary/10 font-medium text-primary ring-1 ring-primary/20'
-                    : 'border-border/80 bg-background/60 text-foreground/85 hover:border-foreground/30 hover:bg-muted/50'
+                  active
+                    ? 'border-foreground/20 bg-accent font-medium text-foreground shadow-2xs'
+                    : 'border-border/75 bg-background/60 text-muted-foreground hover:border-foreground/25 hover:bg-muted/50 hover:text-foreground'
                 }`}
               >
-                {selected && <Check className="size-3 shrink-0" />}
+                {active && <Check className="size-3 shrink-0" />}
                 <span className="truncate">{option.label}</span>
               </button>
             )
