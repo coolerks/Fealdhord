@@ -34,6 +34,16 @@
   --fh-accent-hover: #1d4ed8;
   --fh-accent-soft: rgba(37, 99, 235, 0.08);
   --fh-accent-ring: rgba(37, 99, 235, 0.25);
+  /* 独立杂志风套印插画色板（浅色：晨光纸面印刷） */
+  --fh-art-ink: #1e2530;
+  --fh-art-paper: #f7f3eb;
+  --fh-art-paper-2: #eae2d3;
+  --fh-art-blue: #3b82f6;
+  --fh-art-blue-soft: #dbeafe;
+  --fh-art-amber: #e59a3c;
+  --fh-art-amber-soft: #fef0d6;
+  --fh-art-sage: #4d8b6f;
+  --fh-art-night-sky: #1e293b;
   background-color: var(--fh-bg);
   color: var(--fh-ink);
 }
@@ -53,6 +63,16 @@
   --fh-accent-hover: #93c5fd;
   --fh-accent-soft: rgba(96, 165, 250, 0.14);
   --fh-accent-ring: rgba(96, 165, 250, 0.35);
+  /* 独立杂志风套印插画色板（深色：夜灯书房） */
+  --fh-art-ink: #d5dce6;
+  --fh-art-paper: #1b2029;
+  --fh-art-paper-2: #252c38;
+  --fh-art-blue: #60a5fa;
+  --fh-art-blue-soft: rgba(96, 165, 250, 0.22);
+  --fh-art-amber: #f5b85c;
+  --fh-art-amber-soft: rgba(245, 184, 92, 0.2);
+  --fh-art-sage: #6db896;
+  --fh-art-night-sky: #0f172a;
 }
 
 /* 现代无衬线展示字体（Windows / macOS 均保持利落一致，避免回退粗宋体） */

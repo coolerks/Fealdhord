@@ -119,9 +119,9 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="flex flex-col lg:col-span-4 lg:pt-2 lg:pr-4">
-          <div className="mb-6 flex h-[112px] items-center justify-start rounded-2xl border border-[var(--fh-border)] bg-[var(--fh-subtle)]/55 px-5">
-            <ActiveArt className="h-[92px] w-[144px]" />
+        <div className="flex flex-col lg:col-span-4 lg:pt-1 lg:pr-4">
+          <div className="mb-5">
+            <ActiveArt className="h-[146px] w-[262px] max-w-full" />
           </div>
 
           <span className="inline-flex w-fit items-center rounded-md bg-[var(--fh-accent-soft)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--fh-accent)]">

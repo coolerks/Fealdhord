@@ -6,7 +6,10 @@ import { FeatureShowcase } from '@/components/FeatureShowcase';
 import { ThemeGallery } from '@/components/ThemeGallery';
 import { HomeFaq } from '@/components/HomeFaq';
 import { HomeFooter } from '@/components/HomeFooter';
-import { HeroFoldBackdrop } from '@/components/EditorialIllustrations';
+import {
+  HeroMorningSides,
+  OwnershipSanctuary,
+} from '@/components/EditorialIllustrations';
 import releasesData from '@/data/releases.json';
 import { localePath, resolveLocale } from '@/lib/i18n';
 import { getMessages } from '@/i18n';
@@ -101,9 +104,9 @@ export default async function HomePage({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-2 -z-10 mx-auto hidden max-w-[1320px] overflow-hidden lg:block"
+          className="pointer-events-none absolute inset-x-0 top-6 -z-10 mx-auto hidden max-w-[1360px] overflow-hidden xl:block"
         >
-          <HeroFoldBackdrop className="h-[380px] w-full" />
+          <HeroMorningSides className="h-[340px] w-full" />
         </div>
 
         <div className="mx-auto w-full max-w-[1160px] px-5 sm:px-8">
@@ -205,13 +208,19 @@ export default async function HomePage({
         id="ownership"
         className="mx-auto w-full max-w-[1160px] px-5 py-20 sm:px-8 sm:py-28"
       >
-        <div className="mb-10 max-w-3xl">
-          <p className="text-xs font-medium tracking-[0.06em] uppercase text-[var(--fh-accent)]">
-            {m.ownershipEyebrow}
-          </p>
-          <h2 className="font-editorial mt-2.5 text-3xl font-semibold tracking-[-0.02em] text-[var(--fh-ink)] sm:text-4xl">
-            {m.ownershipHeading}
-          </h2>
+        <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-medium tracking-[0.06em] uppercase text-[var(--fh-accent)]">
+              {m.ownershipEyebrow}
+            </p>
+            <h2 className="font-editorial mt-2.5 text-3xl font-semibold tracking-[-0.02em] text-[var(--fh-ink)] sm:text-4xl">
+              {m.ownershipHeading}
+            </h2>
+          </div>
+
+          <div className="shrink-0">
+            <OwnershipSanctuary className="h-[118px] w-[288px] sm:h-[132px] sm:w-[320px]" />
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12">

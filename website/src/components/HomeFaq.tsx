@@ -43,8 +43,8 @@ export function HomeFaq({ locale = i18n.defaultLanguage }: { locale?: Locale }) 
               <ArrowUpRight className="size-4" />
             </Link>
           </div>
-          <div className="mt-10 hidden lg:block">
-            <FaqReadingCorner className="h-[196px] w-[224px]" />
+          <div className="mt-8 hidden lg:block">
+            <FaqReadingCorner className="h-[224px] w-[266px]" />
           </div>
         </div>
 
