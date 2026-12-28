@@ -328,7 +328,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
     loading={loading}
     containerRef={articleEl}
     viewportRef={content}
-    contentKey={`${articleID}:${view}:${body.html.length}:${translation.effectiveDisplayMode}:${translation.record?.updatedAt ?? 0}`}
+    contentKey={findContentKey}
     onDone={dismissActiveFind}
    />
    <article ref={articleEl} style={{maxWidth:preferences.reader_width,fontSize:preferences.reader_font_size,lineHeight:preferences.reader_line_height,...readerFontStyle(preferences.reader_font_family)}}><p className="reader-byline">

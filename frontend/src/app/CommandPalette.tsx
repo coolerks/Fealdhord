@@ -35,7 +35,6 @@ import type { RecentPaletteEntry } from '@/lib/command-history'
 import { fuzzyMatchText, scoreSearchableItem } from '@/lib/fuzzy-search'
 import { HighlightText as ArticleHighlightText } from '@/features/articles/HighlightText'
 import { pushSearchHistory } from '@/lib/search-history'
-import { requestReaderSearchJump } from '@/lib/reader-find'
 import type { MatchRange } from '@/lib/fuzzy-search'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { libraryAPI } from '@/lib/library-api'
@@ -533,7 +532,7 @@ export function CommandPalette() {
   }
 
   function openArticleItem(article: Article, inBrowser = false) {
-    const currentQuery = trimmed
+    const currentQuery = debouncedQuery
     recordPaletteUsage({
       key: `article:${article.id}`,
       kind: 'article',
@@ -548,10 +547,7 @@ export function CommandPalette() {
     }
     leaveSettingsAndChat()
     cacheArticle(client, article)
-    if (currentQuery) {
-      requestReaderSearchJump(article.id, currentQuery)
-    }
-    useWorkspace.getState().requestOpenArticle(article.id)
+    useWorkspace.getState().requestOpenArticle(article.id, currentQuery)
   }
 
   function openSubscription(kind: 'category' | 'feed', id: string, title: string, toggleView = false) {

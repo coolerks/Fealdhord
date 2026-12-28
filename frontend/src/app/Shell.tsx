@@ -293,13 +293,12 @@ export function Shell() {
 
   const favorite = useCallback((id:string)=>runCommand('favorite',client,id),[client])
   const read = useCallback((id:string)=>runCommand('read',client,id),[client])
-  const open = useCallback((id: string) => {
+  const open = useCallback((id: string, searchQuery?: string) => {
     const found = data.find(article => article.id === id) ?? findCachedArticle(client, id)
     if (found) cacheArticle(client, found)
     const state = useWorkspace.getState()
-    if (state.searchOpen && state.search.trim()) {
-      requestReaderSearchJump(id, state.search)
-    }
+    const query = searchQuery ?? (state.searchOpen ? state.search : '')
+    if (query.trim()) requestReaderSearchJump(id, query)
     patch({ selected_article_id: id, reader_open: true })
   }, [client, data, patch])
   const openFromOverview = useCallback((id: string) => {
@@ -312,15 +311,15 @@ export function Shell() {
   }, [open])
   const openArticleRequest = useWorkspace(state => state.openArticleRequest)
   const clearOpenArticleRequest = useWorkspace(state => state.clearOpenArticleRequest)
-  const handleOpenArticleRequest = useEffectEvent((articleId: string) => {
-    if (todayScope) openFromToday(articleId)
-    else if (overview) openFromOverview(articleId)
-    else open(articleId)
+  const handleOpenArticleRequest = useEffectEvent(({ articleId, searchQuery }: NonNullable<typeof openArticleRequest>) => {
+    if (todayScope) setTodayReaderArticle(articleId)
+    else if (overview && category) setOverviewReader({ categoryID: category.id, articleID: articleId })
+    open(articleId, searchQuery ?? '')
   })
   useEffect(() => {
     if (!openArticleRequest) return
     clearOpenArticleRequest()
-    handleOpenArticleRequest(openArticleRequest.articleId)
+    handleOpenArticleRequest(openArticleRequest)
   }, [openArticleRequest, clearOpenArticleRequest])
   const [deletingArticle, setDeletingArticle] = useState<Article | null>(null)
   const [deletingArticleBusy, setDeletingArticleBusy] = useState(false)

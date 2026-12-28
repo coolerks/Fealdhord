@@ -36,25 +36,17 @@ function clearHighlights() {
   registry.delete(HIGHLIGHT_ACTIVE)
 }
 
-function measurePulseRects(ranges: Range[], viewport: HTMLElement): PulseRect[] {
-  const viewRect = viewport.getBoundingClientRect()
-  const scrollTop = viewport.scrollTop
-  const scrollLeft = viewport.scrollLeft
-  const rects: PulseRect[] = []
-  for (const range of ranges) {
-    const clientRects = typeof range.getClientRects === 'function' ? Array.from(range.getClientRects()) : []
-    for (const r of clientRects) {
-      if (r.width <= 0 || r.height <= 0) continue
-      rects.push({
-        top: r.top - viewRect.top + scrollTop - 1,
-        left: r.left - viewRect.left + scrollLeft - 2,
-        width: r.width + 4,
-        height: r.height + 2,
-      })
-      if (rects.length >= 200) return rects
-    }
-  }
-  return rects
+// 以覆盖层自身为原点，滚动偏移已包含在两个 DOMRect 中。
+function measurePulseRects(range: Range, layer: HTMLElement): PulseRect[] {
+  const origin = layer.getBoundingClientRect()
+  const scaleX = layer.offsetWidth ? origin.width / layer.offsetWidth : 1
+  const scaleY = layer.offsetHeight ? origin.height / layer.offsetHeight : 1
+  return Array.from(range.getClientRects()).filter(r => r.width > 0 && r.height > 0).map(r => ({
+    top: (r.top - origin.top) / scaleY - 1,
+    left: (r.left - origin.left) / scaleX - 2,
+    width: r.width / scaleX + 4,
+    height: r.height / scaleY + 2,
+  }))
 }
 
 export function ReaderSearchPulseOverlay({
@@ -73,80 +65,88 @@ export function ReaderSearchPulseOverlay({
   onDone: () => void
 }) {
   const [pulseState, setPulseState] = useState<{ key: number; rects: PulseRect[]; reduced: boolean } | null>(null)
-  const startedNonceRef = useRef<number | null>(null)
-  const cleanupTimerRef = useRef<number>(0)
+  const layerRef = useRef<HTMLDivElement>(null)
   const onDoneRef = useRef(onDone)
   useLayoutEffect(() => {
     onDoneRef.current = onDone
   }, [onDone])
 
-  useEffect(() => () => {
-    window.clearTimeout(cleanupTimerRef.current)
-  }, [])
-
   useEffect(() => {
-    if (!request || request.mode !== 'pulse') {
-      startedNonceRef.current = null
-      window.clearTimeout(cleanupTimerRef.current)
-      return
+    if (request?.mode !== 'pulse' || loading) return
+    const root = containerRef.current
+    const viewport = viewportRef.current
+    const layer = layerRef.current
+    if (!root || !viewport || !layer) return
+
+    const key = request.nonce ?? 0
+    const reduced = document.documentElement.dataset.motion === 'off'
+    let frame = 0
+    let timer = 0
+    let target: Range | undefined
+    let lastTop: number | undefined
+    const update = () => {
+      // 工作区切换时可能仍处于隐藏状态，待 ResizeObserver 通知可见后再消费请求。
+      if (!viewport.clientHeight) return
+      if (!target || !root.contains(target.startContainer) || target.collapsed) {
+        const prose = root.querySelector<HTMLElement>('.reader-prose')
+        const visibleMatch = (element: HTMLElement) => findTextRanges(element, request.query)
+          .find(range => Array.from(range.getClientRects?.() ?? []).some(rect => rect.width && rect.height))
+        target = (prose && visibleMatch(prose)) || visibleMatch(root)
+      }
+      if (!target) {
+        onDoneRef.current()
+        return
+      }
+      const rects = measurePulseRects(target, layer)
+      const first = rects[0]
+      if (!first) return
+      if (lastTop === undefined || Math.abs(lastTop - first.top) > 1) {
+        lastTop = first.top
+        viewport.scrollTo({
+          top: Math.max(0, first.top + 1 - viewport.clientHeight * 0.35),
+          behavior: reduced ? 'instant' : 'smooth',
+        })
+      }
+      setPulseState({ key, rects, reduced })
+      if (!timer) timer = window.setTimeout(() => {
+        setPulseState(null)
+        onDoneRef.current()
+      }, reduced ? PULSE_REDUCED_MS : PULSE_TOTAL_MS + 60)
     }
-    if (loading) return
-    const reqKey = request.nonce ?? 0
-    if (startedNonceRef.current === reqKey) return
-    const trimmed = request.query.trim()
-    if (!trimmed) {
-      onDoneRef.current()
-      return
+    const schedule = () => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(update)
     }
-    let cancelled = false
-    let raf1 = 0
-    let raf2 = 0
-
-    // 等待两帧，确保正文排版与 scroll_anchors 恢复完成，避免滚动被覆盖
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        if (cancelled) return
-        const root = containerRef.current
-        const viewport = viewportRef.current
-        if (!root || !viewport) return
-
-        const ranges = findTextRanges(root, trimmed)
-        if (ranges.length === 0) return
-
-        startedNonceRef.current = reqKey
-        const rects = measurePulseRects(ranges, viewport)
-        scrollRangeIntoView(ranges[0], viewport)
-
-        const reduced = document.documentElement.dataset.motion === 'off'
-        const duration = reduced ? PULSE_REDUCED_MS : PULSE_TOTAL_MS + 60
-        setPulseState({ key: reqKey || Date.now(), rects, reduced })
-
-        window.clearTimeout(cleanupTimerRef.current)
-        cleanupTimerRef.current = window.setTimeout(() => {
-          setPulseState(null)
-          onDoneRef.current()
-        }, duration)
-      })
-    })
-
+    const observer = new ResizeObserver(schedule)
+    observer.observe(root)
+    observer.observe(viewport)
+    root.addEventListener('load', schedule, true)
+    root.addEventListener('animationend', schedule, true)
+    const animations = root.getAnimations?.() ?? []
+    animations.forEach(animation => animation.addEventListener('finish', schedule, { once: true }))
+    schedule()
     return () => {
-      cancelled = true
-      window.cancelAnimationFrame(raf1)
-      window.cancelAnimationFrame(raf2)
+      animations.forEach(animation => animation.removeEventListener('finish', schedule))
+      observer.disconnect()
+      root.removeEventListener('load', schedule, true)
+      root.removeEventListener('animationend', schedule, true)
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
     }
   }, [request, loading, contentKey, containerRef, viewportRef])
 
-  if (!request || request.mode !== 'pulse' || !pulseState || pulseState.key !== (request.nonce ?? 0) || pulseState.rects.length === 0) return null
-
+  if (request?.mode !== 'pulse' || loading) return null
+  const active = pulseState?.key === (request.nonce ?? 0) ? pulseState : null
   return (
     <div
-      key={pulseState.key}
+      ref={layerRef}
+      key={request.nonce}
       className="reader-pulse-layer"
       data-testid="reader-search-pulse"
-      data-reduced={pulseState.reduced || undefined}
+      data-reduced={active?.reduced || undefined}
       aria-hidden="true"
     >
-      {pulseState.rects.map((rect, index) => (
+      {active?.rects.map((rect, index) => (
         <span
           key={index}
           className="reader-pulse-mark"
@@ -171,7 +171,8 @@ function findTextRanges(root: HTMLElement, query: string): Range[] {
     acceptNode(node) {
       const parent = node.parentElement
       if (!parent) return NodeFilter.FILTER_REJECT
-      if (parent.closest('[aria-hidden="true"], [hidden], script, style, .reader-find-bar')) {
+      const hidden = parent.closest('[aria-hidden="true"], [hidden], script, style, .reader-find-bar')
+      if (hidden && root.contains(hidden)) {
         return NodeFilter.FILTER_REJECT
       }
       return node.nodeValue ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT

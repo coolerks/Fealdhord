@@ -114,6 +114,20 @@ describe('CommandPalette regressions', () => {
     clearRecentPaletteEntries()
   })
 
+  it('carries the article result query even when the list has another search', async () => {
+    mocks.articlesList.mockResolvedValue({ items: [{ id: 'a', title: 'Palette match' }], hasMore: false })
+    renderPalette()
+    useWorkspace.setState({ searchOpen: true, search: 'old list' })
+    try {
+      await userEvent.click(screen.getByRole('tab', { name: '文章' }))
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Palette' } })
+      await userEvent.click(await screen.findByRole('option', { name: /Palette/ }))
+      expect(useWorkspace.getState().openArticleRequest).toMatchObject({ articleId: 'a', searchQuery: 'Palette' })
+    } finally {
+      useWorkspace.setState({ searchOpen: false, search: '', openArticleRequest: null })
+    }
+  })
+
   it('does not consume Ctrl+K inside cmdk input so global toggle can close palette (P2-1)', () => {
     renderPalette()
     const input = screen.getByRole('combobox', { name: '搜索命令' })

@@ -41,7 +41,7 @@ type Workspace = {
   settingsTab: SettingsTab
   archivesTab: ArchivesTab
   settingsHighlight: SettingsHighlightTarget | null
-  openArticleRequest: { articleId: string; nonce: number } | null
+  openArticleRequest: { articleId: string; searchQuery?: string; nonce: number } | null
   settingsOpen: boolean
   settingsPresentation: SettingsPresentation
   notificationsOpen: boolean
@@ -62,7 +62,7 @@ type Workspace = {
   retrySave: () => void
   showSettings: (tab?: SettingsTabTarget, highlight?: { settingId?: string; matchText?: string }) => void
   clearSettingsHighlight: () => void
-  requestOpenArticle: (articleId: string) => void
+  requestOpenArticle: (articleId: string, searchQuery?: string) => void
   clearOpenArticleRequest: () => void
   openPalette: (tab?: Workspace['paletteInitialTab']) => void
   closeSettings: () => void
@@ -152,8 +152,8 @@ export const useWorkspace = create<Workspace>((set, get) => ({
   clearSettingsHighlight() {
     set({ settingsHighlight: null })
   },
-  requestOpenArticle(articleId) {
-    set({ openArticleRequest: { articleId, nonce: Date.now() + Math.random() } })
+  requestOpenArticle(articleId, searchQuery) {
+    set({ openArticleRequest: { articleId, searchQuery, nonce: Date.now() + Math.random() } })
   },
   clearOpenArticleRequest() {
     set({ openArticleRequest: null })
