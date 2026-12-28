@@ -14,6 +14,7 @@ import { OnboardingReadingStep } from './OnboardingReadingStep'
 import { OnboardingFeedsStep } from './OnboardingFeedsStep'
 import { OnboardingAITranslationStep } from './OnboardingAITranslationStep'
 import { OnboardingFinishStep } from './OnboardingFinishStep'
+import { launchOnboardingConfetti } from './confetti'
 
 const STEP_KEYS = [
   'onboarding_stepWelcome',
@@ -54,6 +55,9 @@ export function OnboardingDialog() {
     setProxyOpen(false)
     setConfirmCloseOpen(false)
     closeOnboarding()
+    if (applyStartupScope) {
+      launchOnboardingConfetti()
+    }
   }
 
   return (
