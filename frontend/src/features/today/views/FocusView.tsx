@@ -125,7 +125,7 @@ export function FocusView(props: TodayViewSharedProps) {
   const wheelAccumRef = useRef(0)
   const wheelResetTimerRef = useRef<number | null>(null)
 
-  // 构建连续流：今日精选 -> 今日其余 -> 往期文章（去重）
+  // 按今日精选、今日其余、往期文章的顺序去重合并。
   const fullStream = useMemo<FocusCardItem[]>(() => {
     const seen = new Set<string>()
     const list: FocusCardItem[] = []
