@@ -14,7 +14,7 @@ import { OnboardingReadingStep } from './OnboardingReadingStep'
 import { OnboardingFeedsStep } from './OnboardingFeedsStep'
 import { OnboardingAITranslationStep } from './OnboardingAITranslationStep'
 import { OnboardingFinishStep } from './OnboardingFinishStep'
-import { launchOnboardingConfetti } from './confetti'
+import { launchOnboardingCelebration } from './confetti'
 
 const STEP_KEYS = [
   'onboarding_stepWelcome',
@@ -56,7 +56,10 @@ export function OnboardingDialog() {
     setConfirmCloseOpen(false)
     closeOnboarding()
     if (applyStartupScope) {
-      launchOnboardingConfetti()
+      launchOnboardingCelebration({
+        title: uiText('onboarding_welcomeHeading'),
+        iconSrc: appIcon,
+      })
     }
   }
 

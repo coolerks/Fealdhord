@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { preferencesFixture } from '@/test/fixtures'
 import { useWorkspace } from '@/stores/workspace'
 import { OnboardingDialog } from './OnboardingDialog'
+import { clearOnboardingCelebration } from './confetti'
 import { AboutPanel } from '@/features/settings/AboutPanel'
 
 const mockTestS3 = vi.fn()
@@ -104,6 +105,7 @@ function renderWithProviders(node: React.ReactNode) {
 describe('OnboardingDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    clearOnboardingCelebration()
     useWorkspace.setState({
       preferences: preferencesFixture({ onboarding_completed: false, default_startup_scope: 'today', list_show_translated: true }),
       revision: 0,
@@ -146,6 +148,7 @@ describe('OnboardingDialog', () => {
     expect(useWorkspace.getState().onboardingOpen).toBe(false)
     expect(useWorkspace.getState().preferences?.onboarding_completed).toBe(true)
     expect(useWorkspace.getState().preferences?.selected_scope).toBe('today')
+    expect(document.querySelector('[data-onboarding-celebration="splash"]')).not.toBeNull()
   })
 
   it('跳过引导时弹出二次确认提示，确认后标记已完成且保留此前步骤修改的偏好', async () => {
