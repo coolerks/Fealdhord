@@ -3191,5 +3191,13 @@
   "plate_jelly": "Глубоководная медуза",
   "plate_sky": "Путешествие по небу",
   "plate_whale": "Океанский гигант",
-  "runtime_reextract": "Не удалось повторно извлечь текст. Предыдущий текст сохранён."
+  "runtime_reextract": "Не удалось повторно извлечь текст. Предыдущий текст сохранён.",
+  "dialog_theme": "Архив темы",
+  "dialog_css": "Таблица стилей CSS",
+  "dialog_skill": "Skill (Markdown или ZIP)",
+  "dialog_backup": "Копия Fealdhord (*.fhbak)",
+  "dialog_pickBackup": "Выбрать копию Fealdhord",
+  "dialog_log": "Файл журнала (*.log)",
+  "dialog_mermaid": "Сохранить изображение Mermaid",
+  "dialog_all": "Все файлы"
 }

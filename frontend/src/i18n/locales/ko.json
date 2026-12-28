@@ -3191,5 +3191,13 @@
   "plate_jelly": "심해 해파리",
   "plate_sky": "하늘 여행",
   "plate_whale": "대양의 고래",
-  "runtime_reextract": "재추출에 실패했습니다. 이전 본문을 유지했습니다."
+  "runtime_reextract": "재추출에 실패했습니다. 이전 본문을 유지했습니다.",
+  "dialog_theme": "테마 압축 파일",
+  "dialog_css": "CSS 스타일시트",
+  "dialog_skill": "Skill(Markdown 또는 ZIP)",
+  "dialog_backup": "Fealdhord 백업 (*.fhbak)",
+  "dialog_pickBackup": "Fealdhord 백업 선택",
+  "dialog_log": "로그 파일 (*.log)",
+  "dialog_mermaid": "Mermaid 이미지 저장",
+  "dialog_all": "모든 파일"
 }

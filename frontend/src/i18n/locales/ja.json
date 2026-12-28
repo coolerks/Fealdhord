@@ -3191,5 +3191,13 @@
   "plate_jelly": "深海のクラゲ",
   "plate_sky": "空の旅",
   "plate_whale": "大海のクジラ",
-  "runtime_reextract": "再抽出に失敗しました。前回の本文を保持しました。"
+  "runtime_reextract": "再抽出に失敗しました。前回の本文を保持しました。",
+  "dialog_theme": "テーマアーカイブ",
+  "dialog_css": "CSS スタイルシート",
+  "dialog_skill": "Skill（Markdown または ZIP）",
+  "dialog_backup": "Fealdhord バックアップ (*.fhbak)",
+  "dialog_pickBackup": "Fealdhord バックアップを選択",
+  "dialog_log": "ログファイル (*.log)",
+  "dialog_mermaid": "Mermaid 画像を保存",
+  "dialog_all": "すべてのファイル"
 }

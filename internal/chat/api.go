@@ -11,9 +11,9 @@ import (
 type DesktopHooks struct {
 	PickFiles          func(context.Context) ([]string, error)
 	PickFolders        func(context.Context) ([]string, error)
-	PickSingleFolder   func(ctx context.Context, title string) (string, error)
+	PickSingleFolder   func(ctx context.Context, titleKey string) (string, error)
 	ReadClipboardFiles func() []string
-	SaveFile           func(ctx context.Context, title, filename, displayName, pattern string) (string, error)
+	SaveFile           func(ctx context.Context, titleKey, filename, displayName, pattern string) (string, error)
 	RevealPath         func(path string) error
 	OpenPath           func(path string) error
 }
@@ -75,17 +75,17 @@ func (a *API) SaveMermaidImage(ctx context.Context, defaultName, format, data st
 	if format != "svg" && format != "png" {
 		return false, modelError("ValidationError")
 	}
-	title := "保存 Mermaid 图片"
-	displayName := "SVG 矢量图"
+	titleKey := "dialog_mermaid"
+	displayName := "SVG"
 	pattern := "*.svg"
 	if format == "png" {
-		displayName = "PNG 图片"
+		displayName = "PNG"
 		pattern = "*.png"
 	}
 	if defaultName == "" {
 		defaultName = "diagram." + format
 	}
-	path, err := a.hooks.SaveFile(ctx, title, defaultName, displayName, pattern)
+	path, err := a.hooks.SaveFile(ctx, titleKey, defaultName, displayName, pattern)
 	if err != nil {
 		return false, err
 	}
@@ -388,12 +388,10 @@ func (a *API) SaveWorkspaceFileAs(ctx context.Context, conversationID, targetPat
 	name := filepath.Base(absPath)
 	ext := filepath.Ext(name)
 	pattern := "*"
-	displayName := "所有文件"
 	if ext != "" {
 		pattern = "*" + ext
-		displayName = ext + " 文件"
 	}
-	dst, err := a.hooks.SaveFile(ctx, "另存为", name, displayName, pattern)
+	dst, err := a.hooks.SaveFile(ctx, "files_save", name, pattern, pattern)
 	if err != nil {
 		return false, err
 	}
@@ -447,7 +445,7 @@ func (a *API) PickDefaultWorkspaceDir(ctx context.Context) (string, error) {
 	if a.hooks.PickSingleFolder == nil {
 		return "", modelError("Unavailable")
 	}
-	return a.hooks.PickSingleFolder(ctx, "选择默认会话文件目录")
+	return a.hooks.PickSingleFolder(ctx, "workspaceDir_default")
 }
 
 func (a *API) OpenDefaultWorkspaceDir(ctx context.Context) error {

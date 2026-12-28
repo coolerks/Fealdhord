@@ -3191,5 +3191,13 @@
   "plate_jelly": "深海水母",
   "plate_sky": "浮空之旅",
   "plate_whale": "遠洋巨鯨",
-  "runtime_reextract": "重新擷取失敗，已保留上次擷取的正文。"
+  "runtime_reextract": "重新擷取失敗，已保留上次擷取的正文。",
+  "dialog_theme": "佈景主題壓縮檔",
+  "dialog_css": "CSS 樣式檔",
+  "dialog_skill": "Skill（Markdown 或 ZIP）",
+  "dialog_backup": "折棧備份檔 (*.fhbak)",
+  "dialog_pickBackup": "選擇折棧備份檔",
+  "dialog_log": "記錄檔 (*.log)",
+  "dialog_mermaid": "儲存 Mermaid 圖片",
+  "dialog_all": "全部檔案"
 }

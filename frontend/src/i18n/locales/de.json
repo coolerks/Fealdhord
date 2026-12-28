@@ -3191,5 +3191,13 @@
   "plate_jelly": "Tiefseequalle",
   "plate_sky": "Luftreise",
   "plate_whale": "Ozeanriese",
-  "runtime_reextract": "Erneute Extraktion fehlgeschlagen. Der bisherige Text bleibt erhalten."
+  "runtime_reextract": "Erneute Extraktion fehlgeschlagen. Der bisherige Text bleibt erhalten.",
+  "dialog_theme": "Themenarchiv",
+  "dialog_css": "CSS-Stylesheet",
+  "dialog_skill": "Skill (Markdown oder ZIP)",
+  "dialog_backup": "Fealdhord-Sicherung (*.fhbak)",
+  "dialog_pickBackup": "Fealdhord-Sicherung wählen",
+  "dialog_log": "Protokolldatei (*.log)",
+  "dialog_mermaid": "Mermaid-Bild speichern",
+  "dialog_all": "Alle Dateien"
 }

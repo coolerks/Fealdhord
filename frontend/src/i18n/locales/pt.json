@@ -3191,5 +3191,13 @@
   "plate_jelly": "Medusa das profundezas",
   "plate_sky": "Viagem pelo céu",
   "plate_whale": "Gigante do oceano",
-  "runtime_reextract": "Falha ao extrair novamente. O texto anterior foi mantido."
+  "runtime_reextract": "Falha ao extrair novamente. O texto anterior foi mantido.",
+  "dialog_theme": "Arquivo de tema",
+  "dialog_css": "Folha de estilo CSS",
+  "dialog_skill": "Skill (Markdown ou ZIP)",
+  "dialog_backup": "Backup do Fealdhord (*.fhbak)",
+  "dialog_pickBackup": "Escolher backup do Fealdhord",
+  "dialog_log": "Arquivo de log (*.log)",
+  "dialog_mermaid": "Salvar imagem Mermaid",
+  "dialog_all": "Todos os arquivos"
 }

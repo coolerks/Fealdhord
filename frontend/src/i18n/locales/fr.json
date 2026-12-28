@@ -3191,5 +3191,13 @@
   "plate_jelly": "Méduse des profondeurs",
   "plate_sky": "Voyage aérien",
   "plate_whale": "Géant des océans",
-  "runtime_reextract": "Nouvelle extraction impossible. Le texte précédent est conservé."
+  "runtime_reextract": "Nouvelle extraction impossible. Le texte précédent est conservé.",
+  "dialog_theme": "Archive de thème",
+  "dialog_css": "Feuille de style CSS",
+  "dialog_skill": "Skill (Markdown ou ZIP)",
+  "dialog_backup": "Sauvegarde Fealdhord (*.fhbak)",
+  "dialog_pickBackup": "Choisir une sauvegarde Fealdhord",
+  "dialog_log": "Journal (*.log)",
+  "dialog_mermaid": "Enregistrer l’image Mermaid",
+  "dialog_all": "Tous les fichiers"
 }

@@ -3191,5 +3191,13 @@
   "plate_jelly": "Deep-sea jellyfish",
   "plate_sky": "Sky voyage",
   "plate_whale": "Ocean giant",
-  "runtime_reextract": "Re-extraction failed. The previous text was kept."
+  "runtime_reextract": "Re-extraction failed. The previous text was kept.",
+  "dialog_theme": "Theme archive",
+  "dialog_css": "CSS stylesheet",
+  "dialog_skill": "Skill (Markdown or ZIP)",
+  "dialog_backup": "Fealdhord backup (*.fhbak)",
+  "dialog_pickBackup": "Choose a Fealdhord backup",
+  "dialog_log": "Log file (*.log)",
+  "dialog_mermaid": "Save Mermaid image",
+  "dialog_all": "All files"
 }

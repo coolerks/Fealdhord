@@ -8,8 +8,8 @@ import (
 
 // DesktopHooks 注入桌面端原生目录选择、保存文件对话框与打开目录能力。
 type DesktopHooks struct {
-	PickFolder func(ctx context.Context, title string) (string, error)
-	SaveFile   func(ctx context.Context, title, filename, displayName, pattern string) (string, error)
+	PickFolder func(ctx context.Context, titleKey string) (string, error)
+	SaveFile   func(ctx context.Context, titleKey, filename, filterKey, pattern string) (string, error)
 	OpenPath   func(path string) error
 }
 
@@ -34,7 +34,7 @@ func (a *API) PickDir(ctx context.Context) (string, error) {
 	if a.hooks.PickFolder == nil {
 		return "", errors.New("当前环境不支持选择文件夹")
 	}
-	dir, err := a.hooks.PickFolder(ctx, "选择日志文件夹")
+	dir, err := a.hooks.PickFolder(ctx, "logView_folder")
 	if err != nil || dir == "" {
 		return dir, err
 	}
@@ -105,7 +105,7 @@ func (a *API) ExportRange(ctx context.Context, query RangeQuery) (ExportResult, 
 		return ExportResult{}, errors.New("当前环境不支持导出文件")
 	}
 	filename := defaultExportFilename(query, a.service.now())
-	path, err := a.hooks.SaveFile(ctx, "导出运行日志", filename, "日志文件 (*.log)", "*.log")
+	path, err := a.hooks.SaveFile(ctx, "logView_export", filename, "dialog_log", "*.log")
 	if err != nil {
 		return ExportResult{}, err
 	}

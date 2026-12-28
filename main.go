@@ -367,9 +367,9 @@ func main() {
 			return "", context.Canceled
 		}
 		return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
-			Title:    "导出今日日报",
+			Title:    desktopintegration.MenuText("today_export"),
 			Filename: filename,
-			Filters:  []application.FileFilter{{DisplayName: "Markdown 文件", Pattern: "*.md"}},
+			Filters:  []application.FileFilter{{DisplayName: desktopintegration.MenuText("exportUI_markdownFile"), Pattern: "*.md"}},
 			Window:   mainWindow,
 		}).PromptForSingleSelection()
 	})
@@ -463,22 +463,22 @@ func main() {
 			if mainWindow == nil || ctx.Err() != nil {
 				return "", context.Canceled
 			}
-			return desktop.Dialog.OpenFile().SetTitle("导入主题包").AddFilter("主题压缩包", "*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
+			return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("theme_zip")).AddFilter(desktopintegration.MenuText("dialog_theme"), "*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
 		},
 		PickImportCSS: func(ctx context.Context) (string, error) {
 			if mainWindow == nil || ctx.Err() != nil {
 				return "", context.Canceled
 			}
-			return desktop.Dialog.OpenFile().SetTitle("导入 CSS 主题文件").AddFilter("CSS 样式文件", "*.css").AttachToWindow(mainWindow).PromptForSingleSelection()
+			return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("theme_single")).AddFilter(desktopintegration.MenuText("dialog_css"), "*.css").AttachToWindow(mainWindow).PromptForSingleSelection()
 		},
 		PickExportZip: func(ctx context.Context, defaultFilename string) (string, error) {
 			if mainWindow == nil || ctx.Err() != nil {
 				return "", context.Canceled
 			}
 			return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
-				Title:    "导出主题包",
+				Title:    desktopintegration.MenuText("theme_export"),
 				Filename: defaultFilename,
-				Filters:  []application.FileFilter{{DisplayName: "主题压缩包", Pattern: "*.zip"}},
+				Filters:  []application.FileFilter{{DisplayName: desktopintegration.MenuText("dialog_theme"), Pattern: "*.zip"}},
 				Window:   mainWindow,
 			}).PromptForSingleSelection()
 		},
@@ -524,25 +524,25 @@ func main() {
 			if mainWindow == nil || ctx.Err() != nil {
 				return "", context.Canceled
 			}
-			return desktop.Dialog.OpenFile().SetTitle("导入 Skill").AddFilter("Skill（Markdown 或 ZIP）", "*.md;*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
+			return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("skillUI_import")).AddFilter(desktopintegration.MenuText("dialog_skill"), "*.md;*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
 		})),
 		application.NewService(service), application.NewService(settingsService), application.NewService(notification.NewAPI(notifications, readerService)),
 		application.NewService(applog.NewAPI(logService, applog.DesktopHooks{
-			PickFolder: func(ctx context.Context, title string) (string, error) {
+			PickFolder: func(ctx context.Context, titleKey string) (string, error) {
 				if mainWindow == nil || ctx.Err() != nil {
 					return "", context.Canceled
 				}
-				return desktop.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).CanChooseDirectories(true).
+				return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText(titleKey)).CanChooseFiles(false).CanChooseDirectories(true).
 					AttachToWindow(mainWindow).PromptForSingleSelection()
 			},
-			SaveFile: func(ctx context.Context, title, filename, displayName, pattern string) (string, error) {
+			SaveFile: func(ctx context.Context, titleKey, filename, filterKey, pattern string) (string, error) {
 				if mainWindow == nil || ctx.Err() != nil {
 					return "", context.Canceled
 				}
 				return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
-					Title:    title,
+					Title:    desktopintegration.MenuText(titleKey),
 					Filename: filename,
-					Filters:  []application.FileFilter{{DisplayName: displayName, Pattern: pattern}},
+					Filters:  []application.FileFilter{{DisplayName: desktopintegration.MenuText(filterKey), Pattern: pattern}},
 					Window:   mainWindow,
 				}).PromptForSingleSelection()
 			},
@@ -558,32 +558,35 @@ func main() {
 				if mainWindow == nil || ctx.Err() != nil {
 					return nil, context.Canceled
 				}
-				return desktop.Dialog.OpenFile().SetTitle("选择文件或图片").CanChooseFiles(true).CanChooseDirectories(false).
+				return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("attach_add")).CanChooseFiles(true).CanChooseDirectories(false).
 					AttachToWindow(mainWindow).PromptForMultipleSelection()
 			},
 			PickFolders: func(ctx context.Context) ([]string, error) {
 				if mainWindow == nil || ctx.Err() != nil {
 					return nil, context.Canceled
 				}
-				return desktop.Dialog.OpenFile().SetTitle("添加文件夹").CanChooseFiles(false).CanChooseDirectories(true).
+				return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("group_add")).CanChooseFiles(false).CanChooseDirectories(true).
 					AttachToWindow(mainWindow).PromptForMultipleSelection()
 			},
-			PickSingleFolder: func(ctx context.Context, title string) (string, error) {
+			PickSingleFolder: func(ctx context.Context, titleKey string) (string, error) {
 				if mainWindow == nil || ctx.Err() != nil {
 					return "", context.Canceled
 				}
-				return desktop.Dialog.OpenFile().SetTitle(title).CanChooseFiles(false).CanChooseDirectories(true).
+				return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText(titleKey)).CanChooseFiles(false).CanChooseDirectories(true).
 					AttachToWindow(mainWindow).PromptForSingleSelection()
 			},
 			ReadClipboardFiles: func() []string {
 				return desktopintegration.ReadClipboardFiles(mainWindow)
 			},
-			SaveFile: func(ctx context.Context, title, filename, displayName, pattern string) (string, error) {
+			SaveFile: func(ctx context.Context, titleKey, filename, displayName, pattern string) (string, error) {
 				if mainWindow == nil || ctx.Err() != nil {
 					return "", context.Canceled
 				}
+				if pattern == "*" {
+					displayName = desktopintegration.MenuText("dialog_all")
+				}
 				return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
-					Title:    title,
+					Title:    desktopintegration.MenuText(titleKey),
 					Filename: filename,
 					Filters:  []application.FileFilter{{DisplayName: displayName, Pattern: pattern}},
 					Window:   mainWindow,
@@ -669,9 +672,9 @@ func main() {
 					return "", context.Canceled
 				}
 				return desktop.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
-					Title:    "导出折栈备份",
+					Title:    desktopintegration.MenuText("backupUI_export"),
 					Filename: defaultFilename,
-					Filters:  []application.FileFilter{{DisplayName: "折栈备份包 (*.fhbak)", Pattern: "*.fhbak"}},
+					Filters:  []application.FileFilter{{DisplayName: desktopintegration.MenuText("dialog_backup"), Pattern: "*.fhbak"}},
 					Window:   mainWindow,
 				}).PromptForSingleSelection()
 			},
@@ -680,10 +683,10 @@ func main() {
 					return "", context.Canceled
 				}
 				return desktop.Dialog.OpenFile().
-					SetTitle("选择折栈备份包").
+					SetTitle(desktopintegration.MenuText("dialog_pickBackup")).
 					CanChooseFiles(true).
 					CanChooseDirectories(false).
-					AddFilter("折栈备份包 (*.fhbak)", "*.fhbak").
+					AddFilter(desktopintegration.MenuText("dialog_backup"), "*.fhbak").
 					AttachToWindow(mainWindow).
 					PromptForSingleSelection()
 			},

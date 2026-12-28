@@ -3191,5 +3191,13 @@
   "plate_jelly": "深海水母",
   "plate_sky": "浮空之旅",
   "plate_whale": "远洋巨鲸",
-  "runtime_reextract": "重新提取失败，已保留上次提取的正文。"
+  "runtime_reextract": "重新提取失败，已保留上次提取的正文。",
+  "dialog_theme": "主题压缩包",
+  "dialog_css": "CSS 样式文件",
+  "dialog_skill": "Skill（Markdown 或 ZIP）",
+  "dialog_backup": "折栈备份包 (*.fhbak)",
+  "dialog_pickBackup": "选择折栈备份包",
+  "dialog_log": "日志文件 (*.log)",
+  "dialog_mermaid": "保存 Mermaid 图片",
+  "dialog_all": "所有文件"
 }
