@@ -63,3 +63,7 @@ Phase 3：UpsertArticle 与 CommitFeed 复用同一个事务内 upsertArticle；
 - **存量数据向后兼容**：对已有表执行 `ALTER TABLE ... ADD COLUMN` 时，新增列必须可空或带有合法 `DEFAULT` 值，不得依赖空表前提；不得在升级路径上破坏外键或 `CHECK` 约束。
 - **SQLite URI 必须跨平台规范化**：所有 `file:` DSN 必须通过 `formatSQLiteFileDSN` 生成（统一斜杠并为 Windows 盘符路径补齐前导 `/`），禁止手拼 `url.URL{Scheme: "file", Path: ...}`，避免升级前 `snapshot()` 在 Windows 上因盘符 URI 失败导致应用无法启动。
 - **升级回归验证**：新增迁移时必须通过存量库升级测试（先用旧迁移建库并写入数据，再触发 `existed && pending` 的升级前快照、`provider.Up()` 与 `checkDatabase()`），不可仅靠全新空库测试。
+
+## 历史版本升级回归
+
+构造旧库时，用 sqlMigrationsBefore 选取目标版本及之前的 SQL，按版本显式注册对应 Go 迁移。模拟早期开发库漂移时，只移除当时实际缺失的对象。避免从最新库倒删迁移记录和表，后续新表或新列残留会造成重复建表的假失败。升级走 database.Open，验证升级前备份与原业务数据。示例见 internal/database/legacy_v21_test.go 和 ai_schema_repair_test.go。
