@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { webMode } from '@/lib/access'
 import { Input } from '@/components/ui/input'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -16,16 +16,16 @@ import { useWorkspace } from '@/stores/workspace'
 import { selectOutline } from './selection'
 
 const pageSize = 200
-const statuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
-  new: { label: '新增', tone: 'active' },
-  existing: { label: '已存在', tone: 'muted' },
-  duplicate: { label: '重复源', tone: 'warning' },
-  restore: { label: '恢复', tone: 'active' },
-  invalid: { label: '无法导入', tone: 'error' },
-}
-
 export function TransferPanel() {
   const uiText = useUI()
+  const locale = useLocale()
+  const statuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
+    new: { label: uiText('opmlUI_new'), tone: 'active' },
+    existing: { label: uiText('opmlUI_existing'), tone: 'muted' },
+    duplicate: { label: uiText('opmlUI_duplicate'), tone: 'warning' },
+    restore: { label: uiText('common_restore'), tone: 'active' },
+    invalid: { label: uiText('opmlUI_invalid'), tone: 'error' },
+  }
   const fileInput = useRef<HTMLInputElement>(null)
   const client = useQueryClient()
   const intent = useWorkspace(state => state.transferIntent)
@@ -34,7 +34,7 @@ export function TransferPanel() {
   const [page, setPage] = useState(0)
   const [applyExisting, setApplyExisting] = useState(true)
   const [refresh, setRefresh] = useState(true)
-  const [busy, setBusy] = useState('')
+  const [busy, setBusy] = useState<'' | 'opmlUI_previewing' | 'backupUI_exporting' | 'opmlUI_saving'>('')
   const [error, setError] = useState('')
   const active = useRef<{ controller: AbortController; token: string; previewID: string; kind: string } | null>(null)
   const alive = useRef(false)
@@ -63,7 +63,7 @@ export function TransferPanel() {
     if (active.current) return
     const operation = { controller: new AbortController(), token: '', previewID: '', kind }
     active.current = operation
-    setBusy(kind === 'import' ? '正在读取预览…' : '正在导出…')
+    setBusy(kind === 'import' ? 'opmlUI_previewing' : 'backupUI_exporting')
     setError('')
     clearPreview()
     const current = () => alive.current && active.current === operation && !operation.controller.signal.aborted
@@ -81,10 +81,10 @@ export function TransferPanel() {
         setSelected(new Set(result.items.filter(item => item.status !== 'invalid').map(item => item.key)))
       } else {
         const result = await transferAPI.export(grant.token, operation.controller.signal)
-        if (current()) void notify('OPML 导出完成', `${result.name}（${result.bytes} 字节）`)
+        if (current()) void notify(uiText('opmlUI_exported'), uiText('opmlUI_file', { name: result.name, n: result.bytes.toLocaleString(locale) }))
       }
     } catch (cause) {
-      if (current()) setError(cause instanceof Error ? cause.message : '文件处理失败，请重新选择。')
+      if (current()) setError(cause instanceof Error ? cause.message : uiText('opmlUI_fileError'))
     } finally {
       if (!operation.previewID) void transferAPI.discard(operation.token).catch(() => {})
       if (active.current === operation) {
@@ -92,13 +92,13 @@ export function TransferPanel() {
         if (alive.current) setBusy('')
       }
     }
-  }, [clearPreview])
+  }, [clearPreview, locale, uiText])
 
   async function confirm() {
     if (active.current || !preview || selected.size === 0) return
     const operation = { controller: new AbortController(), token: '', previewID: preview.preview_id, kind: 'confirm' }
     active.current = operation
-    setBusy('正在保存导入…')
+    setBusy('opmlUI_saving')
     setError('')
     try {
       const result = await transferAPI.import({
@@ -111,15 +111,25 @@ export function TransferPanel() {
       if (alive.current && active.current === operation) {
         const report = result.report
         void notify(
-          'OPML 导入完成',
-          `已新增 ${report.feeds_added} 个订阅，复用 ${report.feeds_reused} 个，恢复 ${report.feeds_restored} 个；新增 ${report.categories_added} 个分类、${report.associations_added} 个关联。${result.refresh_queued ? '已排入刷新队列。' : ''}${result.refresh_error ?? ''}`,
+          uiText('opmlUI_imported'),
+          [
+            uiText('opmlUI_report', {
+              added: report.feeds_added.toLocaleString(locale),
+              reused: report.feeds_reused.toLocaleString(locale),
+              restored: report.feeds_restored.toLocaleString(locale),
+              categories: report.categories_added.toLocaleString(locale),
+              links: report.associations_added.toLocaleString(locale),
+            }),
+            result.refresh_queued && uiText('opmlUI_queued'),
+            result.refresh_error,
+          ].filter(Boolean).join(' '),
           Boolean(result.refresh_error),
         )
       }
     } catch (cause) {
       invalidateRSS(client)
       if (alive.current && active.current === operation) {
-        setError(cause instanceof Error ? cause.message : '导入失败，请重新预览。')
+        setError(cause instanceof Error ? cause.message : uiText('opmlUI_failure'))
       }
     } finally {
       void transferAPI.discard('', operation.previewID).catch(() => {})
@@ -142,9 +152,9 @@ export function TransferPanel() {
     setBusy('')
     if (operation?.kind === 'confirm') {
       invalidateRSS(client)
-      void notify('导入请求已取消', '请检查订阅列表后重新预览。')
+      void notify(uiText('opmlUI_cancelImport'), uiText('opmlUI_checkFeeds'))
     } else if (operation?.kind === 'export') {
-      void notify('导出请求已取消', '请检查目标文件。')
+      void notify(uiText('opmlUI_cancelExport'), uiText('opmlUI_checkFile'))
     }
   }
 
@@ -161,15 +171,15 @@ export function TransferPanel() {
   const total = preview?.items.length ?? 0
   const pages = Math.max(1, Math.ceil(total / pageSize))
 
-  return <SettingSection title="OPML 导入与导出">
-    {webMode && <Input type="file" hidden className="hidden" aria-label="选择 OPML 文件" ref={fileInput} accept=".xml,.opml" onChange={e=>{
+  return <SettingSection title={uiText('opmlUI_title')}>
+    {webMode && <Input type="file" hidden className="hidden" aria-label={uiText('opmlUI_choose')} ref={fileInput} accept=".xml,.opml" onChange={e=>{
       const file=e.target.files?.[0]
       e.target.value=''
       if(file)void choose('import',file)
     }} />}
     <SettingCard>
       <SettingRow>
-        <span className="text-[13px]">导入或导出订阅与分类结构</span>
+        <span className="text-[13px]">{uiText('opmlUI_description')}</span>
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('import') }}>
             <AnimatedGlyph meaning="upload" />{uiText('menu_import')}
@@ -180,24 +190,24 @@ export function TransferPanel() {
           {(busy || preview) && <Button size="sm" variant="ghost" onClick={cancel}>{uiText('list_cancel')}</Button>}
         </div>
       </SettingRow>
-      {busy && <p role="status" className="px-3.5 py-2.5 text-xs text-muted-foreground">{busy}</p>}
+      {busy && <p role="status" className="px-3.5 py-2.5 text-xs text-muted-foreground">{uiText(busy)}</p>}
       {error && <div className="px-3.5 py-2.5"><FieldError>{error}</FieldError></div>}
     </SettingCard>
 
     {preview && (
-      <section aria-label="OPML 导入预览" className="mt-3">
+      <section aria-label={uiText('opmlUI_preview')} className="mt-3">
         <SettingCard>
           <SettingRow className="bg-muted/25">
             <div className="flex min-w-0 items-center gap-2">
               <h3 className="truncate text-[13px] font-medium">{preview.name}</h3>
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">已选择 {selected.size} 项</span>
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{uiText('opmlUI_selected', { n: selected.size.toLocaleString(locale) })}</span>
             </div>
             <div className="flex items-center gap-1">
               <Button size="xs" variant="ghost" disabled={!!busy}
                 onClick={() => setSelected(new Set(preview.items.filter(item => item.status !== 'invalid').map(item => item.key)))}>
                 {uiText('menu_selectAll')}
               </Button>
-              <Button size="xs" variant="ghost" disabled={!!busy} onClick={() => setSelected(new Set())}>全不选</Button>
+              <Button size="xs" variant="ghost" disabled={!!busy} onClick={() => setSelected(new Set())}>{uiText('opmlUI_none')}</Button>
             </div>
           </SettingRow>
           <ul className="max-h-[42vh] divide-y divide-border overflow-y-auto">
@@ -212,7 +222,7 @@ export function TransferPanel() {
                       onCheckedChange={value => setSelected(previous => selectOutline(preview.items, previous, item.key, value === true))}
                     />
                     <AnimatedGlyph meaning={item.kind === 'folder' ? 'folder' : 'radio-tower'} className="size-4 text-muted-foreground [&_svg]:size-4" />
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.title || '无标题'}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{item.title || uiText('shell_untitled')}</span>
                     <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
                   </label>
                   {item.reason && <p className="mt-1 pl-6 text-xs text-muted-foreground">{item.reason}</p>}
@@ -222,7 +232,7 @@ export function TransferPanel() {
           </ul>
           {pages > 1 && (
             <SettingRow className="py-2 text-xs text-muted-foreground">
-              <span className="tabular-nums">{page * pageSize + 1}–{Math.min(total, (page + 1) * pageSize)} / {total}</span>
+              <span className="tabular-nums">{(page * pageSize + 1).toLocaleString(locale)}–{Math.min(total, (page + 1) * pageSize).toLocaleString(locale)} / {total.toLocaleString(locale)}</span>
               <div className="flex items-center gap-1.5">
                 <Button size="xs" variant="outline" disabled={page === 0} onClick={() => setPage(value => value - 1)}>{uiText('common_prev')}</Button>
                 <Button size="xs" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage(value => value + 1)}>{uiText('common_next')}</Button>
@@ -233,14 +243,14 @@ export function TransferPanel() {
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-xs">
                 <Checkbox disabled={!!busy} checked={applyExisting} onCheckedChange={value => setApplyExisting(value === true)} />
-                分类关联应用于已有文章
+                {uiText('opmlUI_apply')}
               </label>
               <label className="flex items-center gap-2 text-xs">
                 <Checkbox disabled={!!busy} checked={refresh} onCheckedChange={value => setRefresh(value === true)} />
-                导入后刷新订阅
+                {uiText('opmlUI_refresh')}
               </label>
             </div>
-            <Button size="sm" disabled={!!busy || selected.size === 0} onClick={() => { void confirm() }}>确认导入</Button>
+            <Button size="sm" disabled={!!busy || selected.size === 0} onClick={() => { void confirm() }}>{uiText('opmlUI_confirm')}</Button>
           </div>
         </SettingCard>
       </section>
