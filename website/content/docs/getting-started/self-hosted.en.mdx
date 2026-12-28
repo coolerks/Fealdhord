@@ -1,0 +1,126 @@
+---
+title: Self-Hosted Web Deployment
+description: Run Fealdhord on your own server or NAS with Docker Compose or a standalone binary and read from any browser.
+---
+
+Alongside the native desktop app, Fealdhord can run as a **self-hosted Web edition** on your own server or NAS—so you can read from any browser across devices while keeping full ownership of your data.
+
+> **Security notice**: Complete your first-visit admin password setup on a trusted network before exposing the service publicly, and always configure valid HTTPS certificates for external access.
+
+---
+
+## Desktop vs. Self-Hosted Web
+
+Self-hosted Web shares the core reading, subscription, and AI experience, while intentionally disabling host-level features for browser safety:
+
+| Capability | Desktop App | Self-Hosted Web |
+| --- | --- | --- |
+| Feeds, refresh, OPML import/export | Supported | Supported |
+| Today, Overview, full-text, bilingual translation, notes | Supported | Supported |
+| Article & chat file downloads | Supported | Supported |
+| Single-admin password & access rules | Optional | Required on first visit |
+| AI chat (without host tools) | Supported | Supported |
+| Host tools, local attachments, MCP, Skills, full DB restore | Supported | Disabled (isolated) |
+
+> Do not share a data directory between the desktop app and the server. Multiple browsers share one library; sessions live in memory (up to 24 hours) and require re-login after restarts or password changes.
+
+---
+
+## Option 1: Docker Compose (Recommended)
+
+Multi-arch images support `linux/amd64` and `linux/arm64`, run as non-root UID `10001`, listen on port `8080`, and persist data to the `/data` volume.
+
+```bash
+# Start from the repository root (bound to loopback by default)
+docker compose up -d
+
+# Check status
+docker compose ps
+```
+
+Open `http://127.0.0.1:8080` to set your admin password. Afterward, adjust host binding via `FEALDHORD_BIND` and `FEALDHORD_PORT`. For built-in HTTPS, mount certificate files read-only and readable by UID `10001`.
+
+> Building the image locally:
+>
+> ```bash
+> ./scripts/build-server.sh --all
+> docker build -t fealdhord-server:local .
+> export FEALDHORD_IMAGE=fealdhord-server:local
+> docker compose up -d
+> ```
+
+---
+
+## Option 2: Standalone Binary
+
+Standalone server binaries are built for Linux / macOS (`amd64` / `arm64`) and Windows (`amd64`), or can be built from source:
+
+```bash
+(cd frontend && npm ci && npm run build)
+./scripts/build-server.sh ./fealdhord-server
+
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+```
+
+---
+
+## Flags & Built-in HTTPS
+
+Precedence: **CLI flags > environment variables > `config/server.yaml` > defaults**.
+
+| Flag | Environment Variable | `config/server.yaml` | Default |
+| --- | --- | --- | --- |
+| `--data-dir` | `FEALDHORD_DATA_DIR` | Locates config directory | `./data` |
+| `--host` | `WAILS_SERVER_HOST` | `server.host` | `127.0.0.1` |
+| `--port` | `WAILS_SERVER_PORT` | `server.port` | `8080` |
+| `--tls-cert` | `FEALDHORD_TLS_CERT` | `server.tls.cert_file` | empty |
+| `--tls-key` | `FEALDHORD_TLS_KEY` | `server.tls.key_file` | empty |
+
+Example `config/server.yaml` with built-in HTTPS and host/origin rules:
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+Validate before starting:
+
+```bash
+./fealdhord-server config validate --data-dir ./data
+```
+
+---
+
+## Maintenance, Recovery & Migration
+
+`GET /health` returns HTTP `200` when healthy, and `SIGINT` / `SIGTERM` trigger graceful shutdown. Stop the service before running maintenance commands:
+
+```bash
+# Reset admin password
+./fealdhord-server admin reset-password --data-dir ./data
+
+# Reset Host/Origin access rules (keeps bind, TLS, and password)
+./fealdhord-server security reset-access --data-dir ./data
+
+# Migrate data directory
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```
+
+With Docker Compose (avoid `down -v`, which removes your data volume):
+
+```bash
+docker compose stop
+docker compose run --rm fealdhord admin reset-password
+docker compose up -d
+```
+
+Back up the entire data directory before upgrading; automatic `fealdhord.db.backups` snapshots are created before schema migrations.

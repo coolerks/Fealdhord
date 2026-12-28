@@ -1,0 +1,54 @@
+---
+title: セルフホスト Web デプロイ
+description: Docker Compose または単一バイナリで自分のサーバーや NAS に Fealdhord を展開し、ブラウザから閲覧します。
+---
+
+デスクトップ版に加え、Fealdhord は**セルフホスト Web 版**として自分のサーバーや NAS で稼働できます。データを手元に保ったまま、任意のブラウザから同じ書庫にアクセスできます。
+
+> **セキュリティ注意**：外部公開する前に信頼できるネットワークで初回管理者パスワードを設定し、外部アクセス時は有効な HTTPS 証明書を構成してください。
+
+## デスクトップ版と Web 版の違い
+
+| 機能 | デスクトップ版 | セルフホスト Web 版 |
+| --- | --- | --- |
+| 購読管理・更新・OPML 入出力 | 対応 | 対応 |
+| Today・概要・全文取得・対訳・メモ | 対応 | 対応 |
+| 管理者パスワード保護とアクセス制御 | 任意 | 初回設定必須 |
+| AI チャット（ホストツールなし） | 対応 | 対応 |
+| ホストツール・ローカル添付・MCP・Skills・全体復元 | 対応 | 無効（安全分離） |
+
+## Docker Compose（推奨）
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## 単体バイナリと組み込み HTTPS
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+## メンテナンスコマンド（サービス停止後に実行）
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

@@ -1,0 +1,54 @@
+---
+title: Déploiement Web auto-hébergé
+description: Déployez Fealdhord sur votre serveur ou NAS avec Docker Compose ou un binaire unique pour lire depuis n’importe quel navigateur.
+---
+
+En plus de l’application de bureau, Fealdhord propose une **édition Web auto-hébergée** pour votre propre serveur ou NAS, tout en conservant la pleine maîtrise de vos données.
+
+> **Sécurité** : définissez le mot de passe administrateur initial sur un réseau de confiance avant toute exposition publique et configurez toujours un certificat HTTPS valide.
+
+## Bureau vs. Web auto-hébergé
+
+| Fonctionnalité | Bureau | Web auto-hébergé |
+| --- | --- | --- |
+| Flux, actualisation, import/export OPML | Pris en charge | Pris en charge |
+| Today, aperçus, texte intégral, traduction, notes | Pris en charge | Pris en charge |
+| Mot de passe admin et règles d’accès | Optionnel | Requis au premier accès |
+| Chat IA (sans outils hôtes) | Pris en charge | Pris en charge |
+| Outils hôtes, pièces jointes locales, MCP, Skills, restauration complète | Pris en charge | Désactivé (isolé) |
+
+## Docker Compose (Recommandé)
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## Binaire autonome et HTTPS intégré
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+## Maintenance (arrêtez le service avant)
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

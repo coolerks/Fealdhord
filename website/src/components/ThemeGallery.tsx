@@ -60,13 +60,16 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
       className="mx-auto w-full max-w-[1160px] px-5 py-20 sm:px-8 sm:py-28"
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+        <div className="max-w-2xl">
           <p className="text-xs font-medium tracking-[0.06em] uppercase text-[var(--fh-accent)]">
             {m.themesEyebrow}
           </p>
           <h2 className="font-editorial mt-2.5 text-3xl font-semibold tracking-[-0.02em] text-[var(--fh-ink)] sm:text-4xl">
             {m.themesHeading}
           </h2>
+          <p className="mt-3 text-sm leading-[1.75] text-[var(--fh-muted)]">
+            {m.themesSubtitle}
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

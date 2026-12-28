@@ -1,0 +1,54 @@
+---
+title: Развёртывание Self-Hosted Web
+description: Запустите Fealdhord на своём сервере или NAS через Docker Compose или один бинарный файл и читайте из любого браузера.
+---
+
+Помимо настольного приложения, Fealdhord доступен в виде **Self-Hosted Web-сервера** для собственного сервера или NAS — ваши данные остаются под вашим контролем.
+
+> **Безопасность**: задайте пароль администратора при первом входе из доверенной сети до публикации наружу и обязательно настройте HTTPS для внешнего доступа.
+
+## Desktop vs. Self-Hosted Web
+
+| Возможность | Desktop | Self-Hosted Web |
+| --- | --- | --- |
+| Подписки, обновление, импорт/экспорт OPML | Поддерживается | Поддерживается |
+| Today, обзоры, полный текст, перевод и заметки | Поддерживается | Поддерживается |
+| Пароль администратора и правила доступа | По желанию | Обязателен при старте |
+| Чат с ИИ (без инструментов хоста) | Поддерживается | Поддерживается |
+| Инструменты хоста, локальные вложения, MCP, Skills, полное восстановление БД | Поддерживается | Отключено (изолировано) |
+
+## Docker Compose (рекомендуется)
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## Автономный бинарник и встроенный HTTPS
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+## Обслуживание (перед запуском остановите сервис)
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

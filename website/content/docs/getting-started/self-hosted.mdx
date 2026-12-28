@@ -1,0 +1,128 @@
+---
+title: 自托管 Web 部署
+description: 使用 Docker Compose 或单二进制文件在自己的服务器或 NAS 上运行折栈，通过浏览器跨设备访问。
+---
+
+折栈除了提供本地桌面应用，还支持以**自托管 Web 版**的方式部署在自己的服务器或 NAS 上，通过任意浏览器跨设备阅读，同时保持数据完全归你掌控。
+
+> **安全提醒**：请先在可信网络中完成首次访问并设置管理员密码，再向公网开放；公网访问请务必配置有效 HTTPS 证书。
+
+---
+
+## 桌面版与自托管 Web 版边界
+
+自托管 Web 版与桌面端共享阅读、订阅与 AI 助手的核心体验，但出于浏览器环境的安全边界，部分宿主机能力默认不对 Web 开放：
+
+| 能力 | 桌面版 | 自托管 Web 版 |
+| --- | --- | --- |
+| 订阅管理、刷新、OPML 导入/导出 | 支持 | 支持 |
+| Today、分类概览、全文抓取、双语翻译、批注 | 支持 | 支持 |
+| 文章与对话文件下载 | 支持 | 支持 |
+| 单管理员密码保护与访问规则 | 可选开启 | 强制首次设密 |
+| AI 对话（无主机工具） | 支持 | 支持 |
+| 主机工具、本地附件、MCP、Skills、整库恢复 | 支持 | 禁用（安全隔离） |
+
+> 数据目录禁止与桌面端共用；Web 端多浏览器共享同一资料库，会话默认保存在内存中（最长 24 小时，重启服务或修改密码后需重新登录）。
+
+---
+
+## 方式一：Docker Compose（推荐）
+
+镜像支持 `linux/amd64` 与 `linux/arm64`，容器内以非 root 用户（UID `10001`）运行，默认监听 `8080` 端口并将数据持久化至命名卷 `/data`。
+
+```bash
+# 从仓库根目录启动（默认仅绑定本机回环地址）
+docker compose up -d
+
+# 查看状态
+docker compose ps
+```
+
+默认打开 `http://127.0.0.1:8080` 完成首次设密。设密完成后，可通过环境变量 `FEALDHORD_BIND` 与 `FEALDHORD_PORT` 调整宿主机端口映射；如需启用内置 HTTPS，请以只读方式挂载证书并确保 UID `10001` 可读。
+
+> 如果在远端镜像发布前需要本地构建镜像：
+>
+> ```bash
+> ./scripts/build-server.sh --all
+> docker build -t fealdhord-server:local .
+> export FEALDHORD_IMAGE=fealdhord-server:local
+> docker compose up -d
+> ```
+
+---
+
+## 方式二：单二进制运行
+
+折栈在发布版本中提供 Linux / macOS（`amd64` / `arm64`）与 Windows（`amd64`）的服务端单二进制文件，也可用仓库脚本自行构建：
+
+```bash
+# 从源码构建服务端二进制
+(cd frontend && npm ci && npm run build)
+./scripts/build-server.sh ./fealdhord-server
+
+# 启动服务（默认监听 http://127.0.0.1:8080）
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+```
+
+---
+
+## 启动参数与内置 HTTPS
+
+配置优先级：**命令行参数 > 环境变量 > `config/server.yaml` > 默认值**。
+
+| 参数 | 环境变量 | `config/server.yaml` | 默认值 |
+| --- | --- | --- | --- |
+| `--data-dir` | `FEALDHORD_DATA_DIR` | 由此目录定位配置文件 | `./data` |
+| `--host` | `WAILS_SERVER_HOST` | `server.host` | `127.0.0.1` |
+| `--port` | `WAILS_SERVER_PORT` | `server.port` | `8080` |
+| `--tls-cert` | `FEALDHORD_TLS_CERT` | `server.tls.cert_file` | 空 |
+| `--tls-key` | `FEALDHORD_TLS_KEY` | `server.tls.key_file` | 空 |
+
+在 `config/server.yaml` 中配置内置 HTTPS 与访问规则（`hosts` 包含实际端口，`origins` 包含协议）：
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+启动前可先校验配置：
+
+```bash
+./fealdhord-server config validate --data-dir ./data
+```
+
+---
+
+## 运维、恢复与迁移
+
+服务提供 `GET /health` 健康检查接口（正常返回 HTTP `200`），并支持 `SIGINT` / `SIGTERM` 优雅退出。以下维护命令请**先停止服务**后再执行：
+
+```bash
+# 重置管理员密码
+./fealdhord-server admin reset-password --data-dir ./data
+
+# 重置 Host/Origin 访问限制（保留监听、TLS 与密码）
+./fealdhord-server security reset-access --data-dir ./data
+
+# 迁移数据目录至新路径
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```
+
+Docker Compose 环境下的维护示例（注意不要使用 `down -v`，以免误删数据卷）：
+
+```bash
+docker compose stop
+docker compose run --rm fealdhord admin reset-password
+docker compose up -d
+```
+
+升级前建议先停服备份整个数据目录；数据库执行结构迁移时会自动生成 `fealdhord.db.backups` 快照。

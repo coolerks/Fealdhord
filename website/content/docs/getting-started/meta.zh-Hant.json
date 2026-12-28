@@ -3,6 +3,7 @@
   "pages": [
     "quickstart",
     "install",
+    "self-hosted",
     "migrate"
   ]
 }

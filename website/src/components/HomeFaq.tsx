@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { FaqReadingCorner } from '@/components/EditorialIllustrations';
 import { i18n, localePath, type Locale } from '@/lib/i18n';
 import { getMessages } from '@/i18n';
 
@@ -14,6 +15,7 @@ export function HomeFaq({ locale = i18n.defaultLanguage }: { locale?: Locale }) 
     { q: m.faq1Q, a: m.faq1A },
     { q: m.faq2Q, a: m.faq2A },
     { q: m.faq3Q, a: m.faq3A },
+    { q: m.faq7Q, a: m.faq7A },
     { q: m.faq4Q, a: m.faq4A },
     { q: m.faq5Q, a: m.faq5A },
     { q: m.faq6Q, a: m.faq6A },
@@ -40,6 +42,9 @@ export function HomeFaq({ locale = i18n.defaultLanguage }: { locale?: Locale }) 
               <span>{m.faqDocsLink}</span>
               <ArrowUpRight className="size-4" />
             </Link>
+          </div>
+          <div className="mt-10 hidden lg:block">
+            <FaqReadingCorner className="h-[196px] w-[224px]" />
           </div>
         </div>
 

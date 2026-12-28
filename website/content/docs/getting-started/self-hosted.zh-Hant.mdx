@@ -1,0 +1,71 @@
+---
+title: 自託管 Web 部署
+description: 使用 Docker Compose 或單一二進位檔在自己的伺服器或 NAS 上執行折棧，透過瀏覽器跨裝置存取。
+---
+
+折棧除了提供本機桌面應用程式，也支援以**自託管 Web 版**部署在自己的伺服器或 NAS 上，透過任意瀏覽器跨裝置閱讀，同時保持資料完全歸你掌控。
+
+> **安全提醒**：請先在可信網路完成首次存取並設定管理員密碼，再向公網開放；公網存取請務必設定有效 HTTPS 憑證。
+
+---
+
+## 桌面版與自託管 Web 版邊界
+
+| 能力 | 桌面版 | 自託管 Web 版 |
+| --- | --- | --- |
+| 訂閱管理、重新整理、OPML 匯入/匯出 | 支援 | 支援 |
+| Today、分類概覽、全文擷取、雙語翻譯、批註 | 支援 | 支援 |
+| 文章與對話檔案下載 | 支援 | 支援 |
+| 單一管理員密碼保護與存取規則 | 可選開啟 | 強制首次設密 |
+| AI 對話（無主機工具） | 支援 | 支援 |
+| 主機工具、本機附件、MCP、Skills、整庫還原 | 支援 | 停用（安全隔離） |
+
+> 資料目錄禁止與桌面端共用；Web 端多瀏覽器共享同一資料庫，工作階段預設保存在記憶體中（最長 24 小時，重啟或改密後需重新登入）。
+
+---
+
+## Docker Compose（推薦）
+
+映像檔支援 `linux/amd64` 與 `linux/arm64`，以非 root 使用者（UID `10001`）執行，預設監聽 `8080` 並將資料持久化至 `/data`。
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+---
+
+## 單一二進位檔與內建 HTTPS
+
+設定優先權：**命令列參數 > 環境變數 > `config/server.yaml` > 預設值**。
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+---
+
+## 維運與恢復
+
+請先停止服務再執行以下維護指令：
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

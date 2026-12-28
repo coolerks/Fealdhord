@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { track } from '@vercel/analytics';
 import {
   AlertTriangle,
+  ArrowUpRight,
   Check,
   ChevronDown,
   Copy,
   Download,
   ExternalLink,
   Laptop,
+  Server,
   ShieldAlert,
   Smartphone,
   X,
@@ -611,6 +613,62 @@ export function DownloadCenter({
           </div>
         </details>
       )}
+
+      <section className="rounded-2xl border border-fd-border bg-fd-card p-6 shadow-xs sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl space-y-2.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-fd-primary/10 px-2.5 py-0.5 text-xs font-medium text-fd-primary">
+              <Server className="size-3.5" />
+              <span>{m.dlSelfHostBadge}</span>
+            </div>
+            <h2 className="text-lg font-bold tracking-tight sm:text-xl">
+              {m.dlSelfHostTitle}
+            </h2>
+            <p className="text-sm leading-relaxed text-fd-muted-foreground">
+              {m.dlSelfHostDesc}
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium">
+              <Link
+                href={localePath(locale, '/docs/getting-started/self-hosted')}
+                className="inline-flex items-center gap-1 text-fd-primary hover:underline"
+              >
+                <span>{m.dlSelfHostGuide}</span>
+                <ArrowUpRight className="size-3.5" />
+              </Link>
+              <a
+                href="https://github.com/coolerks/Fealdhord/releases"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-fd-muted-foreground hover:text-fd-foreground"
+              >
+                <span>{m.dlSelfHostReleases}</span>
+                <ExternalLink className="size-3" />
+              </a>
+            </div>
+          </div>
+
+          <div className="w-full max-w-md space-y-2 rounded-xl border border-fd-border bg-fd-muted/40 p-4 font-mono text-[11.5px]">
+            <div className="flex items-center justify-between gap-2 text-fd-muted-foreground">
+              <span>Docker Compose</span>
+              <button
+                type="button"
+                onClick={() => void copyText('docker-compose-up', 'docker compose up -d')}
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-fd-muted hover:text-fd-foreground"
+              >
+                {copiedKey === 'docker-compose-up' ? (
+                  <Check className="size-3 text-emerald-500" />
+                ) : (
+                  <Copy className="size-3" />
+                )}
+                <span>{copiedKey === 'docker-compose-up' ? m.dlCopied : m.dlCopy}</span>
+              </button>
+            </div>
+            <pre className="overflow-x-auto text-fd-foreground">
+              <code>{`docker compose up -d\n# http://127.0.0.1:8080`}</code>
+            </pre>
+          </div>
+        </div>
+      </section>
 
       {modalOpen && currentRelease && (
         <div

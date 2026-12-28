@@ -1,11 +1,12 @@
 import Link from 'next/link';
-import { ArrowUpRight, ExternalLink, HardDrive, Terminal } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, HardDrive, Server, Terminal } from 'lucide-react';
 import { RealAppEmbed } from '@/components/RealAppEmbed';
 import { HeroDownloadActions } from '@/components/HeroDownloadActions';
 import { FeatureShowcase } from '@/components/FeatureShowcase';
 import { ThemeGallery } from '@/components/ThemeGallery';
 import { HomeFaq } from '@/components/HomeFaq';
 import { HomeFooter } from '@/components/HomeFooter';
+import { HeroFoldBackdrop } from '@/components/EditorialIllustrations';
 import releasesData from '@/data/releases.json';
 import { localePath, resolveLocale } from '@/lib/i18n';
 import { getMessages } from '@/i18n';
@@ -15,6 +16,16 @@ const latestVersion =
   releasesData.channels?.beta ||
   releasesData.channels?.alpha ||
   '0.1.0-alpha';
+
+const SELF_HOST_SNIPPET = `# Docker Compose
+docker compose up -d
+
+# Or single binary with built-in HTTPS
+./fealdhord-server \\
+  --data-dir ./data \\
+  --host 0.0.0.0 --port 8443 \\
+  --tls-cert /certs/fullchain.pem \\
+  --tls-key /certs/privkey.pem`;
 
 const MCP_SNIPPET = `{
   "mcpServers": {
@@ -55,7 +66,7 @@ export default async function HomePage({
     '@type': 'SoftwareApplication',
     name: m.brand,
     applicationCategory: 'NewsApplication',
-    operatingSystem: 'macOS, Windows, Linux',
+    operatingSystem: 'macOS, Windows, Linux, Web',
     softwareVersion: latestVersion,
     offers: {
       '@type': 'Offer',
@@ -79,6 +90,12 @@ export default async function HomePage({
           aria-hidden="true"
           className="fh-hero-wash pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px]"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-4 -z-10 mx-auto hidden max-w-[1320px] overflow-hidden lg:block"
+        >
+          <HeroFoldBackdrop className="h-[420px] w-full" />
+        </div>
 
         <div className="mx-auto w-full max-w-[1160px] px-5 sm:px-8">
           <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
@@ -95,11 +112,11 @@ export default async function HomePage({
               <ArrowUpRight className="size-3 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
 
-            <h1 className="font-editorial text-balance text-4xl font-semibold tracking-[-0.025em] text-[var(--fh-ink)] sm:text-[56px] sm:leading-[1.12]">
+            <h1 className="font-editorial text-balance text-4xl font-semibold tracking-[-0.025em] text-[var(--fh-ink)] sm:text-[54px] sm:leading-[1.14]">
               {m.heroTitle}
             </h1>
 
-            <p className="mt-5 max-w-xl text-balance text-[15px] leading-[1.8] text-[var(--fh-muted)] sm:text-[16.5px]">
+            <p className="mt-5 max-w-2xl text-balance text-[15px] leading-[1.85] text-[var(--fh-muted)] sm:text-[16px]">
               {m.heroSubtitle}
             </p>
 
@@ -107,8 +124,8 @@ export default async function HomePage({
               <HeroDownloadActions align="center" locale={locale} />
             </div>
 
-            <p className="mt-5 font-mono text-[11.5px] tracking-[0.06em] text-[var(--fh-faint)]">
-              macOS · Windows · Linux · ~20 MB
+            <p className="mt-5 font-mono text-[11.5px] tracking-[0.05em] text-[var(--fh-faint)]">
+              macOS · Windows · Linux · Docker / Web · ~20 MB
             </p>
           </div>
 
@@ -163,12 +180,12 @@ export default async function HomePage({
         <hr className="border-[var(--fh-border)]" />
       </div>
 
-      {/* Ownership & MCP */}
+      {/* Ownership, Self-Hosted Web, S3 & MCP */}
       <section
         id="ownership"
         className="mx-auto w-full max-w-[1160px] px-5 py-20 sm:px-8 sm:py-28"
       >
-        <div className="mb-10 max-w-2xl">
+        <div className="mb-10 max-w-3xl">
           <p className="text-xs font-medium tracking-[0.06em] uppercase text-[var(--fh-accent)]">
             {m.ownershipEyebrow}
           </p>
@@ -177,9 +194,45 @@ export default async function HomePage({
           </h2>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Self-Hosted Web Card */}
+          <div className="fh-card flex flex-col justify-between p-7 sm:p-9 lg:col-span-6">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--fh-accent)]">
+                <Server className="size-3.5" />
+                <span>{m.selfHostEyebrow}</span>
+              </div>
+              <h3 className="mt-3 text-xl font-semibold tracking-[-0.015em] text-[var(--fh-ink)] sm:text-2xl">
+                {m.selfHostTitle}
+              </h3>
+              <p className="mt-2.5 text-sm leading-[1.75] text-[var(--fh-muted)]">
+                {m.selfHostDesc}
+              </p>
+
+              <div className="mt-6 overflow-hidden rounded-xl border border-[var(--fh-border)] bg-[var(--fh-subtle)]">
+                <div className="flex items-center justify-between border-b border-[var(--fh-border)] px-4 py-2 text-[11px] font-medium text-[var(--fh-faint)]">
+                  <span className="font-mono">fealdhord-server</span>
+                  <span className="font-mono">Docker / HTTPS</span>
+                </div>
+                <pre className="overflow-x-auto p-4 font-mono text-[12px] leading-relaxed text-[var(--fh-ink-2)]">
+                  <code>{SELF_HOST_SNIPPET}</code>
+                </pre>
+              </div>
+            </div>
+
+            <div className="mt-7">
+              <Link
+                href={localePath(locale, '/docs/getting-started/self-hosted')}
+                className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fh-accent)] transition-opacity hover:opacity-80"
+              >
+                <span>{m.selfHostLink}</span>
+                <ArrowUpRight className="size-4" />
+              </Link>
+            </div>
+          </div>
+
           {/* MCP Card */}
-          <div className="fh-card flex flex-col justify-between p-7 sm:p-9">
+          <div className="fh-card flex flex-col justify-between p-7 sm:p-9 lg:col-span-6">
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--fh-accent)]">
                 <Terminal className="size-3.5" />
@@ -214,52 +267,52 @@ export default async function HomePage({
             </div>
           </div>
 
-          {/* Local-First Card */}
-          <div className="fh-card flex flex-col justify-between p-7 sm:p-9">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--fh-accent)]">
-                <HardDrive className="size-3.5" />
-                <span>{m.localEyebrow}</span>
+          {/* Local-First & Optional S3 Card */}
+          <div className="fh-card p-7 sm:p-9 lg:col-span-12">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--fh-accent)]">
+                  <HardDrive className="size-3.5" />
+                  <span>{m.localEyebrow}</span>
+                </div>
+                <h3 className="mt-3 text-xl font-semibold tracking-[-0.015em] text-[var(--fh-ink)] sm:text-2xl">
+                  {m.localTitle}
+                </h3>
+                <p className="mt-2.5 text-sm leading-[1.75] text-[var(--fh-muted)]">
+                  {m.localDesc}
+                </p>
               </div>
-              <h3 className="mt-3 text-xl font-semibold tracking-[-0.015em] text-[var(--fh-ink)] sm:text-2xl">
-                {m.localTitle}
-              </h3>
-              <p className="mt-2.5 text-sm leading-[1.75] text-[var(--fh-muted)]">
-                {m.localDesc}
-              </p>
 
-              <dl className="mt-6 divide-y divide-[var(--fh-border)] border-y border-[var(--fh-border)]">
-                {dataPrinciples.map((item) => (
-                  <div key={item.key} className="flex items-baseline gap-4 py-3.5">
-                    <dt className="w-16 shrink-0 text-xs font-semibold text-[var(--fh-ink)]">
-                      {item.key}
-                    </dt>
-                    <dd className="text-[13.5px] leading-relaxed text-[var(--fh-muted)]">
-                      {item.text}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <div className="flex flex-wrap items-center gap-5">
+                <Link
+                  href={localePath(locale, '/docs/getting-started/migrate')}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fh-accent)] transition-opacity hover:opacity-80"
+                >
+                  <span>{m.localMigrateLink}</span>
+                  <ArrowUpRight className="size-4" />
+                </Link>
+                <a
+                  href="https://github.com/coolerks/Fealdhord"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fh-muted)] transition-colors hover:text-[var(--fh-ink)]"
+                >
+                  <span>{m.localGithubLink}</span>
+                  <ExternalLink className="size-3.5" />
+                </a>
+              </div>
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-6">
-              <Link
-                href={localePath(locale, '/docs/getting-started/migrate')}
-                className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fh-accent)] transition-opacity hover:opacity-80"
-              >
-                <span>{m.localMigrateLink}</span>
-                <ArrowUpRight className="size-4" />
-              </Link>
-              <a
-                href="https://github.com/coolerks/Fealdhord"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-sm font-medium text-[var(--fh-muted)] transition-colors hover:text-[var(--fh-ink)]"
-              >
-                <span>{m.localGithubLink}</span>
-                <ExternalLink className="size-3.5" />
-              </a>
-            </div>
+            <dl className="mt-7 grid gap-5 border-t border-[var(--fh-border)] pt-7 sm:grid-cols-2 lg:grid-cols-4">
+              {dataPrinciples.map((item) => (
+                <div key={item.key} className="flex flex-col gap-1.5">
+                  <dt className="text-xs font-semibold text-[var(--fh-ink)]">{item.key}</dt>
+                  <dd className="text-[13.5px] leading-[1.7] text-[var(--fh-muted)]">
+                    {item.text}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>

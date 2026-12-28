@@ -1,4 +1,9 @@
 {
   "title": "开始使用",
-  "pages": ["quickstart", "install", "migrate"]
+  "pages": [
+    "quickstart",
+    "install",
+    "self-hosted",
+    "migrate"
+  ]
 }

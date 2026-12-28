@@ -158,3 +158,65 @@
 .fh-btn-secondary:active {
   transform: scale(0.985);
 }
+
+/* ==========================================================================
+   编辑部细线插画微动效（极缓呼吸感，尊重 prefers-reduced-motion）
+   ========================================================================== */
+@keyframes fh-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes fh-steam-rise {
+  0%, 100% {
+    transform: translate3d(0, 1px, 0);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+    opacity: 0.75;
+  }
+}
+
+@keyframes fh-glow-breathe {
+  0%, 100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.fh-anim-float-slow {
+  animation: fh-float-slow 8s ease-in-out infinite;
+}
+
+.fh-anim-float-slow-alt {
+  animation: fh-float-slow 9.5s ease-in-out 2s infinite;
+}
+
+.fh-anim-steam {
+  animation: fh-steam-rise 4.5s ease-in-out infinite;
+}
+
+.fh-anim-steam-delay {
+  animation: fh-steam-rise 4.5s ease-in-out 1.4s infinite;
+}
+
+.fh-anim-glow {
+  animation: fh-glow-breathe 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fh-anim-float-slow,
+  .fh-anim-float-slow-alt,
+  .fh-anim-steam,
+  .fh-anim-steam-delay,
+  .fh-anim-glow {
+    animation: none !important;
+  }
+}

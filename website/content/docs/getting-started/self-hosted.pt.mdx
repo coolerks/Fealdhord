@@ -1,0 +1,54 @@
+---
+title: Implantação Web auto-hospedada
+description: Rode o Fealdhord no seu servidor ou NAS com Docker Compose ou binário único para ler em qualquer navegador.
+---
+
+Além do app desktop, o Fealdhord oferece uma **edição Web auto-hospedada** para o seu servidor ou NAS, mantendo seus dados sob controle total.
+
+> **Aviso de segurança**: defina a senha inicial de administrador em uma rede confiável antes de expor o serviço e use sempre HTTPS válido em acessos externos.
+
+## Desktop vs. Web auto-hospedada
+
+| Recurso | Desktop | Web auto-hospedada |
+| --- | --- | --- |
+| Assinaturas, atualização e OPML | Suportado | Suportado |
+| Today, visão geral, texto completo, tradução e notas | Suportado | Suportado |
+| Senha de administrador e regras de acesso | Opcional | Obrigatória no início |
+| Chat com IA (sem ferramentas do host) | Suportado | Suportado |
+| Ferramentas do host, anexos locais, MCP, Skills, restauração completa | Suportado | Desativado (isolado) |
+
+## Docker Compose (Recomendado)
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## Binário único e HTTPS integrado
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+## Manutenção (pare o serviço antes)
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

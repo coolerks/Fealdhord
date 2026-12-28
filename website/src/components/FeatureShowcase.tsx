@@ -3,6 +3,12 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { RealAppEmbed, type DemoScene, type TodayStyle } from '@/components/RealAppEmbed';
+import {
+  SpotAiStudio,
+  SpotBilingualBook,
+  SpotOverviewCards,
+  SpotTodayDesk,
+} from '@/components/EditorialIllustrations';
 import { i18n, type Locale } from '@/lib/i18n';
 import { getMessages } from '@/i18n';
 
@@ -13,6 +19,7 @@ interface WorkflowStep {
   title: string;
   scene: DemoScene;
   todayStyle?: TodayStyle;
+  Art: typeof SpotTodayDesk;
   desc: string;
   notes: string[];
 }
@@ -28,6 +35,7 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       title: m.wf1Title,
       scene: 'today',
       todayStyle: 'editorial',
+      Art: SpotTodayDesk,
       desc: m.wf1Desc,
       notes: [m.wf1Note1, m.wf1Note2, m.wf1Note3],
     },
@@ -37,6 +45,7 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       shortTitle: m.wf2Short,
       title: m.wf2Title,
       scene: 'category',
+      Art: SpotOverviewCards,
       desc: m.wf2Desc,
       notes: [m.wf2Note1, m.wf2Note2, m.wf2Note3],
     },
@@ -46,6 +55,7 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       shortTitle: m.wf3Short,
       title: m.wf3Title,
       scene: 'reader',
+      Art: SpotBilingualBook,
       desc: m.wf3Desc,
       notes: [m.wf3Note1, m.wf3Note2, m.wf3Note3],
     },
@@ -55,6 +65,7 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       shortTitle: m.wf4Short,
       title: m.wf4Title,
       scene: 'chat',
+      Art: SpotAiStudio,
       desc: m.wf4Desc,
       notes: [m.wf4Note1, m.wf4Note2, m.wf4Note3],
     },
@@ -62,6 +73,7 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
 
   const [activeId, setActiveId] = useState<string>('today');
   const active = steps.find((s) => s.id === activeId) ?? steps[0];
+  const ActiveArt = active.Art;
 
   return (
     <section
@@ -107,18 +119,22 @@ export function FeatureShowcase({ locale = i18n.defaultLanguage }: { locale?: Lo
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="flex flex-col lg:col-span-4 lg:pt-4 lg:pr-4">
+        <div className="flex flex-col lg:col-span-4 lg:pt-2 lg:pr-4">
+          <div className="mb-6 flex h-[112px] items-center justify-start rounded-2xl border border-[var(--fh-border)] bg-[var(--fh-subtle)]/55 px-5">
+            <ActiveArt className="h-[92px] w-[144px]" />
+          </div>
+
           <span className="inline-flex w-fit items-center rounded-md bg-[var(--fh-accent-soft)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--fh-accent)]">
             {active.num}
           </span>
-          <h3 className="mt-3.5 text-2xl font-semibold tracking-[-0.015em] text-[var(--fh-ink)]">
+          <h3 className="mt-3 text-2xl font-semibold tracking-[-0.015em] text-[var(--fh-ink)]">
             {active.title}
           </h3>
-          <p className="mt-3.5 text-[14.5px] leading-[1.75] text-[var(--fh-muted)]">
+          <p className="mt-3 text-[14.5px] leading-[1.75] text-[var(--fh-muted)]">
             {active.desc}
           </p>
 
-          <ul className="mt-7 space-y-3 border-t border-[var(--fh-border)] pt-6">
+          <ul className="mt-6 space-y-3 border-t border-[var(--fh-border)] pt-6">
             {active.notes.map((n) => (
               <li
                 key={n}

@@ -1,0 +1,54 @@
+---
+title: Self-Hosted Web-Bereitstellung
+description: Betreibe Fealdhord per Docker Compose oder Einzel-Binary auf deinem eigenen Server oder NAS im Browser.
+---
+
+Neben der nativen Desktop-App lässt sich Fealdhord als **Self-Hosted Web-Version** auf dem eigenen Server oder NAS betreiben – mit voller Kontrolle über deine Daten.
+
+> **Sicherheitshinweis**: Lege das Admin-Passwort beim ersten Zugriff in einem vertrauenswürdigen Netzwerk fest und nutze für externen Zugriff immer gültiges HTTPS.
+
+## Desktop vs. Self-Hosted Web
+
+| Funktion | Desktop | Self-Hosted Web |
+| --- | --- | --- |
+| Feeds, Aktualisierung, OPML | Unterstützt | Unterstützt |
+| Today, Übersicht, Volltext, Übersetzung, Notizen | Unterstützt | Unterstützt |
+| Admin-Passwort & Zugriffsregeln | Optional | Beim ersten Start Pflicht |
+| KI-Chat (ohne Host-Tools) | Unterstützt | Unterstützt |
+| Host-Tools, lokale Anhänge, MCP, Skills, Voll-Restore | Unterstützt | Deaktiviert (isoliert) |
+
+## Docker Compose (Empfohlen)
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+## Einzel-Binary & integriertes HTTPS
+
+```bash
+FEALDHORD_DATA_DIR=./data ./fealdhord-server
+./fealdhord-server config validate --data-dir ./data
+```
+
+```yaml
+hosts:
+  - "reader.example.org:8443"
+origins:
+  - "https://reader.example.org:8443"
+server:
+  host: 0.0.0.0
+  port: 8443
+  tls:
+    enabled: true
+    cert_file: /certs/fullchain.pem
+    key_file: /certs/privkey.pem
+```
+
+## Wartung (vorher Dienst stoppen)
+
+```bash
+./fealdhord-server admin reset-password --data-dir ./data
+./fealdhord-server security reset-access --data-dir ./data
+./fealdhord-server data migrate --data-dir ./data --to ./data-new
+```

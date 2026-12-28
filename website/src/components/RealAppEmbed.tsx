@@ -245,8 +245,8 @@ export function RealAppEmbed({
             ref={fullscreenRef}
             className={
               isFullscreen
-                ? 'relative flex h-screen w-screen flex-col overflow-hidden bg-fd-background'
-                : 'relative overflow-hidden bg-[var(--fh-surface)]'
+                ? `relative flex h-screen w-screen flex-col overflow-hidden ${mode === 'dark' ? 'bg-[#1c1c1f]' : 'bg-[#ebebee]'}`
+                : `relative overflow-hidden ${mode === 'dark' ? 'bg-[#1c1c1f]' : 'bg-[#ebebee]'}`
             }
             style={isFullscreen ? undefined : { height }}
           >
