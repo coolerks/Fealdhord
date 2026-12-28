@@ -22,6 +22,12 @@ func openUISystemPrompt(disableInteractive bool) string {
 	b.WriteString("结构化卡片、图表、对比矩阵、站内文章/订阅或交互表单比纯文本更清晰时，按需使用 ```openui 代码块；简单问答仍用普通 Markdown。\n")
 	b.WriteString("严守下方签名表：首行 `root = Stack([...])`，每行 `变量 = 组件(位置参数...)`，跳过可选参数用 `null`，禁用 `{ ... }` 块语法、命名参数及未声明组件名。\n")
 	if disableInteractive {
+		// 生成目录中的交互表单示例与无人值守规则冲突。保留所有组件签名和后续校验规则。
+		if before, examples, ok := strings.Cut(prompt, "\n## Examples\n"); ok {
+			if _, after, ok := strings.Cut(examples, "\n## "); ok {
+				prompt = before + "\n## " + after
+			}
+		}
 		b.WriteString("当前为无人值守定时任务：如使用 ```openui，仅输出只读展示与图表组件，不要输出需要用户填写提交的表单或回发按钮。\n")
 	}
 	b.WriteString("\n")

@@ -24,6 +24,14 @@ func TestOpenUISystemPromptIncludesCatalogAndReadonlyGuard(t *testing.T) {
 	}
 
 	readonly := openUISystemPrompt(true)
+	if !strings.Contains(normal, "form = Form(") || strings.Contains(readonly, "form = Form(") {
+		t.Fatal("交互表单示例应仅用于交互式对话")
+	}
+	_, signatures, ok := strings.Cut(normal, "## Component Signatures")
+	catalog, _, end := strings.Cut(signatures, "## Action")
+	if !ok || !end || !strings.Contains(readonly, catalog) || !strings.Contains(readonly, "## Final Verification") {
+		t.Fatal("只读提示必须保留完整组件签名和最终校验")
+	}
 	if !strings.Contains(readonly, "无人值守定时任务") {
 		t.Fatalf("expected readonly prompt to contain scheduled readonly guard")
 	}
@@ -78,7 +86,7 @@ func TestOpenUIPromptSelectionPreservesChatBudget(t *testing.T) {
 			}
 			if !strings.Contains(prompt, "无人值守定时任务") || !strings.Contains(prompt, "BarChart") || !strings.Contains(prompt, "ArticleCard") ||
 				strings.Contains(prompt, "WorkspaceFileCard") != (tc.catalog == "完整") {
-				t.Fatalf("unexpected prompt catalog %s", tc.catalog)
+				t.Fatalf("期望%s目录，完整目录估算 %d，当前使用 %d，输入上限 %d", tc.catalog, ai.EstimateTokens(openUISystemPrompt(true)), tc.tokens, budget.InputLimit)
 			}
 			if tc.tokens+ai.EstimateTokens(prompt) > budget.InputLimit-budget.InputLimit/8 {
 				t.Fatal("prompt exceeded the available input budget")
