@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Abos verwalten",
   "libraryUI_masonry": "Artikelkacheln",
   "libraryUI_list": "Artikelliste",
-  "libraryUI_more": "Weitere Artikel werden geladen…"
+  "libraryUI_more": "Weitere Artikel werden geladen…",
+  "popupMenu_ai": "KI-Kontextmenü",
+  "popupMenu_reader": "Lesekontextmenü",
+  "popupMenu_highlights": "Markierungen und Notizen",
+  "popupMenu_edit": "Notizen hier bearbeiten ({{n}})",
+  "popupMenu_remove": "Markierungen hier entfernen ({{n}})",
+  "popupMenu_find": "Im Chat suchen",
+  "popupMenu_app": "Anwendung"
 }

@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Manage subscriptions",
   "libraryUI_masonry": "Article masonry grid",
   "libraryUI_list": "Article list",
-  "libraryUI_more": "Loading more articles…"
+  "libraryUI_more": "Loading more articles…",
+  "popupMenu_ai": "AI context menu",
+  "popupMenu_reader": "Reading context menu",
+  "popupMenu_highlights": "Highlights and notes",
+  "popupMenu_edit": "Edit notes here ({{n}})",
+  "popupMenu_remove": "Remove highlights here ({{n}})",
+  "popupMenu_find": "Find in chat",
+  "popupMenu_app": "Application"
 }

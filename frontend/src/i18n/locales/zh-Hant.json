@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "訂閱管理",
   "libraryUI_masonry": "瀑布流文章",
   "libraryUI_list": "文章清單",
-  "libraryUI_more": "正在載入更多文章…"
+  "libraryUI_more": "正在載入更多文章…",
+  "popupMenu_ai": "AI 快顯選單",
+  "popupMenu_reader": "閱讀快顯選單",
+  "popupMenu_highlights": "醒目標示與註解",
+  "popupMenu_edit": "編輯此處 {{n}} 則註解",
+  "popupMenu_remove": "取消此處 {{n}} 個醒目標示",
+  "popupMenu_find": "對話尋找",
+  "popupMenu_app": "應用程式"
 }

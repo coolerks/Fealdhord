@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "구독 관리",
   "libraryUI_masonry": "글 타일 보기",
   "libraryUI_list": "글 목록",
-  "libraryUI_more": "글 더 불러오는 중…"
+  "libraryUI_more": "글 더 불러오는 중…",
+  "popupMenu_ai": "AI 상황별 메뉴",
+  "popupMenu_reader": "읽기 상황별 메뉴",
+  "popupMenu_highlights": "강조 표시 및 메모",
+  "popupMenu_edit": "여기 메모 {{n}}개 편집",
+  "popupMenu_remove": "여기 강조 표시 {{n}}개 제거",
+  "popupMenu_find": "대화에서 찾기",
+  "popupMenu_app": "앱"
 }

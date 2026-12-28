@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Управление подписками",
   "libraryUI_masonry": "Плитки статей",
   "libraryUI_list": "Список статей",
-  "libraryUI_more": "Загрузка других статей…"
+  "libraryUI_more": "Загрузка других статей…",
+  "popupMenu_ai": "Контекстное меню ИИ",
+  "popupMenu_reader": "Контекстное меню чтения",
+  "popupMenu_highlights": "Выделения и заметки",
+  "popupMenu_edit": "Изменить заметки здесь ({{n}})",
+  "popupMenu_remove": "Снять выделения здесь ({{n}})",
+  "popupMenu_find": "Поиск в чате",
+  "popupMenu_app": "Приложение"
 }

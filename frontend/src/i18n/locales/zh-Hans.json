@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "订阅管理",
   "libraryUI_masonry": "瀑布流文章",
   "libraryUI_list": "文章列表",
-  "libraryUI_more": "正在载入更多文章…"
+  "libraryUI_more": "正在载入更多文章…",
+  "popupMenu_ai": "AI 上下文菜单",
+  "popupMenu_reader": "阅读上下文菜单",
+  "popupMenu_highlights": "高亮与批注",
+  "popupMenu_edit": "编辑此处 {{n}} 条批注",
+  "popupMenu_remove": "取消此处 {{n}} 条高亮",
+  "popupMenu_find": "对话查找",
+  "popupMenu_app": "应用"
 }

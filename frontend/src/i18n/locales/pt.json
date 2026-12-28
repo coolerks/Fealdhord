@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Gerenciar assinaturas",
   "libraryUI_masonry": "Mosaico de artigos",
   "libraryUI_list": "Lista de artigos",
-  "libraryUI_more": "Carregando mais artigos…"
+  "libraryUI_more": "Carregando mais artigos…",
+  "popupMenu_ai": "Menu de contexto da IA",
+  "popupMenu_reader": "Menu de contexto de leitura",
+  "popupMenu_highlights": "Destaques e notas",
+  "popupMenu_edit": "Editar notas aqui ({{n}})",
+  "popupMenu_remove": "Remover destaques aqui ({{n}})",
+  "popupMenu_find": "Buscar na conversa",
+  "popupMenu_app": "Aplicativo"
 }

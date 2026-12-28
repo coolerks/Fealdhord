@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "購読管理",
   "libraryUI_masonry": "記事のタイル表示",
   "libraryUI_list": "記事一覧",
-  "libraryUI_more": "記事をさらに読み込み中…"
+  "libraryUI_more": "記事をさらに読み込み中…",
+  "popupMenu_ai": "AI コンテキストメニュー",
+  "popupMenu_reader": "閲覧コンテキストメニュー",
+  "popupMenu_highlights": "ハイライトと注釈",
+  "popupMenu_edit": "ここの注釈 {{n}} 件を編集",
+  "popupMenu_remove": "ここのハイライト {{n}} 件を解除",
+  "popupMenu_find": "チャット内検索",
+  "popupMenu_app": "アプリ"
 }

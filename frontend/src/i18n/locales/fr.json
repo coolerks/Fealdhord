@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Gérer les abonnements",
   "libraryUI_masonry": "Mosaïque d’articles",
   "libraryUI_list": "Liste d’articles",
-  "libraryUI_more": "Chargement d’autres articles…"
+  "libraryUI_more": "Chargement d’autres articles…",
+  "popupMenu_ai": "Menu contextuel IA",
+  "popupMenu_reader": "Menu contextuel de lecture",
+  "popupMenu_highlights": "Surlignages et annotations",
+  "popupMenu_edit": "Modifier les annotations ici ({{n}})",
+  "popupMenu_remove": "Retirer les surlignages ici ({{n}})",
+  "popupMenu_find": "Rechercher dans la conversation",
+  "popupMenu_app": "Application"
 }

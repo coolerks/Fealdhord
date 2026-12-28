@@ -2488,5 +2488,12 @@
   "libraryUI_manage": "Gestionar suscripciones",
   "libraryUI_masonry": "Mosaico de artículos",
   "libraryUI_list": "Lista de artículos",
-  "libraryUI_more": "Cargando más artículos…"
+  "libraryUI_more": "Cargando más artículos…",
+  "popupMenu_ai": "Menú contextual de IA",
+  "popupMenu_reader": "Menú contextual de lectura",
+  "popupMenu_highlights": "Resaltados y notas",
+  "popupMenu_edit": "Editar notas aquí ({{n}})",
+  "popupMenu_remove": "Quitar resaltados aquí ({{n}})",
+  "popupMenu_find": "Buscar en el chat",
+  "popupMenu_app": "Aplicación"
 }
