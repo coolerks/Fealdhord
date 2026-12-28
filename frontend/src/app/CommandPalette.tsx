@@ -1010,7 +1010,7 @@ export function CommandPalette() {
                           setQuery('')
                           inputRef.current?.focus()
                         }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-foreground/[0.07] px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-foreground/[0.12]"
                       >
                         <ArrowLeft className="size-3" />
                         <span>{submenu === 'themes' ? t('palette_theme') : t('palette_style')}</span>
@@ -1079,7 +1079,7 @@ export function CommandPalette() {
                       <button
                         type="button"
                         onClick={() => saveURL(trimmed)}
-                        className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                        className="flex w-full items-center gap-2 rounded-lg bg-foreground/[0.06] px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-foreground/[0.11]"
                       >
                         <BookmarkPlus className="size-4 shrink-0 text-primary" />
                         <span className="min-w-0 flex-1 truncate">{t('palette_save', { url: trimmed })}</span>
@@ -1088,7 +1088,7 @@ export function CommandPalette() {
                     <button
                       type="button"
                       onClick={() => askAI(trimmed)}
-                      className="flex w-full items-center gap-2 rounded-lg bg-muted/60 px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-muted"
+                      className="flex w-full items-center gap-2 rounded-lg bg-foreground/[0.06] px-2 py-1.5 text-left text-sm text-foreground transition-colors hover:bg-foreground/[0.11]"
                     >
                       <AnimatedGlyph meaning="ai" className="size-4 shrink-0 text-primary [&_svg]:size-4" />
                       <span className="min-w-0 flex-1 truncate">{t('palette_ask', { query: trimmed })}</span>

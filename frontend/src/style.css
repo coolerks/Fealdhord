@@ -617,6 +617,17 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
     0 10px 24px -6px rgb(0 0 0 / 0.34),
     inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 32%, transparent);
 }
+.command-dialog [data-slot="command-item"] {
+  transition: background-color 80ms ease;
+}
+.command-dialog [data-slot="command-item"][data-selected="true"] {
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.dark .command-dialog [data-slot="command-item"][data-selected="true"] {
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent);
+}
 .setting-search-flash { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-md); animation: setting-search-flash-fade 1.3s ease-out forwards; }
 @keyframes setting-search-flash-fade { 0% { outline-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 10%, transparent); } 100% { outline-color: transparent; background-color: transparent; } }
 @keyframes ui-skeleton-shimmer {
