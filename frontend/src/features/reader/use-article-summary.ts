@@ -1,21 +1,23 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useArticleAISettings } from '@/features/article-ai/settings-query'
 import { Generate, Get } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articlesummary/service'
 
-const summaryErrors: Record<string, string> = {
-  ConfigurationError: '请在「服务与模型」中配置摘要模型。',
-  BodyUnavailable: '暂时无法取得完整正文。',
-  ContextWindowExceeded: '正文超出当前摘要模型的处理范围。',
-  InvalidModelOutput: '摘要结果不完整或重复正文，请重试。',
-  Conflict: '正文或摘要设置已更新，请重试。',
-  Timeout: '生成摘要超时，请重试。若持续超时，可在「服务与模型」检查当前摘要模型。',
-  ProviderConnectionError: '无法连接摘要模型服务。请检查网络，或在「服务与模型」测试连接。',
-  RateLimitError: '摘要模型暂时限流，请稍后重试。',
-  StorageError: '无法保存或读取摘要，请重试。',
+const summaryErrors: Partial<Record<string, Parameters<ReturnType<typeof useUI>>[0]>> = {
+  ConfigurationError: 'summaryErr_ConfigurationError',
+  BodyUnavailable: 'summaryErr_BodyUnavailable',
+  ContextWindowExceeded: 'summaryErr_ContextWindowExceeded',
+  InvalidModelOutput: 'summaryErr_InvalidModelOutput',
+  Conflict: 'summaryErr_Conflict',
+  Timeout: 'summaryErr_Timeout',
+  ProviderConnectionError: 'summaryErr_ProviderConnectionError',
+  RateLimitError: 'summaryErr_RateLimitError',
+  StorageError: 'summaryErr_StorageError',
 }
 
 export function useArticleSummary(articleId: string | undefined, mode: 'feed' | 'reader', version: string | undefined) {
+  const uiText = useUI()
   const client = useQueryClient()
   const articleAI = useArticleAISettings(Boolean(articleId)).data
   const settings = articleAI?.summary
@@ -95,7 +97,7 @@ export function useArticleSummary(articleId: string | undefined, mode: 'feed' | 
   return {
     result: query.data,
     pending: Boolean(current?.pending),
-    error: current?.error ? (summaryErrors[current.error] ?? '生成摘要失败，请重试。') : '',
+    error: current?.error ? uiText(summaryErrors[current.error] ?? 'summaryErr_fallback') : '',
     needsModel: current?.error === 'ConfigurationError',
     generate,
     cancel,

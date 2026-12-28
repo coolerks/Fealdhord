@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Events } from '@wailsio/runtime'
@@ -40,6 +41,7 @@ export function useArticleTranslation({
   defaultDisplay?: string
   feedAutoTranslateMode?: string
 }) {
+  const uiText = useUI()
   const client = useQueryClient()
   const aiSettings = useArticleAISettings(Boolean(articleID))
   const defaultTargetLang = aiSettings.data?.translationTargetLang || 'zh-CN'
@@ -182,7 +184,7 @@ export function useArticleTranslation({
     canTranslate,
     translating,
     errorCode,
-    error: errorCode ? translationErrorMessage(errorCode, usingAIModel) : '',
+    error: errorCode ? translationErrorMessage(errorCode, usingAIModel, uiText) : '',
     usingAIModel,
     translate,
     cancel,

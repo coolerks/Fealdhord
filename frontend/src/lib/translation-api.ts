@@ -1,4 +1,4 @@
-import type { useUI } from '@/i18n'
+import { translateUI, type useUI } from '@/i18n'
 import * as API from '../../bindings/github.com/coolerks/Fealdhord/internal/translation/api'
 import type {
   LanguageOption,
@@ -93,28 +93,28 @@ export function localizedProviders(t: ReturnType<typeof useUI>) {
   return defaultTranslationProviders.map(item => ({ ...item, label: names[item.id] ?? item.label }))
 }
 
-const errorMessages: Record<string, string> = {
-  Busy: '该文章正在翻译中，请稍候。',
-  BudgetExceeded: '已达到每小时文章 AI 预算上限。',
-  ConfigurationError: '请先在「设置 → 翻译」完成当前翻译方式的配置或选择可用模型。',
-  CredentialRequired: '接口地址的来源已变化，请重新输入密钥。',
-  InvalidEndpoint: '请输入有效的 HTTPS 接口地址。',
-  UnsupportedLanguage: '当前翻译方式不支持该源语言与目标语言组合，请切换目标语言或翻译方式。',
-  InvalidModelOutput: '仍有内容待译，可继续翻译。',
-  TranslationRefused: '翻译服务未返回这部分译文。',
-  ProviderConnectionError: '翻译服务连接中断，请检查网络或代理设置后重试。',
-  ProviderProtocolError: '翻译服务响应异常，可继续翻译。',
-  ProviderHTTPError: '翻译服务请求失败，请检查配额、区域或服务状态后重试。',
-  AuthenticationError: '翻译服务认证失败，请检查 API Key、密钥或开通状态。',
-  CredentialError: '无法读取翻译服务凭据。',
-  StorageError: '保存译文失败，可继续翻译。',
-  NotFound: '文章不存在或所属订阅已归档。',
-  RateLimitError: '翻译服务触发频率或额度限流，请稍后重试。',
-  ReaderError: '无法读取或提取文章正文。',
-  ContextWindowExceeded: '翻译内容超出所选模型的上下文预算。',
-  Conflict: '正文已更新，请重新打开正文后继续翻译。',
-  Timeout: '翻译请求超时，已翻段落已保存，可重试续翻。',
-  Cancelled: '翻译已取消，已翻段落已保留。',
+const errorMessages: Partial<Record<string, Parameters<ReturnType<typeof useUI>>[0]>> = {
+  Busy: 'translationErr_Busy',
+  BudgetExceeded: 'translationErr_BudgetExceeded',
+  ConfigurationError: 'translationErr_ConfigurationError',
+  CredentialRequired: 'translationErr_CredentialRequired',
+  InvalidEndpoint: 'translationErr_InvalidEndpoint',
+  UnsupportedLanguage: 'translationErr_UnsupportedLanguage',
+  InvalidModelOutput: 'translationErr_InvalidModelOutput',
+  TranslationRefused: 'translationErr_TranslationRefused',
+  ProviderConnectionError: 'translationErr_ProviderConnectionError',
+  ProviderProtocolError: 'translationErr_ProviderProtocolError',
+  ProviderHTTPError: 'translationErr_ProviderHTTPError',
+  AuthenticationError: 'translationErr_AuthenticationError',
+  CredentialError: 'translationErr_CredentialError',
+  StorageError: 'translationErr_StorageError',
+  NotFound: 'translationErr_NotFound',
+  RateLimitError: 'translationErr_RateLimitError',
+  ReaderError: 'translationErr_ReaderError',
+  ContextWindowExceeded: 'translationErr_ContextWindowExceeded',
+  Conflict: 'translationErr_Conflict',
+  Timeout: 'translationErr_Timeout',
+  Cancelled: 'translationErr_Cancelled',
 }
 
 export function translationErrorCode(error: unknown): string {
@@ -122,12 +122,12 @@ export function translationErrorCode(error: unknown): string {
   return Object.keys(errorMessages).find(code => raw.includes(code)) ?? 'TranslationError'
 }
 
-export function translationErrorMessage(error: unknown, usingAIModel = false): string {
+export function translationErrorMessage(error: unknown, usingAIModel = false, t = translateUI): string {
   const code = translationErrorCode(error)
   if (usingAIModel && code === 'ConfigurationError') {
-    return '请先在「设置 → 翻译」的翻译方式中选择已启用的 AI 模型；若不想看到此提示，可关闭「打开文章时自动翻译正文」。'
+    return t('translationErr_ai')
   }
-  return errorMessages[code] ?? '翻译失败，请检查翻译设置后重试。'
+  return t(errorMessages[code] ?? 'translationErr_fallback')
 }
 
 export const translationAPI = {
