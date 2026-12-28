@@ -205,7 +205,7 @@ export function OnboardingRestoreView({ onOpenProxy }: { onOpenProxy: () => void
     onConfirm: () => void,
     loading: boolean,
   ) => (
-    <SettingCard className="p-3.5 space-y-3">
+    <SettingCard divided={false} className="p-3.5 space-y-3">
       {preview.encrypted && !preview.manifest ? (
         <div className="flex flex-wrap items-center gap-2">
           <Input

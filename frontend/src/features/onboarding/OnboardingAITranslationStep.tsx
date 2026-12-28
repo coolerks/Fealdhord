@@ -1,7 +1,9 @@
 import { useLocale, useUI } from '@/i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { RefreshCw } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
+import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -29,6 +31,8 @@ import {
   type TestResult,
 } from '@/lib/translation-api'
 import * as aiAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
+import type { Provider } from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/models'
+import type { CatalogModel } from '../../../bindings/github.com/coolerks/Fealdhord/internal/ai/models'
 import { SetTranslationMethod } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
 
 interface AIPreset {
@@ -36,16 +40,15 @@ interface AIPreset {
   label: string
   protocol: 'chat_completions' | 'responses' | 'messages'
   baseUrl: string
-  defaultModel: string
 }
 
 const AI_PRESETS: AIPreset[] = [
-  { id: 'openai', label: 'OpenAI', protocol: 'responses', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini' },
-  { id: 'anthropic', label: 'Anthropic', protocol: 'messages', baseUrl: 'https://api.anthropic.com', defaultModel: 'claude-sonnet-4-20250514' },
-  { id: 'deepseek', label: 'DeepSeek', protocol: 'chat_completions', baseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat' },
-  { id: 'gemini', label: 'Google Gemini', protocol: 'chat_completions', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', defaultModel: 'gemini-2.5-flash' },
-  { id: 'openrouter', label: 'OpenRouter', protocol: 'chat_completions', baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'openai/gpt-4o-mini' },
-  { id: 'ollama', label: 'Ollama (Local)', protocol: 'chat_completions', baseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'llama3.2' },
+  { id: 'openai', label: 'OpenAI', protocol: 'responses', baseUrl: 'https://api.openai.com/v1' },
+  { id: 'anthropic', label: 'Anthropic', protocol: 'messages', baseUrl: 'https://api.anthropic.com' },
+  { id: 'deepseek', label: 'DeepSeek', protocol: 'chat_completions', baseUrl: 'https://api.deepseek.com/v1' },
+  { id: 'gemini', label: 'Google Gemini', protocol: 'chat_completions', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' },
+  { id: 'openrouter', label: 'OpenRouter', protocol: 'chat_completions', baseUrl: 'https://openrouter.ai/api/v1' },
+  { id: 'ollama', label: 'Ollama (Local)', protocol: 'chat_completions', baseUrl: 'http://127.0.0.1:11434/v1' },
 ]
 
 function aiErrorKey(error: unknown) {
@@ -66,14 +69,20 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'ai' | 'translation'>('ai')
 
-  // AI 服务状态
+  // AI 服务状态（默认留空，不预填）
   const aiConfig = useQuery({ queryKey: aiConfigurationKey, queryFn: () => aiAPI.List(), retry: false })
-  const [presetId, setPresetId] = useState('openai')
-  const [providerName, setProviderName] = useState(AI_PRESETS[0].label)
-  const [protocol, setProtocol] = useState<'chat_completions' | 'responses' | 'messages'>(AI_PRESETS[0].protocol)
-  const [baseUrl, setBaseUrl] = useState(AI_PRESETS[0].baseUrl)
+  const [presetId, setPresetId] = useState('')
+  const [providerName, setProviderName] = useState('')
+  const [protocol, setProtocol] = useState<'chat_completions' | 'responses' | 'messages'>('chat_completions')
+  const [baseUrl, setBaseUrl] = useState('')
   const [apiKey, setApiKey] = useState('')
-  const [modelId, setModelId] = useState(AI_PRESETS[0].defaultModel)
+  const [modelId, setModelId] = useState('')
+  const [modelDisplayName, setModelDisplayName] = useState('')
+  const [savedProvider, setSavedProvider] = useState<Provider | null>(null)
+  const [catalogModels, setCatalogModels] = useState<CatalogModel[]>([])
+  const [catalogLoading, setCatalogLoading] = useState(false)
+  const [catalogError, setCatalogError] = useState('')
+  const [catalogFetched, setCatalogFetched] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
   const [aiStatus, setAiStatus] = useState<{ ok: boolean; message: string } | null>(null)
 
@@ -97,13 +106,54 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
 
   function applyPreset(nextId: string) {
     setPresetId(nextId)
+    setSavedProvider(null)
+    setCatalogModels([])
+    setCatalogError('')
+    setCatalogFetched(false)
     setAiStatus(null)
     const preset = AI_PRESETS.find(item => item.id === nextId)
     if (preset) {
       setProviderName(preset.label)
       setProtocol(preset.protocol)
       setBaseUrl(preset.baseUrl)
-      setModelId(preset.defaultModel)
+    } else if (nextId === 'custom') {
+      setProviderName('')
+      setBaseUrl('')
+    }
+  }
+
+  async function ensureProviderSaved(): Promise<Provider> {
+    const saved = await aiAPI.SaveProvider({
+      id: savedProvider?.id ?? '',
+      revision: savedProvider?.revision ?? 0,
+      name: providerName.trim(),
+      protocol,
+      baseUrl: baseUrl.trim(),
+      enabled: true,
+      hasCredential: savedProvider?.hasCredential ?? false,
+      apiKey: apiKey.trim() || null,
+    })
+    setSavedProvider(saved)
+    await queryClient.invalidateQueries({ queryKey: aiConfigurationKey })
+    return saved
+  }
+
+  async function fetchModelCatalog() {
+    if (catalogLoading || aiBusy || !providerName.trim() || !baseUrl.trim()) return
+    setCatalogLoading(true)
+    setCatalogError('')
+    setAiStatus(null)
+    try {
+      const provider = await ensureProviderSaved()
+      const list = (await aiAPI.FetchModels(provider.id)) ?? []
+      setCatalogModels(list)
+      setCatalogFetched(true)
+    } catch (error) {
+      setCatalogError(
+        String(error).includes('AuthenticationError') ? uiText('catalogUI_auth') : uiText('catalogUI_failed'),
+      )
+    } finally {
+      setCatalogLoading(false)
     }
   }
 
@@ -112,28 +162,18 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
     setAiBusy(true)
     setAiStatus(null)
     try {
-      const savedProvider = await aiAPI.SaveProvider({
-        id: '',
-        revision: 0,
-        name: providerName.trim(),
-        protocol,
-        baseUrl: baseUrl.trim(),
-        enabled: true,
-        hasCredential: false,
-        apiKey: apiKey.trim() || null,
-      })
+      const provider = await ensureProviderSaved()
       const savedModel = await aiAPI.SaveModel({
         id: '',
-        providerId: savedProvider.id,
+        providerId: provider.id,
         name: modelId.trim(),
-        displayName: modelId.trim(),
+        displayName: (modelDisplayName || modelId).trim(),
         enabled: true,
         revision: 0,
         reasoningLevels: null,
       })
       await aiAPI.TestConnection(savedModel.id)
 
-      // 仅为尚未分配的默认用途分配新模型
       const assignedTasks = new Set(assignments.map(item => item.task))
       for (const task of ['chat', 'summary', 'overview', 'translation'] as const) {
         if (!assignedTasks.has(task)) {
@@ -212,6 +252,8 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
     }
   }
 
+  const canFetchCatalog = Boolean(providerName.trim() && baseUrl.trim())
+
   return (
     <div className="space-y-4">
       <ChoiceTabs value={activeTab} onValueChange={v => { if (v === 'ai' || v === 'translation') setActiveTab(v) }}>
@@ -235,7 +277,7 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
             </SettingCard>
           )}
 
-          <SettingCard className="p-3.5 space-y-3">
+          <SettingCard divided={false} className="p-4 space-y-3.5">
             <div className="grid gap-3 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor="ob-ai-preset">{uiText('onboarding_aiPreset')}</FieldLabel>
@@ -245,6 +287,7 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
                   className="w-full"
                   disabled={aiBusy}
                   value={presetId}
+                  placeholder={uiText('choose')}
                   options={[
                     ...AI_PRESETS.map(p => ({ value: p.id, label: p.label })),
                     { value: 'custom', label: uiText('onboarding_aiPresetCustom') },
@@ -258,15 +301,68 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
               </Field>
               <Field className="sm:col-span-2">
                 <FieldLabel htmlFor="ob-ai-url">{uiText('onboarding_aiBaseUrl')}</FieldLabel>
-                <Input id="ob-ai-url" type="url" disabled={aiBusy} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
+                <Input id="ob-ai-url" type="url" disabled={aiBusy} value={baseUrl} placeholder="https://api.openai.com/v1" onChange={e => setBaseUrl(e.target.value)} />
               </Field>
-              <Field>
+              <Field className="sm:col-span-2">
                 <FieldLabel htmlFor="ob-ai-key">{uiText('onboarding_aiApiKey')}</FieldLabel>
                 <Input id="ob-ai-key" type="password" disabled={aiBusy} value={apiKey} placeholder="sk-..." onChange={e => setApiKey(e.target.value)} />
               </Field>
+
+              <Field>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="ob-ai-model-catalog">{uiText('catalogUI_models')}</FieldLabel>
+                  <SemanticButton
+                    icon={RefreshCw}
+                    meaning="refresh"
+                    label={uiText('catalogUI_refresh')}
+                    size="icon-xs"
+                    className="model-catalog-refresh"
+                    disabled={aiBusy || catalogLoading || !canFetchCatalog}
+                    aria-busy={catalogLoading}
+                    onClick={() => void fetchModelCatalog()}
+                  />
+                </div>
+                <SearchableSelect
+                  id="ob-ai-model-catalog"
+                  label={uiText('catalogUI_models')}
+                  className="w-full"
+                  value={catalogModels.some(item => item.id === modelId) ? modelId : ''}
+                  disabled={aiBusy || catalogLoading || catalogModels.length === 0}
+                  placeholder={catalogLoading ? uiText('catalogUI_loading') : uiText('catalogUI_select')}
+                  options={catalogModels.map(item => ({
+                    value: item.id,
+                    label: item.displayName && item.displayName !== item.id ? `${item.displayName} · ${item.id}` : item.id,
+                  }))}
+                  onValueChange={id => {
+                    const item = catalogModels.find(entry => entry.id === id)
+                    setModelId(id)
+                    setModelDisplayName(item?.displayName || id)
+                  }}
+                />
+                {catalogError && (
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p role="status" className="text-xs text-muted-foreground">{catalogError}</p>
+                    <Button type="button" variant="link" size="xs" className="h-auto p-0 text-xs" onClick={onOpenProxy}>
+                      {uiText('onboarding_openProxy')}
+                    </Button>
+                  </div>
+                )}
+                {catalogFetched && !catalogLoading && !catalogError && catalogModels.length === 0 && (
+                  <p role="status" className="text-xs text-muted-foreground">{uiText('catalogUI_empty')}</p>
+                )}
+              </Field>
+
               <Field>
                 <FieldLabel htmlFor="ob-ai-model">{uiText('onboarding_aiModelId')}</FieldLabel>
-                <Input id="ob-ai-model" disabled={aiBusy} value={modelId} onChange={e => setModelId(e.target.value)} />
+                <Input
+                  id="ob-ai-model"
+                  disabled={aiBusy}
+                  value={modelId}
+                  onChange={e => {
+                    setModelId(e.target.value)
+                    setModelDisplayName('')
+                  }}
+                />
               </Field>
             </div>
 

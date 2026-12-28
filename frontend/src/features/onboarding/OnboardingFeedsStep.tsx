@@ -100,7 +100,7 @@ export function OnboardingFeedsStep() {
           </StatusBadge>
         }
       >
-        <SettingCard className="p-3.5 space-y-3">
+        <SettingCard divided={false} className="p-3.5 space-y-3">
           <form className="flex flex-wrap items-center gap-2" onSubmit={handleSubmit}>
             <Input
               type="url"

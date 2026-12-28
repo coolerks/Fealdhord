@@ -12,6 +12,7 @@ const mockTestS3 = vi.fn()
 const mockSaveAIProvider = vi.fn()
 const mockSaveAIModel = vi.fn()
 const mockTestAIConnection = vi.fn()
+const mockFetchAIModels = vi.fn()
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/backup/service', () => ({
   GetConfig: vi.fn().mockResolvedValue({
@@ -40,6 +41,7 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api',
   SaveProvider: (...args: unknown[]) => mockSaveAIProvider(...args),
   SaveModel: (...args: unknown[]) => mockSaveAIModel(...args),
   TestConnection: (...args: unknown[]) => mockTestAIConnection(...args),
+  FetchModels: (...args: unknown[]) => mockFetchAIModels(...args),
   Assign: vi.fn().mockResolvedValue(undefined),
 }))
 
@@ -187,15 +189,27 @@ describe('OnboardingDialog', () => {
     expect(await screen.findByRole('dialog', { name: '网络代理' })).toBeInTheDocument()
   })
 
-  it('AI 连接测试失败时显示配置网络代理快捷入口', async () => {
-    mockSaveAIProvider.mockResolvedValue({ id: 'prov-1' })
+  it('AI 表单默认不预填，支持拉取可选模型下拉，且连接测试失败时显示配置网络代理快捷入口', async () => {
+    mockSaveAIProvider.mockResolvedValue({ id: 'prov-1', revision: 1, name: 'OpenAI', protocol: 'responses', baseUrl: 'https://api.openai.com/v1', enabled: true, hasCredential: true })
+    mockFetchAIModels.mockResolvedValue([{ id: 'gpt-4o-mini', displayName: 'GPT-4o mini' }])
     mockSaveAIModel.mockResolvedValue({ id: 'model-1' })
     mockTestAIConnection.mockRejectedValue(new Error('Timeout'))
     const user = userEvent.setup()
     renderWithProviders(<OnboardingDialog />)
 
     await user.click(screen.getByRole('button', { name: /AI 与翻译/ }))
+    expect(screen.getByLabelText('服务商名称')).toHaveValue('')
+    expect(screen.getByLabelText('默认模型 ID')).toHaveValue('')
+
+    await user.type(screen.getByLabelText('服务商名称'), 'OpenAI')
+    await user.type(screen.getByLabelText('接口地址'), 'https://api.openai.com/v1')
     await user.type(screen.getByLabelText('API Key'), 'sk-test')
+    await user.click(screen.getByRole('button', { name: '刷新服务模型' }))
+    await waitFor(() => {
+      expect(mockFetchAIModels).toHaveBeenCalledWith('prov-1')
+    })
+
+    await user.type(screen.getByLabelText('默认模型 ID'), 'gpt-4o-mini')
     await user.click(screen.getByRole('button', { name: '保存并测试' }))
 
     await waitFor(() => {
