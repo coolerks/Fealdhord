@@ -7,11 +7,17 @@ import { Input } from '@/components/ui/input'
 
 const HIGHLIGHT_ALL = 'reader-find'
 const HIGHLIGHT_ACTIVE = 'reader-find-active'
-const HIGHLIGHT_PULSE = 'reader-find-pulse'
 const PULSE_CYCLE_MS = 900
 const PULSE_CYCLES = 2
 const PULSE_TOTAL_MS = PULSE_CYCLE_MS * PULSE_CYCLES
 const PULSE_REDUCED_MS = 1000
+
+type PulseRect = {
+  top: number
+  left: number
+  width: number
+  height: number
+}
 
 type HighlightRegistryLike = {
   set: (name: string, highlight: unknown) => void
@@ -30,15 +36,28 @@ function clearHighlights() {
   registry.delete(HIGHLIGHT_ACTIVE)
 }
 
-function clearPulseHighlight() {
-  const registry = getHighlightRegistry()
-  if (registry) registry.delete(HIGHLIGHT_PULSE)
-  if (typeof document !== 'undefined') {
-    document.documentElement.style.removeProperty('--reader-find-pulse-alpha')
+function measurePulseRects(ranges: Range[], viewport: HTMLElement): PulseRect[] {
+  const viewRect = viewport.getBoundingClientRect()
+  const scrollTop = viewport.scrollTop
+  const scrollLeft = viewport.scrollLeft
+  const rects: PulseRect[] = []
+  for (const range of ranges) {
+    const clientRects = typeof range.getClientRects === 'function' ? Array.from(range.getClientRects()) : []
+    for (const r of clientRects) {
+      if (r.width <= 0 || r.height <= 0) continue
+      rects.push({
+        top: r.top - viewRect.top + scrollTop - 1,
+        left: r.left - viewRect.left + scrollLeft - 2,
+        width: r.width + 4,
+        height: r.height + 2,
+      })
+      if (rects.length >= 200) return rects
+    }
   }
+  return rects
 }
 
-export function useReaderSearchPulse({
+export function ReaderSearchPulseOverlay({
   request,
   loading,
   containerRef,
@@ -53,75 +72,94 @@ export function useReaderSearchPulse({
   contentKey: string
   onDone: () => void
 }) {
+  const [pulseState, setPulseState] = useState<{ key: number; rects: PulseRect[]; reduced: boolean } | null>(null)
+  const startedNonceRef = useRef<number | null>(null)
+  const cleanupTimerRef = useRef<number>(0)
   const onDoneRef = useRef(onDone)
   useLayoutEffect(() => {
     onDoneRef.current = onDone
   }, [onDone])
 
+  useEffect(() => () => {
+    window.clearTimeout(cleanupTimerRef.current)
+  }, [])
+
   useEffect(() => {
-    if (!request || request.mode !== 'pulse' || loading) return
+    if (!request || request.mode !== 'pulse') {
+      startedNonceRef.current = null
+      window.clearTimeout(cleanupTimerRef.current)
+      return
+    }
+    if (loading) return
+    const reqKey = request.nonce ?? 0
+    if (startedNonceRef.current === reqKey) return
     const trimmed = request.query.trim()
     if (!trimmed) {
       onDoneRef.current()
       return
     }
     let cancelled = false
-    let rafId = 0
-    let timerId = 0
+    let raf1 = 0
+    let raf2 = 0
 
-    const startTimer = window.setTimeout(() => {
-      if (cancelled) return
-      const root = containerRef.current
-      if (!root) return
-      const ranges = findTextRanges(root, trimmed)
-      if (ranges.length === 0) return
-
-      scrollRangeIntoView(ranges[0], viewportRef.current)
-
-      const registry = getHighlightRegistry()
-      const HighlightCtor = (globalThis as unknown as { Highlight?: new (...items: Range[]) => unknown }).Highlight
-      if (!registry || !HighlightCtor) {
-        onDoneRef.current()
-        return
-      }
-
-      registry.set(HIGHLIGHT_PULSE, new HighlightCtor(...ranges))
-      const reducedMotion = document.documentElement.dataset.motion === 'off'
-      if (reducedMotion) {
-        document.documentElement.style.setProperty('--reader-find-pulse-alpha', '0.85')
-        timerId = window.setTimeout(() => {
-          if (cancelled) return
-          clearPulseHighlight()
-          onDoneRef.current()
-        }, PULSE_REDUCED_MS)
-        return
-      }
-
-      const startTime = performance.now()
-      const tick = (now: number) => {
+    // 等待两帧，确保正文排版与 scroll_anchors 恢复完成，避免滚动被覆盖
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
         if (cancelled) return
-        const elapsed = now - startTime
-        if (elapsed >= PULSE_TOTAL_MS) {
-          clearPulseHighlight()
+        const root = containerRef.current
+        const viewport = viewportRef.current
+        if (!root || !viewport) return
+
+        const ranges = findTextRanges(root, trimmed)
+        if (ranges.length === 0) return
+
+        startedNonceRef.current = reqKey
+        const rects = measurePulseRects(ranges, viewport)
+        scrollRangeIntoView(ranges[0], viewport)
+
+        const reduced = document.documentElement.dataset.motion === 'off'
+        const duration = reduced ? PULSE_REDUCED_MS : PULSE_TOTAL_MS + 60
+        setPulseState({ key: reqKey || Date.now(), rects, reduced })
+
+        window.clearTimeout(cleanupTimerRef.current)
+        cleanupTimerRef.current = window.setTimeout(() => {
+          setPulseState(null)
           onDoneRef.current()
-          return
-        }
-        const wave = Math.sin(Math.PI * (elapsed / PULSE_CYCLE_MS))
-        const alpha = wave * wave
-        document.documentElement.style.setProperty('--reader-find-pulse-alpha', alpha.toFixed(3))
-        rafId = window.requestAnimationFrame(tick)
-      }
-      rafId = window.requestAnimationFrame(tick)
-    }, 0)
+        }, duration)
+      })
+    })
 
     return () => {
       cancelled = true
-      window.clearTimeout(startTimer)
-      window.clearTimeout(timerId)
-      if (rafId) window.cancelAnimationFrame(rafId)
-      clearPulseHighlight()
+      window.cancelAnimationFrame(raf1)
+      window.cancelAnimationFrame(raf2)
     }
   }, [request, loading, contentKey, containerRef, viewportRef])
+
+  if (!request || request.mode !== 'pulse' || !pulseState || pulseState.key !== (request.nonce ?? 0) || pulseState.rects.length === 0) return null
+
+  return (
+    <div
+      key={pulseState.key}
+      className="reader-pulse-layer"
+      data-testid="reader-search-pulse"
+      data-reduced={pulseState.reduced || undefined}
+      aria-hidden="true"
+    >
+      {pulseState.rects.map((rect, index) => (
+        <span
+          key={index}
+          className="reader-pulse-mark"
+          style={{
+            top: `${rect.top}px`,
+            left: `${rect.left}px`,
+            width: `${rect.width}px`,
+            height: `${rect.height}px`,
+          }}
+        />
+      ))}
+    </div>
+  )
 }
 
 function findTextRanges(root: HTMLElement, query: string): Range[] {

@@ -30,7 +30,7 @@ import type { ArticleView } from './toolbar-actions'
 import { ReaderImageViewer } from './ReaderImageViewer'
 import type { ReaderImage } from './ReaderImageViewer'
 import { ReaderOutline } from './ReaderOutline'
-import { ReaderFindBar, useReaderSearchPulse } from './ReaderFindBar'
+import { ReaderFindBar, ReaderSearchPulseOverlay } from './ReaderFindBar'
 import { ReaderHighlights } from './ReaderHighlights'
 import { ExportDialog } from '@/components/ExportDialog'
 import type { ExportArticlePayload } from '@/components/ExportDialog'
@@ -65,8 +65,14 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
  const t = useUI()
  const showSettings = useWorkspace(state => state.showSettings)
  const findRequest = useWorkspace(state => state.readerFindRequest?.articleID === article?.id ? state.readerFindRequest : null)
- const [dismissedFindRequest, setDismissedFindRequest] = useState(findRequest)
- const activeFindRequest = findRequest !== dismissedFindRequest ? findRequest : null
+ const [dismissedFindRequest, setDismissedFindRequest] = useState<typeof findRequest>(null)
+ const activeFindRequest = findRequest && findRequest !== dismissedFindRequest ? findRequest : null
+ const dismissActiveFind = useCallback(() => {
+  setDismissedFindRequest(findRequest)
+  if (findRequest && useWorkspace.getState().readerFindRequest === findRequest) {
+   useWorkspace.setState({ readerFindRequest: null })
+  }
+ }, [findRequest])
  const articleID=article?.id
  const publicationDate=article?.publishedAt.slice(0,10)
  const body=useReaderContent(article,preferences)
@@ -231,14 +237,6 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   requestAnimationFrame(() => target?.focus({ preventScroll: true }))
  }
  const findContentKey = `${articleID}:${view}:${body.html.length}:${translation.effectiveDisplayMode}:${translation.record?.updatedAt ?? 0}:${summary.result?.text?.length ?? 0}`
- useReaderSearchPulse({
-  request: viewing ? null : activeFindRequest,
-  loading,
-  containerRef: articleEl,
-  viewportRef: content,
-  contentKey: findContentKey,
-  onDone: () => setDismissedFindRequest(findRequest),
- })
  return <aside ref={assignReaderRoot} className="reader-pane" aria-label={t('reader_pane')} data-article-id={articleID}>
   <Tabs className="reader-tabs gap-0" value={view} onValueChange={changeView} activationMode="manual">
   {article && <header className="workspace-toolbar reader-toolbar" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
@@ -316,7 +314,7 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
     viewportRef={content}
     contentKey={findContentKey}
     onClose={() => {
-     setDismissedFindRequest(findRequest)
+     dismissActiveFind()
      title.current?.focus({ preventScroll: true })
     }}
    />
@@ -324,7 +322,16 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
    if(!articleID||!hasContent||loading)return
    const offset=event.currentTarget.scrollTop;pending.current=offset;if(timer.current)clearTimeout(timer.current)
    timer.current=setTimeout(()=>{pending.current=null;save.current(`reader|${articleID}`,{article_id:articleID,offset})},180)
-  }}><article ref={articleEl} style={{maxWidth:preferences.reader_width,fontSize:preferences.reader_font_size,lineHeight:preferences.reader_line_height,...readerFontStyle(preferences.reader_font_family)}}><p className="reader-byline">
+  }}>
+   <ReaderSearchPulseOverlay
+    request={viewing ? null : activeFindRequest}
+    loading={loading}
+    containerRef={articleEl}
+    viewportRef={content}
+    contentKey={`${articleID}:${view}:${body.html.length}:${translation.effectiveDisplayMode}:${translation.record?.updatedAt ?? 0}`}
+    onDone={dismissActiveFind}
+   />
+   <article ref={articleEl} style={{maxWidth:preferences.reader_width,fontSize:preferences.reader_font_size,lineHeight:preferences.reader_line_height,...readerFontStyle(preferences.reader_font_family)}}><p className="reader-byline">
     <span><FeedIcon data={preferences.remote_images==='never' ? undefined : feedIcon}/>{article.feedTitle}</span>
     {publicationDate && <time dateTime={publicationDate}><CalendarDays aria-hidden="true"/>{publicationDate}</time>}
    </p><h1 ref={title} tabIndex={-1}>{headingTitle}</h1>

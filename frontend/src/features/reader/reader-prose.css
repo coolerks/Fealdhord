@@ -16,13 +16,42 @@
   background-color: rgba(251, 146, 60, 0.55);
 }
 
-::highlight(reader-find-pulse) {
-  background-color: rgba(249, 115, 22, calc(var(--reader-find-pulse-alpha, 0) * 0.58));
-  color: inherit;
+@keyframes reader-pulse-breathe {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
-.dark ::highlight(reader-find-pulse) {
-  background-color: rgba(251, 146, 60, calc(var(--reader-find-pulse-alpha, 0) * 0.52));
+.reader-pulse-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.reader-pulse-mark {
+  position: absolute;
+  border-radius: 4px;
+  background-color: rgba(249, 115, 22, 0.34);
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.28);
+  animation: reader-pulse-breathe 900ms ease-in-out 2 forwards;
+  will-change: opacity;
+}
+
+.dark .reader-pulse-mark {
+  background-color: rgba(251, 146, 60, 0.32);
+  box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.3);
+}
+
+.reader-pulse-layer[data-reduced="true"] .reader-pulse-mark {
+  animation: none;
+  opacity: 0.9;
 }
 
 .reader-prose {
