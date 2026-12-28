@@ -468,17 +468,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
   const content = createPortal(
     <div className="space-y-6">
       {tab === 'general' && <>
-        <SettingCard>
-          <SettingRow settingId="general:language">
-            <FieldLabel htmlFor="interface-language" className="font-normal">{t('language')}</FieldLabel>
-            <SearchableSelect id="interface-language" label={t('language')} value={language}
-              options={[{ value: 'system', label: t('system'), keywords: ['system', '跟随系统'] }, ...languageOptions]}
-              alwaysShowSearch onValueChange={choose} />
-          </SettingRow>
-        </SettingCard>
-        <AccessSettings />
         <SettingSection title={t('general_window')}>
           <SettingCard>
+            <SettingRow settingId="general:language">
+              <FieldLabel htmlFor="interface-language" className="font-normal">{t('language')}</FieldLabel>
+              <SearchableSelect id="interface-language" label={t('language')} value={language}
+                options={[{ value: 'system', label: t('system'), keywords: ['system', '跟随系统'] }, ...languageOptions]}
+                alwaysShowSearch onValueChange={choose} />
+            </SettingRow>
             <ChoiceRow settingId="general:open-mode" name="settings-open-mode" label={t('general_open')} value={preferences.settings_open_mode ?? 'full'}
               choices={[['full', t('general_full'), 'maximize'], ['dialog', t('general_dialog'), 'layers']]}
               onChange={value => set('settings_open_mode', value)} />
@@ -502,6 +499,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
           </SettingCard>
         </SettingSection>
+        <AccessSettings />
         {!webMode && <NetworkProxySettings />}
       </>}
       {tab === 'appearance' && <>
