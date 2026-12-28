@@ -3339,5 +3339,6 @@
   "search_matchAuthor": "作者",
   "search_matchFeed": "訂閱",
   "search_emptyExpandAll": "在全部文章中搜尋",
-  "search_viewAllResults": "在主清單中檢視全部結果"
+  "search_viewAllResults": "在主清單中檢視全部結果",
+  "general_searchJump": "搜尋開啟文章時自動跳轉並高亮"
 }

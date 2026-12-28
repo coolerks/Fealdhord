@@ -3339,5 +3339,6 @@
   "search_matchAuthor": "著者",
   "search_matchFeed": "フィード",
   "search_emptyExpandAll": "すべての記事から検索",
-  "search_viewAllResults": "メインリストですべての結果を表示"
+  "search_viewAllResults": "メインリストですべての結果を表示",
+  "general_searchJump": "検索から記事を開いた際に該当箇所へ移動してハイライト"
 }

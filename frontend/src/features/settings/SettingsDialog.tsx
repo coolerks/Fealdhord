@@ -487,6 +487,11 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <Switch id="command-palette-show-tabs" checked={preferences.command_palette_show_tabs ?? true}
                 onCheckedChange={value => set('command_palette_show_tabs', value)} />
             </SettingRow>
+            <SettingRow settingId="general:search-jump-to-match">
+              <FieldLabel htmlFor="search-jump-to-match" className="font-normal">{t('general_searchJump')}</FieldLabel>
+              <Switch id="search-jump-to-match" checked={preferences.search_jump_to_match ?? true}
+                onCheckedChange={value => set('search_jump_to_match', value)} />
+            </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="selection-toolbar-enabled" className="font-normal">{t('general_selection')}</FieldLabel>
               <Switch id="selection-toolbar-enabled" checked={preferences.selection_toolbar_enabled ?? true}

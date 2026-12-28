@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input'
 
 const HIGHLIGHT_ALL = 'reader-find'
 const HIGHLIGHT_ACTIVE = 'reader-find-active'
+const HIGHLIGHT_PULSE = 'reader-find-pulse'
+const PULSE_CYCLE_MS = 900
+const PULSE_CYCLES = 2
+const PULSE_TOTAL_MS = PULSE_CYCLE_MS * PULSE_CYCLES
+const PULSE_REDUCED_MS = 1000
 
 type HighlightRegistryLike = {
   set: (name: string, highlight: unknown) => void
@@ -23,6 +28,100 @@ function clearHighlights() {
   if (!registry) return
   registry.delete(HIGHLIGHT_ALL)
   registry.delete(HIGHLIGHT_ACTIVE)
+}
+
+function clearPulseHighlight() {
+  const registry = getHighlightRegistry()
+  if (registry) registry.delete(HIGHLIGHT_PULSE)
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.removeProperty('--reader-find-pulse-alpha')
+  }
+}
+
+export function useReaderSearchPulse({
+  request,
+  loading,
+  containerRef,
+  viewportRef,
+  contentKey,
+  onDone,
+}: {
+  request: { query: string; mode?: 'bar' | 'pulse'; nonce?: number } | null
+  loading: boolean
+  containerRef: RefObject<HTMLElement | null>
+  viewportRef: RefObject<HTMLElement | null>
+  contentKey: string
+  onDone: () => void
+}) {
+  const onDoneRef = useRef(onDone)
+  useLayoutEffect(() => {
+    onDoneRef.current = onDone
+  }, [onDone])
+
+  useEffect(() => {
+    if (!request || request.mode !== 'pulse' || loading) return
+    const trimmed = request.query.trim()
+    if (!trimmed) {
+      onDoneRef.current()
+      return
+    }
+    let cancelled = false
+    let rafId = 0
+    let timerId = 0
+
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return
+      const root = containerRef.current
+      if (!root) return
+      const ranges = findTextRanges(root, trimmed)
+      if (ranges.length === 0) return
+
+      scrollRangeIntoView(ranges[0], viewportRef.current)
+
+      const registry = getHighlightRegistry()
+      const HighlightCtor = (globalThis as unknown as { Highlight?: new (...items: Range[]) => unknown }).Highlight
+      if (!registry || !HighlightCtor) {
+        onDoneRef.current()
+        return
+      }
+
+      registry.set(HIGHLIGHT_PULSE, new HighlightCtor(...ranges))
+      const reducedMotion = document.documentElement.dataset.motion === 'off'
+      if (reducedMotion) {
+        document.documentElement.style.setProperty('--reader-find-pulse-alpha', '0.85')
+        timerId = window.setTimeout(() => {
+          if (cancelled) return
+          clearPulseHighlight()
+          onDoneRef.current()
+        }, PULSE_REDUCED_MS)
+        return
+      }
+
+      const startTime = performance.now()
+      const tick = (now: number) => {
+        if (cancelled) return
+        const elapsed = now - startTime
+        if (elapsed >= PULSE_TOTAL_MS) {
+          clearPulseHighlight()
+          onDoneRef.current()
+          return
+        }
+        const wave = Math.sin(Math.PI * (elapsed / PULSE_CYCLE_MS))
+        const alpha = wave * wave
+        document.documentElement.style.setProperty('--reader-find-pulse-alpha', alpha.toFixed(3))
+        rafId = window.requestAnimationFrame(tick)
+      }
+      rafId = window.requestAnimationFrame(tick)
+    }, 0)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(startTimer)
+      window.clearTimeout(timerId)
+      if (rafId) window.cancelAnimationFrame(rafId)
+      clearPulseHighlight()
+    }
+  }, [request, loading, contentKey, containerRef, viewportRef])
 }
 
 function findTextRanges(root: HTMLElement, query: string): Range[] {

@@ -3378,5 +3378,6 @@
   "search_matchAuthor": "Автор",
   "search_matchFeed": "Лента",
   "search_emptyExpandAll": "Искать во всех статьях",
-  "search_viewAllResults": "Показать все результаты в основном списке"
+  "search_viewAllResults": "Показать все результаты в основном списке",
+  "general_searchJump": "Переходить к совпадению и подсвечивать его при открытии из поиска"
 }

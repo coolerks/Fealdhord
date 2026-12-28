@@ -99,6 +99,7 @@ type Preferences struct {
 	ClipboardWatchEnabled       bool                    `json:"clipboard_watch_enabled"`
 	WindowTranslucentMaterial   bool                    `json:"window_translucent_material"`
 	CommandPaletteShowTabs      bool                    `json:"command_palette_show_tabs"`
+	SearchJumpToMatch           bool                    `json:"search_jump_to_match"`
 	DefaultThemeRadius          string                  `json:"default_theme_radius"`
 	DefaultThemeAccent          string                  `json:"default_theme_accent"`
 	DefaultThemeSurface         string                  `json:"default_theme_surface"`
@@ -137,6 +138,7 @@ func Defaults() Preferences {
 		HighlightHoverNoteEnabled: true,
 		WindowTranslucentMaterial: true,
 		CommandPaletteShowTabs:    true,
+		SearchJumpToMatch:         true,
 		DefaultThemeRadius:        "default",
 		DefaultThemeAccent:        "default",
 		DefaultThemeSurface:       "default",

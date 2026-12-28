@@ -3352,5 +3352,6 @@
   "search_matchAuthor": "Autor",
   "search_matchFeed": "Feed",
   "search_emptyExpandAll": "Buscar em todos os artigos",
-  "search_viewAllResults": "Ver todos os resultados na lista principal"
+  "search_viewAllResults": "Ver todos os resultados na lista principal",
+  "general_searchJump": "Ir e destacar a correspondência ao abrir pela busca"
 }

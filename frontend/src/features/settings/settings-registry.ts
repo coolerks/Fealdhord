@@ -27,6 +27,7 @@ export const SETTINGS_REGISTRY: SettingRegistryItem[] = [
   { id: 'general:open-mode', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '设置打开方式', matchText: '设置打开方式', keywords: ['全屏', '弹窗', 'dialog', 'full', 'settings'] },
   { id: 'general:window-close', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '关闭窗口时', matchText: '关闭窗口时', keywords: ['退出', '后台', '托盘', 'quit', 'background'] },
   { id: 'general:command-palette-tabs', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '命令面板显示分类标签栏', matchText: '命令面板显示分类标签栏', keywords: ['command', 'palette', 'tab', '标签', '快捷键', 'ctrl+k', 'cmd+k'] },
+  { id: 'general:search-jump-to-match', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '搜索打开文章时自动跳转并高亮', matchText: '搜索打开文章时自动跳转并高亮', keywords: ['search', 'jump', 'highlight', '搜索', '跳转', '高亮', '呼吸', '定位'] },
   { id: 'general:clipboard-watch', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '剪贴板链接检测', matchText: '剪贴板', keywords: ['clipboard', '稍后读', '链接', 'url', '复制'] },
   { id: 'general:network-proxy', tab: 'general', tabTitle: '通用', groupLabel: '常规', label: '网络代理', matchText: '网络代理', keywords: ['proxy', 'http', 'socks5', '系统代理', '网络', '梯子'] },
 
@@ -106,6 +107,7 @@ const settingLabels: Record<string, Parameters<Translate>[0]> = {
   'general:window-close': 'general_close',
   'general:open-mode': 'general_open',
   'general:command-palette-tabs': 'general_tabs',
+  'general:search-jump-to-match': 'general_searchJump',
   'general:clipboard-watch': 'general_clipboard',
   'about:onboarding': 'onboarding_title',
 }

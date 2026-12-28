@@ -3339,5 +3339,6 @@
   "search_matchAuthor": "作者",
   "search_matchFeed": "订阅",
   "search_emptyExpandAll": "在全部文章中搜索",
-  "search_viewAllResults": "在主列表中查看全部结果"
+  "search_viewAllResults": "在主列表中查看全部结果",
+  "general_searchJump": "搜索打开文章时自动跳转并高亮"
 }

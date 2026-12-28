@@ -24,8 +24,7 @@ import { GlobalContextMenu } from './GlobalContextMenu'
 import { native } from '@/lib/native'
 import { captureTextTarget, editText } from '@/lib/text-actions'
 import { isCommand,runCommand } from '@/lib/commands'
-import { readReaderSelection, requestReaderFind } from '@/lib/reader-find'
-import { extractPrimarySearchTerm } from '@/lib/search-history'
+import { readReaderSelection, requestReaderFind, requestReaderSearchJump } from '@/lib/reader-find'
 import { Dialog,DialogBody,DialogContent,DialogHeader,DialogTitle } from '@/components/ui/dialog'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { AnimatedNumber } from '@/components/animated-number'
@@ -299,8 +298,7 @@ export function Shell() {
     if (found) cacheArticle(client, found)
     const state = useWorkspace.getState()
     if (state.searchOpen && state.search.trim()) {
-      const primary = extractPrimarySearchTerm(state.search)
-      if (primary) requestReaderFind(id, primary)
+      requestReaderSearchJump(id, state.search)
     }
     patch({ selected_article_id: id, reader_open: true })
   }, [client, data, patch])

@@ -6,6 +6,7 @@ import { useWorkspace } from '@/stores/workspace'
 import { preferencesFixture } from '@/test/fixtures'
 import { ArticleSearchBar } from './ArticleSearchBar'
 import { clearSearchHistory, extractPrimarySearchTerm, loadSearchHistory, pushSearchHistory, removeSearchHistory } from '@/lib/search-history'
+import { requestReaderSearchJump } from '@/lib/reader-find'
 
 vi.mock('@/features/categories/use-navigation', () => ({
   useNavigation: () => ({
@@ -48,6 +49,26 @@ describe('search-history utilities', () => {
     expect(extractPrimarySearchTerm('title:AGI -spam')).toBe('AGI')
     expect(extractPrimarySearchTerm('author:Flavio agent')).toBe('Flavio')
     expect(extractPrimarySearchTerm('-onlyneg')).toBe('')
+  })
+
+  it('respects search_jump_to_match preference when requesting pulse jump', () => {
+    useWorkspace.setState({
+      preferences: { ...preferencesFixture(), search_jump_to_match: false },
+      readerFindRequest: null,
+    })
+    requestReaderSearchJump('art-1', 'title:"Claude Code"')
+    expect(useWorkspace.getState().readerFindRequest).toBeNull()
+
+    useWorkspace.setState({
+      preferences: { ...preferencesFixture(), search_jump_to_match: true },
+      readerFindRequest: null,
+    })
+    requestReaderSearchJump('art-1', 'title:"Claude Code" -OpenAI')
+    expect(useWorkspace.getState().readerFindRequest).toMatchObject({
+      articleID: 'art-1',
+      query: 'Claude Code',
+      mode: 'pulse',
+    })
   })
 })
 

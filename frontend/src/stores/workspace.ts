@@ -36,7 +36,7 @@ type Workspace = {
   resetSearchFilters: () => void
   transferIntent:'import'|'export'|null
   readerModeRequestID:string|null
-  readerFindRequest: { articleID: string; query: string } | null
+  readerFindRequest: { articleID: string; query: string; mode?: 'bar' | 'pulse'; nonce?: number } | null
   activeArticleQueryKey:readonly unknown[]|null
   settingsTab: SettingsTab
   archivesTab: ArchivesTab

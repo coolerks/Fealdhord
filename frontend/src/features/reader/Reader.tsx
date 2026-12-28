@@ -30,7 +30,7 @@ import type { ArticleView } from './toolbar-actions'
 import { ReaderImageViewer } from './ReaderImageViewer'
 import type { ReaderImage } from './ReaderImageViewer'
 import { ReaderOutline } from './ReaderOutline'
-import { ReaderFindBar } from './ReaderFindBar'
+import { ReaderFindBar, useReaderSearchPulse } from './ReaderFindBar'
 import { ReaderHighlights } from './ReaderHighlights'
 import { ExportDialog } from '@/components/ExportDialog'
 import type { ExportArticlePayload } from '@/components/ExportDialog'
@@ -230,6 +230,15 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   setGallery(undefined)
   requestAnimationFrame(() => target?.focus({ preventScroll: true }))
  }
+ const findContentKey = `${articleID}:${view}:${body.html.length}:${translation.effectiveDisplayMode}:${translation.record?.updatedAt ?? 0}:${summary.result?.text?.length ?? 0}`
+ useReaderSearchPulse({
+  request: viewing ? null : activeFindRequest,
+  loading,
+  containerRef: articleEl,
+  viewportRef: content,
+  contentKey: findContentKey,
+  onDone: () => setDismissedFindRequest(findRequest),
+ })
  return <aside ref={assignReaderRoot} className="reader-pane" aria-label={t('reader_pane')} data-article-id={articleID}>
   <Tabs className="reader-tabs gap-0" value={view} onValueChange={changeView} activationMode="manual">
   {article && <header className="workspace-toolbar reader-toolbar" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
@@ -301,11 +310,11 @@ function ReaderPane({feedIcon,feedAutoTranslateMode,article,preferences,effectiv
   })}><div className="reader-stage" inert={Boolean(viewing)} aria-hidden={viewing ? true : undefined}>
    {!loading && <ReaderOutline mode={preferences.reader_outline} html={body.html} translationKey={`${translation.effectiveDisplayMode}:${translation.targetLang}:${translation.record?.updatedAt ?? 0}`} prose={prose} viewport={content} inert={Boolean(viewing)} />}
    <ReaderFindBar
-    open={Boolean(activeFindRequest) && !viewing}
-    request={activeFindRequest}
+    open={Boolean(activeFindRequest) && activeFindRequest?.mode !== 'pulse' && !viewing}
+    request={activeFindRequest?.mode === 'pulse' ? null : activeFindRequest}
     containerRef={articleEl}
     viewportRef={content}
-    contentKey={`${articleID}:${view}:${body.html.length}:${translation.effectiveDisplayMode}:${translation.record?.updatedAt ?? 0}:${summary.result?.text?.length ?? 0}`}
+    contentKey={findContentKey}
     onClose={() => {
      setDismissedFindRequest(findRequest)
      title.current?.focus({ preventScroll: true })

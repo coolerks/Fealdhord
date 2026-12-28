@@ -3339,5 +3339,6 @@
   "search_matchAuthor": "작성자",
   "search_matchFeed": "피드",
   "search_emptyExpandAll": "전체 글에서 검색",
-  "search_viewAllResults": "메인 목록에서 전체 결과 보기"
+  "search_viewAllResults": "메인 목록에서 전체 결과 보기",
+  "general_searchJump": "검색에서 글을 열 때 일치 위치로 이동하고 강조"
 }

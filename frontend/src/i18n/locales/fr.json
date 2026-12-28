@@ -3352,5 +3352,6 @@
   "search_matchAuthor": "Auteur",
   "search_matchFeed": "Flux",
   "search_emptyExpandAll": "Rechercher dans tous les articles",
-  "search_viewAllResults": "Voir tous les résultats dans la liste principale"
+  "search_viewAllResults": "Voir tous les résultats dans la liste principale",
+  "general_searchJump": "Aller au résultat et le surligner lors de l'ouverture depuis la recherche"
 }
