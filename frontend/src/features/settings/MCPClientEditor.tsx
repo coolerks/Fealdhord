@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -19,27 +19,30 @@ export function newClientLogAttempt() {
 }
 
 function ClientLogPanel({ target }: { target: ClientLogTarget }) {
+  const uiText = useUI()
+  const locale = useLocale()
   const logs = useQuery({
     queryKey: ['mcp-client-logs', target.id, Boolean(target.attempt)],
     queryFn: () => api.MCPClientLogs(target.id, Boolean(target.attempt)),
     refetchInterval: 1_000, gcTime: 0, retry: false,
   })
-  return <div role="region" aria-label="STDIO 日志"
+  return <div role="region" aria-label={uiText('mcpEdit_logs')}
     className="max-h-[50dvh] min-h-28 overflow-auto rounded-lg border bg-muted/30 p-3" tabIndex={0}>
-    {logs.isError ? <FieldError>无法读取日志。</FieldError> : logs.data?.length ? (
+    {logs.isError ? <FieldError>{uiText('mcpEdit_errorLogs')}</FieldError> : logs.data?.length ? (
       <pre className="select-text break-all whitespace-pre-wrap font-mono text-xs">
         {logs.data.map(entry => [
-          new Date(entry.time).toLocaleTimeString(), entry.source, entry.level, entry.message,
+          new Date(entry.time).toLocaleTimeString(locale), entry.source, entry.level, entry.message,
         ].filter(Boolean).join('  ')).join('\n')}
       </pre>
-    ) : <p className="text-xs text-muted-foreground">{logs.isPending ? '正在读取日志…' : '暂无日志'}</p>}
+    ) : <p className="text-xs text-muted-foreground">{logs.isPending ? uiText('mcpEdit_loading') : uiText('mcpEdit_none')}</p>}
   </div>
 }
 
 export function MCPClientLogDialog({ target, onClose }: { target: ClientLogTarget | null; onClose: () => void }) {
+  const uiText = useUI()
   return <Dialog open={target !== null} onOpenChange={open => { if (!open) onClose() }}>
     {target && <DialogContent aria-describedby={undefined} className="sm:max-w-2xl">
-      <DialogHeader><DialogTitle>{target.name} · STDIO 日志</DialogTitle></DialogHeader>
+      <DialogHeader><DialogTitle>{target.name} · {uiText('mcpEdit_logs')}</DialogTitle></DialogHeader>
       <ClientLogPanel target={target} />
     </DialogContent>}
   </Dialog>
@@ -59,26 +62,26 @@ function ClientValues({ label, values = [], onChange, disabled }: {
   return <fieldset className="grid gap-2">
     <legend className="mb-2 text-sm font-medium">{label}</legend>
     {rows.map((row, index) => <div key={index} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
-      <Input aria-label={`${label}名称 ${index + 1}`} placeholder={uiText('common_name')} required disabled={disabled}
+      <Input aria-label={uiText('mcpEdit_name', { label, n: String(index + 1) })} placeholder={uiText('common_name')} required disabled={disabled}
         value={row.name} onChange={event => update(index, { name: event.target.value, stored: false })} />
-      <Input type={row.stored && row.value ? 'text' : 'password'} aria-label={`${label}值 ${index + 1}`} placeholder={row.stored ? '已保存' : '${NAME} 或输入值'}
+      <Input type={row.stored && row.value ? 'text' : 'password'} aria-label={uiText('mcpEdit_value', { label, n: String(index + 1) })} placeholder={row.stored ? uiText('proxy_saved') : uiText('mcpEdit_placeholder', { variable: '${NAME}' })}
         autoComplete="off" disabled={disabled} value={row.value ?? ''}
         onChange={event => update(index, { value: event.target.value, stored: false })} />
-      <Button type="button" size="icon-sm" variant="ghost" aria-label={`删除${label} ${index + 1}`} disabled={disabled}
+      <Button type="button" size="icon-sm" variant="ghost" aria-label={uiText('mcpEdit_remove', { label, n: String(index + 1) })} disabled={disabled}
         onClick={() => onChange(rows.filter((_, position) => position !== index))}><AnimatedGlyph meaning="x" /></Button>
     </div>)}
     <Button type="button" size="sm" variant="outline" className="w-fit" disabled={disabled}
       onClick={() => onChange([...rows, { name: '', value: '' }])}>
-      <AnimatedGlyph meaning="plus" />添加{label}
+      <AnimatedGlyph meaning="plus" />{uiText('mcpEdit_add', { label })}
     </Button>
   </fieldset>
 }
 
-const levels = [
-  { value: 'debug', label: '调试' }, { value: 'info', label: '信息' },
-  { value: 'notice', label: '通知' }, { value: 'warning', label: '警告' },
-  { value: 'error', label: '错误' }, { value: 'critical', label: '严重' },
-  { value: 'alert', label: '警报' }, { value: 'emergency', label: '紧急' },
+const levels = (uiText: ReturnType<typeof useUI>) => [
+  { value: 'debug', label: uiText('mcpEdit_debug') }, { value: 'info', label: uiText('mcpEdit_info') },
+  { value: 'notice', label: uiText('mcpEdit_notice') }, { value: 'warning', label: uiText('mcpEdit_warning') },
+  { value: 'error', label: uiText('mcpEdit_error') }, { value: 'critical', label: uiText('mcpEdit_critical') },
+  { value: 'alert', label: uiText('mcpEdit_alert') }, { value: 'emergency', label: uiText('mcpEdit_emergency') },
 ]
 
 export function MCPClientEditor({ initial, editing, busy, error, onConnect, onClose }: {
@@ -111,7 +114,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
     </Field>
   }
   return <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
-    <DialogHeader><DialogTitle>{editing ? '编辑 MCP 连接' : '添加 MCP 连接'}</DialogTitle></DialogHeader>
+    <DialogHeader><DialogTitle>{editing ? uiText('mcpEdit_edit') : uiText('mcpEdit_new')}</DialogTitle></DialogHeader>
     <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
       event.preventDefault()
       const attemptId = isStdio ? newClientLogAttempt() : ''
@@ -128,13 +131,13 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
       <DialogBody>
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="mcp-client-name">连接名称</FieldLabel>
+          <FieldLabel htmlFor="mcp-client-name">{uiText('mcpEdit_connection')}</FieldLabel>
           <Input id="mcp-client-name" required maxLength={128} disabled={busy}
             value={config.name} onChange={event => patch({ name: event.target.value })} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="mcp-client-transport">传输方式</FieldLabel>
-          <SearchableSelect id="mcp-client-transport" label="传输方式" className="w-full" value={kind} disabled={busy}
+          <FieldLabel htmlFor="mcp-client-transport">{uiText('mcpEdit_transport')}</FieldLabel>
+          <SearchableSelect id="mcp-client-transport" label={uiText('mcpEdit_transport')} className="w-full" value={kind} disabled={busy}
             onValueChange={value => setKind(value)}
             options={[{ value: 'http', label: 'Streamable HTTP' }, { value: 'stdio', label: 'STDIO' }]} />
         </Field>
@@ -145,55 +148,55 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
               onChange={event => patch({ command: event.target.value })} />
           </Field>
           <Field>
-            <FieldLabel htmlFor="mcp-args">参数（每行一项）</FieldLabel>
+            <FieldLabel htmlFor="mcp-args">{uiText('mcpEdit_args')}</FieldLabel>
             <Textarea id="mcp-args" rows={3} className="font-mono text-xs" disabled={busy} value={args}
               onChange={event => setArgs(event.target.value)} />
           </Field>
-          <ClientValues label="环境变量" values={config.environment} disabled={busy}
+          <ClientValues label={uiText('mcpEdit_env')} values={config.environment} disabled={busy}
             onChange={environment => patch({ environment })} />
           <Field>
-            <FieldLabel htmlFor="mcp-directory">工作目录</FieldLabel>
+            <FieldLabel htmlFor="mcp-directory">{uiText('approval_directory')}</FieldLabel>
             <Input id="mcp-directory" disabled={busy} value={config.workingDirectory ?? ''}
               onChange={event => patch({ workingDirectory: event.target.value })} />
           </Field>
         </> : <>
           <Field>
             <FieldLabel htmlFor="mcp-endpoint">URL</FieldLabel>
-            <Input id="mcp-endpoint" required placeholder="https://example.com/mcp 或 ${MCP_URL}" disabled={busy}
+            <Input id="mcp-endpoint" required placeholder={uiText('mcpEdit_endpoint', { url: 'https://example.com/mcp', variable: '${MCP_URL}' })} disabled={busy}
               value={config.endpoint} onChange={event => patch({ endpoint: event.target.value })} />
           </Field>
-          <ClientValues label="请求头" values={config.headers} disabled={busy} onChange={headers => patch({ headers })} />
+          <ClientValues label={uiText('mcpEdit_header')} values={config.headers} disabled={busy} onChange={headers => patch({ headers })} />
         </>}
         <Button type="button" variant="ghost" className="w-fit" aria-controls="mcp-client-advanced" aria-expanded={advanced}
           onClick={() => setAdvanced(value => !value)}>
-          <AnimatedGlyph meaning="chevron-right" className={advanced ? 'rotate-90' : undefined} />高级设置
+          <AnimatedGlyph meaning="chevron-right" className={advanced ? 'rotate-90' : undefined} />{uiText('mcpEdit_advanced')}
         </Button>
         <div id="mcp-client-advanced" hidden={!advanced}>
           <FieldGroup>
             {isStdio ? <>
-              {timeout('startupTimeout', '启动超时（秒）', 15)}
-              {timeout('toolTimeout', '工具调用超时（秒）', 120)}
+              {timeout('startupTimeout', uiText('mcpEdit_startup'), 15)}
+              {timeout('toolTimeout', uiText('mcpEdit_call'), 120)}
               <Field>
-                <FieldLabel htmlFor="mcp-log-level">日志等级</FieldLabel>
-                <SearchableSelect id="mcp-log-level" label="日志等级" className="w-full" disabled={busy}
-                  value={config.logLevel ?? 'warning'} options={levels} onValueChange={logLevel => patch({ logLevel })} />
+                <FieldLabel htmlFor="mcp-log-level">{uiText('mcpEdit_level')}</FieldLabel>
+                <SearchableSelect id="mcp-log-level" label={uiText('mcpEdit_level')} className="w-full" disabled={busy}
+                  value={config.logLevel ?? 'warning'} options={levels(uiText)} onValueChange={logLevel => patch({ logLevel })} />
               </Field>
               <div className="flex items-center justify-between gap-3">
-                <FieldLabel htmlFor="mcp-inject-proxy-env">注入全局网络代理环境变量</FieldLabel>
-                <Switch id="mcp-inject-proxy-env" aria-label="注入全局网络代理环境变量"
+                <FieldLabel htmlFor="mcp-inject-proxy-env">{uiText('mcpEdit_inject')}</FieldLabel>
+                <Switch id="mcp-inject-proxy-env" aria-label={uiText('mcpEdit_inject')}
                   checked={Boolean(config.injectProxyEnv)} disabled={busy}
                   onCheckedChange={checked => patch({ injectProxyEnv: checked })} />
               </div>
             </> : <>
-              {timeout('connectionTimeout', '连接超时（秒）', 120)}
-              {timeout('toolTimeout', '工具调用超时（秒）', 120)}
+              {timeout('connectionTimeout', uiText('mcpEdit_timeout'), 120)}
+              {timeout('toolTimeout', uiText('mcpEdit_call'), 120)}
               <fieldset className="grid gap-3">
-                <legend className="mb-2 text-sm font-medium">HTTP 代理</legend>
+                <legend className="mb-2 text-sm font-medium">{uiText('mcpEdit_proxy')}</legend>
                 <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
                   <Field>
                     <FieldLabel htmlFor="mcp-proxy-host">{uiText('proxy_host')}</FieldLabel>
                     <Input id="mcp-proxy-host" disabled={busy} value={config.proxyHost ?? ''}
-                      placeholder="留空时跟随全局网络代理" onChange={event => patch({ proxyHost: event.target.value })} />
+                      placeholder={uiText('mcpEdit_follow')} onChange={event => patch({ proxyHost: event.target.value })} />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="mcp-proxy-port">{uiText('proxy_port')}</FieldLabel>
@@ -203,14 +206,14 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <Field>
-                    <FieldLabel htmlFor="mcp-proxy-user">用户名</FieldLabel>
+                    <FieldLabel htmlFor="mcp-proxy-user">{uiText('mcpEdit_username')}</FieldLabel>
                     <Input id="mcp-proxy-user" disabled={busy} value={config.proxyUsername ?? ''}
                       autoComplete="off" onChange={event => patch({ proxyUsername: event.target.value })} />
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="mcp-proxy-password">{uiText('access_password')}</FieldLabel>
                     <Input id="mcp-proxy-password" type="password" autoComplete="off" disabled={busy}
-                      placeholder={config.proxyPasswordSet ? '已保存' : ''} value={config.proxyPassword ?? ''}
+                      placeholder={config.proxyPasswordSet ? uiText('proxy_saved') : ''} value={config.proxyPassword ?? ''}
                       onChange={event => patch({ proxyPassword: event.target.value, proxyPasswordSet: false })} />
                     {config.proxyPasswordSet && <Button type="button" size="xs" variant="ghost" disabled={busy}
                       onClick={() => patch({ proxyPasswordSet: false, proxyPassword: '' })}>{uiText('proxy_clear')}</Button>}
@@ -218,39 +221,40 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
                 </div>
               </fieldset>
               {!isHTTP && <div className="flex justify-between gap-3">
-                <FieldLabel htmlFor="mcp-tls">TLS 证书验证</FieldLabel>
-                <Switch id="mcp-tls" aria-label="TLS 证书验证" checked={!config.skipTLSVerify} disabled={busy}
+                <FieldLabel htmlFor="mcp-tls">{uiText('mcpEdit_tls')}</FieldLabel>
+                <Switch id="mcp-tls" aria-label={uiText('mcpEdit_tls')} checked={!config.skipTLSVerify} disabled={busy}
                   onCheckedChange={checked => patch({ skipTLSVerify: !checked })} />
               </div>}
-              {timeout('connectionRetries', '连接重试次数', 3)}
+              {timeout('connectionRetries', uiText('mcpEdit_retries'), 3)}
             </>}
           </FieldGroup>
         </div>
         {error && <FieldError>{error}</FieldError>}
         {isStdio && attempt && (busy || error) && <>
           <Button type="button" size="sm" variant="outline" className="w-fit" aria-expanded={showLogs}
-            onClick={() => setShowLogs(value => !value)}>查看启动日志</Button>
+            onClick={() => setShowLogs(value => !value)}>{uiText('mcpEdit_view')}</Button>
           {showLogs && <ClientLogPanel target={{ id: attempt, name: config.name, attempt: true }} />}
         </>}
       </FieldGroup>
       </DialogBody>
       <DialogFooter>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
-        <Button type="submit" size="sm" disabled={busy}>{busy ? '连接中…' : '连接'}</Button>
+        <Button type="submit" size="sm" disabled={busy}>{busy ? uiText('mcpEdit_connecting') : uiText('mcpEdit_connect')}</Button>
       </DialogFooter>
     </form>
   </DialogContent>
 }
 
 export function MCPToolList({ tools }: { tools: string[] }) {
+  const uiText = useUI()
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const filtered = tools.filter(tool => tool.toLowerCase().includes(query))
   return <div className="grid w-full gap-2">
-    {tools.length > 16 && <Input aria-label="搜索连接工具" placeholder="搜索工具…" value={search}
+    {tools.length > 16 && <Input aria-label={uiText('mcpEdit_search')} placeholder={uiText('mcpEdit_placeholderTools')} value={search}
       onChange={event => setSearch(event.target.value)} />}
     {filtered.length ? <div className="flex max-h-40 flex-wrap items-center gap-1 overflow-auto">
       {filtered.map(name => <code key={name} className="wrap-anywhere rounded bg-muted px-1.5 py-0.5 text-[11px]">{name}</code>)}
-    </div> : <p className="text-muted-foreground">没有匹配工具</p>}
+    </div> : <p className="text-muted-foreground">{uiText('mcpEdit_empty')}</p>}
   </div>
 }

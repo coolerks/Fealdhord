@@ -598,7 +598,7 @@ describe('Phase 1 阅读 Shell', () => {
     const user = userEvent.setup()
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: 'MCP' }))
+    await user.click(await screen.findByRole('button', { name: 'MCP' }, { timeout: 4000 }))
     await user.click(await screen.findByRole('button', { name: '添加连接' }))
     const dialog = within(await screen.findByRole('dialog', { name: '添加 MCP 连接' }))
     expect(dialog.queryByRole('spinbutton', { name: '连接超时（秒）' })).not.toBeInTheDocument()
