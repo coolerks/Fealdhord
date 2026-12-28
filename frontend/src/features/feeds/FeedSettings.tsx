@@ -617,3 +617,195 @@ export function FeedSettings() {
     />
   </div>
 }
+
+function feedToUpdateRequest(feed: Feed): UpdateRequest {
+  const builtinIcon = parseFeedBuiltinIcon(feed.icon_data)
+  return {
+    apply_existing: true,
+    id: feed.id,
+    revision: feed.revision,
+    url: feed.url,
+    title: feed.title,
+    custom_icon_url: feed.custom_icon_url,
+    icon: builtinIcon?.icon ?? '',
+    icon_color: builtinIcon?.color ?? '',
+    reader_open_mode: normalizeFeedReaderOpenMode(feed.reader_open_mode),
+    auto_translate_mode: normalizeFeedAutoTranslateMode(feed.auto_translate_mode),
+    auto_read_mode: feed.auto_read_mode === 'off' || feed.auto_read_mode === 'custom' ? feed.auto_read_mode : 'global',
+    auto_read_days: feed.auto_read_days ?? 7,
+    auto_read_basis: feed.auto_read_basis === 'sort_at' ? 'sort_at' : 'fetched_at',
+    auto_read_skip_favorites: feed.auto_read_skip_favorites !== false,
+    category_ids: feed.category_ids ?? [],
+  }
+}
+
+function FeedEditDialogBody({
+  feed,
+  categories,
+  onClose,
+}: {
+  feed: Feed
+  categories: { id: string; name: string; parent_id?: string | null }[]
+  onClose: () => void
+}) {
+  const locale = useLocale()
+  const uiText = useUI()
+  const client = useQueryClient()
+  const navigation = useNavigation()
+  const prefs = useWorkspace(state => state.preferences)!
+  const editController = useRef<AbortController | null>(null)
+  const initialCategories = useMemo(() => feed.category_ids ?? [], [feed.category_ids])
+  const [editing, setEditing] = useState<UpdateRequest>(() => feedToUpdateRequest(feed))
+  const [tracking, setTracking] = useState(() => useTracking.getState().entries['feed:' + feed.id] ?? newTracking)
+  const editURLChanged = editing.url !== feed.url
+  const storedIcon = feed.custom_icon_url || parseFeedBuiltinIcon(feed.icon_data) ? undefined : feed.icon_data
+  const previewURL = !editURLChanged && !storedIcon ? editing.url : ''
+  const allowIcons = prefs.remote_images !== 'never'
+  const iconQuery = useQuery({
+    queryKey: ['rss', 'favicon', previewURL],
+    queryFn: ({ signal }) => rssAPI.previewIcon(previewURL, signal),
+    enabled: allowIcons && Boolean(previewURL),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  })
+  const previewIcon = allowIcons ? iconQuery.data : undefined
+  const action = useMutation({
+    mutationFn: async () => {
+      editController.current = new AbortController()
+      try {
+        await rssAPI.update(
+          editURLChanged && editing.use_default_icon === undefined && !editing.custom_icon_url
+            ? { ...editing, use_default_icon: !storedIcon }
+            : editing,
+          editController.current.signal,
+        )
+        useTracking.getState().save('feed:' + editing.id, tracking)
+      } catch (error) {
+        invalidateRSS(client)
+        throw error
+      } finally {
+        editController.current = null
+      }
+    },
+    onSuccess: () => {
+      invalidateRSS(client)
+      onClose()
+    },
+  })
+  const busy = action.isPending
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{uiText('feed_edit')}</DialogTitle>
+        </DialogHeader>
+        <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
+          event.preventDefault()
+          action.mutate()
+        }}>
+          <DialogBody>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="sidebar-edit-feed-title">{uiText('common_name')}</FieldLabel>
+                <Input id="sidebar-edit-feed-title" required maxLength={512} value={editing.title} disabled={busy}
+                  onChange={event => setEditing({ ...editing, title: event.target.value })} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="sidebar-edit-feed-url">{uiText('feed_url')}</FieldLabel>
+                <Input id="sidebar-edit-feed-url" type="url" required maxLength={4096} value={editing.url} disabled={busy}
+                  onChange={event => setEditing({ ...editing, url: event.target.value })} />
+              </Field>
+              <FeedIconField
+                data={allowIcons && !editURLChanged ? storedIcon || previewIcon : undefined}
+                useDefault={!allowIcons || (editing.use_default_icon ?? !storedIcon)}
+                siteAvailable={allowIcons && Boolean(storedIcon || previewIcon || editURLChanged)}
+                disabled={busy}
+                onChange={use_default_icon => setEditing({ ...editing, use_default_icon, custom_icon_url: undefined, icon: use_default_icon ? editing.icon : '', icon_color: use_default_icon ? editing.icon_color : '' })}
+                customAllowed={allowIcons}
+                customURL={editing.custom_icon_url}
+                customData={allowIcons && editing.custom_icon_url === feed.custom_icon_url && feed.custom_icon_url ? feed.icon_data : undefined}
+                onCustomURLChange={custom_icon_url => setEditing({ ...editing, custom_icon_url, use_default_icon: undefined, icon: '', icon_color: '' })}
+                icon={editing.icon ?? ''}
+                onIconChange={icon => setEditing({ ...editing, icon, use_default_icon: true, custom_icon_url: undefined })}
+                iconColor={editing.icon_color ?? ''}
+                onIconColorChange={icon_color => setEditing({ ...editing, icon_color, use_default_icon: true, custom_icon_url: undefined })}
+              />
+              <FeedReaderOpenModeField
+                value={normalizeFeedReaderOpenMode(editing.reader_open_mode)}
+                onChange={next => setEditing({ ...editing, reader_open_mode: next })}
+                disabled={busy}
+              />
+              <FeedAutoTranslateModeField
+                value={normalizeFeedAutoTranslateMode(editing.auto_translate_mode)}
+                onChange={next => setEditing({ ...editing, auto_translate_mode: next })}
+                disabled={busy}
+              />
+              <FeedAutoReadField
+                mode={editing.auto_read_mode === 'off' || editing.auto_read_mode === 'custom' ? editing.auto_read_mode : 'global'}
+                days={editing.auto_read_days ?? 7}
+                basis={editing.auto_read_basis === 'sort_at' ? 'sort_at' : 'fetched_at'}
+                skipFavorites={editing.auto_read_skip_favorites !== false}
+                disabled={busy}
+                onChange={patch => setEditing({ ...editing, ...patch })}
+              />
+              <FeedCategoriesField items={categories} value={editing.category_ids ?? []} disabled={busy}
+                onChange={category_ids => setEditing({ ...editing, category_ids })} />
+              {JSON.stringify([...(editing.category_ids ?? [])].sort()) !== JSON.stringify([...initialCategories].sort()) && (
+                <Field orientation="horizontal">
+                  <FieldLabel htmlFor="sidebar-apply-existing-categories" className="font-normal">
+                    {uiText('feed_apply', { n: navigation.data?.feeds?.find(item => item.id === editing.id)?.total?.toLocaleString(locale) ?? '…' })}
+                  </FieldLabel>
+                  <Switch id="sidebar-apply-existing-categories" checked={editing.apply_existing !== false} disabled={busy}
+                    onCheckedChange={value => setEditing({ ...editing, apply_existing: value })} />
+                </Field>
+              )}
+              {action.error && <FieldError>{action.error.message}</FieldError>}
+              <TrackingFields feed config={tracking} change={setTracking} busy={busy} />
+            </FieldGroup>
+          </DialogBody>
+          <DialogFooter>
+            {busy && editController.current && (
+              <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>{uiText('feed_cancelSave')}</Button>
+            )}
+            <Button disabled={busy} size="sm" type="button" variant="outline" onClick={onClose}>{uiText('list_cancel')}</Button>
+            <Button disabled={busy} size="sm" type="submit">{uiText('feed_save')}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function FeedEditDialog({ feedId, onClose }: { feedId: string | null; onClose: () => void }) {
+  const uiText = useUI()
+  const query = useQuery({
+    queryKey: feedsQueryKey,
+    queryFn: rssAPI.list,
+    enabled: Boolean(feedId),
+    retry: false,
+  })
+  if (!feedId) return null
+  const feed = query.data?.items?.find(item => item.id === feedId)
+  if (feed) {
+    return <FeedEditDialogBody key={feed.id} feed={feed} categories={query.data?.categories ?? []} onClose={onClose} />
+  }
+  return (
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{uiText('feed_edit')}</DialogTitle>
+        </DialogHeader>
+        {query.isError ? (
+          <FieldError>{query.error instanceof Error ? query.error.message : uiText('nav_retry')}</FieldError>
+        ) : (
+          <p className="text-sm text-muted-foreground">{uiText('common_loading')}</p>
+        )}
+        <DialogFooter>
+          <Button type="button" size="sm" variant="outline" onClick={onClose}>{uiText('list_cancel')}</Button>
+          {query.isError && <Button type="button" size="sm" onClick={() => void query.refetch()}>{uiText('reader_retry')}</Button>}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

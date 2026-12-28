@@ -396,3 +396,115 @@ export function CategoryManager() {
     />
   </div>
 }
+
+function CategoryEditDialogBody({ category, onClose }: { category: CategoryInfo; onClose: () => void }) {
+  const uiText = useUI()
+  const colorPresets = [
+    { value: '#64748b', label: uiText('cat_slate') },
+    { value: '#b77d4d', label: uiText('cat_amber') },
+    { value: '#c2594b', label: uiText('cat_clay') },
+    { value: '#4e8a63', label: uiText('cat_pine') },
+    { value: '#3b8299', label: uiText('cat_lake') },
+    { value: '#4c73b8', label: uiText('cat_cobalt') },
+    { value: '#7c5db5', label: uiText('cat_violet') },
+    { value: '#b25b88', label: uiText('cat_plum') },
+  ] as const
+  const query = useNavigation()
+  const client = useQueryClient()
+  const [draft, setDraft] = useState<CategoryInput>(() => ({ ...category }))
+  const [tracking, setTracking] = useState(() => useTracking.getState().entries[category.id] ?? newTracking)
+  const action = useMutation({
+    mutationFn: async () => {
+      const saved = await navigationAPI.save(draft)
+      useTracking.getState().save(saved.id, tracking)
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: navigationQueryKey })
+      void client.invalidateQueries({ queryKey: articleQueryKey })
+      void client.invalidateQueries({ queryKey: feedsQueryKey })
+      onClose()
+    },
+  })
+  const busy = action.isPending
+  const categories = useMemo(() => query.data?.categories ?? [], [query.data?.categories])
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{uiText('cat_edit')}</DialogTitle>
+        </DialogHeader>
+        <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
+          event.preventDefault()
+          action.mutate()
+        }}>
+          <DialogBody>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="sidebar-category-name">{uiText('common_name')}</FieldLabel>
+                <Input id="sidebar-category-name" required maxLength={256} disabled={busy} value={draft.name}
+                  onChange={event => setDraft({ ...draft, name: event.target.value })} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="sidebar-category-parent">{uiText('cat_parent')}</FieldLabel>
+                <SearchableSelect
+                  id="sidebar-category-parent"
+                  label={uiText('cat_parent')}
+                  className="w-full"
+                  disabled={busy}
+                  value={draft.parent_id || 'root-category'}
+                  onValueChange={value => setDraft({ ...draft, parent_id: value === 'root-category' ? '' : value })}
+                  options={[
+                    { value: 'root-category', label: uiText('cat_root') },
+                    ...categories.filter(item => item.id !== draft.id && !isDescendant(categories, draft.id, item.id)).map(item => ({
+                      value: item.id,
+                      label: categoryPath(item, categories),
+                    })),
+                  ]}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="sidebar-category-icon">{uiText('common_icon')}</FieldLabel>
+                <IconPicker
+                  id="sidebar-category-icon"
+                  label={uiText('cat_icon')}
+                  className="w-full"
+                  disabled={busy}
+                  value={draft.icon || 'folder-open'}
+                  fallback="folder"
+                  onChange={icon => setDraft({ ...draft, icon })}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="sidebar-category-color">{uiText('cat_color')}</FieldLabel>
+                <ColorPicker
+                  id="sidebar-category-color"
+                  value={draft.color}
+                  presets={colorPresets}
+                  disabled={busy}
+                  onChange={color => setDraft({ ...draft, color })}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="sidebar-category-description">{uiText('cat_description')}</FieldLabel>
+                <Input id="sidebar-category-description" disabled={busy} maxLength={2048} value={draft.description}
+                  onChange={event => setDraft({ ...draft, description: event.target.value })} />
+              </Field>
+              <TrackingFields config={tracking} change={setTracking} busy={busy} />
+              {action.error && <FieldError>{action.error.message}</FieldError>}
+            </FieldGroup>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="outline" size="sm" type="button" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
+            <Button size="sm" type="submit" disabled={busy}>{uiText('cat_save')}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function CategoryEditDialog({ category, onClose }: { category: CategoryInfo | null; onClose: () => void }) {
+  if (!category) return null
+  return <CategoryEditDialogBody key={category.id} category={category} onClose={onClose} />
+}

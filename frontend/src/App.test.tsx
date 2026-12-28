@@ -2816,6 +2816,39 @@ describe('菜单图标与快捷键',()=>{
   await act(async()=>{fireEvent.contextMenu(settingsHeading);await new Promise(resolve=>setTimeout(resolve,0))})
   expect(screen.queryByRole('menu')).not.toBeInTheDocument()
  })
+ it('侧栏分类与订阅右键可直接打开编辑弹窗',async()=>{
+  const user=userEvent.setup()
+  const {client}=setup()
+  await screen.findByRole('heading',{name:'全部文章'})
+  vi.mocked(rssAPI.list).mockResolvedValueOnce({
+   items:[{id:'feed-1',revision:1,title:'订阅一',url:'https://example.com/rss.xml',archived:false,category_ids:['cat-1']} as Feed],
+   categories:[{id:'cat-1',name:'科技',parent_id:''}],
+  })
+  act(()=>{
+   client.setQueryData(['navigation'],{
+    categories:[{id:'cat-1',revision:1,parent_id:'',name:'科技',icon:'folder',color:'',description:'',sort_position:0,total:5,unread:2}],
+    feeds:[{id:'feed-1',title:'订阅一',unread:3,total:10}],
+    totals:{total:10,unread:5,favorites:0},
+   })
+  })
+
+  const catBtn=await screen.findByRole('button',{name:'浏览分类 科技'})
+  await act(async()=>{fireEvent.contextMenu(catBtn);await new Promise(resolve=>setTimeout(resolve,0))})
+  await user.click(await screen.findByRole('menuitem',{name:'编辑分类'}))
+  const catDialog=await screen.findByRole('dialog',{name:'编辑分类'})
+  expect(within(catDialog).getByLabelText('名称')).toHaveValue('科技')
+  await user.click(within(catDialog).getByRole('button',{name:'取消'}))
+  expect(screen.queryByRole('dialog',{name:'编辑分类'})).not.toBeInTheDocument()
+
+  const feedBtn=await screen.findByRole('button',{name:'浏览订阅 订阅一'})
+  await act(async()=>{fireEvent.contextMenu(feedBtn);await new Promise(resolve=>setTimeout(resolve,0))})
+  await user.click(await screen.findByRole('menuitem',{name:'编辑订阅'}))
+  const feedDialog=await screen.findByRole('dialog',{name:'编辑订阅'})
+  expect(await within(feedDialog).findByLabelText('名称')).toHaveValue('订阅一')
+  expect(within(feedDialog).getByLabelText('订阅地址')).toHaveValue('https://example.com/rss.xml')
+  await user.click(within(feedDialog).getByRole('button',{name:'取消'}))
+  expect(screen.queryByRole('dialog',{name:'编辑订阅'})).not.toBeInTheDocument()
+ })
  it('macOS 右键显示系统格式，关闭动态时 Portal 也保持静态',async()=>{
   host.isMac.mockReturnValue(true)
   api.get.mockResolvedValue({preferences:preferencesFixture({animation:'off'}),revision:0})
