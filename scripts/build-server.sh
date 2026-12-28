@@ -34,8 +34,11 @@ binding.write_text(code.replace(needle,'if !allowWebMethod(namedValue.Interface(
 PY
 test -s frontend/dist/index.html || { echo '请先执行 npm --prefix frontend run build' >&2; exit 1; }
 # 固定本轮嵌入的资源，避免桌面开发服务器同时重建 dist 造成跨平台产物不一致。
-mkdir -p "$tmp/project/frontend" "$tmp/project/build/windows"
+mkdir -p "$tmp/project/frontend/src/i18n/locales" "$tmp/project/build/windows"
 cp -R frontend/dist "$tmp/project/frontend/"
+# internal/desktop 还依赖 Go 语言包及其 go:embed 资源，需保留模块内相对路径。
+cp frontend/src/i18n/*.go "$tmp/project/frontend/src/i18n/"
+cp frontend/src/i18n/locales/*.json "$tmp/project/frontend/src/i18n/locales/"
 cp *.go go.mod go.sum "$tmp/project/"
 cp build/appicon.png build/tray-template.png build/tray-contrast.png "$tmp/project/build/"
 cp build/windows/appicon.png "$tmp/project/build/windows/"
