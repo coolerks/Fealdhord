@@ -181,7 +181,7 @@ function Trees({ y = 172, color = '#235752' }: { y?: number; color?: string }) {
 
 export const architecture = [
   plate(
-    '黄鹤楼',
+    'plate_crane',
     '#cf887d',
     '#ffce7d',
     <>
@@ -218,7 +218,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '蓬莱阁',
+    'plate_penglai',
     '#87afc6',
     '#fee7bf',
     <>
@@ -275,7 +275,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '故宫角楼',
+    'plate_corner',
     '#869db7',
     '#ffdfbb',
     <>
@@ -316,7 +316,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '天坛祈年殿',
+    'plate_harvest',
     '#629ec5',
     '#fbe2c6',
     <>
@@ -405,7 +405,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '颐和园佛香阁',
+    'plate_incense',
     '#b58e69',
     '#ffe9af',
     <>
@@ -435,7 +435,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '颐和园清晏舫',
+    'plate_boat',
     '#9bcacb',
     '#ffedce',
     <>
@@ -479,7 +479,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '沈阳故宫大政殿',
+    'plate_dazheng',
     '#77acbf',
     '#fff0cc',
     <>
@@ -510,7 +510,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '拙政园见山楼',
+    'plate_jianshan',
     '#c1c8bb',
     '#f9dfbb',
     <>
@@ -562,7 +562,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '扬州五亭桥',
+    'plate_bridge',
     '#86b6c2',
     '#ffedc0',
     <>
@@ -627,7 +627,7 @@ export const architecture = [
     </>,
   ),
   plate(
-    '雷峰塔',
+    'plate_leifeng',
     '#da7564',
     '#ffcf75',
     <>

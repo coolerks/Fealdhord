@@ -86,7 +86,7 @@ function Balloon({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) 
   )
 }
 
-type Scene = { name: string; tint: string; glow: string; art: ReactNode }
+type Scene = { name: Parameters<ReturnType<typeof useUI>>[0]; tint: string; glow: string; art: ReactNode }
 
 // 540 × 220 画布，主体落在右半边，为简报文字留出渐隐区。
 const collection: Scene[] = [
@@ -94,13 +94,13 @@ const collection: Scene[] = [
   creatures[0],
   abstract[0],
   studies[0],
-  { name: '晨山', tint: '', glow: '', art: <Dawn /> },
+  { name: 'plate_dawn', tint: '', glow: '', art: <Dawn /> },
   curious[0],
   nature[0],
   brush[1],
   abstract[1],
   {
-    name: '峡谷飞瀑',
+    name: 'plate_falls',
     tint: '#227374',
     glow: '#c1ead3',
     art: (
@@ -121,7 +121,7 @@ const collection: Scene[] = [
   nature[1],
   curious[1],
   {
-    name: '北极之光',
+    name: 'plate_aurora',
     tint: '#275682',
     glow: '#64dbbd',
     art: (
@@ -154,7 +154,7 @@ const collection: Scene[] = [
   curious[2],
   studies[2],
   {
-    name: '深海水母',
+    name: 'plate_jelly',
     tint: '#355582',
     glow: '#57c5ca',
     art: (
@@ -189,7 +189,7 @@ const collection: Scene[] = [
   pelican,
   studies[3],
   {
-    name: '浮空之旅',
+    name: 'plate_sky',
     tint: '#9c74b2',
     glow: '#ffbb88',
     art: (
@@ -208,7 +208,7 @@ const collection: Scene[] = [
   abstract[3],
   creatures[3],
   {
-    name: '远洋巨鲸',
+    name: 'plate_whale',
     tint: '#237c99',
     glow: '#98e7d6',
     art: (
@@ -279,18 +279,18 @@ export function EditionLandscape() {
         <g fill={ink}>{scene.art}</g>
         <path filter={'url(#' + id + 'grain)'} opacity=".17" d="M0 0H540V220H0Z" />
       </svg>
-      <SimpleTooltip content={scene.name + ' · ' + (index + 1) + '/' + scenes.length + ' · ' + uiText('overview_art')}>
+      <SimpleTooltip content={uiText(scene.name) + ' · ' + (index + 1) + '/' + scenes.length + ' · ' + uiText('overview_art')}>
         <Button
           size="icon-sm"
           variant="ghost"
           className="edition-switch"
           aria-label={uiText('overview_art')}
-          aria-description={scene.name + ' · ' + (index + 1) + '/' + scenes.length}
+          aria-description={uiText(scene.name) + ' · ' + (index + 1) + '/' + scenes.length}
           onClick={() => setIndex(next)}
         >
           <Images />
           <span className="sr-only" aria-live="polite">
-            {scene.name}
+            {uiText(scene.name)}
           </span>
         </Button>
       </SimpleTooltip>

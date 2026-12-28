@@ -1,3 +1,4 @@
+import type { useUI } from '@/i18n'
 import { useId, type ReactNode } from 'react'
 
 const paper = 'var(--sun)'
@@ -6,7 +7,7 @@ const repeat = (count: number, draw: (i: number) => ReactNode) =>
   Array.from({ length: count }, (_, i) => <g key={i}>{draw(i)}</g>)
 
 // 在 300 × 200 的局部画布上构图，细节留在右侧安全区。
-export function plate(name: string, tint: string, glow: string, drawing: ReactNode) {
+export function plate(name: Parameters<ReturnType<typeof useUI>>[0], tint: string, glow: string, drawing: ReactNode) {
   return { name, tint, glow, art: <g transform="translate(247 14)">{drawing}</g> }
 }
 
@@ -61,7 +62,7 @@ function Koi({ color }: { color: string }) {
 
 export const brush = [
   plate(
-    '墨竹听风',
+    'plate_bamboo',
     '#a6b6a3',
     '#f3edcd',
     <>
@@ -93,7 +94,7 @@ export const brush = [
     </>,
   ),
   plate(
-    '朱梅横枝',
+    'plate_plum',
     '#c6b9ad',
     '#f8ebdb',
     <>
@@ -127,7 +128,7 @@ export const brush = [
     </>,
   ),
   plate(
-    '锦鲤戏水',
+    'plate_koi',
     '#5f9fa2',
     '#acd9bd',
     <>
@@ -148,7 +149,7 @@ export const brush = [
 ]
 
 export const pelican = plate(
-  '鹈鹕骑车',
+  'plate_pelican',
   '#72bbce',
   '#f7bf87',
   <>
@@ -196,7 +197,7 @@ export const pelican = plate(
 
 export const nature = [
   plate(
-    '极乐鸟蕉',
+    'plate_flower',
     '#50877b',
     '#ece4ac',
     <>
@@ -213,7 +214,7 @@ export const nature = [
     </>,
   ),
   plate(
-    '蓝闪蝶',
+    'plate_morpho',
     '#726f99',
     '#d7e6f5',
     <g transform="translate(160 107) rotate(-12)">
@@ -240,7 +241,7 @@ export const nature = [
     </g>,
   ),
   plate(
-    '林下菌群',
+    'plate_fungi',
     '#375e54',
     '#a2b870',
     <>
@@ -277,7 +278,7 @@ export const nature = [
     </>,
   ),
   plate(
-    '银杏标本',
+    'plate_ginkgo',
     '#85948b',
     '#f6dec1',
     <>
@@ -309,7 +310,7 @@ export const nature = [
 
 export const creatures = [
   plate(
-    '赤狐',
+    'plate_fox',
     '#c3b396',
     '#ffdfae',
     <g transform="translate(163 112)">
@@ -327,7 +328,7 @@ export const creatures = [
     </g>,
   ),
   plate(
-    '窗台黑猫',
+    'plate_cat',
     '#ed9f84',
     '#ffe6a4',
     <>
@@ -349,7 +350,7 @@ export const creatures = [
     </>,
   ),
   plate(
-    '蜂鸟悬停',
+    'plate_hummingbird',
     '#6c9c91',
     '#eedbc6',
     <>
@@ -372,7 +373,7 @@ export const creatures = [
     </>,
   ),
   plate(
-    '海底八爪客',
+    'plate_octopus',
     '#3b6382',
     '#7bbcc1',
     <>
@@ -403,7 +404,7 @@ export const creatures = [
 
 export const abstract = [
   plate(
-    '织光',
+    'plate_weave',
     '#423b69',
     '#323152',
     <>
@@ -431,7 +432,7 @@ export const abstract = [
     </>,
   ),
   plate(
-    '构成练习',
+    'plate_study',
     '#fcdd9b',
     '#f5e8dc',
     <g transform="rotate(-17 160 96)">
@@ -445,7 +446,7 @@ export const abstract = [
     </g>,
   ),
   plate(
-    '不可能阶梯',
+    'plate_stairs',
     '#aaa6ee',
     '#f1c4da',
     <g transform="translate(55 31)">
@@ -462,7 +463,7 @@ export const abstract = [
     </g>,
   ),
   plate(
-    '彩色玻璃',
+    'plate_glass',
     '#373852',
     '#373852',
     <>
@@ -486,7 +487,7 @@ export const abstract = [
 
 export const curious = [
   plate(
-    '茶杯里的航行',
+    'plate_cup',
     '#4b92a0',
     '#ffd094',
     <>
@@ -508,7 +509,7 @@ export const curious = [
     </>,
   ),
   plate(
-    '漂浮书岛',
+    'plate_books',
     '#9183bc',
     '#f9d7b9',
     <>
@@ -523,7 +524,7 @@ export const curious = [
     </>,
   ),
   plate(
-    '长颈鹿潜水员',
+    'plate_diver',
     '#1f758d',
     '#79cfbe',
     <>
@@ -546,7 +547,7 @@ export const curious = [
     </>,
   ),
   plate(
-    '雨伞花园',
+    'plate_umbrellas',
     '#8b9dbf',
     '#ffd8cf',
     <>
@@ -629,7 +630,7 @@ function Marble() {
 
 export const studies = [
   plate(
-    '静物青梨',
+    'plate_pear',
     '#5e665a',
     '#a28e72',
     <>
@@ -637,9 +638,9 @@ export const studies = [
       <Pear />
     </>,
   ),
-  plate('铬金属扭环', '#454f71', '#19202c', <Marble />),
+  plate('plate_chrome', '#454f71', '#19202c', <Marble />),
   plate(
-    '青花瓷',
+    'plate_porcelain',
     '#7592ac',
     '#d2c8b7',
     <>
@@ -680,7 +681,7 @@ export const studies = [
     </>,
   ),
   plate(
-    '翠羽',
+    'plate_feather',
     '#55897a',
     '#ddd0aa',
     <g transform="translate(99 172) rotate(34)">
