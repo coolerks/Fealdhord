@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 
 const HIGHLIGHT_ALL = 'reader-find'
 const HIGHLIGHT_ACTIVE = 'reader-find-active'
+const PULSE_DELAY_MS = 1000
 const PULSE_CYCLE_MS = 900
 const PULSE_CYCLES = 2
 const PULSE_TOTAL_MS = PULSE_CYCLE_MS * PULSE_CYCLES
@@ -83,7 +84,18 @@ export function ReaderSearchPulseOverlay({
     let frame = 0
     let timer = 0
     let target: Range | undefined
-    let lastTop: number | undefined
+    let jumped = false
+    let settled = false
+    let delay = 0
+    // 兼容没有 scrollend 的 WebView，以及目标已在原位、没有滚动事件的情况。
+    function waitForScroll() {
+      if (!jumped || settled) return
+      window.clearTimeout(delay)
+      delay = window.setTimeout(() => {
+        settled = true
+        update()
+      }, PULSE_DELAY_MS)
+    }
     const update = () => {
       // 工作区切换时可能仍处于隐藏状态，待 ResizeObserver 通知可见后再消费请求。
       if (!viewport.clientHeight) return
@@ -100,13 +112,15 @@ export function ReaderSearchPulseOverlay({
       const rects = measurePulseRects(target, layer)
       const first = rects[0]
       if (!first) return
-      if (lastTop === undefined || Math.abs(lastTop - first.top) > 1) {
-        lastTop = first.top
+      if (!jumped) {
+        jumped = true
         viewport.scrollTo({
           top: Math.max(0, first.top + 1 - viewport.clientHeight * 0.35),
           behavior: reduced ? 'instant' : 'smooth',
         })
+        waitForScroll()
       }
+      if (!settled) return
       setPulseState({ key, rects, reduced })
       if (!timer) timer = window.setTimeout(() => {
         setPulseState(null)
@@ -120,6 +134,7 @@ export function ReaderSearchPulseOverlay({
     const observer = new ResizeObserver(schedule)
     observer.observe(root)
     observer.observe(viewport)
+    viewport.addEventListener('scroll', waitForScroll, { passive: true })
     root.addEventListener('load', schedule, true)
     root.addEventListener('animationend', schedule, true)
     const animations = root.getAnimations?.() ?? []
@@ -128,6 +143,8 @@ export function ReaderSearchPulseOverlay({
     return () => {
       animations.forEach(animation => animation.removeEventListener('finish', schedule))
       observer.disconnect()
+      viewport.removeEventListener('scroll', waitForScroll)
+      window.clearTimeout(delay)
       root.removeEventListener('load', schedule, true)
       root.removeEventListener('animationend', schedule, true)
       window.cancelAnimationFrame(frame)

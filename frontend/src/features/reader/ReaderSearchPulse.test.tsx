@@ -45,14 +45,19 @@ it('tracks the body match through dialog dismissal, scrolling and image reflow',
   })
   act(() => vi.advanceTimersByTime(40))
   expect(view.scrollTo).toHaveBeenCalledWith({ top: 460, behavior: 'smooth' })
+  act(() => vi.advanceTimersByTime(400))
+  offset -= 460
+  fireEvent.scroll(view)
+  act(() => vi.advanceTimersByTime(999))
+  expect(layer.querySelector('.reader-pulse-mark')).toBeNull()
+  act(() => vi.advanceTimersByTime(1))
   const mark = layer.querySelector('.reader-pulse-mark')
   expect(mark).toHaveStyle({ top: '599px', left: '68px' })
-  offset -= 460
   y += 100
   fireEvent.load(container.querySelector('img')!)
   act(() => vi.advanceTimersByTime(40))
   expect(mark).toHaveStyle({ top: '699px' })
-  expect(view.scrollTo).toHaveBeenLastCalledWith({ top: 560, behavior: 'smooth' })
+  expect(view.scrollTo).toHaveBeenCalledTimes(1)
   act(() => vi.advanceTimersByTime(1900))
   expect(done).toHaveBeenCalledTimes(1)
   expect(mark).not.toBeInTheDocument()
