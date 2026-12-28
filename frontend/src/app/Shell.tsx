@@ -137,6 +137,10 @@ export function Shell() {
   const settingsOpen = useWorkspace(state => state.settingsOpen)
   const settingsWorkspace = useWorkspace(state => state.settingsOpen && state.settingsPresentation === 'full')
   const paletteOpen = useWorkspace(state => state.paletteOpen)
+  const [paletteMounted, setPaletteMounted] = useState(paletteOpen)
+  useEffect(() => {
+    if (paletteOpen) setPaletteMounted(true)
+  }, [paletteOpen])
   const saveURLOpen = useWorkspace(state => state.saveURLOpen)
   const saveURLInitial = useWorkspace(state => state.saveURLInitial)
   const openSaveURL = useWorkspace(state => state.openSaveURL)
@@ -916,7 +920,7 @@ export function Shell() {
       <Suspense fallback={null}>
         {(globalChat || chatReady) && <GlobalChat sidebar={chatSidebar} collapsed={preferences.sidebar_collapsed}
           active={globalChat} suspended={settingsWorkspace} theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
-        {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}
+        {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{(paletteMounted || paletteOpen) && <CommandPalette />}
         {onboardingOpen && <OnboardingDialog />}
         {saveURLOpen && (
           <SaveURLDialog

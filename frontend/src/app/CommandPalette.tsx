@@ -1,6 +1,8 @@
 import { useUI, useLocale } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { AnimatePresence, motion } from 'motion/react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import {
   ArrowLeft,
   Blocks,
@@ -22,7 +24,8 @@ import {
 } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { HighlightText } from '@/components/HighlightText'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { EASE_STANDARD, useMotionMode } from '@/lib/motion-tokens'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from '@/components/ui/command'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Kbd } from '@/components/ui/kbd'
@@ -116,11 +119,32 @@ export function CommandPalette() {
   const [submenu, setSubmenu] = useState<PaletteSubmenu | null>(null)
   const [query, setQuery] = useState('')
   const [selectedValue, setSelectedValue] = useState('')
+  const [wasOpen, setWasOpen] = useState(open)
+  const [submenuTransitioning, setSubmenuTransitioning] = useState(false)
 
+  const motionMode = useMotionMode()
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const themePreviewedRef = useRef(false)
   const themeCommittedRef = useRef(false)
+
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setActiveTab(initialTab)
+      setSubmenu(null)
+      setQuery('')
+      setSelectedValue('')
+      setSubmenuTransitioning(false)
+    }
+  }
+
+  useEffect(() => {
+    if (open) {
+      themePreviewedRef.current = false
+      themeCommittedRef.current = false
+    }
+  }, [open])
 
   const showTabs = preferences?.command_palette_show_tabs ?? true
   const trimmed = query.trim()
@@ -166,10 +190,16 @@ export function CommandPalette() {
 
   const closePalette = useCallback(() => {
     restoreThemeIfPreviewed()
-    setQuery('')
-    setSubmenu(null)
     useWorkspace.setState({ paletteOpen: false })
   }, [restoreThemeIfPreviewed])
+
+  const handleExitComplete = useCallback(() => {
+    if (useWorkspace.getState().paletteOpen) return
+    setQuery('')
+    setSubmenu(null)
+    setSelectedValue('')
+    setSubmenuTransitioning(false)
+  }, [])
 
   // ── 数据源查询 ──
   const navQuery = useQuery({
@@ -517,6 +547,7 @@ export function CommandPalette() {
 
   function executeCommand(cmd: CommandDescriptor) {
     if (cmd.submenu) {
+      setSubmenuTransitioning(true)
       setSubmenu(cmd.submenu)
       setQuery('')
       setSelectedValue('')
@@ -744,6 +775,7 @@ export function CommandPalette() {
       if (submenu) {
         event.preventDefault()
         restoreThemeIfPreviewed()
+        setSubmenuTransitioning(true)
         setSubmenu(null)
         return
       }
@@ -758,6 +790,7 @@ export function CommandPalette() {
       event.preventDefault()
       event.stopPropagation()
       restoreThemeIfPreviewed()
+      setSubmenuTransitioning(true)
       setSubmenu(null)
       setQuery('')
       return
@@ -847,6 +880,57 @@ export function CommandPalette() {
         ? t('palette_find')
         : t('searchLabel', { label: currentTabMeta?.label ?? '' }) + '…'
 
+  const overlayInitial = motionMode === 'off' ? false : { opacity: 0 }
+  const overlayAnimate = {
+    opacity: 1,
+    transition: motionMode === 'off'
+      ? { duration: 0 }
+      : motionMode === 'subtle'
+        ? { duration: 0.1 }
+        : { duration: 0.2, ease: EASE_STANDARD },
+  }
+  const overlayExit = {
+    opacity: 0,
+    transition: motionMode === 'off'
+      ? { duration: 0 }
+      : motionMode === 'subtle'
+        ? { duration: 0.08 }
+        : { duration: 0.16, ease: [0.4, 0, 1, 1] as const },
+  }
+
+  const panelInitial = motionMode === 'off'
+    ? false
+    : motionMode === 'subtle'
+      ? { opacity: 0 }
+      : { opacity: 0, y: -16, scale: 0.94, filter: 'blur(4px)' }
+  const panelAnimate = motionMode === 'off'
+    ? { opacity: 1, transition: { duration: 0 } }
+    : motionMode === 'subtle'
+      ? { opacity: 1, transition: { duration: 0.1 } }
+      : {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          filter: 'blur(0px)',
+          transition: {
+            y: { type: 'spring' as const, stiffness: 460, damping: 30, mass: 0.85 },
+            scale: { type: 'spring' as const, stiffness: 460, damping: 30, mass: 0.85 },
+            opacity: { duration: 0.18, ease: EASE_STANDARD },
+            filter: { duration: 0.18, ease: EASE_STANDARD },
+          },
+        }
+  const panelExit = motionMode === 'off'
+    ? { opacity: 0, transition: { duration: 0 } }
+    : motionMode === 'subtle'
+      ? { opacity: 0, transition: { duration: 0.08 } }
+      : {
+          opacity: 0,
+          y: -10,
+          scale: 0.96,
+          filter: 'blur(2px)',
+          transition: { duration: 0.15, ease: [0.32, 0, 0.67, 0] as const },
+        }
+
   return (
     <Dialog
       open={open}
@@ -855,56 +939,83 @@ export function CommandPalette() {
         else useWorkspace.setState({ paletteOpen: true })
       }}
     >
-      <DialogContent
-        className="command-dialog"
-        showCloseButton={false}
-        onEscapeKeyDown={event => {
-          if (submenu) {
-            event.preventDefault()
-            restoreThemeIfPreviewed()
-            setSubmenu(null)
-            setQuery('')
-            requestAnimationFrame(() => inputRef.current?.focus())
-          }
-        }}
-        onCloseAutoFocus={event => {
-          event.preventDefault()
-          const state = useWorkspace.getState()
-          if (!state.settingsOpen && useChatTarget.getState().target?.kind !== 'global') {
-            document.getElementById(state.preferences?.sidebar_collapsed ? 'sidebar-toggle' : 'open-command')?.focus()
-          }
-        }}
-      >
-        <DialogHeader className="sr-only">
-          <DialogTitle>{t('nav_palette')}</DialogTitle>
-          <DialogDescription>{t('palette_description')}</DialogDescription>
-        </DialogHeader>
-
-        <Command
-          label={t('common_search')}
-          shouldFilter={false}
-          vimBindings={false}
-          value={selectedValue}
-          onValueChange={setSelectedValue}
-          className="rounded-xl! p-0!"
-        >
-          {/* 顶部输入区 */}
-          <div className="flex items-center gap-1.5 border-b border-border/60 px-2.5 py-2">
-            {submenu && (
-              <button
-                type="button"
-                onClick={() => {
+      <AnimatePresence onExitComplete={handleExitComplete}>
+        {open && (
+          <DialogPrimitive.Portal key="command-palette-portal" forceMount>
+            <DialogPrimitive.Overlay forceMount asChild>
+              <motion.div
+                data-slot="dialog-overlay"
+                className="command-dialog-overlay fixed inset-0 isolate z-50"
+                initial={overlayInitial}
+                animate={overlayAnimate}
+                exit={overlayExit}
+              />
+            </DialogPrimitive.Overlay>
+            <DialogPrimitive.Content
+              forceMount
+              asChild
+              onPointerDownOutside={event => {
+                const target = event.detail.originalEvent.target
+                if (target instanceof Element && target.closest('[data-slot="toast"]')) {
+                  event.preventDefault()
+                }
+              }}
+              onEscapeKeyDown={event => {
+                if (submenu) {
+                  event.preventDefault()
                   restoreThemeIfPreviewed()
+                  setSubmenuTransitioning(true)
                   setSubmenu(null)
                   setQuery('')
-                  inputRef.current?.focus()
-                }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+                  requestAnimationFrame(() => inputRef.current?.focus())
+                }
+              }}
+              onCloseAutoFocus={event => {
+                event.preventDefault()
+                const state = useWorkspace.getState()
+                if (!state.settingsOpen && useChatTarget.getState().target?.kind !== 'global') {
+                  document.getElementById(state.preferences?.sidebar_collapsed ? 'sidebar-toggle' : 'open-command')?.focus()
+                }
+              }}
+            >
+              <motion.div
+                data-slot="dialog-content"
+                className="command-dialog fixed inset-x-0 z-50 mx-auto flex flex-col overflow-hidden rounded-2xl text-sm text-popover-foreground outline-none"
+                initial={panelInitial}
+                animate={panelAnimate}
+                exit={panelExit}
               >
-                <ArrowLeft className="size-3" />
-                <span>{submenu === 'themes' ? t('palette_theme') : t('palette_style')}</span>
-              </button>
-            )}
+                <DialogHeader className="sr-only">
+                  <DialogTitle>{t('nav_palette')}</DialogTitle>
+                  <DialogDescription>{t('palette_description')}</DialogDescription>
+                </DialogHeader>
+
+                <Command
+                  label={t('common_search')}
+                  shouldFilter={false}
+                  vimBindings={false}
+                  value={selectedValue}
+                  onValueChange={setSelectedValue}
+                  className="rounded-2xl! bg-transparent! p-0!"
+                >
+                  {/* 顶部输入区 */}
+                  <div className="flex items-center gap-1.5 border-b border-border/60 px-2.5 py-2">
+                    {submenu && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          restoreThemeIfPreviewed()
+                          setSubmenuTransitioning(true)
+                          setSubmenu(null)
+                          setQuery('')
+                          inputRef.current?.focus()
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted/80"
+                      >
+                        <ArrowLeft className="size-3" />
+                        <span>{submenu === 'themes' ? t('palette_theme') : t('palette_style')}</span>
+                      </button>
+                    )}
             {!submenu && !showTabs && activeTab !== 'all' && (
               <button
                 type="button"
@@ -953,6 +1064,12 @@ export function CommandPalette() {
 
           {/* 结果列表 */}
           <CommandList ref={listRef} label={t('palette_results')} className="max-h-[min(420px,54vh)] p-1.5">
+            <motion.div
+              key={submenu ?? 'root'}
+              initial={submenuTransitioning && motionMode === 'full' ? { opacity: 0, x: submenu ? 14 : -10 } : false}
+              animate={{ opacity: 1, x: 0 }}
+              transition={motionMode === 'full' ? { duration: 0.16, ease: EASE_STANDARD } : { duration: 0 }}
+            >
             {!hasAnyResults && (
               <CommandEmpty className={trimmed ? 'p-1.5 text-left' : 'py-8 text-center text-sm text-muted-foreground'}>
                 {trimmed ? (
@@ -1345,9 +1462,14 @@ export function CommandPalette() {
                 </CommandGroup>
               </>
             )}
+            </motion.div>
           </CommandList>
-        </Command>
-      </DialogContent>
+                </Command>
+              </motion.div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        )}
+      </AnimatePresence>
     </Dialog>
   )
 }
