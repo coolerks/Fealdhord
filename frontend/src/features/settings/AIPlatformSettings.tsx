@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { useLocale, useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
 import { useState } from 'react'
@@ -30,15 +30,6 @@ const scopedArticleTools = new Set([
   'article.mark_read', 'article.mark_query_read', 'article.mark_unread', 'article.favorite', 'article.unfavorite', 'highlight.list', 'highlight.create',
 ])
 
-const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
-  complete: { label: '已返回', tone: 'active' },
-  failed: { label: '失败', tone: 'error' },
-  cancelled: { label: '已取消', tone: 'muted' },
-  expired: { label: '已超时', tone: 'warning' },
-  denied: { label: '已拒绝', tone: 'warning' },
-  unknown: { label: '结果未知', tone: 'muted' },
-}
-
 const newClient: ClientConfig = { name: '', endpoint: '', command: '', args: [] }
 function newSkillDraft(skills: Skill[]): Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color'> {
   const names = new Set(skills.map(skill => skill.name))
@@ -50,12 +41,12 @@ function newSkillDraft(skills: Skill[]): Pick<Skill, 'markdown' | 'enabled' | 'r
   }
 }
 
-const formatAuditTime = (value: string) => {
+const formatAuditTime = (value: string, locale: string) => {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(date)
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(date)
 }
 
-function toolOption(t: ReturnType<typeof useUI>, name: string, tool?: Tool) {
+function toolOption(t: ReturnType<typeof useUI>, locale: string, name: string, tool?: Tool) {
   const description = tool?.description
   const meta = getToolMeta(name, t)
   return {
@@ -63,15 +54,18 @@ function toolOption(t: ReturnType<typeof useUI>, name: string, tool?: Tool) {
     label: meta.label,
     graphic: <AnimatedGlyph meaning={meta.icon} />,
     keywords: description ? [description, meta.summary] : [meta.summary],
-    description: description && tool?.requiresApproval && !description.includes('确认')
-      ? `${description}\n运行前需确认` : description,
+    description: [
+      meta.builtin && description && locale !== 'zh-Hans' && /\p{Script=Han}/u.test(description) ? meta.summary : description,
+      tool?.requiresApproval && t('mcpUI_approval'),
+    ].filter(Boolean).join('\n'),
   }
 }
 
 function CopyButton({ value, label }: { value: string; label: string }) {
+  const uiText = useUI()
   const [copied, setCopied] = useState(false)
   return (
-    <SimpleTooltip content={copied ? '已复制' : label}>
+    <SimpleTooltip content={copied ? uiText('reader_copied') : label}>
       <Button
         type="button"
         size="icon-sm"
@@ -80,10 +74,10 @@ function CopyButton({ value, label }: { value: string; label: string }) {
         onClick={() => {
           void native.copy(value).then(() => {
             setCopied(true)
-            void notify('已复制到剪贴板')
+            void notify(uiText('openui_clipboard'))
             window.setTimeout(() => setCopied(false), 1600)
           }).catch(() => {
-            void notify('复制失败', undefined, true)
+            void notify(uiText('openui_failed'), undefined, true)
           })
         }}
       >
@@ -96,31 +90,39 @@ function CopyButton({ value, label }: { value: string; label: string }) {
 type GrantDraft = { name: string; tools: string[]; scope: string; editing: boolean }
 type ClientDraft = { config: ClientConfig; editing: boolean }
 
-const connectionErrors: Record<string, string> = {
-  InvalidClientSettings: '连接配置有误，请检查名称和各字段。',
-  InvalidEndpoint: '请输入有效的 HTTP 或 HTTPS 地址。',
-  InvalidMCPProxy: '请检查代理地址、端口和登录信息。',
-  HTTPSRequiredForCredential: '此地址需要使用 HTTPS 才能发送凭据。',
-  MCPClientNameExists: '已有同名连接，请更换名称。',
-  MCPClientNotFound: '此连接已移除，请重新添加。',
-  MCPConnectionFailed: '无法连接 MCP 服务，请检查连接配置。',
-  MCPConnectionTimeout: 'MCP 连接超时。',
-  MCPDiscoveryFailed: '无法读取 MCP 工具目录。',
-  MCPInvalidToolCatalog: 'MCP 服务返回了无效的工具分页。',
-  MCPToolCatalogLimit: '工具目录超出容量，连接未更新。',
-  ClientCredentialUnavailable: '已保存的凭据不可用，请重新输入。',
-  CredentialError: '无法访问系统凭据库。',
+const connectionErrors: Partial<Record<string, Parameters<ReturnType<typeof useUI>>[0]>> = {
+  InvalidClientSettings: 'mcpUI_InvalidClientSettings',
+  InvalidEndpoint: 'mcpUI_InvalidEndpoint',
+  InvalidMCPProxy: 'mcpUI_InvalidMCPProxy',
+  HTTPSRequiredForCredential: 'mcpUI_HTTPSRequiredForCredential',
+  MCPClientNameExists: 'mcpUI_MCPClientNameExists',
+  MCPClientNotFound: 'mcpUI_MCPClientNotFound',
+  MCPConnectionFailed: 'mcpUI_MCPConnectionFailed',
+  MCPConnectionTimeout: 'mcpUI_MCPConnectionTimeout',
+  MCPDiscoveryFailed: 'mcpUI_MCPDiscoveryFailed',
+  MCPInvalidToolCatalog: 'mcpUI_MCPInvalidToolCatalog',
+  MCPToolCatalogLimit: 'mcpUI_MCPToolCatalogLimit',
+  ClientCredentialUnavailable: 'mcpUI_ClientCredentialUnavailable',
+  CredentialError: 'mcpUI_CredentialError',
 }
 
-function clientConnectionError(error: unknown) {
-  const code = error instanceof Error ? error.message : ''
+function clientConnectionError(code: string, uiText: ReturnType<typeof useUI>) {
   const missing = /^MissingEnvironmentVariable: ([A-Za-z_][A-Za-z0-9_]*)$/u.exec(code)
-  return missing ? `系统环境变量 ${missing[1]} 未设置。`
-    : connectionErrors[code] ?? '无法保存 MCP 连接，请检查配置后重试。'
+  return missing ? uiText('mcpUI_missing', { name: missing[1] })
+    : uiText(connectionErrors[code] ?? 'mcpUI_saveError')
 }
 
 export function MCPSettings() {
   const uiText = useUI()
+  const locale = useLocale()
+  const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
+    complete: { label: uiText('mcpUI_complete'), tone: 'active' },
+    failed: { label: uiText('delivery_failed'), tone: 'error' },
+    cancelled: { label: uiText('delivery_cancelled'), tone: 'muted' },
+    expired: { label: uiText('mcpUI_expired'), tone: 'warning' },
+    denied: { label: uiText('mcpUI_denied'), tone: 'warning' },
+    unknown: { label: uiText('delivery_unknown'), tone: 'muted' },
+  }
   const cache = useQueryClient()
   const server = useQuery({ queryKey: [...platformKey, 'server'], queryFn: () => api.MCPServer(), retry: false })
   const audit = useQuery({ queryKey: [...platformKey, 'audit'], queryFn: () => api.RecentAudit(), enabled: false, retry: false })
@@ -143,9 +145,9 @@ export function MCPSettings() {
   const [expandedClients, setExpandedClients] = useState<Set<string>>(() => new Set())
 
   const scopeOptions = [
-    { value: 'all', label: '所有订阅及分类' },
-    ...(navigation.data?.feeds ?? []).map(feed => ({ value: `feed:${feed.id}`, label: `订阅 · ${feed.title}` })),
-    ...(navigation.data?.categories ?? []).map(category => ({ value: `category:${category.id}`, label: `分类 · ${category.name}` })),
+    { value: 'all', label: uiText('mcpUI_all') },
+    ...(navigation.data?.feeds ?? []).map(feed => ({ value: `feed:${feed.id}`, label: uiText('mcpUI_feed', { name: feed.title }) })),
+    ...(navigation.data?.categories ?? []).map(category => ({ value: `category:${category.id}`, label: uiText('mcpUI_category', { name: category.name }) })),
   ]
 
   const mutation = useMutation({
@@ -156,9 +158,9 @@ export function MCPSettings() {
   const config = draft ?? server.data?.config
   const busy = mutation.isPending || connecting
   const errorCode = mutation.error?.message
-  const mutationError = errorCode === 'ClientGrantExists' ? '该名称已有客户端授权，请更换名称或编辑现有授权。'
-    : errorCode === 'ClientGrantNotFound' ? '该客户端授权已不存在。'
-    : mutation.isError ? `MCP 设置失败（${errorCode ?? '请检查配置'}）`
+  const mutationError = errorCode === 'ClientGrantExists' ? uiText('mcpUI_exists')
+    : errorCode === 'ClientGrantNotFound' ? uiText('mcpUI_gone')
+    : mutation.isError ? uiText('mcpUI_failed', { reason: errorCode ?? uiText('mcpUI_check') })
     : undefined
 
   const [scopeKind, scopeId = ''] = (grantEditor?.scope ?? 'all').split(':')
@@ -168,7 +170,7 @@ export function MCPSettings() {
   const selectedGrantTools = grantEditor?.tools.filter(name => allowedGrantTools.includes(name)) ?? []
 
   function scopeLabel(grant: MCPGrant) {
-    if (!grant.scope.kind) return '所有订阅及分类'
+    if (!grant.scope.kind) return uiText('mcpUI_all')
     const key = `${grant.scope.kind}:${grant.scope.id}`
     return scopeOptions.find(item => item.value === key)?.label ?? key
   }
@@ -195,7 +197,7 @@ export function MCPSettings() {
       closeClientEditor()
       await cache.invalidateQueries({ queryKey: platformKey })
     } catch (error) {
-      setConnectError(clientConnectionError(error))
+      setConnectError(error instanceof Error ? error.message : '')
     } finally {
       setConnecting(false)
     }
@@ -203,8 +205,8 @@ export function MCPSettings() {
 
   return <div className="space-y-6">
     <SettingSection
-      title="MCP 服务端"
-      actions={server.isError && <Button size="sm" variant="outline" onClick={() => void server.refetch()}>重试读取服务端</Button>}
+      title={uiText('mcpUI_server')}
+      actions={server.isError && <Button size="sm" variant="outline" onClick={() => void server.refetch()}>{uiText('mcpUI_reload')}</Button>}
     >
       {config && (
         <form onSubmit={event => {
@@ -214,24 +216,24 @@ export function MCPSettings() {
           <SettingCard>
             <SettingRow>
               <div className="flex items-center gap-2">
-                <FieldLabel htmlFor="mcp-serve" className="font-normal">启用 MCP 服务</FieldLabel>
+                <FieldLabel htmlFor="mcp-serve" className="font-normal">{uiText('mcpUI_enable')}</FieldLabel>
                 <StatusBadge tone={server.data?.config.enabled ? 'active' : 'muted'}>
-                  {server.data?.config.enabled ? '运行中' : '已停用'}
+                  {server.data?.config.enabled ? uiText('hub_active') : uiText('common_disabled')}
                 </StatusBadge>
               </div>
               <Switch id="mcp-serve" checked={config.enabled} onCheckedChange={enabled => setDraft({ ...config, enabled })} />
             </SettingRow>
             {server.data?.url && (
               <SettingRow>
-                <span className="text-xs text-muted-foreground">服务地址</span>
+                <span className="text-xs text-muted-foreground">{uiText('mcpUI_address')}</span>
                 <div className="flex min-w-0 items-center gap-1">
                   <output className="select-text truncate font-mono text-xs">{server.data.url}</output>
-                  <CopyButton value={server.data.url} label="复制 MCP 服务地址" />
+                  <CopyButton value={server.data.url} label={uiText('mcpUI_copyAddress')} />
                 </div>
               </SettingRow>
             )}
             <SettingRow>
-              <FieldLabel htmlFor="mcp-port" className="font-normal">监听端口</FieldLabel>
+              <FieldLabel htmlFor="mcp-port" className="font-normal">{uiText('mcpUI_port')}</FieldLabel>
               <Input
                 id="mcp-port"
                 type="number"
@@ -244,15 +246,15 @@ export function MCPSettings() {
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="mcp-tools" className="font-normal">公开工具</FieldLabel>
+              <FieldLabel htmlFor="mcp-tools" className="font-normal">{uiText('mcpUI_public')}</FieldLabel>
               <SearchableSelect
                 id="mcp-tools"
-                label="公开工具"
+                label={uiText('mcpUI_public')}
                 className="min-w-48"
                 value={config.tools ?? []}
                 multipleDisplay="placeholder"
-                placeholder={config.tools?.length ? `已选 ${config.tools.length} 项` : '选择工具'}
-                options={(tools.data ?? []).map(tool => toolOption(uiText, tool.name, tool))}
+                placeholder={config.tools?.length ? uiText('mcpUI_selected', { n: config.tools.length.toLocaleString(locale) }) : uiText('mcpUI_choose')}
+                options={(tools.data ?? []).map(tool => toolOption(uiText, locale, tool.name, tool))}
                 onValueChange={name => {
                   const selected = config.tools ?? []
                   setDraft({ ...config, tools: selected.includes(name) ? selected.filter(item => item !== name) : [...selected, name] })
@@ -260,29 +262,29 @@ export function MCPSettings() {
               />
             </SettingRow>
             <SettingRow>
-              <FieldLabel htmlFor="mcp-external" className="font-normal">允许本机外接入</FieldLabel>
+              <FieldLabel htmlFor="mcp-external" className="font-normal">{uiText('mcpUI_external')}</FieldLabel>
               <Switch id="mcp-external" checked={config.external} onCheckedChange={external => setDraft({ ...config, external })} />
             </SettingRow>
             {config.external && (
               <div className="px-3.5 py-2.5">
                 <Field>
-                  <FieldLabel htmlFor="mcp-address">监听 IP</FieldLabel>
+                  <FieldLabel htmlFor="mcp-address">{uiText('mcpUI_ip')}</FieldLabel>
                   <Input id="mcp-address" value={config.address} onChange={event => setDraft({ ...config, address: event.target.value })} />
                 </Field>
               </div>
             )}
             <SettingRow>
-              <FieldLabel htmlFor="mcp-tls" className="font-normal">启用 HTTPS</FieldLabel>
+              <FieldLabel htmlFor="mcp-tls" className="font-normal">{uiText('mcpUI_https')}</FieldLabel>
               <Switch id="mcp-tls" checked={config.tls} onCheckedChange={tls => setDraft({ ...config, tls })} />
             </SettingRow>
             {config.tls && (
               <div className="grid gap-3 px-3.5 py-2.5 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="mcp-cert">证书路径</FieldLabel>
+                  <FieldLabel htmlFor="mcp-cert">{uiText('mcpUI_cert')}</FieldLabel>
                   <Input id="mcp-cert" required value={config.certificate} onChange={event => setDraft({ ...config, certificate: event.target.value })} />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="mcp-key">私钥路径</FieldLabel>
+                  <FieldLabel htmlFor="mcp-key">{uiText('mcpUI_privateKey')}</FieldLabel>
                   <Input id="mcp-key" required value={config.privateKey} onChange={event => setDraft({ ...config, privateKey: event.target.value })} />
                 </Field>
               </div>
@@ -290,9 +292,9 @@ export function MCPSettings() {
             <SettingRow className="bg-muted/25">
               <Button size="sm" type="button" variant="outline" disabled={busy}
                 onClick={() => mutation.mutate(async () => setToken(await api.RotateMCPToken()))}>
-                生成或更换令牌
+                {uiText('mcpUI_generate')}
               </Button>
-              <Button size="sm" type="submit" disabled={busy || !draft}>保存服务端</Button>
+              <Button size="sm" type="submit" disabled={busy || !draft}>{uiText('mcpUI_saveServer')}</Button>
             </SettingRow>
           </SettingCard>
         </form>
@@ -300,38 +302,38 @@ export function MCPSettings() {
       {token && (
         <SettingCard divided={false} className="space-y-2 p-3.5">
           <div className="flex items-center justify-between gap-2">
-            <FieldLabel htmlFor="mcp-token">访问令牌</FieldLabel>
-            <StatusBadge tone="warning">仅显示本次</StatusBadge>
+            <FieldLabel htmlFor="mcp-token">{uiText('mcpUI_token')}</FieldLabel>
+            <StatusBadge tone="warning">{uiText('mcpUI_once')}</StatusBadge>
           </div>
           <div className="flex items-center gap-1.5">
             <Input id="mcp-token" readOnly value={token} autoComplete="off" className="font-mono text-xs" />
-            <CopyButton value={token} label="复制访问令牌" />
+            <CopyButton value={token} label={uiText('mcpUI_copyToken')} />
           </div>
         </SettingCard>
       )}
     </SettingSection>
 
     <SettingSection
-      title="客户端授权"
+      title={uiText('mcpUI_grants')}
       actions={
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
           mutation.reset()
           setGrantEditor({ name: '', tools: [], scope: 'all', editing: false })
         }}>
-          <AnimatedGlyph meaning="plus" />新建授权
+          <AnimatedGlyph meaning="plus" />{uiText('mcpUI_createGrant')}
         </Button>
       }
     >
       <SettingCard>
         {(grants.data ?? []).length === 0 ? (
-          <SettingEmpty icon={<AnimatedGlyph meaning="key" />} title="还没有客户端授权" />
+          <SettingEmpty icon={<AnimatedGlyph meaning="key" />} title={uiText('mcpUI_noGrants')} />
         ) : (grants.data ?? []).map(grant => (
           <div key={grant.name}>
             <SettingRow>
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="truncate font-medium">{grant.name}</span>
-                  <StatusBadge tone="muted">{grant.tools?.length ?? 0} 项工具</StatusBadge>
+                  <StatusBadge tone="muted">{uiText('mcpUI_tools', { n: (grant.tools?.length ?? 0).toLocaleString(locale) })}</StatusBadge>
                 </div>
                 <p className="truncate text-xs text-muted-foreground">{scopeLabel(grant)}</p>
               </div>
@@ -345,19 +347,19 @@ export function MCPSettings() {
                     editing: true,
                   })
                 }}>{uiText('menu_edit')}</Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRotatingGrant(grant) }}>更换令牌</Button>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRevokingGrant(grant) }}>{uiText('menu_undo')}</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRotatingGrant(grant) }}>{uiText('mcpUI_rotate')}</Button>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setRevokingGrant(grant) }}>{uiText('mcpUI_revokeAction')}</Button>
               </div>
             </SettingRow>
             {grantToken?.name === grant.name && (
               <div className="space-y-2 px-3.5 pb-3">
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor="mcp-client-token">{grant.name}的客户端令牌</FieldLabel>
-                  <StatusBadge tone="warning">仅显示本次</StatusBadge>
+                  <FieldLabel htmlFor="mcp-client-token">{uiText('mcpUI_clientToken', { name: grant.name })}</FieldLabel>
+                  <StatusBadge tone="warning">{uiText('mcpUI_once')}</StatusBadge>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Input id="mcp-client-token" readOnly value={grantToken.value} autoComplete="off" className="font-mono text-xs" />
-                  <CopyButton value={grantToken.value} label="复制客户端令牌" />
+                  <CopyButton value={grantToken.value} label={uiText('mcpUI_copyClient')} />
                 </div>
               </div>
             )}
@@ -367,19 +369,19 @@ export function MCPSettings() {
     </SettingSection>
 
     <SettingSection
-      title="外部 MCP 连接"
+      title={uiText('mcpUI_connections')}
       actions={
         <Button size="sm" variant="outline" disabled={busy} onClick={() => {
           mutation.reset()
           setClientEditor({ config: newClient, editing: false })
         }}>
-          <AnimatedGlyph meaning="plus" />添加连接
+          <AnimatedGlyph meaning="plus" />{uiText('mcpUI_add')}
         </Button>
       }
     >
       <SettingCard>
         {(clients.data ?? []).length === 0 ? (
-          <SettingEmpty icon={<AnimatedGlyph meaning="webhook" />} title="还没有外部 MCP 连接" />
+          <SettingEmpty icon={<AnimatedGlyph meaning="webhook" />} title={uiText('mcpUI_empty')} />
         ) : (clients.data ?? []).map(item => {
           const toolCount = item.tools?.length ?? 0
           const resourceCount = item.resources?.length ?? 0
@@ -387,9 +389,9 @@ export function MCPSettings() {
           const hasDetails = toolCount > 0 || resourceCount > 0 || promptCount > 0
           const expanded = expandedClients.has(item.id)
           const summaryParts = [
-            toolCount > 0 ? `${toolCount} 项工具` : '',
-            resourceCount > 0 ? `${resourceCount} 项资源` : '',
-            promptCount > 0 ? `${promptCount} 项提示词` : '',
+            toolCount > 0 ? uiText('mcpUI_tools', { n: toolCount.toLocaleString(locale) }) : '',
+            resourceCount > 0 ? uiText('mcpUI_resourceCount', { n: resourceCount.toLocaleString(locale) }) : '',
+            promptCount > 0 ? uiText('mcpUI_promptCount', { n: promptCount.toLocaleString(locale) }) : '',
           ].filter(Boolean)
           return (
             <div key={item.id} className="space-y-2 px-3.5 py-2.5">
@@ -398,7 +400,7 @@ export function MCPSettings() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">{item.name}</span>
                     <StatusBadge tone={item.connected ? 'active' : 'muted'}>
-                      {item.connected ? '已连接' : item.config.paused ? '已手动断开' : '已断开'}
+                      {item.connected ? uiText('hub_connected') : item.config.paused ? uiText('mcpUI_paused') : uiText('permission_offline')}
                     </StatusBadge>
                     {hasDetails && (
                       <Button
@@ -421,9 +423,9 @@ export function MCPSettings() {
                 </div>
                 <div className="flex flex-wrap items-center gap-1">
                   {item.config.command && <Button size="sm" variant="ghost"
-                    onClick={() => setClientLog({ id: item.id, name: item.name })}>查看日志</Button>}
+                    onClick={() => setClientLog({ id: item.id, name: item.name })}>{uiText('mcpUI_logs')}</Button>}
                   {item.connected
-                    ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.DisconnectMCP(item.id))}>断开</Button>
+                    ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(() => api.DisconnectMCP(item.id))}>{uiText('mcpUI_disconnect')}</Button>
                     : <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => {
                       const attemptId = item.config.command ? newClientLogAttempt() : ''
                       try {
@@ -432,7 +434,7 @@ export function MCPSettings() {
                         if (attemptId) setClientLog({ id: attemptId, name: item.name, attempt: true })
                         throw error
                       }
-                    })}>重连</Button>}
+                    })}>{uiText('mcpUI_reconnect')}</Button>}
                   <Button size="sm" variant="ghost" disabled={busy} onClick={() => {
                     mutation.reset()
                     setClientEditor({
@@ -440,7 +442,7 @@ export function MCPSettings() {
                       editing: true,
                     })
                   }}>{uiText('menu_edit')}</Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setForgettingClient({ id: item.id, name: item.name }) }}>移除</Button>
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setForgettingClient({ id: item.id, name: item.name }) }}>{uiText('context_remove')}</Button>
                 </div>
               </div>
               {expanded && hasDetails && (
@@ -453,13 +455,13 @@ export function MCPSettings() {
                   )}
                   {resourceCount > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-muted-foreground">资源</span>
+                      <span className="mr-1 text-muted-foreground">{uiText('mcpUI_resources')}</span>
                       {item.resources!.map(name => <code key={name} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{name}</code>)}
                     </div>
                   )}
                   {promptCount > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-muted-foreground">提示词</span>
+                      <span className="mr-1 text-muted-foreground">{uiText('mcpUI_prompts')}</span>
                       {item.prompts!.map(name => <code key={name} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px]">{name}</code>)}
                     </div>
                   )}
@@ -472,20 +474,20 @@ export function MCPSettings() {
     </SettingSection>
 
     <SettingSection
-      title="工具记录"
+      title={uiText('mcpUI_audit')}
       actions={
         <Button size="sm" variant="outline" disabled={audit.isFetching} onClick={() => void audit.refetch()}>
-          <AnimatedGlyph meaning="history" />{audit.data ? '刷新记录' : '查看最近记录'}
+          <AnimatedGlyph meaning="history" />{audit.data ? uiText('mcpUI_refresh') : uiText('mcpUI_recent')}
         </Button>
       }
     >
       {audit.data && (
         <SettingCard>
           {audit.data.length === 0 ? (
-            <SettingEmpty icon={<AnimatedGlyph meaning="history" />} title="暂无工具记录" />
+            <SettingEmpty icon={<AnimatedGlyph meaning="history" />} title={uiText('mcpUI_noAudit')} />
           ) : audit.data.map(entry => {
             const badge = auditStatuses[entry.status] ?? { label: entry.status, tone: 'muted' as const }
-            const when = formatAuditTime(entry.startedAt)
+            const when = formatAuditTime(entry.startedAt, locale)
             return (
               <SettingRow key={`${entry.startedAt}${entry.tool}`}>
                 <div className="min-w-0 flex-1 space-y-0.5">
@@ -509,7 +511,7 @@ export function MCPSettings() {
       {grantEditor && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{grantEditor.editing ? '编辑客户端授权' : '新建客户端授权'}</DialogTitle>
+            <DialogTitle>{grantEditor.editing ? uiText('mcpUI_editGrant') : uiText('mcpUI_newGrant')}</DialogTitle>
           </DialogHeader>
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
@@ -527,7 +529,7 @@ export function MCPSettings() {
             <DialogBody>
               <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="mcp-grant-name">客户端名称</FieldLabel>
+                <FieldLabel htmlFor="mcp-grant-name">{uiText('mcpUI_name')}</FieldLabel>
                 <Input
                   id="mcp-grant-name"
                   required
@@ -538,10 +540,10 @@ export function MCPSettings() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="mcp-grant-scope">数据范围</FieldLabel>
+                <FieldLabel htmlFor="mcp-grant-scope">{uiText('mcpUI_scope')}</FieldLabel>
                 <SearchableSelect
                   id="mcp-grant-scope"
-                  label="数据范围"
+                  label={uiText('mcpUI_scope')}
                   className="w-full"
                   value={grantEditor.scope}
                   disabled={busy}
@@ -550,16 +552,16 @@ export function MCPSettings() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="mcp-grant-tools">允许的工具</FieldLabel>
+                <FieldLabel htmlFor="mcp-grant-tools">{uiText('mcpUI_allowed')}</FieldLabel>
                 <SearchableSelect
                   id="mcp-grant-tools"
-                  label="允许的工具"
+                  label={uiText('mcpUI_allowed')}
                   className="w-full"
-                  placeholder={selectedGrantTools.length ? `已选 ${selectedGrantTools.length} 项` : '选择工具'}
+                  placeholder={selectedGrantTools.length ? uiText('mcpUI_selected', { n: selectedGrantTools.length.toLocaleString(locale) }) : uiText('mcpUI_choose')}
                   multipleDisplay="placeholder"
                   value={selectedGrantTools}
                   disabled={busy}
-                  options={allowedGrantTools.map(name => toolOption(uiText, name, tools.data?.find(tool => tool.name === name)))}
+                  options={allowedGrantTools.map(name => toolOption(uiText, locale, name, tools.data?.find(tool => tool.name === name)))}
                   onValueChange={name => setGrantEditor({
                     ...grantEditor,
                     tools: grantEditor.tools.includes(name)
@@ -574,7 +576,7 @@ export function MCPSettings() {
             <DialogFooter>
               <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setGrantEditor(null); mutation.reset() }}>{uiText('list_cancel')}</Button>
               <Button type="submit" size="sm" disabled={busy || selectedGrantTools.length === 0}>
-                {grantEditor.editing ? '保存授权' : '生成客户端令牌'}
+                {grantEditor.editing ? uiText('mcpUI_saveGrant') : uiText('mcpUI_generateClient')}
               </Button>
             </DialogFooter>
           </form>
@@ -586,7 +588,7 @@ export function MCPSettings() {
       if (!open && !busy) closeClientEditor()
     }}>
       {clientEditor && <MCPClientEditor initial={clientEditor.config} editing={clientEditor.editing}
-        busy={busy} error={connectError} onClose={closeClientEditor}
+        busy={busy} error={connectError === undefined ? undefined : clientConnectionError(connectError, uiText)} onClose={closeClientEditor}
         onConnect={config => { void connectClient(config) }} />}
     </Dialog>
 
@@ -594,9 +596,9 @@ export function MCPSettings() {
 
     <ConfirmDialog
       open={Boolean(revokingGrant)}
-      title={revokingGrant ? `撤销“${revokingGrant.name}”授权？` : ''}
-      description="该客户端持有的令牌将立即失效。"
-      confirmLabel="确认撤销"
+      title={revokingGrant ? uiText('mcpUI_revoke', { name: revokingGrant.name }) : ''}
+      description={uiText('mcpUI_revokeWarning')}
+      confirmLabel={uiText('mcpUI_confirmRevoke')}
       busy={busy}
       error={revokingGrant ? mutationError : undefined}
       onOpenChange={open => { if (!open) { setRevokingGrant(null); mutation.reset() } }}
@@ -612,9 +614,9 @@ export function MCPSettings() {
 
     <ConfirmDialog
       open={Boolean(rotatingGrant)}
-      title={rotatingGrant ? `更换“${rotatingGrant.name}”的令牌？` : ''}
-      description="旧令牌会立即失效。客户端需要使用新令牌重新连接。"
-      confirmLabel="确认更换"
+      title={rotatingGrant ? uiText('mcpUI_change', { name: rotatingGrant.name }) : ''}
+      description={uiText('mcpUI_changeWarning')}
+      confirmLabel={uiText('mcpUI_confirmChange')}
       busy={busy}
       error={rotatingGrant ? mutationError : undefined}
       onOpenChange={open => { if (!open) { setRotatingGrant(null); mutation.reset() } }}
@@ -630,9 +632,9 @@ export function MCPSettings() {
 
     <ConfirmDialog
       open={Boolean(forgettingClient)}
-      title={forgettingClient ? `移除连接“${forgettingClient.name}”？` : ''}
-      description="将断开并删除此 MCP 连接配置。"
-      confirmLabel="确认移除"
+      title={forgettingClient ? uiText('mcpUI_remove', { name: forgettingClient.name }) : ''}
+      description={uiText('mcpUI_removeWarning')}
+      confirmLabel={uiText('mcpUI_confirmRemove')}
       busy={busy}
       error={forgettingClient ? mutationError : undefined}
       onOpenChange={open => { if (!open) { setForgettingClient(null); mutation.reset() } }}
