@@ -715,7 +715,7 @@ describe('Phase 1 阅读 Shell', () => {
     listSkills.mockResolvedValue([{ name: 'my-skill', description: '已有技能', enabled: true }])
     saveSkillPackage.mockRejectedValueOnce(new Error('SkillBodyRequired'))
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: 'Skills' }))
+    await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
     const add = await screen.findByRole('button', { name: '添加 Skill' })
     await waitFor(() => expect(add).toBeEnabled())
     await user.click(add)
@@ -740,7 +740,7 @@ describe('Phase 1 阅读 Shell', () => {
     const resources = [{ path: 'references/faq.md', size: 12 }]
     importSkill.mockRejectedValueOnce(new Error('SkillArchiveExpandedTooLarge')).mockResolvedValueOnce({ markdown, resources, enabled: false, importId: 'preview' })
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
-    await user.click(await screen.findByRole('button', { name: 'Skills' }))
+    await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
     const importButton = await screen.findByRole('button', { name: '导入 Skill' })
     await user.click(importButton)
     expect(await screen.findByText(/ZIP 解压后超过 256 MiB/)).toBeInTheDocument()

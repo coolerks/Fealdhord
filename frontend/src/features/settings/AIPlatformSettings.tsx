@@ -647,24 +647,24 @@ export function MCPSettings() {
   </div>
 }
 
-const skillErrorMessages: Partial<Record<string, string>> = {
-  SkillFileUnreadable: '无法读取 Skill 文件，请重新选择本地文件。',
-  InvalidSkillPackage: '无法导入 ZIP。请确认只有一个 SKILL.md，位于 ZIP 根目录或单层技能目录，包内路径必须有效。',
-  SkillArchiveTooLarge: 'ZIP 超过 64 MiB，请缩小文件后重新导入。',
-  SkillArchiveExpandedTooLarge: 'ZIP 解压后超过 256 MiB。',
-  SkillArchiveFileTooLarge: 'ZIP 内单个文件超过 64 MiB。',
-  SkillArchiveEntriesExceeded: 'ZIP 内条目超过 2,048 个。',
-  SkillImportExpired: '导入预览已过期，请重新选择文件。',
-  SkillImportLimit: '待确认的 Skill 导入过多，请关闭其他预览后重试。',
-  SkillChanged: '这个 Skill 在预览后已更新，请重新打开后再保存。',
-  SkillTextTooLarge: 'SKILL.md 超过 256 KiB，请缩短正文后重试。',
-  SkillResourcesTooLarge: 'references 和 assets 的文本解压后合计超过 12 KiB，请精简后重新导入。',
-  SkillEncodingInvalid: '请将 SKILL.md 保存为 UTF-8 后重试。',
-  SkillFrontMatterInvalid: '请在 SKILL.md 开头用两行独立的 --- 包住有效的 YAML 配置。',
-  SkillNameInvalid: '请填写有效的 name。最多 64 个字符，只使用小写英文字母、数字和连字符，首尾使用字母或数字。',
-  SkillDescriptionInvalid: '请填写 description，最多 1024 个字符。',
-  InvalidSkillAppearance: '请检查技能图标和颜色。',
-  SkillBodyRequired: '请在第二条 --- 下方填写 Skill 的正文。',
+const skillErrorMessages: Partial<Record<string, Parameters<ReturnType<typeof useUI>>[0]>> = {
+  SkillFileUnreadable: 'skillUI_SkillFileUnreadable',
+  InvalidSkillPackage: 'skillUI_InvalidSkillPackage',
+  SkillArchiveTooLarge: 'skillUI_SkillArchiveTooLarge',
+  SkillArchiveExpandedTooLarge: 'skillUI_SkillArchiveExpandedTooLarge',
+  SkillArchiveFileTooLarge: 'skillUI_SkillArchiveFileTooLarge',
+  SkillArchiveEntriesExceeded: 'skillUI_SkillArchiveEntriesExceeded',
+  SkillImportExpired: 'skillUI_SkillImportExpired',
+  SkillImportLimit: 'skillUI_SkillImportLimit',
+  SkillChanged: 'skillUI_SkillChanged',
+  SkillTextTooLarge: 'skillUI_SkillTextTooLarge',
+  SkillResourcesTooLarge: 'skillUI_SkillResourcesTooLarge',
+  SkillEncodingInvalid: 'skillUI_SkillEncodingInvalid',
+  SkillFrontMatterInvalid: 'skillUI_SkillFrontMatterInvalid',
+  SkillNameInvalid: 'skillUI_SkillNameInvalid',
+  SkillDescriptionInvalid: 'skillUI_SkillDescriptionInvalid',
+  InvalidSkillAppearance: 'skillUI_InvalidSkillAppearance',
+  SkillBodyRequired: 'skillUI_SkillBodyRequired',
 }
 
 export function SkillsSettings() {
@@ -681,8 +681,9 @@ export function SkillsSettings() {
 
   const busy = mutation.isPending
   const skillError = mutation.error instanceof Error ? mutation.error.message : ''
+  const errorKey = skillErrorMessages[skillError]
   const mutationError = mutation.isError && skillError !== 'Cancelled'
-    ? skillErrorMessages[skillError] ?? `Skill 操作失败（${skillError || '请检查内容'}）`
+    ? errorKey ? uiText(errorKey) : uiText('skillUI_error', { reason: skillError || uiText('skillUI_check') })
     : undefined
 
   function closeEditor() {
@@ -697,18 +698,18 @@ export function SkillsSettings() {
       actions={
         <>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => mutation.mutate(async () => { setSkill(await api.ImportSkill()) })}>
-            <AnimatedGlyph meaning="upload" />导入 Skill
+            <AnimatedGlyph meaning="upload" />{uiText('skillUI_import')}
           </Button>
           <Button size="sm" variant="outline" disabled={busy || skills.isPending}
             onClick={() => { mutation.reset(); setSkill(newSkillDraft(skills.data ?? [])) }}>
-            <AnimatedGlyph meaning="plus" />添加 Skill
+            <AnimatedGlyph meaning="plus" />{uiText('skillUI_add')}
           </Button>
         </>
       }
     >
       <SettingCard>
         {(skills.data ?? []).length === 0 ? (
-          <SettingEmpty icon={<AnimatedGlyph meaning="blocks" />} title="还没有已安装的 Skill" />
+          <SettingEmpty icon={<AnimatedGlyph meaning="blocks" />} title={uiText('skillUI_none')} />
         ) : (skills.data ?? []).map(item => (
           <SettingRow key={item.name}>
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -721,12 +722,12 @@ export function SkillsSettings() {
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <Switch
-                aria-label={`启用 ${item.name}`}
+                aria-label={uiText('skillUI_enable', { name: item.name })}
                 checked={item.enabled}
                 disabled={busy}
                 onCheckedChange={enabled => mutation.mutate(() => api.SetSkillEnabled(item.name, enabled))}
               />
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>{item.builtin ? '查看' : '编辑'}</Button>
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>{item.builtin ? uiText('feedback_view') : uiText('menu_edit')}</Button>
               {!item.builtin && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>{uiText('common_delete')}</Button>}
             </div>
           </SettingRow>
@@ -739,7 +740,7 @@ export function SkillsSettings() {
       {skill && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{skill.builtin ? '查看内置 Skill（只读）' : '编辑 Skill'}</DialogTitle>
+            <DialogTitle>{skill.builtin ? uiText('skillUI_builtin') : uiText('skillUI_edit')}</DialogTitle>
           </DialogHeader>
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
@@ -773,7 +774,7 @@ export function SkillsSettings() {
               </Field>
               {skill.resources?.length ? (
                 <div className="space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">附带资源</span>
+                  <span className="text-xs font-medium text-muted-foreground">{uiText('skillUI_resources')}</span>
                   <ul className="space-y-1 rounded-lg border border-border bg-muted/30 p-2.5 font-mono text-xs text-muted-foreground">
                     {skill.resources.map(resource => <li key={resource.path}>{resource.path}</li>)}
                   </ul>
@@ -783,8 +784,8 @@ export function SkillsSettings() {
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? '关闭' : '取消'}</Button>
-              {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>保存 Skill</Button>}
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? uiText('common_close') : uiText('list_cancel')}</Button>
+              {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>{uiText('skillUI_save')}</Button>}
             </DialogFooter>
           </form>
         </DialogContent>
@@ -793,8 +794,8 @@ export function SkillsSettings() {
 
     <ConfirmDialog
       open={Boolean(deleting)}
-      title={deleting ? `删除 Skill“${deleting}”？` : ''}
-      description="删除后无法在对话中调用此 Skill。"
+      title={deleting ? uiText('skillUI_delete', { name: deleting }) : ''}
+      description={uiText('skillUI_warning')}
       confirmLabel={uiText('theme_confirm')}
       busy={busy}
       error={deleting ? mutationError : undefined}
