@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { native } from './native'
 import { useWorkspace } from '@/stores/workspace'
 export type TextTarget = { field: HTMLInputElement | HTMLTextAreaElement | null; start: number; end: number; text: string; value: string }
@@ -35,5 +36,5 @@ export async function editText(action:'copy'|'cut'|'paste'|'selectAll'|'undo'|'r
      selection?.addRange(range)
    }
   } else {field?.focus();document.execCommand(action)}
- } catch {useWorkspace.setState({commandError:'文本操作未完成，请重试或使用系统编辑菜单。'})}
+ } catch {useWorkspace.setState({commandError:translateUI('runtime_edit')})}
 }

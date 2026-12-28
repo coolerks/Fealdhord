@@ -1,3 +1,4 @@
+import { translateUI, useLocale } from '@/i18n'
 import { useEffect, useRef } from 'react'
 import { emitInboxNotice, toastFeedback } from '@/lib/notifications'
 import { useQueryClient } from '@tanstack/react-query'
@@ -9,6 +10,7 @@ import type { ArticleCover } from '@/lib/library-query'
 import { useRefresh, isRefreshing } from '@/stores/refresh'
 import { useWorkspace } from '@/stores/workspace'
 export function useRSSSync() {
+  const locale = useLocale()
   const client = useQueryClient()
   const snapshot = useRefresh(state=>state.snapshot)
   const error = useRefresh(state => state.error)
@@ -24,14 +26,20 @@ export function useRSSSync() {
     const failed = snapshot.failed_count ?? snapshot.results?.filter(result => result.status === 'failed').length ?? 0
     const skipped = snapshot.skipped_count ?? 0
     const cancelled = snapshot.cancelled_count ?? 0
-    const detail = [`${snapshot.completed}/${snapshot.total} 个订阅`, failed && `${failed} 个失败`, skipped && `${skipped} 个跳过`, cancelled && `${cancelled} 个取消`].filter(Boolean).join(' · ')
+    const format = new Intl.NumberFormat(locale).format
+    const detail = [
+      translateUI('runtime_sync', { done: format(snapshot.completed), total: format(snapshot.total) }),
+      failed && translateUI('runtime_failed', { n: format(failed) }),
+      skipped && translateUI('runtime_skipped', { n: format(skipped) }),
+      cancelled && translateUI('runtime_cancelled', { n: format(cancelled) }),
+    ].filter(Boolean).join(' · ')
     if (failed > 0 && snapshot.status !== 'cancelled') {
       // 有失败时始终写入通知中心留存；未开启「刷新完成提醒」时静默写入不主动打扰
       void emitInboxNotice({
         source: 'refresh',
         kind: 'refresh_failed',
         severity: 'error',
-        title: failed >= snapshot.total ? '订阅刷新失败' : '部分订阅刷新失败',
+        title: failed >= snapshot.total ? translateUI('runtime_all') : translateUI('runtime_some'),
         body: detail,
         action_state: 'none',
         sticky: failed >= snapshot.total || !prefs?.refresh_toast_auto_dismiss,
@@ -39,7 +47,7 @@ export function useRSSSync() {
         merge_window_ms: 0,
         reopen_unread: false,
         silent: !prefs?.refresh_notifications_enabled,
-        system_title: '订阅刷新存在失败',
+        system_title: failed >= snapshot.total ? translateUI('runtime_all') : translateUI('runtime_some'),
         system_body: detail,
         target: { settings_section: 'feeds' },
       })
@@ -47,9 +55,9 @@ export function useRSSSync() {
     }
     // 刷新全部成功或手动取消：仅作临时反馈，不进通知中心
     if (!prefs?.refresh_notifications_enabled) return
-    const title = snapshot.status === 'cancelled' ? '刷新已取消' : skipped ? '刷新结束' : '刷新完成'
+    const title = snapshot.status === 'cancelled' ? translateUI('runtime_stop') : skipped ? translateUI('runtime_end') : translateUI('runtime_done')
     toastFeedback(title, detail, 'info', 'subscription-refresh')
-  }, [client, snapshot])
+  }, [client, snapshot, locale])
   const operationID = isRefreshing(snapshot) ? snapshot?.operation_id : undefined
   useEffect(() => {
     if(!operationID) return
@@ -58,7 +66,7 @@ export function useRSSSync() {
       if(pending) return
       pending=true
       void rssAPI.get(operationID).then(next=>{if(alive) useRefresh.getState().accept(next)}).catch(()=>{
-        if(alive) useRefresh.setState({error:'刷新状态同步失败，正在重试。'})
+        if(alive) useRefresh.setState({error:translateUI('runtime_retry')})
       }).finally(()=>{pending=false})
     },5000)
     return ()=>{alive=false;clearInterval(timer)}
@@ -96,7 +104,7 @@ export function useRSSSync() {
     })
     const stopRefresh = rssAPI.subscribeRefresh(snapshot => { if(alive) useRefresh.getState().accept(snapshot) })
     const stopLibrary = rssAPI.subscribeLibrary(changed)
-    void rssAPI.current().then(snapshot => { if(alive) useRefresh.getState().accept(snapshot) }).catch(() => { if(alive) useRefresh.setState({error:'刷新状态读取失败，可重新刷新。'}) })
+    void rssAPI.current().then(snapshot => { if(alive) useRefresh.getState().accept(snapshot) }).catch(() => { if(alive) useRefresh.setState({error:translateUI('runtime_read')}) })
     return () => {
       alive = false
       stopRefresh()

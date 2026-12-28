@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import type { QueryClient } from '@tanstack/react-query'
 import { articleQueryKey } from './library'
 import { findCachedArticle,updateCachedArticle } from './library-query'
@@ -23,6 +24,6 @@ export function toggleArticleState(client:QueryClient,id:string,kind:'favorite'|
   await (kind==='favorite'?libraryAPI.setFavorite(id,value):libraryAPI.setRead(id,value))
   current.saved=value
  }).catch(()=>{
-  if(current.version===version){update(current.saved);useWorkspace.setState({commandError:'文章状态保存失败，已恢复最后保存的状态。请重试。'})}
+  if(current.version===version){update(current.saved);useWorkspace.setState({commandError:translateUI('runtime_state')})}
  }).finally(()=>{if(current.version===version){entries.delete(key);void client.invalidateQueries({queryKey:['category-overview']});void client.invalidateQueries({queryKey:['navigation']});void client.invalidateQueries({predicate:query=>query.queryKey.length>2 && query.queryKey[0]===articleQueryKey[0] && query.queryKey[1]===articleQueryKey[1]})}})
 }

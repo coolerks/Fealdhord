@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { webMode } from './access'
 import * as Service from '../../bindings/github.com/coolerks/Fealdhord/internal/transfer/api'
 import type { PreviewData as WirePreview } from '../../bindings/github.com/coolerks/Fealdhord/internal/transfer/models'
@@ -14,13 +15,13 @@ async function cancellable<T>(call:CancellablePromise<T>,signal:AbortSignal):Pro
 }
 export async function previewUpload(file:File,signal:AbortSignal):Promise<PreviewData>{
  const res=await fetch('/files/preview',{method:'POST',body:file,signal,headers:{'X-Fealdhord':'1'}})
- if(!res.ok)throw new Error(res.status===413?'文件不能超过 10 MiB。':'无法上传 OPML。')
+ if(!res.ok)throw new Error(res.status===413?translateUI('runtime_size'):translateUI('runtime_upload'))
  const data=unwrap<WirePreview>(await res.json())
  return {...data,name:file.name,items:data.items??[]}
 }
 async function downloadOPML(signal:AbortSignal){
  const res=await fetch('/files/export',{method:'POST',signal,headers:{'X-Fealdhord':'1'}})
- if(!res.ok)throw new Error('无法导出 OPML。')
+ if(!res.ok)throw new Error(translateUI('runtime_export'))
  const blob=await res.blob()
  const link=document.createElement('a')
  link.href=URL.createObjectURL(blob)

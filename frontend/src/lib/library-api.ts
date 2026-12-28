@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import * as Service from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 import { APIError,unwrap } from './api'
 import type { ArticleQuery } from './library-query'
@@ -27,10 +28,10 @@ export const libraryAPI={
   let result
   try { result=await call } finally { signal?.removeEventListener('abort',cancel) }
   const page=unwrap(result)
-  if(!page.items)throw new Error('文章列表响应不完整。')
+  if(!page.items)throw new Error(translateUI('runtime_page'))
   return {items:page.items.map(projectArticle),hasMore:page.has_more,nextCursor:page.next_cursor,snapshotID:page.snapshot_id,searchLimited:page.search_limited}
  },
- async rebuildSearch(){const result=await Service.RebuildSearch();if(!result.ok)throw new APIError(result.error ?? {code:'DatabaseError',message:'重建索引失败。',retryable:true})},
+ async rebuildSearch(){const result=await Service.RebuildSearch();if(!result.ok)throw new APIError(result.error ?? {code:'DatabaseError',message:translateUI('runtime_rebuild'),retryable:true})},
  async text(articleID:string){return unwrap(await Service.Get({article_id:articleID})).content_text},
  async setRead(articleID:string,value:boolean){unwrap(await Service.SetRead({article_id:articleID,value}))},
  async setFavorite(articleID:string,value:boolean){unwrap(await Service.SetFavorite({article_id:articleID,value}))},

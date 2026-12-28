@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { Events } from '@wailsio/runtime'
 import '../../bindings/events'
 import * as Service from '../../bindings/github.com/coolerks/Fealdhord/internal/app/bootstrapservice'
@@ -16,9 +17,9 @@ export class APIError extends Error {
 
 export function unwrap<T>(result: { ok: boolean; data?: T | null; error?: AppError | null }): T {
   if (!result.ok) {
-    throw new APIError(result.error ?? { code: 'TransportError', message: '无法连接桌面服务。', retryable: true })
+    throw new APIError(result.error ?? { code: 'TransportError', message: translateUI('aboutUI_connectionError'), retryable: true })
   }
-  if (result.data == null) throw new Error('桌面服务返回了不完整的数据。')
+  if (result.data == null) throw new Error(translateUI('runtime_incomplete'))
   return result.data
 }
 

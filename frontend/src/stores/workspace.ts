@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { create } from 'zustand'
 import { preferencesAPI } from '@/lib/preferences'
 import type { Preferences, Snapshot } from '@/lib/preferences'
@@ -82,7 +83,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
         if (writer === current) set(state => ({ preferences: saved.preferences, revision: saved.revision, savedVersion: version, saveStatus: state.version > version ? 'saving' : 'saved' }))
       },
       error => {
-        if (writer === current) set({ saveError: error instanceof Error ? error.message : '设置保存失败，请重试。', saveStatus: 'error' })
+        if (writer === current) set({ saveError: error instanceof Error ? error.message : translateUI('shell_prefs'), saveStatus: 'error' })
       },
     )
     writer = current

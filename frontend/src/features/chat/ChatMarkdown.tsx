@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { Suspense, createContext, lazy, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import type { Components } from 'react-markdown'
@@ -49,9 +50,12 @@ const components: Components = {
   },
   ...chatMarkdownLinks,
   table: ({ children }) => <div className="chat-table-wrap"><table>{children}</table></div>,
-  input: ({ type, checked }) => type === 'checkbox'
-    ? <Checkbox aria-label={checked ? '已完成' : '未完成'} checked={checked} disabled />
-    : null,
+  input: function TaskInput({ type, checked }) {
+    const t = useUI()
+    return type === 'checkbox'
+      ? <Checkbox aria-label={checked ? t('brief_done') : t('runtime_todo')} checked={checked} disabled />
+      : null
+  },
   pre: ({ node, children }) => {
     const code = node?.children.find(child => child.type === 'element' && child.tagName === 'code')
     if (!code || code.type !== 'element') return <pre>{children}</pre>

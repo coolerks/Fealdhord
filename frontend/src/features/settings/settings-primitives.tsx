@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -131,7 +132,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = '取消',
+  cancelLabel,
   destructive = true,
   busy = false,
   error,
@@ -151,6 +152,7 @@ export function ConfirmDialog({
   onConfirm: () => void
   onCloseAutoFocus?: (event: Event) => void
 }) {
+  const uiText = useUI()
   return (
     <Dialog open={open} onOpenChange={next => { if (!next && !busy) onOpenChange(false) }}>
       {open && (
@@ -162,7 +164,7 @@ export function ConfirmDialog({
           {error && <FieldError>{error}</FieldError>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
-              {cancelLabel}
+              {cancelLabel ?? uiText('list_cancel')}
             </Button>
             <Button
               type="button"

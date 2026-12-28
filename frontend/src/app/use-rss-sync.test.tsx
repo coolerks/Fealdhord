@@ -1,3 +1,4 @@
+import { choose } from '@/i18n'
 import { StrictMode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -41,9 +42,11 @@ it('合并频繁领域事件为一次 Query 重取，并清理尚未执行的更
   const changed=api.subscribeLibrary.mock.calls[0][0]
   act(()=>{changed();changed();changed()})
   await act(()=>vi.advanceTimersByTimeAsync(80))
-  expect(invalidate).toHaveBeenCalledTimes(3)
+  expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+    ['category-overview'], ['today'], ['navigation'], articleQueryKey, ['rss', 'feeds'],
+  ])
   act(()=>changed());unmount();await vi.advanceTimersByTimeAsync(100)
-  expect(invalidate).toHaveBeenCalledTimes(3)
+  expect(invalidate).toHaveBeenCalledTimes(5)
 })
 it('丢失结束事件时轮询恢复终态，不持续重复请求',async()=>{
   api.get.mockResolvedValue({...running,sequence:4,status:'completed',completed:2})
@@ -139,4 +142,24 @@ it('刷新存在失败时始终写入通知中心，同一批次只写一次', a
   }))
   act(() => listener({...completed, sequence:5}))
   expect(emitInboxNotice).toHaveBeenCalledTimes(1)
+})
+
+it('按刷新结束时的语言发送通知，切换语言不重发', async () => {
+  const { unmount } = setup()
+  try {
+    await waitFor(() => expect(useRefresh.getState().snapshot).toEqual(running))
+    act(() => choose('en'))
+    act(() => api.subscribeRefresh.mock.calls[0][0]({
+      ...running, sequence: 4, status: 'partial', completed: 2, failed_count: 1,
+    }))
+    expect(emitInboxNotice).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Some feeds failed to refresh', body: 'Feeds 2/2 · Failed 1',
+    }))
+    act(() => choose('ja'))
+    expect(emitInboxNotice).toHaveBeenCalledTimes(1)
+  } finally {
+    unmount()
+    choose('zh-Hans')
+    localStorage.removeItem('fealdhord.ui-language')
+  }
 })

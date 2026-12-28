@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { Events } from '@wailsio/runtime'
 import '../../bindings/events'
 import * as FeedService from '../../bindings/github.com/coolerks/Fealdhord/internal/feed/service'
@@ -24,13 +25,13 @@ export const rssAPI = {
     const call=FeedService.Update(request),cancel=()=>call.cancel()
     if(signal?.aborted) call.cancel()
     signal?.addEventListener('abort',cancel,{once:true})
-    try{return unwrap(await call)}catch(error){if(signal?.aborted)throw new Error('保存请求已取消，请重新载入确认结果。');throw error}finally{signal?.removeEventListener('abort',cancel)}
+    try{return unwrap(await call)}catch(error){if(signal?.aborted)throw new Error(translateUI('runtime_save'));throw error}finally{signal?.removeEventListener('abort',cancel)}
   },
   async archive(request:RevisionRequest) { return unwrap(await FeedService.Remove(request)) },
   async restore(request:RevisionRequest) { return unwrap(await FeedService.Restore(request)) },
   async reorder(ids:string[]) {
     const result = await FeedService.Reorder({ids})
-    if (!result.ok) throw new APIError(result.error ?? {code:'DatabaseError',message:'调整订阅顺序失败。',retryable:true})
+    if (!result.ok) throw new APIError(result.error ?? {code:'DatabaseError',message:translateUI('runtime_order'),retryable:true})
   },
   async start(feed_ids:string[] = []) { return unwrap(await RefreshService.Start({feed_ids})) },
   async get(operation_id:string) { return unwrap(await RefreshService.Get({operation_id})) },
@@ -41,7 +42,7 @@ export const rssAPI = {
   },
   async clearCache() {
     const result = await MediaService.ClearCache()
-    if (!result.ok) throw new APIError(result.error ?? {code:'IOError',message:'清理缓存失败。',retryable:true})
+    if (!result.ok) throw new APIError(result.error ?? {code:'IOError',message:translateUI('storageView_cacheError'),retryable:true})
   },
   subscribeRefresh(listener:(snapshot:Snapshot)=>void) {
     return Events.On('fealdhord:refresh', event => { if(event.data.schema_version===1) listener(event.data.payload) })

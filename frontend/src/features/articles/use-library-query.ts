@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { libraryAPI } from '@/lib/library-api'
@@ -29,7 +30,7 @@ export function useLibraryQuery() {
     if(repairing) return
     setRepairing(true);setRepairError('')
     try {await libraryAPI.rebuildSearch();await client.invalidateQueries({queryKey:['library','articles']})}
-    catch(error){setRepairError(error instanceof Error?error.message:'重建索引失败。')}
+    catch(error){setRepairError(error instanceof Error?error.message:translateUI('runtime_rebuild'))}
     finally {setRepairing(false)}
   }
   const searchPending=term!==search

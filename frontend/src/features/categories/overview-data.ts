@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/ui/toast-manager'
@@ -143,7 +144,7 @@ export function loadOverview(category: Topic, config: Tracking, range: string, m
         try {
           localStorage.setItem(key, JSON.stringify({ ...snapshot, reading: undefined, notes: undefined }))
         } catch {
-          toast.add({ title: '概览缓存空间不足', type: 'error' })
+          toast.add({ title: translateUI('runtime_cache'), type: 'error' })
         }
         if (
           mode === 'auto' &&
@@ -154,7 +155,7 @@ export function loadOverview(category: Topic, config: Tracking, range: string, m
               item.refs?.some((i) => !previous?.sources?.some((s) => s.id === result.sources?.[i - 1]?.id)),
           )
         ) {
-          toast.add({ title: category.name + ' · 追踪目标有新进展', type: 'info' })
+          toast.add({ title: translateUI('runtime_progress', { name: category.name }), type: 'info' })
         }
       }
       return snapshot
@@ -192,7 +193,7 @@ export function useOverviewTimer(categories: Topic[] | null | undefined) {
           await loadOverview(category, config, range, 'auto')
           void client.invalidateQueries({ queryKey: overviewKey(category.id) })
         } catch {
-          toast.add({ title: category.name + ' · 概览更新失败，请检查概览模型', type: 'error' })
+          toast.add({ title: translateUI('runtime_overview', { name: category.name }), type: 'error' })
         }
       }
     }
