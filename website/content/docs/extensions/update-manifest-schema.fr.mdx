@@ -1,0 +1,30 @@
+---
+title: Schéma du manifeste de mise à jour (/updates/*.json)
+description: Spécification JSON statique pour miroirs auto-hébergés et gestionnaires de paquets.
+---
+
+Servez `/updates/stable.json`, `/updates/beta.json`, `/updates/alpha.json` et `/updates/releases.json`, puis renseignez votre domaine dans **Paramètres → Données et système → À propos**.
+
+```json
+{
+  "schema_version": 1,
+  "channel": "alpha",
+  "version": "0.1.0-alpha.57",
+  "tag": "v0.1.0-alpha.57",
+  "published_at": "2026-12-16T08:00:00Z",
+  "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.57",
+  "notes": "### Added\n- Three-channel update checks",
+  "assets": [
+    {
+      "name": "Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "platform": "darwin",
+      "arch": "arm64",
+      "format": "dmg",
+      "install_kind": "dmg",
+      "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.57/Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "size": 28412928,
+      "sha256": "<64-char-hex-sha256>"
+    }
+  ]
+}
+```

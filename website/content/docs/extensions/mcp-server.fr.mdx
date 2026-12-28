@@ -1,0 +1,19 @@
+---
+title: Serveur MCP (pour agents externes)
+description: Activez le serveur MCP intégré et émettez des jetons en lecture seule pour Claude Desktop, Cursor ou Windsurf.
+---
+
+Activez le serveur MCP dans **Paramètres → IA et extensions → MCP** (`http://127.0.0.1:19320/mcp`) et créez des jetons limités par catégorie ou flux (`article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`).
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

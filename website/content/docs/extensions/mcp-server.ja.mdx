@@ -1,0 +1,19 @@
+---
+title: MCP サーバー（外部 Agent への公開）
+description: 内蔵 MCP サーバーを有効にし、Claude Desktop・Cursor・Windsurf 向けにスコープ限定トークンを発行します。
+---
+
+**設定 → AI と拡張機能 → MCP** で MCP サーバー（既定 `http://127.0.0.1:19320/mcp`）を有効にし、カテゴリまたはフィード単位の読み取り専用トークンを発行します。公開ツール：`article.list`、`article.get`、`article.search`、`feed.list`、`category.list`、`highlight.list`。
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

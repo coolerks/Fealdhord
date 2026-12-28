@@ -1,0 +1,30 @@
+---
+title: 更新清單 Schema（/updates/*.json）
+description: 面向開發者與自建鏡像源的折棧自動更新靜態 JSON 清單結構規範。
+---
+
+提供 `/updates/stable.json`、`/updates/beta.json`、`/updates/alpha.json` 與 `/updates/releases.json`，並於 **「設定 → 資料與系統 → 關於 → 自訂更新源」** 填入網域。
+
+```json
+{
+  "schema_version": 1,
+  "channel": "alpha",
+  "version": "0.1.0-alpha.57",
+  "tag": "v0.1.0-alpha.57",
+  "published_at": "2026-12-16T08:00:00Z",
+  "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.57",
+  "notes": "### Added\n- Three-channel update checks",
+  "assets": [
+    {
+      "name": "Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "platform": "darwin",
+      "arch": "arm64",
+      "format": "dmg",
+      "install_kind": "dmg",
+      "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.57/Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "size": 28412928,
+      "sha256": "<64-char-hex-sha256>"
+    }
+  ]
+}
+```

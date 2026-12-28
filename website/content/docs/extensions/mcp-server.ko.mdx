@@ -1,0 +1,19 @@
+---
+title: MCP 서버 (외부 에이전트 연동)
+description: 내장 MCP 서버를 켜고 Claude Desktop, Cursor, Windsurf용 범위 제한 읽기 전용 토큰을 발급합니다.
+---
+
+**설정 → AI 및 확장 → MCP**에서 MCP 서버(기본 `http://127.0.0.1:19320/mcp`)를 활성화하고 카테고리·피드별 읽기 전용 토큰을 발급하세요. 제공 도구: `article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`.
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

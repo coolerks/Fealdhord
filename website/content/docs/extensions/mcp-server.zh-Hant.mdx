@@ -1,0 +1,19 @@
+---
+title: MCP 伺服端（讓外部 AI 讀取折棧）
+description: 開啟內建 MCP 伺服端並簽發細粒度唯讀權杖，讓 Claude Desktop、Cursor、Windsurf 安全檢索本機訂閱庫。
+---
+
+於 **「設定 → AI 與擴充 → MCP」** 啟用 MCP 伺服端（預設僅監聽本機 `127.0.0.1:19320/mcp`），並為各用戶端簽發可限定分類或訂閱源範圍的唯讀權杖（提供 `article.list`、`article.get`、`article.search`、`feed.list`、`category.list`、`highlight.list`）。
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

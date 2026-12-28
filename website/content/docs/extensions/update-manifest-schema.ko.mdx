@@ -1,0 +1,30 @@
+---
+title: 업데이트 매니페스트 Schema (/updates/*.json)
+description: 자체 미러 및 패키지 관리자용 정적 JSON 업데이트 매니페스트 명세.
+---
+
+`/updates/stable.json`, `/updates/beta.json`, `/updates/alpha.json`, `/updates/releases.json`을 제공하고 **설정 → 데이터 및 시스템 → 정보**에서 사용자 지정 업데이트 소스를 입력하세요.
+
+```json
+{
+  "schema_version": 1,
+  "channel": "alpha",
+  "version": "0.1.0-alpha.57",
+  "tag": "v0.1.0-alpha.57",
+  "published_at": "2026-12-16T08:00:00Z",
+  "release_url": "https://github.com/coolerks/Fealdhord/releases/tag/v0.1.0-alpha.57",
+  "notes": "### Added\n- Three-channel update checks",
+  "assets": [
+    {
+      "name": "Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "platform": "darwin",
+      "arch": "arm64",
+      "format": "dmg",
+      "install_kind": "dmg",
+      "url": "https://github.com/coolerks/Fealdhord/releases/download/v0.1.0-alpha.57/Fealdhord-v0.1.0-alpha.57-macos-arm64.dmg",
+      "size": 28412928,
+      "sha256": "<64-char-hex-sha256>"
+    }
+  ]
+}
+```

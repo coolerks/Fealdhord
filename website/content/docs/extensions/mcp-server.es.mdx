@@ -1,0 +1,19 @@
+---
+title: Servidor MCP (para agentes externos)
+description: Activa el servidor MCP integrado y emite tokens de solo lectura para Claude Desktop, Cursor o Windsurf.
+---
+
+Activa el servidor MCP en **Ajustes → IA y extensiones → MCP** (`http://127.0.0.1:19320/mcp`) y genera tokens de solo lectura por categoría o feed (`article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`).
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

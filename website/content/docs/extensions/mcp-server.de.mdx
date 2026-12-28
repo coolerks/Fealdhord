@@ -1,0 +1,19 @@
+---
+title: MCP-Server (für externe Agents)
+description: Integrierten MCP-Server aktivieren und schreibgeschützte Tokens für Claude Desktop, Cursor oder Windsurf ausstellen.
+---
+
+Aktiviere den MCP-Server unter **Einstellungen → KI & Erweiterungen → MCP** (`http://127.0.0.1:19320/mcp`) und erstelle Lesetokens pro Kategorie oder Feed (`article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`).
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

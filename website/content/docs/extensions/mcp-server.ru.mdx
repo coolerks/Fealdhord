@@ -1,0 +1,19 @@
+---
+title: MCP-сервер (для внешних агентов)
+description: Включите встроенный MCP-сервер и выпустите токены только для чтения для Claude Desktop, Cursor или Windsurf.
+---
+
+Включите MCP-сервер в **Настройки → ИИ и расширения → MCP** (`http://127.0.0.1:19320/mcp`) и выпустите токены с ограничением по категории или ленте (`article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`).
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```

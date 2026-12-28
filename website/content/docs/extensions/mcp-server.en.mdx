@@ -1,0 +1,27 @@
+---
+title: MCP Server (Expose Library to External Agents)
+description: Enable Fealdhord’s built-in MCP server and issue scoped read-only tokens for Claude Desktop, Cursor, or Windsurf.
+---
+
+Fealdhord includes a built-in **MCP (Model Context Protocol) server** listening locally on `127.0.0.1` by default, letting external agents search your saved articles, feeds, categories, and highlights.
+
+## Setup
+
+1. Open **Settings → AI & Extensions → MCP** and enable **MCP Server** (default endpoint `http://127.0.0.1:19320/mcp`).
+2. Create a **Client Grant**, choose a scope (all feeds, a single category, or a single feed), pick allowed read-only tools (`article.list`, `article.get`, `article.search`, `feed.list`, `category.list`, `highlight.list`), and copy the Bearer token.
+3. Rotate or revoke tokens anytime.
+
+## Client Config Example (Cursor / Claude Desktop)
+
+```json
+{
+  "mcpServers": {
+    "fealdhord": {
+      "url": "http://127.0.0.1:19320/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_CLIENT_TOKEN>"
+      }
+    }
+  }
+}
+```
