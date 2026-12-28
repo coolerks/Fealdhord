@@ -12,13 +12,12 @@ import { commandShortcut, textShortcut } from '@/lib/command-presentation'
 import { useWorkspace } from '@/stores/workspace'
 import { native } from '@/lib/native'
 import { unmountOpenUIDevtools } from '@/features/chat/openui/devtools'
-import { BookmarkPlus } from 'lucide-react'
 
 const groups: {title:'file'|'view'|'article'|'AI'|'window'|'help';sections:CommandID[][]}[] = [
- {title:'file',sections:[['feeds','categories','refresh'],['import-opml','export-opml'],['settings','close','quit']]},
- {title:'view',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark','theme-reset']]},
+ {title:'file',sections:[['feeds','categories','refresh','save-url'],['import-opml','export-opml'],['settings','close','quit']]},
+ {title:'view',sections:[['today','all','unread','favorites','featured','notes'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark','theme-reset']]},
  {title:'article',sections:[['previous','next'],['reader-mode','open-original'],['favorite','read']]},
- {title:'AI',sections:[['chat'],['ai','article-ai','translation'],['tool-permissions','mcp','skills','notifications']]},
+ {title:'AI',sections:[['chat'],['ai']]},
  {title:'window',sections:[['minimize','maximize']]},
 ]
 export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarToggle?: ReactNode }) {
@@ -41,7 +40,7 @@ export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarTogg
  <MenubarGroup aria-label={t('menu_search')}>{command('search')}</MenubarGroup>
  </MenubarContent></MenubarMenu>
  {groups.slice(1).map(renderGroup)}
- {renderGroup({ title: 'help', sections: developerMode ? [['help', 'logs', 'diagnostics', 'about'], ['devtools', 'openui-devtools']] : [['help', 'logs', 'diagnostics', 'about']] })}
+ {renderGroup({ title: 'help', sections: developerMode ? [['website', 'docs', 'feedback'], ['help', 'logs', 'diagnostics'], ['devtools', 'openui-devtools'], ['about']] : [['website', 'docs', 'feedback'], ['help', 'logs', 'diagnostics'], ['about']] })}
  </Menubar>
  {titleBarSidebarToggle && <>
    <div className="window-drag-area" onDoubleClick={() => runCommand('maximize',client)} />
@@ -49,7 +48,7 @@ export function ApplicationMenu({ titleBarSidebarToggle }: { titleBarSidebarTogg
  </>}
  </div>
  function textItem(action:Parameters<typeof editText>[0]) {return <MenubarItem key={action} aria-keyshortcuts={textShortcut(action,native.isMac()).keys} onSelect={()=>{void editText(action,text.current??captureTextTarget())}}><TextActionPresentation action={action}/></MenubarItem>}
- function renderGroup(group:typeof groups[number]) {return <MenubarMenu key={group.title}><MenubarTrigger>{group.title==='AI'?'AI':t(`menu_${group.title}`)}</MenubarTrigger><MenubarContent className={menuClassName}>{group.sections.map((section,index)=><Fragment key={index}>{index>0&&<MenubarSeparator/>}<MenubarGroup>{section.map(command)}{group.title==='file'&&index===0&&<MenubarItem onSelect={()=>useWorkspace.getState().openSaveURL('')}><BookmarkPlus className="size-4" /><span>{t('menu_save')}</span></MenubarItem>}</MenubarGroup></Fragment>)}</MenubarContent></MenubarMenu>}
+ function renderGroup(group:typeof groups[number]) {return <MenubarMenu key={group.title}><MenubarTrigger>{group.title==='AI'?'AI':t(`menu_${group.title}`)}</MenubarTrigger><MenubarContent className={menuClassName}>{group.sections.map((section,index)=><Fragment key={index}>{index>0&&<MenubarSeparator/>}<MenubarGroup>{section.map(command)}</MenubarGroup></Fragment>)}</MenubarContent></MenubarMenu>}
 }
 
 
