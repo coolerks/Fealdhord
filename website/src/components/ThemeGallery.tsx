@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { RealAppEmbed } from '@/components/RealAppEmbed';
 import themesData from '@/data/builtin-themes.json';
+import { localizeTheme } from '@/data/themes-i18n';
 import { i18n, type Locale } from '@/lib/i18n';
 import { formatMessage, getMessages } from '@/i18n';
 
@@ -45,11 +46,12 @@ export function ThemeGallery({ locale = i18n.defaultLanguage }: { locale?: Local
   const [expanded, setExpanded] = useState<boolean>(false);
   const m = getMessages(locale);
 
+  const localizedThemes = THEMES.map((t) => localizeTheme(t, locale));
   const visibleThemes = expanded
-    ? THEMES
-    : THEMES.filter((t) => FEATURED_IDS.includes(t.id));
+    ? localizedThemes
+    : localizedThemes.filter((t) => FEATURED_IDS.includes(t.id));
 
-  const current = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
+  const current = localizedThemes.find((t) => t.id === themeId) ?? localizedThemes[0];
 
   return (
     <section

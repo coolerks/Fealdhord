@@ -2,12 +2,10 @@
 
 import {
   AI_BRANDS,
-  ROW_1_TESTIMONIALS,
-  ROW_2_TESTIMONIALS,
-  ROW_3_TESTIMONIALS,
   type AIBrandId,
   type AITestimonial,
 } from '@/data/ai-testimonials';
+import { formatQuote, getTestimonialRows } from '@/data/ai-testimonials-i18n';
 import { i18n, type Locale } from '@/lib/i18n';
 import { getMessages } from '@/i18n';
 
@@ -64,11 +62,11 @@ function AIBrandAvatar({ brand }: { brand: AIBrandId }) {
   );
 }
 
-function TestimonialCard({ item }: { item: AITestimonial }) {
+function TestimonialCard({ item, locale }: { item: AITestimonial; locale: Locale }) {
   return (
     <figure className="flex w-[328px] shrink-0 flex-col justify-between border border-[var(--ink-line,rgba(23,28,29,0.13))] bg-[var(--ink-surface,#fbfbf8)] p-5 transition-colors hover:border-[var(--ink-line-strong,rgba(23,28,29,0.28))]">
       <blockquote className="text-[13px] leading-[1.78] text-[var(--ink-heavy,inherit)]">
-        「{item.quote}」
+        {formatQuote(item.quote, locale)}
       </blockquote>
       <figcaption className="mt-4 flex items-center gap-2.5 border-t border-[var(--ink-line,rgba(23,28,29,0.1))] pt-3">
         <AIBrandAvatar brand={item.brand} />
@@ -87,10 +85,12 @@ function TestimonialCard({ item }: { item: AITestimonial }) {
 
 function MarqueeRow({
   items,
+  locale,
   direction,
   durationSec,
 }: {
   items: AITestimonial[];
+  locale: Locale;
   direction: 'left' | 'right';
   durationSec: number;
 }) {
@@ -103,12 +103,12 @@ function MarqueeRow({
       >
         <div className="flex shrink-0 gap-3.5">
           {items.map((item, idx) => (
-            <TestimonialCard key={`a-${item.brand}-${idx}`} item={item} />
+            <TestimonialCard key={`a-${item.brand}-${idx}`} item={item} locale={locale} />
           ))}
         </div>
         <div className="flex shrink-0 gap-3.5" aria-hidden="true">
           {items.map((item, idx) => (
-            <TestimonialCard key={`b-${item.brand}-${idx}`} item={item} />
+            <TestimonialCard key={`b-${item.brand}-${idx}`} item={item} locale={locale} />
           ))}
         </div>
       </div>
@@ -122,6 +122,7 @@ export function AITestimonialMarquee({
   locale?: Locale;
 }) {
   const m = getMessages(locale);
+  const [row1, row2, row3] = getTestimonialRows(locale);
 
   return (
     <section className="py-24 sm:py-32">
@@ -143,9 +144,9 @@ export function AITestimonialMarquee({
       </div>
 
       <div className="space-y-3">
-        <MarqueeRow items={ROW_1_TESTIMONIALS} direction="right" durationSec={95} />
-        <MarqueeRow items={ROW_2_TESTIMONIALS} direction="left" durationSec={105} />
-        <MarqueeRow items={ROW_3_TESTIMONIALS} direction="right" durationSec={100} />
+        <MarqueeRow items={row1} locale={locale} direction="right" durationSec={95} />
+        <MarqueeRow items={row2} locale={locale} direction="left" durationSec={105} />
+        <MarqueeRow items={row3} locale={locale} direction="right" durationSec={100} />
       </div>
     </section>
   );

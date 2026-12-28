@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import themesData from '@/data/builtin-themes.json';
+import { localizeTheme } from '@/data/themes-i18n';
 import { resolveLocale, type Locale } from '@/lib/i18n';
 import { formatMessage, getMessages } from '@/i18n';
 
@@ -457,7 +458,8 @@ export function RealAppEmbed({
 
       {showThemePicker && (
         <div className="mb-2.5 grid grid-cols-3 gap-1.5 rounded-xl border border-fd-border/80 bg-fd-card/70 p-2 sm:grid-cols-6">
-          {THEMES.map((t) => {
+          {THEMES.map((raw) => {
+            const t = localizeTheme(raw, locale);
             const p = t.preview[mode];
             const active = themeId === t.id;
             return (
