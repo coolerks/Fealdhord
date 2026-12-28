@@ -23,90 +23,21 @@ import (
 func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.T) {
 	ctx := t.Context()
 	filename := filepath.Join(t.TempDir(), "library.db")
-	initial, err := database.Open(ctx, filename)
-	if err != nil {
-		t.Fatal(err)
-	}
-	feed, err := initial.AddSubscription(ctx, database.SubscriptionInput{Title: "Feed", URL: "https://example.test/feed"}, nil, database.FeedCheck{At: time.Now().UnixMilli()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	article, err := initial.UpsertArticle(ctx, database.ArticleInput{FeedID: feed, GUID: "original", Title: "旧文章", FetchedAt: time.Now().UnixMilli()})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := initial.Close(); err != nil {
-		t.Fatal(err)
-	}
-
+	database.PrepareLegacyV21(t, filename)
+	// 当前文章内容与旧评分的哈希不同，升级后应进入重新评估队列。
+	const article = "original-article"
+	now := time.Now().UnixMilli()
 	old, err := sql.Open("sqlite", filename)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Reproduce the schema observed in the dev database, including the recorded old migrations.
+	// 模拟早期开发库已登记迁移但缺少 v22 负责修复的字段和表。
 	_, err = old.ExecContext(ctx, `
-		DELETE FROM goose_db_version WHERE version_id>21;
-		DROP TRIGGER record_finished_chat_usage;
-		DROP TABLE chat_usage_records;
-		DROP TABLE article_ai_usage;
-		DROP TABLE article_reading_activity;
-		DROP TABLE reading_stats_state;
-		DROP INDEX idx_reading_sessions_article;
-		DROP INDEX idx_reading_sessions_day;
-		DROP TABLE article_reading_sessions;
-		DROP INDEX idx_article_highlights_article;
-		DROP TABLE article_highlights;
-		DROP INDEX idx_deleted_article_identities_feed;
-		DROP TABLE deleted_article_identities;
-		DROP INDEX idx_articles_archived_at;
-		ALTER TABLE articles DROP COLUMN archived_at;
-		ALTER TABLE feeds DROP COLUMN system_kind;
-		ALTER TABLE feeds DROP COLUMN auto_read_mode;
-		ALTER TABLE feeds DROP COLUMN auto_read_days;
-		ALTER TABLE feeds DROP COLUMN auto_read_basis;
-		ALTER TABLE feeds DROP COLUMN auto_read_skip_favorites;
-		DROP TABLE conversation_context_links;
-		ALTER TABLE messages DROP COLUMN quote_text;
-		DROP TABLE article_summaries;
-		ALTER TABLE articles DROP COLUMN feed_content_explicit;
-		ALTER TABLE article_ai_settings DROP COLUMN summary_english_limit;
-		ALTER TABLE article_ai_settings DROP COLUMN summary_han_limit;
-		ALTER TABLE article_ai_settings DROP COLUMN summarize_on_open;
-		DROP TABLE article_translation_progress;
-		DROP TABLE article_translations;
-		ALTER TABLE reader_contents DROP COLUMN source_version;
-		ALTER TABLE feeds DROP COLUMN auto_translate_mode;
-		ALTER TABLE article_ai_settings DROP COLUMN auto_translate;
-		ALTER TABLE article_ai_settings DROP COLUMN auto_translate_scope;
-		ALTER TABLE article_ai_settings DROP COLUMN translate_on_open;
-		ALTER TABLE article_ai_settings DROP COLUMN translation_target_lang;
-		ALTER TABLE article_ai_settings DROP COLUMN translation_prompt;
-		ALTER TABLE article_ai_settings DROP COLUMN translation_batch_kib;
-		ALTER TABLE article_ai_settings DROP COLUMN translation_engine;
-		DROP TABLE translation_providers;
-		DROP INDEX conversations_active_order;
-		DROP INDEX conversations_archive_order;
-		DROP INDEX conversations_group;
-		ALTER TABLE conversations DROP COLUMN workspace_day;
-		ALTER TABLE conversations DROP COLUMN group_id;
-		DROP TABLE chat_group_folders;
-		DROP TABLE chat_groups;
-		ALTER TABLE conversations DROP COLUMN pinned_at;
-		ALTER TABLE conversations DROP COLUMN archived_at;
-		ALTER TABLE conversations DROP COLUMN restored_read_only;
-		ALTER TABLE feeds DROP COLUMN reader_open_mode;
-		ALTER TABLE messages DROP COLUMN attachments;
-		ALTER TABLE messages DROP COLUMN created_at;
-		ALTER TABLE messages DROP COLUMN selected_skills;
-		ALTER TABLE messages DROP COLUMN reply_details;
-		DROP INDEX conversations_scheduled_task;
-		ALTER TABLE conversations DROP COLUMN scheduled_task_id;
-		DROP INDEX scheduled_runs_session;
-		ALTER TABLE scheduled_runs DROP COLUMN output_snapshot;
-		ALTER TABLE scheduled_runs DROP COLUMN input_snapshot;
-		ALTER TABLE scheduled_runs DROP COLUMN session_id;
-		ALTER TABLE conversations DROP COLUMN workspace_root;
-		ALTER TABLE conversations DROP COLUMN auto_compact;
+ INSERT INTO feeds(id,title,url,normalized_url,created_at,updated_at)
+ VALUES ('old-feed','Feed','https://example.test/feed','https://example.test/feed',1,1);
+ INSERT INTO articles(id,feed_id,guid,title,cjk_terms,fetched_at,sort_at,content_hash,dedup_key)
+ VALUES (?,'old-feed','original','旧文章',?,?,?,'current-hash','original');
+ ALTER TABLE conversations DROP COLUMN auto_compact;
 		ALTER TABLE article_ai_results DROP COLUMN profile_key;
 		ALTER TABLE article_ai_results DROP COLUMN reason;
 		DROP TABLE article_ai_deferrals;
@@ -117,7 +48,7 @@ func TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database(t *testing.
 		INSERT INTO article_ai_results (article_id,task,input_key,content_hash,model_id,model_revision,provider_revision,
 			settings_revision,importance,relevance,evaluated_at)
 		VALUES (?,'featured','old-key','old-hash','old-model',1,1,1,0.9,0.8,1);
-	`, article)
+	`, article, database.CJKTerms("旧文章"), now, now, article)
 	closeErr := old.Close()
 	if err != nil || closeErr != nil {
 		t.Fatalf("prepare v21 database: %v, %v", err, closeErr)
