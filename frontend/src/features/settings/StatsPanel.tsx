@@ -136,7 +136,7 @@ export function StatsPanel() {
     chat: uiText('distribution_conversation'), translation: uiText('distribution_translation'),
     summary: uiText('reader_articleSummary'), evaluation: uiText('distribution_evaluation'),
   }
-  const calls = (value: number) => uiText('statsPanel_times', { n: number(value) })
+  const calls = (value: number) => uiText('statsPanel_times', { n: number(value), count: value })
   const daySummary = (day: Pick<ReadingHeatmapDay, 'reading_seconds' | 'articles_read' | 'articles_added' | 'ai_calls'>) =>
     uiText('statsPanel_day', {
       time: duration(day.reading_seconds), read: number(day.articles_read),
@@ -330,7 +330,7 @@ export function StatsPanel() {
           icon={<Repeat2 className="size-3.5" />}
           label={uiText('statsPanel_rereads')}
           loading={statsQuery.isPending}
-          value={<AnimatedNumber value={data?.overview.reread_count ?? 0} format={v => uiText('statsPanel_times', { n: number(v) })} />}
+          value={<AnimatedNumber value={data?.overview.reread_count ?? 0} format={v => uiText('statsPanel_times', { n: number(v), count: v })} />}
           sub={uiText('statsPanel_revisited', { n: number(data?.overview.reread_articles ?? 0) })}
         />
         <MetricCard
@@ -339,7 +339,7 @@ export function StatsPanel() {
           loading={statsQuery.isPending}
           value={totalTokens > 0
             ? <AnimatedNumber value={totalTokens} format={v => `${compact(v)} tok`} />
-            : <AnimatedNumber value={data?.ai.total_calls ?? 0} format={v => uiText('statsPanel_times', { n: number(v) })} />}
+            : <AnimatedNumber value={data?.ai.total_calls ?? 0} format={v => uiText('statsPanel_times', { n: number(v), count: v })} />}
           sub={uiText('statsPanel_calls', { calls: number(data?.ai.total_calls ?? 0), tools: number(data?.ai.tool_calls ?? 0) })}
         />
       </div>

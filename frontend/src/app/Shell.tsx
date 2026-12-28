@@ -355,7 +355,9 @@ export function Shell() {
         return
       }
       invalidateRSS(client)
-      void notify(fav ? uiText('shell_favDone', { n: String(ids.length) }) : uiText('shell_unfavDone', { n: String(ids.length) }))
+      void notify(fav
+        ? uiText('shell_favDone', { n: String(ids.length), count: ids.length })
+        : uiText('shell_unfavDone', { n: String(ids.length), count: ids.length }))
       exitSelectionMode()
     } finally {
       setBatchBusy(false)
@@ -395,9 +397,10 @@ export function Shell() {
       invalidateRSS(client)
       void client.invalidateQueries({ queryKey: archivedArticlesKey })
       void client.invalidateQueries({ queryKey: ['chat', 'conversations'] })
+      const affectedCount = res.data?.affected ?? batchConfirm.ids.length
       void notify(batchConfirm.action === 'archive'
-        ? uiText('shell_archiveDone', { n: String(res.data?.affected ?? batchConfirm.ids.length) })
-        : uiText('shell_deleteDone', { n: String(res.data?.affected ?? batchConfirm.ids.length) }))
+        ? uiText('shell_archiveDone', { n: String(affectedCount), count: affectedCount })
+        : uiText('shell_deleteDone', { n: String(affectedCount), count: affectedCount }))
     } finally {
       setBatchBusy(false)
     }

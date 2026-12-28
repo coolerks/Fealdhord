@@ -1,6 +1,7 @@
 import { defineAction } from '@openuidev/react-lang'
 import { createContext } from 'react'
 import { z } from 'zod/v4'
+import { translateUI } from '@/i18n'
 
 export const openArticleAction = defineAction({
   name: 'OpenArticle',
@@ -84,14 +85,14 @@ function unwrapFieldValue(entry: unknown): unknown {
 
 function formatFieldValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return ''
-  if (typeof value === 'boolean') return value ? '是' : '否'
-  if (Array.isArray(value)) return value.map(item => String(item)).filter(Boolean).join('、')
+  if (typeof value === 'boolean') return translateUI(value ? 'openui_yes' : 'openui_no')
+  if (Array.isArray(value)) return value.map(item => String(item)).filter(Boolean).join(translateUI('openui_listSep'))
   if (typeof value === 'object') return JSON.stringify(value)
   return String(value)
 }
 
 export function formatOpenUIAssistantMessage(event: OpenUIActionPayload): string {
-  const headline = (event.humanFriendlyMessage || '').trim() || '已提交交互选择'
+  const headline = (event.humanFriendlyMessage || '').trim() || translateUI('openui_submitted')
   const lines: string[] = [headline]
 
   const formFields = new Map<string, string>()
@@ -109,7 +110,7 @@ export function formatOpenUIAssistantMessage(event: OpenUIActionPayload): string
   if (formFields.size > 0) {
     lines.push('')
     for (const [k, v] of formFields) {
-      lines.push(`- ${k}: ${v || '（空）'}`)
+      lines.push(`- ${k}: ${v || translateUI('openui_blank')}`)
     }
   }
 

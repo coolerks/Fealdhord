@@ -3,7 +3,8 @@ import en from '@/i18n/locales/en.json'
 import { SETTINGS_REGISTRY, searchSettingsRegistry, translateSetting } from './settings-registry'
 
 describe('设置搜索国际化', () => {
-  const t = (key: keyof typeof en) => en[key]
+  const messages: Record<string, string> = en
+  const t = (key: string) => messages[key] ?? key
 
   it('所有设置条目都有英文标题并保留原文别名与定位标识', () => {
     for (const item of SETTINGS_REGISTRY) {

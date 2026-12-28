@@ -76,7 +76,7 @@ export const TODAY_MODULES: TodayModuleMeta[] = [
 
 export function briefingOptions(t: ReturnType<typeof useUI>) {
   return ['0','1','2','4','6','12','24'].map(value => ({
-    value, label: value === '0' ? t('layout_manual') : value === '1' ? t('layout_hourly') : t('layout_hours', {hours:value}),
+    value, label: value === '0' ? t('layout_manual') : value === '1' ? t('layout_hourly') : t('layout_hours', { hours: value, count: Number(value) }),
   }))
 }
 

@@ -20,7 +20,7 @@ function useTrackingOptions() {
   ]
   const hours = [0, 1, 6, 12, 24].map((h) => ({
     value: String(h),
-    label: h ? (h === 24 ? uiText('track_daily') : uiText('layout_hours', { hours: String(h) })) : uiText('track_manual'),
+    label: h ? (h === 24 ? uiText('track_daily') : uiText('layout_hours', { hours: String(h), count: h })) : uiText('track_manual'),
   }))
   const flags = [
     { value: 'true', label: uiText('feed_on') },

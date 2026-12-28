@@ -104,7 +104,7 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
     void markQueryReadWithUndo(client, currentQuery, {
       beforeDays: days,
       basis,
-      label: days > 0 ? t('list_previous', {title, days:String(days)}) : title,
+      label: days > 0 ? t('list_previous', { title, days: String(days), count: days }) : title,
     })
   }
   const openCategoryAI = () => toggleInlineChat({ kind: 'category', id: preferences.selected_scope_id, label: title })
@@ -298,10 +298,10 @@ export function Toolbar({ categoryTabs, count, overlay, hasSelection, shareDisab
                   <DropdownMenuSubTrigger><CircleCheck />{t('list_markOlder')}</DropdownMenuSubTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuSubContent sideOffset={4}>
-                      <DropdownMenuItem onSelect={() => runMarkOlder(1)}>{t('list_older', {days: '1'})}</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => runMarkOlder(3)}>{t('list_older', {days: '3'})}</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => runMarkOlder(7)}>{t('list_older', {days: '7'})}</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => runMarkOlder(30)}>{t('list_older', {days: '30'})}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => runMarkOlder(1)}>{t('list_older', { days: '1', count: 1 })}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => runMarkOlder(3)}>{t('list_older', { days: '3', count: 3 })}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => runMarkOlder(7)}>{t('list_older', { days: '7', count: 7 })}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => runMarkOlder(30)}>{t('list_older', { days: '30', count: 30 })}</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onSelect={() => setCustomDaysOpen(true)}>{t('list_custom')}</DropdownMenuItem>
                     </DropdownMenuSubContent>

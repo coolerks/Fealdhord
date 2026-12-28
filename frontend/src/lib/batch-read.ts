@@ -46,7 +46,7 @@ export async function markQueryReadWithUndo(
   updateCachedArticles(client, ids, { isRead: true })
   invalidateRSS(client)
   const prefix = options?.label ? `${options.label} · ` : ''
-  notifyWithUndo(prefix + translateUI('feedback_read', { n: String(ids.length) }), () => undoRead(client, ids, false))
+  notifyWithUndo(prefix + translateUI('feedback_read', { n: String(ids.length), count: ids.length }), () => undoRead(client, ids, false))
   return ids.length
 }
 
@@ -65,7 +65,7 @@ export async function batchSetReadWithUndo(client: QueryClient, articleIDs: stri
   updateCachedArticles(client, changed, { isRead })
   invalidateRSS(client)
   notifyWithUndo(
-    translateUI(isRead ? 'feedback_read' : 'feedback_unread', { n: String(changed.length) }),
+    translateUI(isRead ? 'feedback_read' : 'feedback_unread', { n: String(changed.length), count: changed.length }),
     () => undoRead(client, changed, !isRead),
   )
   return changed.length

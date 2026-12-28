@@ -277,7 +277,7 @@ export function BackupRestoreSettings() {
         description:
           res.paused_scheduled_tasks > 0
             ? uiText('backupUI_paused', { n: res.read_only_conversations.toLocaleString(locale), tasks: res.paused_scheduled_tasks.toLocaleString(locale) })
-            : uiText('backupUI_readonly', { n: res.read_only_conversations.toLocaleString(locale) }),
+            : uiText('backupUI_readonly', { n: res.read_only_conversations.toLocaleString(locale), count: res.read_only_conversations }),
         type: 'success',
       })
       setRestoreTarget(null)

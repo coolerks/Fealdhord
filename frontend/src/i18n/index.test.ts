@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { choose, detect, languageOptions, pseudoText, startLanguage, useLanguage, useUI } from './index'
+import { choose, detect, languageOptions, pseudoText, startLanguage, translateUI, useLanguage, useUI } from './index'
 
 it('按首选顺序识别脚本、地区及无效输入', () => {
   expect(detect(['bad!', 'it-IT', 'de-AT', 'fr'])).toBe('de')
@@ -81,4 +81,23 @@ it('伪本地化保留插值、复制指令及链接并扩展长度', () => {
   const text = 'Send `{{command}}` [Help](https://example.org)'
   expect(pseudoText(text)).toContain(text)
   expect(pseudoText(text).length).toBeGreaterThan(text.length * 1.3)
+})
+
+it('支持按语言复数规则选择形态并保留格式化数字', () => {
+  try {
+    choose('en')
+    expect(translateUI('list_older', { days: '1', count: 1 })).toBe('Older than 1 day')
+    expect(translateUI('list_older', { days: '7', count: 7 })).toBe('Older than 7 days')
+    expect(translateUI('statsPanel_times', { n: '1', count: 1 })).toBe('1 time')
+    expect(translateUI('statsPanel_times', { n: '1,234', count: 1234 })).toBe('1,234 times')
+    choose('ru')
+    expect(translateUI('layout_hours', { hours: '1', count: 1 })).toBe('Каждый 1 час')
+    expect(translateUI('layout_hours', { hours: '2', count: 2 })).toBe('Каждые 2 часа')
+    expect(translateUI('layout_hours', { hours: '6', count: 6 })).toBe('Каждые 6 часов')
+    choose('zh-Hans')
+    expect(translateUI('list_older', { days: '1', count: 1 })).toBe('早于 1 天')
+  } finally {
+    choose('zh-Hans')
+    localStorage.removeItem('fealdhord.ui-language')
+  }
 })

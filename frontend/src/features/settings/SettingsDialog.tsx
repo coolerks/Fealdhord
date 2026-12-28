@@ -36,7 +36,7 @@ import { TabsTrigger } from '@/components/ui/tabs'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { readerToolbarOptions } from '@/features/reader/toolbar-actions'
 import { chatToolbarOptions } from '@/features/chat/toolbar-actions'
-import { availableCodeTheme, codeThemeOptions } from '@/features/reader/code-themes'
+import { availableCodeTheme, codeThemeOptions, defaultCodeTheme } from '@/features/reader/code-themes'
 import { briefingOptions, TODAY_STYLES } from '@/features/today/today-types'
 import { ThemeSettingsSection } from '@/features/themes/ThemeSettingsSection'
 import { Switch } from '@/components/ui/switch'
@@ -460,6 +460,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
     (preferences.default_theme_density && preferences.default_theme_density !== 'default') ||
     (showWindowMaterialToggle && preferences.window_translucent_material === false)
 
+  const codeThemes = useMemo(
+    () => codeThemeOptions.map(option => option.value === defaultCodeTheme ? { ...option, label: t('layout_followApp') } : option),
+    [t],
+  )
   const body = <section ref={attachContent} className="settings-body" data-platform={platform} aria-label={title} />
   const content = createPortal(
     <div className="space-y-6">
@@ -722,7 +726,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <SettingRow>
               <FieldLabel htmlFor="reader-code-theme" className="font-normal">{t('layout_code')}</FieldLabel>
               <SearchableSelect id="reader-code-theme" label={t('layout_code')} className="min-w-44"
-                options={codeThemeOptions}
+                options={codeThemes}
                 value={availableCodeTheme(preferences.reader_code_theme)}
                 onValueChange={value => set('reader_code_theme', value)} />
             </SettingRow>
@@ -828,14 +832,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <SettingRow>
               <FieldLabel htmlFor="chat-code-theme" className="font-normal">{t('chatPref_theme')}</FieldLabel>
               <SearchableSelect id="chat-code-theme" label={t('chatPref_theme')} className="min-w-44"
-                options={codeThemeOptions}
+                options={codeThemes}
                 value={availableCodeTheme(preferences.chat_code_theme)}
                 onValueChange={value => set('chat_code_theme', value)} />
             </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="chat-file-preview-code-theme" className="font-normal">{t('chatPref_preview')}</FieldLabel>
               <SearchableSelect id="chat-file-preview-code-theme" label={t('chatPref_preview')} className="min-w-44"
-                options={codeThemeOptions}
+                options={codeThemes}
                 value={availableCodeTheme(preferences.chat_file_preview_code_theme ?? 'app')}
                 onValueChange={value => set('chat_file_preview_code_theme', value)} />
             </SettingRow>
@@ -1161,7 +1165,7 @@ function AutoReadSettingsSection({ preferences, onPatch }: {
       }
       const affected = res.data?.affected ?? 0
       if (affected > 0) invalidateRSS(client)
-      void notify(affected > 0 ? t('prefs_done', {total:String(affected)}) : t('prefs_empty'))
+      void notify(affected > 0 ? t('prefs_done', { total: String(affected), count: affected }) : t('prefs_empty'))
     } finally {
       setRunning(false)
     }

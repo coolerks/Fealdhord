@@ -95,7 +95,7 @@ export function NotesView({ onOpenArticle }: { onOpenArticle: (articleId: string
         return
       }
       await native.copy(res.data.markdown)
-      void notify(t('notes_copied', {total: String(res.data.count)}))
+      void notify(t('notes_copied', { total: String(res.data.count), count: res.data.count }))
     } finally {
       setExporting(false)
     }

@@ -77,7 +77,8 @@ it('AI 正常回复完成短 Toast 仅在用户主动关闭时标为已读，超
 
 it('历史 AI 通知按当前语言显示并保留独立系统模板，未知类型和外部来源保留原文', () => {
   const item = { source: 'ai', kind: 'ai_approval' }
-  const text = localizedInboxText(item, key => en[key])
+  const messages: Record<string, string> = en
+  const text = localizedInboxText(item, key => messages[key] ?? key)
   expect(text?.title).toBe('AI permission required')
   expect(text?.system_title).toBe('AI awaiting confirmation')
   expect(localizedInboxText({ ...item, source: 'delivery' })).toBeUndefined()

@@ -683,7 +683,6 @@
   "prefs_threshold": "将早于以下天数的文章标为已读",
   "prefs_days": "{{total}} 天",
   "prefs_custom": "自定义天数",
-  "prefs_basis": "计时基准",
   "prefs_fetched": "按拉取时间（默认）",
   "prefs_published": "按发布时间",
   "prefs_skip": "跳过已收藏的文章",
@@ -3237,5 +3236,11 @@
   "glyph_server": "服务器",
   "glyph_layout": "排版",
   "glyph_upload": "上传",
-  "glyph_webhook": "接口"
+  "glyph_webhook": "接口",
+  "layout_followApp": "跟随应用",
+  "openui_yes": "是",
+  "openui_no": "否",
+  "openui_submitted": "已提交交互选择",
+  "openui_blank": "（空）",
+  "openui_listSep": "、"
 }
