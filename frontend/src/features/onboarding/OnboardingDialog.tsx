@@ -127,13 +127,14 @@ export function OnboardingDialog() {
                 {restoreMode && (
                   <Button
                     type="button"
-                    size="xs"
+                    size="icon-sm"
                     variant="ghost"
-                    className="-ml-2"
+                    className="-ml-2 size-7"
+                    aria-label={uiText('onboarding_backWelcome')}
+                    title={uiText('onboarding_backWelcome')}
                     onClick={() => setRestoreMode(false)}
                   >
-                    <ArrowLeft className="size-3.5" />
-                    {uiText('onboarding_backWelcome')}
+                    <ArrowLeft className="size-4" />
                   </Button>
                 )}
                 <DialogTitle className="text-[15px] font-semibold tracking-[-0.01em]">
