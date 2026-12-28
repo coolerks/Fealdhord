@@ -16,7 +16,7 @@ import { BookmarkPlus } from 'lucide-react'
 
 const groups: {title:'file'|'view'|'article'|'AI'|'window'|'help';sections:CommandID[][]}[] = [
  {title:'file',sections:[['feeds','categories','refresh'],['import-opml','export-opml'],['settings','close','quit']]},
- {title:'view',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark','theme-reset'],['fullscreen']]},
+ {title:'view',sections:[['all','unread','favorites','featured'],['list','masonry','sidebar','reader','palette'],['theme-system','theme-light','theme-dark','theme-reset']]},
  {title:'article',sections:[['previous','next'],['reader-mode','open-original'],['favorite','read']]},
  {title:'AI',sections:[['chat'],['ai','article-ai','translation'],['tool-permissions','mcp','skills','notifications']]},
  {title:'window',sections:[['minimize','maximize']]},

@@ -143,8 +143,6 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 	add(view, "theme-light", "")
 	add(view, "theme-dark", "")
 	add(view, "theme-reset", "")
-	view.AddSeparator()
-	view.AddRole(application.ToggleFullscreen)
 	reading := submenu("menu_article")
 	add(reading, "previous", "")
 	add(reading, "next", "")
@@ -191,10 +189,9 @@ func InstallMenu(app *application.App, developerMode bool, openDeveloperTools fu
 		application.HideOthers:       "menu_hideOthers",
 		application.UnHide:           "menu_showAll",
 		application.ServicesMenu:     "menu_services",
-		application.CloseWindow:      "cmd_close",
-		application.ToggleFullscreen: "cmd_fullscreen",
-		application.Minimise:         "cmd_minimize",
-		application.Zoom:             "cmd_maximize",
+		application.CloseWindow:  "cmd_close",
+		application.Minimise:     "cmd_minimize",
+		application.Zoom:         "cmd_maximize",
 	}
 	for role, key := range roles {
 		if item := menu.FindByRole(role); item != nil {
