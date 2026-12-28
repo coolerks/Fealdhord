@@ -427,7 +427,7 @@ export function NotificationSettings() {
               <SettingRow key={value.id}>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="truncate font-medium">
-                    {channels.data?.find(item => item.id === value.channel_id)?.name ?? uiText('common_channels')}
+                    {value.channel_id === BUILTIN_INBOX_CHANNEL_ID ? uiText('scheduled_inbox') : channels.data?.find(item => item.id === value.channel_id)?.name ?? uiText('common_channels')}
                     {value.recipient_target && ` · ${value.recipient_target}`}
                   </p>
                   <p className="text-xs text-muted-foreground tabular-nums">{time(value.created_at, locale)}</p>

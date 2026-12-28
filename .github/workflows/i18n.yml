@@ -16,12 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm run i18n:check
       - run: npm run i18n:lint
-        env:
-          I18N_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

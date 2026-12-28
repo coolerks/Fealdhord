@@ -35,12 +35,32 @@ export function detect(tags: readonly string[]): Locale {
 const resources = Object.fromEntries(Object.entries(
   import.meta.glob<typeof base>('./locales/*.json', { eager: true, import: 'default' }),
 ).map(([path, translation]) => [path.slice('./locales/'.length, -5), { translation }]))
+// 仅开发构建按需扩展文案，不改变语言选择、插值、链接和可复制指令。
+export function pseudoText(text: string) {
+  return '⟦' + text + ' ' + '·'.repeat(Math.ceil(Array.from(text).length * 0.35)) + '⟧'
+}
+if (import.meta.env.DEV && import.meta.env.VITE_I18N_PSEUDO === '1') {
+  for (const resource of Object.values(resources)) {
+    resource.translation = Object.fromEntries(
+      Object.entries(resource.translation).map(([key, value]) => [key, pseudoText(value)]),
+    ) as typeof base
+  }
+}
 const key = 'fealdhord.ui-language'
+// 仅检查已知旧版客户端存储键，不读取分类内容或将选择写入共享账户。
+function hasLegacyPreferences() {
+  const keys = ['fealdhord.command-palette.recent.v1', 'fealdhord.category-tracking.v1', 'overview.more', 'overview.autoTranslate']
+  if (keys.some(name => localStorage.getItem(name) !== null)) return true
+  for (let i = 0; i < localStorage.length; i++) {
+    if (/^overview\.(visit|range)\./.test(localStorage.key(i) ?? '')) return true
+  }
+  return false
+}
 function read(): Choice {
   try {
     const stored = localStorage.getItem(key)
     if (stored && supported(stored)) return stored
-    if (!stored && localStorage.getItem('fealdhord.command-palette.recent.v1')) return 'zh-Hans'
+    if (!stored && hasLegacyPreferences()) return 'zh-Hans'
   } catch { /* 存储不可用时保留当前会话选择 */ }
   return 'system'
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { choose, detect, languageOptions, startLanguage, useLanguage, useUI } from './index'
+import { choose, detect, languageOptions, pseudoText, startLanguage, useLanguage, useUI } from './index'
 
 it('按首选顺序识别脚本、地区及无效输入', () => {
   expect(detect(['bad!', 'it-IT', 'de-AT', 'fr'])).toBe('de')
@@ -41,4 +41,44 @@ it('十语切换、重启恢复与系统变化', () => {
     choose('zh-Hans')
     localStorage.removeItem('fealdhord.ui-language')
   }
+})
+
+it('语言自称为纯文字，提供语言代码与中英文搜索词', () => {
+  expect(languageOptions.map(option => option.label)).toEqual([
+    'English', '简体中文', '繁體中文', '日本語', '한국어', 'Español', 'Français', 'Deutsch', 'Português', 'Русский',
+  ])
+  for (const { value, keywords } of languageOptions) {
+    expect(keywords).toContain(value)
+    expect(keywords.some(term => /[a-z]/i.test(term) && term !== value)).toBe(true)
+    expect(keywords.some(term => /\p{Script=Han}/u.test(term))).toBe(true)
+  }
+})
+
+it('旧分类偏好保留简中，显式跟随系统优先，其他客户端设置不受影响', () => {
+  const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko'])
+  const key = 'fealdhord.ui-language'
+  localStorage.removeItem(key)
+  localStorage.setItem('overview.more', 'cards')
+  const stop = startLanguage()
+  try {
+    expect(document.documentElement.lang).toBe('zh-Hans')
+    choose('system')
+    expect(document.documentElement.lang).toBe('ko')
+    localStorage.setItem(key, 'de')
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(document.documentElement.lang).toBe('de')
+    expect(localStorage.getItem('overview.more')).toBe('cards')
+  } finally {
+    stop()
+    languages.mockRestore()
+    choose('zh-Hans')
+    localStorage.removeItem(key)
+    localStorage.removeItem('overview.more')
+  }
+})
+
+it('伪本地化保留插值、复制指令及链接并扩展长度', () => {
+  const text = 'Send `{{command}}` [Help](https://example.org)'
+  expect(pseudoText(text)).toContain(text)
+  expect(pseudoText(text).length).toBeGreaterThan(text.length * 1.3)
 })

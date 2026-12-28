@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 const mode = process.argv[2]
@@ -21,15 +21,22 @@ for (const code of codes) {
 if (readdirSync(dir).filter(name => name.endsWith('.json')).length !== codes.length) errors.push('资源文件与语言清单不一致')
 console.log(`${codes.length} 种语言，每种应有 ${Object.keys(canonical).length} 个键`)
 if (mode !== 'check') {
-  const base = process.env.I18N_BASE || 'HEAD'
   const paths = ['src/**/*.tsx', 'src/*.tsx', ':!src/**/*.test.tsx', ':!src/*.test.tsx', ':!src/demo/**', ':!src/components/icons/**']
-  const git = (...params) => execFileSync('git', params, {encoding:'utf8', maxBuffer: 32 * 1024 * 1024})
-  const lines = mode === 'report'
-    ? git('ls-files', '--', ...paths).trim().split('\n').flatMap(file => readFileSync(file,'utf8').split('\n'))
-    : git('diff', '--unified=0', base, '--', ...paths).split('\n').filter(line => line.startsWith('+'))
-  const matches = lines.filter(line => /(?:>\s*|(?:label|title|placeholder|aria-label|alt)=["'])\p{Script=Han}/u.test(line))
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths], { encoding: 'utf8' })
+  const matches = []
+  for (const file of files.split('\0').filter(Boolean)) {
+    if (!existsSync(file)) continue
+    const lines = readFileSync(file, 'utf8').split('\n')
+    for (const [index, line] of lines.entries()) {
+      if (/^\s*(?:\/\/|\/\*|\*|\{\/\*)/.test(line)) continue
+      if (/(?:>\s*|(?:label|title|placeholder|aria-label|alt|description|cancelLabel|confirmLabel)\s*=\s*\{?\s*["']|(?:toastFeedback|notify)\(\s*["'])\p{Script=Han}/u.test(line)) {
+        matches.push(file + ':' + (index + 1) + ' ' + line.trim().slice(0, 120))
+      }
+    }
+  }
   console.log(`直接中文 JSX 文案候选行数 ${matches.length}`)
   if (mode === 'lint') errors.push(...matches)
+  else if (matches.length) console.log(matches.join('\n'))
 }
 if (errors.length) {
   console.error(errors.join('\n'))
