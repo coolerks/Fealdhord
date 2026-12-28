@@ -1,3 +1,4 @@
+import { translateUI } from '@/i18n'
 import { native } from './native'
 import * as libraryAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
 
@@ -306,13 +307,14 @@ async function inlineImagesAsBase64(html: string): Promise<string> {
       const res = await libraryAPI.FetchImageDataURI({ url: src })
       if (res.ok) dataURI = res.data?.data_uri ?? ''
     }
-    if (!dataURI) throw new Error('有图片无法内联。可重试或改用在线图片链接。')
+    if (!dataURI) throw new Error(translateUI('exportUI_inlineFailed'))
     img.setAttribute('src', dataURI)
   }
   return template.innerHTML
 }
 
 export async function buildStandaloneHTML(options: {
+  locale?: string
   title: string
   metaHTML?: string
   bodyHTML: string
@@ -330,7 +332,7 @@ export async function buildStandaloneHTML(options: {
     if (style.fontFamily) fontOverrideCSS = `\nbody { ${style.cssText.replace(/</g, '\\3c ')} }`
   }
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="${escapeHTML(options.locale || document.documentElement.lang || 'en')}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

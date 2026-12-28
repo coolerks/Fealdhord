@@ -12,11 +12,13 @@ describe('copy-export', () => {
 
   it('builds standalone HTML with inline CSS and sanitized filename', async () => {
     const html = await buildStandaloneHTML({
+      locale: 'zh-Hant',
       title: 'Test <Article>',
       metaHTML: '来源：Feed',
       bodyHTML: '<p>Body</p>',
       imageMode: 'url',
     })
+    expect(html).toContain('<html lang="zh-Hant">')
     expect(html).toContain('<style>')
     expect(html).toContain('Test &lt;Article&gt;')
     expect(html).toContain('<p>Body</p>')
