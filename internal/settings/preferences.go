@@ -110,6 +110,7 @@ type Preferences struct {
 	TodayBriefingRefreshHours   int                     `json:"today_briefing_refresh_hours"`
 	TodayExcludedCategories     []string                `json:"today_excluded_categories"`
 	TodayExcludedFeeds          []string                `json:"today_excluded_feeds"`
+	OnboardingCompleted         bool                    `json:"onboarding_completed"`
 }
 
 const (

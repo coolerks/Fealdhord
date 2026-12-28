@@ -16,7 +16,7 @@ import { useWorkspace } from '@/stores/workspace'
 import { selectOutline } from './selection'
 
 const pageSize = 200
-export function TransferPanel() {
+export function TransferPanel({ mode = 'full' }: { mode?: 'full' | 'import-only' } = {}) {
   const uiText = useUI()
   const locale = useLocale()
   const statuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
@@ -184,9 +184,11 @@ export function TransferPanel() {
           <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('import') }}>
             <AnimatedGlyph meaning="upload" />{uiText('menu_import')}
           </Button>
-          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('export') }}>
-            <AnimatedGlyph meaning="download" />{uiText('menu_export')}
-          </Button>
+          {mode === 'full' && (
+            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { void choose('export') }}>
+              <AnimatedGlyph meaning="download" />{uiText('menu_export')}
+            </Button>
+          )}
           {(busy || preview) && <Button size="sm" variant="ghost" onClick={cancel}>{uiText('list_cancel')}</Button>}
         </div>
       </SettingRow>

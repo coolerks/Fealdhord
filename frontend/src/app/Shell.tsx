@@ -61,6 +61,9 @@ const ArticleShareDialog = lazy(() => import('@/features/notifications/ArticleSh
 const NotesView = lazy(() => import('@/features/notes/NotesView').then(module => ({ default: module.NotesView })))
 const TodayView = lazy(() => import('@/features/today/TodayView').then(module => ({ default: module.TodayView })))
 const SaveURLDialog = lazy(() => import('@/features/articles/SaveURLDialog').then(module => ({ default: module.SaveURLDialog })))
+const OnboardingDialog = lazy(() => import('@/features/onboarding/OnboardingDialog').then(module => ({ default: module.OnboardingDialog })))
+
+import * as aiConfigAPI from '../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
 
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { invalidateRSS } from '@/lib/refresh'
@@ -128,6 +131,8 @@ export function Shell() {
   const showSettings = useWorkspace(state => state.showSettings)
   const helpOpen=useWorkspace(state=>state.helpOpen)
   const diagnosticsOpen = useWorkspace(state => state.diagnosticsOpen)
+  const onboardingOpen = useWorkspace(state => state.onboardingOpen)
+  const openOnboarding = useWorkspace(state => state.openOnboarding)
   const commandError=useWorkspace(state=>state.commandError)
   const settingsOpen = useWorkspace(state => state.settingsOpen)
   const settingsWorkspace = useWorkspace(state => state.settingsOpen && state.settingsPresentation === 'full')
@@ -168,6 +173,26 @@ export function Shell() {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [openSaveURL, preferences.clipboard_watch_enabled, uiText])
+  const onboardingChecked = useRef(false)
+  useEffect(() => {
+    if (onboardingChecked.current || isDemoMode() || preferences.onboarding_completed) return
+    onboardingChecked.current = true
+    let cancelled = false
+    void Promise.all([
+      rssAPI.list().catch(() => null),
+      aiConfigAPI.List().catch(() => null),
+    ]).then(([feeds, ai]) => {
+      if (cancelled) return
+      const hasFeeds = Boolean(feeds?.items?.some(feed => !feed.archived && !feed.system_kind))
+      const hasAI = Boolean((ai?.providers?.length ?? 0) > 0 || (ai?.models?.length ?? 0) > 0)
+      if (hasFeeds || hasAI) {
+        patch({ onboarding_completed: true })
+      } else {
+        openOnboarding()
+      }
+    })
+    return () => { cancelled = true }
+  }, [openOnboarding, patch, preferences.onboarding_completed])
   useEffect(() => {
     if (saveStatus === 'error') void notify(uiText('shell_prefs'), uiText('shell_retryPrefs'), true)
   }, [saveStatus, uiText])
@@ -889,6 +914,7 @@ export function Shell() {
         {(globalChat || chatReady) && <GlobalChat sidebar={chatSidebar} collapsed={preferences.sidebar_collapsed}
           active={globalChat} suspended={settingsWorkspace} theme={preferences.chat_code_theme} motionMode={mode} onReady={setChatReady} />}
         {settingsOpen && <SettingsDialog sidebar={settingsSidebar} motionMode={mode} />}{paletteOpen && <CommandPalette />}
+        {onboardingOpen && <OnboardingDialog />}
         {saveURLOpen && (
           <SaveURLDialog
             key={saveURLInitial || 'save-url'}

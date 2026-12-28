@@ -110,6 +110,7 @@ export function createInitialDemoPreferences(): Preferences {
     today_briefing_refresh_hours: 2,
     today_excluded_categories: [],
     today_excluded_feeds: [],
+    onboarding_completed: true,
   }
 }
 

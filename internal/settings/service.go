@@ -73,6 +73,7 @@ func (s *Service) Get(ctx context.Context) Result {
 	prefs := Defaults()
 	prefs.ReaderLayout = ""           // 区分旧偏好缺字段与明确选择铺满。
 	prefs.SystemNotificationMode = "" // 区分旧偏好缺字段与新安装默认值。
+	prefs.OnboardingCompleted = record.Revision > 0 // 旧版已保存过偏好的用户升级后默认视作已完成引导，避免打扰。
 	if err := json.Unmarshal([]byte(record.JSON), &prefs); err != nil {
 		return failure("ConfigurationError", "本地设置格式损坏，请恢复备份。", false)
 	}
@@ -190,9 +191,13 @@ func (s *Service) Update(ctx context.Context, req UpdateRequest) Result {
 	if s.hooks.LogPreferencesSaved != nil {
 		s.hooks.LogPreferencesSaved(req.Preferences, req.Revision+1)
 	}
+	previous := Defaults()
+	previous.OnboardingCompleted = record.Revision > 0
+	decodeErr := json.Unmarshal([]byte(record.JSON), &previous)
+	if decodeErr == nil && !previous.OnboardingCompleted && req.Preferences.OnboardingCompleted {
+		slog.InfoContext(ctx, "新手引导已完成", "component", "settings", "revision", req.Revision+1)
+	}
 	if s.hooks.MediaChanged != nil || s.hooks.DeveloperModeChanged != nil || s.hooks.AutoReadChanged != nil {
-		previous := Defaults()
-		decodeErr := json.Unmarshal([]byte(record.JSON), &previous)
 		if s.hooks.MediaChanged != nil && (decodeErr != nil || previous.RemoteImages != req.Preferences.RemoteImages || previous.MediaCacheEnabled != req.Preferences.MediaCacheEnabled || previous.WebImageFallback != req.Preferences.WebImageFallback) {
 			s.hooks.MediaChanged(ctx, req.Preferences)
 		}

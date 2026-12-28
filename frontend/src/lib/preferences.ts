@@ -24,6 +24,7 @@ function normalizeSnapshot(snapshot: NativeSnapshot): Snapshot {
       bell_badge_mode: preferences.bell_badge_mode || 'count',
       ai_completion_notifications_enabled: preferences.ai_completion_notifications_enabled ?? true,
       command_palette_show_tabs: preferences.command_palette_show_tabs ?? true,
+      onboarding_completed: preferences.onboarding_completed ?? false,
     },
   }
 }

@@ -44,6 +44,7 @@ type Workspace = {
   searchOpen: boolean
   helpOpen: boolean
   diagnosticsOpen: boolean
+  onboardingOpen: boolean
   saveURLOpen: boolean
   saveURLInitial: string
   commandError: string | null
@@ -60,6 +61,8 @@ type Workspace = {
   openPalette: (tab?: Workspace['paletteInitialTab']) => void
   closeSettings: () => void
   setNotificationsOpen: (open: boolean) => void
+  openOnboarding: () => void
+  closeOnboarding: () => void
   openSaveURL: (url?: string) => void
   closeSaveURL: () => void
 }
@@ -76,7 +79,7 @@ export function restoreSettingsFocus() {
 
 export const useWorkspace = create<Workspace>((set, get) => ({
   preferences: null, revision: 0, version: 0, savedVersion: 0, saveError: null, saveStatus: 'saved',
-  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, openArticleRequest: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
+  search: '', sort: 'relevance', activeArticleQueryKey:null,readerModeRequestID:null,readerFindRequest:null,transferIntent:null,readFilter:'all',favoriteFilter:'all', settingsTab: 'general', archivesTab: 'articles', settingsHighlight: null, openArticleRequest: null, settingsOpen: false, settingsPresentation: 'full', notificationsOpen: false, paletteOpen: false, paletteInitialTab: 'all', searchOpen: false, aiOpen: false, helpOpen: false, diagnosticsOpen: false, onboardingOpen: false, saveURLOpen: false, saveURLInitial: '', commandError: null,
   initialize(snapshot) {
     const current = new PreferenceWriter(snapshot, preferencesAPI.update, preferencesAPI.get,
       (saved, version) => {
@@ -157,6 +160,12 @@ export const useWorkspace = create<Workspace>((set, get) => ({
   },
   setNotificationsOpen(open) {
     set({ notificationsOpen: open })
+  },
+  openOnboarding() {
+    set({ onboardingOpen: true, settingsOpen: false, paletteOpen: false })
+  },
+  closeOnboarding() {
+    set({ onboardingOpen: false })
   },
   openSaveURL(url = '') {
     set({ saveURLOpen: true, saveURLInitial: url.trim() })

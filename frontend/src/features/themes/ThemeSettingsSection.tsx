@@ -30,7 +30,7 @@ import { useMediaQuery } from '@/lib/environment'
 import { runCommand } from '@/lib/commands'
 import { toast } from '@/components/ui/toast-manager'
 
-function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
+export function MiniThemeSwatch({ palette }: { palette: PreviewPalette }) {
   const bg = palette.background || '#ffffff'
   const sidebar = palette.sidebar || '#f1f1f2'
   const titlebar = palette.titlebar || sidebar

@@ -156,7 +156,7 @@ export function isProviderConfigured(guide: ProviderGuide | undefined, config?: 
   return Boolean(config.hasSecret && (!guide.appIDLabel || config.appId))
 }
 
-export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; disabled?: boolean }) {
+export function FreeProviderTestRow({ engineId, disabled, onOpenProxy }: { engineId: string; disabled?: boolean; onOpenProxy?: () => void }) {
   const uiText = useUI()
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<TestResult | null>(null)
@@ -192,12 +192,12 @@ export function FreeProviderTestRow({ engineId, disabled }: { engineId: string; 
           {testing ? uiText('backupUI_testing') : uiText('backupUI_test')}
         </Button>
       </div>
-      {testResult && <ProviderTestBanner result={testResult} />}
+      {testResult && <ProviderTestBanner result={testResult} onOpenProxy={onOpenProxy} />}
     </div>
   )
 }
 
-export function ProviderTestBanner({ result }: { result: TestResult }) {
+export function ProviderTestBanner({ result, onOpenProxy }: { result: TestResult; onOpenProxy?: () => void }) {
   const uiText = useUI()
   const locale = useLocale()
   if (result.ok) {
@@ -208,7 +208,16 @@ export function ProviderTestBanner({ result }: { result: TestResult }) {
     )
   }
   const msg = result.errorCode ? translationErrorMessage(new Error(result.errorCode)) : uiText('modelUI_testFailed')
-  return <FieldError>{msg}</FieldError>
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <FieldError>{msg}</FieldError>
+      {onOpenProxy && (
+        <Button type="button" variant="link" size="xs" className="h-auto p-0 text-xs" onClick={onOpenProxy}>
+          {uiText('onboarding_openProxy')}
+        </Button>
+      )}
+    </div>
+  )
 }
 
 export function ProviderConfigDialog({
@@ -219,6 +228,7 @@ export function ProviderConfigDialog({
   open,
   onOpenChange,
   onSaved,
+  onOpenProxy,
 }: {
   mode: 'add' | 'edit'
   engineId?: string
@@ -227,6 +237,7 @@ export function ProviderConfigDialog({
   open: boolean
   onOpenChange(open: boolean): void
   onSaved(saved: ProviderConfig): void
+  onOpenProxy?: () => void
 }) {
   const uiText = useUI()
   const defaultSelected = initialEngineId || availableIds?.[0] || ''
@@ -464,7 +475,7 @@ export function ProviderConfigDialog({
             </>
           )}
 
-          {testResult && <ProviderTestBanner result={testResult} />}
+          {testResult && <ProviderTestBanner result={testResult} onOpenProxy={onOpenProxy} />}
           {save.isError && <FieldError>{translationErrorMessage(save.error)}</FieldError>}
         </FieldGroup>
         </DialogBody>

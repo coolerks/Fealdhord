@@ -443,3 +443,53 @@ func TestChatRuntimeLimitsDefaultAndPersistIndependently(t *testing.T) {
 		t.Fatalf("无效限额应被拒绝：%+v", result)
 	}
 }
+
+func TestOnboardingCompletedDefaultsAndLegacyUpgrade(t *testing.T) {
+	ctx := t.Context()
+	store := openTestStore(t, filepath.Join(t.TempDir(), "onboarding.db"))
+	service := NewService(store)
+
+	// 1. 全新安装：revision=0 且 onboarding_completed 默认 false
+	initial := service.Get(ctx)
+	if !initial.OK || initial.Data.Revision != 0 || initial.Data.Preferences.OnboardingCompleted {
+		t.Fatalf("全新安装应默认未完成新手引导：%+v", initial)
+	}
+
+	// 2. 引导中途修改其他偏好但仍未完成引导，重读仍保持 false
+	prefs := initial.Data.Preferences
+	prefs.Theme = "dark"
+	mid := service.Update(ctx, UpdateRequest{Preferences: prefs, Revision: initial.Data.Revision})
+	if !mid.OK {
+		t.Fatalf("中途保存偏好失败：%+v", mid)
+	}
+	midReloaded := NewService(store).Get(ctx)
+	if !midReloaded.OK || midReloaded.Data.Preferences.OnboardingCompleted {
+		t.Fatalf("未完成引导时保存其他偏好不应误标为已完成：%+v", midReloaded)
+	}
+
+	// 3. 显式标记完成引导后持久化为 true
+	prefs = midReloaded.Data.Preferences
+	prefs.OnboardingCompleted = true
+	done := service.Update(ctx, UpdateRequest{Preferences: prefs, Revision: midReloaded.Data.Revision})
+	if !done.OK {
+		t.Fatalf("标记完成引导失败：%+v", done)
+	}
+	doneReloaded := NewService(store).Get(ctx)
+	if !doneReloaded.OK || !doneReloaded.Data.Preferences.OnboardingCompleted {
+		t.Fatalf("引导完成状态未持久化：%+v", doneReloaded)
+	}
+
+	// 4. 老用户升级：revision > 0 但旧 JSON 不含 onboarding_completed 字段，读取应默认视作已完成
+	legacyStore := openTestStore(t, filepath.Join(t.TempDir(), "legacy-onboarding.db"))
+	legacyJSON, err := json.Marshal(map[string]any{"theme": "light"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := legacyStore.SavePreferences(ctx, string(legacyJSON), 0, 1); err != nil || !ok {
+		t.Fatalf("写入旧版偏好失败：ok=%v err=%v", ok, err)
+	}
+	legacy := NewService(legacyStore).Get(ctx)
+	if !legacy.OK || legacy.Data.Revision != 1 || !legacy.Data.Preferences.OnboardingCompleted {
+		t.Fatalf("老用户升级缺少 onboarding_completed 字段时应默认视作已完成：%+v", legacy)
+	}
+}

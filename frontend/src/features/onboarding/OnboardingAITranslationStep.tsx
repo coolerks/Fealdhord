@@ -1,0 +1,405 @@
+import { useLocale, useUI } from '@/i18n'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { AnimatedGlyph } from '@/components/animated-glyph'
+import { Button } from '@/components/ui/button'
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { SearchableSelect } from '@/components/ui/searchable-select'
+import { TabsTrigger } from '@/components/ui/tabs'
+import { SettingCard, SettingRow, SettingSection, StatusBadge } from '@/features/settings/settings-primitives'
+import {
+  FreeProviderTestRow,
+  isProviderConfigured,
+  ProviderConfigDialog,
+  providerGuides,
+  ProviderTestBanner,
+} from '@/features/article-ai/TranslationProviderConfig'
+import { useArticleAISettings, useArticleAISettingsQueue } from '@/features/article-ai/settings-query'
+import { translationProviderConfigsKey } from '@/features/article-ai/TranslationSettings'
+import { aiConfigurationKey } from '@/lib/ai-configuration'
+import { invalidateRSS } from '@/lib/refresh'
+import {
+  defaultTranslationLanguages,
+  localizedProviders,
+  translationAPI,
+  translationErrorMessage,
+  type ProviderConfig,
+  type TestResult,
+} from '@/lib/translation-api'
+import * as aiAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api'
+import { SetTranslationMethod } from '../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api'
+
+interface AIPreset {
+  id: string
+  label: string
+  protocol: 'chat_completions' | 'responses' | 'messages'
+  baseUrl: string
+  defaultModel: string
+}
+
+const AI_PRESETS: AIPreset[] = [
+  { id: 'openai', label: 'OpenAI', protocol: 'responses', baseUrl: 'https://api.openai.com/v1', defaultModel: 'gpt-4o-mini' },
+  { id: 'anthropic', label: 'Anthropic', protocol: 'messages', baseUrl: 'https://api.anthropic.com', defaultModel: 'claude-sonnet-4-20250514' },
+  { id: 'deepseek', label: 'DeepSeek', protocol: 'chat_completions', baseUrl: 'https://api.deepseek.com/v1', defaultModel: 'deepseek-chat' },
+  { id: 'gemini', label: 'Google Gemini', protocol: 'chat_completions', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', defaultModel: 'gemini-2.5-flash' },
+  { id: 'openrouter', label: 'OpenRouter', protocol: 'chat_completions', baseUrl: 'https://openrouter.ai/api/v1', defaultModel: 'openai/gpt-4o-mini' },
+  { id: 'ollama', label: 'Ollama (Local)', protocol: 'chat_completions', baseUrl: 'http://127.0.0.1:11434/v1', defaultModel: 'llama3.2' },
+]
+
+function aiErrorKey(error: unknown) {
+  const message = error instanceof Error ? error.message : ''
+  if (message.includes('CredentialRequired')) return 'modelUI_credentialRequired' as const
+  if (message.includes('CredentialError')) return 'modelUI_credentialError' as const
+  if (message.includes('AuthenticationError')) return 'chatError_AuthenticationError' as const
+  if (message.includes('RateLimitError')) return 'modelUI_rate' as const
+  if (message.includes('Timeout')) return 'modelUI_timeout' as const
+  if (message.includes('Provider')) return 'modelUI_providerError' as const
+  if (message.includes('ValidationError')) return 'modelUI_validation' as const
+  return 'modelUI_failed' as const
+}
+
+export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () => void }) {
+  const uiText = useUI()
+  const locale = useLocale()
+  const queryClient = useQueryClient()
+  const [activeTab, setActiveTab] = useState<'ai' | 'translation'>('ai')
+
+  // AI 服务状态
+  const aiConfig = useQuery({ queryKey: aiConfigurationKey, queryFn: () => aiAPI.List(), retry: false })
+  const [presetId, setPresetId] = useState('openai')
+  const [providerName, setProviderName] = useState(AI_PRESETS[0].label)
+  const [protocol, setProtocol] = useState<'chat_completions' | 'responses' | 'messages'>(AI_PRESETS[0].protocol)
+  const [baseUrl, setBaseUrl] = useState(AI_PRESETS[0].baseUrl)
+  const [apiKey, setApiKey] = useState('')
+  const [modelId, setModelId] = useState(AI_PRESETS[0].defaultModel)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiStatus, setAiStatus] = useState<{ ok: boolean; message: string } | null>(null)
+
+  // 翻译服务状态
+  const articleSettings = useArticleAISettings()
+  const { value: translationSettings, enqueueSave } = useArticleAISettingsQueue(articleSettings.data)
+  const providerConfigsQuery = useQuery({
+    queryKey: translationProviderConfigsKey,
+    queryFn: async () => (await translationAPI.listProviderConfigs()) ?? [],
+    retry: false,
+  })
+  const [dialogState, setDialogState] = useState<{ mode: 'add' } | { mode: 'edit'; config: ProviderConfig } | null>(null)
+  const [testingId, setTestingId] = useState<string | null>(null)
+  const [testResults, setTestResults] = useState<Record<string, TestResult>>({})
+  const [savingEngine, setSavingEngine] = useState(false)
+  const [engineError, setEngineError] = useState('')
+
+  const providers = aiConfig.data?.providers ?? []
+  const models = aiConfig.data?.models ?? []
+  const assignments = aiConfig.data?.assignments ?? []
+
+  function applyPreset(nextId: string) {
+    setPresetId(nextId)
+    setAiStatus(null)
+    const preset = AI_PRESETS.find(item => item.id === nextId)
+    if (preset) {
+      setProviderName(preset.label)
+      setProtocol(preset.protocol)
+      setBaseUrl(preset.baseUrl)
+      setModelId(preset.defaultModel)
+    }
+  }
+
+  async function saveAndTestAI() {
+    if (aiBusy || !providerName.trim() || !baseUrl.trim() || !modelId.trim()) return
+    setAiBusy(true)
+    setAiStatus(null)
+    try {
+      const savedProvider = await aiAPI.SaveProvider({
+        id: '',
+        revision: 0,
+        name: providerName.trim(),
+        protocol,
+        baseUrl: baseUrl.trim(),
+        enabled: true,
+        hasCredential: false,
+        apiKey: apiKey.trim() || null,
+      })
+      const savedModel = await aiAPI.SaveModel({
+        id: '',
+        providerId: savedProvider.id,
+        name: modelId.trim(),
+        displayName: modelId.trim(),
+        enabled: true,
+        revision: 0,
+        reasoningLevels: null,
+      })
+      await aiAPI.TestConnection(savedModel.id)
+
+      // 仅为尚未分配的默认用途分配新模型
+      const assignedTasks = new Set(assignments.map(item => item.task))
+      for (const task of ['chat', 'summary', 'overview', 'translation'] as const) {
+        if (!assignedTasks.has(task)) {
+          await aiAPI.Assign(task, savedModel.id)
+        }
+      }
+
+      await queryClient.invalidateQueries({ queryKey: aiConfigurationKey })
+      invalidateRSS(queryClient)
+      setApiKey('')
+      setAiStatus({ ok: true, message: uiText('onboarding_aiTestSuccess') })
+    } catch (error) {
+      await queryClient.invalidateQueries({ queryKey: aiConfigurationKey })
+      setAiStatus({ ok: false, message: uiText(aiErrorKey(error)) })
+    } finally {
+      setAiBusy(false)
+    }
+  }
+
+  // 翻译引擎选项
+  const allProviders = localizedProviders(uiText)
+  const byokProviders = allProviders.filter(item => item.group === 'byok')
+  const freeProviders = allProviders.filter(item => item.group === 'free')
+  const guides = providerGuides(uiText)
+  const configuredProviders = providerConfigsQuery.data ?? []
+  const configuredIds = new Set(configuredProviders.map(item => item.id))
+  const remainingBYOKIds = byokProviders.map(item => item.id).filter(id => !configuredIds.has(id))
+  const enabledModels = models.filter(m => m.enabled)
+  const assignedTranslationModel = assignments.find(a => a.task === 'translation')?.modelId ?? ''
+  const selectedEngineValue =
+    translationSettings?.translationEngine === 'ai'
+      ? (assignedTranslationModel ? `ai:${assignedTranslationModel}` : '')
+      : (translationSettings?.translationEngine || 'google')
+  const isFreeSelected = freeProviders.some(p => p.id === selectedEngineValue)
+
+  const engineOptions = [
+    ...freeProviders.map(p => ({ value: p.id, label: p.label })),
+    ...configuredProviders
+      .filter(cfg => isProviderConfigured(guides[cfg.id], cfg))
+      .map(cfg => ({ value: cfg.id, label: allProviders.find(p => p.id === cfg.id)?.label ?? cfg.id })),
+    ...enabledModels.map(m => ({ value: `ai:${m.id}`, label: `AI · ${m.displayName || m.name}` })),
+  ]
+
+  function handleEngineChange(next: string) {
+    if (!next || !translationSettings || next === selectedEngineValue || savingEngine) return
+    const engine = next.startsWith('ai:') ? 'ai' : next
+    const targetModelId = engine === 'ai' ? next.slice(3) : ''
+    setSavingEngine(true)
+    setEngineError('')
+    enqueueSave(current => current, {
+      commit: current => SetTranslationMethod(engine, targetModelId, current.revision),
+      failureMessage: uiText('translateUI_switchError'),
+      onSuccess: () => {
+        setSavingEngine(false)
+        if (targetModelId) void queryClient.invalidateQueries({ queryKey: aiConfigurationKey })
+      },
+      onError: () => {
+        setSavingEngine(false)
+        setEngineError(uiText('translateUI_switchError'))
+      },
+    })
+  }
+
+  async function runProviderTest(id: string) {
+    setTestingId(id)
+    try {
+      const res = await translationAPI.testProvider(id, null)
+      setTestResults(prev => ({ ...prev, [id]: res }))
+    } catch (error) {
+      setTestResults(prev => ({
+        ...prev,
+        [id]: { ok: false, latencyMs: 0, errorCode: 'ProviderHTTPError', errorDetail: translationErrorMessage(error) },
+      }))
+    } finally {
+      setTestingId(current => (current === id ? null : current))
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <ChoiceTabs value={activeTab} onValueChange={v => { if (v === 'ai' || v === 'translation') setActiveTab(v) }}>
+        <TabsTrigger value="ai"><AnimatedGlyph meaning="ai" />{uiText('onboarding_aiTab')}</TabsTrigger>
+        <TabsTrigger value="translation"><AnimatedGlyph meaning="languages" />{uiText('onboarding_translationTab')}</TabsTrigger>
+      </ChoiceTabs>
+
+      {activeTab === 'ai' && (
+        <div className="space-y-4">
+          {(providers.length > 0 || models.length > 0) && (
+            <SettingCard>
+              <SettingRow>
+                <span className="text-[13px]">
+                  {uiText('onboarding_aiConfiguredCount', {
+                    providers: providers.length.toLocaleString(locale),
+                    models: models.length.toLocaleString(locale),
+                  })}
+                </span>
+                <StatusBadge tone="active">{uiText('modelUI_connected')}</StatusBadge>
+              </SettingRow>
+            </SettingCard>
+          )}
+
+          <SettingCard className="p-3.5 space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="ob-ai-preset">{uiText('onboarding_aiPreset')}</FieldLabel>
+                <SearchableSelect
+                  id="ob-ai-preset"
+                  label={uiText('onboarding_aiPreset')}
+                  className="w-full"
+                  disabled={aiBusy}
+                  value={presetId}
+                  options={[
+                    ...AI_PRESETS.map(p => ({ value: p.id, label: p.label })),
+                    { value: 'custom', label: uiText('onboarding_aiPresetCustom') },
+                  ]}
+                  onValueChange={applyPreset}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="ob-ai-name">{uiText('onboarding_aiProviderName')}</FieldLabel>
+                <Input id="ob-ai-name" disabled={aiBusy} value={providerName} onChange={e => setProviderName(e.target.value)} />
+              </Field>
+              <Field className="sm:col-span-2">
+                <FieldLabel htmlFor="ob-ai-url">{uiText('onboarding_aiBaseUrl')}</FieldLabel>
+                <Input id="ob-ai-url" type="url" disabled={aiBusy} value={baseUrl} onChange={e => setBaseUrl(e.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="ob-ai-key">{uiText('onboarding_aiApiKey')}</FieldLabel>
+                <Input id="ob-ai-key" type="password" disabled={aiBusy} value={apiKey} placeholder="sk-..." onChange={e => setApiKey(e.target.value)} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="ob-ai-model">{uiText('onboarding_aiModelId')}</FieldLabel>
+                <Input id="ob-ai-model" disabled={aiBusy} value={modelId} onChange={e => setModelId(e.target.value)} />
+              </Field>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div className="min-w-0 flex-1">
+                {aiStatus && (
+                  aiStatus.ok ? (
+                    <p role="status" className="text-xs text-emerald-600 dark:text-emerald-400">{aiStatus.message}</p>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <FieldError>{aiStatus.message}</FieldError>
+                      <Button type="button" variant="link" size="xs" className="h-auto p-0 text-xs" onClick={onOpenProxy}>
+                        {uiText('onboarding_openProxy')}
+                      </Button>
+                    </div>
+                  )
+                )}
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                disabled={aiBusy || !providerName.trim() || !baseUrl.trim() || !modelId.trim()}
+                onClick={() => void saveAndTestAI()}
+              >
+                {aiBusy ? uiText('backupUI_testing') : uiText('onboarding_aiSaveTest')}
+              </Button>
+            </div>
+          </SettingCard>
+        </div>
+      )}
+
+      {activeTab === 'translation' && (
+        <div className="space-y-4">
+          {translationSettings && (
+            <SettingCard>
+              <SettingRow>
+                <FieldLabel htmlFor="ob-translation-lang" className="font-normal">{uiText('onboarding_translationTarget')}</FieldLabel>
+                <SearchableSelect
+                  id="ob-translation-lang"
+                  label={uiText('onboarding_translationTarget')}
+                  className="min-w-44"
+                  value={translationSettings.translationTargetLang}
+                  options={defaultTranslationLanguages.map(lang => ({ value: lang.code, label: lang.label }))}
+                  onValueChange={translationTargetLang => enqueueSave(current => ({ ...current, translationTargetLang }))}
+                />
+              </SettingRow>
+              <SettingRow>
+                <FieldLabel htmlFor="ob-translation-engine" className="font-normal">{uiText('onboarding_translationEngine')}</FieldLabel>
+                <SearchableSelect
+                  id="ob-translation-engine"
+                  label={uiText('onboarding_translationEngine')}
+                  className="min-w-48"
+                  disabled={savingEngine}
+                  value={selectedEngineValue}
+                  options={engineOptions}
+                  onValueChange={handleEngineChange}
+                />
+              </SettingRow>
+              {isFreeSelected && (
+                <FreeProviderTestRow engineId={selectedEngineValue} disabled={savingEngine} onOpenProxy={onOpenProxy} />
+              )}
+              {engineError && <div className="px-3.5 py-2"><FieldError>{engineError}</FieldError></div>}
+            </SettingCard>
+          )}
+
+          <SettingSection
+            title={uiText('translateUI_providers')}
+            actions={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={remainingBYOKIds.length === 0}
+                onClick={() => setDialogState({ mode: 'add' })}
+              >
+                <AnimatedGlyph meaning="plus" />{uiText('translateUI_add')}
+              </Button>
+            }
+          >
+            <SettingCard>
+              {configuredProviders.length === 0 ? (
+                <p className="px-3.5 py-3 text-xs text-muted-foreground">{uiText('onboarding_translationNeedAI')}</p>
+              ) : configuredProviders.map(cfg => {
+                const label = allProviders.find(p => p.id === cfg.id)?.label ?? cfg.id
+                const testResult = testResults[cfg.id]
+                const isTesting = testingId === cfg.id
+                return (
+                  <SettingRow key={cfg.id}>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[13px] font-medium">{label}</span>
+                        <StatusBadge tone={isProviderConfigured(guides[cfg.id], cfg) ? 'active' : 'muted'}>
+                          {isProviderConfigured(guides[cfg.id], cfg) ? uiText('modelUI_connected') : uiText('translateUI_noKey')}
+                        </StatusBadge>
+                      </div>
+                      {testResult && <ProviderTestBanner result={testResult} onOpenProxy={onOpenProxy} />}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button type="button" size="xs" variant="outline" disabled={isTesting} onClick={() => void runProviderTest(cfg.id)}>
+                        {isTesting ? uiText('backupUI_testing') : uiText('backupUI_test')}
+                      </Button>
+                      <Button type="button" size="xs" variant="ghost" onClick={() => setDialogState({ mode: 'edit', config: cfg })}>
+                        {uiText('menu_edit')}
+                      </Button>
+                    </div>
+                  </SettingRow>
+                )
+              })}
+            </SettingCard>
+          </SettingSection>
+
+          {dialogState && (
+            <ProviderConfigDialog
+              mode={dialogState.mode}
+              engineId={dialogState.mode === 'edit' ? dialogState.config.id : undefined}
+              availableIds={dialogState.mode === 'add' ? remainingBYOKIds : undefined}
+              initial={dialogState.mode === 'edit' ? dialogState.config : undefined}
+              open
+              onOpenChange={open => { if (!open) setDialogState(null) }}
+              onOpenProxy={onOpenProxy}
+              onSaved={saved => {
+                queryClient.setQueryData<ProviderConfig[]>(translationProviderConfigsKey, prev => {
+                  const list = prev ?? []
+                  return list.some(item => item.id === saved.id)
+                    ? list.map(item => (item.id === saved.id ? saved : item))
+                    : [...list, saved]
+                })
+                setDialogState(null)
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

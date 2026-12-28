@@ -300,6 +300,7 @@ export function CommandPalette() {
       'cmd:backup': 'backup',
       'cmd:archives': 'archives',
       'cmd:stats': 'palette_stats',
+      'cmd:onboarding': 'onboarding_cmdOpen',
       'ctx:ask-article-ai': 'palette_askArticle',
       'ctx:toggle-overview': isOverviewActive ? 'palette_articles' : 'palette_overview',
       'ctx:new-chat': 'palette_newChat',

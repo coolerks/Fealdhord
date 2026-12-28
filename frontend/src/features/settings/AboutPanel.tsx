@@ -67,6 +67,12 @@ export function AboutPanel({ developerMode, onDeveloperModeChange }: {
 
     <SettingSection title={uiText('aboutUI_support')}>
       <SettingCard>
+        <SettingRow settingId="about:onboarding">
+          <span className="text-[13px]">{uiText('onboarding_title')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => useWorkspace.getState().openOnboarding()}>
+            <AnimatedGlyph meaning="sparkles" />{uiText('onboarding_reopen')}
+          </Button>
+        </SettingRow>
         <SettingRow>
           <span className="text-[13px]">{uiText('common_diagnostics')}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => useWorkspace.setState({ diagnosticsOpen: true })}>

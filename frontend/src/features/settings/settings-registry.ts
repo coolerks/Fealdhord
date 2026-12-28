@@ -73,6 +73,7 @@ export const SETTINGS_REGISTRY: SettingRegistryItem[] = [
   { id: 'tab:stats', tab: 'stats', tabTitle: '统计', groupLabel: '数据与系统', label: '阅读与 AI 使用统计', keywords: ['stats', 'heatmap', 'token', '热力图', '阅读时长', '用量'], isSection: true },
   { id: 'tab:logs', tab: 'logs', tabTitle: '日志', groupLabel: '数据与系统', label: '运行日志与保留天数', keywords: ['log', 'debug', '日志', '排错', '诊断'], isSection: true },
   { id: 'tab:about', tab: 'about', tabTitle: '关于', groupLabel: '数据与系统', label: '关于折栈、软件更新与开发者模式', keywords: ['about', 'update', 'version', 'developer', '检查更新', '版本号', '开发者模式'], isSection: true },
+  { id: 'about:onboarding', tab: 'about', tabTitle: '关于', groupLabel: '数据与系统', label: '新手引导', matchText: '新手引导', keywords: ['onboarding', 'guide', 'welcome', 'setup', '新手', '引导', '入门', '向导'] },
 ]
 
 export type MatchedSetting = {
@@ -106,6 +107,7 @@ const settingLabels: Record<string, Parameters<Translate>[0]> = {
   'general:open-mode': 'general_open',
   'general:command-palette-tabs': 'general_tabs',
   'general:clipboard-watch': 'general_clipboard',
+  'about:onboarding': 'onboarding_title',
 }
 
 export function translateSetting(item: SettingRegistryItem, t: Translate): SettingRegistryItem {

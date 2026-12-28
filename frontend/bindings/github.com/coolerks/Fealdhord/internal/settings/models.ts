@@ -120,6 +120,7 @@ export interface Preferences {
     "today_briefing_refresh_hours": number;
     "today_excluded_categories": string[] | null;
     "today_excluded_feeds": string[] | null;
+    "onboarding_completed": boolean;
 }
 
 export interface Result {
