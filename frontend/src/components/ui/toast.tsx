@@ -1,5 +1,6 @@
 "use client"
 
+import { useUI } from '@/i18n'
 import * as React from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "@/lib/utils"
@@ -113,10 +114,11 @@ function ToastClose({
   render = <Button variant="ghost" size="icon-sm" />,
   ...props
 }: ToastPrimitive.Close.Props) {
+  const uiText = useUI()
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="关闭通知"
+      aria-label={uiText('sharedUI_dismiss')}
       render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",

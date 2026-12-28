@@ -11,15 +11,15 @@ const rgbaPattern = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,
 
 export type ColorPreset = { value: string; label: string }
 
-export const defaultColorPresets: readonly ColorPreset[] = [
-  { value: '#64748b', label: '石板灰' },
-  { value: '#b77d4d', label: '暖琥珀' },
-  { value: '#c2594b', label: '陶土红' },
-  { value: '#4e8a63', label: '松针绿' },
-  { value: '#3b8299', label: '湖水蓝' },
-  { value: '#4c73b8', label: '钴蓝' },
-  { value: '#7c5db5', label: '暮紫' },
-  { value: '#b25b88', label: '梅红' },
+const defaultColorPresets = (uiText: ReturnType<typeof useUI>): readonly ColorPreset[] => [
+  { value: '#64748b', label: uiText('sharedUI_slate') },
+  { value: '#b77d4d', label: uiText('sharedUI_amber') },
+  { value: '#c2594b', label: uiText('sharedUI_clay') },
+  { value: '#4e8a63', label: uiText('sharedUI_pine') },
+  { value: '#3b8299', label: uiText('sharedUI_lake') },
+  { value: '#4c73b8', label: uiText('sharedUI_cobalt') },
+  { value: '#7c5db5', label: uiText('sharedUI_violet') },
+  { value: '#b25b88', label: uiText('sharedUI_plum') },
 ] as const
 
 const checkerboardBg =
@@ -105,9 +105,9 @@ export function ColorPicker({
   id,
   value,
   onChange,
-  presets = defaultColorPresets,
+  presets: customPresets,
   disabled = false,
-  label = '颜色',
+  label: customLabel,
 }: {
   id?: string
   value: string
@@ -117,6 +117,8 @@ export function ColorPicker({
   label?: string
 }) {
   const uiText = useUI()
+  const presets = customPresets ?? defaultColorPresets(uiText)
+  const label = customLabel ?? uiText('cat_color')
   const [open, setOpen] = useState(false)
   const [hsva, setHsva] = useState<[number, number, number, number]>(() => hexToHsva(value))
   const [textInput, setTextInput] = useState(value)
@@ -211,7 +213,7 @@ export function ColorPicker({
             size="xs"
             variant="outline"
             disabled={disabled}
-            aria-label={`选择自定义${label}`}
+            aria-label={uiText('sharedUI_custom', { label })}
             className="gap-1.5"
           >
             <span
@@ -225,7 +227,7 @@ export function ColorPicker({
                 }}
               />
             </span>
-            <span className="font-mono text-xs">{matchedPreset ? matchedPreset.label : (validColor || '自定义')}</span>
+            <span className="font-mono text-xs">{matchedPreset ? matchedPreset.label : (validColor || uiText('common_custom'))}</span>
           </Button>
         </Popover.Trigger>
         <Popover.Portal>
@@ -238,8 +240,8 @@ export function ColorPicker({
               ref={svRef}
               role="slider"
               tabIndex={0}
-              aria-label="饱和度与明度"
-              aria-valuetext={validColor || '默认'}
+              aria-label={uiText('sharedUI_sv')}
+              aria-valuetext={validColor || uiText('look_default')}
               className="relative h-32 w-full cursor-crosshair overflow-hidden rounded-lg border border-border select-none touch-none"
               style={{ backgroundColor: `hsl(${h}, 100%, 50%)` }}
               onPointerDown={event => {
@@ -270,7 +272,7 @@ export function ColorPicker({
               ref={hueRef}
               role="slider"
               tabIndex={0}
-              aria-label="色相"
+              aria-label={uiText('sharedUI_hue')}
               aria-valuemin={0}
               aria-valuemax={360}
               aria-valuenow={Math.round(h)}
@@ -298,14 +300,14 @@ export function ColorPicker({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span>不透明度</span>
+                <span>{uiText('sharedUI_opacity')}</span>
                 <span className="tabular-nums">{alphaPercent}%</span>
               </div>
               <div
                 ref={alphaRef}
                 role="slider"
                 tabIndex={0}
-                aria-label="不透明度"
+                aria-label={uiText('sharedUI_opacity')}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={alphaPercent}
@@ -342,8 +344,8 @@ export function ColorPicker({
                 <span className="absolute inset-0" style={{ backgroundColor: validColor || 'transparent' }} />
               </span>
               <Input
-                aria-label="颜色色值"
-                placeholder="#64748b 或 rgba(...)"
+                aria-label={uiText('sharedUI_value')}
+                placeholder={uiText('sharedUI_example')}
                 maxLength={32}
                 className="h-7 flex-1 font-mono text-xs"
                 value={textInput}

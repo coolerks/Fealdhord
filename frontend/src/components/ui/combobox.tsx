@@ -35,7 +35,7 @@ export function SearchableSelectChips({ id, options, value, onValueChange, open,
               className="flex h-6 max-w-full items-center gap-0.5 rounded-sm bg-muted pl-1.5 text-xs font-medium text-foreground has-disabled:opacity-50">
               <span className="truncate" title={item.label}>{item.label}</span>
               <Combobox.ChipRemove render={<Button type="button" variant="ghost" size="icon-xs" />}
-                aria-label={`移除${item.label}`} className="text-muted-foreground [&_.animated-glyph]:size-3! [&_svg]:size-3!">
+                aria-label={uiText('chatMsg_remove', { name: item.label })} className="text-muted-foreground [&_.animated-glyph]:size-3! [&_svg]:size-3!">
                 <AnimatedGlyph meaning="x" />
               </Combobox.ChipRemove>
             </Combobox.Chip>
@@ -44,7 +44,7 @@ export function SearchableSelectChips({ id, options, value, onValueChange, open,
         <Combobox.Input id={id} data-slot="combobox-chip-input" placeholder={selected.length ? undefined : placeholder}
           className="min-w-16 flex-1 outline-none placeholder:text-muted-foreground disabled:opacity-50" />
         <Combobox.Trigger render={<Button type="button" variant="ghost" size="icon-xs" />}
-          aria-label="展开选项" className="[&_.animated-glyph]:size-4! [&_svg]:size-4!">
+          aria-label={uiText('sharedUI_expand')} className="[&_.animated-glyph]:size-4! [&_svg]:size-4!">
           <AnimatedGlyph meaning="chevron-right" className="rotate-90 text-muted-foreground" />
         </Combobox.Trigger>
       </Combobox.Chips>

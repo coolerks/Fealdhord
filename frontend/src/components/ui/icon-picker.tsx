@@ -1,3 +1,4 @@
+import { useLocale, useUI } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Popover } from 'radix-ui'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -120,7 +121,7 @@ export function IconPicker({
   onChange,
   fallback = 'folder',
   disabled = false,
-  label = '图标',
+  label: customLabel,
   className,
 }: {
   id?: string
@@ -131,6 +132,9 @@ export function IconPicker({
   label?: string
   className?: string
 }) {
+  const uiText = useUI()
+  const locale = useLocale()
+  const label = customLabel ?? uiText('common_icon')
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<'animated' | 'static'>('animated')
   const [query, setQuery] = useState('')
@@ -210,7 +214,7 @@ export function IconPicker({
           type="button"
           variant="outline"
           disabled={disabled}
-          aria-label={`选择${label}`}
+          aria-label={uiText('iconPicker_choose', { label })}
           className={cn('justify-between gap-2 font-normal', className)}
         >
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -237,20 +241,20 @@ export function IconPicker({
             }}
           >
             <div className="flex items-center justify-between gap-2">
-              <TabsList aria-label="图标类型">
-                <TabsTrigger value="animated">动态图标</TabsTrigger>
-                <TabsTrigger value="static">静态图标</TabsTrigger>
+              <TabsList aria-label={uiText('iconPicker_type')}>
+                <TabsTrigger value="animated">{uiText('iconPicker_animated')}</TabsTrigger>
+                <TabsTrigger value="static">{uiText('iconPicker_static')}</TabsTrigger>
               </TabsList>
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                {tab === 'animated' ? `${filteredAnimated.length} 个` : lucideRegistry ? `${filteredStatic.length} 个` : '加载中…'}
+                {tab === 'animated' ? uiText('iconPicker_count', { n: filteredAnimated.length.toLocaleString(locale) }) : lucideRegistry ? uiText('iconPicker_count', { n: filteredStatic.length.toLocaleString(locale) }) : uiText('backupUI_loading')}
               </span>
             </div>
 
             <Input
               ref={searchRef}
               type="search"
-              aria-label="搜索图标"
-              placeholder="搜索图标名称或关键词…"
+              aria-label={uiText('iconPicker_search')}
+              placeholder={uiText('iconPicker_placeholder')}
               value={query}
               onChange={event => {
                 setQuery(event.target.value)
@@ -272,7 +276,7 @@ export function IconPicker({
             >
               {tab === 'animated' ? (
                 filteredAnimated.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的动态图标</p>
+                  <p className="py-6 text-center text-xs text-muted-foreground">{uiText('iconPicker_emptyAnimated')}</p>
                 ) : (
                   <div className="icon-picker-grid grid grid-cols-6 gap-1">
                     {filteredAnimated.slice(0, limit).map(item => {
@@ -300,9 +304,9 @@ export function IconPicker({
                   </div>
                 )
               ) : !lucideRegistry ? (
-                <p role="status" className="py-6 text-center text-xs text-muted-foreground">正在加载静态图标…</p>
+                <p role="status" className="py-6 text-center text-xs text-muted-foreground">{uiText('iconPicker_loading')}</p>
               ) : filteredStatic.length === 0 ? (
-                <p className="py-6 text-center text-xs text-muted-foreground">没有匹配的静态图标</p>
+                <p className="py-6 text-center text-xs text-muted-foreground">{uiText('iconPicker_emptyStatic')}</p>
               ) : (
                 <div className="icon-picker-grid grid grid-cols-6 gap-1">
                   {filteredStatic.slice(0, limit).map(item => {

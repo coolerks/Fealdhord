@@ -1,3 +1,4 @@
+import { useUI } from '@/i18n'
 import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
 
 type SkillAppearance = { icon?: string; color?: string }
@@ -10,8 +11,9 @@ export function SkillIcon({ icon, color }: SkillAppearance) {
 }
 
 export function SkillMarks({ skills }: { skills?: (SkillAppearance & { name: string })[] | null }) {
+  const uiText = useUI()
   if (!skills?.length) return null
-  return <ul className="mb-1 flex flex-wrap gap-1.5" aria-label="已应用技能">
+  return <ul className="mb-1 flex flex-wrap gap-1.5" aria-label={uiText('sharedUI_skills')}>
     {skills.map(skill => <li key={skill.name}
       className="inline-flex min-w-0 items-center gap-1 rounded-md border border-border/75 bg-background/60 px-1.5 py-0.5 text-xs">
       <SkillIcon {...skill} />

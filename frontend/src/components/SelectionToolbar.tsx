@@ -1,4 +1,4 @@
-import { useUI } from '@/i18n'
+import { translateUI, useUI } from '@/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, Eraser, Highlighter, MessageSquarePlus, Search, Sparkles } from 'lucide-react'
@@ -33,7 +33,7 @@ function resolveSelectionContext(node: Node | null): SelectionPopupState['source
     const readerPane = readerContent.closest<HTMLElement>('.reader-pane[data-article-id]')
     const articleId = readerPane?.dataset.articleId
     if (!articleId) return null
-    const heading = readerPane.querySelector('h1')?.textContent?.trim() || '当前文章'
+    const heading = readerPane.querySelector('h1')?.textContent?.trim() || translateUI('shell_current')
     return { kind: 'reader', articleId, articleTitle: heading }
   }
   const chatTimeline = el.closest('.chat-timeline')
@@ -171,7 +171,7 @@ export function SelectionToolbar() {
     const prefs = useWorkspace.getState().preferences
     const format = normalizeCopyFormat(sourceKind === 'reader' ? prefs?.article_copy_format : prefs?.chat_copy_format)
     setPopup(null)
-    void copyWithFormat(format, range, text).then(() => notify('已复制选中文本')).catch(() => notify('复制失败', undefined, true))
+    void copyWithFormat(format, range, text).then(() => notify(uiText('sharedUI_copySelection'))).catch(() => notify(uiText('openui_failed'), undefined, true))
   }
 
   function handleFind() {
@@ -213,7 +213,7 @@ export function SelectionToolbar() {
       ref={toolbarRef}
       data-selection-toolbar=""
       role="toolbar"
-      aria-label="选中文本快捷操作"
+      aria-label={uiText('sharedUI_actions')}
       className="selection-toolbar"
       data-placement={popup.placement}
       style={{ left: `${popup.left}px`, top: `${popup.top}px` }}
