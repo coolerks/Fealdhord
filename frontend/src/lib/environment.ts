@@ -8,6 +8,27 @@ export function desktopPlatform() {
   return native.isMac() ? 'mac' : native.isWindows() ? 'windows' : native.isLinux() ? 'linux' : 'other'
 }
 
+export function revealInFileManagerKey() {
+  const platform = desktopPlatform()
+  if (platform === 'mac') return 'common_reveal_mac' as const
+  if (platform === 'windows') return 'common_reveal_windows' as const
+  return 'common_reveal' as const
+}
+
+export function revealInFileManagerErrorKey() {
+  const platform = desktopPlatform()
+  if (platform === 'mac') return 'files_reveal_mac' as const
+  if (platform === 'windows') return 'files_reveal_windows' as const
+  return 'files_reveal' as const
+}
+
+export function revealNamedInFileManagerKey() {
+  const platform = desktopPlatform()
+  if (platform === 'mac') return 'inlineChat_show_mac' as const
+  if (platform === 'windows') return 'inlineChat_show_windows' as const
+  return 'inlineChat_show' as const
+}
+
 export function effectiveMotion(preferences: Preferences, systemReduced: boolean): 'full' | 'subtle' | 'off' {
   if (preferences.animation === 'off') return 'off'
   if (preferences.animation === 'subtle' || (preferences.follow_system_reduce_motion && systemReduced)) return 'subtle'

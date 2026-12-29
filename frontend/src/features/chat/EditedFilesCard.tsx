@@ -22,6 +22,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
+import { revealInFileManagerKey, revealNamedInFileManagerKey } from '@/lib/environment'
 import { notify } from '@/lib/notifications'
 import type { ReplyToolStep } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
@@ -154,13 +155,13 @@ export function EditedFilesCard({
                       </SimpleTooltip>
                     )}
                     {onRevealFile && (
-                      <SimpleTooltip content={uiText('common_reveal')}>
+                      <SimpleTooltip content={uiText(revealInFileManagerKey())}>
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon-sm"
                           className="size-6"
-                          aria-label={uiText('inlineChat_show', { name: file.name })}
+                          aria-label={uiText(revealNamedInFileManagerKey(), { name: file.name })}
                           onClick={() => onRevealFile(file.path)}
                         >
                           <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
@@ -183,7 +184,7 @@ export function EditedFilesCard({
                 )}
                 {onRevealFile && (
                   <ContextMenuItem onSelect={() => onRevealFile(file.path)}>
-                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText('common_reveal')}
+                    <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText(revealInFileManagerKey())}
                   </ContextMenuItem>
                 )}
                 {onSaveFileAs && (

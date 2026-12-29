@@ -1,3 +1,4 @@
+import { revealInFileManagerErrorKey } from '@/lib/environment'
 import { effortLabel } from '@/features/settings/effort-label'
 import { useUI } from '@/i18n'
 import { useLocale } from '@/i18n'
@@ -561,7 +562,7 @@ function ChatSession({ target, close, workspace, inline }: {
   }
   function revealWorkspaceFile(path: string) {
     if (!conversationId) return
-    void api.RevealWorkspacePath(conversationId, path).catch(() => notify(uiText('files_reveal'), undefined, true))
+    void api.RevealWorkspacePath(conversationId, path).catch(() => notify(uiText(revealInFileManagerErrorKey()), undefined, true))
   }
   function openExternalWorkspaceFile(path: string) {
     if (!conversationId) return

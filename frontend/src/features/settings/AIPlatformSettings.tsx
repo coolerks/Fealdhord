@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { revealInFileManagerErrorKey, revealInFileManagerKey } from '@/lib/environment'
 import { native } from '@/lib/native'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { notify } from '@/lib/notifications'
@@ -742,16 +743,16 @@ export function SkillsSettings() {
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {!item.builtin && (
-                <SimpleTooltip content={uiText('common_reveal')}>
+                <SimpleTooltip content={uiText(revealInFileManagerKey())}>
                   <Button
                     type="button"
                     size="icon-sm"
                     variant="ghost"
                     disabled={busy}
-                    aria-label={uiText('common_reveal')}
+                    aria-label={uiText(revealInFileManagerKey())}
                     onClick={() => {
                       void api.OpenSkillDir(item.name).catch(() => {
-                        void notify(uiText('files_reveal'), undefined, true)
+                        void notify(uiText(revealInFileManagerErrorKey()), undefined, true)
                       })
                     }}
                   >

@@ -26,6 +26,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { availableCodeTheme, useScopedCodeTheme } from '@/features/reader/code-themes'
 import type { highlightText } from '@/features/reader/highlight-code'
+import { revealInFileManagerErrorKey, revealInFileManagerKey } from '@/lib/environment'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import {
@@ -312,7 +313,7 @@ export function ChatWorkspacePanel({
   }, [conversationId, loadDir])
 
   const revealPath = useCallback((path: string) => {
-    void RevealWorkspacePath(conversationId, path).catch(() => notify(translateUI('files_reveal'), undefined, true))
+    void RevealWorkspacePath(conversationId, path).catch(() => notify(translateUI(revealInFileManagerErrorKey()), undefined, true))
   }, [conversationId])
 
   const openExternal = useCallback((path: string) => {
@@ -458,7 +459,7 @@ function RootBranch({
             <AnimatedGlyph icon={FolderOpen} meaning="folder-output" />{uiText('files_folder')}
           </ContextMenuItem>
           <ContextMenuItem disabled={!root.exists} onSelect={() => onReveal(root.path)}>
-            <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />{uiText('common_reveal')}
+            <AnimatedGlyph icon={ExternalLink} meaning="folder-open" />{uiText(revealInFileManagerKey())}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => void copyText(root.path, 'path')}>
@@ -580,7 +581,7 @@ function TreeChildren({
                   <AnimatedGlyph icon={entry.isDir ? FolderOpen : ExternalLink} meaning={entry.isDir ? 'folder-output' : 'external-link'} />{entry.isDir ? uiText('files_folder') : uiText('common_openFile')}
                 </ContextMenuItem>
                 <ContextMenuItem onSelect={() => onReveal(entry.path)}>
-                  <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText('common_reveal')}
+                  <AnimatedGlyph icon={FolderOpen} meaning="folder-open" />{uiText(revealInFileManagerKey())}
                 </ContextMenuItem>
                 {!entry.isDir && (
                   <ContextMenuItem onSelect={() => onSaveAs(entry.path)}>
@@ -800,12 +801,12 @@ function WorkspaceFileViewer({
               <AnimatedGlyph icon={ExternalLink} meaning="external-link" className="size-3.5 [&_svg]:size-3.5" />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content={uiText('common_reveal')}>
+          <SimpleTooltip content={uiText(revealInFileManagerKey())}>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={uiText('common_reveal')}
+              aria-label={uiText(revealInFileManagerKey())}
               onClick={() => onReveal(target.path)}
             >
               <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
@@ -924,7 +925,7 @@ function WorkspaceFileViewer({
                   </Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => onReveal(preview.path)}>
                     <AnimatedGlyph icon={FolderOpen} meaning="folder-open" className="size-3.5 [&_svg]:size-3.5" />
-                    {uiText('common_reveal')}
+                    {uiText(revealInFileManagerKey())}
                   </Button>
                 </div>
               </div>
