@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 )
@@ -215,4 +216,78 @@ func TestDeleteCategoryRequiresFreshImpactCounts(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].FeedID != feed {
 		t.Fatalf("deleting associations affected the article: %+v %v", rows, err)
 	}
+}
+
+func TestNavigationDeltasBatchRefreshAndReconnection(t *testing.T) {
+	s := testStore(t)
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	url := "https://example.test/nav"
+	f, err := s.EnsureFeed(ctx, url, "Feed")
+	must(err)
+	cat, err := s.CreateCategory(ctx, "A", "")
+	must(err)
+	must(s.SetFeedCategories(ctx, f, []string{cat}, true))
+	add := func(guid string) string {
+		ids, err := s.CommitFeed(ctx, f, url, []ArticleInput{{GUID: guid, Title: guid}}, FeedCheck{At: 100, Next: 200})
+		must(err)
+		return ids[0]
+	}
+	a, b := add("a"), add("b")
+	assert := func(total, unread, favs int64) {
+		t.Helper()
+		n, err := s.Navigation(ctx)
+		must(err)
+		if n.Totals != (NavTotals{Total: total, Unread: unread, Favorites: favs}) || len(n.Feeds) != 1 || len(n.Categories) != 1 || n.Feeds[0].Total != total || n.Feeds[0].Unread != unread || n.Categories[0].Total != total || n.Categories[0].Unread != unread {
+			t.Fatalf("want %d %d %d, got %+v", total, unread, favs, n)
+		}
+	}
+	assert(2, 2, 0)
+	must(s.SetRead(ctx, a, true))
+	must(s.SetRead(ctx, a, true))
+	must(s.SetFavorite(ctx, b, true))
+	must(s.SetFavorite(ctx, b, true))
+	assert(2, 1, 1)
+	must(s.SetRead(ctx, a, false))
+	assert(2, 2, 1)
+	_, err = s.BatchSetRead(ctx, []string{a, b, a}, true)
+	must(err)
+	_, err = s.BatchSetFavorite(ctx, []string{a, b}, true)
+	must(err)
+	assert(2, 0, 2)
+	tx, err := s.db.BeginTx(ctx, nil)
+	must(err)
+	_, err = tx.Exec("DELETE FROM favorites")
+	must(err)
+	_, err = tx.Exec("UPDATE reading_states SET is_read=0")
+	must(err)
+	must(tx.Rollback())
+	assert(2, 0, 2)
+	_, err = s.BatchSetRead(ctx, []string{a, b}, false)
+	must(err)
+	_, err = s.BatchSetFavorite(ctx, []string{a, b}, false)
+	must(err)
+	assert(2, 2, 0)
+	add("c")
+	assert(3, 3, 0)
+	must(s.SetFavorite(ctx, a, true))
+	_, err = s.ArchiveArticles(ctx, []string{a})
+	must(err)
+	assert(2, 2, 0)
+	_, err = s.RestoreArticles(ctx, []string{a})
+	must(err)
+	assert(3, 3, 1)
+	other, err := sql.Open("sqlite", s.path)
+	must(err)
+	_, err = other.Exec("DELETE FROM favorites")
+	must(err)
+	must(other.Close())
+	assert(3, 3, 0)
+	s.db.SetMaxIdleConns(0)
+	assert(3, 3, 0)
 }

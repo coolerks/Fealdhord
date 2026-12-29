@@ -77,3 +77,23 @@ it('文章已从列表查询移除但仍在单篇缓存时，状态切换与失�
  await flush()
  expect(client.getQueryData<Article>(articleDetailCacheKey('a-0'))?.isRead).toBe(true)
 })
+
+it('连续读星标操作合并导航校准，后续操作仍会重新校准', async () => {
+  vi.useFakeTimers()
+  try {
+    const client = setup()
+    const invalidations = vi.spyOn(client, 'invalidateQueries')
+    const count = () => invalidations.mock.calls.filter(([filters]) => filters?.queryKey?.[0] === 'navigation').length
+    toggleArticleState(client, 'a-0', 'read')
+    toggleArticleState(client, 'a-0', 'favorite')
+    await flush()
+    await vi.advanceTimersByTimeAsync(80)
+    expect(count()).toBe(1)
+    toggleArticleState(client, 'a-0', 'read')
+    await flush()
+    await vi.advanceTimersByTimeAsync(80)
+    expect(count()).toBe(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
