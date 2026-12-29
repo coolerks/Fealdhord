@@ -18,6 +18,17 @@ function activeProseRange(range = selectedTextRange()) {
   if (surface?.isConnected && !surface.closest('[inert]') && surface.contains(range.endContainer)) return range
 }
 
+function activeSelectionRange(menuRange?: Range) {
+  if (menuRange) {
+    if (menuRange.collapsed) return undefined
+    const startEl = containingElement(menuRange.startContainer)
+    const endEl = containingElement(menuRange.endContainer)
+    if (startEl?.isConnected && endEl?.isConnected) return menuRange
+    return undefined
+  }
+  return activeProseRange()
+}
+
 export function clearSelectionWithin(root: HTMLElement) {
   const range = selectedTextRange()
   if (range && (root.contains(range.startContainer) || root.contains(range.endContainer))) {
@@ -26,7 +37,7 @@ export function clearSelectionWithin(root: HTMLElement) {
   document.dispatchEvent(new Event('selectionchange'))
 }
 
-function joinLines(rects: Bounds[], lineHeight: number) {
+function joinLines(rects: Bounds[], lineHeight: number, outerClip?: Bounds) {
   const lines: Bounds[] = []
   for (const rect of rects.sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom))) {
     const line = lines.at(-1)
@@ -48,10 +59,19 @@ function joinLines(rects: Bounds[], lineHeight: number) {
     const leading = Math.max(lineHeight, Math.min(previous.bottom - previous.top, next.bottom - next.top)) / 2
     if (gap > 0 && gap <= leading) previous.bottom = next.top = Math.round((previous.bottom + next.top) / 2)
   }
+
+  if (outerClip && lines.length > 0 && lineHeight > 0) {
+    const first = lines[0]
+    const last = lines[lines.length - 1]
+    const firstPad = Math.max(0, Math.round((lineHeight - (first.bottom - first.top)) / 2))
+    const lastPad = Math.max(0, Math.round((lineHeight - (last.bottom - last.top)) / 2))
+    if (firstPad > 0) first.top = Math.max(outerClip.top, first.top - firstPad)
+    if (lastPad > 0) last.bottom = Math.min(outerClip.bottom, last.bottom + lastPad)
+  }
   return lines
 }
 
-function selectionRects(range: Range) {
+function selectionRects(range: Range, padOuterLeading = false) {
   const root = range.commonAncestorContainer
   if (!root.isConnected) return []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, node => {
@@ -120,7 +140,8 @@ function selectionRects(range: Range) {
   }
   return Array.from(blocks).flatMap(([block, rects]) => {
     const style = styleFor(block)
-    return joinLines(rects, parseFloat(style.lineHeight) || 1.2 * parseFloat(style.fontSize) || 0)
+    const lineHeight = parseFloat(style.lineHeight) || 1.2 * parseFloat(style.fontSize) || 0
+    return joinLines(rects, lineHeight, padOuterLeading ? clipFor(block) : undefined)
   })
 }
 
@@ -128,11 +149,15 @@ export function TextSelection({ menuRange }: { menuRange?: Range }) {
   const overlay = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
+    const overlayEl = overlay.current
     let frame = 0
     function paint() {
       frame = 0
-      const range = activeProseRange(menuRange)
-      const rects = range && !range.collapsed && typeof range.getClientRects === 'function' ? selectionRects(range) : []
+      const range = activeSelectionRange(menuRange)
+      const isNonProseMenu = Boolean(menuRange && !activeProseRange(menuRange))
+      const rects = range && !range.collapsed && typeof range.getClientRects === 'function'
+        ? selectionRects(range, isNonProseMenu)
+        : []
       const fragments = rects.map(({ left, top, right, bottom }) => {
         const fragment = document.createElement('span')
         Object.assign(fragment.style, {
@@ -140,15 +165,22 @@ export function TextSelection({ menuRange }: { menuRange?: Range }) {
         })
         return fragment
       })
-      overlay.current?.replaceChildren(...fragments)
+      const inDialog = Boolean(
+        menuRange &&
+        rects.length > 0 &&
+        containingElement(menuRange.startContainer)?.closest('[role="dialog"], [data-slot="dialog-content"]'),
+      )
+      overlayEl?.toggleAttribute('data-in-dialog', inDialog)
+      overlayEl?.replaceChildren(...fragments)
       document.documentElement.toggleAttribute('data-text-selection-painted', rects.length > 0)
+      document.documentElement.toggleAttribute('data-menu-selection-painted', Boolean(menuRange && rects.length > 0))
     }
     function queuePaint() {
       if (!frame) frame = requestAnimationFrame(paint)
     }
 
     function selectionChanged() {
-      if (activeProseRange(menuRange)) {
+      if (activeSelectionRange(menuRange)) {
         queuePaint()
       } else {
         cancelAnimationFrame(frame)
@@ -165,7 +197,9 @@ export function TextSelection({ menuRange }: { menuRange?: Range }) {
       document.removeEventListener('selectionchange', selectionChanged)
       window.removeEventListener('scroll', queuePaint, true)
       window.removeEventListener('resize', queuePaint)
+      overlayEl?.removeAttribute('data-in-dialog')
       document.documentElement.removeAttribute('data-text-selection-painted')
+      document.documentElement.removeAttribute('data-menu-selection-painted')
     }
   }, [menuRange])
 

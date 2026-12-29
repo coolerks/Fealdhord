@@ -1049,10 +1049,12 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 .dark .reader-highlight-layer { mix-blend-mode: normal; }
 .dark .reader-highlight-layer > span { background-color: color-mix(in srgb, var(--hl-color) 32%, transparent); }
 .text-selection { --prose-selection: #b3d7ff; position: fixed; inset: 0; z-index: 49; pointer-events: none; mix-blend-mode: darken; }
+.text-selection[data-in-dialog] { z-index: 51; }
 .dark .text-selection { --prose-selection: #304e72; mix-blend-mode: lighten; }
 .text-selection > span { position: absolute; background: var(--prose-selection); }
 [data-text-selection-painted] :is(.chat-message, .reader-prose, .reader-summary-body, .reader-content h1, .reader-byline)::selection,
-[data-text-selection-painted] :is(.chat-message, .reader-prose, .reader-summary-body, .reader-content h1, .reader-byline) *::selection {
+[data-text-selection-painted] :is(.chat-message, .reader-prose, .reader-summary-body, .reader-content h1, .reader-byline) *::selection,
+[data-menu-selection-painted] ::selection {
   color: inherit;
   background: transparent;
 }
