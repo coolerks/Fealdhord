@@ -5,8 +5,10 @@ import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert, ShieldCheck, XC
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
+import { cn } from '@/lib/utils'
 import { StatusBadge } from '../settings-primitives'
 import { SkillFileTreeViewer } from './SkillFileTreeViewer'
 import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
@@ -18,6 +20,20 @@ export interface SkillInstallTarget {
   name?: string
   repoUrl?: string
   marketUrl?: string
+}
+
+const AVATAR_TONES = [
+  'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+  'bg-violet-500/12 text-violet-700 dark:text-violet-300',
+  'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+  'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+  'bg-rose-500/12 text-rose-700 dark:text-rose-300',
+]
+
+function avatarTone(seed: string) {
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
+  return AVATAR_TONES[hash % AVATAR_TONES.length]
 }
 
 export function SkillInstallDialog({
@@ -95,58 +111,78 @@ export function SkillInstallDialog({
   ])
   const repoUrl = preview.data?.repoUrl || target?.repoUrl
   const marketUrl = preview.data?.marketUrl || target?.marketUrl
+  const displayName = preview.data?.skill.name || target?.name || target?.skillId || ''
+  const letter = (displayName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '')[0] || 'S').toUpperCase()
 
   return (
     <Dialog open={Boolean(target)} onOpenChange={open => { if (!open) handleClose() }}>
       {target && (
-        <DialogContent aria-describedby={undefined} className="sm:max-w-4xl">
-          <DialogHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-              <DialogTitle className="flex flex-wrap items-center gap-2">
-                <span>{preview.data?.isUpdate ? uiText('market_skillUpdateTitle') : uiText('market_skillPreviewTitle')}</span>
-                <span className="font-mono text-xs font-normal text-muted-foreground">
-                  {target.source}/{target.skillId}
+        <DialogContent aria-describedby={undefined} className="flex h-[min(86dvh,760px)] flex-col sm:max-w-4xl">
+          <DialogHeader className="shrink-0 space-y-2 pb-1">
+            <div className="flex items-start justify-between gap-3 pr-7">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'flex size-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold',
+                    avatarTone(`${target.source}/${target.skillId}`),
+                  )}
+                >
+                  {letter}
                 </span>
-              </DialogTitle>
+                <div className="min-w-0 space-y-0.5">
+                  <DialogTitle className="flex flex-wrap items-center gap-2 text-base">
+                    <span className="truncate">{displayName}</span>
+                    {preview.data?.isUpdate && (
+                      <StatusBadge tone="active">{uiText('market_hasUpdate')}</StatusBadge>
+                    )}
+                    {preview.data?.hash && (
+                      <span className="font-mono text-[11px] font-normal text-muted-foreground/80">
+                        #{preview.data.hash.slice(0, 10)}
+                      </span>
+                    )}
+                  </DialogTitle>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="font-mono">{target.source}</span>
+                    {repoUrl && (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+                        onClick={() => void native.openURL(repoUrl)}
+                      >
+                        <ExternalLink className="size-3" />
+                        <span>{uiText('market_openRepo')}</span>
+                      </button>
+                    )}
+                    {marketUrl && (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 transition-colors hover:text-foreground"
+                        onClick={() => void native.openURL(marketUrl)}
+                      >
+                        <ExternalLink className="size-3" />
+                        <span>{uiText('market_openMarketPage')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
               <MarketTranslationModeSwitch />
             </div>
+
+            {preview.data?.skill.description && (
+              <TranslatedMarketText
+                text={preview.data.skill.description}
+                allowManual
+                className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+                originalClassName="line-clamp-2"
+              />
+            )}
           </DialogHeader>
 
-          <DialogBody className="space-y-4">
-            {/* 免责声明与来源跳转 */}
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3.5 py-2.5 text-xs">
-              <div className="flex min-w-0 items-start gap-2">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <p className="leading-relaxed text-foreground/90">{uiText('market_disclaimer')}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {repoUrl && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => void native.openURL(repoUrl)}
-                  >
-                    <ExternalLink className="size-3" />
-                    {uiText('market_openRepo')}
-                  </Button>
-                )}
-                {marketUrl && (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => void native.openURL(marketUrl)}
-                  >
-                    <ExternalLink className="size-3" />
-                    {uiText('market_openMarketPage')}
-                  </Button>
-                )}
-              </div>
-            </div>
-
+          <DialogBody className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-1">
             {preview.isPending ? (
-              <div className="flex h-64 items-center justify-center text-sm text-muted-foreground">
+              <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
                 {uiText('market_loading')}
               </div>
             ) : preview.isError ? (
@@ -155,96 +191,84 @@ export function SkillInstallDialog({
               </div>
             ) : preview.data ? (
               <>
-                {/* 技能摘要与 Hash */}
-                <div className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-3.5 py-2.5">
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold">{preview.data.skill.name}</span>
-                      {preview.data.isUpdate && <StatusBadge tone="active">{uiText('market_hasUpdate')}</StatusBadge>}
-                      {preview.data.hash && (
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          #{preview.data.hash.slice(0, 12)}
-                        </span>
-                      )}
-                    </div>
-                    {preview.data.skill.description && (
-                      <TranslatedMarketText
-                        text={preview.data.skill.description}
-                        allowManual
-                        className="text-xs leading-relaxed text-muted-foreground"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* 第三方审计结果 */}
-                <div className="space-y-2 rounded-lg border border-border/70 bg-card p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-foreground">{uiText('market_auditTitle')}</span>
-                    <span className="text-[11px] text-muted-foreground">{uiText('market_auditDisclaimer')}</span>
-                  </div>
+                {/* 紧凑的一行第三方安全审计条（悬浮查看详情） */}
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[11px] font-medium text-muted-foreground">
+                    {uiText('market_auditTitle')}
+                  </span>
                   {audits.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">{uiText('market_auditEmpty')}</p>
+                    <span className="text-[11px] text-muted-foreground/80">{uiText('market_auditEmpty')}</span>
                   ) : (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {audits.map(entry => {
-                        const passed = entry.status?.toLowerCase() === 'pass'
-                        return (
-                          <div
-                            key={entry.provider}
-                            className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/20 px-2.5 py-2 text-xs"
-                          >
-                            {passed ? (
-                              <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                              <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-destructive" />
-                            )}
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-medium text-foreground">{entry.provider}</span>
-                                <StatusBadge tone={passed ? 'active' : 'error'}>
-                                  {entry.riskLevel || (passed ? uiText('market_auditPass') : uiText('market_auditFail'))}
-                                </StatusBadge>
-                              </div>
-                              {entry.summary && (
-                                <TranslatedMarketText
-                                  text={entry.summary}
-                                  allowManual
-                                  className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground"
-                                  originalClassName="line-clamp-2"
-                                />
+                    audits.map(entry => {
+                      const passed = entry.status?.toLowerCase() === 'pass'
+                      const label = entry.riskLevel || (passed ? uiText('market_auditPass') : uiText('market_auditFail'))
+                      return (
+                        <HoverCard key={entry.provider} openDelay={120} closeDelay={80}>
+                          <HoverCardTrigger asChild>
+                            <button
+                              type="button"
+                              className={cn(
+                                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors',
+                                passed
+                                  ? 'border-border/70 bg-muted/35 text-foreground/85 hover:bg-muted/70'
+                                  : 'border-destructive/35 bg-destructive/8 text-destructive hover:bg-destructive/15',
                               )}
+                            >
+                              {passed ? (
+                                <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              ) : (
+                                <ShieldAlert className="size-3 shrink-0 text-destructive" />
+                              )}
+                              <span className="font-medium">{entry.provider}</span>
+                              <span className={cn('text-[10px]', passed ? 'text-muted-foreground' : 'font-semibold text-destructive')}>
+                                {label}
+                              </span>
+                            </button>
+                          </HoverCardTrigger>
+                          <HoverCardContent align="start" className="w-72 space-y-1.5 p-3 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-foreground">{entry.provider}</span>
                               {entry.auditedAt && (
-                                <p className="text-[10px] text-muted-foreground/80 tabular-nums">
+                                <span className="text-[11px] text-muted-foreground tabular-nums">
                                   {new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(new Date(entry.auditedAt))}
-                                </p>
+                                </span>
                               )}
                             </div>
-                          </div>
-                        )
-                      })}
-                    </div>
+                            {entry.summary && (
+                              <TranslatedMarketText
+                                text={entry.summary}
+                                allowManual
+                                className="text-xs leading-relaxed text-foreground/85"
+                              />
+                            )}
+                            <p className="border-t border-border/50 pt-1.5 text-[11px] text-muted-foreground">
+                              {uiText('market_auditDisclaimer')}
+                            </p>
+                          </HoverCardContent>
+                        </HoverCard>
+                      )
+                    })
                   )}
                 </div>
 
-                {/* 左侧树形目录（Material Icon）+ 右侧只读内容预览 */}
+                {/* 占满剩余空间的树形文件浏览器 */}
                 <SkillFileTreeViewer
                   key={`${target.source}/${target.skillId}:${importId ?? ''}`}
                   files={files}
                   markdown={preview.data.skill.markdown}
                   loadFile={importId ? path => api.ReadSkillImportFile(importId, path) : undefined}
-                  heightClass="h-[340px]"
+                  heightClass="min-h-0 flex-1"
                 />
 
                 {preview.data.nameConflict && (
-                  <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-xs text-destructive">
+                  <div className="flex shrink-0 items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-xs text-destructive">
                     <XCircle className="size-4 shrink-0" />
                     <span>{uiText('market_skillConflict')}</span>
                   </div>
                 )}
 
                 {install.isError && (
-                  <FieldError>
+                  <FieldError className="shrink-0">
                     {install.error instanceof Error ? install.error.message : uiText('skillUI_check')}
                   </FieldError>
                 )}
@@ -252,23 +276,29 @@ export function SkillInstallDialog({
             ) : null}
           </DialogBody>
 
-          <DialogFooter>
-            <Button type="button" size="sm" variant="outline" disabled={install.isPending} onClick={handleClose}>
-              {uiText('list_cancel')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!preview.data || preview.data.nameConflict || install.isPending}
-              onClick={() => install.mutate()}
-            >
-              <CheckCircle2 className="size-3.5" />
-              {install.isPending
-                ? uiText('market_installing')
-                : preview.data?.isUpdate
-                  ? uiText('market_confirmUpdate')
-                  : uiText('market_confirmInstall')}
-            </Button>
+          <DialogFooter className="shrink-0 sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+              <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span className="truncate">{uiText('market_disclaimer')}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button type="button" size="sm" variant="outline" disabled={install.isPending} onClick={handleClose}>
+                {uiText('list_cancel')}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={!preview.data || preview.data.nameConflict || install.isPending}
+                onClick={() => install.mutate()}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {install.isPending
+                  ? uiText('market_installing')
+                  : preview.data?.isUpdate
+                    ? uiText('market_confirmUpdate')
+                    : uiText('market_confirmInstall')}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       )}
