@@ -1,17 +1,16 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ExternalLink, FileCode2, FileText, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
-import { cn } from '@/lib/utils'
 import { StatusBadge } from '../settings-primitives'
+import { SkillFileTreeViewer } from './SkillFileTreeViewer'
 import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
-import type { SkillFilePreview } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 
 export interface SkillInstallTarget {
   source: string
@@ -19,13 +18,6 @@ export interface SkillInstallTarget {
   name?: string
   repoUrl?: string
   marketUrl?: string
-}
-
-function formatFileSize(bytes: number | undefined): string {
-  if (!bytes || bytes <= 0) return ''
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export function SkillInstallDialog({
@@ -40,10 +32,6 @@ export function SkillInstallDialog({
   const uiText = useUI()
   const locale = useLocale()
   const cache = useQueryClient()
-  const [selectedPath, setSelectedPath] = useState('SKILL.md')
-  const [fileCache, setFileCache] = useState<Record<string, SkillFilePreview>>({})
-  const [loadingFile, setLoadingFile] = useState(false)
-  const [fileError, setFileError] = useState<string>()
 
   const preview = useQuery({
     queryKey: ['market-skill-preview', target?.source, target?.skillId],
@@ -56,13 +44,6 @@ export function SkillInstallDialog({
 
   const importId = preview.data?.skill.importId
 
-  // 每次打开或切换目标时重置选中的文件
-  useEffect(() => {
-    setSelectedPath('SKILL.md')
-    setFileCache({})
-    setFileError(undefined)
-  }, [target?.source, target?.skillId])
-
   // 关闭时清理未提交的临时导入目录
   useEffect(() => {
     return () => {
@@ -71,21 +52,6 @@ export function SkillInstallDialog({
       }
     }
   }, [importId])
-
-  async function selectFile(path: string) {
-    setSelectedPath(path)
-    setFileError(undefined)
-    if (path === 'SKILL.md' || !importId || fileCache[path]) return
-    setLoadingFile(true)
-    try {
-      const res = await api.ReadSkillImportFile(importId, path)
-      setFileCache(prev => ({ ...prev, [path]: res }))
-    } catch {
-      setFileError(uiText('skillUI_SkillFileUnreadable'))
-    } finally {
-      setLoadingFile(false)
-    }
-  }
 
   const install = useMutation({
     mutationFn: async () => {
@@ -121,11 +87,6 @@ export function SkillInstallDialog({
         ...(preview.data.skill.resources ?? []).map(r => ({ path: r.path, size: r.size ?? 0 })),
       ]
     : []
-
-  const activeFile: SkillFilePreview | null =
-    selectedPath === 'SKILL.md' && preview.data
-      ? { path: 'SKILL.md', content: preview.data.skill.markdown, size: preview.data.skill.markdown.length }
-      : fileCache[selectedPath] ?? null
 
   const audits = preview.data?.audit?.audits ?? []
   useMarketAutoTranslate([
@@ -266,66 +227,14 @@ export function SkillInstallDialog({
                   )}
                 </div>
 
-                {/* 左侧文件树 + 右侧只读内容预览 */}
-                <div className="grid h-[340px] min-h-0 overflow-hidden rounded-lg border border-border/75 bg-card sm:grid-cols-[210px_minmax(0,1fr)]">
-                  <div className="flex min-h-0 flex-col border-b border-border/60 bg-muted/20 sm:border-r sm:border-b-0">
-                    <div className="border-b border-border/50 px-3 py-2 text-[11px] font-medium text-muted-foreground">
-                      {uiText('market_skillFiles')} ({files.length})
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-auto p-1.5">
-                      <ul className="space-y-0.5">
-                        {files.map(file => {
-                          const active = selectedPath === file.path
-                          const isMD = file.path.toLowerCase().endsWith('.md')
-                          return (
-                            <li key={file.path}>
-                              <button
-                                type="button"
-                                onClick={() => void selectFile(file.path)}
-                                className={cn(
-                                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors',
-                                  active
-                                    ? 'bg-primary/12 font-medium text-primary'
-                                    : 'text-foreground/85 hover:bg-muted/60',
-                                )}
-                              >
-                                <span className="flex min-w-0 items-center gap-1.5">
-                                  {isMD ? <FileText className="size-3.5 shrink-0" /> : <FileCode2 className="size-3.5 shrink-0" />}
-                                  <span className="truncate font-mono text-[11px]" title={file.path}>{file.path}</span>
-                                </span>
-                                <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
-                                  {formatFileSize(file.size)}
-                                </span>
-                              </button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
-                  </div>
-
-                  <div className="flex min-h-0 flex-col bg-background">
-                    <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
-                      <span className="truncate font-mono text-xs font-medium text-foreground">{selectedPath}</span>
-                      {activeFile?.truncated && (
-                        <span className="text-[11px] text-amber-600 dark:text-amber-400">{uiText('market_skillTruncated')}</span>
-                      )}
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-auto p-3">
-                      {loadingFile ? (
-                        <p className="text-xs text-muted-foreground">{uiText('market_loading')}</p>
-                      ) : fileError ? (
-                        <FieldError>{fileError}</FieldError>
-                      ) : activeFile?.binary ? (
-                        <p className="text-xs text-muted-foreground">{uiText('market_skillBinaryFile')}</p>
-                      ) : (
-                        <pre className="select-text whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-foreground/90">
-                          {activeFile?.content ?? ''}
-                        </pre>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                {/* 左侧树形目录（Material Icon）+ 右侧只读内容预览 */}
+                <SkillFileTreeViewer
+                  key={`${target.source}/${target.skillId}:${importId ?? ''}`}
+                  files={files}
+                  markdown={preview.data.skill.markdown}
+                  loadFile={importId ? path => api.ReadSkillImportFile(importId, path) : undefined}
+                  heightClass="h-[340px]"
+                />
 
                 {preview.data.nameConflict && (
                   <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-xs text-destructive">

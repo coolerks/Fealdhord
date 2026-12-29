@@ -346,7 +346,46 @@ func (a *Platform) ReadSkillImportFile(importID, relPath string) (SkillFilePrevi
 		return SkillFilePreview{}, errors.New("SkillImportExpired")
 	}
 
-	target := filepath.Join(dir, filepath.FromSlash(relPath))
+	return readPreviewFile(filepath.Join(dir, filepath.FromSlash(relPath)), relPath)
+}
+
+func (a *Platform) ReadSkillFile(name, relPath string) (SkillFilePreview, error) {
+	if !skillName.MatchString(name) || !validPackagePath(relPath) {
+		return SkillFilePreview{}, errors.New("InvalidSkill")
+	}
+	if builtin, ok := a.builtinSkillByName(name); ok {
+		if relPath == "SKILL.md" {
+			return SkillFilePreview{Path: relPath, Content: builtin.Markdown, Size: int64(len(builtin.Markdown))}, nil
+		}
+		for _, res := range builtin.Resources {
+			if res.Path == relPath {
+				return SkillFilePreview{Path: relPath, Content: res.Text, Size: int64(len(res.Text))}, nil
+			}
+		}
+		return SkillFilePreview{}, errors.New("SkillFileUnreadable")
+	}
+	if a.dir == "" {
+		return SkillFilePreview{}, errors.New("InvalidSkill")
+	}
+	skill, err := readSkill(filepath.Join(a.dir, "skills", name+".json"))
+	if err != nil {
+		return SkillFilePreview{}, errors.New("InvalidSkill")
+	}
+	if skill.Revision != "" {
+		return readPreviewFile(filepath.Join(a.skillDirectory(skill), filepath.FromSlash(relPath)), relPath)
+	}
+	if relPath == "SKILL.md" {
+		return SkillFilePreview{Path: relPath, Content: skill.Markdown, Size: int64(len(skill.Markdown))}, nil
+	}
+	for _, res := range skill.Resources {
+		if res.Path == relPath {
+			return SkillFilePreview{Path: relPath, Content: res.Text, Size: int64(len(res.Text))}, nil
+		}
+	}
+	return SkillFilePreview{}, errors.New("SkillFileUnreadable")
+}
+
+func readPreviewFile(target, relPath string) (SkillFilePreview, error) {
 	info, err := os.Lstat(target)
 	if err != nil || !info.Mode().IsRegular() {
 		return SkillFilePreview{}, errors.New("SkillFileUnreadable")
@@ -659,6 +698,10 @@ func (a *API) PreviewMarketSkill(ctx context.Context, source, skillID string) (S
 
 func (a *API) ReadSkillImportFile(importID, relPath string) (SkillFilePreview, error) {
 	return a.platform.ReadSkillImportFile(importID, relPath)
+}
+
+func (a *API) ReadSkillFile(name, relPath string) (SkillFilePreview, error) {
+	return a.platform.ReadSkillFile(name, relPath)
 }
 
 func (a *API) CheckSkillUpdates(ctx context.Context) ([]SkillUpdateStatus, error) {

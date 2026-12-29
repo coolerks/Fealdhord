@@ -137,6 +137,7 @@ export function MCPInstallDialog({
 
   useMarketAutoTranslate([
     item?.description ?? '',
+    ...installations.map(o => o.description ?? ''),
     ...(activeOpt?.parameters ?? []).map(p => p.description ?? ''),
   ])
 
@@ -415,6 +416,13 @@ export function MCPInstallDialog({
                               <span className="text-[11px] text-muted-foreground">
                                 {opt.supported ? opt.transport : unsupportedReasonText(opt.unsupportedReason, uiText)}
                               </span>
+                              {opt.description && (
+                                <TranslatedMarketText
+                                  text={opt.description}
+                                  className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground"
+                                  originalClassName="line-clamp-2"
+                                />
+                              )}
                             </button>
                           )
                         })}

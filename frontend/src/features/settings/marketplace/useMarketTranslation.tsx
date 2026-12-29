@@ -76,24 +76,30 @@ function cacheKeyFor(scopeKey: string, text: string): string {
 
 function useTranslationScope(): { scopeKey: string; targetLang: string } {
   const settings = useArticleAISettings()
-  const engine = settings.data?.translationEngine || 'ai'
-  const targetLang = settings.data?.translationTargetLang || ''
+  if (!settings.data) {
+    return { scopeKey: 'ai|', targetLang: '' }
+  }
+  const engine = settings.data.translationEngine?.trim() || 'ai'
+  const targetLang = settings.data.translationTargetLang?.trim() || 'zh-CN'
   return { scopeKey: `${engine}|${targetLang}`, targetLang }
 }
+
+type BatchResult = { ok: boolean; errorMessage?: string }
 
 async function translateMarketTextsBatch(
   rawTexts: string[],
   scopeKey: string,
   targetLang: string,
   cancelled: () => boolean = () => false,
-): Promise<boolean> {
-  if (!targetLang) return false
+): Promise<BatchResult> {
+  if (!targetLang) return { ok: false }
   const unique = [...new Set(rawTexts.map(text => text.trim()).filter(Boolean))]
   let allOk = true
-  for (let i = 0; i < unique.length; i += 24) {
+  let lastError: string | undefined
+  for (let i = 0; i < unique.length; i += 8) {
     if (cancelled()) break
     // 等待上一批时，其他卡片可能已提交或完成下一批中的文本。
-    const chunk = unique.slice(i, i + 24).filter(text => {
+    const chunk = unique.slice(i, i + 8).filter(text => {
       const key = cacheKeyFor(scopeKey, text)
       return !translatedCache.has(key) && !inflightTexts.has(key)
     })
@@ -106,8 +112,9 @@ async function translateMarketTextsBatch(
         texts: chunk,
         targetLang,
       })
-      // 后端在执行时读取引擎设置，切换期间的响应不能写入另一引擎的缓存。
-      if (`${res.engine}|${res.targetLang}` !== scopeKey) return false
+      const actualEngine = res.engine?.trim() || scopeKey.split('|')[0] || 'ai'
+      const actualLang = res.targetLang?.trim() || targetLang
+      if (`${actualEngine}|${actualLang}` !== scopeKey) return { ok: false }
       const outputs = res.translations ?? []
       for (let j = 0; j < chunk.length; j++) {
         const translated = (outputs[j] ?? '').trim()
@@ -115,14 +122,17 @@ async function translateMarketTextsBatch(
           translatedCache.set(keys[j], translated)
         }
       }
-    } catch {
+    } catch (err) {
       allOk = false
+      if (err instanceof Error && err.message) {
+        lastError = err.message
+      }
     } finally {
       for (const key of keys) inflightTexts.delete(key)
       notifyCache()
     }
   }
-  return allOk
+  return { ok: allOk, errorMessage: lastError }
 }
 
 /**
@@ -139,9 +149,9 @@ export function useMarketAutoTranslate(texts: string[]) {
     if (!enabled || !signature) return
     const list = signature.split('\u0001')
     let cancelled = false
-    void translateMarketTextsBatch(list, scopeKey, targetLang, () => cancelled).then(ok => {
-      if (!ok && !cancelled) {
-        void notify(uiText('market_transFailed'), undefined, true)
+    void translateMarketTextsBatch(list, scopeKey, targetLang, () => cancelled).then(res => {
+      if (!res.ok && !cancelled) {
+        void notify(uiText('market_transFailed'), res.errorMessage, true)
       }
     })
     return () => { cancelled = true }
@@ -189,10 +199,10 @@ export function useManualTranslateState(text: string) {
     }
     setManualKey(key)
     if (!translatedCache.has(key)) {
-      const ok = await translateMarketTextsBatch([trimmed], scopeKey, targetLang)
-      if (!ok) {
+      const res = await translateMarketTextsBatch([trimmed], scopeKey, targetLang)
+      if (!res.ok) {
         setManualKey(current => current === key ? null : current)
-        void notify(uiText('market_transFailed'), undefined, true)
+        void notify(uiText('market_transFailed'), res.errorMessage, true)
       }
     }
   }
@@ -244,7 +254,12 @@ export function TranslatedMarketText({
           </p>
         </>
       ) : (
-        <p className={className} title={trimmed}>{trimmed}</p>
+        <div className="flex items-start gap-1.5">
+          <p className={cn('min-w-0 flex-1', className)} title={trimmed}>{trimmed}</p>
+          {mode !== 'off' && isPending && (
+            <Loader2 className="mt-0.5 size-3 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
+          )}
+        </div>
       )}
 
       {mode === 'off' && allowManual && externalManualOpen === undefined && (

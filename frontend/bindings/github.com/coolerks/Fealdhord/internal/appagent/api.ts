@@ -106,6 +106,10 @@ export function PreviewMarketSkill(source: string, skillID: string): $Cancellabl
     return $Call.ByID(3564437924, source, skillID);
 }
 
+export function ReadSkillFile(name: string, relPath: string): $CancellablePromise<$models.SkillFilePreview> {
+    return $Call.ByID(2319859372, name, relPath);
+}
+
 export function ReadSkillImportFile(importID: string, relPath: string): $CancellablePromise<$models.SkillFilePreview> {
     return $Call.ByID(1968567209, importID, relPath);
 }

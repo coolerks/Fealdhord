@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/coolerks/Fealdhord/internal/ai"
+	"github.com/coolerks/Fealdhord/internal/aiconfig"
 )
 
 const (
@@ -207,6 +208,26 @@ func (s *Service) translateTextsWithAI(ctx context.Context, texts []string, targ
 	if err != nil {
 		return nil, err
 	}
+	const aiBatchSize = 8
+	out := make([]string, len(texts))
+	for start := 0; start < len(texts); start += aiBatchSize {
+		end := min(start+aiBatchSize, len(texts))
+		part, err := s.translateTextsChunkWithAI(ctx, modelCfg, adapter, texts[start:end], targetLang)
+		if err != nil {
+			return nil, err
+		}
+		copy(out[start:end], part)
+	}
+	return out, nil
+}
+
+func (s *Service) translateTextsChunkWithAI(
+	ctx context.Context,
+	modelCfg aiconfig.Model,
+	adapter ai.Model,
+	texts []string,
+	targetLang string,
+) ([]string, error) {
 	payload, err := json.Marshal(texts)
 	if err != nil {
 		return nil, &ai.ModelError{Code: "ValidationError"}
@@ -214,7 +235,7 @@ func (s *Service) translateTextsWithAI(ctx context.Context, texts []string, targ
 	systemPrompt := fmt.Sprintf(
 		"You are a precise technical translator. Translate each string in the input JSON array into %s. "+
 			"Keep brand names, repository names, CLI commands, and code identifiers intact. "+
-			"Return ONLY a JSON array of translated strings with the exact same length and order as the input, without markdown fences.",
+			`Return ONLY a JSON object {"translations": [...]} with the exact same length and order as the input, without markdown fences.`,
 		LanguagePromptName(targetLang),
 	)
 	budget := ai.ContextBudget(modelCfg.Metadata)
@@ -235,9 +256,39 @@ func (s *Service) translateTextsWithAI(ctx context.Context, texts []string, targ
 	if err != nil {
 		return nil, err
 	}
-	var out []string
-	if resp == nil || decodeJSONOutput(responseText(resp), &out) != nil || len(out) != len(texts) {
+	if resp == nil {
 		return nil, &ai.ModelError{Code: "InvalidModelOutput"}
 	}
-	return out, nil
+	raw := strings.TrimSpace(responseText(resp))
+	var wrapped struct {
+		Translations []string `json:"translations"`
+	}
+	if decodeJSONOutput(raw, &wrapped) == nil && len(wrapped.Translations) == len(texts) {
+		return wrapped.Translations, nil
+	}
+	if arr := extractJSONArray(raw); len(arr) == len(texts) {
+		return arr, nil
+	}
+	return nil, &ai.ModelError{Code: "InvalidModelOutput"}
+}
+
+func extractJSONArray(raw string) []string {
+	text := strings.TrimSpace(raw)
+	if strings.HasPrefix(text, "```") {
+		if idx := strings.Index(text, "\n"); idx >= 0 {
+			text = text[idx+1:]
+		}
+		text = strings.TrimSuffix(strings.TrimSpace(text), "```")
+		text = strings.TrimSpace(text)
+	}
+	start := strings.IndexByte(text, '[')
+	end := strings.LastIndexByte(text, ']')
+	if start >= 0 && end > start {
+		text = text[start : end+1]
+	}
+	var out []string
+	if json.Unmarshal([]byte(text), &out) != nil {
+		return nil
+	}
+	return out
 }

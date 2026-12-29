@@ -125,7 +125,7 @@ it('双语切译文保持同一批请求，关闭后停止后续批次', async (
   await act(async () => finish[0]('ai', 'pt', 'first'))
   act(() => setMarketTranslationMode('off'))
   await act(async () => finish[1]('ai', 'pt', 'second'))
-  expect(mocks.translate.mock.calls.map(([q]) => q.texts[0])).toEqual(['description 0', 'description 24'])
+  expect(mocks.translate.mock.calls.map(([q]) => q.texts[0])).toEqual(['description 0', 'description 8'])
   expect(screen.getByText(texts[0])).toBeInTheDocument()
 })
 
@@ -135,7 +135,7 @@ it('手动翻译失败允许重试，切换引擎后不沿用已展开的旧译�
     .mockResolvedValueOnce({ engine: 'ai', targetLang: 'ja', translations: ['manual result'] })
   const view = render(<TranslatedMarketText text="manual sample" allowManual />)
   fireEvent.click(screen.getByText('market_transBtn'))
-  await waitFor(() => expect(mocks.notify).toHaveBeenCalledWith('market_transFailed', undefined, true))
+  await waitFor(() => expect(mocks.notify).toHaveBeenCalledWith('market_transFailed', 'offline', true))
   fireEvent.click(screen.getByText('market_transBtn'))
   expect(await screen.findByText('manual result')).toBeInTheDocument()
   mocks.settings = { translationEngine: 'google_free', translationTargetLang: 'ja' }

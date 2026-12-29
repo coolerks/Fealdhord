@@ -26,6 +26,7 @@ import { MCPClientEditor, MCPClientLogDialog, MCPToolList, newClientLogAttempt }
 import type { ClientLogTarget } from './MCPClientEditor'
 import { MCPMarketPanel } from './marketplace/MCPMarketPanel'
 import { MarketSourceHelp } from './marketplace/MarketSourceHelp'
+import { SkillFileTreeViewer } from './marketplace/SkillFileTreeViewer'
 import { SkillInstallDialog, type SkillInstallTarget } from './marketplace/SkillInstallDialog'
 import { SkillMarketPanel } from './marketplace/SkillMarketPanel'
 import { MarketTranslationModeSwitch } from './marketplace/useMarketTranslation'
@@ -41,11 +42,12 @@ const scopedArticleTools = new Set([
 ])
 
 const newClient: ClientConfig = { name: '', endpoint: '', command: '', args: [] }
-function newSkillDraft(skills: Skill[]): Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color'> {
+function newSkillDraft(skills: Skill[]): Pick<Skill, 'name' | 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color'> {
   const names = new Set(skills.map(skill => skill.name))
   let name = 'my-skill'
   for (let suffix = 2; names.has(name); suffix++) name = `my-skill-${suffix}`
   return {
+    name: '',
     markdown: `---\nname: ${name}\ndescription: 从用户提供的材料中提炼要点\n---\n\n用简洁的中文列出主要观点。材料不足时，指出缺少的信息。\n`,
     enabled: true,
   }
@@ -766,7 +768,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const cache = useQueryClient()
   const [activeTab, setActiveTab] = useState<'market' | 'installed'>(initialTab)
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
-  const [skill, setSkill] = useState<Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
+  const [skill, setSkill] = useState<Pick<Skill, 'name' | 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
@@ -999,7 +1001,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
 
     <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open && !busy) closeEditor() }}>
       {skill && (
-        <DialogContent aria-describedby={undefined} className="sm:max-w-2xl">
+        <DialogContent aria-describedby={undefined} className={skill.resources?.length ? 'sm:max-w-4xl' : 'sm:max-w-2xl'}>
           <DialogHeader>
             <DialogTitle>{skill.builtin ? uiText('skillUI_builtin') : uiText('skillUI_edit')}</DialogTitle>
           </DialogHeader>
@@ -1021,26 +1023,39 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                 <IconAppearanceFields icon={skill.icon ?? ''} color={skill.color ?? ''} fallback="blocks" disabled={busy}
                   onIconChange={icon => setSkill({ ...skill, icon })} onColorChange={color => setSkill({ ...skill, color })} />
               )}
-              <Field>
-                <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
-                <Textarea
-                  id="ai-skill-markdown"
-                  className="font-mono text-xs leading-relaxed"
-                  rows={12}
-                  value={skill.markdown}
-                  readOnly={skill.builtin}
-                  required
-                  onChange={event => { if (!skill.builtin) setSkill({ ...skill, markdown: event.target.value }) }}
-                />
-              </Field>
               {skill.resources?.length ? (
-                <div className="space-y-1">
-                  <span className="text-xs font-medium text-muted-foreground">{uiText('skillUI_resources')}</span>
-                  <ul className="space-y-1 rounded-lg border border-border bg-muted/30 p-2.5 font-mono text-xs text-muted-foreground">
-                    {skill.resources.map(resource => <li key={resource.path}>{resource.path}</li>)}
-                  </ul>
-                </div>
-              ) : null}
+                <SkillFileTreeViewer
+                  key={`${skill.name || ''}:${skill.importId || ''}:${skill.revision || ''}`}
+                  files={[
+                    { path: 'SKILL.md', size: skill.markdown.length },
+                    ...skill.resources.map(r => ({ path: r.path, size: r.size })),
+                  ]}
+                  markdown={skill.markdown}
+                  editable={!skill.builtin}
+                  onMarkdownChange={markdown => setSkill({ ...skill, markdown })}
+                  loadFile={
+                    skill.importId
+                      ? path => api.ReadSkillImportFile(skill.importId!, path)
+                      : skill.name
+                        ? path => api.ReadSkillFile(skill.name, path)
+                        : undefined
+                  }
+                  heightClass="h-[360px]"
+                />
+              ) : (
+                <Field>
+                  <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
+                  <Textarea
+                    id="ai-skill-markdown"
+                    className="font-mono text-xs leading-relaxed"
+                    rows={12}
+                    value={skill.markdown}
+                    readOnly={skill.builtin}
+                    required
+                    onChange={event => { if (!skill.builtin) setSkill({ ...skill, markdown: event.target.value }) }}
+                  />
+                </Field>
+              )}
               {mutationError && <FieldError>{mutationError}</FieldError>}
               </FieldGroup>
             </DialogBody>

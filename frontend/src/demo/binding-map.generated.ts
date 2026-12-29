@@ -168,6 +168,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "2255223543": "notification/api.TestRecipient",
   "2259656370": "media/api.ClearCache",
   "2260579370": "chat/api.GroupConversations",
+  "2319859372": "appagent/api.ReadSkillFile",
   "2363847089": "feed/service.Update",
   "2367635639": "appagent/api.RotateMCPToken",
   "2370131800": "chat/api.ContextStatus",
