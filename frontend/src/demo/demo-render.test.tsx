@@ -31,12 +31,13 @@ describe('Demo 沙箱模式真实应用渲染', () => {
   })
 
   it('以 demo=1 启动 today 场景并渲染侧栏与主工作区零报错', async () => {
-    window.history.replaceState({}, '', '/?demo=1&scene=today')
+    window.history.replaceState({}, '', '/?demo=1&embeddedPreview=1&scene=today&previewTheme=default&previewMode=light')
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { container, unmount } = render(<App client={client} />)
     try {
       expect(await screen.findByText('工程与架构')).toBeInTheDocument()
       expect(screen.getByText('设计与排版')).toBeInTheDocument()
+      expect(await screen.findByText(/今日订阅重点集中在/)).toBeInTheDocument()
       expect(container.querySelector('.demo-mac-traffic-lights')).not.toBeNull()
     } finally {
       unmount()

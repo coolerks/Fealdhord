@@ -94,13 +94,15 @@ export function TodayCalendarDialog({
               const isSelected = cell.dateKey === selectedDateKey
               const isToday = cell.dateKey === todayKey
               const isFuture = cell.dateKey > todayKey
-              const hasArticles = (mark?.article_count ?? 0) > 0
+              const articleCount = mark?.article_count ?? 0
+              const noteCount = mark?.note_count ?? 0
+              const hasArticles = articleCount > 0
               const hasReading = (mark?.read_seconds ?? 0) > 0
-              const hasNotes = (mark?.note_count ?? 0) > 0
+              const hasNotes = noteCount > 0
               const dayTitle = [
                 dates.format(new Date(viewMonth.getFullYear(), viewMonth.getMonth(), cell.day)),
-                mark && uiText('day_articles', { n: mark.article_count.toLocaleString(locale) }),
-                mark && hasNotes && uiText('day_notes', { n: mark.note_count.toLocaleString(locale) }),
+                mark && uiText('day_articles', { n: articleCount.toLocaleString(locale) }),
+                mark && hasNotes && uiText('day_notes', { n: noteCount.toLocaleString(locale) }),
               ].filter(Boolean).join(' · ')
               return (
                 <SimpleTooltip key={cell.dateKey} content={dayTitle}>

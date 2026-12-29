@@ -257,13 +257,20 @@ function buildTodaySnapshot() {
     feed_pulse: {
       active_feeds: DEMO_FEEDS.slice(0, 4).map((f, idx) => ({
         feed_id: f.id,
-        feed_title: f.title,
+        title: f.title,
+        icon: '',
         article_count: 2 - (idx % 2),
+        unread_count: idx % 2 === 0 ? 1 : 0,
       })),
       failed_feeds: [],
     },
     articles: todayItems,
-    active_dates: weekDays.map((w) => ({ date_key: w.date_key, count: w.articles_read })),
+    active_dates: weekDays.map((w) => ({
+      date_key: w.date_key,
+      article_count: w.articles_read,
+      read_seconds: w.reading_seconds,
+      note_count: w.date_key === DEMO_TODAY_DATE_KEY ? highlights.length : 0,
+    })),
     briefing: {
       date_key: DEMO_TODAY_DATE_KEY,
       fingerprint: 'demo-fp-1',
