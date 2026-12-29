@@ -57,6 +57,26 @@ export const addFeedAction = defineAction({
   }),
 })
 
+export const installMCPAction = defineAction({
+  name: 'InstallMCP',
+  description: 'Open MCP review & install dialog for a marketplace MCP server.',
+  params: z.object({
+    provider: z.string().describe('featured or official'),
+    serverId: z.string().describe('Marketplace server ID'),
+    name: z.string().optional(),
+  }),
+})
+
+export const installSkillAction = defineAction({
+  name: 'InstallSkill',
+  description: 'Open Skill review & install dialog for a skills.sh skill.',
+  params: z.object({
+    source: z.string().describe('Repository owner/repo'),
+    skillId: z.string().describe('Skill ID'),
+    name: z.string().optional(),
+  }),
+})
+
 export const openuiActions = [
   openArticleAction,
   openFeedAction,
@@ -64,6 +84,8 @@ export const openuiActions = [
   openFileAction,
   copyTextAction,
   addFeedAction,
+  installMCPAction,
+  installSkillAction,
 ]
 
 export interface OpenUIActionPayload {

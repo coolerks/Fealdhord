@@ -258,4 +258,36 @@ describe('ChatOpenUI & generative UI integration', () => {
       iconSpy.mockRestore()
     }
   })
+
+  it('renders MCPMarketList and SkillMarketList and triggers InstallMCP / InstallSkill actions', async () => {
+    const user = userEvent.setup()
+    const onAction = vi.fn()
+    const code = `root = Stack([mcps, skills], "vertical", "md")
+mcps = MCPMarketList("推荐 MCP", [m1], "社区精选", "list")
+m1 = MCPMarketCard("Context7", "context7", "featured", "Up-to-date docs", "upstash", 67000, 1200000, ["streamable-http", "stdio"], "https://github.com/upstash/context7")
+skills = SkillMarketList("推荐技能", [s1], "skills.sh", "list")
+s1 = SkillMarketCard("pdf", "anthropics/skills", "pdf", 259516, "PDF processing")`
+
+    renderOpenUI(code, onAction)
+
+    expect(await screen.findByText('Context7')).toBeInTheDocument()
+    expect(screen.getByText('pdf')).toBeInTheDocument()
+
+    const installBtns = screen.getAllByRole('button', { name: '安装' })
+    expect(installBtns).toHaveLength(2)
+    await user.click(installBtns[0])
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'InstallMCP',
+        params: expect.objectContaining({ provider: 'featured', serverId: 'context7', name: 'Context7' }),
+      }),
+    )
+    await user.click(installBtns[1])
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'InstallSkill',
+        params: expect.objectContaining({ source: 'anthropics/skills', skillId: 'pdf', name: 'pdf' }),
+      }),
+    )
+  })
 })

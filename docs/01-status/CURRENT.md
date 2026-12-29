@@ -1,5 +1,12 @@
 # 当前状态
 
+## 2026-12-29 Skills 与 MCP 市场及 AI 生态集成
+
+已实现 Skills 市场与 MCP 市场前后端、AI 搜索/安装工具及聊天 OpenUI 市场卡片（任务 `12-29-skills-mcp-marketplace`）：
+1. 新增 `internal/marketplace`，复用 `netproxy.ProxyFunc` 接入 `skills.sh`（搜索/下载/4 家安全审计）、`ravitemer/mcp-registry`（14 分类、Star/NPM 下载量、6h 磁盘缓存及断网降级）与 Official MCP Registry（`/v0.1/servers` 分页/搜索及 `packages[]`/`remotes[]` 转换器），并内置本机运行时 `exec.LookPath` 探测；
+2. 扩展 `internal/appagent`：`Skill` 与 `ClientConfig` 记录可选 `source` 元数据，复用 `skill-packages/import-*` 两阶段校验导入并支持任意文件只读预览、同名冲突拦截、批量并发 `CheckSkillUpdates`、按 `canonicalId` 跨源去重及 `CancelMCPConnect(attemptID)` 实时终止；注册 `marketplace.search_skills`、`marketplace.search_mcp`、`marketplace.install_skill`（需审批）、`marketplace.install_mcp`（需审批）4 个 AI 工具；
+3. 前端在 Skills（`技能市场 | 已安装`）与 MCP（`MCP 市场 | 外部连接 | MCP 服务端`，市场内含 `精选 | 官方目录`）设置页落地应用市场式浏览、来源标注与免责提示，新增左树右文只读预览 `SkillInstallDialog` 与支持默认 300s 可调超时、实时安装日志与随时终止的 `MCPInstallDialog`，并在聊天 OpenUI 新增 `MCPMarketList`/`MCPMarketCard`、`SkillMarketList`/`SkillMarketCard` 与 `@InstallMCP`/`@InstallSkill` 弹窗管理安装；十语同步补齐 104 键（各 3452 键）。Go `internal/marketplace`、`internal/appagent`、`internal/chat`（含 OpenUI Token 预算测试）、`go vet`、`go build ./...` 及前端 `tsc`、十语检查、ESLint、Vitest 与生产构建通过；桌面及自托管 Web 实机联网安装交互待验收。
+
 ## 2026-12-29 主题预览修复
 
 主题预览 Demo 已在本地修复 AI 助手推荐卡片异步图标异常、Today 历史日期回跳和时间单位、时区偏差。历史日期复用演示内容，按所选本地日期展示。仅影响演示环境，未发布。

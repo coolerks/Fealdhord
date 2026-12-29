@@ -55,6 +55,8 @@ import type { OpenUIActionPayload } from './openui/actions'
 import { safeExternalURL } from './markdown-links'
 import { AddFeedDialog } from '@/features/feeds/AddFeedDialog'
 import type { AddFeedInitial } from '@/features/feeds/AddFeedDialog'
+import { MCPInstallDialog, type MCPInstallTarget } from '@/features/settings/marketplace/MCPInstallDialog'
+import { SkillInstallDialog, type SkillInstallTarget } from '@/features/settings/marketplace/SkillInstallDialog'
 import { ReplyActions } from './ReplyActions'
 import { ExportDialog } from '@/components/ExportDialog'
 import { applyCustomCopyEvent, normalizeCopyFormat } from '@/lib/copy-export'
@@ -291,6 +293,8 @@ function ChatSession({ target, close, workspace, inline }: {
   const isScheduledConversation = scheduledContext?.conversation.id === conversationId || Boolean(activeConversation?.scheduledTaskId)
   const openUINavigation = useRef(0)
   const [addFeedTarget, setAddFeedTarget] = useState<AddFeedInitial | null>(null)
+  const [installMCPTarget, setInstallMCPTarget] = useState<MCPInstallTarget | null>(null)
+  const [installSkillTarget, setInstallSkillTarget] = useState<SkillInstallTarget | null>(null)
   useLayoutEffect(() => () => { openUINavigation.current++ }, [conversationId, workspace?.present])
   const readOnlyReason = activeConversation?.readOnlyReason ?? ''
   const isBackupRestoredConversation = readOnlyReason === 'backup_restored'
@@ -1036,6 +1040,23 @@ function ChatSession({ target, close, workspace, inline }: {
       setAddFeedTarget({ url: safeUrl, title: title || undefined, category: category || undefined })
       return
     }
+    if (event.type === 'InstallMCP') {
+      const serverId = typeof event.params?.serverId === 'string' ? event.params.serverId.trim() : ''
+      const provider = typeof event.params?.provider === 'string' ? event.params.provider.trim() : 'featured'
+      if (serverId) {
+        setInstallMCPTarget({ provider: provider || 'featured', serverId })
+      }
+      return
+    }
+    if (event.type === 'InstallSkill') {
+      const source = typeof event.params?.source === 'string' ? event.params.source.trim() : ''
+      const skillId = typeof event.params?.skillId === 'string' ? event.params.skillId.trim() : ''
+      const name = typeof event.params?.name === 'string' ? event.params.name.trim() : undefined
+      if (source && skillId) {
+        setInstallSkillTarget({ source, skillId, name })
+      }
+      return
+    }
     if (event.type !== 'continue_conversation') return
     if (!conversationId || isReadOnlyConversation || isScheduledConversation) {
       void notify(uiText('attach_readonly'), undefined, true)
@@ -1704,6 +1725,14 @@ function ChatSession({ target, close, workspace, inline }: {
         open={workspace.present && Boolean(addFeedTarget)}
         initial={addFeedTarget}
         onOpenChange={open => { if (!open) setAddFeedTarget(null) }}
+      />
+      <MCPInstallDialog
+        target={workspace.present ? installMCPTarget : null}
+        onClose={() => setInstallMCPTarget(null)}
+      />
+      <SkillInstallDialog
+        target={workspace.present ? installSkillTarget : null}
+        onClose={() => setInstallSkillTarget(null)}
       />
     </div>
   )

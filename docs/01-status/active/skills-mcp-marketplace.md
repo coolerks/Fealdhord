@@ -1,6 +1,6 @@
 # Skills 与 MCP 市场及 AI 生态集成
 
-状态：进行中（2026-12-29 创建）
+状态：核心实现与自动化校验已完成，待实机联网交互验收（2026-12-29 更新）
 Trellis 任务：[12-29-skills-mcp-marketplace](../../../.trellis/tasks/12-29-skills-mcp-marketplace/prd.md)
 
 ## 交付范围

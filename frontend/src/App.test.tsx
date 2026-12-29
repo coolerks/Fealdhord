@@ -173,7 +173,7 @@ function setup(withArticles = false) {
 
 function renderMCPSettings() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><TooltipProvider><MCPSettings /></TooltipProvider></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><TooltipProvider><MCPSettings initialTab="server" /></TooltipProvider></QueryClientProvider>)
 }
 
 describe('Phase 1 阅读 Shell', () => {
@@ -646,6 +646,7 @@ describe('Phase 1 阅读 Shell', () => {
     setup()
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
     await user.click(await screen.findByRole('button', { name: 'MCP' }, { timeout: 4000 }))
+    await user.click(await screen.findByRole('tab', { name: /外部连接/ }))
     await user.click(await screen.findByRole('button', { name: '添加连接' }))
     const dialog = within(await screen.findByRole('dialog', { name: '添加 MCP 连接' }))
     expect(dialog.queryByRole('spinbutton', { name: '连接超时（秒）' })).not.toBeInTheDocument()
@@ -763,6 +764,7 @@ describe('Phase 1 阅读 Shell', () => {
     saveSkillPackage.mockRejectedValueOnce(new Error('SkillBodyRequired'))
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
     await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
+    await user.click(await screen.findByRole('tab', { name: /已安装/ }))
     const add = await screen.findByRole('button', { name: '添加 Skill' })
     await waitFor(() => expect(add).toBeEnabled())
     await user.click(add)
@@ -788,6 +790,7 @@ describe('Phase 1 阅读 Shell', () => {
     importSkill.mockRejectedValueOnce(new Error('SkillArchiveExpandedTooLarge')).mockResolvedValueOnce({ markdown, resources, enabled: false, importId: 'preview' })
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
     await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
+    await user.click(await screen.findByRole('tab', { name: /已安装/ }))
     const importButton = await screen.findByRole('button', { name: '导入 Skill' })
     await user.click(importButton)
     expect(await screen.findByText(/ZIP 解压后超过 256 MiB/)).toBeInTheDocument()
@@ -809,6 +812,7 @@ describe('Phase 1 阅读 Shell', () => {
     openSkillDir.mockResolvedValue(undefined)
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
     await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
+    await user.click(await screen.findByRole('tab', { name: /已安装/ }))
     const revealButtons = await screen.findAllByRole('button', { name: '在文件管理器中显示' })
     expect(revealButtons).toHaveLength(1)
     await user.click(revealButtons[0])

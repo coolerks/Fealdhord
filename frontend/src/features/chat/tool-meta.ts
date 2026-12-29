@@ -65,6 +65,8 @@ const groups = {
   findTools: { summaryKey: 'activity_findTools', runningKey: 'progress_findTools', icon: 'blocks', priority: 85, category: 'app' },
   runBuiltinTool: { summaryKey: 'activity_runBuiltinTool', runningKey: 'progress_runBuiltinTool', icon: 'blocks', priority: 86, category: 'app' },
   loadMCP: { summaryKey: 'activity_loadMCP', runningKey: 'progress_loadMCP', icon: 'webhook', priority: 86, category: 'app' },
+  searchMarket: { summaryKey: 'activity_searchMarket', runningKey: 'progress_searchMarket', icon: 'search', priority: 86, category: 'app' },
+  installMarket: { summaryKey: 'activity_installMarket', runningKey: 'progress_installMarket', icon: 'blocks', priority: 87, category: 'app' },
   viewNotifications: { summaryKey: 'activity_viewNotifications', runningKey: 'progress_viewNotifications', icon: 'bell', priority: 95, category: 'notifications' },
   sendNotification: { summaryKey: 'activity_sendNotification', runningKey: 'progress_sendNotification', icon: 'send', priority: 100, category: 'notifications' },
 } satisfies Record<string, BuiltinToolGroup>
@@ -103,6 +105,11 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   'theme.save': { labelKey: 'tool_theme_save', group: groups.manageThemes },
   'theme.apply': { labelKey: 'palette_theme', group: groups.manageThemes },
   'theme.delete': { labelKey: 'theme_remove', group: groups.manageThemes },
+  // 应用市场（Skills & MCP）
+  'marketplace.search_skills': { labelKey: 'tool_marketplace_search_skills', group: groups.searchMarket },
+  'marketplace.search_mcp': { labelKey: 'tool_marketplace_search_mcp', group: groups.searchMarket },
+  'marketplace.install_skill': { labelKey: 'tool_marketplace_install_skill', group: groups.installMarket },
+  'marketplace.install_mcp': { labelKey: 'tool_marketplace_install_mcp', group: groups.installMarket },
   // 文章状态与分类
   'article.mark_read': { labelKey: 'list_mark', group: groups.updateReadState },
   'article.mark_query_read': { labelKey: 'tool_article_mark_query_read', group: groups.updateReadState },

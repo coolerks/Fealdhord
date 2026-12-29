@@ -26,6 +26,6 @@
     "frontend/src/features/settings/",
     "frontend/src/features/chat/openui/"
   ],
-  "notes": "2026-12-29 启动实施：已完成三大数据源接口实测与方案确认，先推进后端与单测，再推进前端市场界面、OpenUI 卡片与十语国际化。",
+  "notes": "2026-12-29 完成前后端实现、AI 工具、聊天 OpenUI 市场卡片与十语 104 键，Go/前端单测与生产构建均通过，待实机联网交互验收。",
   "meta": {}
 }

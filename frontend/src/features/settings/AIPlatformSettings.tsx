@@ -1,17 +1,19 @@
 import { useLocale, useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
-import { Eye, FolderOpen, Pencil, Trash2 } from 'lucide-react'
+import { Eye, FolderOpen, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
+import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
+import { TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { revealInFileManagerErrorKey, revealInFileManagerKey } from '@/lib/environment'
 import { native } from '@/lib/native'
@@ -22,8 +24,11 @@ import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, S
 import { getToolMeta } from '@/features/chat/tool-meta'
 import { MCPClientEditor, MCPClientLogDialog, MCPToolList, newClientLogAttempt } from './MCPClientEditor'
 import type { ClientLogTarget } from './MCPClientEditor'
+import { MCPMarketPanel } from './marketplace/MCPMarketPanel'
+import { SkillInstallDialog, type SkillInstallTarget } from './marketplace/SkillInstallDialog'
+import { SkillMarketPanel } from './marketplace/SkillMarketPanel'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
-import type { ClientConfig, MCPGrant, ServerConfig, Skill, Tool } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
+import type { ClientConfig, MCPGrant, ServerConfig, Skill, SkillUpdateStatus, Tool } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 
 const platformKey = ['ai-platform']
 export const skillsKey = [...platformKey, 'skills']
@@ -115,9 +120,10 @@ function clientConnectionError(code: string, uiText: ReturnType<typeof useUI>) {
     : uiText(connectionErrors[code] ?? 'mcpUI_saveError')
 }
 
-export function MCPSettings() {
+export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' | 'connections' | 'server' } = {}) {
   const uiText = useUI()
   const locale = useLocale()
+  const [activeTab, setActiveTab] = useState<'market' | 'connections' | 'server'>(initialTab)
   const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
     complete: { label: uiText('mcpUI_complete'), tone: 'active' },
     failed: { label: uiText('delivery_failed'), tone: 'error' },
@@ -207,6 +213,34 @@ export function MCPSettings() {
   }
 
   return <div className="space-y-6">
+    <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
+      <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
+      <TabsTrigger value="connections">
+        {uiText('market_mcpConnectionsTab')}
+        {(clients.data?.length ?? 0) > 0 && (
+          <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+            {clients.data!.length}
+          </span>
+        )}
+      </TabsTrigger>
+      <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
+    </ChoiceTabs>
+
+    {activeTab === 'market' && (
+      <MCPMarketPanel
+        onEditExisting={clientId => {
+          setActiveTab('connections')
+          const found = (clients.data ?? []).find(c => c.id === clientId)
+          if (found) {
+            mutation.reset()
+            setClientEditor({ config: found.config, editing: true })
+          }
+        }}
+      />
+    )}
+
+    {activeTab === 'server' && (
+      <div className="space-y-6">
     <SettingSection
       title={uiText('mcpUI_server')}
       actions={server.isError && <Button size="sm" variant="outline" onClick={() => void server.refetch()}>{uiText('mcpUI_reload')}</Button>}
@@ -370,7 +404,11 @@ export function MCPSettings() {
         ))}
       </SettingCard>
     </SettingSection>
+      </div>
+    )}
 
+    {activeTab === 'connections' && (
+      <div className="space-y-6">
     <SettingSection
       title={uiText('mcpUI_connections')}
       actions={
@@ -507,6 +545,8 @@ export function MCPSettings() {
         </SettingCard>
       )}
     </SettingSection>
+      </div>
+    )}
 
     {mutationError && !grantEditor && !clientEditor && !revokingGrant && !rotatingGrant && !forgettingClient && <FieldError>{mutationError}</FieldError>}
 
@@ -672,17 +712,45 @@ const skillErrorMessages: Partial<Record<string, Parameters<ReturnType<typeof us
   SkillBodyRequired: 'skillUI_SkillBodyRequired',
 }
 
-export function SkillsSettings() {
+export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market' | 'installed' } = {}) {
   const uiText = useUI()
   const cache = useQueryClient()
+  const [activeTab, setActiveTab] = useState<'market' | 'installed'>(initialTab)
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
   const [skill, setSkill] = useState<Pick<Skill, 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [checkingUpdates, setCheckingUpdates] = useState(false)
+  const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
+  const [marketUpdateTarget, setMarketUpdateTarget] = useState<SkillInstallTarget | null>(null)
 
   const mutation = useMutation({
     mutationFn: async (save: () => Promise<unknown>) => { await save() },
     onSuccess: () => cache.invalidateQueries({ queryKey: platformKey }),
   })
+
+  async function handleCheckUpdates() {
+    setCheckingUpdates(true)
+    try {
+      const list = (await api.CheckSkillUpdates()) ?? []
+      const map: Record<string, SkillUpdateStatus> = {}
+      let count = 0
+      for (const entry of list) {
+        if (entry.hasUpdate) {
+          map[entry.name] = entry
+          count++
+        }
+      }
+      setUpdatesByName(map)
+      void notify(count > 0 ? uiText('market_updatesFound', { n: String(count) }) : uiText('market_noUpdates'))
+    } catch {
+      void notify(uiText('market_loadFailed'), undefined, true)
+    } finally {
+      setCheckingUpdates(false)
+    }
+  }
+
+  const updatedSourceIds = new Set(Object.values(updatesByName).map(u => u.sourceId))
+  const hasMarketSkills = (skills.data ?? []).some(item => Boolean(item.source?.id))
 
   const busy = mutation.isPending
   const skillError = mutation.error instanceof Error ? mutation.error.message : ''
@@ -698,10 +766,39 @@ export function SkillsSettings() {
   }
 
   return <div className="space-y-6">
+    <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'installed')}>
+      <TabsTrigger value="market">{uiText('market_skillTab')}</TabsTrigger>
+      <TabsTrigger value="installed">
+        {uiText('market_installedTab')}
+        {(skills.data?.length ?? 0) > 0 && (
+          <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+            {skills.data!.length}
+          </span>
+        )}
+      </TabsTrigger>
+    </ChoiceTabs>
+
+    {activeTab === 'market' && (
+      <SkillMarketPanel
+        updatedSourceIds={updatedSourceIds}
+        onFallbackImport={() => {
+          setActiveTab('installed')
+          mutation.mutate(async () => { setSkill(await api.ImportSkill()) })
+        }}
+      />
+    )}
+
+    {activeTab === 'installed' && (
     <SettingSection
       title="Skills"
       actions={
         <>
+          {hasMarketSkills && (
+            <Button size="sm" variant="outline" disabled={busy || checkingUpdates} onClick={() => void handleCheckUpdates()}>
+              <RefreshCw className={checkingUpdates ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {checkingUpdates ? uiText('market_checkingUpdates') : uiText('market_checkUpdates')}
+            </Button>
+          )}
           <Button size="sm" variant="outline" disabled={busy} onClick={() => mutation.mutate(async () => { setSkill(await api.ImportSkill()) })}>
             <AnimatedGlyph meaning="upload" />{uiText('skillUI_import')}
           </Button>
@@ -733,6 +830,10 @@ export function SkillsSettings() {
                   </span>
                   {item.builtin && <StatusBadge tone="muted">{uiText('common_builtin')}</StatusBadge>}
                   {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
+                  {item.source?.repo && <StatusBadge tone="muted">{item.source.repo}</StatusBadge>}
+                  {updatesByName[item.name]?.hasUpdate && (
+                    <StatusBadge tone="warning">{uiText('market_hasUpdate')}</StatusBadge>
+                  )}
                 </div>
                 {item.description && (
                   <p className="truncate text-xs text-muted-foreground" title={item.description}>
@@ -742,6 +843,20 @@ export function SkillsSettings() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              {updatesByName[item.name]?.hasUpdate && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="default"
+                  disabled={busy}
+                  onClick={() => {
+                    const u = updatesByName[item.name]
+                    setMarketUpdateTarget({ source: u.repo, skillId: u.skillId, name: item.name })
+                  }}
+                >
+                  {uiText('market_update')}
+                </Button>
+              )}
               {!item.builtin && (
                 <SimpleTooltip content={uiText(revealInFileManagerKey())}>
                   <Button
@@ -800,6 +915,19 @@ export function SkillsSettings() {
       </SettingCard>
       {mutationError && !skill && !deleting && <FieldError>{mutationError}</FieldError>}
     </SettingSection>
+    )}
+
+    <SkillInstallDialog
+      target={marketUpdateTarget}
+      onClose={() => setMarketUpdateTarget(null)}
+      onInstalled={name => {
+        setUpdatesByName(prev => {
+          const next = { ...prev }
+          delete next[name]
+          return next
+        })
+      }}
+    />
 
     <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open && !busy) closeEditor() }}>
       {skill && (

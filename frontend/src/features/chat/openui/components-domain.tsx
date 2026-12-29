@@ -1,7 +1,8 @@
 import { useLocale, useUI } from '@/i18n'
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { useQuery } from '@tanstack/react-query'
-import { Bookmark, CalendarClock, Check, Clock, ExternalLink, FileText, Flame, FolderOpen, Gem, Layers, Plus, Rss, Sparkles, Star } from 'lucide-react'
+import { useState } from 'react'
+import { Blocks, Bookmark, CalendarClock, Check, Clock, Download, ExternalLink, FileText, Flame, FolderOpen, Gem, Globe, Layers, Plus, Rss, Sparkles, Star, Terminal, Webhook } from 'lucide-react'
 import { z } from 'zod/v4'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { FeedIcon } from '@/features/feeds/FeedIcon'
 import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/stores/workspace'
+import * as appagentAPI from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import { OpenUIIcon } from './icon'
 import { safeExternalURL } from '../markdown-links'
 import { OpenUINestedSurface, useOpenUINestedSurface } from './surface'
@@ -1051,12 +1053,357 @@ export const RareGemCardComponent = defineComponent({
   },
 })
 
+function formatMarketCompact(n: number, locale: string): string {
+  try {
+    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  } catch {
+    return String(n)
+  }
+}
+
+function OpenUIMCPServerIcon({ icon, name }: { icon?: string; name: string }) {
+  const [failed, setFailed] = useState(false)
+  const letter = (name.trim()[0] || 'M').toUpperCase()
+  if (icon && !failed) {
+    return (
+      <img
+        src={icon}
+        alt=""
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="size-8 shrink-0 rounded-lg border border-border/60 bg-background object-contain p-1"
+      />
+    )
+  }
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-xs font-semibold text-foreground/80">
+      {letter}
+    </span>
+  )
+}
+
+export const MCPMarketCardComponent = defineComponent({
+  name: 'MCPMarketCard',
+  description: 'Marketplace MCP server card with metadata, repo/homepage links, and + install button.',
+  props: z.object({
+    name: z.string(),
+    serverId: z.string(),
+    provider: z.string().describe('featured or official'),
+    description: z.string().optional(),
+    author: z.string().optional(),
+    stars: z.number().optional(),
+    downloads: z.number().optional(),
+    transports: z.array(z.string()).optional(),
+    repoUrl: z.string().optional(),
+    homepage: z.string().optional(),
+    icon: z.string().optional(),
+    installed: z.boolean().optional(),
+  }),
+  component: function MCPMarketCardView({ props }) {
+    const uiText = useUI()
+    const locale = useLocale()
+    const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
+    const clients = useQuery({
+      queryKey: ['ai-platform', 'clients'],
+      queryFn: () => appagentAPI.MCPClients(),
+      staleTime: 30_000,
+      retry: false,
+    })
+    const installedLive = (clients.data ?? []).some(
+      c =>
+        c.config.source?.serverId === props.serverId ||
+        c.config.source?.canonicalId === props.serverId,
+    )
+    const isInstalled = Boolean(props.installed || installedLive)
+    const safeRepo = safeExternalURL(props.repoUrl)
+    const safeHome = safeExternalURL(props.homepage)
+
+    function handleInstall() {
+      triggerAction(props.name, undefined, {
+        steps: [
+          {
+            type: 'custom_action',
+            name: 'InstallMCP',
+            params: { provider: props.provider || 'featured', serverId: props.serverId, name: props.name },
+          },
+        ],
+      })
+    }
+
+    return (
+      <div
+        className={cn(
+          'flex min-w-0 items-start gap-2.5 text-left transition-colors',
+          nested ? 'px-4 py-3' : 'rounded-xl border border-border/75 bg-card p-3',
+        )}
+      >
+        <OpenUIMCPServerIcon icon={props.icon} name={props.name} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-foreground">{props.name}</span>
+            {props.author && <span className="truncate text-[11px] text-muted-foreground">{props.author}</span>}
+          </div>
+          {props.description && (
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{props.description}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+            {props.stars ? (
+              <span className="inline-flex items-center gap-0.5 tabular-nums">
+                <Star className="size-3" />
+                {formatMarketCompact(props.stars, locale)}
+              </span>
+            ) : null}
+            {props.downloads ? (
+              <span className="inline-flex items-center gap-0.5 tabular-nums">
+                <Download className="size-3" />
+                {formatMarketCompact(props.downloads, locale)}
+              </span>
+            ) : null}
+            {(props.transports ?? []).map(t => (
+              <span key={t} className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+                {t === 'stdio' ? <Terminal className="size-2.5" /> : <Globe className="size-2.5" />}
+                {t}
+              </span>
+            ))}
+            {safeRepo && (
+              <button
+                type="button"
+                onClick={() => triggerAction(props.name, undefined, { type: 'open_url', params: { url: safeRepo } })}
+                className="inline-flex items-center gap-0.5 hover:text-primary"
+                aria-label={uiText('market_openRepo')}
+              >
+                <ExternalLink className="size-3" />
+              </button>
+            )}
+            {safeHome && (
+              <button
+                type="button"
+                onClick={() => triggerAction(props.name, undefined, { type: 'open_url', params: { url: safeHome } })}
+                className="inline-flex items-center gap-0.5 hover:text-primary"
+                aria-label={uiText('market_openHomepage')}
+              >
+                <Globe className="size-3" />
+              </button>
+            )}
+          </div>
+        </div>
+        <SimpleTooltip content={isInstalled ? uiText('market_addInstance') : uiText('market_reviewInstall')}>
+          <Button
+            type="button"
+            size="xs"
+            variant={isInstalled ? 'outline' : 'secondary'}
+            className="shrink-0 gap-1"
+            onClick={handleInstall}
+          >
+            {isInstalled ? <Check className="size-3 text-emerald-600" /> : <Plus className="size-3" />}
+            <span>{isInstalled ? uiText('market_installed') : uiText('market_install')}</span>
+          </Button>
+        </SimpleTooltip>
+      </div>
+    )
+  },
+})
+
+export const MCPMarketListComponent = defineComponent({
+  name: 'MCPMarketList',
+  description: 'Container for displaying marketplace MCPMarketCard items (list or 2-col grid).',
+  props: z.object({
+    title: z.string(),
+    items: z.array(MCPMarketCardComponent.ref),
+    subtitle: z.string().optional(),
+    layout: z.enum(['list', 'grid']).optional(),
+  }),
+  component: function MCPMarketListView({ props, renderNode }) {
+    const uiText = useUI()
+    const locale = useLocale()
+    const items = props.items ?? []
+    const isGrid = props.layout === 'grid'
+    return (
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card">
+        <header className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Webhook className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h4 className="truncate text-[13px] font-semibold text-foreground">{props.title}</h4>
+              {props.subtitle && <p className="truncate text-[11px] text-muted-foreground">{props.subtitle}</p>}
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            {uiText('market_mcpCardCount', { n: items.length.toLocaleString(locale) })}
+          </span>
+        </header>
+        {isGrid ? (
+          <div className="grid gap-2.5 p-3 sm:grid-cols-2">
+            {items.map((item, idx) => (
+              <div key={idx}>{renderNode(item)}</div>
+            ))}
+          </div>
+        ) : (
+          <OpenUINestedSurface.Provider value={true}>
+            <div className="divide-y divide-border/55">
+              {items.map((item, idx) => (
+                <div key={idx}>{renderNode(item)}</div>
+              ))}
+            </div>
+          </OpenUINestedSurface.Provider>
+        )}
+      </section>
+    )
+  },
+})
+
+export const SkillMarketCardComponent = defineComponent({
+  name: 'SkillMarketCard',
+  description: 'Marketplace skills.sh skill card with installs, repo link, and + install button.',
+  props: z.object({
+    name: z.string(),
+    source: z.string().describe('Repository owner/repo'),
+    skillId: z.string(),
+    installs: z.number().optional(),
+    description: z.string().optional(),
+    repoUrl: z.string().optional(),
+    marketUrl: z.string().optional(),
+    installed: z.boolean().optional(),
+  }),
+  component: function SkillMarketCardView({ props }) {
+    const uiText = useUI()
+    const locale = useLocale()
+    const triggerAction = useTriggerAction()
+    const nested = useOpenUINestedSurface()
+    const skills = useQuery({
+      queryKey: ['ai-platform', 'skills'],
+      queryFn: () => appagentAPI.Skills(),
+      staleTime: 30_000,
+      retry: false,
+    })
+    const expectedId = `${props.source}/${props.skillId}`
+    const installedLive = (skills.data ?? []).some(s => s.source?.id === expectedId)
+    const isInstalled = Boolean(props.installed || installedLive)
+    const safeRepo = safeExternalURL(props.repoUrl || (props.source.includes('/') ? `https://github.com/${props.source}` : undefined))
+
+    function handleInstall() {
+      triggerAction(props.name, undefined, {
+        steps: [
+          {
+            type: 'custom_action',
+            name: 'InstallSkill',
+            params: { source: props.source, skillId: props.skillId, name: props.name },
+          },
+        ],
+      })
+    }
+
+    return (
+      <div
+        className={cn(
+          'flex min-w-0 items-start gap-2.5 text-left transition-colors',
+          nested ? 'px-4 py-3' : 'rounded-xl border border-border/75 bg-card p-3',
+        )}
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-muted-foreground">
+          <Blocks className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate text-[13px] font-semibold text-foreground">{props.name}</span>
+            <span className="truncate font-mono text-[11px] text-muted-foreground">{props.source}</span>
+          </div>
+          {props.description && (
+            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{props.description}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+            {props.installs ? (
+              <span className="inline-flex items-center gap-0.5 tabular-nums">
+                <Download className="size-3" />
+                {uiText('market_installs', { n: formatMarketCompact(props.installs, locale) })}
+              </span>
+            ) : null}
+            {safeRepo && (
+              <button
+                type="button"
+                onClick={() => triggerAction(props.name, undefined, { type: 'open_url', params: { url: safeRepo } })}
+                className="inline-flex items-center gap-0.5 hover:text-primary"
+                aria-label={uiText('market_openRepo')}
+              >
+                <ExternalLink className="size-3" />
+              </button>
+            )}
+          </div>
+        </div>
+        <Button
+          type="button"
+          size="xs"
+          variant={isInstalled ? 'outline' : 'secondary'}
+          className="shrink-0 gap-1"
+          onClick={handleInstall}
+        >
+          {isInstalled ? <Check className="size-3 text-emerald-600" /> : <Plus className="size-3" />}
+          <span>{isInstalled ? uiText('market_installed') : uiText('market_install')}</span>
+        </Button>
+      </div>
+    )
+  },
+})
+
+export const SkillMarketListComponent = defineComponent({
+  name: 'SkillMarketList',
+  description: 'Container for displaying marketplace SkillMarketCard items (list or 2-col grid).',
+  props: z.object({
+    title: z.string(),
+    items: z.array(SkillMarketCardComponent.ref),
+    subtitle: z.string().optional(),
+    layout: z.enum(['list', 'grid']).optional(),
+  }),
+  component: function SkillMarketListView({ props, renderNode }) {
+    const uiText = useUI()
+    const locale = useLocale()
+    const items = props.items ?? []
+    const isGrid = props.layout === 'grid'
+    return (
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border/75 bg-card">
+        <header className="flex items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2">
+            <Blocks className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0">
+              <h4 className="truncate text-[13px] font-semibold text-foreground">{props.title}</h4>
+              {props.subtitle && <p className="truncate text-[11px] text-muted-foreground">{props.subtitle}</p>}
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-muted/70 px-2 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+            {uiText('market_mcpCardCount', { n: items.length.toLocaleString(locale) })}
+          </span>
+        </header>
+        {isGrid ? (
+          <div className="grid gap-2.5 p-3 sm:grid-cols-2">
+            {items.map((item, idx) => (
+              <div key={idx}>{renderNode(item)}</div>
+            ))}
+          </div>
+        ) : (
+          <OpenUINestedSurface.Provider value={true}>
+            <div className="divide-y divide-border/55">
+              {items.map((item, idx) => (
+                <div key={idx}>{renderNode(item)}</div>
+              ))}
+            </div>
+          </OpenUINestedSurface.Provider>
+        )}
+      </section>
+    )
+  },
+})
+
 export const domainComponents = [
   ArticleCardComponent,
   ArticleListComponent,
   FeedCardComponent,
   FeedSubscribeCardComponent,
   FeedSubscribeListComponent,
+  MCPMarketCardComponent,
+  MCPMarketListComponent,
+  SkillMarketCardComponent,
+  SkillMarketListComponent,
   HighlightCardComponent,
   ScoreBreakdownComponent,
   BriefingCardComponent,
