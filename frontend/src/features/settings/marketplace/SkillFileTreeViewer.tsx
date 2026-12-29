@@ -1,6 +1,6 @@
 import { useUI } from '@/i18n'
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { FieldError } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
@@ -152,15 +152,17 @@ export function SkillFileTreeViewer({
               type="button"
               onClick={() => toggleDir(node.path)}
               style={{ paddingLeft }}
-              className="flex w-full items-center gap-1.5 rounded-md py-1 pr-2 text-left text-xs text-foreground/85 transition-colors hover:bg-muted/60"
+              className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs text-foreground/85 transition-colors hover:bg-muted/60"
             >
-              {isOpen ? (
-                <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
-              )}
-              <FileTypeIcon name={node.name} isDir open={isOpen} className="size-3.5" />
-              <span className="truncate font-medium">{node.name}</span>
+              <ChevronRight
+                className={cn(
+                  'size-3.5 shrink-0 text-muted-foreground transition-transform',
+                  isOpen && 'rotate-90',
+                )}
+                aria-hidden="true"
+              />
+              <FileTypeIcon name={node.name} isDir open={isOpen} className="size-4" />
+              <span className="truncate">{node.name}</span>
             </button>
             {isOpen && node.children.length > 0 && (
               <ul className="space-y-0.5">{renderTree(node.children, depth + 1)}</ul>
@@ -174,21 +176,24 @@ export function SkillFileTreeViewer({
           <button
             type="button"
             onClick={() => void selectFile(node.path)}
-            style={{ paddingLeft: paddingLeft + (allDirs.length > 0 ? 14 : 0) }}
+            style={{ paddingLeft }}
             className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md py-1 pr-2 text-left text-xs transition-colors',
+              'flex w-full items-center justify-between gap-2 rounded-md py-1.5 pr-2 text-left text-xs transition-colors',
               active
                 ? 'bg-primary/12 font-medium text-primary'
                 : 'text-foreground/85 hover:bg-muted/60',
             )}
           >
             <span className="flex min-w-0 items-center gap-1.5">
-              <FileTypeIcon name={node.name} className="size-3.5" />
-              <span className="truncate font-mono text-[11px]" title={node.path}>
+              {allDirs.length > 0 && (
+                <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <FileTypeIcon name={node.name} className="size-4" />
+              <span className="truncate" title={node.path}>
                 {node.name}
               </span>
             </span>
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="shrink-0 text-[11px] font-normal text-muted-foreground/80 tabular-nums">
               {formatFileSize(node.size)}
             </span>
           </button>
@@ -206,7 +211,7 @@ export function SkillFileTreeViewer({
     >
       {/* 左侧树形目录 */}
       <div className="flex min-h-0 flex-col border-b border-border/60 bg-muted/20 sm:border-r sm:border-b-0">
-        <div className="border-b border-border/50 px-3 py-2 text-[11px] font-medium text-muted-foreground">
+        <div className="flex h-9 shrink-0 items-center border-b border-border/50 px-3 text-xs font-medium text-muted-foreground">
           {uiText('market_skillFiles')} ({files.length})
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-1.5">
@@ -216,10 +221,10 @@ export function SkillFileTreeViewer({
 
       {/* 右侧内容区 */}
       <div className="flex min-h-0 flex-col bg-background">
-        <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2">
+        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3">
           <span className="flex min-w-0 items-center gap-1.5">
-            <FileTypeIcon name={selectedPath} className="size-3.5" />
-            <span className="truncate font-mono text-xs font-medium text-foreground">{selectedPath}</span>
+            <FileTypeIcon name={selectedPath} className="size-4" />
+            <span className="truncate text-xs font-medium text-foreground">{selectedPath}</span>
           </span>
           {activeFile?.truncated && (
             <span className="text-[11px] text-amber-600 dark:text-amber-400">{uiText('market_skillTruncated')}</span>
