@@ -3,7 +3,7 @@
   "name": "phase5-ai-chat",
   "title": "Phase 5 · AI 服务与基础 Chat",
   "description": "交付三协议 Adapter、系统凭据与模型配置、基础 Chat",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,
@@ -25,6 +25,6 @@
   ],
   "parent": "11-04-fealdhord-spec",
   "relatedFiles": [],
-  "notes": "",
+  "notes": "2026-12-29 核对：三协议、设置、Chat 已接入，三个子项仍跟踪协议和实机验收。",
   "meta": {}
 }

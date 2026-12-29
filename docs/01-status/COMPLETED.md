@@ -1,5 +1,21 @@
 # 已完成阶段
 
+## 2026-12-29 补归档
+
+日期沿用原完成记录或对应交付日。阅读增强、Today 和官网预览依据 12 月 3、13、16 日交接与实现补结项。OpenUI 的完成提交为 `740b0a01`。归档只覆盖原任务范围，实机缺口仍见[待办](BACKLOG.md)。
+
+- 12-03 [阅读器与库管理能力增强](../../.trellis/tasks/archive/2026-12/12-03-reader-library-enhancements/task.json)
+- 12-10 [AI 生成式 UI（OpenUI Lang）](../../.trellis/tasks/archive/2026-12/12-10-ai-generative-ui/task.json)
+- 12-12 [交互动效升级：物理连贯性与零跳变布局](../../.trellis/tasks/archive/2026-12/12-12-spatial-continuity-motion/task.json)
+- 12-13 [Today 每日阅读台与多风格视图](../../.trellis/tasks/archive/2026-12/12-13-today-dashboard/task.json)
+- 12-16 [真实 UI 沙箱、主题预览重做与全量产品文档](../../.trellis/tasks/archive/2026-12/12-16-real-ui-preview-website-docs/task.json)
+- 12-21 [备份与恢复 v1（本地导出恢复与定时 S3 备份）](../../.trellis/tasks/archive/2026-12/12-21-backup-and-restore/task.json)
+- 12-21 [通知中心 v1 与全应用通知规范重构](../../.trellis/tasks/archive/2026-12/12-21-notification-center/task.json)
+
+[阅读增强逐项提交](../08-handoffs/history/2026-12-03-reader-library-enhancements.md) · [十语归档](../../.trellis/tasks/archive/2026-12/12-27-i18n/task.json) · [Go 回归归档](../../.trellis/tasks/archive/2026-12/12-28-go-regressions/task.json)
+
+## 原阶段记录
+
 - 2026-12-28 六项 Go 回归修复完成。历史库构造、只读提示预算及通知断言已修正。全量 go test ./... -count=1 通过。
 
 - 2026-12-28 [十语界面交付记录](../08-handoffs/i18n-2026-12-28.md) 覆盖桌面与自托管 Web，十语各 3239 键。前端 485 项测试、生产构建、lint 和国际化检查通过。交付时的 6 项 Go 测试失败已在后续回归修复中解决，跨平台实机及远程 CI 未验收。

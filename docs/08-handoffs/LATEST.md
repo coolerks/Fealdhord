@@ -1,5 +1,15 @@
 # 最近交接
 
+## 2026-12-29 接手顺序
+
+先读[版本与验证表](../01-status/CURRENT.md)，再看[开放任务](../01-status/active/README.md)。公开 alpha.72 截至 bfa814fe，业务代码截至 7d7813f4。四项本地变化均未发布。本轮仅整理状态，未推送、打标签、发布或重建网站。
+
+1. 部署验收沿用 [Web 实施记录](../../.trellis/tasks/12-26-self-hosted-web/implement.md) 阶段五第六项。区分服务端附件、容器实际运行和桌面安装升级。
+2. 搜索复验对照 `internal/database/article_query_test.go` 的混排、批量一致性和回滚用例。列表复验分开计时首次聚合、增量读取、前端合并及渲染，避免将数据库耗时当作端到端耗时。
+3. [已完成阶段](../01-status/COMPLETED.md) 收录补归档记录。旧定时会话、动效草案与现有实现重叠，先核差异。网站生成文件和本机 Trellis 初始化文件保留原状。
+
+## 历次交接（验证与发布措辞仅对应当时）
+
 - 2026-12-29 Today 图标传输与列表见 smart-views.md，导航增量统计见 categories.md。复用 19／50 源、3572／10000 篇的隔离样本，首轮后再测五次取中位数。Today JSON 从 1228／1229 KiB 降至 310／731 KiB。首次导航 23.27／64.68 ms，后续已读切换含导航查询 0.63／0.84 ms。保持单连接。时间不含前端 80 ms 合并窗口、网络和渲染。未调整重复订阅写入、启动校验、长文和 AI 会话。
 - 2026-12-29 搜索修复见 docs/04-specs/search.md。Go database、library 包测试及构建、前端 25 项测试通过。隔离库按上轮合成分布复测，每组重开库后连续 7 次取热查询中位数。3572 篇、正文约 1200 字节、715 条命中，单源预览 4.78 ms，32 源 6.02 ms。中文等需复核的主列表计数仍扫描最多 1000 个候选，十万篇未验收。
 - 2026-12-28 搜索跳转修复涉及 CommandPalette、workspace、Shell 和 Reader。滚动停止后等 1 秒再高亮（WebKit 组件实测约 1.08 秒），重排时不再拉动阅读位置。在 92% 缩放、正文上方增高 160px 后，高亮仍对齐关键词并在两轮呼吸后清除。桌面复验可保留列表搜索词，再从命令面板用另一关键词打开长文，检查正文命中及关闭开关后的行为。
@@ -241,7 +251,7 @@
 
 2026-12-03 修复阅读器与文章库代码审查的 13 项发现，并恢复文章原有上下文菜单。Go 全量测试、改动包的定向竞态测试、`go vet ./...`、`go build ./...`、前端 300 项测试、类型检查、ESLint 和生产构建通过。ESLint 保留既有 TanStack Virtual 兼容提示，生产构建保留体积提示。原生打印、剪贴板及小窗口布局留待实机验证。[阅读器规格](../04-specs/reader.md) · [接口契约](../05-api/wails-bindings.md)
 
-2026-12-03 完成阅读器与文章库 7 项能力增强（P1-4、P0-0、P0-1、P1-3、P0-2、P0-3、P1-5，迁移 00042–00043）：覆盖对话框固定头尾与 `DialogBody` 独立滚动、文章归档/删除防复活墓碑及关联 AI 会话只读、批量已读撤销/选择模式 `Shift+Click` 区间连选/按源覆盖自动已读、原文与译文双侧高亮批注及笔记视图与 `weekly-highlight-review` Skill、存储分项扫描/可选缓存清理/压缩/受保护文章清理、文章与会话分项复制格式及 Markdown/单文件 HTML/PDF 导出，以及「稍后读」系统订阅、剪贴板链接检测开关与 `web.fetch` / `article.save_url` AI 工具。同步补齐旧库降级夹具对迁移 00042–00043 的清理。`go vet ./...`、`go build ./...`、`internal/library` / `internal/feed` / `internal/settings` 全量竞态测试、`internal/database` 新增生命周期/批量已读/高亮/存储/稍后读与 v25/v26 升级竞态测试、`internal/appagent` 与 `internal/chat` 定向单测、前端类型检查、ESLint（仅存既有虚拟列表警告）、定向单测（10 项）与生产构建通过；`TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database` 的本地回环 HTTP 阶段受沙盒网络限制未运行，桌面实机打印/剪贴板/WebView 视觉及真实模型调用待实机复测。[任务镜像](../01-status/active/reader-library-enhancements.md)
+2026-12-03 完成阅读器与文章库 7 项能力增强（P1-4、P0-0、P0-1、P1-3、P0-2、P0-3、P1-5，迁移 00042–00043）：覆盖对话框固定头尾与 `DialogBody` 独立滚动、文章归档/删除防复活墓碑及关联 AI 会话只读、批量已读撤销/选择模式 `Shift+Click` 区间连选/按源覆盖自动已读、原文与译文双侧高亮批注及笔记视图与 `weekly-highlight-review` Skill、存储分项扫描/可选缓存清理/压缩/受保护文章清理、文章与会话分项复制格式及 Markdown/单文件 HTML/PDF 导出，以及「稍后读」系统订阅、剪贴板链接检测开关与 `web.fetch` / `article.save_url` AI 工具。同步补齐旧库降级夹具对迁移 00042–00043 的清理。`go vet ./...`、`go build ./...`、`internal/library` / `internal/feed` / `internal/settings` 全量竞态测试、`internal/database` 新增生命周期/批量已读/高亮/存储/稍后读与 v25/v26 升级竞态测试、`internal/appagent` 与 `internal/chat` 定向单测、前端类型检查、ESLint（仅存既有虚拟列表警告）、定向单测（10 项）与生产构建通过；`TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database` 的本地回环 HTTP 阶段受沙盒网络限制未运行，桌面实机打印/剪贴板/WebView 视觉及真实模型调用待实机复测。[任务镜像](history/2026-12-03-reader-library-enhancements.md)
 
 2026-12-03 修复文章正文滚轮滚动时丢失选区、拖选终点未推进的问题。组件回归覆盖滚轮与滚动事件的不同顺序、反向拖选及松手后保留选区。临时 macOS WKWebView 使用实际阅读器组件和模拟文章，原生滚轮拖选及模拟选区清除后的恢复均通过。阅读器 46 项测试、应用 6 项相关测试、前端类型检查、ESLint 和生产构建通过。ESLint 仍提示既有虚拟列表兼容警告。[阅读器规格](../04-specs/reader.md)
 

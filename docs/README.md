@@ -1,13 +1,13 @@
 # 折栈文档入口
 
-更新日期：2026-11-06。本文档集是 v2.0 需求的首版可评审规格，Phase 0 基础工程、修订后的 Phase 1 原生阅读体验、Phase 2 数据基础、Phase 3 RSS 纵向路径与 Phase 4 基础阅读器已实现；AI 设置、基础 Chat 及文章评估已有可运行实现，完整状态见 CURRENT；“必须”表示实现契约，不代表功能已交付。
+2026-12-29 核对。版本、交付范围与验证边界见[当前状态](01-status/CURRENT.md)。v2.0 指需求规格版本。规格中的“必须”表示契约。
 
 ## 阅读顺序
 
 1. 根目录 AGENTS.md 与 [当前状态](01-status/CURRENT.md)。
 2. [范围](00-product/scope.md)、[需求追踪](00-product/requirements-traceability.md)。
 3. [需求分析](09-research/requirements-analysis.md)、[架构](03-architecture/overview.md)、对应功能规格与 ADR。
-4. [实施计划](../.trellis/tasks/11-04-fealdhord-spec/implement.md) 和 [交接](08-handoffs/LATEST.md)。
+4. [活动任务](01-status/active/README.md)、[待办](01-status/BACKLOG.md)与[最近交接](08-handoffs/LATEST.md)。
 
 ## 目录职责
 

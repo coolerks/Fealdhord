@@ -3,7 +3,7 @@
   "name": "self-hosted-web",
   "title": "折栈自托管 Web 版与桌面密码保护",
   "description": "复用 Wails 3 与内嵌前端，集成 Gin，支持单管理员、访问控制恢复和独立部署。",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,
@@ -12,7 +12,7 @@
   "assignee": "moyok",
   "createdAt": "2026-12-26",
   "completedAt": null,
-  "branch": null,
+  "branch": "main",
   "base_branch": "main",
   "worktree_path": null,
   "commit": null,
@@ -21,6 +21,6 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "",
+  "notes": "2026-12-29 核对：保留 main 进行中状态。alpha.72 已提供服务端附件，阶段五第六项待验收。",
   "meta": {}
 }

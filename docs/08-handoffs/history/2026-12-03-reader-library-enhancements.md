@@ -1,6 +1,6 @@
 # 阅读器与库管理能力增强（任务镜像）
 
-权威记录见 `.trellis/tasks/12-03-reader-library-enhancements/`。
+权威记录见 `.trellis/tasks/archive/2026-12/12-03-reader-library-enhancements/`。
 
 ## 范围（已完成）
 - [x] P1-4 对话框固定头部、尾部（`99c9b52`）
