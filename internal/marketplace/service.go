@@ -41,6 +41,10 @@ func NewService(opts Options) *Service {
 	}
 }
 
+func (s *Service) ListSkills(ctx context.Context, page int) (SkillListResult, error) {
+	return s.skills.ListPopular(ctx, page)
+}
+
 func (s *Service) SearchSkills(ctx context.Context, query string, limit int) (SkillSearchResult, error) {
 	return s.skills.Search(ctx, query, limit)
 }

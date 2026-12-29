@@ -25,8 +25,10 @@ import { getToolMeta } from '@/features/chat/tool-meta'
 import { MCPClientEditor, MCPClientLogDialog, MCPToolList, newClientLogAttempt } from './MCPClientEditor'
 import type { ClientLogTarget } from './MCPClientEditor'
 import { MCPMarketPanel } from './marketplace/MCPMarketPanel'
+import { MarketSourceHelp } from './marketplace/MarketSourceHelp'
 import { SkillInstallDialog, type SkillInstallTarget } from './marketplace/SkillInstallDialog'
 import { SkillMarketPanel } from './marketplace/SkillMarketPanel'
+import { MarketTranslationModeSwitch } from './marketplace/useMarketTranslation'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { ClientConfig, MCPGrant, ServerConfig, Skill, SkillUpdateStatus, Tool } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 
@@ -124,6 +126,10 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   const uiText = useUI()
   const locale = useLocale()
   const [activeTab, setActiveTab] = useState<'market' | 'connections' | 'server'>(initialTab)
+  const [marketProvider, setMarketProvider] = useState<'featured' | 'official'>('featured')
+  const [marketRefreshSignal, setMarketRefreshSignal] = useState(0)
+  const [marketStale, setMarketStale] = useState(false)
+  const [marketFetching, setMarketFetching] = useState(false)
   const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
     complete: { label: uiText('mcpUI_complete'), tone: 'active' },
     failed: { label: uiText('delivery_failed'), tone: 'error' },
@@ -212,22 +218,65 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
     }
   }
 
-  return <div className="space-y-6">
-    <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
-      <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
-      <TabsTrigger value="connections">
-        {uiText('market_mcpConnectionsTab')}
-        {(clients.data?.length ?? 0) > 0 && (
-          <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
-            {clients.data!.length}
-          </span>
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5">
+        <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
+          <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
+          <TabsTrigger value="connections">
+            {uiText('market_mcpConnectionsTab')}
+            {(clients.data?.length ?? 0) > 0 && (
+              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+                {clients.data!.length}
+              </span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
+        </ChoiceTabs>
+        {activeTab === 'market' && (
+          <MarketSourceHelp
+            staleMessage={marketStale ? uiText('market_staleCache') : undefined}
+            sources={
+              marketProvider === 'featured'
+                ? [{ label: 'ravitemer/mcp-registry', url: 'https://github.com/ravitemer/mcp-registry' }]
+                : [{ label: 'registry.modelcontextprotocol.io', url: 'https://registry.modelcontextprotocol.io' }]
+            }
+          />
         )}
-      </TabsTrigger>
-      <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
-    </ChoiceTabs>
+      </div>
+
+      {activeTab === 'market' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ChoiceTabs value={marketProvider} onValueChange={v => setMarketProvider(v as 'featured' | 'official')}>
+            <TabsTrigger value="featured" className="px-2.5 text-xs">{uiText('market_featuredTab')}</TabsTrigger>
+            <TabsTrigger value="official" className="px-2.5 text-xs">{uiText('market_officialTab')}</TabsTrigger>
+          </ChoiceTabs>
+          <MarketTranslationModeSwitch />
+          {marketProvider === 'featured' && (
+            <SimpleTooltip content={uiText('market_refresh')}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={uiText('market_refresh')}
+                disabled={marketFetching}
+                onClick={() => setMarketRefreshSignal(v => v + 1)}
+              >
+                <RefreshCw className={marketFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              </Button>
+            </SimpleTooltip>
+          )}
+        </div>
+      )}
+    </div>
 
     {activeTab === 'market' && (
       <MCPMarketPanel
+        key={marketProvider}
+        provider={marketProvider}
+        refreshSignal={marketRefreshSignal}
+        onStaleChange={setMarketStale}
+        onFetchingChange={setMarketFetching}
         onEditExisting={clientId => {
           setActiveTab('connections')
           const found = (clients.data ?? []).find(c => c.id === clientId)
@@ -779,18 +828,23 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     mutation.reset()
   }
 
-  return <div className="space-y-6">
-    <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'installed')}>
-      <TabsTrigger value="market">{uiText('market_skillTab')}</TabsTrigger>
-      <TabsTrigger value="installed">
-        {uiText('market_installedTab')}
-        {(skills.data?.length ?? 0) > 0 && (
-          <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
-            {skills.data!.length}
-          </span>
-        )}
-      </TabsTrigger>
-    </ChoiceTabs>
+  return <div className="space-y-4">
+    <div className="flex items-center gap-1.5">
+      <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'installed')}>
+        <TabsTrigger value="market">{uiText('market_skillTab')}</TabsTrigger>
+        <TabsTrigger value="installed">
+          {uiText('market_installedTab')}
+          {(skills.data?.length ?? 0) > 0 && (
+            <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+              {skills.data!.length}
+            </span>
+          )}
+        </TabsTrigger>
+      </ChoiceTabs>
+      {activeTab === 'market' && (
+        <MarketSourceHelp sources={[{ label: 'skills.sh', url: 'https://skills.sh' }]} />
+      )}
+    </div>
 
     {activeTab === 'market' && (
       <SkillMarketPanel

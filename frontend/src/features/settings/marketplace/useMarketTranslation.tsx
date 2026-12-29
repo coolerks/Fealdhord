@@ -167,17 +167,7 @@ export function MarketTranslationModeSwitch({ className }: { className?: string 
   )
 }
 
-export function TranslatedMarketText({
-  text,
-  className,
-  originalClassName,
-  allowManual = false,
-}: {
-  text: string
-  className?: string
-  originalClassName?: string
-  allowManual?: boolean
-}) {
+export function useManualTranslateState(text: string) {
   const uiText = useUI()
   const [mode] = useMarketTranslationMode()
   const { scopeKey, targetLang } = useTranslationScope()
@@ -185,15 +175,14 @@ export function TranslatedMarketText({
   const [manualKey, setManualKey] = useState<string | null>(null)
 
   const trimmed = text.trim()
-  if (!trimmed) return null
-
   const key = cacheKeyFor(scopeKey, trimmed)
-  const translated = translatedCache.get(key)
+  const translated = trimmed ? translatedCache.get(key) : undefined
   const isSame = Boolean(translated && translated.trim() === trimmed)
-  const isPending = inflightTexts.has(key)
+  const isPending = Boolean(trimmed) && inflightTexts.has(key)
   const manualOpen = manualKey === key && Boolean(translated)
 
-  async function handleManualToggle() {
+  async function toggleManual() {
+    if (!trimmed) return
     if (manualOpen) {
       setManualKey(null)
       return
@@ -208,8 +197,40 @@ export function TranslatedMarketText({
     }
   }
 
+  return {
+    mode,
+    targetLang,
+    trimmed,
+    translated,
+    isSame,
+    isPending,
+    manualOpen,
+    toggleManual,
+  }
+}
+
+export function TranslatedMarketText({
+  text,
+  className,
+  originalClassName,
+  allowManual = false,
+  externalManualOpen,
+}: {
+  text: string
+  className?: string
+  originalClassName?: string
+  allowManual?: boolean
+  externalManualOpen?: boolean
+}) {
+  const uiText = useUI()
+  const { mode, targetLang, trimmed, translated, isSame, isPending, manualOpen, toggleManual } =
+    useManualTranslateState(text)
+
+  if (!trimmed) return null
+
+  const showManual = externalManualOpen ?? manualOpen
   const effectiveMode: MarketTranslationMode =
-    mode !== 'off' ? mode : manualOpen ? 'bilingual' : 'off'
+    mode !== 'off' ? mode : showManual ? 'bilingual' : 'off'
 
   return (
     <div className="space-y-1">
@@ -226,11 +247,14 @@ export function TranslatedMarketText({
         <p className={className} title={trimmed}>{trimmed}</p>
       )}
 
-      {mode === 'off' && allowManual && (
+      {mode === 'off' && allowManual && externalManualOpen === undefined && (
         <button
           type="button"
           disabled={!targetLang || isPending}
-          onClick={() => void handleManualToggle()}
+          onClick={event => {
+            event.stopPropagation()
+            void toggleManual()
+          }}
           className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
         >
           {isPending ? <Loader2 className="size-3 animate-spin" /> : <Languages className="size-3" />}

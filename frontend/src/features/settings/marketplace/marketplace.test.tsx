@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { SkillsSettings } from '../AIPlatformSettings'
-import { MCPMarketPanel } from './MCPMarketPanel'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { MCPSettings, SkillsSettings } from '../AIPlatformSettings'
 import { TranslatedMarketText, setMarketTranslationMode, useMarketAutoTranslate } from './useMarketTranslation'
 
 const mocks = vi.hoisted(() => ({
@@ -26,6 +26,10 @@ vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/ap
   CheckSkillUpdates: mocks.check,
   Skills: async () => [{ name: 'demo', description: 'sample', markdown: 'x', source: { id: 'a/b/c' }, enabled: true }],
   MCPClients: async () => [],
+  MCPServer: async () => ({ url: '', config: { port: 8769, tools: [] } }),
+  RecentAudit: async () => [],
+  ToolList: async () => [],
+  Grants: async () => [],
 }))
 
 afterEach(() => {
@@ -55,11 +59,18 @@ it('更新检查按本次结果提示，检查失败保留更新标志，确认�
 
 it('空页允许续查，刷新仅强制拉取一次', async () => {
   mocks.list.mockResolvedValue({ items: [], nextCursor: 'next' })
-  render(<QueryClientProvider client={new QueryClient()}><MCPMarketPanel /></QueryClientProvider>)
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <MCPSettings />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
   fireEvent.click(await screen.findByText('market_loadMore'))
   await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2))
-  await waitFor(() => expect(screen.getByText('market_refresh').closest('button')).not.toBeDisabled())
-  fireEvent.click(screen.getByText('market_refresh'))
+  const refreshBtn = screen.getByRole('button', { name: 'market_refresh' })
+  await waitFor(() => expect(refreshBtn).not.toBeDisabled())
+  fireEvent.click(refreshBtn)
   await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(3))
   fireEvent.change(screen.getByPlaceholderText('market_searchMCP'), { target: { value: 'demo' } })
   await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(4))

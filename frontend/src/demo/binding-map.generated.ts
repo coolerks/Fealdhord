@@ -306,6 +306,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "4189170501": "library/service.ExportHighlightsMarkdown",
   "4208952735": "notification/api.RecipientPairingStatus",
   "4222612690": "desktop/notifier.Authorize",
+  "4254806878": "appagent/api.ListSkillMarket",
   "4263475837": "applog/api.QueryRange",
   "4267904945": "library/service.ResetReadingStats",
   "4272467695": "navigation/service.Memberships",

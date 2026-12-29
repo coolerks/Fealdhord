@@ -7,20 +7,32 @@ const (
 	ProviderMCPOfficial = "official" // Official MCP Registry (registry.modelcontextprotocol.io)
 )
 
-// SkillMarketItem 表示技能市场搜索结果项。
+// SkillMarketItem 表示技能市场列表或搜索结果项。
 type SkillMarketItem struct {
-	ID          string `json:"id"`
-	Provider    string `json:"provider"`
-	Source      string `json:"source"`
-	SkillID     string `json:"skillId"`
-	Name        string `json:"name"`
-	Installs    int64  `json:"installs"`
-	RepoURL     string `json:"repoUrl,omitempty"`
-	MarketURL   string `json:"marketUrl,omitempty"`
-	Installable bool   `json:"installable"`
-	Installed   bool   `json:"installed,omitempty"`
-	InstalledAs string `json:"installedAs,omitempty"`
-	HasUpdate   bool   `json:"hasUpdate,omitempty"`
+	ID             string  `json:"id"`
+	Provider       string  `json:"provider"`
+	Source         string  `json:"source"`
+	SkillID        string  `json:"skillId"`
+	Name           string  `json:"name"`
+	Installs       int64   `json:"installs"`
+	WeeklyInstalls []int64 `json:"weeklyInstalls,omitempty"`
+	IsOfficial     bool    `json:"isOfficial,omitempty"`
+	RepoURL        string  `json:"repoUrl,omitempty"`
+	MarketURL      string  `json:"marketUrl,omitempty"`
+	Installable    bool    `json:"installable"`
+	Installed      bool    `json:"installed,omitempty"`
+	InstalledAs    string  `json:"installedAs,omitempty"`
+	HasUpdate      bool    `json:"hasUpdate,omitempty"`
+}
+
+// SkillListResult 表示技能市场排行榜分页响应。
+type SkillListResult struct {
+	Provider  string            `json:"provider"`
+	SourceURL string            `json:"sourceUrl"`
+	Items     []SkillMarketItem `json:"items"`
+	Total     int               `json:"total"`
+	HasMore   bool              `json:"hasMore"`
+	Page      int               `json:"page"`
 }
 
 // SkillSearchResult 表示技能市场搜索响应。

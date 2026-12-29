@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
@@ -15,11 +16,20 @@ import (
 const (
 	defaultSkillsSHBaseURL = "https://skills.sh"
 	maxSkillDownloadBytes  = 32 << 20 // 32 MiB
+	skillListCacheTTL      = 10 * time.Minute
 )
 
 type skillsSHClient struct {
 	baseURL string
 	http    *http.Client
+
+	mu        sync.RWMutex
+	listCache map[int]skillListCacheEntry
+}
+
+type skillListCacheEntry struct {
+	result    SkillListResult
+	fetchedAt time.Time
 }
 
 func newSkillsSHClient(baseURL string, client *http.Client) *skillsSHClient {
@@ -30,8 +40,9 @@ func newSkillsSHClient(baseURL string, client *http.Client) *skillsSHClient {
 		client = newHTTPClient(defaultHTTPTimeout)
 	}
 	return &skillsSHClient{
-		baseURL: strings.TrimRight(baseURL, "/"),
-		http:    client,
+		baseURL:   strings.TrimRight(baseURL, "/"),
+		http:      client,
+		listCache: make(map[int]skillListCacheEntry),
 	}
 }
 
@@ -45,6 +56,90 @@ type skillsSHSearchResp struct {
 		Name     string `json:"name"`
 		Installs int64  `json:"installs"`
 	} `json:"skills"`
+}
+
+type skillsSHListResp struct {
+	Total   int  `json:"total"`
+	HasMore bool `json:"hasMore"`
+	Page    int  `json:"page"`
+	Skills  []struct {
+		Source         string  `json:"source"`
+		SkillID        string  `json:"skillId"`
+		Name           string  `json:"name"`
+		Installs       int64   `json:"installs"`
+		WeeklyInstalls []int64 `json:"weeklyInstalls"`
+		IsOfficial     bool    `json:"isOfficial"`
+	} `json:"skills"`
+}
+
+func (c *skillsSHClient) ListPopular(ctx context.Context, page int) (SkillListResult, error) {
+	if page < 0 {
+		page = 0
+	}
+	c.mu.RLock()
+	cached, ok := c.listCache[page]
+	c.mu.RUnlock()
+	if ok && time.Since(cached.fetchedAt) < skillListCacheTTL {
+		return cached.result, nil
+	}
+
+	started := time.Now()
+	endpoint := fmt.Sprintf("%s/api/skills/all-time/%d", c.baseURL, page)
+	var raw skillsSHListResp
+	if err := fetchJSON(ctx, c.http, endpoint, 8<<20, &raw); err != nil {
+		slog.Warn("拉取 skills.sh 排行榜失败", "component", "marketplace", "provider", ProviderSkillsSH, "page", page, "duration_ms", time.Since(started).Milliseconds(), "error", err)
+		if ok {
+			return cached.result, nil
+		}
+		return SkillListResult{}, err
+	}
+
+	items := make([]SkillMarketItem, 0, len(raw.Skills))
+	for _, s := range raw.Skills {
+		source := strings.TrimSpace(s.Source)
+		skillID := strings.TrimSpace(s.SkillID)
+		name := strings.TrimSpace(s.Name)
+		if name == "" {
+			name = skillID
+		}
+		if source == "" || skillID == "" {
+			continue
+		}
+		id := source + "/" + skillID
+		var repoURL, marketURL string
+		installable := strings.Count(source, "/") == 1 && !strings.ContainsAny(source, " \t\r\n?#")
+		if installable {
+			repoURL = "https://github.com/" + source
+			marketURL = c.baseURL + "/" + id
+		}
+		items = append(items, SkillMarketItem{
+			ID:             id,
+			Provider:       ProviderSkillsSH,
+			Source:         source,
+			SkillID:        skillID,
+			Name:           name,
+			Installs:       s.Installs,
+			WeeklyInstalls: s.WeeklyInstalls,
+			IsOfficial:     s.IsOfficial,
+			RepoURL:        repoURL,
+			MarketURL:      marketURL,
+			Installable:    installable,
+		})
+	}
+
+	res := SkillListResult{
+		Provider:  ProviderSkillsSH,
+		SourceURL: c.baseURL,
+		Items:     items,
+		Total:     raw.Total,
+		HasMore:   raw.HasMore,
+		Page:      page,
+	}
+	c.mu.Lock()
+	c.listCache[page] = skillListCacheEntry{result: res, fetchedAt: time.Now()}
+	c.mu.Unlock()
+	slog.Info("拉取 skills.sh 排行榜完成", "component", "marketplace", "provider", ProviderSkillsSH, "page", page, "count", len(items), "duration_ms", time.Since(started).Milliseconds())
+	return res, nil
 }
 
 func (c *skillsSHClient) Search(ctx context.Context, query string, limit int) (SkillSearchResult, error) {

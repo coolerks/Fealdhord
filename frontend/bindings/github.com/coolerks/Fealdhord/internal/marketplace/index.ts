@@ -10,6 +10,7 @@ export type {
     MCPMarketQuery,
     SkillAuditEntry,
     SkillAuditReport,
+    SkillListResult,
     SkillMarketItem,
     SkillSearchResult
 } from "./models.js";

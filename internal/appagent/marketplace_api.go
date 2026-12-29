@@ -64,6 +64,26 @@ func (a *Platform) marketplaceService() *marketplace.Service {
 	return a.market
 }
 
+func (a *Platform) ListSkillMarket(ctx context.Context, page int) (marketplace.SkillListResult, error) {
+	res, err := a.marketplaceService().ListSkills(ctx, page)
+	if err != nil {
+		return marketplace.SkillListResult{}, err
+	}
+	installedBySource := make(map[string]Skill)
+	for _, skill := range a.Skills() {
+		if skill.Source != nil && skill.Source.ID != "" {
+			installedBySource[skill.Source.ID] = skill
+		}
+	}
+	for i := range res.Items {
+		if local, ok := installedBySource[res.Items[i].ID]; ok {
+			res.Items[i].Installed = true
+			res.Items[i].InstalledAs = local.Name
+		}
+	}
+	return res, nil
+}
+
 func (a *Platform) SearchSkillMarket(ctx context.Context, query string, limit int) (marketplace.SkillSearchResult, error) {
 	res, err := a.marketplaceService().SearchSkills(ctx, query, limit)
 	if err != nil {
@@ -624,6 +644,10 @@ func sanitizeMCPClientName(raw string) string {
 }
 
 // --- API 绑定方法（桌面 Wails 与自托管 Web 共用） ---
+
+func (a *API) ListSkillMarket(ctx context.Context, page int) (marketplace.SkillListResult, error) {
+	return a.platform.ListSkillMarket(ctx, page)
+}
 
 func (a *API) SearchSkillMarket(ctx context.Context, query string, limit int) (marketplace.SkillSearchResult, error) {
 	return a.platform.SearchSkillMarket(ctx, query, limit)

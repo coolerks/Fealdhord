@@ -26,6 +26,22 @@ func testHTTPClient(fn http.HandlerFunc) *http.Client {
 func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 	client := testHTTPClient(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/api/skills/all-time/0":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"total":   9641,
+				"hasMore": true,
+				"page":    0,
+				"skills": []map[string]any{
+					{
+						"source":         "vercel-labs/skills",
+						"skillId":        "find-skills",
+						"name":           "find-skills",
+						"installs":       4937398,
+						"weeklyInstalls": []int64{110096, 109742, 112607},
+						"isOfficial":     true,
+					},
+				},
+			})
 		case "/api/search":
 			if len(r.URL.Query().Get("q")) < 2 {
 				w.WriteHeader(http.StatusBadRequest)
@@ -99,6 +115,11 @@ func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 	audit, err := svc.AuditSkill(context.Background(), "anthropics/skills", "pdf")
 	if err != nil || len(audit.Audits) != 2 || audit.Audits[1].RiskLevel != "MEDIUM" {
 		t.Fatalf("unexpected audit: %+v err=%v", audit, err)
+	}
+
+	list, err := svc.ListSkills(context.Background(), 0)
+	if err != nil || !list.HasMore || list.Total != 9641 || len(list.Items) != 1 || !list.Items[0].IsOfficial || len(list.Items[0].WeeklyInstalls) != 3 {
+		t.Fatalf("unexpected list skills: %+v err=%v", list, err)
 	}
 }
 

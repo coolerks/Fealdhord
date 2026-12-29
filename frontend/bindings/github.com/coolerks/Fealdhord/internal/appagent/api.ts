@@ -70,6 +70,10 @@ export function ListMCPMarket(query: marketplace$0.MCPMarketQuery): $Cancellable
     return $Call.ByID(1562166175, query);
 }
 
+export function ListSkillMarket(page: number): $CancellablePromise<marketplace$0.SkillListResult> {
+    return $Call.ByID(4254806878, page);
+}
+
 export function MCPClientLogs(id: string, attempt: boolean): $CancellablePromise<$models.MCPClientLog[] | null> {
     return $Call.ByID(3198391091, id, attempt);
 }

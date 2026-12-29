@@ -1,16 +1,16 @@
 import { useLocale, useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, Download, ExternalLink, Globe, RefreshCw, Search, Star, Terminal, Webhook } from 'lucide-react'
+import { BadgeCheck, Check, Download, ExternalLink, Globe, Languages, Loader2, Search, Star, Terminal, Webhook, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
-import { TabsTrigger } from '@/components/ui/tabs'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
+import { cn } from '@/lib/utils'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
 import { MCPInstallDialog, type MCPInstallTarget } from './MCPInstallDialog'
-import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
+import { TranslatedMarketText, useManualTranslateState, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { MCPMarketItem } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/marketplace/models'
 
@@ -32,26 +32,190 @@ function MarketServerIcon({ icon, name }: { icon?: string; name: string }) {
         alt=""
         loading="lazy"
         onError={() => setFailed(true)}
-        className="size-9 shrink-0 rounded-lg border border-border/60 bg-background object-contain p-1"
+        className="size-10 shrink-0 rounded-xl border border-border/60 bg-background object-contain p-1.5"
       />
     )
   }
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-xs font-semibold text-foreground/80">
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-sm font-semibold text-foreground/80">
       {letter}
     </span>
   )
 }
 
-export function MCPMarketPanel({
-  onEditExisting,
+function MCPMarketCard({
+  item,
+  locale,
+  onSelect,
 }: {
+  item: MCPMarketItem
+  locale: string
+  onSelect: () => void
+}) {
+  const uiText = useUI()
+  const trans = useManualTranslateState(item.description ?? '')
+  const isVerified = Boolean(item.official || item.verified)
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSelect()
+        }
+      }}
+      className="group flex min-w-0 cursor-pointer flex-col justify-between gap-3 rounded-xl border border-border/75 bg-card p-3.5 transition-all hover:border-primary/40 hover:bg-muted/20 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <div className="space-y-2.5">
+        {/* 头部：图标 + 标题/认证勾 + 作者/版本 + 右上角操作按钮 */}
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <MarketServerIcon icon={item.icon} name={item.name} />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex items-center gap-1">
+                <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary" title={item.name}>
+                  {item.name}
+                </h4>
+                {isVerified && (
+                  <SimpleTooltip content={uiText('market_verified')}>
+                    <BadgeCheck className="size-3.5 shrink-0 text-sky-500" />
+                  </SimpleTooltip>
+                )}
+                {item.repoArchived && <StatusBadge tone="warning">{uiText('market_archived')}</StatusBadge>}
+              </div>
+              <div className="flex items-center gap-1.5 truncate text-[11px] text-muted-foreground">
+                {item.author && <span className="truncate">{item.author}</span>}
+                {item.version && (
+                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground/80">v{item.version}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="shrink-0" onClick={e => e.stopPropagation()}>
+            <Button
+              type="button"
+              size="xs"
+              variant={item.installed ? 'outline' : 'secondary'}
+              className="gap-1"
+              onClick={onSelect}
+            >
+              {item.installed && <Check className="size-3 text-emerald-600" />}
+              <span>
+                {item.installed
+                  ? item.installedCount && item.installedCount > 1
+                    ? uiText('market_installedCount', { n: String(item.installedCount) })
+                    : uiText('market_installed')
+                  : uiText('market_install')}
+              </span>
+            </Button>
+          </div>
+        </div>
+
+        {/* 中部：简介（双语/译文/原文） */}
+        {item.description && (
+          <TranslatedMarketText
+            text={item.description}
+            externalManualOpen={trans.manualOpen}
+            className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+            originalClassName="line-clamp-2"
+          />
+        )}
+      </div>
+
+      {/* 底部单行元信息：协议 + Star/下载量 | 右侧紧凑图标组（翻译/仓库/官网） */}
+      <div className="flex items-center justify-between gap-2 border-t border-border/45 pt-2 text-[11px] text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {(item.transports ?? []).slice(0, 2).map(t => (
+            <span
+              key={t}
+              className="inline-flex items-center gap-1 rounded bg-muted/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
+            >
+              {t === 'stdio' ? <Terminal className="size-2.5" /> : <Globe className="size-2.5" />}
+              {t === 'streamable-http' ? 'HTTP' : t}
+            </span>
+          ))}
+          {item.stars ? (
+            <span className="inline-flex items-center gap-0.5 tabular-nums">
+              <Star className="size-3" />
+              {formatCompact(item.stars, locale)}
+            </span>
+          ) : null}
+          {item.npmDownloads ? (
+            <span className="inline-flex items-center gap-0.5 tabular-nums">
+              <Download className="size-3" />
+              {formatCompact(item.npmDownloads, locale)}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-0.5" onClick={e => e.stopPropagation()}>
+          {trans.mode === 'off' && item.description && (
+            <SimpleTooltip content={trans.manualOpen ? uiText('market_transHide') : uiText('market_transBtn')}>
+              <button
+                type="button"
+                disabled={!trans.targetLang || trans.isPending}
+                onClick={() => void trans.toggleManual()}
+                aria-label={trans.manualOpen ? uiText('market_transHide') : uiText('market_transBtn')}
+                className={cn(
+                  'inline-flex size-6 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-primary disabled:opacity-40',
+                  trans.manualOpen ? 'text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {trans.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Languages className="size-3.5" />}
+              </button>
+            </SimpleTooltip>
+          )}
+          {item.repoUrl && (
+            <SimpleTooltip content={uiText('market_openRepo')}>
+              <button
+                type="button"
+                onClick={() => void native.openURL(item.repoUrl!)}
+                aria-label={uiText('market_openRepo')}
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              >
+                <ExternalLink className="size-3.5" />
+              </button>
+            </SimpleTooltip>
+          )}
+          {item.homepage && (
+            <SimpleTooltip content={uiText('market_openHomepage')}>
+              <button
+                type="button"
+                onClick={() => void native.openURL(item.homepage!)}
+                aria-label={uiText('market_openHomepage')}
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              >
+                <Globe className="size-3.5" />
+              </button>
+            </SimpleTooltip>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function MCPMarketPanel({
+  provider: controlledProvider,
+  refreshSignal = 0,
+  onEditExisting,
+  onStaleChange,
+  onFetchingChange,
+}: {
+  provider?: 'featured' | 'official'
+  refreshSignal?: number
   onEditExisting?: (clientId: string) => void
+  onStaleChange?: (stale: boolean) => void
+  onFetchingChange?: (fetching: boolean) => void
 }) {
   const uiText = useUI()
   const locale = useLocale()
 
-  const [provider, setProvider] = useState<'featured' | 'official'>('featured')
+  const provider = controlledProvider ?? 'featured'
   const [searchInput, setSearchInput] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [category, setCategory] = useState('all')
@@ -59,8 +223,7 @@ export function MCPMarketPanel({
   const [sort, setSort] = useState('recommended')
   const [cursor, setCursor] = useState('')
   const [extraItems, setExtraItems] = useState<MCPMarketItem[]>([])
-  const [forceToken, setForceToken] = useState(0)
-  const forceRefreshNextRef = useRef(false)
+  const consumedRefreshRef = useRef(refreshSignal)
   const [installTarget, setInstallTarget] = useState<MCPInstallTarget | null>(null)
 
   function resetPagination() {
@@ -78,17 +241,19 @@ export function MCPMarketPanel({
   }, [searchInput])
 
   const listQuery = useQuery({
-    queryKey: ['market-mcp-list', provider, debouncedSearch, category, transport, sort, cursor, forceToken],
+    queryKey: ['market-mcp-list', provider, debouncedSearch, category, transport, sort, cursor, refreshSignal],
     queryFn: () => {
-      const shouldForce = forceRefreshNextRef.current && cursor === ''
-      forceRefreshNextRef.current = false
+      const shouldForce = refreshSignal > consumedRefreshRef.current
+      if (shouldForce) {
+        consumedRefreshRef.current = refreshSignal
+      }
       return api.ListMCPMarket({
         provider,
         search: debouncedSearch,
         category: provider === 'featured' && category !== 'all' ? category : undefined,
         transport: transport !== 'all' ? transport : undefined,
         sort: provider === 'featured' ? sort : undefined,
-        cursor: cursor || undefined,
+        cursor: shouldForce ? undefined : (cursor || undefined),
         limit: 24,
         forceRefresh: shouldForce,
       })
@@ -97,14 +262,17 @@ export function MCPMarketPanel({
     staleTime: 60_000,
   })
 
+  useEffect(() => {
+    onStaleChange?.(Boolean(listQuery.data?.stale))
+  }, [listQuery.data?.stale, onStaleChange])
+
+  useEffect(() => {
+    onFetchingChange?.(listQuery.isFetching)
+  }, [listQuery.isFetching, onFetchingChange])
+
   const items = cursor ? [...extraItems, ...(listQuery.data?.items ?? [])] : (listQuery.data?.items ?? [])
   useMarketAutoTranslate(items.map(i => i.description))
   const categories = listQuery.data?.categories ?? []
-  const sourceName = provider === 'featured' ? 'ravitemer/mcp-registry' : 'Official MCP Registry'
-  const sourceURL =
-    provider === 'featured'
-      ? 'https://github.com/ravitemer/mcp-registry'
-      : 'https://registry.modelcontextprotocol.io'
 
   const categoryOptions = [
     { value: 'all', label: uiText('market_categoryAll') },
@@ -130,67 +298,36 @@ export function MCPMarketPanel({
 
   return (
     <div className="space-y-4">
-      {/* 子 Tab（精选 | 官方目录） + 翻译模式 + 刷新 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <ChoiceTabs value={provider} onValueChange={v => { setProvider(v as 'featured' | 'official'); resetPagination() }}>
-          <TabsTrigger value="featured">{uiText('market_featuredTab')}</TabsTrigger>
-          <TabsTrigger value="official">{uiText('market_officialTab')}</TabsTrigger>
-        </ChoiceTabs>
-        <div className="flex flex-wrap items-center gap-2">
-          <MarketTranslationModeSwitch />
-          {provider === 'featured' && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={listQuery.isFetching}
-              onClick={() => {
-                forceRefreshNextRef.current = true
-                resetPagination()
-                setForceToken(v => v + 1)
-              }}
-            >
-              <RefreshCw className={listQuery.isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
-              {uiText('market_refresh')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* 数据来源与免责条 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-xs">
-        <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-          <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span className="truncate">
-            {listQuery.data?.stale ? uiText('market_staleCache') : uiText('market_disclaimer')}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => void native.openURL(sourceURL)}
-          className="inline-flex shrink-0 items-center gap-1 font-medium text-primary hover:underline"
-        >
-          <span>{uiText('market_sourceLabel', { source: sourceName })}</span>
-          <ExternalLink className="size-3" />
-        </button>
-      </div>
-
-      {/* 搜索与多维筛选栏 */}
+      {/* 搜索与筛选合并为紧凑单行 */}
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pl-9"
+            className="pr-8 pl-9"
             placeholder={uiText('market_searchMCP')}
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
           />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label={uiText('general_clear')}
+              onClick={() => {
+                setSearchInput('')
+                setDebouncedSearch('')
+                resetPagination()
+              }}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {provider === 'featured' && (
             <SearchableSelect
               label={uiText('market_categoryAll')}
-              className="min-w-40"
+              className="min-w-36"
               value={category}
               options={categoryOptions}
               onValueChange={v => { setCategory(String(v)); resetPagination() }}
@@ -198,7 +335,7 @@ export function MCPMarketPanel({
           )}
           <SearchableSelect
             label={uiText('market_transportAll')}
-            className="min-w-32"
+            className="min-w-28"
             value={transport}
             options={transportOptions}
             onValueChange={v => { setTransport(String(v)); resetPagination() }}
@@ -206,7 +343,7 @@ export function MCPMarketPanel({
           {provider === 'featured' && (
             <SearchableSelect
               label={uiText('market_sortRecommended')}
-              className="min-w-32"
+              className="min-w-28"
               value={sort}
               options={sortOptions}
               onValueChange={v => { setSort(String(v)); resetPagination() }}
@@ -219,7 +356,7 @@ export function MCPMarketPanel({
         <p className="text-[11px] text-muted-foreground">{uiText('market_searchOfficialHint')}</p>
       )}
 
-      {/* 2 列卡片网格 */}
+      {/* 2 列应用卡片网格 */}
       {listQuery.isPending && items.length === 0 ? (
         <SettingCard divided={false} className="p-8 text-center text-sm text-muted-foreground">
           {uiText('market_loading')}
@@ -255,110 +392,12 @@ export function MCPMarketPanel({
         <>
           <div className="grid gap-3 sm:grid-cols-2">
             {items.map(item => (
-              <div
+              <MCPMarketCard
                 key={`${item.provider}:${item.id}`}
-                className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border/75 bg-card p-3.5 transition-colors hover:border-border"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start gap-2.5">
-                    <MarketServerIcon icon={item.icon} name={item.name} />
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h4 className="truncate text-sm font-semibold text-foreground" title={item.name}>
-                          {item.name}
-                        </h4>
-                        {item.version && (
-                          <span className="font-mono text-[10px] text-muted-foreground">v{item.version}</span>
-                        )}
-                      </div>
-                      {item.author && (
-                        <p className="truncate text-[11px] text-muted-foreground">{item.author}</p>
-                      )}
-                    </div>
-                    {item.installed && (
-                      <StatusBadge tone="active">
-                        {item.installedCount && item.installedCount > 1
-                          ? uiText('market_installedCount', { n: String(item.installedCount) })
-                          : uiText('market_installed')}
-                      </StatusBadge>
-                    )}
-                  </div>
-
-                  {item.description && (
-                    <TranslatedMarketText
-                      text={item.description}
-                      allowManual
-                      className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
-                      originalClassName="line-clamp-2"
-                    />
-                  )}
-
-                  {/* 徽章与协议 */}
-                  <div className="flex flex-wrap items-center gap-1">
-                    {item.official && <StatusBadge tone="active">{uiText('market_official')}</StatusBadge>}
-                    {item.verified && <StatusBadge tone="active">{uiText('market_verified')}</StatusBadge>}
-                    {item.featured && <StatusBadge tone="muted">{uiText('market_featured')}</StatusBadge>}
-                    {item.repoArchived && <StatusBadge tone="warning">{uiText('market_archived')}</StatusBadge>}
-                    {(item.transports ?? []).map(t => (
-                      <span
-                        key={t}
-                        className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground"
-                      >
-                        {t === 'stdio' ? <Terminal className="size-2.5" /> : <Globe className="size-2.5" />}
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 底部指标、外链与安装按钮 */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5">
-                  <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-muted-foreground">
-                    {item.stars ? (
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Star className="size-3" />
-                        {formatCompact(item.stars, locale)}
-                      </span>
-                    ) : null}
-                    {item.npmDownloads ? (
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Download className="size-3" />
-                        {formatCompact(item.npmDownloads, locale)}
-                      </span>
-                    ) : null}
-                    {item.repoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => void native.openURL(item.repoUrl!)}
-                        className="inline-flex items-center gap-0.5 hover:text-primary"
-                        title={uiText('market_openRepo')}
-                        aria-label={uiText('market_openRepo')}
-                      >
-                        <ExternalLink className="size-3" />
-                      </button>
-                    )}
-                    {item.homepage && (
-                      <button
-                        type="button"
-                        onClick={() => void native.openURL(item.homepage!)}
-                        className="inline-flex items-center gap-0.5 hover:text-primary"
-                        title={uiText('market_openHomepage')}
-                        aria-label={uiText('market_openHomepage')}
-                      >
-                        <Globe className="size-3" />
-                      </button>
-                    )}
-                  </div>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant={item.installed ? 'outline' : 'secondary'}
-                    onClick={() => setInstallTarget({ provider: item.provider, serverId: item.id, item })}
-                  >
-                    {item.installed ? uiText('market_addInstance') : uiText('market_install')}
-                  </Button>
-                </div>
-              </div>
+                item={item}
+                locale={locale}
+                onSelect={() => setInstallTarget({ provider: item.provider, serverId: item.id, item })}
+              />
             ))}
           </div>
 

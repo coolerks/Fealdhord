@@ -171,7 +171,19 @@ export interface SkillAuditReport {
 }
 
 /**
- * SkillMarketItem 表示技能市场搜索结果项。
+ * SkillListResult 表示技能市场排行榜分页响应。
+ */
+export interface SkillListResult {
+    "provider": string;
+    "sourceUrl": string;
+    "items": SkillMarketItem[] | null;
+    "total": number;
+    "hasMore": boolean;
+    "page": number;
+}
+
+/**
+ * SkillMarketItem 表示技能市场列表或搜索结果项。
  */
 export interface SkillMarketItem {
     "id": string;
@@ -180,6 +192,8 @@ export interface SkillMarketItem {
     "skillId": string;
     "name": string;
     "installs": number;
+    "weeklyInstalls"?: number[] | null;
+    "isOfficial"?: boolean;
     "repoUrl"?: string;
     "marketUrl"?: string;
     "installable": boolean;
