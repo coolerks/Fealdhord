@@ -1,6 +1,7 @@
 import { useLocale, useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
+import { Eye, FolderOpen, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -15,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { native } from '@/lib/native'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import { notify } from '@/lib/notifications'
+import { cn } from '@/lib/utils'
 import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, StatusBadge } from './settings-primitives'
 import { getToolMeta } from '@/features/chat/tool-meta'
 import { MCPClientEditor, MCPClientLogDialog, MCPToolList, newClientLogAttempt } from './MCPClientEditor'
@@ -713,24 +715,84 @@ export function SkillsSettings() {
         {(skills.data ?? []).length === 0 ? (
           <SettingEmpty icon={<AnimatedGlyph meaning="blocks" />} title={uiText('skillUI_none')} />
         ) : (skills.data ?? []).map(item => (
-          <SettingRow key={item.name}>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <SkillIcon icon={item.icon} color={item.color} /><span className="truncate font-medium">{item.name}</span>
-                {item.builtin && <StatusBadge tone="muted">{uiText('common_builtin')}</StatusBadge>}
-                {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
+          <SettingRow key={item.name} className="py-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span
+                className={cn(
+                  'flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 transition-opacity',
+                  !item.enabled && 'opacity-50',
+                )}
+              >
+                <SkillIcon icon={item.icon} color={item.color} className="size-[18px]" />
+              </span>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={cn('truncate text-sm font-medium', !item.enabled && 'text-muted-foreground')}>
+                    {item.name}
+                  </span>
+                  {item.builtin && <StatusBadge tone="muted">{uiText('common_builtin')}</StatusBadge>}
+                  {!item.enabled && <StatusBadge tone="muted">{uiText('common_disabled')}</StatusBadge>}
+                </div>
+                {item.description && (
+                  <p className="truncate text-xs text-muted-foreground" title={item.description}>
+                    {item.description}
+                  </p>
+                )}
               </div>
-              {item.description && <p className="truncate text-xs text-muted-foreground">{item.description}</p>}
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1">
+              {!item.builtin && (
+                <SimpleTooltip content={uiText('common_reveal')}>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    disabled={busy}
+                    aria-label={uiText('common_reveal')}
+                    onClick={() => {
+                      void api.OpenSkillDir(item.name).catch(() => {
+                        void notify(uiText('files_reveal'), undefined, true)
+                      })
+                    }}
+                  >
+                    <FolderOpen className="size-3.5" />
+                  </Button>
+                </SimpleTooltip>
+              )}
+              <SimpleTooltip content={item.builtin ? uiText('feedback_view') : uiText('menu_edit')}>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={busy}
+                  aria-label={item.builtin ? uiText('feedback_view') : uiText('menu_edit')}
+                  onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}
+                >
+                  {item.builtin ? <Eye className="size-3.5" /> : <Pencil className="size-3.5" />}
+                </Button>
+              </SimpleTooltip>
+              {!item.builtin && (
+                <SimpleTooltip content={uiText('common_delete')}>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    disabled={busy}
+                    aria-label={uiText('common_delete')}
+                    onClick={() => { mutation.reset(); setDeleting(item.name) }}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </SimpleTooltip>
+              )}
+              <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
               <Switch
                 aria-label={uiText('skillUI_enable', { name: item.name })}
                 checked={item.enabled}
                 disabled={busy}
                 onCheckedChange={enabled => mutation.mutate(() => api.SetSkillEnabled(item.name, enabled))}
               />
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}>{item.builtin ? uiText('feedback_view') : uiText('menu_edit')}</Button>
-              {!item.builtin && <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeleting(item.name) }}>{uiText('common_delete')}</Button>}
             </div>
           </SettingRow>
         ))}

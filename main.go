@@ -520,11 +520,15 @@ func main() {
 		}
 	}
 	for _, boundService := range []application.Service{
-		application.NewService(appagent.NewAPI(platform, func(ctx context.Context) (string, error) {
-			if mainWindow == nil || ctx.Err() != nil {
-				return "", context.Canceled
-			}
-			return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("skillUI_import")).AddFilter(desktopintegration.MenuText("dialog_skill"), "*.md;*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
+		application.NewService(appagent.NewAPIWithHooks(platform, appagent.DesktopHooks{
+			PickSkill: func(ctx context.Context) (string, error) {
+				if mainWindow == nil || ctx.Err() != nil {
+					return "", context.Canceled
+				}
+				return desktop.Dialog.OpenFile().SetTitle(desktopintegration.MenuText("skillUI_import")).AddFilter(desktopintegration.MenuText("dialog_skill"), "*.md;*.zip").AttachToWindow(mainWindow).PromptForSingleSelection()
+			},
+			OpenPath:   desktopintegration.OpenPath,
+			RevealPath: desktopintegration.RevealInFileManager,
 		})),
 		application.NewService(service), application.NewService(settingsService), application.NewService(notification.NewAPI(notifications, readerService)),
 		application.NewService(applog.NewAPI(logService, applog.DesktopHooks{

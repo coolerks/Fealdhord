@@ -166,6 +166,32 @@ func (a *Platform) removeSkill(name string) error {
 	return nil
 }
 
+func (a *Platform) skillLocation(name string) (string, bool, error) {
+	if !skillName.MatchString(name) {
+		return "", false, errors.New("InvalidSkill")
+	}
+	if isBuiltinSkillName(name) {
+		return "", false, errors.New("BuiltinSkillReadOnly")
+	}
+	if a.dir == "" {
+		return "", false, errors.New("PathUnavailable")
+	}
+	metaPath := filepath.Join(a.dir, "skills", name+".json")
+	skill, err := readSkillMetadata(metaPath)
+	if err != nil {
+		return "", false, errors.New("InvalidSkill")
+	}
+	if skill.Revision != "" {
+		dir := a.skillDirectory(skill)
+		info, statErr := os.Stat(dir)
+		if statErr != nil || !info.IsDir() {
+			return "", false, errors.New("PathUnavailable")
+		}
+		return dir, true, nil
+	}
+	return metaPath, false, nil
+}
+
 func (a *Platform) RunTools(conversationID string, requested []string, disable bool) ([]agentrun.ReadTool, string, error) {
 	session, err := a.RunToolSession(conversationID, requested, disable)
 	return session.Tools, session.Instructions, err

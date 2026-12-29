@@ -27,6 +27,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "408844190": "appagent/api.Grants",
   "421779093": "chat/api.PinContextArticle",
   "467150444": "translation/api.Translate",
+  "481570709": "appagent/api.OpenSkillDir",
   "510698565": "articleai/api.QueueAssessments",
   "530367747": "articleai/api.SaveWeights",
   "556480001": "articleai/api.SaveFeedback",

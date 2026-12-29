@@ -62,6 +62,10 @@ export function MCPServer(): $CancellablePromise<$models.ServerStatus> {
     return $Call.ByID(1514945300);
 }
 
+export function OpenSkillDir(name: string): $CancellablePromise<void> {
+    return $Call.ByID(481570709, name);
+}
+
 export function PendingActions(): $CancellablePromise<$models.PendingAction[] | null> {
     return $Call.ByID(4076113139);
 }

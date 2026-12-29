@@ -85,6 +85,7 @@ vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/notification/api', (
 const listSkills = vi.hoisted(() => vi.fn())
 const importSkill = vi.hoisted(() => vi.fn())
 const saveSkillPackage = vi.hoisted(() => vi.fn())
+const openSkillDir = vi.hoisted(() => vi.fn())
 const pendingActions = vi.hoisted(() => vi.fn())
 const decideAction = vi.hoisted(() => vi.fn())
 const toolPermissions = vi.hoisted(() => ({
@@ -108,6 +109,7 @@ vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/appagent/api', () =>
   ...mcpConnections,
   ImportSkill: importSkill,
   SaveSkillPackage: saveSkillPackage,
+  OpenSkillDir: openSkillDir,
 }))
 const copyImage = vi.hoisted(() => vi.fn())
 vi.mock('../bindings/github.com/coolerks/Fealdhord/internal/media/api', () => ({ CopyInlineImage: copyImage }))
@@ -795,6 +797,22 @@ describe('Phase 1 阅读 Shell', () => {
     expect(saveSkillPackage).not.toHaveBeenCalled()
     await user.click(editor.getByRole('button', { name: '保存 Skill' }))
     await waitFor(() => expect(saveSkillPackage).toHaveBeenCalledWith(expect.objectContaining({ markdown, importId: 'preview' })))
+  })
+
+  it('仅对非内置 Skill 显示在文件管理器中打开按钮并调用 OpenSkillDir', async () => {
+    const user = userEvent.setup()
+    setup()
+    listSkills.mockResolvedValue([
+      { name: 'theme-designer', description: '内置主题设计', enabled: true, builtin: true },
+      { name: 'custom-skill', description: '自定义技能', enabled: true, builtin: false },
+    ])
+    openSkillDir.mockResolvedValue(undefined)
+    await user.click(await screen.findByRole('button', { name: '打开设置' }))
+    await user.click(await screen.findByRole('button', { name: 'Skills' }, { timeout: 4000 }))
+    const revealButtons = await screen.findAllByRole('button', { name: '在文件管理器中显示' })
+    expect(revealButtons).toHaveLength(1)
+    await user.click(revealButtons[0])
+    await waitFor(() => expect(openSkillDir).toHaveBeenCalledWith('custom-skill'))
   })
 
   it('用斜杠选择技能和模型，不将命令或路径误当成对方', async () => {

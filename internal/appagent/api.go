@@ -6,14 +6,24 @@ import (
 	"log/slog"
 )
 
+type DesktopHooks struct {
+	PickSkill  func(context.Context) (string, error)
+	OpenPath   func(string) error
+	RevealPath func(string) error
+}
+
 // API binds desktop controls only. Tool execution is reached through Chat or authenticated MCP.
 type API struct {
-	platform  *Platform
-	pickSkill func(context.Context) (string, error)
+	platform *Platform
+	hooks    DesktopHooks
 }
 
 func NewAPI(platform *Platform, pickSkill func(context.Context) (string, error)) *API {
-	return &API{platform: platform, pickSkill: pickSkill}
+	return NewAPIWithHooks(platform, DesktopHooks{PickSkill: pickSkill})
+}
+
+func NewAPIWithHooks(platform *Platform, hooks DesktopHooks) *API {
+	return &API{platform: platform, hooks: hooks}
 }
 func (a *API) ToolList() []Tool                           { return a.platform.ToolList() }
 func (a *API) ToolPermissions() ([]ToolPermission, error) { return a.platform.ToolPermissions() }
@@ -88,11 +98,33 @@ func (a *API) RotateGrantToken(name string) (string, error) {
 	return a.platform.RotateGrantToken(name)
 }
 
+func (a *API) OpenSkillDir(name string) error {
+	target, isDir, err := a.platform.skillLocation(name)
+	if err != nil {
+		slog.Warn("打开 Skill 目录失败", "component", "appagent", "skill", name, "error", err)
+		return err
+	}
+	opener := a.hooks.OpenPath
+	if !isDir && a.hooks.RevealPath != nil {
+		opener = a.hooks.RevealPath
+	}
+	if opener == nil {
+		slog.Warn("打开 Skill 目录不可用", "component", "appagent", "skill", name)
+		return errors.New("Unavailable")
+	}
+	if err := opener(target); err != nil {
+		slog.Warn("打开 Skill 目录失败", "component", "appagent", "skill", name, "error", err)
+		return err
+	}
+	slog.Info("已在文件管理器中打开 Skill", "component", "appagent", "skill", name)
+	return nil
+}
+
 func (a *API) ImportSkill(ctx context.Context) (Skill, error) {
-	if a.pickSkill == nil {
+	if a.hooks.PickSkill == nil {
 		return Skill{}, errors.New("Unavailable")
 	}
-	path, err := a.pickSkill(ctx)
+	path, err := a.hooks.PickSkill(ctx)
 	if err != nil {
 		return Skill{}, err
 	}

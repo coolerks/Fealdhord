@@ -1,12 +1,13 @@
 import { useUI } from '@/i18n'
 import { CustomIcon, hexColorRegex } from '@/components/custom-icon'
+import { cn } from '@/lib/utils'
 
-type SkillAppearance = { icon?: string; color?: string }
+type SkillAppearance = { icon?: string; color?: string; className?: string }
 
-export function SkillIcon({ icon, color }: SkillAppearance) {
-  return <span className="inline-flex size-4 shrink-0 items-center justify-center"
+export function SkillIcon({ icon, color, className }: SkillAppearance) {
+  return <span className={cn('inline-flex size-4 shrink-0 items-center justify-center', className)}
     style={{ color: color && hexColorRegex.test(color) ? color : undefined }}>
-    <CustomIcon value={icon} fallback="blocks" className="size-4" />
+    <CustomIcon value={icon} fallback="blocks" className={cn('size-4', className)} />
   </span>
 }
 

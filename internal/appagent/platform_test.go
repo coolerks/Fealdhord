@@ -688,3 +688,66 @@ func TestLargePreviouslySavedSkillCanBeListedAndToggled(t *testing.T) {
 		t.Fatalf("toggle should retain references, error: %v", err)
 	}
 }
+
+func TestOpenSkillDir(t *testing.T) {
+	p := NewPlatform(NewRegistry(), t.TempDir())
+	var opened, revealed string
+	api := NewAPIWithHooks(p, DesktopHooks{
+		OpenPath: func(path string) error {
+			opened = path
+			return nil
+		},
+		RevealPath: func(path string) error {
+			revealed = path
+			return nil
+		},
+	})
+
+	// Builtin skill is rejected.
+	if err := api.OpenSkillDir("theme-designer"); err == nil || err.Error() != "BuiltinSkillReadOnly" {
+		t.Fatalf("expected BuiltinSkillReadOnly, got %v", err)
+	}
+	if opened != "" || revealed != "" {
+		t.Fatalf("builtin skill should not invoke file manager: opened=%q revealed=%q", opened, revealed)
+	}
+
+	// Invalid name is rejected.
+	if err := api.OpenSkillDir("../outside"); err == nil || err.Error() != "InvalidSkill" {
+		t.Fatalf("expected InvalidSkill, got %v", err)
+	}
+
+	// Packaged custom skill opens its skill-packages/<revision> directory.
+	const md = "---\nname: custom-skill\ndescription: 自定义技能\n---\n按步骤执行。\n"
+	saved, err := api.SaveSkillPackage(Skill{Markdown: md, Enabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.OpenSkillDir("custom-skill"); err != nil {
+		t.Fatalf("OpenSkillDir packaged skill failed: %v", err)
+	}
+	wantDir := p.skillDirectory(saved)
+	if opened != wantDir || revealed != "" {
+		t.Fatalf("expected OpenPath(%q), got opened=%q revealed=%q", wantDir, opened, revealed)
+	}
+
+	// Legacy inline skill without revision reveals its metadata JSON file.
+	opened, revealed = "", ""
+	legacy, err := parseSkill("---\nname: legacy-skill\ndescription: 旧版技能\n---\n内容。\n", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := atomicFile(filepath.Join(p.dir, "skills"), "legacy-skill.json", data); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.OpenSkillDir("legacy-skill"); err != nil {
+		t.Fatalf("OpenSkillDir legacy skill failed: %v", err)
+	}
+	wantFile := filepath.Join(p.dir, "skills", "legacy-skill.json")
+	if revealed != wantFile || opened != "" {
+		t.Fatalf("expected RevealPath(%q), got opened=%q revealed=%q", wantFile, opened, revealed)
+	}
+}
