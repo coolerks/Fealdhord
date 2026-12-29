@@ -1,3 +1,6 @@
+import type { PreviewIcon } from '../../bindings/github.com/coolerks/Fealdhord/internal/feed/service'
+import type { ArticleItem, BriefingRequest, SnapshotRequest, SnapshotResult } from '../../bindings/github.com/coolerks/Fealdhord/internal/today/models'
+import { formatDateKey } from '../features/today/today-types'
 import { BINDING_ID_MAP } from './binding-map.generated'
 import { DEMO_BUILTIN_THEMES } from './builtin-themes.generated'
 import {
@@ -134,7 +137,7 @@ function toLibraryArticle(a: DemoArticleRecord) {
   }
 }
 
-function toTodayArticle(a: DemoArticleRecord) {
+function toTodayArticle(a: DemoArticleRecord, timestamp: number): ArticleItem {
   return {
     id: a.id,
     feed_id: a.feed_id,
@@ -146,8 +149,8 @@ function toTodayArticle(a: DemoArticleRecord) {
     category_id: a.category_id,
     category_name: a.category_name,
     category_color: a.category_color,
-    sort_at: a.sort_at_sec,
-    published_at: a.sort_at_sec,
+    sort_at: timestamp,
+    published_at: timestamp,
     is_read: a.is_read,
     is_favorite: a.is_favorite,
     read_minutes: a.read_minutes,
@@ -188,14 +191,26 @@ function toThemeSummary(t: (typeof DEMO_BUILTIN_THEMES)[number]) {
   }
 }
 
-function buildTodaySnapshot() {
-  const todayItems = articles.map(toTodayArticle)
+function buildTodaySnapshot(date?: string): SnapshotResult {
+  const now = new Date()
+  const today = formatDateKey(now)
+  const dateKey = date || today
+  const day = new Date(dateKey + 'T12:00:00')
+  const isToday = dateKey === today
+  // 阅读库演示记录使用秒，Today 使用毫秒。历史预览复用样例的本地时刻。
+  const timestamp = (seconds: number) => {
+    const time = new Date(seconds * 1000)
+    if (!isToday) time.setFullYear(day.getFullYear(), day.getMonth(), day.getDate())
+    return time.getTime()
+  }
+  const todayItems = articles.map((a) => toTodayArticle(a, timestamp(a.sort_at_sec)))
   const unread = articles.filter((a) => !a.is_read).length
   const read = articles.length - unread
   const weekDays = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(Date.now() - (6 - i) * 86400_000)
+    const d = new Date(now)
+    d.setDate(d.getDate() - (6 - i))
     return {
-      date_key: d.toISOString().slice(0, 10),
+      date_key: formatDateKey(d),
       label: ['一', '二', '三', '四', '五', '六', '日'][d.getDay() === 0 ? 6 : d.getDay() - 1],
       reading_seconds: 900 + i * 240,
       articles_read: 3 + (i % 4),
@@ -204,11 +219,11 @@ function buildTodaySnapshot() {
   })
 
   return {
-    date_key: DEMO_TODAY_DATE_KEY,
-    display_date: DEMO_TODAY_DATE_KEY,
-    weekday: '星期三',
-    is_today: true,
-    window_mode: 'today',
+    date_key: dateKey,
+    display_date: dateKey,
+    weekday: day.toLocaleDateString('zh-CN', { weekday: 'long' }),
+    is_today: isToday,
+    window_mode: isToday ? 'today' : 'date',
     ai_available: true,
     stats: {
       total_articles: articles.length,
@@ -222,7 +237,7 @@ function buildTodaySnapshot() {
     picks: todayItems.slice(0, 4),
     rare_gems: [
       {
-        article: toTodayArticle(articles[4]),
+        article: todayItems[4],
         posts_last_30d: 1,
         frequency_note: '42 天未更新的宝藏源今日上新',
       },
@@ -232,16 +247,16 @@ function buildTodaySnapshot() {
         id: 'topic-local-first',
         title: '本地优先架构与桌面性能',
         kind: 'keyword',
-        articles: [toTodayArticle(articles[0]), toTodayArticle(articles[3])],
+        articles: [todayItems[0], todayItems[3]],
       },
       {
         id: 'topic-design',
         title: '多主题设计系统与排版美学',
         kind: 'category',
-        articles: [toTodayArticle(articles[1]), toTodayArticle(articles[4])],
+        articles: [todayItems[1], todayItems[4]],
       },
     ],
-    read_later: [toTodayArticle(articles[5])],
+    read_later: [todayItems[5]],
     read_later_total: 1,
     on_this_day: [],
     today_notes: highlights.map((h) => ({
@@ -252,7 +267,7 @@ function buildTodaySnapshot() {
       quote: h.quote,
       note: h.note,
       color: h.color,
-      updated_at: h.updated_at_sec,
+      updated_at: timestamp(h.updated_at_sec),
     })),
     feed_pulse: {
       active_feeds: DEMO_FEEDS.slice(0, 4).map((f, idx) => ({
@@ -267,21 +282,21 @@ function buildTodaySnapshot() {
     articles: todayItems,
     active_dates: weekDays.map((w) => ({
       date_key: w.date_key,
-      article_count: w.articles_read,
+      article_count: articles.length,
       read_seconds: w.reading_seconds,
-      note_count: w.date_key === DEMO_TODAY_DATE_KEY ? highlights.length : 0,
+      note_count: highlights.length,
     })),
     briefing: {
-      date_key: DEMO_TODAY_DATE_KEY,
-      fingerprint: 'demo-fp-1',
+      date_key: dateKey,
+      fingerprint: `demo-fp-${dateKey}`,
       model_name: 'GPT-5',
-      generated_at: Math.floor(Date.now() / 1000) - 600,
+      generated_at: timestamp(Math.floor(now.getTime() / 1000) - 600),
       stale: false,
       sources: articles.slice(0, 3).map((a) => ({
         id: a.id,
         title: a.translated_title || a.title,
         feed: a.feed_title,
-        date: DEMO_TODAY_DATE_KEY,
+        date: dateKey,
       })),
       report: {
         summary: {
@@ -302,7 +317,7 @@ function buildTodaySnapshot() {
         ],
       },
     },
-    fingerprint: 'demo-fp-1',
+    fingerprint: `demo-fp-${dateKey}`,
   }
 }
 
@@ -409,6 +424,8 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
           unread: articles.filter((a) => a.feed_id === f.id && !a.is_read).length,
         })),
       })
+    case 'feed/service.PreviewIcon':
+      return '' satisfies Awaited<ReturnType<typeof PreviewIcon>>
     case 'feed/service.List':
       return ok({ items: DEMO_FEEDS, categories: DEMO_CATEGORIES })
     case 'feed/service.Get': {
@@ -622,9 +639,9 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
 
     // --- today ---
     case 'today/service.Snapshot':
-      return buildTodaySnapshot()
+      return buildTodaySnapshot((args[0] as SnapshotRequest | undefined)?.date)
     case 'today/service.GenerateBriefing':
-      return buildTodaySnapshot().briefing
+      return buildTodaySnapshot((args[0] as BriefingRequest | undefined)?.date).briefing
     case 'today/service.EarlierArticles':
       return { items: [], has_more: false, next_before_sort_at: 0 }
 

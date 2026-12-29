@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { dispatchDemoCall, onDemoEvent, resetDemoState } from './demo-runtime'
@@ -108,6 +108,27 @@ describe('Demo 沙箱模式真实应用渲染', () => {
     try {
       expect(await screen.findByText(/当前版本/)).toBeInTheDocument()
     } finally {
+      unmount()
+      client.clear()
+    }
+  })
+
+  it('AI 助手异步图标加载结束后仍显示两张推荐卡片', async () => {
+    window.history.replaceState({}, '', '/?demo=1&embeddedPreview=1&scene=chat')
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const errors = vi.fn()
+    window.addEventListener('error', errors)
+    const { unmount } = render(<App client={client} />)
+    try {
+      await waitFor(() => {
+        const icons = client.getQueryCache().findAll({ queryKey: ['rss', 'favicon'] })
+        expect(icons.map((q) => q.state.data)).toEqual(['', ''])
+      })
+      expect(await screen.findByText('Ink & Switch Research')).toBeInTheDocument()
+      expect(screen.getByText('Typography Notes')).toBeInTheDocument()
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener('error', errors)
       unmount()
       client.clear()
     }

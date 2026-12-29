@@ -1,10 +1,11 @@
 import type { Preferences } from '../../bindings/github.com/coolerks/Fealdhord/internal/settings/models'
+import { formatDateKey } from '../features/today/today-types'
 import { readDemoParams } from './mode'
 
 const nowMs = Date.now()
 const nowSec = Math.floor(nowMs / 1000)
 const nowIso = new Date(nowMs).toISOString()
-const todayKey = nowIso.slice(0, 10)
+const todayKey = formatDateKey(new Date(nowMs))
 
 export function createInitialDemoPreferences(): Preferences {
   const params = readDemoParams()
