@@ -61,12 +61,21 @@ function joinLines(rects: Bounds[], lineHeight: number, outerClip?: Bounds) {
   }
 
   if (outerClip && lines.length > 0 && lineHeight > 0) {
-    const first = lines[0]
-    const last = lines[lines.length - 1]
-    const firstPad = Math.max(0, Math.round((lineHeight - (first.bottom - first.top)) / 2))
-    const lastPad = Math.max(0, Math.round((lineHeight - (last.bottom - last.top)) / 2))
-    if (firstPad > 0) first.top = Math.max(outerClip.top, first.top - firstPad)
-    if (lastPad > 0) last.bottom = Math.min(outerClip.bottom, last.bottom + lastPad)
+    if (lines.length === 1) {
+      const only = lines[0]
+      const pad = Math.max(0, (lineHeight - (only.bottom - only.top)) / 2)
+      if (pad > 0) {
+        only.top = Math.max(outerClip.top, only.top - pad)
+        only.bottom = Math.min(outerClip.bottom, only.bottom + pad)
+      }
+    } else {
+      const first = lines[0]
+      const last = lines[lines.length - 1]
+      const firstPad = Math.max(0, lineHeight - (first.bottom - first.top))
+      const lastPad = Math.max(0, lineHeight - (last.bottom - last.top))
+      if (firstPad > 0) first.top = Math.max(outerClip.top, first.top - firstPad)
+      if (lastPad > 0) last.bottom = Math.min(outerClip.bottom, last.bottom + lastPad)
+    }
   }
   return lines
 }
