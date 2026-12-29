@@ -3471,5 +3471,12 @@
   "market_transHide": "Masquer la traduction",
   "market_transTranslating": "Traduction...",
   "market_transFailed": "Échec de la traduction. Vérifiez vos paramètres de traduction.",
-  "market_transModeLabel": "Mode de traduction du marché"
+  "market_transModeLabel": "Mode de traduction du marché",
+  "market_mcpUnsupportedSecretLocation": "Cette méthode place un secret dans une URL ou un argument et ne peut pas le stocker dans le trousseau. Configurez manuellement.",
+  "market_updatesFailed": "Échec de la vérification des mises à jour. Vérifiez votre réseau ou proxy.",
+  "market_updatesPartialFailed": "{n} mise(s) à jour trouvée(s) ; {failed} échec(s)",
+  "market_updatesOnlyFailed": "Aucune mise à jour, mais {failed} vérification(s) ont échoué",
+  "market_browseOnly": "Consultation externe uniquement",
+  "tool_marketplace_search": "Rechercher sur le marché",
+  "tool_marketplace_install": "Installer depuis le marché"
 }

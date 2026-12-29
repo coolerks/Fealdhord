@@ -732,18 +732,34 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     setCheckingUpdates(true)
     try {
       const list = (await api.CheckSkillUpdates()) ?? []
-      const map: Record<string, SkillUpdateStatus> = {}
-      let count = 0
-      for (const entry of list) {
-        if (entry.hasUpdate) {
-          map[entry.name] = entry
-          count++
+      let updateCount = 0
+      let failedCount = 0
+      setUpdatesByName(prev => {
+        const next: Record<string, SkillUpdateStatus> = {}
+        for (const entry of list) {
+          if (entry.error) {
+            failedCount++
+            if (prev[entry.name]) next[entry.name] = prev[entry.name]
+            continue
+          }
+          if (entry.hasUpdate) {
+            next[entry.name] = entry
+            updateCount++
+          }
         }
+        return next
+      })
+      if (failedCount > 0 && failedCount === list.length) {
+        void notify(uiText('market_updatesFailed'), undefined, true)
+      } else if (failedCount > 0 && updateCount > 0) {
+        void notify(uiText('market_updatesPartialFailed', { n: String(updateCount), failed: String(failedCount) }), undefined, true)
+      } else if (failedCount > 0) {
+        void notify(uiText('market_updatesOnlyFailed', { failed: String(failedCount) }), undefined, true)
+      } else {
+        void notify(updateCount > 0 ? uiText('market_updatesFound', { n: String(updateCount) }) : uiText('market_noUpdates'))
       }
-      setUpdatesByName(map)
-      void notify(count > 0 ? uiText('market_updatesFound', { n: String(count) }) : uiText('market_noUpdates'))
     } catch {
-      void notify(uiText('market_loadFailed'), undefined, true)
+      void notify(uiText('market_updatesFailed'), undefined, true)
     } finally {
       setCheckingUpdates(false)
     }

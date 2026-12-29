@@ -54,6 +54,8 @@ function unsupportedReasonText(reason: string | undefined, uiText: ReturnType<ty
       return uiText('market_mcpUnsupportedOAuth')
     case 'unsupported_package':
       return uiText('market_mcpUnsupportedPackage')
+    case 'unsupported_secret_location':
+      return uiText('market_mcpUnsupportedSecretLocation')
     case 'invalid_template':
       return uiText('market_mcpInvalidTemplate')
     default:
@@ -188,7 +190,14 @@ export function MCPInstallDialog({
 
   const endpointPreview = useMemo(() => {
     if (!activeOpt || activeOpt.transport !== 'streamable-http') return ''
-    return replacePlaceholders(activeOpt.endpoint ?? '', mergedParams)
+    const raw = activeOpt.endpoint ?? ''
+    const safeValues: Record<string, string> = {}
+    for (const p of activeOpt.parameters ?? []) {
+      const val = p.secret ? `\${${p.key}}` : (mergedParams[p.key] ?? '')
+      safeValues[p.key] = val
+      safeValues[p.key.toLowerCase()] = val
+    }
+    return replacePlaceholders(raw, safeValues)
   }, [activeOpt, mergedParams])
 
   function handleStop() {

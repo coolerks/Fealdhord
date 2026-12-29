@@ -182,6 +182,7 @@ export interface SkillMarketItem {
     "installs": number;
     "repoUrl"?: string;
     "marketUrl"?: string;
+    "installable": boolean;
     "installed"?: boolean;
     "installedAs"?: string;
     "hasUpdate"?: boolean;

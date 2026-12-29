@@ -106,6 +106,8 @@ const canonicalBuiltinTools: Record<string, BuiltinToolEntry> = {
   'theme.apply': { labelKey: 'palette_theme', group: groups.manageThemes },
   'theme.delete': { labelKey: 'theme_remove', group: groups.manageThemes },
   // 应用市场（Skills & MCP）
+  'marketplace.search': { labelKey: 'tool_marketplace_search', group: groups.searchMarket },
+  'marketplace.install': { labelKey: 'tool_marketplace_install', group: groups.installMarket },
   'marketplace.search_skills': { labelKey: 'tool_marketplace_search_skills', group: groups.searchMarket },
   'marketplace.search_mcp': { labelKey: 'tool_marketplace_search_mcp', group: groups.searchMarket },
   'marketplace.install_skill': { labelKey: 'tool_marketplace_install_skill', group: groups.installMarket },

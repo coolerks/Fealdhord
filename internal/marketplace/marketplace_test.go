@@ -35,13 +35,22 @@ func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"query": r.URL.Query().Get("q"),
 				"count": 1,
-				"skills": []map[string]any{{
-					"id":       "anthropics/skills/pdf",
-					"source":   "anthropics/skills",
-					"skillId":  "pdf",
-					"name":     "pdf",
-					"installs": 259516,
-				}},
+				"skills": []map[string]any{
+					{
+						"id":       "anthropics/skills/pdf",
+						"source":   "anthropics/skills",
+						"skillId":  "pdf",
+						"name":     "pdf",
+						"installs": 259516,
+					},
+					{
+						"id":       "open.feishu.cn/lark-event",
+						"source":   "open.feishu.cn",
+						"skillId":  "lark-event",
+						"name":     "lark-event",
+						"installs": 100,
+					},
+				},
 			})
 		case "/api/download/anthropics/skills/pdf":
 			_ = json.NewEncoder(w).Encode(map[string]any{
@@ -75,8 +84,11 @@ func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("search skills: %v", err)
 	}
-	if len(res.Items) != 1 || res.Items[0].RepoURL != "https://github.com/anthropics/skills" || res.Items[0].Installs != 259516 {
-		t.Fatalf("unexpected search item: %+v", res.Items)
+	if len(res.Items) != 2 || !res.Items[0].Installable || res.Items[0].RepoURL != "https://github.com/anthropics/skills" || res.Items[0].Installs != 259516 {
+		t.Fatalf("unexpected search item 0: %+v", res.Items)
+	}
+	if res.Items[1].Installable {
+		t.Fatalf("expected non owner/repo source to be non-installable: %+v", res.Items[1])
 	}
 
 	pkg, err := svc.DownloadSkill(context.Background(), "anthropics/skills", "pdf")
@@ -139,6 +151,15 @@ func TestRavitemerCacheFilterAndFallback(t *testing.T) {
 							"transports": []string{"streamable-http"},
 							"auth":       "oauth",
 						},
+						{
+							"name":       "Query Key Remote",
+							"config":     `{"type":"streamable-http","url":"https://mcp.example.com/mcp?apikey=${API_KEY}"}`,
+							"transports": []string{"streamable-http"},
+							"auth":       "none",
+							"parameters": []map[string]any{
+								{"name": "API Key", "key": "API_KEY", "required": true, "secret": true},
+							},
+						},
 					},
 				},
 			},
@@ -155,7 +176,9 @@ func TestRavitemerCacheFilterAndFallback(t *testing.T) {
 	if len(res.Items) != 1 || res.Items[0].CanonicalID != "io.github.upstash/context7" || res.Items[0].Stars != 67000 {
 		t.Fatalf("unexpected featured item: %+v", res.Items)
 	}
-	if len(res.Items[0].Installations) != 3 || !res.Items[0].Installations[0].Supported || res.Items[0].Installations[2].UnsupportedReason != "unsupported_oauth" {
+	if len(res.Items[0].Installations) != 4 || !res.Items[0].Installations[0].Supported ||
+		res.Items[0].Installations[2].UnsupportedReason != "unsupported_oauth" ||
+		res.Items[0].Installations[3].UnsupportedReason != "unsupported_secret_location" {
 		t.Fatalf("unexpected installations: %+v", res.Items[0].Installations)
 	}
 
@@ -195,6 +218,12 @@ func TestOfficialMCPConversionAndShortQuery(t *testing.T) {
 								},
 							},
 							{
+								"registryType": "pypi",
+								"identifier":   "shipready-mcp",
+								"version":      "0.1.0",
+								"transport":    map[string]any{"type": "stdio"},
+							},
+							{
 								"registryType": "mcpb",
 								"identifier":   "https://example.com/app.mcpb",
 								"transport":    map[string]any{"type": "stdio"},
@@ -205,7 +234,13 @@ func TestOfficialMCPConversionAndShortQuery(t *testing.T) {
 								"type": "streamable-http",
 								"url":  "https://mcp.context7.com/mcp",
 								"headers": []map[string]any{
-									{"name": "Authorization", "isSecret": true, "value": "Bearer {api_key}"},
+									{
+										"name":  "Authorization",
+										"value": "Bearer {agent_key}",
+										"variables": map[string]any{
+											"agent_key": map[string]any{"isRequired": true, "isSecret": true, "description": "Agent API Key"},
+										},
+									},
 								},
 							},
 						},
@@ -238,11 +273,23 @@ func TestOfficialMCPConversionAndShortQuery(t *testing.T) {
 		t.Fatalf("official search failed: %+v err=%v", res2, err)
 	}
 	item := res2.Items[0]
-	if item.RepoURL != "https://github.com/upstash/context7" || len(item.Installations) != 3 {
+	if item.RepoURL != "https://github.com/upstash/context7" || len(item.Installations) != 4 {
 		t.Fatalf("unexpected official item: %+v", item)
 	}
-	// 受支持的应排在前两个（streamable-http & npm），mcpb 应标不支持
-	if !item.Installations[0].Supported || !item.Installations[1].Supported || item.Installations[2].UnsupportedReason != "unsupported_package" {
-		t.Fatalf("unexpected install options order/support: %+v", item.Installations)
+	// 校验 Header 变量名解析、npm 作用域包版本固定、pypi 版本固定及 mcpb 不支持
+	remote := item.Installations[0]
+	if !remote.Supported || len(remote.Parameters) != 1 || remote.Parameters[0].Key != "agent_key" || !remote.Parameters[0].Required || !remote.Parameters[0].Secret {
+		t.Fatalf("unexpected remote header params: %+v", remote)
+	}
+	npmOpt := item.Installations[1]
+	if len(npmOpt.Args) != 2 || npmOpt.Args[1] != "@upstash/context7-mcp@4.9.20" {
+		t.Fatalf("expected pinned scoped npm version, got %+v", npmOpt.Args)
+	}
+	pypiOpt := item.Installations[2]
+	if len(pypiOpt.Args) != 1 || pypiOpt.Args[0] != "shipready-mcp==0.1.0" {
+		t.Fatalf("expected pinned pypi version, got %+v", pypiOpt.Args)
+	}
+	if item.Installations[3].UnsupportedReason != "unsupported_package" {
+		t.Fatalf("expected mcpb unsupported_package, got %+v", item.Installations[3])
 	}
 }

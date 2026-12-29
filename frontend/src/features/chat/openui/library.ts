@@ -53,7 +53,7 @@ export const openuiPromptOptions = {
     'Use @Set($topic, "new") and @Reset($topic) in Button actions for local changes. @Reset restores the declared default.',
     'When referencing articles, feeds, or workspace files retrieved from tools, pass their real articleId, feedId, or path to ArticleCard, FeedCard, HighlightCard, or WorkspaceFileCard.',
     'When recommending RSS feeds to subscribe to, prefer FeedSubscribeList + FeedSubscribeCard with verified URLs from feed.discover (shows site favicon and trailing + subscribe button).',
-    'When presenting MCP servers or skills from marketplace.search_mcp / marketplace.search_skills, prefer MCPMarketList + MCPMarketCard or SkillMarketList + SkillMarketCard so users can inspect and install directly.',
+    'When presenting MCP servers or skills from marketplace.search, prefer MCPMarketList + MCPMarketCard or SkillMarketList + SkillMarketCard so users can inspect and install directly.',
   ],
   examples: [
     `root = Stack([stats, chart, form], "vertical", "md")

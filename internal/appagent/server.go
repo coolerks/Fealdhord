@@ -124,7 +124,6 @@ func NewPlatform(registry *Registry, dir string) *Platform {
 	}
 	a.cleanSkillPackages()
 	registry.auditDir = dir
-	registerMarketplaceTools(registry, a)
 	a.state.Config.Port = 8769
 	var stored serverSettings
 	if dir != "" {
@@ -139,6 +138,10 @@ func NewPlatform(registry *Registry, dir string) *Platform {
 		}
 	}
 	return a
+}
+
+func (a *Platform) RegisterMarketplaceTools() {
+	registerMarketplaceTools(a.registry, a)
 }
 
 func (a *Platform) Shutdown() {

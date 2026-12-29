@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Languages, Loader2 } from 'lucide-react'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
+import { useArticleAISettings } from '@/features/article-ai/settings-query'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import * as translationAPI from '../../../../bindings/github.com/coolerks/Fealdhord/internal/translation/api'
@@ -11,7 +12,7 @@ export type MarketTranslationMode = 'off' | 'bilingual' | 'translated'
 
 const STORAGE_KEY = 'fealdhord.market.translation.v1'
 
-// --- 轻量跨组件状态存储（翻译模式 + 内存译文缓存） ---
+// --- 轻量跨组件状态存储（翻译模式 + 按引擎/目标语言隔离的内存译文缓存） ---
 let currentMode: MarketTranslationMode = loadInitialMode()
 const modeListeners = new Set<() => void>()
 
@@ -69,36 +70,56 @@ function notifyCache() {
   for (const listener of cacheListeners) listener()
 }
 
-export async function translateMarketTextsBatch(rawTexts: string[]): Promise<boolean> {
+function cacheKeyFor(scopeKey: string, text: string): string {
+  return `${scopeKey}\u0000${text}`
+}
+
+function useTranslationScope(): { scopeKey: string; targetLang: string } {
+  const settings = useArticleAISettings()
+  const engine = settings.data?.translationEngine || 'default'
+  const targetLang = settings.data?.translationTargetLang || ''
+  return { scopeKey: `${engine}|${targetLang}`, targetLang }
+}
+
+export async function translateMarketTextsBatch(
+  rawTexts: string[],
+  scopeKey: string,
+  targetLang: string,
+): Promise<boolean> {
   const unique: string[] = []
   const seen = new Set<string>()
   for (const raw of rawTexts) {
     const text = raw.trim()
-    if (!text || seen.has(text) || translatedCache.has(text) || inflightTexts.has(text)) continue
+    if (!text || seen.has(text)) continue
+    const key = cacheKeyFor(scopeKey, text)
+    if (translatedCache.has(key) || inflightTexts.has(key)) continue
     seen.add(text)
     unique.push(text)
   }
   if (unique.length === 0) return true
 
-  // 按每次最多 24 条分批，避免单次请求过大
   let allOk = true
   for (let i = 0; i < unique.length; i += 24) {
     const chunk = unique.slice(i, i + 24)
-    for (const item of chunk) inflightTexts.add(item)
+    const keys = chunk.map(item => cacheKeyFor(scopeKey, item))
+    for (const key of keys) inflightTexts.add(key)
     notifyCache()
     try {
-      const res = await translationAPI.TranslateTexts({ texts: chunk })
+      const res = await translationAPI.TranslateTexts({
+        texts: chunk,
+        targetLang: targetLang || undefined,
+      })
       const outputs = res.translations ?? []
       for (let j = 0; j < chunk.length; j++) {
         const translated = (outputs[j] ?? '').trim()
         if (translated) {
-          translatedCache.set(chunk[j], translated)
+          translatedCache.set(keys[j], translated)
         }
       }
     } catch {
       allOk = false
     } finally {
-      for (const item of chunk) inflightTexts.delete(item)
+      for (const key of keys) inflightTexts.delete(key)
       notifyCache()
     }
   }
@@ -110,6 +131,7 @@ export async function translateMarketTextsBatch(rawTexts: string[]): Promise<boo
  */
 export function useMarketAutoTranslate(texts: string[]) {
   const [mode] = useMarketTranslationMode()
+  const { scopeKey, targetLang } = useTranslationScope()
   const uiText = useUI()
   const signature = texts.map(t => t.trim()).filter(Boolean).join('\u0001')
 
@@ -117,13 +139,13 @@ export function useMarketAutoTranslate(texts: string[]) {
     if (mode === 'off' || !signature) return
     const list = signature.split('\u0001')
     let cancelled = false
-    void translateMarketTextsBatch(list).then(ok => {
+    void translateMarketTextsBatch(list, scopeKey, targetLang).then(ok => {
       if (!ok && !cancelled) {
         void notify(uiText('market_transFailed'), undefined, true)
       }
     })
     return () => { cancelled = true }
-  }, [mode, signature, uiText])
+  }, [mode, signature, scopeKey, targetLang, uiText])
 }
 
 export function MarketTranslationModeSwitch({ className }: { className?: string }) {
@@ -158,32 +180,35 @@ export function TranslatedMarketText({
 }) {
   const uiText = useUI()
   const [mode] = useMarketTranslationMode()
+  const { scopeKey, targetLang } = useTranslationScope()
   useSyncExternalStore(subscribeCache, getCacheVersion, getCacheVersion)
-  const [manualOpen, setManualOpen] = useState(false)
+  const [manualOpenScope, setManualOpenScope] = useState<string | null>(null)
   const [manualLoading, setManualLoading] = useState(false)
 
   const trimmed = text.trim()
   if (!trimmed) return null
 
-  const translated = translatedCache.get(trimmed)
+  const key = cacheKeyFor(scopeKey, trimmed)
+  const translated = translatedCache.get(key)
   const isSame = Boolean(translated && translated.trim() === trimmed)
-  const isPending = inflightTexts.has(trimmed) || manualLoading
+  const isPending = inflightTexts.has(key) || manualLoading
+  const manualOpen = manualOpenScope === scopeKey && Boolean(translated)
 
   async function handleManualToggle() {
     if (manualOpen) {
-      setManualOpen(false)
+      setManualOpenScope(null)
       return
     }
-    if (!translatedCache.has(trimmed)) {
+    if (!translatedCache.has(key)) {
       setManualLoading(true)
-      const ok = await translateMarketTextsBatch([trimmed])
+      const ok = await translateMarketTextsBatch([trimmed], scopeKey, targetLang)
       setManualLoading(false)
       if (!ok) {
         void notify(uiText('market_transFailed'), undefined, true)
         return
       }
     }
-    setManualOpen(true)
+    setManualOpenScope(scopeKey)
   }
 
   const effectiveMode: MarketTranslationMode =

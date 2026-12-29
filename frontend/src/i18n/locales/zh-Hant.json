@@ -3458,5 +3458,12 @@
   "market_transHide": "收起譯文",
   "market_transTranslating": "翻譯中...",
   "market_transFailed": "翻譯失敗，請檢查翻譯設定",
-  "market_transModeLabel": "市場內容翻譯模式"
+  "market_transModeLabel": "市場內容翻譯模式",
+  "market_mcpUnsupportedSecretLocation": "此方式會將金鑰置於 URL 或命令列參數中，無法安全存入系統鑰匙圈，請手動設定",
+  "market_updatesFailed": "檢查更新失敗，請檢查網路或代理設定",
+  "market_updatesPartialFailed": "發現 {n} 個更新，另有 {failed} 個檢查失敗",
+  "market_updatesOnlyFailed": "未發現更新，但有 {failed} 個檢查失敗",
+  "market_browseOnly": "僅支援外部瀏覽",
+  "tool_marketplace_search": "搜尋應用市場",
+  "tool_marketplace_install": "安裝市場擴充"
 }

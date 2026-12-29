@@ -83,19 +83,21 @@ func (c *skillsSHClient) Search(ctx context.Context, query string, limit int) (S
 			continue
 		}
 		var repoURL, marketURL string
-		if strings.Count(source, "/") == 1 && !strings.ContainsAny(source, " \t\r\n?#") {
+		installable := strings.Count(source, "/") == 1 && !strings.ContainsAny(source, " \t\r\n?#")
+		if installable {
 			repoURL = "https://github.com/" + source
 			marketURL = c.baseURL + "/" + id
 		}
 		items = append(items, SkillMarketItem{
-			ID:        id,
-			Provider:  ProviderSkillsSH,
-			Source:    source,
-			SkillID:   skillID,
-			Name:      name,
-			Installs:  s.Installs,
-			RepoURL:   repoURL,
-			MarketURL: marketURL,
+			ID:          id,
+			Provider:    ProviderSkillsSH,
+			Source:      source,
+			SkillID:     skillID,
+			Name:        name,
+			Installs:    s.Installs,
+			RepoURL:     repoURL,
+			MarketURL:   marketURL,
+			Installable: installable,
 		})
 	}
 	slog.Info("搜索 skills.sh 完成", "component", "marketplace", "provider", ProviderSkillsSH, "count", len(items), "duration_ms", time.Since(started).Milliseconds())

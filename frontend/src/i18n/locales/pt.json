@@ -3471,5 +3471,12 @@
   "market_transHide": "Ocultar tradução",
   "market_transTranslating": "Traduzindo...",
   "market_transFailed": "Falha na tradução. Verifique as configurações de tradução.",
-  "market_transModeLabel": "Modo de tradução do mercado"
+  "market_transModeLabel": "Modo de tradução do mercado",
+  "market_mcpUnsupportedSecretLocation": "Este método coloca segredos na URL ou nos argumentos e não pode salvá-los no chaveiro. Configure manualmente.",
+  "market_updatesFailed": "Falha ao verificar atualizações. Verifique rede ou proxy.",
+  "market_updatesPartialFailed": "{n} atualização(ões) encontrada(s); {failed} falha(s)",
+  "market_updatesOnlyFailed": "Nenhuma atualização, mas {failed} verificação(ões) falharam",
+  "market_browseOnly": "Somente externo",
+  "tool_marketplace_search": "Pesquisar no mercado",
+  "tool_marketplace_install": "Instalar do mercado"
 }

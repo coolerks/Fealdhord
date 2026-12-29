@@ -7,11 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
+
+var officialVarPattern = regexp.MustCompile(`\$\{([A-Za-z0-9_.-]+)\}|\{([A-Za-z0-9_.-]+)\}`)
 
 const defaultOfficialMCPBaseURL = "https://registry.modelcontextprotocol.io"
 
@@ -96,13 +99,14 @@ type rawOfficialRemote struct {
 }
 
 type rawOfficialInput struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Value       string `json:"value"`
-	Default     string `json:"default"`
-	Placeholder string `json:"placeholder"`
-	IsRequired  bool   `json:"isRequired"`
-	IsSecret    bool   `json:"isSecret"`
+	Name        string                      `json:"name"`
+	Description string                      `json:"description"`
+	Value       string                      `json:"value"`
+	Default     string                      `json:"default"`
+	Placeholder string                      `json:"placeholder"`
+	IsRequired  bool                        `json:"isRequired"`
+	IsSecret    bool                        `json:"isSecret"`
+	Variables   map[string]rawOfficialInput `json:"variables"`
 }
 
 func (c *officialMCPClient) List(ctx context.Context, query MCPMarketQuery) (MCPMarketListResult, error) {
@@ -296,28 +300,65 @@ func convertOfficialRemote(index int, rem rawOfficialRemote) MCPInstallOption {
 
 	if len(rem.Headers) > 0 {
 		opt.HeadersTemplate = make(map[string]string, len(rem.Headers))
+		seenKeys := make(map[string]bool)
 		for _, h := range rem.Headers {
 			hName := strings.TrimSpace(h.Name)
 			if hName == "" {
 				continue
 			}
-			key := headerParamKey(hName)
 			valTemplate := strings.TrimSpace(h.Value)
 			if valTemplate == "" {
+				key := headerParamKey(hName)
 				valTemplate = "${" + key + "}"
+				opt.HeadersTemplate[hName] = valTemplate
+				if !seenKeys[key] {
+					seenKeys[key] = true
+					opt.Parameters = append(opt.Parameters, MCPMarketParameter{
+						Key:         key,
+						Name:        hName,
+						Description: strings.TrimSpace(h.Description),
+						Placeholder: strings.TrimSpace(h.Placeholder),
+						Default:     h.Default,
+						Required:    h.IsRequired,
+						Secret:      h.IsSecret || looksLikeSecretKey(hName),
+						Target:      "header",
+					})
+				}
+				continue
 			}
+
 			opt.HeadersTemplate[hName] = valTemplate
-			opt.Parameters = append(opt.Parameters, MCPMarketParameter{
-				Key:         key,
-				Name:        hName,
-				Description: strings.TrimSpace(h.Description),
-				Placeholder: firstNonEmpty(strings.TrimSpace(h.Placeholder), strings.TrimSpace(h.Value)),
-				Default:     h.Default,
-				Required:    h.IsRequired,
-				Secret:      h.IsSecret || looksLikeSecretKey(hName),
-				Target:      "header",
-			})
+			matches := officialVarPattern.FindAllStringSubmatch(valTemplate, -1)
+			if len(matches) == 0 {
+				// 固定值请求头无需用户输入参数
+				continue
+			}
+			for _, m := range matches {
+				varKey := m[1]
+				if varKey == "" {
+					varKey = m[2]
+				}
+				if varKey == "" || seenKeys[varKey] {
+					continue
+				}
+				seenKeys[varKey] = true
+				varDef := h.Variables[varKey]
+				opt.Parameters = append(opt.Parameters, MCPMarketParameter{
+					Key:         varKey,
+					Name:        firstNonEmpty(strings.TrimSpace(varDef.Name), hName),
+					Description: firstNonEmpty(strings.TrimSpace(varDef.Description), strings.TrimSpace(h.Description)),
+					Placeholder: firstNonEmpty(strings.TrimSpace(varDef.Placeholder), strings.TrimSpace(h.Placeholder), varKey),
+					Default:     firstNonEmpty(varDef.Default, h.Default),
+					Required:    varDef.IsRequired || h.IsRequired,
+					Secret:      varDef.IsSecret || h.IsSecret || looksLikeSecretKey(varKey) || looksLikeSecretKey(hName),
+					Target:      "header",
+				})
+			}
 		}
+	}
+	if opt.Supported && hasSecretOutsideSecureStore(opt) {
+		opt.Supported = false
+		opt.UnsupportedReason = "unsupported_secret_location"
 	}
 	return opt
 }
@@ -349,7 +390,8 @@ func convertOfficialPackage(index int, pkg rawOfficialPackage) MCPInstallOption 
 		opt.Runtime = "npx"
 		opt.Prerequisites = []string{"Node.js / npx"}
 		pkgSpec := ident
-		if pkg.Version != "" && !strings.Contains(ident, "@") {
+		// 作用域包以 @ 开头（如 @scope/pkg），仅在非首字符包含 @ 时才视为已固定版本
+		if pkg.Version != "" && strings.LastIndex(ident, "@") <= 0 {
 			pkgSpec = ident + "@" + pkg.Version
 		}
 		opt.Args = []string{"-y", pkgSpec}
@@ -359,7 +401,11 @@ func convertOfficialPackage(index int, pkg rawOfficialPackage) MCPInstallOption 
 		opt.Command = "uvx"
 		opt.Runtime = "uvx"
 		opt.Prerequisites = []string{"uv / uvx"}
-		opt.Args = []string{ident}
+		pkgSpec := ident
+		if pkg.Version != "" && !strings.Contains(ident, "==") {
+			pkgSpec = ident + "==" + pkg.Version
+		}
+		opt.Args = []string{pkgSpec}
 		opt.Supported = ident != ""
 	case "oci":
 		opt.Name = "Docker (" + ident + ")"
@@ -425,12 +471,16 @@ func convertOfficialPackage(index int, pkg rawOfficialPackage) MCPInstallOption 
 				Description: strings.TrimSpace(arg.Description),
 				Default:     arg.Default,
 				Required:    arg.IsRequired,
-				Secret:      arg.IsSecret,
+				Secret:      arg.IsSecret || looksLikeSecretKey(arg.Name),
 				Target:      "arg",
 			})
 		}
 	}
 
+	if opt.Supported && hasSecretOutsideSecureStore(opt) {
+		opt.Supported = false
+		opt.UnsupportedReason = "unsupported_secret_location"
+	}
 	return opt
 }
 

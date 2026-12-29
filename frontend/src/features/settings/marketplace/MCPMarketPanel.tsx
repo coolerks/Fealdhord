@@ -1,5 +1,5 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Download, ExternalLink, Globe, RefreshCw, Search, Star, Terminal, Webhook } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -60,6 +60,7 @@ export function MCPMarketPanel({
   const [cursor, setCursor] = useState('')
   const [extraItems, setExtraItems] = useState<MCPMarketItem[]>([])
   const [forceToken, setForceToken] = useState(0)
+  const forceRefreshNextRef = useRef(false)
   const [installTarget, setInstallTarget] = useState<MCPInstallTarget | null>(null)
 
   function resetPagination() {
@@ -78,8 +79,10 @@ export function MCPMarketPanel({
 
   const listQuery = useQuery({
     queryKey: ['market-mcp-list', provider, debouncedSearch, category, transport, sort, cursor, forceToken],
-    queryFn: () =>
-      api.ListMCPMarket({
+    queryFn: () => {
+      const shouldForce = forceRefreshNextRef.current && cursor === ''
+      forceRefreshNextRef.current = false
+      return api.ListMCPMarket({
         provider,
         search: debouncedSearch,
         category: provider === 'featured' && category !== 'all' ? category : undefined,
@@ -87,8 +90,9 @@ export function MCPMarketPanel({
         sort: provider === 'featured' ? sort : undefined,
         cursor: cursor || undefined,
         limit: 24,
-        forceRefresh: forceToken > 0 && cursor === '',
-      }),
+        forceRefresh: shouldForce,
+      })
+    },
     retry: false,
     staleTime: 60_000,
   })
@@ -140,7 +144,11 @@ export function MCPMarketPanel({
               size="sm"
               variant="outline"
               disabled={listQuery.isFetching}
-              onClick={() => { resetPagination(); setForceToken(v => v + 1) }}
+              onClick={() => {
+                forceRefreshNextRef.current = true
+                resetPagination()
+                setForceToken(v => v + 1)
+              }}
             >
               <RefreshCw className={listQuery.isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
               {uiText('market_refresh')}
@@ -224,8 +232,24 @@ export function MCPMarketPanel({
           </Button>
         </SettingCard>
       ) : items.length === 0 ? (
-        <SettingCard>
+        <SettingCard divided={false} className="space-y-3 p-4">
           <SettingEmpty icon={<Webhook className="size-5" />} title={uiText('market_empty')} />
+          {listQuery.data?.nextCursor && (
+            <div className="flex justify-center">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={listQuery.isFetching}
+                onClick={() => {
+                  setExtraItems(items)
+                  setCursor(listQuery.data!.nextCursor!)
+                }}
+              >
+                {listQuery.isFetching ? uiText('market_loading') : uiText('market_loadMore')}
+              </Button>
+            </div>
+          )}
         </SettingCard>
       ) : (
         <>

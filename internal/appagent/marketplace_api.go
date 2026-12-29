@@ -484,6 +484,24 @@ func BuildMCPClientConfig(item marketplace.MCPMarketItem, opt marketplace.MCPIns
 	if !opt.Supported {
 		return ClientConfig{}, errors.New("MCPInstallMethodUnsupported")
 	}
+	for _, p := range opt.Parameters {
+		if !p.Secret {
+			continue
+		}
+		if p.Target == "url" || p.Target == "arg" {
+			return ClientConfig{}, errors.New("MCPSecretInPlainField")
+		}
+		tok1, tok2 := "${"+p.Key+"}", "{"+p.Key+"}"
+		if strings.Contains(opt.Endpoint, tok1) || strings.Contains(opt.Endpoint, tok2) ||
+			strings.Contains(opt.Command, tok1) || strings.Contains(opt.Command, tok2) {
+			return ClientConfig{}, errors.New("MCPSecretInPlainField")
+		}
+		for _, arg := range opt.Args {
+			if strings.Contains(arg, tok1) || strings.Contains(arg, tok2) {
+				return ClientConfig{}, errors.New("MCPSecretInPlainField")
+			}
+		}
+	}
 	displayName := strings.TrimSpace(name)
 	if displayName == "" {
 		displayName = sanitizeMCPClientName(item.Name)

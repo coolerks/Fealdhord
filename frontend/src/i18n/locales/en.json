@@ -3471,5 +3471,12 @@
   "market_transHide": "Hide translation",
   "market_transTranslating": "Translating...",
   "market_transFailed": "Translation failed. Check your translation settings.",
-  "market_transModeLabel": "Marketplace translation mode"
+  "market_transModeLabel": "Marketplace translation mode",
+  "market_mcpUnsupportedSecretLocation": "This method puts secrets in a URL or CLI argument and cannot store them safely in the keychain. Configure manually instead.",
+  "market_updatesFailed": "Failed to check for updates. Check your network or proxy settings.",
+  "market_updatesPartialFailed": "{n} update(s) found; {failed} check(s) failed",
+  "market_updatesOnlyFailed": "No updates found, but {failed} check(s) failed",
+  "market_browseOnly": "External only",
+  "tool_marketplace_search": "Search Marketplace",
+  "tool_marketplace_install": "Install from Marketplace"
 }

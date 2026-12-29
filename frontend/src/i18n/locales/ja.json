@@ -3458,5 +3458,12 @@
   "market_transHide": "訳文を隠す",
   "market_transTranslating": "翻訳中...",
   "market_transFailed": "翻訳に失敗しました。翻訳設定を確認してください。",
-  "market_transModeLabel": "マーケット翻訳モード"
+  "market_transModeLabel": "マーケット翻訳モード",
+  "market_mcpUnsupportedSecretLocation": "この方法は機密情報を URL や引数に含めるため、キーチェーンに安全に保存できません。手動で設定してください。",
+  "market_updatesFailed": "更新の確認に失敗しました。ネットワークやプロキシ設定を確認してください。",
+  "market_updatesPartialFailed": "{n} 件の更新を検出（{failed} 件の確認に失敗）",
+  "market_updatesOnlyFailed": "更新はありませんでしたが、{failed} 件の確認に失敗しました",
+  "market_browseOnly": "外部閲覧のみ",
+  "tool_marketplace_search": "マーケットを検索",
+  "tool_marketplace_install": "マーケットからインストール"
 }

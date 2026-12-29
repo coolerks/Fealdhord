@@ -491,6 +491,7 @@ func main() {
 		Themes: themeService,
 	})
 	platform := appagent.NewPlatform(toolRegistry, platformDirectory)
+	platform.RegisterMarketplaceTools()
 	if chatService != nil && !webMode {
 		chatService.SetToolSessionSource(platform.RunToolSession)
 		chatService.SetSkillReferences(platform.SkillReferences)

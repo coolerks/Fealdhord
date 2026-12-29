@@ -3458,5 +3458,12 @@
   "market_transHide": "번역 숨기기",
   "market_transTranslating": "번역 중...",
   "market_transFailed": "번역에 실패했습니다. 번역 설정을 확인하세요.",
-  "market_transModeLabel": "마켓 번역 모드"
+  "market_transModeLabel": "마켓 번역 모드",
+  "market_mcpUnsupportedSecretLocation": "이 방식은 비밀 값을 URL 또는 명령 인수에 포함해 키체인에 안전하게 저장할 수 없습니다. 수동으로 설정하세요.",
+  "market_updatesFailed": "업데이트 확인에 실패했습니다. 네트워크나 프록시 설정을 확인하세요.",
+  "market_updatesPartialFailed": "{n}개 업데이트 발견, {failed}개 확인 실패",
+  "market_updatesOnlyFailed": "업데이트는 없으나 {failed}개 확인 실패",
+  "market_browseOnly": "외부 보기 전용",
+  "tool_marketplace_search": "마켓 검색",
+  "tool_marketplace_install": "마켓에서 설치"
 }

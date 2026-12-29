@@ -346,11 +346,36 @@ func parseRavitemerInstallation(index int, inst rawRavitemerInstallation) MCPIns
 	case opt.Transport == "streamable-http" && opt.Endpoint == "":
 		opt.Supported = false
 		opt.UnsupportedReason = "invalid_template"
+	case hasSecretOutsideSecureStore(opt):
+		opt.Supported = false
+		opt.UnsupportedReason = "unsupported_secret_location"
 	default:
 		opt.Supported = true
 	}
 
 	return opt
+}
+
+func hasSecretOutsideSecureStore(opt MCPInstallOption) bool {
+	for _, p := range opt.Parameters {
+		if !p.Secret {
+			continue
+		}
+		if p.Target == "url" || p.Target == "arg" {
+			return true
+		}
+		tok1, tok2 := "${"+p.Key+"}", "{"+p.Key+"}"
+		if strings.Contains(opt.Endpoint, tok1) || strings.Contains(opt.Endpoint, tok2) ||
+			strings.Contains(opt.Command, tok1) || strings.Contains(opt.Command, tok2) {
+			return true
+		}
+		for _, arg := range opt.Args {
+			if strings.Contains(arg, tok1) || strings.Contains(arg, tok2) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func inferParamTarget(key string, env, headers map[string]string, args []string, endpoint string) string {

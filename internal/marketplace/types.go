@@ -17,6 +17,7 @@ type SkillMarketItem struct {
 	Installs    int64  `json:"installs"`
 	RepoURL     string `json:"repoUrl,omitempty"`
 	MarketURL   string `json:"marketUrl,omitempty"`
+	Installable bool   `json:"installable"`
 	Installed   bool   `json:"installed,omitempty"`
 	InstalledAs string `json:"installedAs,omitempty"`
 	HasUpdate   bool   `json:"hasUpdate,omitempty"`

@@ -188,22 +188,26 @@ export function SkillMarketPanel({
                       </button>
                     )}
                   </div>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant={hasUpdate ? 'default' : item.installed ? 'outline' : 'secondary'}
-                    onClick={() =>
-                      setInstallTarget({
-                        source: item.source,
-                        skillId: item.skillId,
-                        name: item.name,
-                        repoUrl: item.repoUrl,
-                        marketUrl: item.marketUrl,
-                      })
-                    }
-                  >
-                    {hasUpdate ? uiText('market_update') : uiText('market_reviewInstall')}
-                  </Button>
+                  {item.installable ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={hasUpdate ? 'default' : item.installed ? 'outline' : 'secondary'}
+                      onClick={() =>
+                        setInstallTarget({
+                          source: item.source,
+                          skillId: item.skillId,
+                          name: item.name,
+                          repoUrl: item.repoUrl,
+                          marketUrl: item.marketUrl,
+                        })
+                      }
+                    >
+                      {hasUpdate ? uiText('market_update') : uiText('market_reviewInstall')}
+                    </Button>
+                  ) : (
+                    <StatusBadge tone="muted">{uiText('market_browseOnly')}</StatusBadge>
+                  )}
                 </div>
               </div>
             )

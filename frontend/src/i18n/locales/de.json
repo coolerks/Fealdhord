@@ -3471,5 +3471,12 @@
   "market_transHide": "Übersetzung ausblenden",
   "market_transTranslating": "Wird übersetzt...",
   "market_transFailed": "Übersetzung fehlgeschlagen. Prüfen Sie die Übersetzungseinstellungen.",
-  "market_transModeLabel": "Übersetzungsmodus im Marktplatz"
+  "market_transModeLabel": "Übersetzungsmodus im Marktplatz",
+  "market_mcpUnsupportedSecretLocation": "Diese Methode platziert Geheimnisse in URL oder CLI-Argumenten und kann sie nicht sicher im Schlüsselbund speichern. Bitte manuell konfigurieren.",
+  "market_updatesFailed": "Update-Prüfung fehlgeschlagen. Prüfen Sie Netzwerk oder Proxy.",
+  "market_updatesPartialFailed": "{n} Update(s) gefunden; {failed} Prüfung(en) fehlgeschlagen",
+  "market_updatesOnlyFailed": "Keine Updates gefunden, aber {failed} Prüfung(en) fehlgeschlagen",
+  "market_browseOnly": "Nur extern ansehen",
+  "tool_marketplace_search": "Marktplatz durchsuchen",
+  "tool_marketplace_install": "Aus Marktplatz installieren"
 }

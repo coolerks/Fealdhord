@@ -3497,5 +3497,12 @@
   "market_transHide": "Скрыть перевод",
   "market_transTranslating": "Перевод...",
   "market_transFailed": "Ошибка перевода. Проверьте настройки перевода.",
-  "market_transModeLabel": "Режим перевода каталога"
+  "market_transModeLabel": "Режим перевода каталога",
+  "market_mcpUnsupportedSecretLocation": "Этот способ помещает секреты в URL или аргументы и не может сохранить их в связке ключей. Настройте вручную.",
+  "market_updatesFailed": "Не удалось проверить обновления. Проверьте сеть или прокси.",
+  "market_updatesPartialFailed": "Найдено обновлений: {n}; ошибок проверки: {failed}",
+  "market_updatesOnlyFailed": "Обновлений не найдено, но ошибок проверки: {failed}",
+  "market_browseOnly": "Только просмотр",
+  "tool_marketplace_search": "Поиск в каталоге",
+  "tool_marketplace_install": "Установить из каталога"
 }
