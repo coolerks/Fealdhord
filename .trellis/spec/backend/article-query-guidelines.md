@@ -33,3 +33,7 @@ ArticleQuery={scope:{kind,id?},search?,read?,favorite?,sort,cursor?,limit?}；ki
 ## 旧开发库兼容
 
 迁移记账与实际结构可能因开发阶段脚本演进而不同。旧版 00006 已记账但缺少 article_query_birth 的库由 00008 补表并回填。已有记录保留出生代次，插入触发器统一为写入出生代次的版本。对历史结构修复使用新迁移，并验证真实旧库副本及已包含预期结构的库。
+
+## 相关性首页候选复用
+
+仅无附加条件的全库相关性首页可复用最近一组候选 ID 和分值，最多 1001 行。查询摘要、索引 generation、页大小、SkipTotal 和归档订阅集合必须一致。只在事务提交成功后发布不可变候选。每次仍从当前事务读取已读、收藏、封面和正文并复核文本。带游标或额外过滤条件的查询沿用快照分页。用 `go test ./internal/database -run '^$' -bench '^BenchmarkSearch100K$' -benchtime=30x` 分开记录首次与重复查询。

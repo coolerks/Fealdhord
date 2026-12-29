@@ -225,6 +225,10 @@ func TestArchivedFeedArticlesReturnToOriginalScopesOnRestore(t *testing.T) {
 
 	assertVisibility := func(want int) {
 		t.Helper()
+		search, err := s.QueryArticles(ctx, ArticleQuery{Search: "文章"})
+		if err != nil || len(search.Items) != want || search.TotalCount != want {
+			t.Fatalf("订阅归档或恢复后的搜索结果不符: %+v, %v", search, err)
+		}
 		for _, scope := range []ArticleScope{{Kind: "all"}, {Kind: "unread"}, {Kind: "category", ID: category}} {
 			page, err := s.QueryArticles(ctx, ArticleQuery{Scope: scope})
 			if err != nil || len(page.Items) != want || (want > 0 && page.Items[0].ID != article) {
@@ -498,5 +502,46 @@ func TestUnreadTimeIndexPaginationBothDirections(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestSearchRankReuseKeepsLiveStateAndPageBounds(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	feed := seedFeed(t, s, "https://example.test/rank")
+	add := func(i int) string {
+		return seedArticle(t, s, ArticleInput{FeedID: feed, GUID: fmt.Sprint(i), Title: "并发 news", FetchedAt: int64(i)})
+	}
+	for i := 1; i <= 6; i++ {
+		add(i)
+	}
+	q := ArticleQuery{Search: "并发", Limit: 1, SkipTotal: true}
+	get := func() QueryPage {
+		t.Helper()
+		page, err := s.QueryArticles(ctx, q)
+		if err != nil || len(page.Items) != q.Limit {
+			t.Fatalf("搜索分页失败：%+v %v", page, err)
+		}
+		return page
+	}
+	first := get().Items[0].ID
+	if err := s.SetRead(ctx, first, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFavorite(ctx, first, true); err != nil {
+		t.Fatal(err)
+	}
+	if row := get().Items[0]; row.ID != first || row.IsRead != 1 || row.IsFavorite != 1 {
+		t.Fatal(row)
+	}
+	q.Limit = 3
+	get()
+	q.SkipTotal = false
+	if page := get(); page.TotalCount != 6 || page.NextCursor == "" {
+		t.Fatal(page)
+	}
+	newest := add(7)
+	if page := get(); page.TotalCount != 7 || page.Items[0].ID != newest {
+		t.Fatal(page)
 	}
 }

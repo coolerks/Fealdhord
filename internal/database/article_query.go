@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
@@ -171,6 +172,37 @@ func (s *Store) decodeCursor(raw string) (queryCursor, error) {
 		return cursor, ErrCursorExpired
 	}
 	return cursor, nil
+}
+
+// 只复用最近一次全库相关性首页的候选顺序，最多 1001 行。
+// 不保留查询原文、正文或用户状态。已读、收藏、封面均在当前快照重新关联。
+type searchRankCache struct {
+	sync.Mutex
+	key    searchRankKey
+	values []any
+}
+
+type searchRankKey struct {
+	hash       string
+	generation int64
+	limit      int
+	skipTotal  bool
+	archived   [32]byte
+}
+
+func (c *searchRankCache) load(key searchRankKey) []any {
+	c.Lock()
+	defer c.Unlock()
+	if c.key != key {
+		return nil
+	}
+	return c.values
+}
+
+func (c *searchRankCache) save(key searchRankKey, values []any) {
+	c.Lock()
+	defer c.Unlock()
+	c.key, c.values = key, values
 }
 
 // QueryArticles 在同一读事务中读取版本、快照边界和结果，网络绝不进入此事务。
@@ -333,7 +365,43 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		out.TotalCount = min(out.TotalCount, 1000)
 		countTotal = false
 	}
-	statement := `SELECT a.id,a.title,a.url,a.author,` + summary + `,a.sort_at,a.feed_id,f.title,
+	prefix := ""
+	var cacheKey searchRankKey
+	var candidates []any
+	// 首屏快照已覆盖当前事务内的全部文章。先按窄行排序，再只为入选行读取正文及状态。
+	if match != "" && query.Sort == "relevance" && query.Scope.Kind == "all" && query.Cursor == "" &&
+		query.Read == "all" && query.Favorite == nil && query.Since == "" && query.Until == "" {
+		// 订阅归档和恢复不一定改变文章索引代次，须单独绑定可见范围。
+		var archived string
+		if err := tx.QueryRowContext(ctx, "SELECT json_group_array(id ORDER BY id) FROM feeds WHERE archived_at IS NOT NULL").Scan(&archived); err != nil {
+			return out, err
+		}
+		cacheKey = searchRankKey{
+			hash: cursor.Hash, generation: generation, limit: query.Limit,
+			skipTotal: query.SkipTotal, archived: sha256.Sum256([]byte(archived)),
+		}
+		if values := s.searchRanks.load(cacheKey); len(values) > 0 {
+			slog.DebugContext(ctx, "复用全文搜索候选排序", "component", "database", "candidate_count", len(values)/2, "generation", generation)
+			prefix = "WITH ranked(id,score) AS (VALUES " + strings.Repeat("(?,?),", len(values)/2-1) + "(?,?)) "
+			args = values
+		} else {
+			candidates = make([]any, 0, 2*scanLimit)
+			args = []any{match, scanLimit}
+			prefix = `WITH ranked AS MATERIALIZED (
+			SELECT a.id, article_fts.rank AS score FROM ` + searchFrom + `
+			WHERE article_fts MATCH ? AND article_fts.rank MATCH '` + articleFTSRankExpr + `'
+			AND a.archived_at IS NULL AND a.feed_id IN (SELECT id FROM feeds WHERE archived_at IS NULL)
+			ORDER BY article_fts.rank, a.sort_at DESC, a.id DESC LIMIT ?
+		) `
+		}
+		source = ` FROM ranked CROSS JOIN articles a ON a.id=ranked.id
+			JOIN feeds f ON f.id=a.feed_id
+			LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
+			LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready'`
+		score = "ranked.score"
+		order = "ranked.score,a.sort_at DESC,a.id DESC"
+	}
+	statement := prefix + `SELECT a.id,a.title,a.url,a.author,` + summary + `,a.sort_at,a.feed_id,f.title,
  COALESCE(r.is_read,0),CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END,
  m.url,m.width,m.height,m.alt,a.revision,` + score + extraCols + projection + `
  ` + source + ` ORDER BY ` + order + ` LIMIT ?`
@@ -358,6 +426,9 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		if err = rows.Scan(fields...); err != nil {
 			rows.Close()
 			return out, err
+		}
+		if candidates != nil {
+			candidates = append(candidates, row.ID, rank)
 		}
 		if scanned >= 1000 && match != "" {
 			out.SearchLimited = true
@@ -430,7 +501,10 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if err = rows.Close(); err != nil {
 		return out, err
 	}
-	return out, tx.Commit()
+	if err = tx.Commit(); err == nil && len(candidates) > 0 {
+		s.searchRanks.save(cacheKey, candidates[:len(candidates):len(candidates)])
+	}
+	return out, err
 }
 
 const featuredJoins = ` JOIN article_ai_results ar ON ar.article_id=a.id AND ar.task='featured' AND ar.content_hash=a.content_hash

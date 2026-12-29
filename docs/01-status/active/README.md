@@ -1,5 +1,11 @@
 # 活动任务索引
 
+## 2026-12-29 Alpha 六批验收记录
+
+[首轮验收报告](../../07-quality/alpha-acceptance.md) · [Trellis 总任务](../../../.trellis/tasks/12-29-alpha-acceptance/prd.md)。基线 d6abfa5f，六批已检查，待补实机和真实服务证据。高命中率搜索超预算、设置页 lint 错误及复跑情况见报告。首轮只记录，后续修复进展见报告。Skills 与 MCP 市场、自动更新暂缓。
+
+## 原有任务记录
+
 2026-12-29。生命周期以 Trellis 为准，交付口径见[当前状态](../CURRENT.md)。以下十项均为 in_progress。Phase 5 的三个子项尚未逐项结验，任务树完成数不表示功能完成率。
 
 - [折栈项目需求与技术规格](../../../.trellis/tasks/11-04-fealdhord-spec/task.json)　规格评审和 Phase 0–4 已完成，保留父任务跟踪 Phase 5。

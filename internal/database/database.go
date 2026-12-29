@@ -28,6 +28,7 @@ type PreferenceRecord struct {
 
 type Store struct {
 	path         string
+	searchRanks  searchRankCache
 	cursorOnce   sync.Once
 	cursorSecret string
 	db           *sql.DB
