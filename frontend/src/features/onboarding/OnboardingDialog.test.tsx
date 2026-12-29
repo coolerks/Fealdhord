@@ -14,6 +14,8 @@ const mockSaveAIProvider = vi.fn()
 const mockSaveAIModel = vi.fn()
 const mockTestAIConnection = vi.fn()
 const mockFetchAIModels = vi.fn()
+const mockArticleAISettings = vi.fn()
+const mockArticleAISave = vi.fn()
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/backup/service', () => ({
   GetConfig: vi.fn().mockResolvedValue({
@@ -44,6 +46,12 @@ vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/aiconfig/api',
   TestConnection: (...args: unknown[]) => mockTestAIConnection(...args),
   FetchModels: (...args: unknown[]) => mockFetchAIModels(...args),
   Assign: vi.fn().mockResolvedValue(undefined),
+}))
+
+vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/articleai/api', () => ({
+  Settings: (...args: unknown[]) => mockArticleAISettings(...args),
+  Save: (...args: unknown[]) => mockArticleAISave(...args),
+  SetTranslationMethod: vi.fn(),
 }))
 
 vi.mock('../../../bindings/github.com/coolerks/Fealdhord/internal/theme/api', () => ({
@@ -106,6 +114,28 @@ describe('OnboardingDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     clearOnboardingCelebration()
+    mockArticleAISettings.mockResolvedValue({
+      classification: false,
+      featured: false,
+      prompt: '',
+      revision: 0,
+      requestsPerHour: 100,
+      tokensPerHour: 200000,
+      minimumImportance: 0.7,
+      minimumRelevance: 0.6,
+      autoTranslate: false,
+      autoTranslateScope: 'summary',
+      translateOnOpen: false,
+      translationTargetLang: 'zh-CN',
+      translationPrompt: '',
+      translationEngine: 'ai',
+      translationBatchKiB: 0,
+      summary: { onOpen: false, hanLimit: 600, englishLimit: 350 },
+    })
+    mockArticleAISave.mockImplementation(async (value: Record<string, unknown>) => ({
+      ...value,
+      revision: Number(value.revision ?? 0) + 1,
+    }))
     useWorkspace.setState({
       preferences: preferencesFixture({ onboarding_completed: false, default_startup_scope: 'today', list_show_translated: true }),
       revision: 0,
@@ -241,5 +271,40 @@ describe('OnboardingDialog', () => {
 
     expect(useWorkspace.getState().onboardingOpen).toBe(true)
     expect(useWorkspace.getState().preferences?.onboarding_completed).toBe(false)
+  })
+
+  it('首次引导在第 1 步切换界面语言后，进入翻译步骤会自动预选对应目标语言', async () => {
+    const { choose } = await import('@/i18n')
+    const user = userEvent.setup()
+    renderWithProviders(<OnboardingDialog />)
+    try {
+      await user.click(await screen.findByRole('button', { name: 'Português' }))
+      await user.click(screen.getByRole('button', { name: /IA e tradução/ }))
+      await waitFor(() => expect(mockArticleAISave).toHaveBeenCalledWith(expect.objectContaining({
+        translationTargetLang: 'pt',
+      })))
+    } finally {
+      choose('zh-Hans')
+      localStorage.removeItem('fealdhord.ui-language')
+    }
+  })
+
+  it('重新打开新手引导时不会覆盖已有翻译目标语言', async () => {
+    const { choose } = await import('@/i18n')
+    useWorkspace.setState({
+      preferences: preferencesFixture({ onboarding_completed: true }),
+      onboardingOpen: true,
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<OnboardingDialog />)
+    try {
+      await user.click(await screen.findByRole('button', { name: 'Português' }))
+      await user.click(screen.getByRole('button', { name: /IA e tradução/ }))
+      await waitFor(() => expect(mockArticleAISettings).toHaveBeenCalled())
+      expect(mockArticleAISave).not.toHaveBeenCalled()
+    } finally {
+      choose('zh-Hans')
+      localStorage.removeItem('fealdhord.ui-language')
+    }
   })
 })

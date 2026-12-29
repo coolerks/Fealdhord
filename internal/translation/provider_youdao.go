@@ -90,7 +90,7 @@ func mapYoudaoLang(code string) string {
 		return "zh-CHS"
 	case "zh-TW":
 		return "zh-CHT"
-	case "en", "ja", "ko", "fr", "de", "es", "ru":
+	case "en", "ja", "ko", "fr", "de", "es", "pt", "ru":
 		return NormalizeTargetLang(code)
 	default:
 		return ""

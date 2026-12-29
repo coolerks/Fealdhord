@@ -19,7 +19,7 @@ import { ArticleCategories } from '@/features/categories/ArticleCategories'
 import { readerFindShortcut } from '@/lib/command-presentation'
 import { native } from '@/lib/native'
 import { requestReaderFind } from '@/lib/reader-find'
-import { defaultTranslationLanguages } from '@/lib/translation-api'
+import { translationLanguageOptions } from '@/lib/translation-api'
 import type { TranslationDisplayMode } from '@/lib/translation-api'
 import { useWorkspace } from '@/stores/workspace'
 import { readerToolbarOptions, readerViews } from './toolbar-actions'
@@ -72,9 +72,7 @@ const translationDisplayOptions: ReadonlyArray<{ value: TranslationDisplayMode }
   { value: 'translated' },
   { value: 'original' },
 ]
-const languageOptions = defaultTranslationLanguages.map(({ code, label, promptName }) => ({
-  value: code, label, keywords: [promptName],
-}))
+const languageOptions = translationLanguageOptions
 
 function TranslationMenuItems({ translation, onChooseLanguage }: {
   translation: ReaderTranslationControls

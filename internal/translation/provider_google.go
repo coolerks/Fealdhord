@@ -65,7 +65,7 @@ func mapGoogleLang(code string) string {
 		return "zh-CN"
 	case "zh-TW":
 		return "zh-TW"
-	case "en", "ja", "ko", "fr", "de", "es", "ru":
+	case "en", "ja", "ko", "fr", "de", "es", "pt", "ru":
 		return NormalizeTargetLang(code)
 	default:
 		return ""

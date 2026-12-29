@@ -1,5 +1,5 @@
 import { useLocale, useUI } from '@/i18n'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
@@ -23,10 +23,11 @@ import { translationProviderConfigsKey } from '@/features/article-ai/Translation
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { invalidateRSS } from '@/lib/refresh'
 import {
-  defaultTranslationLanguages,
   localizedProviders,
   translationAPI,
   translationErrorMessage,
+  translationLanguageOptions,
+  uiLocaleToTranslationLang,
   type ProviderConfig,
   type TestResult,
 } from '@/lib/translation-api'
@@ -63,7 +64,17 @@ function aiErrorKey(error: unknown) {
   return 'modelUI_failed' as const
 }
 
-export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () => void }) {
+export function OnboardingAITranslationStep({
+  isInitialRun = false,
+  manualTargetLang = false,
+  onManualTargetLang,
+  onOpenProxy,
+}: {
+  isInitialRun?: boolean
+  manualTargetLang?: boolean
+  onManualTargetLang?: () => void
+  onOpenProxy: () => void
+}) {
   const uiText = useUI()
   const locale = useLocale()
   const queryClient = useQueryClient()
@@ -99,6 +110,17 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
   const [testResults, setTestResults] = useState<Record<string, TestResult>>({})
   const [savingEngine, setSavingEngine] = useState(false)
   const [engineError, setEngineError] = useState('')
+
+  const syncedSuggestedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!isInitialRun || manualTargetLang || !translationSettings) return
+    const suggested = uiLocaleToTranslationLang(locale)
+    if (syncedSuggestedRef.current === suggested) return
+    syncedSuggestedRef.current = suggested
+    if (suggested !== translationSettings.translationTargetLang) {
+      enqueueSave(current => ({ ...current, translationTargetLang: suggested }))
+    }
+  }, [enqueueSave, isInitialRun, locale, manualTargetLang, translationSettings])
 
   const providers = aiConfig.data?.providers ?? []
   const models = aiConfig.data?.models ?? []
@@ -405,8 +427,11 @@ export function OnboardingAITranslationStep({ onOpenProxy }: { onOpenProxy: () =
                   label={uiText('onboarding_translationTarget')}
                   className="min-w-44"
                   value={translationSettings.translationTargetLang}
-                  options={defaultTranslationLanguages.map(lang => ({ value: lang.code, label: lang.label }))}
-                  onValueChange={translationTargetLang => enqueueSave(current => ({ ...current, translationTargetLang }))}
+                  options={translationLanguageOptions}
+                  onValueChange={translationTargetLang => {
+                    onManualTargetLang?.()
+                    enqueueSave(current => ({ ...current, translationTargetLang }))
+                  }}
                 />
               </SettingRow>
               <SettingRow>

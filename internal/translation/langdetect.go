@@ -22,6 +22,7 @@ var SupportedLanguages = []LanguageOption{
 	{Code: "fr", Label: "Français", PromptName: "French"},
 	{Code: "de", Label: "Deutsch", PromptName: "German"},
 	{Code: "es", Label: "Español", PromptName: "Spanish"},
+	{Code: "pt", Label: "Português", PromptName: "Portuguese"},
 	{Code: "ru", Label: "Русский", PromptName: "Russian"},
 }
 
@@ -29,6 +30,12 @@ func NormalizeTargetLang(code string) string {
 	trimmed := strings.TrimSpace(code)
 	if trimmed == "" {
 		return "zh-CN"
+	}
+	switch strings.ToLower(trimmed) {
+	case "zh-hans":
+		return "zh-CN"
+	case "zh-hant":
+		return "zh-TW"
 	}
 	for _, option := range SupportedLanguages {
 		if strings.EqualFold(option.Code, trimmed) {
@@ -70,6 +77,12 @@ var germanStops = map[string]bool{
 var spanishStops = map[string]bool{
 	"los": true, "las": true, "una": true, "para": true, "por": true, "con": true,
 	"que": true, "del": true, "como": true, "pero": true, "más": true, "este": true, "esta": true, "sobre": true,
+}
+
+var portugueseStops = map[string]bool{
+	"não": true, "com": true, "uma": true, "dos": true, "das": true, "mais": true,
+	"são": true, "está": true, "pelo": true, "pela": true, "você": true, "também": true,
+	"isso": true, "muito": true, "quando": true,
 }
 
 var russianStops = map[string]bool{
@@ -182,7 +195,7 @@ func detectLocal(sample string, wholeBody bool) (lang string, confident bool) {
 	if cyrillic >= 8 && ratio(cyrillic) >= max(0.55, scriptRatio) && confidentlyRussian(cleaned) {
 		return "ru", true
 	}
-	// 拉丁语系：用高频停用词区分英语/法语/德语/西语。
+	// 拉丁语系：用高频停用词区分英语/法语/德语/西语/葡语。
 	if !wholeBody && latin >= 20 && ratio(latin) >= 0.70 {
 		words := strings.FieldsFunc(strings.ToLower(cleaned), func(r rune) bool {
 			return !unicode.IsLetter(r)
@@ -190,7 +203,7 @@ func detectLocal(sample string, wholeBody bool) (lang string, confident bool) {
 		if len(words) < 6 {
 			return "", false
 		}
-		var en, fr, de, es int
+		var en, fr, de, es, pt int
 		for _, w := range words {
 			if englishStops[w] {
 				en++
@@ -204,12 +217,15 @@ func detectLocal(sample string, wholeBody bool) (lang string, confident bool) {
 			if spanishStops[w] {
 				es++
 			}
+			if portugueseStops[w] {
+				pt++
+			}
 		}
 		scores := []struct {
 			code  string
 			count int
 		}{
-			{"en", en}, {"fr", fr}, {"de", de}, {"es", es},
+			{"en", en}, {"fr", fr}, {"de", de}, {"es", es}, {"pt", pt},
 		}
 		best, second := scores[0], scores[1]
 		for _, item := range scores[1:] {

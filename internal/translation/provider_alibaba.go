@@ -71,7 +71,7 @@ func mapAlibabaLang(code string) string {
 		return "zh"
 	case "zh-TW":
 		return "zh-tw"
-	case "en", "ja", "ko", "fr", "de", "es", "ru":
+	case "en", "ja", "ko", "fr", "de", "es", "pt", "ru":
 		return NormalizeTargetLang(code)
 	default:
 		return ""

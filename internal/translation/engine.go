@@ -55,7 +55,7 @@ type EngineCapabilities struct {
 type BatchRequest struct {
 	Texts        []string
 	SourceLang   string // "" 表示自动检测
-	TargetLang   string // 内部标准码（zh-CN / zh-TW / en / ja / ko / fr / de / es / ru）
+	TargetLang   string // 内部标准码（zh-CN / zh-TW / en / ja / ko / fr / de / es / pt / ru）
 	IsHTML       bool
 	waitForRetry func(context.Context, int) error
 }
@@ -76,7 +76,7 @@ type Engine interface {
 	TranslateBatch(ctx context.Context, req BatchRequest) (BatchResult, error)
 }
 
-var allLangCodes = []string{"zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "ru"}
+var allLangCodes = []string{"zh-CN", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "pt", "ru"}
 var caiyunLangCodes = []string{"zh-CN", "zh-TW", "en", "ja", "ko"}
 
 // SupportedProviders 返回界面可选择的全部翻译方式列表。

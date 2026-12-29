@@ -1,5 +1,11 @@
 # 当前状态
 
+## 2026-12-29 翻译目标语言十语对齐
+
+已将翻译目标语言与界面十语（`en`、`zh-Hans`/`zh-CN`、`zh-Hant`/`zh-TW`、`ja`、`ko`、`es`、`fr`、`de`、`pt`、`ru`）统一：
+1. 后端 `internal/translation` 补齐葡萄牙语 `pt`（`Português`），同步接入 AI、Google（免费/BYOK）、Microsoft（Edge/Azure）、阿里云、百度、有道映射（彩云小译保持中/英/日/韩），补齐葡语本地语言初筛停用词与 `zh-Hans`/`zh-Hant` 归一化；
+2. 前端 `translation-api.ts` 统一十语与中英文/自称/代码搜索关键词，同步接入设置页、阅读器翻译菜单与新手引导；首次新手引导中进入 AI 与翻译步骤时按第 1 步解析出的界面语言自动预选默认翻译目标语言（重新打开引导不覆盖既有配置，日常切换界面语言仍保持独立）。Go `internal/translation`、`internal/articlesummary` 竞态测试、`go vet`、`go build ./...` 及前端 `tsc`、十语校验、ESLint、定向单测（64 项）与生产构建通过。
+
 ## 2026-12-29 Skills 与 MCP 市场及 AI 生态集成
 
 已实现 Skills 市场与 MCP 市场前后端、AI 搜索/安装工具及聊天 OpenUI 市场卡片（任务 `12-29-skills-mcp-marketplace`）：

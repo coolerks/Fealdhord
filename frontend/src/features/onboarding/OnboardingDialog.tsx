@@ -37,6 +37,7 @@ export function OnboardingDialog() {
   const [restoreMode, setRestoreMode] = useState(false)
   const [proxyOpen, setProxyOpen] = useState(false)
   const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
+  const [manualTranslationLang, setManualTranslationLang] = useState(false)
 
   const totalSteps = STEP_KEYS.length
   const isFirst = step === 0
@@ -54,6 +55,7 @@ export function OnboardingDialog() {
     setRestoreMode(false)
     setProxyOpen(false)
     setConfirmCloseOpen(false)
+    setManualTranslationLang(false)
     closeOnboarding()
     if (applyStartupScope) {
       launchOnboardingCelebration({
@@ -162,7 +164,12 @@ export function OnboardingDialog() {
               ) : step === 3 ? (
                 <OnboardingFeedsStep />
               ) : step === 4 ? (
-                <OnboardingAITranslationStep onOpenProxy={() => setProxyOpen(true)} />
+                <OnboardingAITranslationStep
+                  isInitialRun={isInitialRun}
+                  manualTargetLang={manualTranslationLang}
+                  onManualTargetLang={() => setManualTranslationLang(true)}
+                  onOpenProxy={() => setProxyOpen(true)}
+                />
               ) : (
                 <OnboardingFinishStep />
               )}

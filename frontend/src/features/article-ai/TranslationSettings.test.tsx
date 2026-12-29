@@ -288,3 +288,27 @@ it('删除正在使用的供应商会提示不可用，且不会自动选择另�
   expect(api.setTranslationMethod).not.toHaveBeenCalled()
   expect(api.save).not.toHaveBeenCalled()
 })
+
+it('目标语言与界面十语一一对应，支持按中英文搜索并选择葡萄牙语', async () => {
+  const { languageOptions } = await import('@/i18n')
+  const { defaultTranslationLanguages, uiLocaleToTranslationLang } = await import('@/lib/translation-api')
+  expect(defaultTranslationLanguages).toHaveLength(languageOptions.length)
+  for (const option of languageOptions) {
+    const mapped = uiLocaleToTranslationLang(option.value)
+    expect(defaultTranslationLanguages.some(lang => lang.code === mapped)).toBe(true)
+  }
+
+  const user = userEvent.setup()
+  api.settings.mockResolvedValue(baseSettings)
+  api.save.mockImplementation(async value => ({ ...value, revision: 2 }))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><TooltipProvider><TranslationSettings /></TooltipProvider></QueryClientProvider>)
+
+  const langSelect = await screen.findByLabelText('目标语言')
+  await user.click(langSelect)
+  await user.type(screen.getByPlaceholderText('输入文字搜索…'), '葡萄牙语')
+  await user.click(screen.getByRole('option', { name: 'Português' }))
+  await waitFor(() => expect(api.save).toHaveBeenCalledWith(expect.objectContaining({
+    translationTargetLang: 'pt',
+  })))
+})

@@ -93,6 +93,8 @@ func mapBaiduLang(code string) string {
 		return "de"
 	case "es":
 		return "spa"
+	case "pt":
+		return "pt"
 	case "ru":
 		return "ru"
 	default:

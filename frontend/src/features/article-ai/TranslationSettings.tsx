@@ -16,10 +16,10 @@ import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection, S
 import { aiConfigurationKey } from '@/lib/ai-configuration'
 import { invalidateRSS } from '@/lib/refresh'
 import {
-  defaultTranslationLanguages,
   localizedProviders,
   translationAPI,
   translationErrorMessage,
+  translationLanguageOptions,
   type ProviderConfig,
   type TestResult,
 } from '@/lib/translation-api'
@@ -177,11 +177,7 @@ export function TranslationSettings() {
     } as typeof engineOptions[number])
   }
 
-  const targetLangOptions = defaultTranslationLanguages.map(item => ({
-    value: item.code,
-    label: item.label,
-    keywords: [item.code, item.promptName],
-  }))
+  const targetLangOptions = translationLanguageOptions
 
   const translationBatchKiB = value.translationBatchKiB ?? 0
   const batchRaw = batchDraft ?? (translationBatchKiB === 0 ? '' : String(translationBatchKiB))

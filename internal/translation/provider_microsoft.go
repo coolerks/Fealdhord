@@ -27,7 +27,7 @@ func mapMicrosoftLang(code string) string {
 		return "zh-Hans"
 	case "zh-TW":
 		return "zh-Hant"
-	case "en", "ja", "ko", "fr", "de", "es", "ru":
+	case "en", "ja", "ko", "fr", "de", "es", "pt", "ru":
 		return NormalizeTargetLang(code)
 	default:
 		return ""
