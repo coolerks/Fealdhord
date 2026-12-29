@@ -228,7 +228,7 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
           <TabsTrigger value="connections">
             {uiText('market_mcpConnectionsTab')}
             {(clients.data?.length ?? 0) > 0 && (
-              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
                 {clients.data!.length}
               </span>
             )}
@@ -837,7 +837,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
         <TabsTrigger value="installed">
           {uiText('market_installedTab')}
           {(skills.data?.length ?? 0) > 0 && (
-            <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.2 font-mono text-[10px] text-muted-foreground tabular-nums">
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
               {skills.data!.length}
             </span>
           )}
