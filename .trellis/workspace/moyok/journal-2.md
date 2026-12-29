@@ -499,3 +499,33 @@
 ### Status
 
 [OK] **Completed**
+
+
+## Session 98: 统一发布基线与任务状态
+<!-- trellis-session: v=2 fp=500acc844caceff8 -->
+
+**Date**: 2026-12-29
+**Task**: 统一发布基线与任务状态
+**Branch**: `main`
+
+### Summary
+
+核实 alpha.72 和四项未发布提交，补归档七项交付，保留 Web 部署与跨平台验收。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `43f9ac47` | docs: 核对 alpha.72 与本地进度，统一状态入口并补归档七项任务 |
+
+### Testing
+
+- [OK] 任务上下文、80 份任务关系和状态链接、i18n:check、i18n:lint、git diff --check 通过。未重跑业务全量测试。
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- 按 docs/01-status/BACKLOG.md 补部署、安装升级和真实库性能验收。
