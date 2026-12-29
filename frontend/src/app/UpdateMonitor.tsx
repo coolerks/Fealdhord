@@ -65,6 +65,15 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   const promptedReadyVersionRef = useRef<string>('')
   const notifiedInboxVersionRef = useRef<string>('')
   const settingsOnAboutRef = useRef<boolean>(false)
+  const mountedRef = useRef(true)
+  const statusSeqRef = useRef(0)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     settingsOnAboutRef.current = settingsOpen && settingsTab === 'about'
@@ -72,8 +81,10 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
 
   const refreshStatus = useCallback(async (): Promise<StatusSnapshot | null> => {
     if (webMode || isDemoMode()) return null
+    const seq = ++statusSeqRef.current
     try {
       const next = await client.getStatus()
+      if (!mountedRef.current || seq !== statusSeqRef.current) return null
       setStatus(next)
       setLiveProgress(next.progress)
       return next
@@ -108,6 +119,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
   }, [client, queryClient, refreshStatus])
 
   const progress = liveProgress ?? status?.progress ?? null
+  const syncedProgress = status?.progress ?? null
   const config = status?.config ?? null
   const lastCheck = status?.last_check ?? null
 
@@ -132,20 +144,45 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
     const autoDownload = config?.auto_download ?? true
     const ignoredVersion = config?.ignored_version ?? ''
 
-    if (progress?.phase === 'ready') {
-      const ver = progress.version || lastCheck?.latest_version || ''
-      if (!ver || ver === ignoredVersion || lastCheck?.ignored) return
+    if (syncedProgress?.phase === 'ready') {
+      const ver = syncedProgress.version || lastCheck?.latest_version || ''
+      const matchedLastCheck =
+        lastCheck && (!lastCheck.latest_version || lastCheck.latest_version === ver)
+          ? lastCheck
+          : null
+      if (!ver || ver === ignoredVersion || matchedLastCheck?.ignored) return
 
       if (autoDownload && promptedReadyVersionRef.current !== ver) {
         promptedReadyVersionRef.current = ver
         if (!settingsOnAboutRef.current) {
           setReadyPrompt({
             version: ver,
-            tag: formatVersionTag(ver, lastCheck?.tag),
-            notes: lastCheck?.notes ?? '',
-            canSelfReplace: progress.can_self_replace || Boolean(lastCheck?.can_self_replace),
+            tag: formatVersionTag(ver, matchedLastCheck?.tag),
+            notes: matchedLastCheck?.notes ?? '',
+            canSelfReplace: syncedProgress.can_self_replace || Boolean(matchedLastCheck?.can_self_replace),
           })
         }
+      } else if (matchedLastCheck) {
+        setReadyPrompt((prev) => {
+          if (!prev || prev.version !== ver) return prev
+          const nextTag = formatVersionTag(ver, matchedLastCheck.tag)
+          const nextNotes = matchedLastCheck.notes ?? ''
+          const nextCanSelfReplace =
+            syncedProgress.can_self_replace || Boolean(matchedLastCheck.can_self_replace)
+          if (
+            prev.tag === nextTag &&
+            prev.notes === nextNotes &&
+            prev.canSelfReplace === nextCanSelfReplace
+          ) {
+            return prev
+          }
+          return {
+            ...prev,
+            tag: nextTag,
+            notes: nextNotes,
+            canSelfReplace: nextCanSelfReplace,
+          }
+        })
       }
       return
     }
@@ -158,6 +195,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
       lastCheck.latest_version !== ignoredVersion &&
       progress?.phase !== 'downloading' &&
       progress?.phase !== 'verifying' &&
+      progress?.phase !== 'ready' &&
       notifiedInboxVersionRef.current !== lastCheck.latest_version
     ) {
       const ver = lastCheck.latest_version
@@ -181,7 +219,7 @@ export function useUpdaterMonitor(client: UpdaterClient = updaterClient): Update
         target: { settings_section: 'about', version: ver },
       })
     }
-  }, [config, lastCheck, progress, status, uiText])
+  }, [config, lastCheck, progress, status, syncedProgress, uiText])
 
   const downloading = progress?.phase === 'downloading' || progress?.phase === 'verifying'
   const versionTag = formatVersionTag(progress?.version || lastCheck?.latest_version, lastCheck?.tag)
@@ -269,7 +307,11 @@ export function UpdateReadyDialog({ monitor }: { monitor: UpdaterMonitorState })
         if (!open && !applying) dismissReadyPrompt()
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent
+        className="sm:max-w-md"
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{uiText('updateNotice_ready', { version: readyPrompt?.tag ?? '' })}</DialogTitle>
           <DialogDescription className="flex items-center gap-1.5">
