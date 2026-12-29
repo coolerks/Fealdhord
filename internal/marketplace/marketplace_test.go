@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -66,8 +67,37 @@ func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 						"name":     "lark-event",
 						"installs": 100,
 					},
+					{
+						"id":       "localhost/bad-skill",
+						"source":   "localhost",
+						"skillId":  "bad-skill",
+						"name":     "bad-skill",
+						"installs": 1,
+					},
 				},
 			})
+		case "/.well-known/skills/index.json":
+			if r.URL.Host == "open.feishu.cn" {
+				_ = json.NewEncoder(w).Encode(map[string]any{
+					"skills": []map[string]any{
+						{
+							"name":        "lark-event",
+							"description": "Feishu event skill",
+							"files":       []string{"SKILL.md", "references/event.md"},
+						},
+						{
+							"name":  "bad-traversal",
+							"files": []string{"../secret.txt"},
+						},
+					},
+				})
+			} else {
+				w.WriteHeader(http.StatusNotFound)
+			}
+		case "/.well-known/skills/lark-event/SKILL.md":
+			_, _ = w.Write([]byte("---\nname: lark-event\ndescription: Feishu event\n---\n\nEvent body."))
+		case "/.well-known/skills/lark-event/references/event.md":
+			_, _ = w.Write([]byte("# Event Reference"))
 		case "/api/download/anthropics/skills/pdf":
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"hash": "abc123",
@@ -100,16 +130,27 @@ func TestSkillsSHSearchDownloadAudit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("search skills: %v", err)
 	}
-	if len(res.Items) != 2 || !res.Items[0].Installable || res.Items[0].RepoURL != "https://github.com/anthropics/skills" || res.Items[0].Installs != 259516 {
+	if len(res.Items) != 3 || !res.Items[0].Installable || res.Items[0].RepoURL != "https://github.com/anthropics/skills" || res.Items[0].Installs != 259516 {
 		t.Fatalf("unexpected search item 0: %+v", res.Items)
 	}
-	if res.Items[1].Installable {
-		t.Fatalf("expected non owner/repo source to be non-installable: %+v", res.Items[1])
+	if !res.Items[1].Installable || res.Items[1].RepoURL != "https://open.feishu.cn" || res.Items[1].MarketURL != "https://skills.test/open.feishu.cn/lark-event" {
+		t.Fatalf("expected domain source to be installable via well-known: %+v", res.Items[1])
+	}
+	if res.Items[2].Installable {
+		t.Fatalf("expected localhost source to be non-installable: %+v", res.Items[2])
 	}
 
 	pkg, err := svc.DownloadSkill(context.Background(), "anthropics/skills", "pdf")
 	if err != nil || pkg.Hash != "abc123" || len(pkg.Files) != 2 {
 		t.Fatalf("unexpected download: pkg=%+v err=%v", pkg, err)
+	}
+
+	wkPkg, err := svc.DownloadSkill(context.Background(), "open.feishu.cn", "lark-event")
+	if err != nil || len(wkPkg.Files) != 2 || wkPkg.Source != "open.feishu.cn" || !strings.HasPrefix(wkPkg.Hash, "sha256:") {
+		t.Fatalf("unexpected well-known download: pkg=%+v err=%v", wkPkg, err)
+	}
+	if _, err := svc.DownloadSkill(context.Background(), "open.feishu.cn", "bad-traversal"); err != ErrMarketInvalidData {
+		t.Fatalf("expected ErrMarketInvalidData for path traversal, got %v", err)
 	}
 
 	audit, err := svc.AuditSkill(context.Background(), "anthropics/skills", "pdf")

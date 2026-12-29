@@ -152,7 +152,7 @@ func (a *Platform) PreviewMarketSkill(ctx context.Context, source, skillID strin
 		Skill:        skill,
 		Audit:        audit,
 		Hash:         pkg.Hash,
-		RepoURL:      "https://github.com/" + pkg.Source,
+		RepoURL:      marketplace.SkillRepoURL(pkg.Source),
 		MarketURL:    "https://skills.sh/" + pkg.ID,
 		IsUpdate:     isUpdate,
 		NameConflict: conflict,

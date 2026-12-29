@@ -57,43 +57,53 @@ func newHTTPClient(timeout time.Duration) *http.Client {
 	}
 }
 
-func fetchJSON(ctx context.Context, client *http.Client, rawURL string, maxBytes int64, dst any) error {
+func fetchBytes(ctx context.Context, client *http.Client, rawURL string, maxBytes int64, accept string) ([]byte, error) {
 	if maxBytes <= 0 {
 		maxBytes = maxJSONResponse
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
-		return ErrMarketInvalidData
+		return nil, ErrMarketInvalidData
 	}
 	req.Header.Set("User-Agent", defaultUserAgent)
-	req.Header.Set("Accept", "application/json")
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return err
+			return nil, err
 		}
-		return fmt.Errorf("%w: %v", ErrMarketUnavailable, err)
+		return nil, fmt.Errorf("%w: %v", ErrMarketUnavailable, err)
 	}
 	defer resp.Body.Close()
 
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
-		return ErrMarketNotFound
+		return nil, ErrMarketNotFound
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return ErrMarketRateLimited
+		return nil, ErrMarketRateLimited
 	case resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusUnprocessableEntity:
-		return ErrQueryTooShort
+		return nil, ErrQueryTooShort
 	case resp.StatusCode < 200 || resp.StatusCode >= 300:
-		return fmt.Errorf("%w: status %d", ErrMarketUnavailable, resp.StatusCode)
+		return nil, fmt.Errorf("%w: status %d", ErrMarketUnavailable, resp.StatusCode)
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrMarketUnavailable, err)
+		return nil, fmt.Errorf("%w: %v", ErrMarketUnavailable, err)
 	}
 	if int64(len(body)) > maxBytes {
-		return ErrMarketInvalidData
+		return nil, ErrMarketInvalidData
+	}
+	return body, nil
+}
+
+func fetchJSON(ctx context.Context, client *http.Client, rawURL string, maxBytes int64, dst any) error {
+	body, err := fetchBytes(ctx, client, rawURL, maxBytes, "application/json")
+	if err != nil {
+		return err
 	}
 	if err := json.Unmarshal(body, dst); err != nil {
 		return fmt.Errorf("%w: %v", ErrMarketInvalidData, err)

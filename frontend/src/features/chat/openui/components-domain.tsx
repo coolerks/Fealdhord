@@ -1291,7 +1291,12 @@ export const SkillMarketCardComponent = defineComponent({
     const installedLive = (skills.data ?? []).some(s => s.source?.id === expectedId)
     const isInstalled = Boolean(props.installed || installedLive)
     useMarketAutoTranslate(props.description ? [props.description] : [])
-    const safeRepo = safeExternalURL(props.repoUrl || (props.source.includes('/') ? `https://github.com/${props.source}` : undefined))
+    const fallbackRepo = props.source.includes('/')
+      ? `https://github.com/${props.source}`
+      : canInstallMarketSkill(props.source, props.installable)
+        ? `https://${props.source}`
+        : undefined
+    const safeRepo = safeExternalURL(props.repoUrl || fallbackRepo)
 
     function handleInstall() {
       triggerAction(props.name, undefined, {
