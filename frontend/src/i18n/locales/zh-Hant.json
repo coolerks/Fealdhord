@@ -3450,5 +3450,13 @@
   "activity_searchMarket": "搜尋了應用市場",
   "progress_searchMarket": "正在搜尋應用市場",
   "activity_installMarket": "安裝了市場擴充",
-  "progress_installMarket": "正在安裝市場擴充"
+  "progress_installMarket": "正在安裝市場擴充",
+  "market_transOriginal": "原文",
+  "market_transBilingual": "雙語",
+  "market_transTranslated": "譯文",
+  "market_transBtn": "翻譯",
+  "market_transHide": "收起譯文",
+  "market_transTranslating": "翻譯中...",
+  "market_transFailed": "翻譯失敗，請檢查翻譯設定",
+  "market_transModeLabel": "市場內容翻譯模式"
 }

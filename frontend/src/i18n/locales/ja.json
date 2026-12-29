@@ -3450,5 +3450,13 @@
   "activity_searchMarket": "マーケットを検索しました",
   "progress_searchMarket": "マーケットを検索中",
   "activity_installMarket": "マーケット拡張をインストールしました",
-  "progress_installMarket": "マーケット拡張をインストール中"
+  "progress_installMarket": "マーケット拡張をインストール中",
+  "market_transOriginal": "原文",
+  "market_transBilingual": "対訳",
+  "market_transTranslated": "訳文",
+  "market_transBtn": "翻訳",
+  "market_transHide": "訳文を隠す",
+  "market_transTranslating": "翻訳中...",
+  "market_transFailed": "翻訳に失敗しました。翻訳設定を確認してください。",
+  "market_transModeLabel": "マーケット翻訳モード"
 }

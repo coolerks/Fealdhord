@@ -11,6 +11,7 @@ import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from '../settings-primitives'
 import { newClientLogAttempt } from '../MCPClientEditor'
+import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { ClientConfig, ClientValue } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 import type { MCPInstallOption, MCPMarketItem } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/marketplace/models'
@@ -131,6 +132,11 @@ export function MCPInstallDialog({
     () => installations.find(o => o.id === selectedOptId) ?? installations[0],
     [installations, selectedOptId],
   )
+
+  useMarketAutoTranslate([
+    item?.description ?? '',
+    ...(activeOpt?.parameters ?? []).map(p => p.description ?? ''),
+  ])
 
   // 切换安装方式时初始化默认参数
   useEffect(() => {
@@ -282,10 +288,13 @@ export function MCPInstallDialog({
       {target && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2">
-              <span>{uiText('market_mcpPreviewTitle')}</span>
-              {item && <span className="text-sm font-normal text-muted-foreground">· {item.name}</span>}
-            </DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <DialogTitle className="flex flex-wrap items-center gap-2">
+                <span>{uiText('market_mcpPreviewTitle')}</span>
+                {item && <span className="text-sm font-normal text-muted-foreground">· {item.name}</span>}
+              </DialogTitle>
+              <MarketTranslationModeSwitch />
+            </div>
           </DialogHeader>
 
           <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => void handleConfirmInstall(event)}>
@@ -331,7 +340,13 @@ export function MCPInstallDialog({
                       {item.verified && <StatusBadge tone="active">{uiText('market_verified')}</StatusBadge>}
                       {item.repoArchived && <StatusBadge tone="warning">{uiText('market_archived')}</StatusBadge>}
                     </div>
-                    {item.description && <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>}
+                    {item.description && (
+                      <TranslatedMarketText
+                        text={item.description}
+                        allowManual
+                        className="text-xs leading-relaxed text-muted-foreground"
+                      />
+                    )}
                   </div>
 
                   {/* 已安装多实例提示 */}
@@ -488,7 +503,11 @@ export function MCPInstallDialog({
                                 value={params[p.key] ?? ''}
                                 onChange={e => setParams(prev => ({ ...prev, [p.key]: e.target.value }))}
                               />
-                              {p.description && <FieldDescription>{p.description}</FieldDescription>}
+                              {p.description && (
+                                <FieldDescription>
+                                  <TranslatedMarketText text={p.description} className="text-xs text-muted-foreground" />
+                                </FieldDescription>
+                              )}
                             </Field>
                           ))}
                         </div>

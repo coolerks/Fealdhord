@@ -96,6 +96,13 @@ func (a *API) Translate(ctx context.Context, input TranslateRequest) (Record, er
 	return a.service.Translate(ctx, input)
 }
 
+func (a *API) TranslateTexts(ctx context.Context, input TextsRequest) (TextsResult, error) {
+	if a.service == nil {
+		return TextsResult{}, &ai.ModelError{Code: "StorageError"}
+	}
+	return a.service.TranslateTexts(ctx, input)
+}
+
 func (a *API) Cancel(articleID, targetLang, sourceMode string) {
 	if a.service == nil {
 		return

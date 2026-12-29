@@ -3463,5 +3463,13 @@
   "activity_searchMarket": "Searched marketplace",
   "progress_searchMarket": "Searching marketplace",
   "activity_installMarket": "Installed marketplace extension",
-  "progress_installMarket": "Installing marketplace extension"
+  "progress_installMarket": "Installing marketplace extension",
+  "market_transOriginal": "Original",
+  "market_transBilingual": "Bilingual",
+  "market_transTranslated": "Translated",
+  "market_transBtn": "Translate",
+  "market_transHide": "Hide translation",
+  "market_transTranslating": "Translating...",
+  "market_transFailed": "Translation failed. Check your translation settings.",
+  "market_transModeLabel": "Marketplace translation mode"
 }

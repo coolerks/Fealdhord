@@ -3463,5 +3463,13 @@
   "activity_searchMarket": "Marktplatz durchsucht",
   "progress_searchMarket": "Durchsucht Marktplatz",
   "activity_installMarket": "Marktplatz-Erweiterung installiert",
-  "progress_installMarket": "Installiert Marktplatz-Erweiterung"
+  "progress_installMarket": "Installiert Marktplatz-Erweiterung",
+  "market_transOriginal": "Original",
+  "market_transBilingual": "Zweisprachig",
+  "market_transTranslated": "Übersetzt",
+  "market_transBtn": "Übersetzen",
+  "market_transHide": "Übersetzung ausblenden",
+  "market_transTranslating": "Wird übersetzt...",
+  "market_transFailed": "Übersetzung fehlgeschlagen. Prüfen Sie die Übersetzungseinstellungen.",
+  "market_transModeLabel": "Übersetzungsmodus im Marktplatz"
 }

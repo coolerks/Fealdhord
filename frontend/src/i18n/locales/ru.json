@@ -3489,5 +3489,13 @@
   "activity_searchMarket": "Выполнен поиск в каталоге",
   "progress_searchMarket": "Поиск в каталоге",
   "activity_installMarket": "Установлено расширение из каталога",
-  "progress_installMarket": "Установка расширения из каталога"
+  "progress_installMarket": "Установка расширения из каталога",
+  "market_transOriginal": "Оригинал",
+  "market_transBilingual": "Двуязычный",
+  "market_transTranslated": "Перевод",
+  "market_transBtn": "Перевести",
+  "market_transHide": "Скрыть перевод",
+  "market_transTranslating": "Перевод...",
+  "market_transFailed": "Ошибка перевода. Проверьте настройки перевода.",
+  "market_transModeLabel": "Режим перевода каталога"
 }

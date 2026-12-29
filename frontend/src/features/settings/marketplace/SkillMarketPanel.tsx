@@ -8,6 +8,7 @@ import { native } from '@/lib/native'
 import { cn } from '@/lib/utils'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
 import { SkillInstallDialog, type SkillInstallTarget } from './SkillInstallDialog'
+import { MarketTranslationModeSwitch } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 
 const QUICK_TAGS: { query: string; labelKey: Parameters<ReturnType<typeof useUI>>[0] }[] = [
@@ -89,29 +90,32 @@ export function SkillMarketPanel({
             onChange={e => setInputValue(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {QUICK_TAGS.map(tag => {
-            const active = !inputValue.trim() && activeTag === tag.query
-            return (
-              <button
-                key={tag.query}
-                type="button"
-                onClick={() => {
-                  setInputValue('')
-                  setDebouncedInput('')
-                  setActiveTag(tag.query)
-                }}
-                className={cn(
-                  'rounded-full border px-2.5 py-1 text-xs transition-colors',
-                  active
-                    ? 'border-primary bg-primary/12 font-medium text-primary'
-                    : 'border-border/70 bg-card text-muted-foreground hover:border-border hover:text-foreground',
-                )}
-              >
-                {uiText(tag.labelKey)}
-              </button>
-            )
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_TAGS.map(tag => {
+              const active = !inputValue.trim() && activeTag === tag.query
+              return (
+                <button
+                  key={tag.query}
+                  type="button"
+                  onClick={() => {
+                    setInputValue('')
+                    setDebouncedInput('')
+                    setActiveTag(tag.query)
+                  }}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-xs transition-colors',
+                    active
+                      ? 'border-primary bg-primary/12 font-medium text-primary'
+                      : 'border-border/70 bg-card text-muted-foreground hover:border-border hover:text-foreground',
+                  )}
+                >
+                  {uiText(tag.labelKey)}
+                </button>
+              )
+            })}
+          </div>
+          <MarketTranslationModeSwitch />
         </div>
       </div>
 

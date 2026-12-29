@@ -3463,5 +3463,13 @@
   "activity_searchMarket": "Buscó en el mercado",
   "progress_searchMarket": "Buscando en el mercado",
   "activity_installMarket": "Instaló una extensión del mercado",
-  "progress_installMarket": "Instalando extensión del mercado"
+  "progress_installMarket": "Instalando extensión del mercado",
+  "market_transOriginal": "Original",
+  "market_transBilingual": "Bilingüe",
+  "market_transTranslated": "Traducido",
+  "market_transBtn": "Traducir",
+  "market_transHide": "Ocultar traducción",
+  "market_transTranslating": "Traduciendo...",
+  "market_transFailed": "Error al traducir. Revisa la configuración de traducción.",
+  "market_transModeLabel": "Modo de traducción del mercado"
 }

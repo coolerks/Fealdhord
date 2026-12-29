@@ -179,6 +179,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "2513458563": "netproxy/service.Load",
   "2522817796": "chat/api.PickAttachments",
   "2537982059": "chat/api.PickDefaultWorkspaceDir",
+  "2538364776": "translation/api.TranslateTexts",
   "2540396938": "updater/service.RunBackgroundCheck",
   "2558557673": "settings/service.Get",
   "2562085129": "notification/api.DeleteRule",

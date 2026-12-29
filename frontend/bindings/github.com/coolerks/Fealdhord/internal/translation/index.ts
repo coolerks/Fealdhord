@@ -14,5 +14,7 @@ export type {
     Record,
     SaveProviderInput,
     TestResult,
+    TextsRequest,
+    TextsResult,
     TranslateRequest
 } from "./models.js";

@@ -9,6 +9,7 @@ import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { StatusBadge } from '../settings-primitives'
+import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { SkillFilePreview } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 
@@ -127,6 +128,10 @@ export function SkillInstallDialog({
       : fileCache[selectedPath] ?? null
 
   const audits = preview.data?.audit?.audits ?? []
+  useMarketAutoTranslate([
+    preview.data?.skill.description ?? '',
+    ...audits.map(a => a.summary ?? ''),
+  ])
   const repoUrl = preview.data?.repoUrl || target?.repoUrl
   const marketUrl = preview.data?.marketUrl || target?.marketUrl
 
@@ -135,12 +140,15 @@ export function SkillInstallDialog({
       {target && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="flex flex-wrap items-center gap-2">
-              <span>{preview.data?.isUpdate ? uiText('market_skillUpdateTitle') : uiText('market_skillPreviewTitle')}</span>
-              <span className="font-mono text-xs font-normal text-muted-foreground">
-                {target.source}/{target.skillId}
-              </span>
-            </DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+              <DialogTitle className="flex flex-wrap items-center gap-2">
+                <span>{preview.data?.isUpdate ? uiText('market_skillUpdateTitle') : uiText('market_skillPreviewTitle')}</span>
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  {target.source}/{target.skillId}
+                </span>
+              </DialogTitle>
+              <MarketTranslationModeSwitch />
+            </div>
           </DialogHeader>
 
           <DialogBody className="space-y-4">
@@ -199,7 +207,11 @@ export function SkillInstallDialog({
                       )}
                     </div>
                     {preview.data.skill.description && (
-                      <p className="text-xs leading-relaxed text-muted-foreground">{preview.data.skill.description}</p>
+                      <TranslatedMarketText
+                        text={preview.data.skill.description}
+                        allowManual
+                        className="text-xs leading-relaxed text-muted-foreground"
+                      />
                     )}
                   </div>
                 </div>
@@ -234,9 +246,12 @@ export function SkillInstallDialog({
                                 </StatusBadge>
                               </div>
                               {entry.summary && (
-                                <p className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground" title={entry.summary}>
-                                  {entry.summary}
-                                </p>
+                                <TranslatedMarketText
+                                  text={entry.summary}
+                                  allowManual
+                                  className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground"
+                                  originalClassName="line-clamp-2"
+                                />
                               )}
                               {entry.auditedAt && (
                                 <p className="text-[10px] text-muted-foreground/80 tabular-nums">

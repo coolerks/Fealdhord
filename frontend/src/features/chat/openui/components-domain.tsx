@@ -13,6 +13,7 @@ import { feedsQueryKey, rssAPI } from '@/lib/rss-api'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/stores/workspace'
 import * as appagentAPI from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
+import { TranslatedMarketText, useMarketAutoTranslate } from '@/features/settings/marketplace/useMarketTranslation'
 import { OpenUIIcon } from './icon'
 import { safeExternalURL } from '../markdown-links'
 import { OpenUINestedSurface, useOpenUINestedSurface } from './surface'
@@ -1116,6 +1117,7 @@ export const MCPMarketCardComponent = defineComponent({
         c.config.source?.canonicalId === props.serverId,
     )
     const isInstalled = Boolean(props.installed || installedLive)
+    useMarketAutoTranslate(props.description ? [props.description] : [])
     const safeRepo = safeExternalURL(props.repoUrl)
     const safeHome = safeExternalURL(props.homepage)
 
@@ -1145,7 +1147,12 @@ export const MCPMarketCardComponent = defineComponent({
             {props.author && <span className="truncate text-[11px] text-muted-foreground">{props.author}</span>}
           </div>
           {props.description && (
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{props.description}</p>
+            <TranslatedMarketText
+              text={props.description}
+              allowManual
+              className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+              originalClassName="line-clamp-2"
+            />
           )}
           <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
             {props.stars ? (
@@ -1280,6 +1287,7 @@ export const SkillMarketCardComponent = defineComponent({
     const expectedId = `${props.source}/${props.skillId}`
     const installedLive = (skills.data ?? []).some(s => s.source?.id === expectedId)
     const isInstalled = Boolean(props.installed || installedLive)
+    useMarketAutoTranslate(props.description ? [props.description] : [])
     const safeRepo = safeExternalURL(props.repoUrl || (props.source.includes('/') ? `https://github.com/${props.source}` : undefined))
 
     function handleInstall() {
@@ -1310,7 +1318,12 @@ export const SkillMarketCardComponent = defineComponent({
             <span className="truncate font-mono text-[11px] text-muted-foreground">{props.source}</span>
           </div>
           {props.description && (
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{props.description}</p>
+            <TranslatedMarketText
+              text={props.description}
+              allowManual
+              className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+              originalClassName="line-clamp-2"
+            />
           )}
           <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
             {props.installs ? (

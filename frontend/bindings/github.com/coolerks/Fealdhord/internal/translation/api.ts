@@ -57,3 +57,7 @@ export function TestProvider(id: string, draft: $models.SaveProviderInput | null
 export function Translate(input: $models.TranslateRequest): $CancellablePromise<$models.Record> {
     return $Call.ByID(467150444, input);
 }
+
+export function TranslateTexts(input: $models.TextsRequest): $CancellablePromise<$models.TextsResult> {
+    return $Call.ByID(2538364776, input);
+}

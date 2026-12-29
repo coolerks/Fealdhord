@@ -3450,5 +3450,13 @@
   "activity_searchMarket": "搜索了应用市场",
   "progress_searchMarket": "正在搜索应用市场",
   "activity_installMarket": "安装了市场扩展",
-  "progress_installMarket": "正在安装市场扩展"
+  "progress_installMarket": "正在安装市场扩展",
+  "market_transOriginal": "原文",
+  "market_transBilingual": "双语",
+  "market_transTranslated": "译文",
+  "market_transBtn": "翻译",
+  "market_transHide": "收起译文",
+  "market_transTranslating": "翻译中...",
+  "market_transFailed": "翻译失败，请检查翻译设置",
+  "market_transModeLabel": "市场内容翻译模式"
 }

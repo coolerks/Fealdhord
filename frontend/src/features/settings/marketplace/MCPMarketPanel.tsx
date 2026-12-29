@@ -10,6 +10,7 @@ import { TabsTrigger } from '@/components/ui/tabs'
 import { native } from '@/lib/native'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
 import { MCPInstallDialog, type MCPInstallTarget } from './MCPInstallDialog'
+import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { MCPMarketItem } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/marketplace/models'
 
@@ -93,6 +94,7 @@ export function MCPMarketPanel({
   })
 
   const items = cursor ? [...extraItems, ...(listQuery.data?.items ?? [])] : (listQuery.data?.items ?? [])
+  useMarketAutoTranslate(items.map(i => i.description))
   const categories = listQuery.data?.categories ?? []
   const sourceName = provider === 'featured' ? 'ravitemer/mcp-registry' : 'Official MCP Registry'
   const sourceURL =
@@ -124,24 +126,27 @@ export function MCPMarketPanel({
 
   return (
     <div className="space-y-4">
-      {/* 子 Tab（精选 | 官方目录） + 来源与刷新 */}
+      {/* 子 Tab（精选 | 官方目录） + 翻译模式 + 刷新 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <ChoiceTabs value={provider} onValueChange={v => { setProvider(v as 'featured' | 'official'); resetPagination() }}>
           <TabsTrigger value="featured">{uiText('market_featuredTab')}</TabsTrigger>
           <TabsTrigger value="official">{uiText('market_officialTab')}</TabsTrigger>
         </ChoiceTabs>
-        {provider === 'featured' && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={listQuery.isFetching}
-            onClick={() => { resetPagination(); setForceToken(v => v + 1) }}
-          >
-            <RefreshCw className={listQuery.isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
-            {uiText('market_refresh')}
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <MarketTranslationModeSwitch />
+          {provider === 'featured' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={listQuery.isFetching}
+              onClick={() => { resetPagination(); setForceToken(v => v + 1) }}
+            >
+              <RefreshCw className={listQuery.isFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              {uiText('market_refresh')}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* 数据来源与免责条 */}
@@ -256,9 +261,12 @@ export function MCPMarketPanel({
                   </div>
 
                   {item.description && (
-                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={item.description}>
-                      {item.description}
-                    </p>
+                    <TranslatedMarketText
+                      text={item.description}
+                      allowManual
+                      className="line-clamp-2 text-xs leading-relaxed text-muted-foreground"
+                      originalClassName="line-clamp-2"
+                    />
                   )}
 
                   {/* 徽章与协议 */}

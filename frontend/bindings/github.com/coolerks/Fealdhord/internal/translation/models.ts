@@ -91,6 +91,23 @@ export interface TestResult {
     "errorDetail"?: string;
 }
 
+/**
+ * TextsRequest 表示批量短文本翻译请求（用于市场描述、审计摘要等非文章场景）。
+ */
+export interface TextsRequest {
+    "texts": string[] | null;
+    "targetLang"?: string;
+}
+
+/**
+ * TextsResult 表示批量短文本翻译结果，Translations 与输入顺序一一对应。
+ */
+export interface TextsResult {
+    "translations": string[] | null;
+    "targetLang": string;
+    "engine": string;
+}
+
 export interface TranslateRequest {
     "articleId": string;
     "targetLang": string;

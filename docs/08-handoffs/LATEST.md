@@ -2,7 +2,7 @@
 
 ## 2026-12-29 Skills 与 MCP 市场及 AI 生态集成
 
-完成 `internal/marketplace`（skills.sh + ravitemer/mcp-registry + Official MCP Registry）、`internal/appagent` 市场预览/更新检查/连接终止与 4 个 AI 工具、前端设置页市场 Tab 与确认弹窗（Skill 左树右文只读预览 + MCP 300s 可调超时/实时日志/终止按钮）、聊天 OpenUI `MCPMarketCard`/`SkillMarketCard` 卡片及十语 104 键同步。Go 竞态测试、OpenUI 预算测试、前端 `tsc` / `i18n:check` / `i18n:lint` / ESLint / Vitest / 生产构建均通过；桌面与自托管 Web 真实外网安装待实机验收。
+完成 `internal/marketplace`（skills.sh + ravitemer/mcp-registry + Official MCP Registry）、`internal/appagent` 市场预览/更新检查/连接终止与 4 个 AI 工具、`internal/translation` 批量短文本翻译 `TranslateTexts`、前端设置页市场 Tab 与确认弹窗（Skill 左树右文只读预览 + MCP 300s 可调超时/实时日志/终止按钮）、市场自动/手动/双语对照翻译、聊天 OpenUI `MCPMarketCard`/`SkillMarketCard` 卡片及十语 112 键同步。Go 竞态测试、OpenUI 预算测试、前端 `tsc` / `i18n:check` / `i18n:lint` / ESLint / Vitest / 生产构建均通过；桌面与自托管 Web 真实外网安装与翻译待实机验收。
 
 ## 2026-12-29 主题预览修复
 
