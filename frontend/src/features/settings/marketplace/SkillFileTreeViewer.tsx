@@ -61,26 +61,22 @@ function buildFileTree(files: SkillTreeFileEntry[]): { roots: TreeNode[]; allDir
     }
   }
 
-  const finalize = (map: Map<string, BuilderNode>, depth: number): TreeNode[] => {
+  const finalize = (map: Map<string, BuilderNode>): TreeNode[] => {
     const list: TreeNode[] = []
     for (const bucket of map.values()) {
       const node: TreeNode = {
         ...bucket.node,
-        children: bucket.node.isDir ? finalize(bucket.childMap, depth + 1) : [],
+        children: bucket.node.isDir ? finalize(bucket.childMap) : [],
       }
       list.push(node)
     }
     return list.sort((a, b) => {
-      if (depth === 0) {
-        if (a.path === 'SKILL.md') return -1
-        if (b.path === 'SKILL.md') return 1
-      }
       if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
       return a.name.localeCompare(b.name)
     })
   }
 
-  return { roots: finalize(rootMap, 0), allDirs }
+  return { roots: finalize(rootMap), allDirs }
 }
 
 /**
