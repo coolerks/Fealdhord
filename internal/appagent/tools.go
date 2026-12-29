@@ -252,6 +252,9 @@ func (r *Registry) authorizeTool(ctx context.Context, principal, conversationID 
 	}
 	if mode == agentrun.ApprovalCustom {
 		mode = agentrun.ToolPermission(ctx, toolPermissionID(tool))
+		if mode == "" {
+			mode = legacyMarketPermission(ctx, tool.Name, args)
+		}
 	} else if !tool.RequiresApproval {
 		return nil
 	}

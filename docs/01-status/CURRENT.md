@@ -10,9 +10,12 @@
 
 已实现 Skills 市场与 MCP 市场前后端、AI 搜索/安装工具及聊天 OpenUI 市场卡片（任务 `12-29-skills-mcp-marketplace`）：
 1. 新增 `internal/marketplace`，复用 `netproxy.ProxyFunc` 接入 `skills.sh`（搜索/下载/4 家安全审计）、`ravitemer/mcp-registry`（14 分类、Star/NPM 下载量、6h 磁盘缓存及断网降级）与 Official MCP Registry（`/v0.1/servers` 分页/搜索及 `packages[]`/`remotes[]` 转换器），并内置本机运行时 `exec.LookPath` 探测；
-2. 扩展 `internal/appagent`：`Skill` 与 `ClientConfig` 记录可选 `source` 元数据，复用 `skill-packages/import-*` 两阶段校验导入并支持任意文件只读预览、同名冲突拦截、批量并发 `CheckSkillUpdates`、按 `canonicalId` 跨源去重及 `CancelMCPConnect(attemptID)` 实时终止；注册 `marketplace.search_skills`、`marketplace.search_mcp`、`marketplace.install_skill`（需审批）、`marketplace.install_mcp`（需审批）4 个 AI 工具；
+2. 扩展 `internal/appagent`：`Skill` 与 `ClientConfig` 记录可选 `source` 元数据，复用 `skill-packages/import-*` 两阶段校验导入并支持任意文件只读预览、同名冲突拦截、批量并发 `CheckSkillUpdates`、按 `canonicalId` 跨源去重及 `CancelMCPConnect(attemptID)` 实时终止；生产环境在恢复内置 MCP 服务前注册 `marketplace.search` 和 `marketplace.install`，使用 kind 区分技能和 MCP。
 3. 前端在 Skills（`技能市场 | 已安装`）与 MCP（`MCP 市场 | 外部连接 | MCP 服务端`，市场内含 `精选 | 官方目录`）设置页落地应用市场式浏览、来源标注与免责提示，新增左树右文只读预览 `SkillInstallDialog` 与支持默认 300s 可调超时、实时安装日志与随时终止的 `MCPInstallDialog`，并在聊天 OpenUI 新增 `MCPMarketList`/`MCPMarketCard`、`SkillMarketList`/`SkillMarketCard` 与 `@InstallMCP`/`@InstallSkill` 弹窗管理安装；同时在 `internal/translation` 新增复用现有引擎与内存缓存的批量短文本接口 `TranslateTexts`，将自动翻译、单条手动翻译与「原文 / 双语 / 译文」模式切换接入 MCP/Skill 市场列表、详情审查弹窗（含参数说明与审计摘要）及聊天 OpenUI 卡片；十语同步补齐 119 键（各 3467 键）。
-4. 已完成 10 项 Code Review 审查修复：禁止将 `secret`/`isSecret` 参数写入 URL 或命令行参数明文配置并脱敏预览；将 4 个市场 AI 工具合并为 `marketplace.search` 与 `marketplace.install`（总工具数保持 90 ≤ 90，不触发聊天工具目录压缩）并改为 `main.go` 显式注册，消除空 Registry 测试污染；修正官方 MCP 模板 `headers[].variables` 解析、npm 作用域包/PyPI 版本固定、前端翻译缓存按引擎与目标语言隔离、Skill 更新失败提示、官方空态翻页、精选目录一次性刷新与非 `owner/repo` 仅外部浏览标记。Go `internal/marketplace`、`internal/appagent`、`internal/translation`、`internal/chat` 全包、`go vet`、`go build ./...` 及前端 `tsc`、十语检查、ESLint、Vitest 与生产构建全部通过；桌面及自托管 Web 实机联网安装与翻译交互待验收。
+4. 已阻止声明敏感的参数写入 URL 或命令行，修正官方认证模板、包版本固定、目录分页和刷新。自定义权限按类型兼容旧拒绝和询问，旧的单类对外授权需重新选择。超过 90 个工具且预算允许时，优先保留原有直接工具，仅将溢出部分交由发现和调用入口。独立 Web 服务未开放桌面市场工具。
+5. 更新检查按实际返回列表提示，失败项保留此前的更新标志。市场翻译等待设置就绪，双语与译文共享批次，按目标语言和引擎隔离。设置与 OpenUI 卡片统一限制非仓库来源仅浏览。
+
+市场与 OpenUI 专项 21/21 通过。扩大范围后 237/239 通过，两项 github-dark 断言在 2e29f5e7 同样失败。Wails 计时器在阅读字体测试环境退出时另报一次 window 未定义，单独重跑字体测试 3/3 通过。未进行实际外部安装或真实付费翻译。
 
 ## 2026-12-29 主题预览修复
 

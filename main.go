@@ -490,8 +490,7 @@ func main() {
 		Refresh: refreshService, Settings: settingsService, ArticleAI: articleAIAPI, Transfer: transferAPI, Notifications: notifications,
 		Themes: themeService,
 	})
-	platform := appagent.NewPlatform(toolRegistry, platformDirectory)
-	platform.RegisterMarketplaceTools()
+	platform := appagent.NewMarketplacePlatform(toolRegistry, platformDirectory)
 	if chatService != nil && !webMode {
 		chatService.SetToolSessionSource(platform.RunToolSession)
 		chatService.SetSkillReferences(platform.SkillReferences)

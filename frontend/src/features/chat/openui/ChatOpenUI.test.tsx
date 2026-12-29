@@ -259,6 +259,16 @@ describe('ChatOpenUI & generative UI integration', () => {
     }
   })
 
+  it('非仓库来源及明确不可安装的技能只展示浏览状态', async () => {
+    const onAction = vi.fn()
+    renderOpenUI(`root = SkillMarketList("技能", [a, b])
+a = SkillMarketCard("lark-event", "open.feishu.cn", "lark-event")
+b = SkillMarketCard("preview", "owner/repo", "preview", 10, "sample", "https://example.com", "https://example.com", false, false)`, onAction)
+    expect(await screen.findAllByText('仅支持外部浏览')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: '安装' })).toBeNull()
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
   it('renders MCPMarketList and SkillMarketList and triggers InstallMCP / InstallSkill actions', async () => {
     const user = userEvent.setup()
     const onAction = vi.fn()

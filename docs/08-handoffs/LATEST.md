@@ -2,7 +2,9 @@
 
 ## 2026-12-29 Skills 与 MCP 市场及 AI 生态集成
 
-完成 `internal/marketplace`（skills.sh + ravitemer/mcp-registry + Official MCP Registry）、`internal/appagent` 市场预览/更新检查/连接终止与 2 个合并 AI 工具（`marketplace.search` / `marketplace.install`，显式注册于 `main.go`）、`internal/translation` 批量短文本翻译 `TranslateTexts`、前端设置页市场 Tab 与确认弹窗、市场自动/手动/双语对照翻译、聊天 OpenUI 市场卡片及十语 119 键同步，并已修复 Codex Code Review 全部 10 项问题（含 URL/Args 密钥防明文、90 工具压缩回归、官方 Header variables、作用域包版本、前端翻译缓存按引擎/目标语言隔离等）。Go `marketplace` / `translation` / `appagent` / `chat` 全包测试及前端 `tsc` / `i18n:check` / `i18n:lint` / ESLint / Vitest / 生产构建均通过；桌面与自托管 Web 真实外网安装与翻译待实机验收。
+市场生产注册已提前到内置 MCP 配置恢复之前。核对旧版授权时，原有单类外部工具不自动扩权，需要用户重新选择。五个相关 Go 包通过，测试覆盖重启、旧搜索拒绝、动态工具发现与审批。
+
+市场与 OpenUI 专项 21/21 通过。扩大范围后 237/239 通过，两项 github-dark 断言在 2e29f5e7 同样失败。Wails 计时器在阅读字体测试环境退出时另报一次 window 未定义，单独重跑字体测试 3/3 通过。未进行实际外部安装或真实付费翻译。
 
 ## 2026-12-29 主题预览修复
 

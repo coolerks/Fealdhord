@@ -76,39 +76,38 @@ function cacheKeyFor(scopeKey: string, text: string): string {
 
 function useTranslationScope(): { scopeKey: string; targetLang: string } {
   const settings = useArticleAISettings()
-  const engine = settings.data?.translationEngine || 'default'
+  const engine = settings.data?.translationEngine || 'ai'
   const targetLang = settings.data?.translationTargetLang || ''
   return { scopeKey: `${engine}|${targetLang}`, targetLang }
 }
 
-export async function translateMarketTextsBatch(
+async function translateMarketTextsBatch(
   rawTexts: string[],
   scopeKey: string,
   targetLang: string,
+  cancelled: () => boolean = () => false,
 ): Promise<boolean> {
-  const unique: string[] = []
-  const seen = new Set<string>()
-  for (const raw of rawTexts) {
-    const text = raw.trim()
-    if (!text || seen.has(text)) continue
-    const key = cacheKeyFor(scopeKey, text)
-    if (translatedCache.has(key) || inflightTexts.has(key)) continue
-    seen.add(text)
-    unique.push(text)
-  }
-  if (unique.length === 0) return true
-
+  if (!targetLang) return false
+  const unique = [...new Set(rawTexts.map(text => text.trim()).filter(Boolean))]
   let allOk = true
   for (let i = 0; i < unique.length; i += 24) {
-    const chunk = unique.slice(i, i + 24)
+    if (cancelled()) break
+    // 等待上一批时，其他卡片可能已提交或完成下一批中的文本。
+    const chunk = unique.slice(i, i + 24).filter(text => {
+      const key = cacheKeyFor(scopeKey, text)
+      return !translatedCache.has(key) && !inflightTexts.has(key)
+    })
+    if (!chunk.length) continue
     const keys = chunk.map(item => cacheKeyFor(scopeKey, item))
     for (const key of keys) inflightTexts.add(key)
     notifyCache()
     try {
       const res = await translationAPI.TranslateTexts({
         texts: chunk,
-        targetLang: targetLang || undefined,
+        targetLang,
       })
+      // 后端在执行时读取引擎设置，切换期间的响应不能写入另一引擎的缓存。
+      if (`${res.engine}|${res.targetLang}` !== scopeKey) return false
       const outputs = res.translations ?? []
       for (let j = 0; j < chunk.length; j++) {
         const translated = (outputs[j] ?? '').trim()
@@ -133,19 +132,20 @@ export function useMarketAutoTranslate(texts: string[]) {
   const [mode] = useMarketTranslationMode()
   const { scopeKey, targetLang } = useTranslationScope()
   const uiText = useUI()
+  const enabled = mode !== 'off' && Boolean(targetLang)
   const signature = texts.map(t => t.trim()).filter(Boolean).join('\u0001')
 
   useEffect(() => {
-    if (mode === 'off' || !signature) return
+    if (!enabled || !signature) return
     const list = signature.split('\u0001')
     let cancelled = false
-    void translateMarketTextsBatch(list, scopeKey, targetLang).then(ok => {
+    void translateMarketTextsBatch(list, scopeKey, targetLang, () => cancelled).then(ok => {
       if (!ok && !cancelled) {
         void notify(uiText('market_transFailed'), undefined, true)
       }
     })
     return () => { cancelled = true }
-  }, [mode, signature, scopeKey, targetLang, uiText])
+  }, [enabled, signature, scopeKey, targetLang, uiText])
 }
 
 export function MarketTranslationModeSwitch({ className }: { className?: string }) {
@@ -182,8 +182,7 @@ export function TranslatedMarketText({
   const [mode] = useMarketTranslationMode()
   const { scopeKey, targetLang } = useTranslationScope()
   useSyncExternalStore(subscribeCache, getCacheVersion, getCacheVersion)
-  const [manualOpenScope, setManualOpenScope] = useState<string | null>(null)
-  const [manualLoading, setManualLoading] = useState(false)
+  const [manualKey, setManualKey] = useState<string | null>(null)
 
   const trimmed = text.trim()
   if (!trimmed) return null
@@ -191,24 +190,22 @@ export function TranslatedMarketText({
   const key = cacheKeyFor(scopeKey, trimmed)
   const translated = translatedCache.get(key)
   const isSame = Boolean(translated && translated.trim() === trimmed)
-  const isPending = inflightTexts.has(key) || manualLoading
-  const manualOpen = manualOpenScope === scopeKey && Boolean(translated)
+  const isPending = inflightTexts.has(key)
+  const manualOpen = manualKey === key && Boolean(translated)
 
   async function handleManualToggle() {
     if (manualOpen) {
-      setManualOpenScope(null)
+      setManualKey(null)
       return
     }
+    setManualKey(key)
     if (!translatedCache.has(key)) {
-      setManualLoading(true)
       const ok = await translateMarketTextsBatch([trimmed], scopeKey, targetLang)
-      setManualLoading(false)
       if (!ok) {
+        setManualKey(current => current === key ? null : current)
         void notify(uiText('market_transFailed'), undefined, true)
-        return
       }
     }
-    setManualOpenScope(scopeKey)
   }
 
   const effectiveMode: MarketTranslationMode =
@@ -232,7 +229,7 @@ export function TranslatedMarketText({
       {mode === 'off' && allowManual && (
         <button
           type="button"
-          disabled={isPending}
+          disabled={!targetLang || isPending}
           onClick={() => void handleManualToggle()}
           className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
         >

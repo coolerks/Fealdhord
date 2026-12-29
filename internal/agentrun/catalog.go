@@ -14,12 +14,15 @@ func CompactToolCatalog(request ai.ModelRequest, tools []ReadTool) []ReadTool {
 	if request.Budget.InputLimit <= 0 || len(tools) < 3 {
 		return tools
 	}
-	definitions := make([]ai.ToolDefinition, 0, len(tools))
-	for _, tool := range tools {
-		definitions = append(definitions, tool.Definition)
+	const limit = 90
+	fits := func(items []ReadTool) bool {
+		definitions := make([]ai.ToolDefinition, 0, len(items))
+		for _, tool := range items {
+			definitions = append(definitions, tool.Definition)
+		}
+		return ai.EstimateRequest(ai.ModelRequest{Tools: definitions}) <= request.Budget.InputLimit/3
 	}
-	cost := ai.EstimateRequest(ai.ModelRequest{Tools: definitions})
-	if len(tools) <= 90 && cost <= request.Budget.InputLimit/3 {
+	if len(tools) <= limit && fits(tools) {
 		return tools
 	}
 	var direct, discovered []ReadTool
@@ -33,7 +36,20 @@ func CompactToolCatalog(request ai.ModelRequest, tools []ReadTool) []ReadTool {
 	if len(discovered) == 0 {
 		return direct
 	}
-	tools = discovered
+	// 数量超限时给发现和调用各留一个位置，优先保留注册在前的内置工具。
+	// 若保留后的目录仍超出输入预算，沿用小窗口的完整压缩路径。
+	if keep := limit - 2 - len(direct); len(tools) > limit && keep > 0 {
+		hybrid := append([]ReadTool{}, direct...)
+		hybrid = append(hybrid, discovered[:keep]...)
+		hybrid = append(hybrid, discoveryTools(discovered[keep:])...)
+		if fits(hybrid) {
+			return hybrid
+		}
+	}
+	return append(direct, discoveryTools(discovered)...)
+}
+
+func discoveryTools(tools []ReadTool) []ReadTool {
 	discovery := ReadTool{
 		Definition: ai.ToolDefinition{
 			Name: "find_app_tools", Description: "查询已授权的应用或 MCP 工具。按名称可读取参数结构；列表返回 next_offset 时可续查。使用 run_app_tool 调用。",
@@ -124,5 +140,5 @@ func CompactToolCatalog(request ai.ModelRequest, tools []ReadTool) []ReadTool {
 			return resolved
 		},
 	}
-	return append(direct, discovery, invocation)
+	return []ReadTool{discovery, invocation}
 }

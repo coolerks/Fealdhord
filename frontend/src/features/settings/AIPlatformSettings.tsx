@@ -732,19 +732,17 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     setCheckingUpdates(true)
     try {
       const list = (await api.CheckSkillUpdates()) ?? []
-      let updateCount = 0
-      let failedCount = 0
+      const failedCount = list.filter(entry => entry.error).length
+      const updateCount = list.filter(entry => !entry.error && entry.hasUpdate).length
       setUpdatesByName(prev => {
         const next: Record<string, SkillUpdateStatus> = {}
         for (const entry of list) {
           if (entry.error) {
-            failedCount++
             if (prev[entry.name]) next[entry.name] = prev[entry.name]
             continue
           }
           if (entry.hasUpdate) {
             next[entry.name] = entry
-            updateCount++
           }
         }
         return next

@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"maps"
 	"net"
 	"net/http"
@@ -114,6 +115,15 @@ type Platform struct {
 }
 
 func NewPlatform(registry *Registry, dir string) *Platform {
+	return newPlatform(registry, dir, false)
+}
+
+// NewMarketplacePlatform 在校验已保存的 MCP 工具清单前完成生产工具注册。
+func NewMarketplacePlatform(registry *Registry, dir string) *Platform {
+	return newPlatform(registry, dir, true)
+}
+
+func newPlatform(registry *Registry, dir string, withMarket bool) *Platform {
 	a := &Platform{
 		registry:       registry,
 		dir:            dir,
@@ -124,24 +134,41 @@ func NewPlatform(registry *Registry, dir string) *Platform {
 	}
 	a.cleanSkillPackages()
 	registry.auditDir = dir
+	if withMarket {
+		registerMarketplaceTools(registry, a)
+	}
 	a.state.Config.Port = 8769
 	var stored serverSettings
 	if dir != "" {
 		filename := filepath.Join(dir, "mcp-server.json")
 		if info, err := os.Stat(filename); err == nil && info.Mode().IsRegular() && info.Size() <= maxMCPServerSettings {
 			if data, err := os.ReadFile(filename); err == nil && len(data) <= maxMCPServerSettings && json.Unmarshal(data, &stored) == nil {
+				// 单类授权不能扩大到合并后的工具。只移除下线入口，其他授权照常恢复。
+				if withMarket {
+					obsolete := func(name string) bool {
+						switch name {
+						case "marketplace.search_skills", "marketplace.search_mcp", "marketplace.install_skill", "marketplace.install_mcp":
+							return true
+						}
+						return false
+					}
+					stored.Config.Tools = slices.DeleteFunc(stored.Config.Tools, obsolete)
+					for id, grant := range stored.Clients {
+						grant.Tools = slices.DeleteFunc(grant.Tools, obsolete)
+						stored.Clients[id] = grant
+					}
+				}
 				a.state = stored
-				if stored.Config.Enabled && a.configure(stored, true) != nil {
-					a.state.Config.Enabled = false
+				if stored.Config.Enabled {
+					if err := a.configure(stored, true); err != nil {
+						slog.Warn("恢复 MCP 服务失败", "component", "appagent", "error", err)
+						a.state.Config.Enabled = false
+					}
 				}
 			}
 		}
 	}
 	return a
-}
-
-func (a *Platform) RegisterMarketplaceTools() {
-	registerMarketplaceTools(a.registry, a)
 }
 
 func (a *Platform) Shutdown() {

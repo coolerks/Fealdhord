@@ -91,7 +91,7 @@ func newToolTurnChat(t *testing.T, window int, handler func(http.ResponseWriter,
 	themes := theme.NewService(t.TempDir(), theme.Hooks{})
 	t.Cleanup(themes.Close)
 	registry := appagent.Builtins(appagent.Services{Store: store, Themes: themes, Notifications: notification.New(store, nil, nil)})
-	platform := appagent.NewPlatform(registry, t.TempDir())
+	platform := appagent.NewMarketplacePlatform(registry, t.TempDir())
 	t.Cleanup(platform.Shutdown)
 	service, err := New(ctx, store, config, nil)
 	if err != nil {
@@ -617,5 +617,71 @@ func TestRunningChatUsesChangedModeAndLatestCustomToolRules(t *testing.T) {
 	close(ruleChanged)
 	if reply := waitMessage(t, service, conversation.ID, 2, "complete"); reply.Text != "权限更新已生效" {
 		t.Fatalf("会话未完成：%+v", reply)
+	}
+}
+
+func TestMarketplaceCatalogKeepsDirectToolsAndApproval(t *testing.T) {
+	_, p, _ := newToolTurnChat(t, 262144, func(http.ResponseWriter, toolTurnRequest) { t.Error("不应调用模型") })
+	tools, _, err := p.RunTools("market-test", nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := ai.ModelRequest{Budget: ai.Budget{InputLimit: 240000}}
+	direct := agentrun.CompactToolCatalog(req, tools)
+	if len(direct) != 90 {
+		t.Fatalf("生产工具目录: %d", len(direct))
+	}
+	extra := agentrun.ReadTool{Definition: ai.ToolDefinition{Name: "mcp_sample_lookup"}, Read: func(context.Context, ai.ToolCall) (string, error) { return "ok", nil }}
+	catalog := agentrun.CompactToolCatalog(req, append(tools, extra))
+	if len(catalog) > 90 {
+		t.Fatalf("超出目录上限: %d", len(catalog))
+	}
+	lookup := func(items []agentrun.ReadTool, name string) agentrun.ReadTool {
+		t.Helper()
+		for _, tool := range items {
+			if tool.Definition.Name == name {
+				return tool
+			}
+		}
+		t.Fatalf("缺少工具 %s", name)
+		return agentrun.ReadTool{}
+	}
+	for _, tool := range direct {
+		if !strings.HasPrefix(tool.Definition.Name, "marketplace_") {
+			lookup(catalog, tool.Definition.Name)
+		}
+	}
+	run := lookup(catalog, "run_app_tool")
+	for _, name := range []string{"marketplace_install", "mcp_sample_lookup"} {
+		got, err := lookup(catalog, "find_app_tools").Read(t.Context(), ai.ToolCall{ArgumentsJSON: fmt.Sprintf(`{"name":%q}`, name)})
+		if err != nil || !strings.Contains(got, name) {
+			t.Fatalf("发现工具: %s %v", got, err)
+		}
+	}
+	got, err := run.Read(t.Context(), ai.ToolCall{ArgumentsJSON: `{"name":"mcp_sample_lookup","arguments":{}}`})
+	if err != nil || got != "ok" {
+		t.Fatalf("调用动态工具: %s %v", got, err)
+	}
+	for _, tool := range []agentrun.ReadTool{lookup(direct, "marketplace_install"), run} {
+		args := `{"kind":"skill"}`
+		if tool.Definition.Name == "run_app_tool" {
+			args = `{"name":"marketplace_install","arguments":{"kind":"skill"}}`
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+		done := make(chan string, 1)
+		go func() { result, _ := tool.Read(ctx, ai.ToolCall{ArgumentsJSON: args}); done <- result }()
+		for len(p.PendingActions()) == 0 && ctx.Err() == nil {
+			time.Sleep(time.Millisecond)
+		}
+		pending := p.PendingActions()
+		if len(pending) != 1 || !p.DecideAction(pending[0].ID, false) {
+			cancel()
+			t.Fatal("未触发市场安装审批")
+		}
+		result := <-done
+		cancel()
+		if !strings.Contains(result, "PermissionDenied") {
+			t.Fatal(result)
+		}
 	}
 }

@@ -3,12 +3,17 @@ package appagent
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/coolerks/Fealdhord/internal/ai"
 	"github.com/coolerks/Fealdhord/internal/marketplace"
 )
 
@@ -149,13 +154,13 @@ func TestMarketplaceSkillNameConflictBlocked(t *testing.T) {
 
 func TestBuildMCPClientConfigAndCancelAttempt(t *testing.T) {
 	item := marketplace.MCPMarketItem{
-		ID:                   "context7",
-		CanonicalID:          "io.github.upstash/context7",
-		Provider:             marketplace.ProviderMCPFeatured,
-		Name:                 "Context7",
-		Version:              "4.9.10",
-		Homepage:             "https://context7.com",
-		RepoURL:              "https://github.com/upstash/context7",
+		ID:          "context7",
+		CanonicalID: "io.github.upstash/context7",
+		Provider:    marketplace.ProviderMCPFeatured,
+		Name:        "Context7",
+		Version:     "4.9.10",
+		Homepage:    "https://context7.com",
+		RepoURL:     "https://github.com/upstash/context7",
 	}
 	opt := marketplace.MCPInstallOption{
 		ID:          "opt-0",
@@ -201,4 +206,90 @@ func TestBuildMCPClientConfigAndCancelAttempt(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("expected context to be cancelled")
 	}
+}
+
+func TestMarketplaceServerRestart(t *testing.T) {
+	dir := t.TempDir()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := l.Addr().(*net.TCPAddr).Port
+	l.Close()
+	p := NewMarketplacePlatform(NewRegistry(), dir)
+	if _, err := p.RotateMCPToken(); err != nil {
+		t.Fatal(err)
+	}
+	cfg := ServerConfig{Enabled: true, Port: port, Tools: []string{"marketplace.search", "marketplace.install"}}
+	if err := p.SaveMCPServer(cfg); err != nil {
+		t.Fatal(err)
+	}
+	p.Shutdown()
+	// 模拟升级时残留的旧授权，不能令服务整体停用或扩大权限。
+	path := filepath.Join(dir, "mcp-server.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored serverSettings
+	if err := json.Unmarshal(data, &stored); err != nil {
+		t.Fatal(err)
+	}
+	stored.Config.Tools = append(stored.Config.Tools, "marketplace.search_skills")
+	stored.Clients = map[string]clientGrant{"old": {Tools: []string{"marketplace.install_skill"}}}
+	data, err = json.Marshal(stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	q := NewMarketplacePlatform(NewRegistry(), dir)
+	defer q.Shutdown()
+	if len(q.state.Clients["old"].Tools) != 0 {
+		t.Fatal("旧单类授权未清理")
+	}
+	if s := q.MCPServer(); !s.Config.Enabled || s.URL == "" || len(s.Config.Tools) != 2 {
+		t.Fatalf("市场工具未随内置 MCP 服务恢复: %+v", s)
+	}
+}
+
+func TestMarketplaceLegacyPermissions(t *testing.T) {
+	dir := t.TempDir()
+	rules := map[string]ToolPermission{}
+	for _, name := range []string{"marketplace.search_skills", "marketplace.install_mcp"} {
+		id := "builtin:" + name
+		rules[id] = ToolPermission{ID: id, Name: name, Mode: "deny"}
+	}
+	data, err := json.Marshal(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, toolPermissionsFile), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	p := NewMarketplacePlatform(NewRegistry(), dir)
+	defer p.Shutdown()
+	p.SetMarketplaceService(marketplace.NewService(marketplace.Options{CacheDir: t.TempDir(), HTTPClient: &http.Client{Transport: marketRoundTripper{handler: func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"servers":[]}`)) }}}}))
+	call := func(name, args, want string) {
+		t.Helper()
+		for _, tool := range p.ChatTools("test") {
+			if tool.Definition.Name != name {
+				continue
+			}
+			result, err := tool.Read(customToolContext(t, p), ai.ToolCall{Name: name, ArgumentsJSON: args})
+			if err != nil || !strings.Contains(result, want) {
+				t.Fatalf("%s: %s %v", name, result, err)
+			}
+			return
+		}
+		t.Fatal("未注册", name)
+	}
+	call("marketplace_search", `{"kind":" SKILL ","query":"react"}`, "PermissionDenied")
+	call("marketplace_search", `{"kind":"mcp","provider":"official"}`, "official")
+	call("marketplace_install", `{"kind":"mcp"}`, "PermissionDenied")
+	if err := p.SaveToolPermission("builtin:marketplace.search", "deny"); err != nil {
+		t.Fatal(err)
+	}
+	call("marketplace_search", `{"kind":"mcp"}`, "PermissionDenied")
 }

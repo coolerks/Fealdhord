@@ -1,3 +1,4 @@
+import { canInstallMarketSkill } from '@/features/settings/marketplace/skill-source'
 import { useLocale, useUI } from '@/i18n'
 import { defineComponent, useTriggerAction } from '@openuidev/react-lang'
 import { useQuery } from '@tanstack/react-query'
@@ -1271,6 +1272,7 @@ export const SkillMarketCardComponent = defineComponent({
     description: z.string().optional(),
     repoUrl: z.string().optional(),
     marketUrl: z.string().optional(),
+    installable: z.boolean().optional(),
     installed: z.boolean().optional(),
   }),
   component: function SkillMarketCardView({ props }) {
@@ -1284,6 +1286,7 @@ export const SkillMarketCardComponent = defineComponent({
       staleTime: 30_000,
       retry: false,
     })
+    const installable = canInstallMarketSkill(props.source, props.installable)
     const expectedId = `${props.source}/${props.skillId}`
     const installedLive = (skills.data ?? []).some(s => s.source?.id === expectedId)
     const isInstalled = Boolean(props.installed || installedLive)
@@ -1344,16 +1347,20 @@ export const SkillMarketCardComponent = defineComponent({
             )}
           </div>
         </div>
-        <Button
-          type="button"
-          size="xs"
-          variant={isInstalled ? 'outline' : 'secondary'}
-          className="shrink-0 gap-1"
-          onClick={handleInstall}
-        >
-          {isInstalled ? <Check className="size-3 text-emerald-600" /> : <Plus className="size-3" />}
-          <span>{isInstalled ? uiText('market_installed') : uiText('market_install')}</span>
-        </Button>
+        {installable ? (
+          <Button
+            type="button"
+            size="xs"
+            variant={isInstalled ? 'outline' : 'secondary'}
+            className="shrink-0 gap-1"
+            onClick={handleInstall}
+          >
+            {isInstalled ? <Check className="size-3 text-emerald-600" /> : <Plus className="size-3" />}
+            <span>{isInstalled ? uiText('market_installed') : uiText('market_install')}</span>
+          </Button>
+        ) : (
+          <span className="shrink-0 text-xs text-muted-foreground">{uiText('market_browseOnly')}</span>
+        )}
       </div>
     )
   },

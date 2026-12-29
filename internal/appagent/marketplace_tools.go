@@ -2,10 +2,12 @@ package appagent
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
 
+	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/coolerks/Fealdhord/internal/marketplace"
 )
 
@@ -168,4 +170,29 @@ func registerMarketplaceTools(r *Registry, p *Platform) {
 			return map[string]any{"error": "ValidationError"}
 		}
 	})
+}
+
+// 旧规则按市场类型生效。仅继承限制，不把旧的免审批授权带给合并后的安装工具。
+func legacyMarketPermission(ctx context.Context, name string, args json.RawMessage) string {
+	if name != "marketplace.search" && name != "marketplace.install" {
+		return ""
+	}
+	var input struct {
+		Kind string `json:"kind"`
+	}
+	if json.Unmarshal(args, &input) != nil {
+		return ""
+	}
+	kind := strings.ToLower(strings.TrimSpace(input.Kind))
+	if kind != "skill" && kind != "mcp" {
+		return ""
+	}
+	if name == "marketplace.search" && kind == "skill" {
+		kind = "skills"
+	}
+	mode := agentrun.ToolPermission(ctx, "builtin:"+name+"_"+kind)
+	if mode == agentrun.ApprovalDeny || mode == agentrun.ApprovalAsk {
+		return mode
+	}
+	return ""
 }

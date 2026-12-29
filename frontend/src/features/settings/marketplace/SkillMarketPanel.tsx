@@ -1,3 +1,4 @@
+import { canInstallMarketSkill } from './skill-source'
 import { useLocale, useUI } from '@/i18n'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -188,7 +189,7 @@ export function SkillMarketPanel({
                       </button>
                     )}
                   </div>
-                  {item.installable ? (
+                  {canInstallMarketSkill(item.source, item.installable) ? (
                     <Button
                       type="button"
                       size="xs"

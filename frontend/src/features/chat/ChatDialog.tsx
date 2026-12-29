@@ -1,3 +1,4 @@
+import { canInstallMarketSkill } from '@/features/settings/marketplace/skill-source'
 import { revealInFileManagerErrorKey } from '@/lib/environment'
 import { effortLabel } from '@/features/settings/effort-label'
 import { useUI } from '@/i18n'
@@ -1052,7 +1053,7 @@ function ChatSession({ target, close, workspace, inline }: {
       const source = typeof event.params?.source === 'string' ? event.params.source.trim() : ''
       const skillId = typeof event.params?.skillId === 'string' ? event.params.skillId.trim() : ''
       const name = typeof event.params?.name === 'string' ? event.params.name.trim() : undefined
-      if (source && skillId) {
+      if (canInstallMarketSkill(source) && skillId) {
         setInstallSkillTarget({ source, skillId, name })
       }
       return

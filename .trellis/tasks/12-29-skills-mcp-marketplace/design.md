@@ -31,10 +31,9 @@
     - `GetMCPMarketServer(ctx, provider, id)`
     - `CancelMCPConnect(attemptID)`
   - 注册 AI 工具：
-    - `marketplace.search_skills`（只读）
-    - `marketplace.search_mcp`（只读）
-    - `marketplace.install_skill`（需审批 `requiresApproval: true`，下载校验并安装）
-    - `marketplace.install_mcp`（需审批 `requiresApproval: true`，按提供参数构建配置并连接）
+    - `marketplace.search`（只读）与 `marketplace.install`（需审批），均以 `kind=skill|mcp` 区分来源。
+    - 生产构造器在恢复内置 MCP 服务前注册。没有合并规则时按 kind 继承旧拒绝或询问，旧单类外部授权不自动扩大，需重新选择。
+    - 超过 90 项时为发现和调用保留两个位置，按注册顺序保留原有工具。预算不足时使用原有紧凑目录。
 
 ## 2. 前端架构
 
@@ -43,10 +42,12 @@
   - `SkillInstallDialog.tsx`：左树右文只读预览、4 家审计明细、风险提示、确认安装/更新（同时供设置页与聊天 OpenUI 复用！）
   - `MCPMarketPanel.tsx`：精选/官方双 Tab、分类与传输 `SearchableSelect`、排序、2 列卡片网格、图标优雅回退
   - `MCPInstallDialog.tsx`：安装方式切换、完整命令/URL 审查、参数与密钥表单、可调超时（默认 300s）、实时安装日志面板 +「终止」按钮（同时供设置页与聊天 OpenUI 复用！）
+- **更新与翻译**：先按返回列表计算提示数量，再由 React 纯更新函数保留失败项的旧标记。设置加载完成后才发起翻译。双语与译文共用请求，逐批检查缓存和在途状态，取消后不再启动后续批次。响应引擎与目标语言必须匹配请求作用域。
 - **设置页集成**（`AIPlatformSettings.tsx`、`settings-registry.ts`）：
   - Skills 页顶部 Tab：`技能市场` | `已安装`
   - MCP 页顶部 Tab：`MCP 市场` | `外部连接` | `MCP 服务端`
 - **聊天 OpenUI 集成**（`frontend/src/features/chat/openui/` & `ChatDialog.tsx`）：
   - 新增 `MCPMarketCard`、`MCPMarketList`、`SkillMarketCard`、`SkillMarketList` 组件及 `@InstallMCP`、`@InstallSkill` 动作。
+  - `SkillMarketCard` 使用可选的 `installable`，与设置页共享仓库来源检查。旧卡片无该字段时仍须满足 `owner/repo` 格式。
   - 在 `ChatDialog.tsx` 中响应 `InstallMCP` / `InstallSkill` 动作，直接唤起共享的 `MCPInstallDialog` / `SkillInstallDialog` 弹窗，完成人工确认安装与状态同步。
   - 精炼更新 `internal/chat/openui_prompt.txt` 并验证 `TestOpenUIPromptSelectionPreservesChatBudget` 预算测试通过。
