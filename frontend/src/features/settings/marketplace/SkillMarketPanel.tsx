@@ -1,7 +1,7 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { BadgeCheck, Blocks, Check, Download, ExternalLink, Search, Upload, X } from 'lucide-react'
+import { BadgeCheck, Blocks, Check, Download, ExternalLink, Loader2, Search, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SimpleTooltip } from '@/components/ui/tooltip'
@@ -121,8 +121,10 @@ export function SkillMarketPanel({
   const items = isSearching ? (searchQuery.data?.items ?? []) : allListItems.slice(0, visibleCount)
   const activeQuery = isSearching ? searchQuery : listQuery
   const canLoadMore = !isSearching && (visibleCount < allListItems.length || Boolean(listQuery.data?.hasMore))
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
-  function handleLoadMore() {
+  const loadMore = useCallback(() => {
+    if (listQuery.isFetching) return
     if (visibleCount + 24 <= allListItems.length) {
       setVisibleCount(c => c + 24)
       return
@@ -131,10 +133,25 @@ export function SkillMarketPanel({
       setExtraPages(allListItems)
       setPage(p => p + 1)
       setVisibleCount(c => c + 24)
-    } else {
+    } else if (visibleCount < allListItems.length) {
       setVisibleCount(allListItems.length)
     }
-  }
+  }, [allListItems, listQuery.data?.hasMore, listQuery.isFetching, visibleCount])
+
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !canLoadMore || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          loadMore()
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [canLoadMore, loadMore])
 
   return (
     <div className="space-y-4">
@@ -302,16 +319,13 @@ export function SkillMarketPanel({
           </div>
 
           {canLoadMore && (
-            <div className="flex justify-center pt-1">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={listQuery.isFetching}
-                onClick={handleLoadMore}
-              >
-                {listQuery.isFetching ? uiText('market_loading') : uiText('market_loadMore')}
-              </Button>
+            <div ref={sentinelRef} className="flex h-8 items-center justify-center text-xs text-muted-foreground">
+              {listQuery.isFetching && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {uiText('market_loading')}
+                </span>
+              )}
             </div>
           )}
         </>

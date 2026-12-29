@@ -1,5 +1,5 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { BadgeCheck, Check, Download, ExternalLink, Globe, Languages, Loader2, Search, Star, Terminal, Webhook, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -270,9 +270,50 @@ export function MCPMarketPanel({
     onFetchingChange?.(listQuery.isFetching)
   }, [listQuery.isFetching, onFetchingChange])
 
-  const items = cursor ? [...extraItems, ...(listQuery.data?.items ?? [])] : (listQuery.data?.items ?? [])
+  const items = useMemo(
+    () => (cursor ? [...extraItems, ...(listQuery.data?.items ?? [])] : (listQuery.data?.items ?? [])),
+    [cursor, extraItems, listQuery.data?.items],
+  )
   useMarketAutoTranslate(items.map(i => i.description))
   const categories = listQuery.data?.categories ?? []
+  const nextCursor = listQuery.data?.nextCursor ?? ''
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const autoEmptyPagesRef = useRef(0)
+
+  const loadNextPage = useCallback(() => {
+    if (!nextCursor || listQuery.isFetching) return
+    setExtraItems(items)
+    setCursor(nextCursor)
+  }, [items, listQuery.isFetching, nextCursor])
+
+  // 滚动到底部自动加载下一页
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el || !nextCursor || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          loadNextPage()
+        }
+      },
+      { rootMargin: '240px 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loadNextPage, nextCursor])
+
+  // 当前页过滤为空但仍有下一页时，自动静默续查（最多连续 3 页，避免无限拉取）
+  useEffect(() => {
+    if (items.length > 0) {
+      autoEmptyPagesRef.current = 0
+      return
+    }
+    if (!listQuery.isFetching && !listQuery.isError && nextCursor && autoEmptyPagesRef.current < 3) {
+      autoEmptyPagesRef.current += 1
+      const timer = window.setTimeout(() => loadNextPage(), 0)
+      return () => window.clearTimeout(timer)
+    }
+  }, [items.length, listQuery.isError, listQuery.isFetching, loadNextPage, nextCursor])
 
   const categoryOptions = [
     { value: 'all', label: uiText('market_categoryAll') },
@@ -369,24 +410,8 @@ export function MCPMarketPanel({
           </Button>
         </SettingCard>
       ) : items.length === 0 ? (
-        <SettingCard divided={false} className="space-y-3 p-4">
+        <SettingCard divided={false} className="p-4">
           <SettingEmpty icon={<Webhook className="size-5" />} title={uiText('market_empty')} />
-          {listQuery.data?.nextCursor && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={listQuery.isFetching}
-                onClick={() => {
-                  setExtraItems(items)
-                  setCursor(listQuery.data!.nextCursor!)
-                }}
-              >
-                {listQuery.isFetching ? uiText('market_loading') : uiText('market_loadMore')}
-              </Button>
-            </div>
-          )}
         </SettingCard>
       ) : (
         <>
@@ -401,20 +426,14 @@ export function MCPMarketPanel({
             ))}
           </div>
 
-          {listQuery.data?.nextCursor && (
-            <div className="flex justify-center pt-1">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={listQuery.isFetching}
-                onClick={() => {
-                  setExtraItems(items)
-                  setCursor(listQuery.data!.nextCursor!)
-                }}
-              >
-                {listQuery.isFetching ? uiText('market_loading') : uiText('market_loadMore')}
-              </Button>
+          {nextCursor && (
+            <div ref={sentinelRef} className="flex h-8 items-center justify-center text-xs text-muted-foreground">
+              {listQuery.isFetching && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {uiText('market_loading')}
+                </span>
+              )}
             </div>
           )}
         </>

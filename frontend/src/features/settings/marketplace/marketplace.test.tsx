@@ -57,8 +57,10 @@ it('更新检查按本次结果提示，检查失败保留更新标志，确认�
   await check([latest], 'market_noUpdates', false)
 })
 
-it('空页允许续查，刷新仅强制拉取一次', async () => {
-  mocks.list.mockResolvedValue({ items: [], nextCursor: 'next' })
+it('空页自动续查，刷新仅强制拉取一次', async () => {
+  mocks.list
+    .mockResolvedValueOnce({ items: [], nextCursor: 'next' })
+    .mockResolvedValue({ items: [], nextCursor: '' })
   render(
     <QueryClientProvider client={new QueryClient()}>
       <TooltipProvider>
@@ -66,7 +68,6 @@ it('空页允许续查，刷新仅强制拉取一次', async () => {
       </TooltipProvider>
     </QueryClientProvider>,
   )
-  fireEvent.click(await screen.findByText('market_loadMore'))
   await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2))
   const refreshBtn = screen.getByRole('button', { name: 'market_refresh' })
   await waitFor(() => expect(refreshBtn).not.toBeDisabled())
