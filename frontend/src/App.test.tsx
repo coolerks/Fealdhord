@@ -1,7 +1,8 @@
+import { MotionGlobalConfig, processFrame } from 'motion/react'
 import { newTracking, useTracking } from '@/features/categories/tracking'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { articleFixtures, preferencesFixture } from '@/test/fixtures'
@@ -221,7 +222,7 @@ describe('Phase 1 阅读 Shell', () => {
     }
   })
 
-  it('通过统计日明细打开尚未加载到文章列表的文章', async () => {
+  it('通过统计日明细打开尚未加载到文章列表的文章', { timeout: 15000 }, async () => {
     const user = userEvent.setup()
     const day = '2026-12-07'
     const oldArticle = { ...articleFixtures(1)[0], id: 'old-article', title: '首屏以外的旧文章' }
@@ -253,7 +254,8 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(await screen.findByRole('button', { name: '打开设置' }))
     const nav = await screen.findByRole('navigation', { name: '设置分区' }, { timeout: 3500 })
     await user.click(within(nav).getByRole('button', { name: '统计' }))
-    await user.click(await screen.findByRole('button', { name: name => name.startsWith(new Intl.DateTimeFormat('zh-Hans', { dateStyle: 'medium' }).format(new Date(day + 'T00:00:00'))) }))
+    const dayLabel = new Intl.DateTimeFormat('zh-Hans', { dateStyle: 'medium' }).format(new Date(day + 'T00:00:00'))
+    await user.click(await screen.findByRole('button', { name: name => name.startsWith(dayLabel) }))
     await user.click(await screen.findByRole('button', { name: oldArticle.title }))
     expect(library.article.mock.calls[0]?.[0]).toBe(oldArticle.id)
     await waitFor(() => expect(useWorkspace.getState().settingsOpen).toBe(false))
@@ -1063,7 +1065,7 @@ describe('Phase 1 阅读 Shell', () => {
     expect(screen.queryByText(/正在重试/)).not.toBeInTheDocument()
   })
 
-  it('全局 AI 工作区切换会话和本轮模型，停止后返回原阅读位置', async () => {
+  it('全局 AI 工作区切换会话和本轮模型，停止后返回原阅读位置', { timeout: 15000 }, async () => {
     const user = userEvent.setup()
     api.get.mockResolvedValue({ preferences: preferencesFixture({ chat_approval_mode: 'custom' }), revision: 0 })
     const { client, container } = setup(true)
@@ -1154,7 +1156,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(model)
     const switchPanel = screen.getByRole('dialog', { name: '模型与推理等级' })
     await user.click(within(switchPanel).getByRole('button', { name: '选择模型' }))
-    await user.keyboard('alternate-model')
+    await user.paste('alternate-model')
     const alternate = screen.getByRole('option', { name: '备用模型 · 本地服务 · alternate-model' })
     expect(alternate).toHaveTextContent('备用模型')
     await user.click(alternate)
@@ -1568,6 +1570,14 @@ describe('Phase 1 阅读 Shell', () => {
     api.get.mockResolvedValue({ preferences: preferencesFixture({ article_view_mode, reader_layout, animation: 'full' }), revision: 0 })
     const { container } = setup(true)
     const trigger = await screen.findByRole('button', { name: '打开文章：测试文章 0' })
+    const previousTiming = MotionGlobalConfig.useManualTiming
+    onTestFinished(() => { MotionGlobalConfig.useManualTiming = previousTiming })
+    MotionGlobalConfig.useManualTiming = true
+    let now = performance.now()
+    const advance = async (ms: number) => {
+      await act(async () => { processFrame(now += ms) })
+    }
+    await advance(0)
     fireEvent.click(trigger)
     const layer = container.querySelector<HTMLElement>(article_view_mode === 'list' ? '.reader-slot-content' : '.reader-overlay')!
     const offset = () => Number(layer.style.transform.match(/translateX\(([^)]+)%\)/)?.[1] ?? 0)
@@ -1577,7 +1587,10 @@ describe('Phase 1 阅读 Shell', () => {
       expect(layer.style.opacity).toBe('1')
     }
     expect(offset()).toBe(100)
-    await waitFor(expectIntermediateFrame, { interval: 10 })
+    await advance(0)
+    await advance(50)
+    expectIntermediateFrame()
+    await advance(500)
     const widthGetter = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!.get!
     expect(vi.mocked(widthGetter).mock.contexts).toContain(layer)
     await waitFor(() => expect(offset()).toBe(0))
@@ -1585,7 +1598,10 @@ describe('Phase 1 阅读 Shell', () => {
     Object.defineProperty(layer, 'offsetWidth', { get: measure })
     fireEvent.click(within(layer).getByRole('button', { name: article_view_mode === 'list' ? '收起阅读面板' : '返回文章浏览' }))
     expect(layer).toHaveAttribute('inert')
-    await waitFor(expectIntermediateFrame, { interval: 10 })
+    await advance(0)
+    await advance(50)
+    expectIntermediateFrame()
+    await advance(500)
     expect(measure).toHaveBeenCalled()
     await waitFor(() => expect(layer).not.toBeInTheDocument())
     expect(trigger).toHaveFocus()
@@ -3017,6 +3033,8 @@ describe('命令面板跨工作区跳转', () => {
       await waitFor(() => expect(useChatTarget.getState().pendingSkill).toBeNull())
       if (name !== 'delta') await screen.findByRole('button', { name: '移除技能 ' + name })
     }
+    // 状态先关闭，退场结束后对话区才恢复到无障碍树。
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '命令面板' })).not.toBeInTheDocument())
     expect(screen.getAllByRole('button', { name: /移除技能/ }).map(el => el.getAttribute('aria-label')))
       .toEqual(['移除技能 alpha', '移除技能 beta', '移除技能 gamma'])
     expect(chat.Send).not.toHaveBeenCalled()

@@ -108,6 +108,13 @@ let themeRequest = 0
 
 export function CommandPalette() {
   const open = useWorkspace(state => state.paletteOpen)
+  const settingsOpen = useWorkspace(state => state.settingsOpen)
+  const handedOffToSettings = useRef(false)
+  // 面板退场可能晚于设置关闭，不能再抢回已交给设置页管理的焦点。
+  useEffect(() => {
+    if (open) handedOffToSettings.current = false
+    else if (settingsOpen) handedOffToSettings.current = true
+  }, [open, settingsOpen])
   const initialTab = useWorkspace(state => state.paletteInitialTab)
   const preferences = useWorkspace(state => state.preferences)
   const categoryPage = useWorkspace(state => state.categoryPage)
@@ -974,7 +981,7 @@ export function CommandPalette() {
               onCloseAutoFocus={event => {
                 event.preventDefault()
                 const state = useWorkspace.getState()
-                if (!state.settingsOpen && useChatTarget.getState().target?.kind !== 'global') {
+                if (!handedOffToSettings.current && !state.paletteOpen && !state.settingsOpen && useChatTarget.getState().target?.kind !== 'global') {
                   document.getElementById(state.preferences?.sidebar_collapsed ? 'sidebar-toggle' : 'open-command')?.focus()
                 }
               }}

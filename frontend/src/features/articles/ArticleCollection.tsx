@@ -56,6 +56,8 @@ export function ArticleCollection({ feedIcons, articles, preferences, queryKey, 
   const rangeExtractor = useCallback((range: Range) => mode === 'masonry' && retained?.queryKey === queryKey
     ? retained.indexes.filter(index => index < range.count)
     : defaultRangeExtractor(range), [mode, retained, queryKey])
+  // 上方 use no memo 已隔离可变实例，保持每次渲染读取实时布局。
+  // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer<HTMLDivElement, HTMLLIElement>({
     count: articles.length, getScrollElement: () => parent.current,
     getItemKey,

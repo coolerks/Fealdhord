@@ -2,7 +2,7 @@
 
 ## 2026-12-29 Alpha 六批验收记录
 
-[首轮验收报告](../../07-quality/alpha-acceptance.md) · [Trellis 总任务](../../../.trellis/tasks/12-29-alpha-acceptance/prd.md)。基线 d6abfa5f，六批已检查，待补实机和真实服务证据。高命中率搜索超预算、设置页 lint 错误及复跑情况见报告。首轮只记录，后续修复进展见报告。Skills 与 MCP 市场、自动更新暂缓。
+[首轮验收报告](../../07-quality/alpha-acceptance.md) · [Trellis 总任务](../../../.trellis/tasks/12-29-alpha-acceptance/prd.md)。基线 d6abfa5f，六批已检查，待补实机和真实服务证据。QA-01 至 QA-05 已处理并复测，详见报告。Skills 与 MCP 市场、自动更新暂缓。
 
 ## 原有任务记录
 

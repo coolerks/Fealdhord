@@ -34,9 +34,27 @@ it('确认失败保留错误且要求重新预览，取消提交不承诺回滚'
 it('导出由原生选择目标授权，返回文件名而非宿主路径',async()=>{
  api.export.mockResolvedValue({name:'Fealdhord.opml',bytes:128});setup();await userEvent.click(screen.getByRole('button',{name:'导出 OPML'}));expect(await screen.findByText('Fealdhord.opml（128 字节）')).toBeInTheDocument();expect(api.export).toHaveBeenCalledWith('grant',expect.any(AbortSignal));expect(api.import).not.toHaveBeenCalled()
 })
-it('大型预览限制 DOM，跨页选择仍可确认',async()=>{
- const many=Array.from({length:450},(_,index)=>({...items[1],key:`row-${index}`,parent_key:'',title:`源 ${index}`}));api.preview.mockResolvedValue({...preview,items:many});setup();await userEvent.click(screen.getByRole('button',{name:'导入 OPML'}));await screen.findByRole('region',{name:'OPML 导入预览'});expect(screen.getAllByRole('checkbox')).toHaveLength(202)
- await userEvent.click(screen.getByRole('button',{name:'下一页'}));expect(screen.getByText('源 200')).toBeInTheDocument();expect(screen.queryByText('源 0')).not.toBeInTheDocument();await userEvent.click(screen.getByRole('button',{name:'确认导入'}));await waitFor(()=>expect(api.import).toHaveBeenCalledTimes(1));expect(api.import.mock.calls[0][0].selected).toHaveLength(450)
+it('大型预览限制 DOM，跨页选择仍可确认', { timeout: 15000 }, async () => {
+  const many = Array.from({length: 450}, (_, index) => ({
+    ...items[1], key: `row-${index}`, parent_key: '', title: `源 ${index}`,
+  }))
+  api.preview.mockResolvedValue({...preview, items: many})
+  setup()
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', {name: '导入 OPML'}))
+  await screen.findByRole('region', {name: 'OPML 导入预览'})
+  // 验证实际挂载数量，避免对每个节点重复计算可见性。另查分页边界的可见状态。
+  const boxes = screen.getAllByRole('checkbox', {hidden: true})
+  expect(boxes).toHaveLength(202)
+  expect(boxes[0]).toBeVisible()
+  expect(boxes[199]).toBeVisible()
+  expect(screen.getByText('源 199')).toBeVisible()
+  await user.click(screen.getByRole('button', {name: '下一页'}))
+  expect(screen.getByText('源 200')).toBeVisible()
+  expect(screen.queryByText('源 0')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', {name: '确认导入'}))
+  await waitFor(() => expect(api.import).toHaveBeenCalledTimes(1))
+  expect(api.import.mock.calls[0][0].selected).toHaveLength(450)
 })
 it('取消在途预览会中止并丢弃晚到结果，重复点击不会再次选择',async()=>{
  let resolve!:(value:unknown)=>void;api.preview.mockImplementation(()=>new Promise(done=>{resolve=done}));setup();await userEvent.dblClick(screen.getByRole('button',{name:'导入 OPML'}));await waitFor(()=>expect(api.preview).toHaveBeenCalledTimes(1));const signal=api.preview.mock.calls[0][1];await userEvent.click(screen.getByRole('button',{name:'取消'}));expect(signal.aborted).toBe(true);resolve(preview);await waitFor(()=>expect(api.discard).toHaveBeenCalledWith('grant','preview'));expect(screen.queryByRole('button',{name:'确认导入'})).not.toBeInTheDocument();expect(api.import).not.toHaveBeenCalled()

@@ -316,6 +316,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
     return animateEntry()
   }, [fullscreen, sidebar])
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
+  const codeThemes = useMemo(
+    () => codeThemeOptions.map(option => option.value === defaultCodeTheme ? { ...option, label: t('layout_followApp') } : option),
+    [t],
+  )
   if (!preferences) return null
   const set = <K extends keyof Preferences>(key: K, value: Preferences[K]) => patch({ [key]: value })
   const title = allSections.find(section => section.id === tab)?.title
@@ -460,10 +464,6 @@ export function SettingsDialog({ sidebar, motionMode }: {
     (preferences.default_theme_density && preferences.default_theme_density !== 'default') ||
     (showWindowMaterialToggle && preferences.window_translucent_material === false)
 
-  const codeThemes = useMemo(
-    () => codeThemeOptions.map(option => option.value === defaultCodeTheme ? { ...option, label: t('layout_followApp') } : option),
-    [t],
-  )
   const body = <section ref={attachContent} className="settings-body" data-platform={platform} aria-label={title} />
   const content = createPortal(
     <div className="space-y-6">

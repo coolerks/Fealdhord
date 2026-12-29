@@ -94,8 +94,10 @@ it('编辑时回填自定义图标网址并提交更新后的地址',async()=>{
   const dialog=within(screen.getByRole('dialog',{name:'编辑订阅'}))
   const iconURL=dialog.getByRole('textbox',{name:'图标网址'})
   expect(iconURL).toHaveValue('https://cdn.example.test/old.ico')
-  await userEvent.clear(iconURL)
-  await userEvent.type(iconURL,'https://cdn.example.test/new.png')
+  const user = userEvent.setup()
+  await user.clear(iconURL)
+  await user.paste('https://cdn.example.test/new.png')
+  expect(iconURL).toHaveValue('https://cdn.example.test/new.png')
   await userEvent.click(dialog.getByRole('button',{name:'保存订阅'}))
   await waitFor(()=>expect(api.update).toHaveBeenCalledWith(
     expect.objectContaining({custom_icon_url:'https://cdn.example.test/new.png',revision:4}),

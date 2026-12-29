@@ -145,7 +145,7 @@ export const useWorkspace = create<Workspace>((set, get) => ({
       return
     }
     const active = document.activeElement
-    settingsFocusReturn = active instanceof HTMLElement && active !== document.body ? active : null
+    settingsFocusReturn = active instanceof HTMLElement && active !== document.body && !active.closest('.command-dialog') ? active : null
     const settingsPresentation = get().preferences?.settings_open_mode === 'dialog' ? 'dialog' : 'full'
     set({ settingsOpen: true, settingsPresentation, ...resolved, settingsHighlight: nextHighlight })
   },
