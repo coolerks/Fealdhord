@@ -23,7 +23,7 @@ const (
 	defaultSkillsSHBaseURL = "https://skills.sh"
 	maxSkillDownloadBytes  = 32 << 20 // 32 MiB
 	maxWellKnownIndexBytes = 4 << 20  // 4 MiB
-	maxWellKnownFiles      = 120
+	maxWellKnownFiles      = 2048
 	wellKnownDownloadConc  = 6
 	skillListCacheTTL      = 10 * time.Minute
 )
