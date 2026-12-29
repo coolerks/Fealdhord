@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as TodayService from '../../../bindings/github.com/coolerks/Fealdhord/internal/today/service'
 import type {
+  ArticleItem,
   BriefingData,
   BriefingRequest,
   EarlierRequest,
@@ -11,7 +12,17 @@ import type {
 } from '../../../bindings/github.com/coolerks/Fealdhord/internal/today/models'
 import type { SnapshotResult } from './today-types'
 
+function restoreIcons(icons: RawSnapshotResult['feed_icons']) {
+  return (article: ArticleItem): ArticleItem => {
+    const icon = icons?.[article.feed_id]
+    return icon ? { ...article, feed_icon: icon } : article
+  }
+}
+
 function normalizeSnapshot(raw: RawSnapshotResult): SnapshotResult {
+  const restore = restoreIcons(raw.feed_icons)
+  const feed = <T extends { feed_id: string; icon: string }>(row: T) =>
+    ({ ...row, icon: raw.feed_icons?.[row.feed_id] ?? row.icon })
   return {
     ...raw,
     stats: {
@@ -19,16 +30,16 @@ function normalizeSnapshot(raw: RawSnapshotResult): SnapshotResult {
       week_days: raw.stats?.week_days ?? [],
     },
     feed_pulse: {
-      active_feeds: raw.feed_pulse?.active_feeds ?? [],
-      failed_feeds: raw.feed_pulse?.failed_feeds ?? [],
+      active_feeds: (raw.feed_pulse?.active_feeds ?? []).map(feed),
+      failed_feeds: (raw.feed_pulse?.failed_feeds ?? []).map(feed),
     },
-    picks: raw.picks ?? [],
-    rare_gems: raw.rare_gems ?? [],
-    topics: (raw.topics ?? []).map(t => ({ ...t, articles: t.articles ?? [] })),
-    read_later: raw.read_later ?? [],
+    picks: (raw.picks ?? []).map(restore),
+    rare_gems: (raw.rare_gems ?? []).map(gem => ({ ...gem, article: restore(gem.article) })),
+    topics: (raw.topics ?? []).map(t => ({ ...t, articles: (t.articles ?? []).map(restore) })),
+    read_later: (raw.read_later ?? []).map(restore),
     on_this_day: raw.on_this_day ?? [],
     today_notes: raw.today_notes ?? [],
-    articles: raw.articles ?? [],
+    articles: (raw.articles ?? []).map(restore),
     active_dates: raw.active_dates ?? [],
   }
 }
@@ -47,7 +58,7 @@ export const todayAPI = {
     const res = await TodayService.EarlierArticles(req)
     return {
       ...res,
-      items: res.items ?? [],
+      items: (res.items ?? []).map(restoreIcons(res.feed_icons)),
     }
   },
   async generateBriefing(req: BriefingRequest): Promise<BriefingData> {

@@ -444,3 +444,59 @@ func TestSearchSyncRollbackAndRetry(t *testing.T) {
 		}
 	}
 }
+
+func TestUnreadTimeIndexPaginationBothDirections(t *testing.T) {
+	s := testStore(t)
+	ctx := t.Context()
+	f, err := s.EnsureFeed(ctx, "https://sample.test/sort", "Feed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 12 {
+		id, err := s.UpsertArticle(ctx, ArticleInput{FeedID: f, GUID: fmt.Sprint(i), FetchedAt: int64(i/2 + 1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i%3 == 0 {
+			if err = s.SetRead(ctx, id, true); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var asc []string
+	for _, order := range []string{"published_asc", "published_desc"} {
+		q := ArticleQuery{Scope: ArticleScope{Kind: "unread"}, Sort: order, Limit: 3}
+		var ids []string
+		for {
+			page, err := s.QueryArticles(ctx, q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, item := range page.Items {
+				if item.IsRead != 0 {
+					t.Fatal(item.ID)
+				}
+				ids = append(ids, item.ID)
+			}
+			if page.NextCursor == "" {
+				break
+			}
+			if len(ids) > 8 {
+				t.Fatal(ids)
+			}
+			q.Cursor = page.NextCursor
+		}
+		if len(ids) != 8 {
+			t.Fatal(ids)
+		}
+		if asc == nil {
+			asc = ids
+		} else {
+			for i, id := range ids {
+				if asc[7-i] != id {
+					t.Fatal(asc, ids)
+				}
+			}
+		}
+	}
+}

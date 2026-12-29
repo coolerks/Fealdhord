@@ -282,6 +282,10 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		extraCols = ",a.content_text,a.search_translated_text,a.search_feed_title"
 		out.MatchSnippets = make(map[string]*SearchSnippet)
 	}
+	if match == "" && (query.Scope.Kind == "all" || query.Scope.Kind == "unread") && query.Favorite == nil {
+		// 不依赖统计信息也能按时间顺序读取当前页，避免归档索引回表后全量排序。
+		from = "articles a INDEXED BY articles_sort"
+	}
 	if featured {
 		join += featuredJoins
 		score = "-atot.total"

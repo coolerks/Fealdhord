@@ -96,25 +96,25 @@ type BriefingRequest struct {
 }
 
 type ArticleItem struct {
-	ID            string `json:"id"`
-	FeedID        string `json:"feed_id"`
-	FeedTitle     string `json:"feed_title"`
-	FeedIcon      string `json:"feed_icon,omitempty"`
-	Title         string `json:"title"`
-	URL           string `json:"url"`
-	Author        string `json:"author,omitempty"`
-	Summary       string `json:"summary,omitempty"`
-	CoverURL      string `json:"cover_url,omitempty"`
-	CoverCacheKey string `json:"cover_cache_key,omitempty"`
-	CategoryID    string `json:"category_id,omitempty"`
-	CategoryName  string `json:"category_name,omitempty"`
-	CategoryColor string `json:"category_color,omitempty"`
-	SortAt        int64  `json:"sort_at"`
-	PublishedAt   int64  `json:"published_at"`
-	IsRead        bool   `json:"is_read"`
-	IsFavorite    bool   `json:"is_favorite"`
-	ReadMinutes   int    `json:"read_minutes"`
-	LengthBucket  string `json:"length_bucket"` // "quick" | "medium" | "deep"
+	ID                string `json:"id"`
+	FeedID            string `json:"feed_id"`
+	FeedTitle         string `json:"feed_title"`
+	FeedIcon          string `json:"feed_icon,omitempty"`
+	Title             string `json:"title"`
+	URL               string `json:"url"`
+	Author            string `json:"author,omitempty"`
+	Summary           string `json:"summary,omitempty"`
+	CoverURL          string `json:"cover_url,omitempty"`
+	CoverCacheKey     string `json:"cover_cache_key,omitempty"`
+	CategoryID        string `json:"category_id,omitempty"`
+	CategoryName      string `json:"category_name,omitempty"`
+	CategoryColor     string `json:"category_color,omitempty"`
+	SortAt            int64  `json:"sort_at"`
+	PublishedAt       int64  `json:"published_at"`
+	IsRead            bool   `json:"is_read"`
+	IsFavorite        bool   `json:"is_favorite"`
+	ReadMinutes       int    `json:"read_minutes"`
+	LengthBucket      string `json:"length_bucket"` // "quick" | "medium" | "deep"
 	Score             *int   `json:"score,omitempty"`
 	ScoreReason       string `json:"score_reason,omitempty"`
 	PickReason        string `json:"pick_reason,omitempty"`
@@ -132,9 +132,10 @@ type EarlierRequest struct {
 }
 
 type EarlierResult struct {
-	Items            []ArticleItem `json:"items"`
-	HasMore          bool          `json:"has_more"`
-	NextBeforeSortAt int64         `json:"next_before_sort_at"`
+	FeedIcons        map[string]string `json:"feed_icons,omitempty"`
+	Items            []ArticleItem     `json:"items"`
+	HasMore          bool              `json:"has_more"`
+	NextBeforeSortAt int64             `json:"next_before_sort_at"`
 }
 
 type RareGemItem struct {
@@ -206,6 +207,7 @@ type BriefingData struct {
 }
 
 type SnapshotResult struct {
+	FeedIcons         map[string]string             `json:"feed_icons,omitempty"`
 	DateKey           string                        `json:"date_key"`
 	DisplayDate       string                        `json:"display_date"`
 	Weekday           string                        `json:"weekday"`
@@ -273,25 +275,25 @@ func toArticleItem(row database.TodayArticleRow) ArticleItem {
 		coverURL = row.CoverURL
 	}
 	return ArticleItem{
-		ID:            row.ID,
-		FeedID:        row.FeedID,
-		FeedTitle:     row.FeedTitle,
-		FeedIcon:      row.FeedIcon,
-		Title:         row.Title,
-		URL:           row.URL,
-		Author:        row.Author,
-		Summary:       clipRunes(strings.TrimSpace(row.Summary), 240),
-		CoverURL:      coverURL,
-		CoverCacheKey: row.CoverCacheKey,
-		CategoryID:    row.CategoryID,
-		CategoryName:  row.CategoryName,
-		CategoryColor: row.CategoryColor,
-		SortAt:        row.SortAt,
-		PublishedAt:   row.PublishedAt,
-		IsRead:        row.IsRead,
-		IsFavorite:    row.IsFavorite,
-		ReadMinutes:   mins,
-		LengthBucket:  bucket,
+		ID:                row.ID,
+		FeedID:            row.FeedID,
+		FeedTitle:         row.FeedTitle,
+		FeedIcon:          row.FeedIcon,
+		Title:             row.Title,
+		URL:               row.URL,
+		Author:            row.Author,
+		Summary:           clipRunes(strings.TrimSpace(row.Summary), 240),
+		CoverURL:          coverURL,
+		CoverCacheKey:     row.CoverCacheKey,
+		CategoryID:        row.CategoryID,
+		CategoryName:      row.CategoryName,
+		CategoryColor:     row.CategoryColor,
+		SortAt:            row.SortAt,
+		PublishedAt:       row.PublishedAt,
+		IsRead:            row.IsRead,
+		IsFavorite:        row.IsFavorite,
+		ReadMinutes:       mins,
+		LengthBucket:      bucket,
 		Score:             row.Score,
 		ScoreReason:       clipRunes(strings.TrimSpace(row.ScoreReason), 120),
 		TranslatedTitle:   strings.TrimSpace(row.TranslatedTitle),
@@ -329,7 +331,10 @@ func (s *Service) EarlierArticles(ctx context.Context, req EarlierRequest) (Earl
 		nextBefore = r.SortAt
 	}
 	slog.DebugContext(ctx, "读取往期文章完成", "component", "today", "count", len(items), "has_more", hasMore)
+	icons := map[string]string{}
+	collectFeedIcons(icons, items)
 	return EarlierResult{
+		FeedIcons:        icons,
 		Items:            items,
 		HasMore:          hasMore,
 		NextBeforeSortAt: nextBefore,
@@ -385,6 +390,17 @@ func (s *Service) loadWindowArticles(ctx context.Context, targetDate time.Time, 
 		windowMode = "empty"
 	}
 	return rows, windowMode, effectiveStart, effectiveEnd, nil
+}
+
+// 在复制到精选、主题等模块之前按来源去重，避免重复传输 data URL。
+func collectFeedIcons(icons map[string]string, items []ArticleItem) {
+	for i := range items {
+		item := &items[i]
+		if item.FeedIcon != "" {
+			icons[item.FeedID] = item.FeedIcon
+			item.FeedIcon = ""
+		}
+	}
 }
 
 func computeFingerprint(dateKey string, items []ArticleItem) string {
@@ -444,6 +460,8 @@ func (s *Service) Snapshot(ctx context.Context, req SnapshotRequest) (SnapshotRe
 
 	since30d := targetDate.AddDate(0, 0, -30).UnixMilli()
 	freqReads, _ := s.store.ListFrequentReadFeedIDs(ctx, since30d, 15)
+	icons := map[string]string{}
+	collectFeedIcons(icons, items)
 	picks := selectPicks(items, freqReads, 6)
 
 	feedCounts30d, _ := s.store.ListFeedArticleCountsSince(ctx, feedIDs, since30d)
@@ -507,7 +525,23 @@ func (s *Service) Snapshot(ctx context.Context, req SnapshotRequest) (SnapshotRe
 		}
 	}
 
+	collectFeedIcons(icons, readLaterSlice)
+	for i := range activeFeeds {
+		f := &activeFeeds[i]
+		if f.Icon != "" {
+			icons[f.FeedID] = f.Icon
+			f.Icon = ""
+		}
+	}
+	for i := range failedFeeds {
+		f := &failedFeeds[i]
+		if f.Icon != "" {
+			icons[f.FeedID] = f.Icon
+			f.Icon = ""
+		}
+	}
 	result := SnapshotResult{
+		FeedIcons:         icons,
 		DateKey:           dateKey,
 		DisplayDate:       fmt.Sprintf("%d月%d日", targetDate.Month(), targetDate.Day()),
 		Weekday:           weekdayNames[targetDate.Weekday()],

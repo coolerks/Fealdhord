@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -283,6 +284,12 @@ func (s *Store) ImportOPML(ctx context.Context, plan ImportPlan, selected []stri
 	})
 	if err != nil {
 		return ImportReport{}, err
+	}
+	// 批量导入后由 SQLite 按需维护统计信息，导入事务已提交。
+	if out.FeedsAdded+out.FeedsRestored >= 50 {
+		if _, err := s.db.ExecContext(ctx, "PRAGMA optimize"); err != nil {
+			slog.WarnContext(ctx, "导入后维护查询统计失败", "component", "database", "code", "optimize_failed")
+		}
 	}
 	return out, nil
 }

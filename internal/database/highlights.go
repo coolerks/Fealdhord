@@ -210,12 +210,13 @@ func (s *Store) MarkHighlightOrphaned(ctx context.Context, id string, orphaned b
 	return err
 }
 
-const highlightProjection = `
+const highlightColumns = `
 		SELECT h.id, h.article_id, a.title, a.url, f.title, h.content_version, h.target_side,
 			h.target_lang, h.block_id, h.exact, h.prefix, h.suffix, h.start_offset,
 			h.color, h.note, h.orphaned, h.created_at, h.updated_at
-		FROM article_highlights h
-		JOIN articles a ON a.id = h.article_id
+		FROM article_highlights h `
+
+const highlightProjection = highlightColumns + `JOIN articles a ON a.id = h.article_id
 		JOIN feeds f ON f.id = a.feed_id `
 
 func (s *Store) queryHighlights(ctx context.Context, suffix string, args ...any) ([]HighlightRow, error) {

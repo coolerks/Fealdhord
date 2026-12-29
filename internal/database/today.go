@@ -11,23 +11,23 @@ import (
 )
 
 type TodayArticleRow struct {
-	ID            string
-	FeedID        string
-	FeedTitle     string
-	FeedIcon      string
-	Title         string
-	URL           string
-	Author        string
-	Summary       string
-	CoverURL      string
-	CoverCacheKey string
-	CategoryID    string
-	CategoryName  string
-	CategoryColor string
-	SortAt        int64
-	PublishedAt   int64
-	IsRead        bool
-	IsFavorite    bool
+	ID                string
+	FeedID            string
+	FeedTitle         string
+	FeedIcon          string
+	Title             string
+	URL               string
+	Author            string
+	Summary           string
+	CoverURL          string
+	CoverCacheKey     string
+	CategoryID        string
+	CategoryName      string
+	CategoryColor     string
+	SortAt            int64
+	PublishedAt       int64
+	IsRead            bool
+	IsFavorite        bool
 	CharCount         int
 	Score             *int
 	ScoreReason       string
@@ -75,16 +75,16 @@ type TodayFailedFeedRow struct {
 }
 
 type TodayOnThisDayItem struct {
-	Kind         string `json:"kind"` // "favorite" | "highlight" | "article"
-	PeriodLabel  string `json:"period_label"`
-	DateKey      string `json:"date_key"`
-	ArticleID    string `json:"article_id"`
-	Title        string `json:"title"`
-	FeedTitle    string `json:"feed_title"`
-	Quote        string `json:"quote,omitempty"`
-	Note         string `json:"note,omitempty"`
-	Color        string `json:"color,omitempty"`
-	HighlightID  string `json:"highlight_id,omitempty"`
+	Kind        string `json:"kind"` // "favorite" | "highlight" | "article"
+	PeriodLabel string `json:"period_label"`
+	DateKey     string `json:"date_key"`
+	ArticleID   string `json:"article_id"`
+	Title       string `json:"title"`
+	FeedTitle   string `json:"feed_title"`
+	Quote       string `json:"quote,omitempty"`
+	Note        string `json:"note,omitempty"`
+	Color       string `json:"color,omitempty"`
+	HighlightID string `json:"highlight_id,omitempty"`
 }
 
 type TodayBriefingRow struct {
@@ -165,16 +165,12 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 			a.id,
 			a.feed_id,
 			f.title,
-			COALESCE(f.icon_url, ''),
 			a.title,
 			a.url,
 			a.author,
 			a.summary,
 			COALESCE(m.url, ''),
 			COALESCE(m.cache_key, ''),
-			COALESCE((SELECT c.id FROM effective_article_categories ec JOIN categories c ON c.id=ec.category_id WHERE ec.article_id=a.id ORDER BY c.sort_position ASC, c.name ASC LIMIT 1), ''),
-			COALESCE((SELECT c.name FROM effective_article_categories ec JOIN categories c ON c.id=ec.category_id WHERE ec.article_id=a.id ORDER BY c.sort_position ASC, c.name ASC LIMIT 1), ''),
-			COALESCE((SELECT c.color FROM effective_article_categories ec JOIN categories c ON c.id=ec.category_id WHERE ec.article_id=a.id ORDER BY c.sort_position ASC, c.name ASC LIMIT 1), ''),
 			a.sort_at,
 			COALESCE(a.published_at, a.sort_at),
 			CASE WHEN COALESCE(rs.is_read, 0) = 1 THEN 1 ELSE 0 END,
@@ -183,7 +179,7 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 			COALESCE(tr.translated_title, ''),
 			COALESCE(tr.translated_summary, ''),
 			COALESCE(tr.status, '')
-		FROM articles a
+		FROM articles a INDEXED BY articles_sort
 		JOIN feeds f ON f.id = a.feed_id
 		LEFT JOIN reading_states rs ON rs.article_id = a.id
 		LEFT JOIN favorites fav ON fav.article_id = a.id
@@ -194,7 +190,12 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 		ORDER BY a.sort_at DESC, a.id DESC
 		LIMIT ?`
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -206,10 +207,9 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 		var row TodayArticleRow
 		var isRead, isFav int
 		if err := rows.Scan(
-			&row.ID, &row.FeedID, &row.FeedTitle, &row.FeedIcon,
+			&row.ID, &row.FeedID, &row.FeedTitle,
 			&row.Title, &row.URL, &row.Author, &row.Summary,
 			&row.CoverURL, &row.CoverCacheKey,
-			&row.CategoryID, &row.CategoryName, &row.CategoryColor,
 			&row.SortAt, &row.PublishedAt, &isRead, &isFav, &row.CharCount,
 			&row.TranslatedTitle, &row.TranslatedSummary, &row.TranslationStatus,
 		); err != nil {
@@ -224,6 +224,17 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 		return nil, err
 	}
 	if len(ids) > 0 {
+		if err := loadTodayIcons(ctx, tx, items); err != nil {
+			return nil, err
+		}
+		if err := loadTodayCategories(ctx, tx, ids, items); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	if len(ids) > 0 {
 		if scores, err := s.OverviewScores(ctx, ids); err == nil && len(scores) > 0 {
 			for i := range items {
 				if sc, ok := scores[items[i].ID]; ok {
@@ -235,6 +246,67 @@ func (s *Store) queryTodayArticleRows(ctx context.Context, clauses []string, arg
 		}
 	}
 	return items, nil
+}
+
+// 同源多篇共用一份图标字符串，避免逐行复制 data URL。
+func loadTodayIcons(ctx context.Context, tx *sql.Tx, items []TodayArticleRow) error {
+	feeds := make(map[string]string)
+	for _, item := range items {
+		feeds[item.FeedID] = ""
+	}
+	raw, err := json.Marshal(feeds)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT id,coalesce(icon_url,'') FROM feeds WHERE id IN (SELECT key FROM json_each(?))", string(raw))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, icon string
+		if err := rows.Scan(&id, &icon); err != nil {
+			return err
+		}
+		feeds[id] = icon
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range items {
+		items[i].FeedIcon = feeds[items[i].FeedID]
+	}
+	return nil
+}
+
+// 只为当前页解析有效分类，按与分类导航一致的顺序选取第一项。
+func loadTodayCategories(ctx context.Context, tx *sql.Tx, ids []string, items []TodayArticleRow) error {
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT ec.article_id,c.id,c.name,c.color
+ FROM effective_article_categories ec JOIN categories c ON c.id=ec.category_id
+ WHERE ec.article_id IN (SELECT value FROM json_each(?))
+ ORDER BY c.sort_position,c.name,c.id`, string(raw))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	byID := make(map[string]*TodayArticleRow, len(items))
+	for i := range items {
+		byID[items[i].ID] = &items[i]
+	}
+	for rows.Next() {
+		var article, id, name, color string
+		if err := rows.Scan(&article, &id, &name, &color); err != nil {
+			return err
+		}
+		if item := byID[article]; item != nil && item.CategoryID == "" {
+			item.CategoryID, item.CategoryName, item.CategoryColor = id, name, color
+		}
+	}
+	return rows.Err()
 }
 
 func (s *Store) FindNearestActiveDate(ctx context.Context, targetDate time.Time, excludedCategories, excludedFeeds []string) (string, error) {
@@ -252,7 +324,7 @@ func (s *Store) FindNearestActiveDate(ctx context.Context, targetDate time.Time,
 	clauses, args = appendExclusionClauses(clauses, args, excludedCategories, excludedFeeds)
 
 	var sortAt sql.NullInt64
-	err := s.db.QueryRowContext(ctx, `SELECT MAX(a.sort_at) FROM articles a JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clauses, " AND "), args...).Scan(&sortAt)
+	err := s.db.QueryRowContext(ctx, `SELECT MAX(a.sort_at) FROM articles a INDEXED BY articles_sort JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clauses, " AND "), args...).Scan(&sortAt)
 	if err == nil && sortAt.Valid && sortAt.Int64 > 0 {
 		return time.UnixMilli(sortAt.Int64).In(time.Local).Format("2006-01-02"), nil
 	}
@@ -267,7 +339,7 @@ func (s *Store) FindNearestActiveDate(ctx context.Context, targetDate time.Time,
 	argsAfter := []any{SystemKindReadLater, dayEnd}
 	clausesAfter, argsAfter = appendExclusionClauses(clausesAfter, argsAfter, excludedCategories, excludedFeeds)
 
-	err = s.db.QueryRowContext(ctx, `SELECT MIN(a.sort_at) FROM articles a JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clausesAfter, " AND "), argsAfter...).Scan(&sortAt)
+	err = s.db.QueryRowContext(ctx, `SELECT MIN(a.sort_at) FROM articles a INDEXED BY articles_sort JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clausesAfter, " AND "), argsAfter...).Scan(&sortAt)
 	if err == nil && sortAt.Valid && sortAt.Int64 > 0 {
 		return time.UnixMilli(sortAt.Int64).In(time.Local).Format("2006-01-02"), nil
 	}
@@ -300,7 +372,7 @@ func (s *Store) ListTodayActiveDates(ctx context.Context, monthStart time.Time, 
 	args := []any{SystemKindReadLater, startMs, endMs}
 	clauses, args = appendExclusionClauses(clauses, args, excludedCategories, excludedFeeds)
 
-	rows, err := s.db.QueryContext(ctx, `SELECT a.sort_at FROM articles a JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clauses, " AND "), args...)
+	rows, err := s.db.QueryContext(ctx, `SELECT a.sort_at FROM articles a INDEXED BY articles_sort JOIN feeds f ON f.id=a.feed_id WHERE `+strings.Join(clauses, " AND "), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -541,11 +613,22 @@ func (s *Store) ListReadLaterQueue(ctx context.Context, limit int) ([]TodayArtic
 	return items, rows.Err()
 }
 
+// 按高亮日期过滤后再读取文章，避免每个历史时间窗都遍历全部未归档文章。
+func (s *Store) todayHighlights(ctx context.Context, suffix string, args ...any) ([]HighlightRow, error) {
+	rows, err := s.db.QueryContext(ctx, highlightColumns+`CROSS JOIN articles a ON a.id=h.article_id
+ JOIN feeds f ON f.id=a.feed_id `+suffix, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return scanHighlightRows(rows)
+}
+
 func (s *Store) ListHighlightsOnDate(ctx context.Context, startMs, endMs int64, limit int) ([]HighlightRow, error) {
 	if limit <= 0 {
 		limit = 10
 	}
-	return s.queryHighlights(ctx, "WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND h.updated_at >= ? AND h.updated_at <= ? ORDER BY h.updated_at DESC, h.id DESC LIMIT ?", startMs, endMs, limit)
+	return s.todayHighlights(ctx, "WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND h.updated_at >= ? AND h.updated_at <= ? ORDER BY h.updated_at DESC, h.id DESC LIMIT ?", startMs, endMs, limit)
 }
 
 func (s *Store) ListOnThisDay(ctx context.Context, targetDate time.Time, limit int) ([]TodayOnThisDayItem, error) {
@@ -580,7 +663,7 @@ func (s *Store) ListOnThisDay(ctx context.Context, targetDate time.Time, limit i
 		dateKey := w.date.Format("2006-01-02")
 
 		// 1. 当天的高亮笔记
-		if hs, err := s.queryHighlights(ctx, "WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND h.created_at >= ? AND h.created_at <= ? ORDER BY h.created_at DESC LIMIT 2", dayStart, dayEnd); err == nil {
+		if hs, err := s.todayHighlights(ctx, "WHERE a.archived_at IS NULL AND f.archived_at IS NULL AND h.created_at >= ? AND h.created_at <= ? ORDER BY h.created_at DESC LIMIT 2", dayStart, dayEnd); err == nil {
 			for _, h := range hs {
 				key := "h:" + h.ID
 				if seen[key] || len(items) >= limit {
@@ -606,7 +689,7 @@ func (s *Store) ListOnThisDay(ctx context.Context, targetDate time.Time, limit i
 		fRows, err := s.db.QueryContext(ctx, `
 			SELECT a.id, a.title, f.title
 			FROM favorites fav
-			JOIN articles a ON a.id = fav.article_id
+			CROSS JOIN articles a ON a.id = fav.article_id
 			JOIN feeds f ON f.id = a.feed_id
 			WHERE a.archived_at IS NULL AND f.archived_at IS NULL
 			  AND fav.created_at >= ? AND fav.created_at <= ?
@@ -638,7 +721,7 @@ func (s *Store) ListOnThisDay(ctx context.Context, targetDate time.Time, limit i
 		if w.label != "上周今天" && len(items) < limit {
 			aRows, err := s.db.QueryContext(ctx, `
 				SELECT a.id, a.title, f.title
-				FROM articles a
+				FROM articles a INDEXED BY articles_sort
 				JOIN feeds f ON f.id = a.feed_id
 				WHERE a.archived_at IS NULL AND f.archived_at IS NULL
 				  AND COALESCE(f.system_kind, '') != ?
@@ -694,7 +777,7 @@ func (s *Store) ListFeedPulse(ctx context.Context, startMs, endMs int64, exclude
 			COALESCE(f.icon_url, ''),
 			COUNT(a.id) AS total,
 			SUM(CASE WHEN COALESCE(rs.is_read, 0) = 0 THEN 1 ELSE 0 END) AS unread
-		FROM articles a
+		FROM articles a INDEXED BY articles_sort
 		JOIN feeds f ON f.id = a.feed_id
 		LEFT JOIN reading_states rs ON rs.article_id = a.id
 		WHERE `+strings.Join(clauses, " AND ")+`

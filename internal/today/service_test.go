@@ -179,3 +179,56 @@ func TestGenerateBriefingAndCache(t *testing.T) {
 		t.Fatalf("expected fresh cached briefing in snapshot, got %+v", snap.Briefing)
 	}
 }
+
+func TestSnapshotBatchCategoriesIconsAndHistory(t *testing.T) {
+	s, raw := openTestStore(t)
+	ctx := t.Context()
+	now := time.Date(2026, 12, 13, 14, 0, 0, 0, time.Local)
+	svc := New(s, nil)
+	svc.nowFunc = func() time.Time { return now }
+	seedFeed(t, raw, "f", "Feed", "https://example.test/rss")
+	if _, err := raw.Exec("UPDATE feeds SET icon_url='icon' WHERE id='f'"); err != nil {
+		t.Fatal(err)
+	}
+	seedArticle(t, raw, "current", "f", "one", "body", now)
+	seedArticle(t, raw, "other", "f", "two", "body", now.Add(-time.Hour))
+	seedArticle(t, raw, "past", "f", "old", "body", now.AddDate(-1, 0, 0))
+	for _, name := range []string{"B", "A", "C"} {
+		cat, err := s.CreateCategory(ctx, name, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = s.SetMembership(ctx, "current", cat, "manual", "included", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snap, err := svc.Snapshot(ctx, SnapshotRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snap.Articles) != 2 || snap.Articles[0].CategoryName != "A" || snap.Articles[1].CategoryID != "" || snap.FeedIcons["f"] != "icon" || snap.Articles[0].FeedIcon != "" {
+		t.Fatal(snap.Articles, snap.FeedIcons)
+	}
+	if len(snap.OnThisDay) == 0 || snap.OnThisDay[0].ArticleID != "past" {
+		t.Fatal(snap.OnThisDay)
+	}
+	past := now.AddDate(-1, 0, 0).UnixMilli()
+	if _, err = raw.Exec("INSERT INTO favorites(article_id,created_at) VALUES('other',?)", past); err != nil {
+		t.Fatal(err)
+	}
+	h, err := s.CreateHighlight(ctx, database.HighlightInput{ArticleID: "current", TargetSide: "original", BlockID: "b0", Exact: "body", Color: "#fde68a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = raw.Exec("UPDATE article_highlights SET created_at=? WHERE id=?", past, h.ID); err != nil {
+		t.Fatal(err)
+	}
+	history, err := s.ListOnThisDay(ctx, now, 6)
+	if err != nil || len(history) != 3 || history[0].HighlightID != h.ID || history[1].ArticleID != "other" || history[2].ArticleID != "past" {
+		t.Fatal(history, err)
+	}
+	earlier, err := svc.EarlierArticles(ctx, EarlierRequest{BeforeSortAt: now.UnixMilli()})
+	if err != nil || earlier.FeedIcons["f"] != "icon" {
+		t.Fatal(earlier, err)
+	}
+}

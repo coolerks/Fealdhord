@@ -82,6 +82,7 @@ export interface EarlierRequest {
 }
 
 export interface EarlierResult {
+    "feed_icons"?: { [_ in string]?: string } | null;
     "items": ArticleItem[] | null;
     "has_more": boolean;
     "next_before_sort_at": number;
@@ -130,6 +131,7 @@ export interface SnapshotRequest {
 }
 
 export interface SnapshotResult {
+    "feed_icons"?: { [_ in string]?: string } | null;
     "date_key": string;
     "display_date": string;
     "weekday": string;
