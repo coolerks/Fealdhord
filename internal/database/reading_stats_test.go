@@ -265,7 +265,7 @@ func TestStatsV44UpgradeAndChatBranchUsage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	article, err := old.UpsertArticle(ctx, ArticleInput{FeedID: feed, GUID: "old"})
+	article, _, err := upsertArticle(ctx, old.queries, ArticleInput{FeedID: feed, GUID: "old"})
 	if err != nil {
 		t.Fatal(err)
 	}

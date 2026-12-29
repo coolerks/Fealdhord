@@ -171,7 +171,7 @@ func TestArticleTranslationStoreAndUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open raw sqlite: %v", err)
 	}
-	stmts := append(dropArticleSummarySchema(), []string{
+	stmts := append(dropTranslationUpgradeSchemas(), []string{
 		"DROP TABLE notification_inbox",
 		"ALTER TABLE notification_article_events DROP COLUMN refresh_batch_id",
 		`DROP TABLE article_translation_progress`,
@@ -286,7 +286,7 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	for _, statement := range append(dropArticleSummarySchema(), []string{
+	for _, statement := range append(dropTranslationUpgradeSchemas(), []string{
 		"DROP TABLE notification_inbox",
 		"ALTER TABLE notification_article_events DROP COLUMN refresh_batch_id",
 		"DROP TABLE article_translation_progress",
@@ -364,4 +364,12 @@ func TestTranslationCheckpointMigrationPreservesV26Cache(t *testing.T) {
 	if err != nil || source.ReaderSourceVersion != doc.SourceVersion {
 		t.Fatalf("source version not filled durably: %+v %v", source, err)
 	}
+}
+
+// 回退迁移记账时同时移除 v56 新增的 FTS 表、触发器和列。
+func dropTranslationUpgradeSchemas() []string {
+	return append(dropArticleSummarySchema(),
+		"DROP TRIGGER articles_fts_insert", "DROP TRIGGER articles_fts_delete", "DROP TRIGGER articles_fts_update",
+		"DROP TABLE article_fts", "ALTER TABLE articles DROP COLUMN search_translated_text",
+		"ALTER TABLE articles DROP COLUMN search_feed_title", "ALTER TABLE articles DROP COLUMN search_extra_cjk")
 }

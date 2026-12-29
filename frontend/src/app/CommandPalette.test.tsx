@@ -114,6 +114,23 @@ describe('CommandPalette regressions', () => {
     clearRecentPaletteEntries()
   })
 
+  it('skips preview counts and opens all matches with relevance ordering', async () => {
+    mocks.articlesList.mockResolvedValue({ items: [{ id: 'a', title: 'Palette match' }], hasMore: true })
+    renderPalette()
+    useWorkspace.setState({ searchTimeRange: 'today', readFilter: 'unread', favoriteFilter: 'favorites',
+      searchSourceFilter: { kind: 'feed', id: 'old' }, sort: 'oldest' })
+    try {
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Palette' } })
+      await waitFor(() => expect(mocks.articlesList.mock.calls.some(([q]) => q.search === 'Palette' && q.limit === 5 && q.skip_total)).toBe(true))
+      await userEvent.click(await screen.findByText('在主列表中查看全部结果'))
+      expect(useWorkspace.getState()).toMatchObject({ search: 'Palette', searchOpen: true, searchTimeRange: 'all',
+        searchScopeOverride: 'all', searchSourceFilter: null, sort: 'relevance', readFilter: 'all', favoriteFilter: 'all' })
+    } finally {
+      useWorkspace.getState().resetSearchFilters()
+      useWorkspace.setState({ searchOpen: false, search: '', sort: 'relevance' })
+    }
+  })
+
   it('carries the article result query even when the list has another search', async () => {
     mocks.articlesList.mockResolvedValue({ items: [{ id: 'a', title: 'Palette match' }], hasMore: false })
     renderPalette()

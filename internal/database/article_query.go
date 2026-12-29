@@ -27,15 +27,16 @@ type ArticleScope struct {
 	ID   string `json:"id,omitempty"`
 }
 type ArticleQuery struct {
-	Scope    ArticleScope `json:"scope"`
-	Search   string       `json:"search,omitempty"`
-	Read     string       `json:"read,omitempty"`
-	Favorite *bool        `json:"favorite,omitempty"`
-	Since    string       `json:"since,omitempty"`
-	Until    string       `json:"until,omitempty"`
-	Sort     string       `json:"sort"`
-	Cursor   string       `json:"cursor,omitempty"`
-	Limit    int          `json:"limit,omitempty"`
+	Scope     ArticleScope `json:"scope"`
+	SkipTotal bool         `json:"skip_total,omitempty"`
+	Search    string       `json:"search,omitempty"`
+	Read      string       `json:"read,omitempty"`
+	Favorite  *bool        `json:"favorite,omitempty"`
+	Since     string       `json:"since,omitempty"`
+	Until     string       `json:"until,omitempty"`
+	Sort      string       `json:"sort"`
+	Cursor    string       `json:"cursor,omitempty"`
+	Limit     int          `json:"limit,omitempty"`
 }
 
 func parseArticleTimeBound(raw string, endOfDay bool) (int64, bool, error) {
@@ -139,6 +140,7 @@ func NormalizeArticleQuery(query ArticleQuery) (ArticleQuery, error) {
 func queryHash(query ArticleQuery) string {
 	query.Cursor = ""
 	query.Limit = 0
+	query.SkipTotal = false
 	data, _ := json.Marshal(query)
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
@@ -268,10 +270,12 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if query.Favorite != nil && !*query.Favorite {
 		conditions = append(conditions, "fav.article_id IS NULL")
 	}
-	join, score := "", "0.0"
+	from, join, score := "articles a", "", "0.0"
+	summary := "substr(a.summary,1,500)"
 	extraCols := ",'','',''"
 	if match != "" {
-		join = " JOIN article_fts ON article_fts.rowid=a.rowid "
+		from = searchFrom
+		summary = "a.summary"
 		conditions = append(conditions, "article_fts MATCH ?", "article_fts.rank MATCH '"+articleFTSRankExpr+"'")
 		args = append(args, match)
 		score = "article_fts.rank"
@@ -303,29 +307,39 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		}
 	}
 	scanLimit := query.Limit + 1
-	if match != "" {
+	countTotal := match != "" && query.Cursor == "" && !query.SkipTotal
+	if parsed.NeedsPostCheck {
 		scanLimit = 1001
 	}
 	projection := ""
 	if featured {
 		projection = ",ar.importance,ar.relevance,ar.reason,ar.evaluated_at"
 	}
-	statement := `SELECT a.id,a.title,a.url,a.author,substr(a.summary,1,500),a.sort_at,a.feed_id,f.title,
- COALESCE(r.is_read,0),CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END,
- m.url,m.width,m.height,m.alt,a.revision,` + score + extraCols + projection + `
- FROM articles a JOIN feeds f ON f.id=a.feed_id JOIN article_query_birth birth ON birth.article_id=a.id
+	started := time.Now()
+	source := ` FROM ` + from + `  JOIN feeds f ON f.id=a.feed_id JOIN article_query_birth birth ON birth.article_id=a.id
  LEFT JOIN reading_states r ON r.article_id=a.id LEFT JOIN favorites fav ON fav.article_id=a.id
  LEFT JOIN article_media m ON m.article_id=a.id AND m.status='ready' ` + join + `
- WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY ` + order + ` LIMIT ?`
+ WHERE ` + strings.Join(conditions, " AND ")
+	// 无需复核时只统计有界候选，正文仅随当前页返回。
+	if countTotal && !parsed.NeedsPostCheck {
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM (SELECT 1 "+source+" LIMIT 1001)", args...).Scan(&out.TotalCount); err != nil {
+			return out, err
+		}
+		out.SearchLimited = out.TotalCount > 1000
+		out.TotalCount = min(out.TotalCount, 1000)
+		countTotal = false
+	}
+	statement := `SELECT a.id,a.title,a.url,a.author,` + summary + `,a.sort_at,a.feed_id,f.title,
+ COALESCE(r.is_read,0),CASE WHEN fav.article_id IS NULL THEN 0 ELSE 1 END,
+ m.url,m.width,m.height,m.alt,a.revision,` + score + extraCols + projection + `
+ ` + source + ` ORDER BY ` + order + ` LIMIT ?`
 	args = append(args, scanLimit)
-	started := time.Now()
 	rows, err := tx.QueryContext(ctx, statement, args...)
 	if err != nil {
 		return out, err
 	}
 	scanned := 0
 	last := cursor
-	countTotal := match != "" && query.Cursor == ""
 	pageFull := false
 	for rows.Next() {
 		row := sqlc.ListArticlesRow{}
@@ -386,6 +400,12 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		last.At = row.SortAt
 		last.ID = row.ID
 		last.Rank = rank
+		if match != "" && len(row.Summary) > 500 {
+			chars := []rune(row.Summary)
+			if len(chars) > 500 {
+				row.Summary = string(chars[:500])
+			}
+		}
 		out.Items = append(out.Items, row)
 		if featured {
 			out.Featured[row.ID] = assessment

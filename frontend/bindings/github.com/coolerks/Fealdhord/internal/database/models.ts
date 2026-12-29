@@ -73,6 +73,7 @@ export interface ArticleFeedStat {
 
 export interface ArticleQuery {
     "scope": ArticleScope;
+    "skip_total"?: boolean;
     "search"?: string;
     "read"?: string;
     "favorite"?: boolean | null;

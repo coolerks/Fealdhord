@@ -59,6 +59,10 @@ func nullTime(value *int64) sql.NullInt64 {
 	return sql.NullInt64{Int64: *value, Valid: true}
 }
 func (s *Store) transaction(ctx context.Context, work func(*sqlc.Queries) error) error {
+	return s.withWriteTx(ctx, func(q *sqlc.Queries, _ *sql.Tx) error { return work(q) })
+}
+
+func (s *Store) withWriteTx(ctx context.Context, work func(*sqlc.Queries, *sql.Tx) error) error {
 	s.write.Lock()
 	defer s.write.Unlock()
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -66,7 +70,7 @@ func (s *Store) transaction(ctx context.Context, work func(*sqlc.Queries) error)
 		return err
 	}
 	defer tx.Rollback()
-	if err := work(s.queries.WithTx(tx)); err != nil {
+	if err := work(s.queries.WithTx(tx), tx); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -134,13 +138,17 @@ func articleHash(input ArticleInput) string {
 type identity struct{ kind, value string }
 
 func (s *Store) UpsertArticle(ctx context.Context, input ArticleInput) (id string, err error) {
-	err = s.transaction(ctx, func(q *sqlc.Queries) error { id, _, err = upsertArticle(ctx, q, input); return err })
+	err = s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
+		id, _, err = upsertArticle(ctx, q, input)
+		if err != nil || id == "" {
+			return err
+		}
+		return syncArticleSearchExtraTx(ctx, tx, id)
+	})
 	if err != nil {
 		return "", err
 	}
-	if id != "" {
-		s.syncArticleSearchExtra(ctx, id)
-	}
+
 	return id, nil
 }
 

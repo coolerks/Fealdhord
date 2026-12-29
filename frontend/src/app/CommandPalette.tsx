@@ -251,6 +251,7 @@ export function CommandPalette() {
           search: debouncedQuery,
           sort: 'relevance',
           limit: activeTab === 'articles' ? 20 : 5,
+          skip_total: true,
         },
         signal,
       ),
@@ -1340,17 +1341,16 @@ export function CommandPalette() {
                         searchOpen: true,
                         searchScopeOverride: 'all',
                         searchSourceFilter: null,
+                        searchTimeRange: 'all',
+                        readFilter: 'all',
+                        favoriteFilter: 'all',
+                        sort: 'relevance',
                       })
                       requestAnimationFrame(() => document.getElementById('article-search')?.focus())
                     }}
                   >
                     <Search className="size-4 shrink-0 text-primary" />
                     <span className="min-w-0 flex-1 truncate text-primary">{t('search_viewAllResults')}</span>
-                    {articlesQuery.data?.totalCount !== undefined && (
-                      <span className="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {t(articlesQuery.data.searchLimited ? 'search_foundLimited' : 'search_found', { total: String(articlesQuery.data.totalCount) })}
-                      </span>
-                    )}
                   </CommandItem>
                 )}
               </CommandGroup>

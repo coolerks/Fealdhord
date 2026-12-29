@@ -260,24 +260,12 @@ func ftsQuote(text string) string {
 	return `"` + strings.ReplaceAll(text, `"`, `""`) + `"`
 }
 
-func ftsColumnPrefix(field string) string {
-	switch field {
-	case "title":
-		return "{title search_translated_text} : "
-	case "author":
-		return "author : "
-	case "summary":
-		return "{summary search_translated_text} : "
-	case "feed":
-		return "search_feed_title : "
-	default:
-		return ""
-	}
-}
+// 固定 FTS 先于文章表，避免缺少统计信息时逐篇执行 MATCH。
+const searchFrom = "article_fts CROSS JOIN articles a ON a.rowid=article_fts.rowid"
 
 func compileClauseFTS(clause searchClause) string {
 	parts := make([]string, 0, len(clause.Terms))
-	colPrefix := ftsColumnPrefix(clause.Field)
+
 	for _, segment := range clause.Terms {
 		chars := []rune(segment)
 		if !isCJK(chars[0]) {
@@ -289,11 +277,8 @@ func compileClauseFTS(clause searchClause) string {
 				token += "*"
 				cjkToken += "*"
 			}
-			if colPrefix != "" {
-				parts = append(parts, "("+colPrefix+token+")")
-			} else {
-				parts = append(parts, "("+token+" OR {cjk_terms search_extra_cjk} : "+cjkToken+")")
-			}
+			// 混排词在 unicode61 中可能和相邻汉字连成一个词，字段归属在复核时判断。
+			parts = append(parts, "("+token+" OR {cjk_terms search_extra_cjk} : "+cjkToken+")")
 			continue
 		}
 		if len(chars) == 1 {
@@ -313,6 +298,14 @@ func compileClauseFTS(clause searchClause) string {
 	return "(" + strings.Join(parts, " AND ") + ")"
 }
 
+// 无字段的普通非 CJK 词由同一 FTS 表达式处理正向和排除匹配。
+func (c searchClause) ftsOnly() bool {
+	return c.Field == "" && !c.Phrase && !slices.ContainsFunc(c.Terms, func(term string) bool {
+		r, _ := utf8.DecodeRuneInString(term)
+		return isCJK(r)
+	})
+}
+
 func parseSearchQuery(query string) (parsedSearch, error) {
 	if !utf8.ValidString(query) || utf8.RuneCountInString(query) > 512 {
 		return parsedSearch{}, ErrInvalidInput
@@ -321,31 +314,28 @@ func parseSearchQuery(query string) (parsedSearch, error) {
 	if len(clauses) == 0 {
 		return parsedSearch{}, nil
 	}
-	posParts := []string{}
+	var posParts, excluded []string
 	needsPostCheck := false
 	for _, clause := range clauses {
+		only := clause.ftsOnly()
+		needsPostCheck = needsPostCheck || !only
 		if clause.Negated {
-			needsPostCheck = true
+			if only {
+				excluded = append(excluded, compileClauseFTS(clause))
+			}
 			continue
 		}
-		if clause.Phrase || clause.Field != "" {
-			needsPostCheck = true
-		}
-		for _, term := range clause.Terms {
-			first, _ := utf8.DecodeRuneInString(term)
-			if isCJK(first) {
-				needsPostCheck = true
-			}
-		}
-		if expr := compileClauseFTS(clause); expr != "" {
-			posParts = append(posParts, expr)
-		}
+		posParts = append(posParts, compileClauseFTS(clause))
 	}
 	if len(posParts) == 0 {
 		return parsedSearch{Clauses: clauses, NeedsPostCheck: needsPostCheck}, nil
 	}
+	match := strings.Join(posParts, " AND ")
+	if len(excluded) > 0 {
+		match = "(" + match + ") NOT (" + strings.Join(excluded, " OR ") + ")"
+	}
 	return parsedSearch{
-		FTSMatch:       strings.Join(posParts, " AND "),
+		FTSMatch:       match,
 		Clauses:        clauses,
 		NeedsPostCheck: needsPostCheck,
 	}, nil
@@ -384,8 +374,20 @@ func clauseMatchesText(text string, clause searchClause) bool {
 		}
 		return false
 	}
+	var segments []string
 	for _, term := range clause.Terms {
-		if !strings.Contains(lower, term) {
+		first, _ := utf8.DecodeRuneInString(term)
+		if isCJK(first) {
+			if !strings.Contains(lower, term) {
+				return false
+			}
+			continue
+		}
+		if segments == nil {
+			segments = searchSegments(lower)
+		}
+		prefix := utf8.RuneCountInString(term) >= 2
+		if !slices.ContainsFunc(segments, func(word string) bool { return word == term || (prefix && strings.HasPrefix(word, term)) }) {
 			return false
 		}
 	}
@@ -397,6 +399,10 @@ func matchesParsedSearch(doc searchDoc, parsed parsedSearch) bool {
 		return true
 	}
 	for _, clause := range parsed.Clauses {
+		// 普通词已由 FTS 确认，保留其重音折叠规则。
+		if clause.ftsOnly() {
+			continue
+		}
 		target := docFieldText(doc, clause.Field)
 		hit := clauseMatchesText(target, clause)
 		if clause.Negated {
@@ -596,7 +602,7 @@ func (s *Store) Search(ctx context.Context, query string, limit int) (SearchResu
 		return result, nil
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT a.id,a.title,a.author,a.summary,a.content_text,a.search_translated_text,a.search_feed_title
-FROM article_fts JOIN articles a ON a.rowid=article_fts.rowid
+FROM `+searchFrom+`
 WHERE article_fts MATCH ? AND a.archived_at IS NULL
 ORDER BY bm25(article_fts,5,2,2,1,1,4,2,1),a.sort_at DESC,a.id DESC LIMIT 1001`, parsed.FTSMatch)
 	if err != nil {
@@ -647,10 +653,7 @@ func composeSearchTranslatedText(title, summary string) string {
 	return title + "\n" + summary
 }
 
-func syncArticleSearchExtraTx(ctx context.Context, exec interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-	ExecContext(context.Context, string, ...any) (sql.Result, error)
-}, articleID string) error {
+func syncArticleSearchExtraTx(ctx context.Context, exec *sql.Tx, articleID string) error {
 	var feedTitle, translated string
 	err := exec.QueryRowContext(ctx, `SELECT
 		COALESCE((SELECT f.title FROM feeds f WHERE f.id=a.feed_id), ''),
@@ -674,65 +677,10 @@ func syncArticleSearchExtraTx(ctx context.Context, exec interface {
 	extraCJK := CJKTerms(translated + "\n" + feedTitle)
 	_, err = exec.ExecContext(ctx, `UPDATE articles SET search_feed_title=?, search_translated_text=?, search_extra_cjk=? WHERE id=?`,
 		feedTitle, translated, extraCJK, articleID)
+	if err != nil {
+		slog.ErrorContext(ctx, "同步搜索索引失败，回滚写入", "component", "database", "article_id", articleID, "code", "search_sync")
+	}
 	return err
-}
-
-func (s *Store) syncArticleSearchExtra(ctx context.Context, articleID string) {
-	if articleID == "" {
-		return
-	}
-	s.write.Lock()
-	defer s.write.Unlock()
-	if err := syncArticleSearchExtraTx(ctx, s.db, articleID); err != nil {
-		slog.WarnContext(ctx, "同步文章搜索扩展索引失败", "component", "database", "article_id", articleID, "error", err)
-	}
-}
-
-func (s *Store) syncArticlesSearchExtra(ctx context.Context, articleIDs []string) {
-	if len(articleIDs) == 0 {
-		return
-	}
-	s.write.Lock()
-	defer s.write.Unlock()
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		slog.WarnContext(ctx, "批量同步文章搜索扩展索引开启事务失败", "component", "database", "count", len(articleIDs), "error", err)
-		return
-	}
-	defer tx.Rollback()
-	for _, id := range articleIDs {
-		if id == "" {
-			continue
-		}
-		if err := syncArticleSearchExtraTx(ctx, tx, id); err != nil {
-			slog.WarnContext(ctx, "批量同步文章搜索扩展索引失败", "component", "database", "article_id", id, "error", err)
-			return
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		slog.WarnContext(ctx, "批量同步文章搜索扩展索引提交失败", "component", "database", "count", len(articleIDs), "error", err)
-	}
-}
-
-func (s *Store) syncFeedArticlesSearchExtra(ctx context.Context, feedID, feedTitle string) {
-	if feedID == "" {
-		return
-	}
-	s.write.Lock()
-	defer s.write.Unlock()
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		slog.WarnContext(ctx, "同步订阅文章搜索索引开启事务失败", "component", "database", "feed_id", feedID, "error", err)
-		return
-	}
-	defer tx.Rollback()
-	if err := syncFeedArticlesSearchExtraTx(ctx, tx, feedID, feedTitle); err != nil {
-		slog.WarnContext(ctx, "同步订阅文章搜索索引失败", "component", "database", "feed_id", feedID, "error", err)
-		return
-	}
-	if err := tx.Commit(); err != nil {
-		slog.WarnContext(ctx, "同步订阅文章搜索索引提交失败", "component", "database", "feed_id", feedID, "error", err)
-	}
 }
 
 func syncFeedArticlesSearchExtraTx(ctx context.Context, tx *sql.Tx, feedID, feedTitle string) error {
@@ -834,6 +782,9 @@ func (s *Store) RebuildSearchIndex(ctx context.Context) error {
 		return err
 	}
 	if err = backfillArticleSearchExtra(ctx, tx); err != nil {
+		return err
+	}
+	if _, err = tx.ExecContext(ctx, "PRAGMA optimize"); err != nil {
 		return err
 	}
 	return tx.Commit()

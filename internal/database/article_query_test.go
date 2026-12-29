@@ -173,8 +173,20 @@ func TestSearchCandidateLimitDoesNotPretendExhaustion(t *testing.T) {
 	ctx := context.Background()
 	f, _ := s.EnsureFeed(ctx, "https://example.test/candidates", "候选")
 	for i := range 1002 {
-		if _, err := s.UpsertArticle(ctx, ArticleInput{FeedID: f, GUID: fmt.Sprint(i), Title: "并发和发控与控制", FetchedAt: int64(i + 1)}); err != nil {
+		if _, err := s.UpsertArticle(ctx, ArticleInput{FeedID: f, GUID: fmt.Sprint(i), Title: "news 并发和发控与控制", FetchedAt: int64(i + 1)}); err != nil {
 			t.Fatal(err)
+		}
+	}
+	for _, skip := range []bool{false, true} {
+		q := ArticleQuery{Search: "news", Limit: 5, SkipTotal: skip}
+		page, err := s.QueryArticles(ctx, q)
+		if err != nil || len(page.Items) != 5 || page.NextCursor == "" || (!skip && (page.TotalCount != 1000 || !page.SearchLimited)) || (skip && page.TotalCount != 0) {
+			t.Fatal(skip, page, err)
+		}
+		q.Cursor = page.NextCursor
+		next, err := s.QueryArticles(ctx, q)
+		if err != nil || len(next.Items) != 5 || next.Items[0].ID == page.Items[4].ID || next.TotalCount != 0 {
+			t.Fatal(next, err)
 		}
 	}
 	query := ArticleQuery{Search: "并发控制", Limit: 2}
@@ -347,5 +359,88 @@ func TestSearchV2TranslatedPrefixOperatorsSnippetsAndCount(t *testing.T) {
 	page, err = s.QueryArticles(ctx, ArticleQuery{Scope: ArticleScope{Kind: "all"}, Search: "author:Research"})
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != art2 {
 		t.Fatalf("author: 字段搜索失败: items=%d err=%v", len(page.Items), err)
+	}
+}
+
+func TestSearchFullSummaryAndMixedFieldsAgreeWithBatch(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	f, err := s.EnsureFeed(ctx, "https://sample.test/rss", "日报Tech")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.UpsertArticle(ctx, ArticleInput{FeedID: f, GUID: "one", Title: "解读AGI news chair", Author: "作者Bob", Summary: strings.Repeat("长", 501) + "关键词DeepLearn", Text: "agentic", FetchedAt: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for term, want := range map[string]int{"title:AGI": 1, "title:解读AGI": 1, "title:Bob": 0, "feed:tech": 1, "author:bo": 1, "summary:关键词": 1, "summary:deep": 1, "news -关键词": 0, "news -ai": 1, "news -cha": 0, "news -title:agi": 0, "news -agent": 0, "news -title:agent": 1, "ai": 0} {
+		q := ArticleQuery{Search: term, Scope: ArticleScope{Kind: "all"}}
+		page, err := s.QueryArticles(ctx, q)
+		if err != nil || page.TotalCount != want || len(page.Items) != want {
+			t.Fatalf("%s list=%d total=%d err=%v", term, len(page.Items), page.TotalCount, err)
+		}
+		if want == 1 && (page.Items[0].ID != id || len([]rune(page.Items[0].Summary)) != 500) {
+			t.Fatal(term)
+		}
+		ids, err := s.findUnreadIDsForQuery(ctx, q, nil, "sort_at")
+		if err != nil || len(ids) != want || want == 1 && ids[0] != id {
+			t.Fatalf("%s batch=%v err=%v", term, ids, err)
+		}
+	}
+}
+
+func TestSearchSyncRollbackAndRetry(t *testing.T) {
+	s := testStore(t)
+	ctx := context.Background()
+	f, err := s.EnsureFeed(ctx, "https://sample.test/rss", "Daily")
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := ArticleInput{FeedID: f, GUID: "one", Title: "original", FetchedAt: 100}
+	id, err := s.UpsertArticle(ctx, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := s.CurrentTranslationSource(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := sqlc.SaveArticleTranslationParams{ArticleID: id, TargetLang: "zh-CN", SourceMode: "summary", ContentHash: src.ContentHash, DetectedLang: "en", Status: "completed", TranslatedTitle: "译文", BlocksJson: "[]", UpdatedAt: 200}
+	if _, err = s.db.Exec("CREATE TRIGGER fail_sync BEFORE UPDATE OF search_feed_title ON articles BEGIN SELECT RAISE(ABORT,'sync failed'); END"); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SaveCurrentArticleTranslation(ctx, tr); err == nil {
+		t.Fatal("索引失败仍返回成功")
+	}
+	if _, err = s.GetArticleTranslation(ctx, id, "zh-CN", "summary"); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+	input.GUID = "two"
+	input.Title = "second"
+	if _, err = s.UpsertArticle(ctx, input); err == nil {
+		t.Fatal("文章写入未回滚")
+	}
+	sub, err := s.GetSubscription(ctx, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.UpdateSubscription(ctx, f, sub.Revision, SubscriptionInput{URL: sub.URL, Title: "Changed"}); err == nil {
+		t.Fatal("改名未回滚")
+	}
+	sub, err = s.GetSubscription(ctx, f)
+	if err != nil || sub.Title != "Daily" {
+		t.Fatal(sub.Title, err)
+	}
+	if _, err = s.db.Exec("DROP TRIGGER fail_sync"); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SaveCurrentArticleTranslation(ctx, tr); err != nil {
+		t.Fatal(err)
+	}
+	for term, want := range map[string]int{"second": 0, "title:译文": 1, "feed:daily": 1} {
+		page, err := s.QueryArticles(ctx, ArticleQuery{Search: term})
+		if err != nil || page.TotalCount != want {
+			t.Fatal(term, page.TotalCount, err)
+		}
 	}
 }

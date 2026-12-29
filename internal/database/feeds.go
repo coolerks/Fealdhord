@@ -23,14 +23,14 @@ type Subscription struct {
 	CategoryIDs                                                                        []string
 }
 type SubscriptionInput struct {
-	ApplyExisting                                     *bool
-	IconData                                          *string
-	CustomIconURL, ReaderOpenMode, AutoTranslateMode  string
-	AutoReadMode, AutoReadBasis                       string
-	AutoReadDays                                      *int64
-	AutoReadSkipFavorites                             *bool
-	URL, Title, SiteURL, Description                  string
-	CategoryIDs                                       []string
+	ApplyExisting                                    *bool
+	IconData                                         *string
+	CustomIconURL, ReaderOpenMode, AutoTranslateMode string
+	AutoReadMode, AutoReadBasis                      string
+	AutoReadDays                                     *int64
+	AutoReadSkipFavorites                            *bool
+	URL, Title, SiteURL, Description                 string
+	CategoryIDs                                      []string
 }
 type FeedCheck struct {
 	At, Next           int64
@@ -224,7 +224,7 @@ func saveDetails(ctx context.Context, q *sqlc.Queries, id string, revision int64
 	}
 	return setCategories(ctx, q, id, input.CategoryIDs)
 }
-func commitFeed(ctx context.Context, q *sqlc.Queries, id, expectedURL string, items []ArticleInput, check FeedCheck, notify bool) ([]string, error) {
+func commitFeed(ctx context.Context, q *sqlc.Queries, tx *sql.Tx, id, expectedURL string, items []ArticleInput, check FeedCheck, notify bool) ([]string, error) {
 	current, err := q.GetFeed(ctx, id)
 	if err != nil {
 		return nil, err
@@ -254,6 +254,9 @@ func commitFeed(ctx context.Context, q *sqlc.Queries, id, expectedURL string, it
 				return nil, err
 			}
 		}
+		if err := syncArticleSearchExtraTx(ctx, tx, articleID); err != nil {
+			return nil, err
+		}
 		ids = append(ids, articleID)
 	}
 	at, next := sql.NullInt64{Int64: check.At, Valid: true}, sql.NullInt64{Int64: check.Next, Valid: true}
@@ -268,14 +271,14 @@ func commitFeed(ctx context.Context, q *sqlc.Queries, id, expectedURL string, it
 	return ids, err
 }
 func (s *Store) CommitFeed(ctx context.Context, id, expectedURL string, items []ArticleInput, check FeedCheck) (ids []string, err error) {
-	err = s.transaction(ctx, func(q *sqlc.Queries) error {
-		ids, err = commitFeed(ctx, q, id, expectedURL, items, check, true)
+	err = s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
+		ids, err = commitFeed(ctx, q, tx, id, expectedURL, items, check, true)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	s.syncArticlesSearchExtra(ctx, ids)
+
 	return ids, nil
 }
 func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, items []ArticleInput, check FeedCheck) (id string, err error) {
@@ -283,7 +286,7 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 	if err != nil {
 		return "", err
 	}
-	err = s.transaction(ctx, func(q *sqlc.Queries) error {
+	err = s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
 		row, loadErr := q.GetFeedByURL(ctx, input.URL)
 		if loadErr == nil {
 			id = row.ID
@@ -310,16 +313,11 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 		} else {
 			return loadErr
 		}
-		var committedIDs []string
-		committedIDs, err = commitFeed(ctx, q, id, input.URL, items, check, false)
-		_ = committedIDs
+		_, err := commitFeed(ctx, q, tx, id, input.URL, items, check, false)
 		return err
 	})
 	if err != nil {
 		return "", err
-	}
-	if len(items) > 0 {
-		s.syncFeedArticlesSearchExtra(ctx, id, input.Title)
 	}
 	return id, nil
 }
@@ -328,8 +326,8 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 	if err != nil {
 		return err
 	}
-	titleChanged := false
-	err = s.transaction(ctx, func(q *sqlc.Queries) error {
+
+	err = s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
 		old, err := q.GetFeed(ctx, id)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -345,7 +343,7 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		titleChanged = old.Title != input.Title
+
 		categoriesChanged := false
 		if input.CategoryIDs != nil {
 			previous, err := q.ListFeedCategories(ctx, id)
@@ -366,6 +364,11 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 		if err := saveDetails(ctx, q, id, revision, input); err != nil {
 			return err
 		}
+		if old.Title != input.Title {
+			if err := syncFeedArticlesSearchExtraTx(ctx, tx, id, input.Title); err != nil {
+				return err
+			}
+		}
 		if categoriesChanged && (input.ApplyExisting == nil || *input.ApplyExisting) {
 			if err := q.RemoveInheritedMemberships(ctx, id); err != nil {
 				return err
@@ -375,9 +378,7 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 		}
 		return nil
 	})
-	if err == nil && titleChanged {
-		s.syncFeedArticlesSearchExtra(ctx, id, input.Title)
-	}
+
 	return err
 }
 func (s *Store) RestoreSubscription(ctx context.Context, id string, revision int64) error {

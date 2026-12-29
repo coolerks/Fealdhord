@@ -162,11 +162,16 @@ func (s *Store) AppendTranslationProgress(ctx context.Context, input sqlc.Append
 }
 
 func (s *Store) SaveArticleTranslation(ctx context.Context, params sqlc.SaveArticleTranslationParams) error {
-	if err := s.queries.SaveArticleTranslation(ctx, params); err != nil {
+	return s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
+		return saveIndexedTranslation(ctx, q, tx, params)
+	})
+}
+func saveIndexedTranslation(ctx context.Context, q *sqlc.Queries, tx *sql.Tx, params sqlc.SaveArticleTranslationParams) error {
+	if err := q.SaveArticleTranslation(ctx, params); err != nil {
 		return err
 	}
 	if params.SourceMode == "summary" {
-		s.syncArticleSearchExtra(ctx, params.ArticleID)
+		return syncArticleSearchExtraTx(ctx, tx, params.ArticleID)
 	}
 	return nil
 }
@@ -192,7 +197,7 @@ func (s *Store) SaveArticleTitleTranslation(ctx context.Context, params sqlc.Sav
 }
 
 func (s *Store) saveCurrentArticleTranslation(ctx context.Context, params sqlc.SaveArticleTranslationParams, onlyIfMissing bool) error {
-	err := s.transaction(ctx, func(q *sqlc.Queries) error {
+	return s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
 		source, err := q.GetCurrentTranslationSource(ctx, params.ArticleID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrConflict
@@ -215,33 +220,31 @@ func (s *Store) saveCurrentArticleTranslation(ctx context.Context, params sqlc.S
 				return err
 			}
 		}
-		if err := q.SaveArticleTranslation(ctx, params); err != nil || params.SourceMode == "summary" {
+		if err := saveIndexedTranslation(ctx, q, tx, params); err != nil || params.SourceMode == "summary" {
 			return err
 		}
 		return q.ClearTranslationProgress(ctx, sqlc.ClearTranslationProgressParams{
 			ArticleID: params.ArticleID, TargetLang: params.TargetLang, SourceMode: params.SourceMode,
 		})
 	})
-	if err == nil && params.SourceMode == "summary" {
-		s.syncArticleSearchExtra(ctx, params.ArticleID)
-	}
-	return err
 }
 
 func (s *Store) DeleteArticleTranslations(ctx context.Context, articleID, targetLang string) error {
-	var err error
-	if targetLang == "" {
-		err = s.queries.DeleteAllArticleTranslations(ctx, articleID)
-	} else {
-		err = s.queries.DeleteArticleTranslations(ctx, sqlc.DeleteArticleTranslationsParams{
-			ArticleID:  articleID,
-			TargetLang: targetLang,
-		})
-	}
-	if err == nil {
-		s.syncArticleSearchExtra(ctx, articleID)
-	}
-	return err
+	return s.withWriteTx(ctx, func(q *sqlc.Queries, tx *sql.Tx) error {
+		var err error
+		if targetLang == "" {
+			err = q.DeleteAllArticleTranslations(ctx, articleID)
+		} else {
+			err = q.DeleteArticleTranslations(ctx, sqlc.DeleteArticleTranslationsParams{
+				ArticleID:  articleID,
+				TargetLang: targetLang,
+			})
+		}
+		if err != nil {
+			return err
+		}
+		return syncArticleSearchExtraTx(ctx, tx, articleID)
+	})
 }
 
 // NextArticleForTranslation 返回最近窗口内需要后台自动翻译的一篇文章 ID。

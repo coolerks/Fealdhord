@@ -67,10 +67,10 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 		args = append(args, *beforeMillis)
 	}
 
-	join := ""
+	from, join := "articles a", ""
 	extraCols := "'','','','','',''"
 	if match != "" {
-		join += " JOIN article_fts ON article_fts.rowid=a.rowid "
+		from = searchFrom
 		conditions = append(conditions, "article_fts MATCH ?")
 		args = append(args, match)
 		extraCols = "a.title,a.author,a.summary,a.content_text,a.search_translated_text,a.search_feed_title"
@@ -93,7 +93,7 @@ func (s *Store) findUnreadIDsForQuery(ctx context.Context, raw ArticleQuery, bef
 	}
 
 	statement := `SELECT a.id, ` + extraCols + `
- FROM articles a
+ FROM ` + from + `
  JOIN feeds f ON f.id=a.feed_id
  LEFT JOIN reading_states r ON r.article_id=a.id
  LEFT JOIN favorites fav ON fav.article_id=a.id ` + join + `

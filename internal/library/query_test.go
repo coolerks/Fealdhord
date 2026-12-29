@@ -27,6 +27,10 @@ func TestQueryDTOHighlightsAndSafeCursorError(t *testing.T) {
 	if article.FeedID != f || len(article.TitleMatches) != 1 || article.TitleMatches[0].Start != 2 || article.TitleMatches[0].End != 4 {
 		t.Fatal(article)
 	}
+	preview := service.Query(ctx, QueryRequest{Scope: database.ArticleScope{Kind: "all"}, Search: "title:Go", Sort: "relevance", Limit: 5, SkipTotal: true})
+	if !preview.OK || preview.Data.TotalCount != 0 || len(preview.Data.Items) != 1 || preview.Data.Items[0].ID != article.ID || result.Data.TotalCount != 1 {
+		t.Fatal(preview, result)
+	}
 	failed := service.Query(ctx, QueryRequest{Cursor: "tampered"})
 	if failed.OK || failed.Error == nil || failed.Error.Code != "CursorExpired" {
 		t.Fatal(failed)

@@ -40,7 +40,7 @@ func TestArticleAIUpgradeRetainsValidProfilesAndExistingUsage(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now()
-	id, err := old.UpsertArticle(ctx, ArticleInput{FeedID: feed, GUID: "article", Text: "原文"})
+	id, _, err := upsertArticle(ctx, old.queries, ArticleInput{FeedID: feed, GUID: "article", Text: "原文"})
 	if err != nil {
 		t.Fatal(err)
 	}
