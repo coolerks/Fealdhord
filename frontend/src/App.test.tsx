@@ -797,7 +797,7 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(importButton)
     const editor = within(await screen.findByRole('dialog', { name: '编辑 Skill' }))
     expect(editor.getByText('references')).toBeInTheDocument()
-    expect(editor.getByTitle('references/faq.md')).toBeInTheDocument()
+    expect(editor.getByText('faq.md')).toBeInTheDocument()
     expect(saveSkillPackage).not.toHaveBeenCalled()
     await user.click(editor.getByRole('button', { name: '保存 Skill' }))
     await waitFor(() => expect(saveSkillPackage).toHaveBeenCalledWith(expect.objectContaining({ markdown, importId: 'preview' })))

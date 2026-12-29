@@ -1,11 +1,16 @@
 import { useUI } from '@/i18n'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { FileTypeIcon } from '@/components/FileTypeIcon'
 import { FieldError } from '@/components/ui/field'
 import { Textarea } from '@/components/ui/textarea'
+import { SimpleTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { SkillFilePreview } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
+
+const DEFAULT_TREE_WIDTH = 240
+const MIN_TREE_WIDTH = 160
+const MAX_TREE_WIDTH = 460
 
 export interface SkillTreeFileEntry {
   path: string
@@ -107,6 +112,39 @@ export function SkillFileTreeViewer({
   const [fileCache, setFileCache] = useState<Record<string, SkillFilePreview>>({})
   const [loadingPath, setLoadingPath] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string>()
+  const [treeWidth, setTreeWidth] = useState(DEFAULT_TREE_WIDTH)
+  const [isResizing, setIsResizing] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const dragStateRef = useRef<{ startX: number; startWidth: number } | null>(null)
+
+  function clampTreeWidth(next: number) {
+    const containerWidth = containerRef.current?.clientWidth ?? 0
+    const maxWidth = containerWidth > 0 ? Math.min(MAX_TREE_WIDTH, Math.floor(containerWidth * 0.65)) : MAX_TREE_WIDTH
+    return Math.max(MIN_TREE_WIDTH, Math.min(Math.max(MIN_TREE_WIDTH, maxWidth), Math.round(next)))
+  }
+
+  function handleSplitterPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragStateRef.current = { startX: event.clientX, startWidth: treeWidth }
+    setIsResizing(true)
+  }
+
+  function handleSplitterPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragStateRef.current
+    if (!drag) return
+    setTreeWidth(clampTreeWidth(drag.startWidth + (event.clientX - drag.startX)))
+  }
+
+  function handleSplitterPointerEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!dragStateRef.current) return
+    dragStateRef.current = null
+    setIsResizing(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
 
   function toggleDir(dirPath: string) {
     setCollapsedDirs(prev => {
@@ -144,22 +182,24 @@ export function SkillFileTreeViewer({
         const isOpen = !collapsedDirs.has(node.path)
         return (
           <li key={node.path}>
-            <button
-              type="button"
-              onClick={() => toggleDir(node.path)}
-              style={{ paddingLeft }}
-              className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs text-foreground/85 transition-colors hover:bg-muted/60"
-            >
-              <ChevronRight
-                className={cn(
-                  'size-3.5 shrink-0 text-muted-foreground transition-transform',
-                  isOpen && 'rotate-90',
-                )}
-                aria-hidden="true"
-              />
-              <FileTypeIcon name={node.name} isDir open={isOpen} className="size-4" />
-              <span className="truncate">{node.name}</span>
-            </button>
+            <SimpleTooltip content={node.path} side="right">
+              <button
+                type="button"
+                onClick={() => toggleDir(node.path)}
+                style={{ paddingLeft }}
+                className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs text-foreground/85 transition-colors hover:bg-muted/60"
+              >
+                <ChevronRight
+                  className={cn(
+                    'size-3.5 shrink-0 text-muted-foreground transition-transform',
+                    isOpen && 'rotate-90',
+                  )}
+                  aria-hidden="true"
+                />
+                <FileTypeIcon name={node.name} isDir open={isOpen} className="size-4" />
+                <span className="truncate">{node.name}</span>
+              </button>
+            </SimpleTooltip>
             {isOpen && node.children.length > 0 && (
               <ul className="space-y-0.5">{renderTree(node.children, depth + 1)}</ul>
             )}
@@ -169,30 +209,30 @@ export function SkillFileTreeViewer({
       const active = selectedPath === node.path
       return (
         <li key={node.path}>
-          <button
-            type="button"
-            onClick={() => void selectFile(node.path)}
-            style={{ paddingLeft }}
-            className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md py-1.5 pr-2 text-left text-xs transition-colors',
-              active
-                ? 'bg-primary/12 font-medium text-primary'
-                : 'text-foreground/85 hover:bg-muted/60',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-1.5">
-              {allDirs.length > 0 && (
-                <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
+          <SimpleTooltip content={node.path} side="right">
+            <button
+              type="button"
+              onClick={() => void selectFile(node.path)}
+              style={{ paddingLeft }}
+              className={cn(
+                'flex w-full items-center justify-between gap-2 rounded-md py-1.5 pr-2 text-left text-xs transition-colors',
+                active
+                  ? 'bg-primary/12 font-medium text-primary'
+                  : 'text-foreground/85 hover:bg-muted/60',
               )}
-              <FileTypeIcon name={node.name} className="size-4" />
-              <span className="truncate" title={node.path}>
-                {node.name}
+            >
+              <span className="flex min-w-0 items-center gap-1.5">
+                {allDirs.length > 0 && (
+                  <span className="inline-block size-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <FileTypeIcon name={node.name} className="size-4" />
+                <span className="truncate">{node.name}</span>
               </span>
-            </span>
-            <span className="shrink-0 text-[11px] font-normal text-muted-foreground/80 tabular-nums">
-              {formatFileSize(node.size)}
-            </span>
-          </button>
+              <span className="shrink-0 text-[11px] font-normal text-muted-foreground/80 tabular-nums">
+                {formatFileSize(node.size)}
+              </span>
+            </button>
+          </SimpleTooltip>
         </li>
       )
     })
@@ -200,13 +240,16 @@ export function SkillFileTreeViewer({
 
   return (
     <div
+      ref={containerRef}
+      style={{ '--skill-tree-width': `${treeWidth}px` } as CSSProperties}
       className={cn(
-        'grid min-h-0 overflow-hidden rounded-lg border border-border/75 bg-card sm:grid-cols-[220px_minmax(0,1fr)]',
+        'flex min-h-0 flex-col overflow-hidden rounded-lg border border-border/75 bg-card sm:flex-row',
+        isResizing && 'select-none',
         heightClass,
       )}
     >
       {/* 左侧树形目录 */}
-      <div className="flex min-h-0 flex-col border-b border-border/60 bg-muted/20 sm:border-r sm:border-b-0">
+      <div className="flex min-h-0 flex-col border-b border-border/60 bg-muted/20 sm:w-(--skill-tree-width) sm:shrink-0 sm:border-b-0">
         <div className="flex h-9 shrink-0 items-center border-b border-border/50 px-3 text-xs font-medium text-muted-foreground">
           {uiText('market_skillFiles')} ({files.length})
         </div>
@@ -215,13 +258,48 @@ export function SkillFileTreeViewer({
         </div>
       </div>
 
+      {/* 可拖动分割条 */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={uiText('market_skillFiles')}
+        aria-valuemin={MIN_TREE_WIDTH}
+        aria-valuemax={MAX_TREE_WIDTH}
+        aria-valuenow={treeWidth}
+        tabIndex={0}
+        onPointerDown={handleSplitterPointerDown}
+        onPointerMove={handleSplitterPointerMove}
+        onPointerUp={handleSplitterPointerEnd}
+        onPointerCancel={handleSplitterPointerEnd}
+        onDoubleClick={() => setTreeWidth(DEFAULT_TREE_WIDTH)}
+        onKeyDown={event => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault()
+            setTreeWidth(w => clampTreeWidth(w - 16))
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault()
+            setTreeWidth(w => clampTreeWidth(w + 16))
+          } else if (event.key === 'Home') {
+            event.preventDefault()
+            setTreeWidth(DEFAULT_TREE_WIDTH)
+          }
+        }}
+        className={cn(
+          'relative hidden w-px shrink-0 cursor-col-resize touch-none bg-border/60 transition-colors hover:bg-primary/60 focus-visible:bg-primary focus-visible:outline-none sm:block',
+          'after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-[""]',
+          isResizing && 'bg-primary/70',
+        )}
+      />
+
       {/* 右侧内容区 */}
-      <div className="flex min-h-0 flex-col bg-background">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-3">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <FileTypeIcon name={selectedPath} className="size-4" />
-            <span className="truncate text-xs font-medium text-foreground">{selectedPath}</span>
-          </span>
+          <SimpleTooltip content={selectedPath}>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <FileTypeIcon name={selectedPath} className="size-4" />
+              <span className="truncate text-xs font-medium text-foreground">{selectedPath}</span>
+            </span>
+          </SimpleTooltip>
           {activeFile?.truncated && (
             <span className="text-[11px] text-amber-600 dark:text-amber-400">{uiText('market_skillTruncated')}</span>
           )}

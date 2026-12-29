@@ -252,14 +252,14 @@ export function SkillMarketPanel({
                       </span>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center gap-1">
-                          <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary" title={item.name}>
+                          <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
                             {item.name}
                           </h4>
                           {item.isOfficial && (
                             <BadgeCheck className="size-3.5 shrink-0 text-sky-500" aria-hidden="true" />
                           )}
                         </div>
-                        <p className="truncate font-mono text-[11px] text-muted-foreground" title={item.source}>
+                        <p className="truncate font-mono text-[11px] text-muted-foreground">
                           {item.source}
                         </p>
                       </div>

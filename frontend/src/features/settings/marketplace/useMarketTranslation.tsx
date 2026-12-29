@@ -245,17 +245,17 @@ export function TranslatedMarketText({
   return (
     <div className="space-y-1">
       {effectiveMode === 'translated' && translated && !isSame ? (
-        <p className={className} title={trimmed}>{translated}</p>
+        <p className={className}>{translated}</p>
       ) : effectiveMode === 'bilingual' && translated && !isSame ? (
         <>
-          <p className={className} title={translated}>{translated}</p>
-          <p className={cn('text-[11px] leading-relaxed text-muted-foreground/80', originalClassName)} title={trimmed}>
+          <p className={className}>{translated}</p>
+          <p className={cn('text-[11px] leading-relaxed text-muted-foreground/80', originalClassName)}>
             {trimmed}
           </p>
         </>
       ) : (
         <div className="flex items-start gap-1.5">
-          <p className={cn('min-w-0 flex-1', className)} title={trimmed}>{trimmed}</p>
+          <p className={cn('min-w-0 flex-1', className)}>{trimmed}</p>
           {mode !== 'off' && isPending && (
             <Loader2 className="mt-0.5 size-3 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
           )}

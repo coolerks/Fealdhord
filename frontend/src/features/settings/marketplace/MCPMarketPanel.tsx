@@ -76,7 +76,7 @@ function MCPMarketCard({
             <MarketServerIcon icon={item.icon} name={item.name} />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1">
-                <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary" title={item.name}>
+                <h4 className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
                   {item.name}
                 </h4>
                 {isVerified && (
