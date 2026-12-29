@@ -49,10 +49,41 @@ type clientConnection struct {
 }
 
 func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {
+	if config.AttemptID != "" {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithCancel(ctx)
+		a.mu.Lock()
+		if a.attemptCancels == nil {
+			a.attemptCancels = make(map[string]context.CancelFunc)
+		}
+		a.attemptCancels[config.AttemptID] = cancel
+		a.mu.Unlock()
+		defer func() {
+			cancel()
+			a.mu.Lock()
+			delete(a.attemptCancels, config.AttemptID)
+			a.mu.Unlock()
+		}()
+	}
 	a.clientEdit.Lock()
 	defer a.clientEdit.Unlock()
 	config.Paused = false
 	return a.connectMCP(ctx, config)
+}
+
+func (a *Platform) CancelMCPConnect(attemptID string) bool {
+	if attemptID == "" {
+		return false
+	}
+	a.mu.Lock()
+	cancel, ok := a.attemptCancels[attemptID]
+	a.mu.Unlock()
+	if !ok {
+		return false
+	}
+	cancel()
+	slog.Info("已手动终止 MCP 连接尝试", "component", "appagent", "attempt_id", attemptID)
+	return true
 }
 
 func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {

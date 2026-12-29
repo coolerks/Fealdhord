@@ -26,10 +26,13 @@ const (
 )
 
 type skillImport struct {
-	skill   Skill
-	dir     string
-	expires time.Time
-	prior   [32]byte
+	skill        Skill
+	dir          string
+	expires      time.Time
+	prior        [32]byte
+	source       *SkillSource
+	isUpdate     bool
+	nameConflict bool
 }
 
 func validSkillRevision(id string) bool {
@@ -336,6 +339,9 @@ func (a *Platform) finishSkillImport(input Skill) (Skill, error) {
 	if err != nil {
 		return Skill{}, errors.New("StorageError")
 	}
+	if pending.nameConflict {
+		return Skill{}, errors.New("SkillNameConflict")
+	}
 	if (value.Name == pending.skill.Name && stamp != pending.prior) || (value.Name != pending.skill.Name && stamp != [32]byte{}) {
 		return Skill{}, errors.New("SkillChanged")
 	}
@@ -346,6 +352,18 @@ func (a *Platform) finishSkillImport(input Skill) (Skill, error) {
 	}
 	value.Revision, value.Resources = rand.Text(), pending.skill.Resources
 	value.Icon, value.Color = input.Icon, input.Color
+	if pending.source != nil {
+		src := *pending.source
+		now := time.Now().UTC().Format(time.RFC3339)
+		if pending.isUpdate && pending.skill.Source != nil && pending.skill.Source.InstalledAt != "" {
+			src.InstalledAt = pending.skill.Source.InstalledAt
+		}
+		if src.InstalledAt == "" {
+			src.InstalledAt = now
+		}
+		src.UpdatedAt = now
+		value.Source = &src
+	}
 	destination := a.skillDirectory(value)
 	if err := os.Rename(pending.dir, destination); err != nil {
 		return Skill{}, errors.New("StorageError")

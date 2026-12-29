@@ -12,14 +12,26 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as marketplace$0 from "../marketplace/models.js";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function AnswerQuestion(id: string, answers: $models.UserQuestionAnswer[] | null, cancelled: boolean): $CancellablePromise<boolean> {
     return $Call.ByID(716453335, id, answers, cancelled);
 }
 
+export function CancelMCPConnect(attemptID: string): $CancellablePromise<boolean> {
+    return $Call.ByID(4160652753, attemptID);
+}
+
 export function CancelSkillImport(id: string): $CancellablePromise<void> {
     return $Call.ByID(4280134697, id);
+}
+
+export function CheckSkillUpdates(): $CancellablePromise<$models.SkillUpdateStatus[] | null> {
+    return $Call.ByID(3198245078);
 }
 
 export function ConnectMCP(config: $models.ClientConfig): $CancellablePromise<$models.ClientStatus> {
@@ -42,12 +54,20 @@ export function ForgetMCP(name: string): $CancellablePromise<void> {
     return $Call.ByID(2794015476, name);
 }
 
+export function GetMCPMarketServer(provider: string, id: string): $CancellablePromise<marketplace$0.MCPMarketItem> {
+    return $Call.ByID(710630082, provider, id);
+}
+
 export function Grants(): $CancellablePromise<$models.MCPGrant[] | null> {
     return $Call.ByID(408844190);
 }
 
 export function ImportSkill(): $CancellablePromise<$models.Skill> {
     return $Call.ByID(3099533909);
+}
+
+export function ListMCPMarket(query: marketplace$0.MCPMarketQuery): $CancellablePromise<marketplace$0.MCPMarketListResult> {
+    return $Call.ByID(1562166175, query);
 }
 
 export function MCPClientLogs(id: string, attempt: boolean): $CancellablePromise<$models.MCPClientLog[] | null> {
@@ -76,6 +96,14 @@ export function PendingPlans(): $CancellablePromise<$models.PendingPlan[] | null
 
 export function PendingQuestions(): $CancellablePromise<$models.PendingQuestion[] | null> {
     return $Call.ByID(3521160645);
+}
+
+export function PreviewMarketSkill(source: string, skillID: string): $CancellablePromise<$models.SkillMarketPreview> {
+    return $Call.ByID(3564437924, source, skillID);
+}
+
+export function ReadSkillImportFile(importID: string, relPath: string): $CancellablePromise<$models.SkillFilePreview> {
+    return $Call.ByID(1968567209, importID, relPath);
 }
 
 export function RecentAudit(): $CancellablePromise<$models.AuditEntry[] | null> {
@@ -124,6 +152,10 @@ export function SaveToolPermission(id: string, mode: string): $CancellablePromis
 
 export function SaveToolPermissions(changes: $models.ToolPermissionChange[] | null): $CancellablePromise<void> {
     return $Call.ByID(2116358662, changes);
+}
+
+export function SearchSkillMarket(query: string, limit: number): $CancellablePromise<marketplace$0.SkillSearchResult> {
+    return $Call.ByID(1938080942, query, limit);
 }
 
 export function SetSkillEnabled(name: string, enabled: boolean): $CancellablePromise<$models.Skill> {

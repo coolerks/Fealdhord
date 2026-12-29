@@ -1,0 +1,31 @@
+{
+  "id": "skills-mcp-marketplace",
+  "name": "skills-mcp-marketplace",
+  "title": "Skills 与 MCP 市场及 AI 生态集成",
+  "description": "接入 skills.sh、ravitemer/mcp-registry 与 Official MCP Registry，提供应用市场式浏览、人工安全确认安装、Skill 检查更新、MCP 实时安装日志与终止，以及 AI 搜索/安装工具与聊天 OpenUI 市场卡片。",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P1",
+  "creator": "moyok",
+  "assignee": "moyok",
+  "createdAt": "2026-12-29",
+  "completedAt": null,
+  "branch": "main",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "internal/marketplace/",
+    "internal/appagent/",
+    "frontend/src/features/settings/",
+    "frontend/src/features/chat/openui/"
+  ],
+  "notes": "2026-12-29 启动实施：已完成三大数据源接口实测与方案确认，先推进后端与单测，再推进前端市场界面、OpenUI 卡片与十语国际化。",
+  "meta": {}
+}

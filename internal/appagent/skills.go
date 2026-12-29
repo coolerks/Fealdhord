@@ -17,6 +17,15 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
+type SkillSource struct {
+	Provider    string `json:"provider"`
+	ID          string `json:"id"`
+	Repo        string `json:"repo,omitempty"`
+	Hash        string `json:"hash,omitempty"`
+	InstalledAt string `json:"installedAt,omitempty"`
+	UpdatedAt   string `json:"updatedAt,omitempty"`
+}
+
 type Skill struct {
 	Name        string          `json:"name"`
 	Description string          `json:"description"`
@@ -29,6 +38,7 @@ type Skill struct {
 	Icon        string          `json:"icon,omitempty"`
 	Color       string          `json:"color,omitempty"`
 	Builtin     bool            `json:"builtin,omitempty"`
+	Source      *SkillSource    `json:"source,omitempty"`
 }
 
 // JSON can expand each input byte and also stores the parsed front matter.
@@ -118,6 +128,9 @@ func (a *Platform) saveSkillInput(input Skill) (Skill, error) {
 		return Skill{}, errors.New("SkillChanged")
 	}
 	value.Icon, value.Color = input.Icon, input.Color
+	if prior.Source != nil {
+		value.Source = prior.Source
+	}
 	if prior.Revision != "" && prior.Markdown == value.Markdown {
 		value.Revision = prior.Revision
 		return a.storeSkill(value)
@@ -366,6 +379,7 @@ func readSkillMetadata(path string) (Skill, error) {
 	}
 	value.Resources = stored.Resources
 	value.Icon, value.Color = stored.Icon, stored.Color
+	value.Source = stored.Source
 	return value, nil
 }
 

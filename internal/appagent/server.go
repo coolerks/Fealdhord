@@ -26,6 +26,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/coolerks/Fealdhord/internal/aiconfig"
+	"github.com/coolerks/Fealdhord/internal/marketplace"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -108,12 +109,22 @@ type Platform struct {
 	clientLogs     map[string]*clientLogBuffer
 	clientAttempts map[string]*clientLogBuffer
 	attemptOrder   []string
+	attemptCancels map[string]context.CancelFunc
+	market         *marketplace.Service
 }
 
 func NewPlatform(registry *Registry, dir string) *Platform {
-	a := &Platform{registry: registry, dir: dir, clients: make(map[string]*clientConnection), credentials: aiconfig.SystemCredentials{}}
+	a := &Platform{
+		registry:       registry,
+		dir:            dir,
+		clients:        make(map[string]*clientConnection),
+		credentials:    aiconfig.SystemCredentials{},
+		attemptCancels: make(map[string]context.CancelFunc),
+		market:         marketplace.NewService(marketplace.Options{CacheDir: dir}),
+	}
 	a.cleanSkillPackages()
 	registry.auditDir = dir
+	registerMarketplaceTools(registry, a)
 	a.state.Config.Port = 8769
 	var stored serverSettings
 	if dir != "" {
@@ -141,6 +152,10 @@ func (a *Platform) Shutdown() {
 	if a.stopRequests != nil {
 		a.stopRequests()
 		a.stopRequests = nil
+	}
+	for id, cancel := range a.attemptCancels {
+		cancel()
+		delete(a.attemptCancels, id)
 	}
 	if a.server != nil {
 		_ = a.server.Close()

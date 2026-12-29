@@ -27,32 +27,44 @@ type ClientValue struct {
 	Stored bool   `json:"stored,omitempty"`
 }
 
+type MCPClientSource struct {
+	Provider      string `json:"provider"`
+	ServerID      string `json:"serverId"`
+	CanonicalID   string `json:"canonicalId,omitempty"`
+	Version       string `json:"version,omitempty"`
+	InstallMethod string `json:"installMethod,omitempty"`
+	Homepage      string `json:"homepage,omitempty"`
+	Repository    string `json:"repository,omitempty"`
+	InstalledAt   string `json:"installedAt,omitempty"`
+}
+
 type ClientConfig struct {
-	Paused            bool          `json:"paused,omitempty"`
-	ToolHints         []string      `json:"toolHints,omitempty"`
-	ID                string        `json:"id,omitempty"`
-	Name              string        `json:"name"`
-	Endpoint          string        `json:"endpoint"`
-	Command           string        `json:"command"`
-	Args              []string      `json:"args"`
-	Environment       []ClientValue `json:"environment,omitempty"`
-	WorkingDirectory  string        `json:"workingDirectory,omitempty"`
-	Headers           []ClientValue `json:"headers,omitempty"`
-	StartupTimeout    int           `json:"startupTimeout,omitempty"`
-	ConnectionTimeout int           `json:"connectionTimeout,omitempty"`
-	ToolTimeout       int           `json:"toolTimeout,omitempty"`
-	LogLevel          string        `json:"logLevel,omitempty"`
-	ProxyHost         string        `json:"proxyHost,omitempty"`
-	ProxyPort         string        `json:"proxyPort,omitempty"`
-	ProxyUsername     string        `json:"proxyUsername,omitempty"`
-	ProxyPassword     string        `json:"proxyPassword,omitempty"`
-	ProxyPasswordSet  bool          `json:"proxyPasswordSet,omitempty"`
-	InjectProxyEnv    bool          `json:"injectProxyEnv,omitempty"`
-	SkipTLSVerify     bool          `json:"skipTLSVerify,omitempty"`
-	ConnectionRetries *int          `json:"connectionRetries,omitempty"`
-	Bearer            string        `json:"bearer,omitempty"`
-	AttemptID         string        `json:"attemptId,omitempty"`
-	NewConnection     bool          `json:"newConnection,omitempty"`
+	Paused            bool             `json:"paused,omitempty"`
+	ToolHints         []string         `json:"toolHints,omitempty"`
+	ID                string           `json:"id,omitempty"`
+	Name              string           `json:"name"`
+	Endpoint          string           `json:"endpoint"`
+	Command           string           `json:"command"`
+	Args              []string         `json:"args"`
+	Environment       []ClientValue    `json:"environment,omitempty"`
+	WorkingDirectory  string           `json:"workingDirectory,omitempty"`
+	Headers           []ClientValue    `json:"headers,omitempty"`
+	StartupTimeout    int              `json:"startupTimeout,omitempty"`
+	ConnectionTimeout int              `json:"connectionTimeout,omitempty"`
+	ToolTimeout       int              `json:"toolTimeout,omitempty"`
+	LogLevel          string           `json:"logLevel,omitempty"`
+	ProxyHost         string           `json:"proxyHost,omitempty"`
+	ProxyPort         string           `json:"proxyPort,omitempty"`
+	ProxyUsername     string           `json:"proxyUsername,omitempty"`
+	ProxyPassword     string           `json:"proxyPassword,omitempty"`
+	ProxyPasswordSet  bool             `json:"proxyPasswordSet,omitempty"`
+	InjectProxyEnv    bool             `json:"injectProxyEnv,omitempty"`
+	SkipTLSVerify     bool             `json:"skipTLSVerify,omitempty"`
+	ConnectionRetries *int             `json:"connectionRetries,omitempty"`
+	Bearer            string           `json:"bearer,omitempty"`
+	AttemptID         string           `json:"attemptId,omitempty"`
+	NewConnection     bool             `json:"newConnection,omitempty"`
+	Source            *MCPClientSource `json:"source,omitempty"`
 	legacy            bool
 	logSecrets        []string
 	SecretRef         string `json:"secretRef,omitempty"`
