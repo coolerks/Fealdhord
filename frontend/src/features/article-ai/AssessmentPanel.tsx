@@ -181,10 +181,12 @@ export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: n
           {data?.blocked && <p className="text-muted-foreground">{articleAIErrorMessage(new Error(data.blocked))} {data.retryAt > 0 && uiText('reply_retry', {time:time(data.retryAt)})}</p>}
           <div className="text-xs text-muted-foreground">{uiText('assessUI_budget', { used: num(data?.requests ?? 0), requests: num(requests), input: num(data?.tokens ?? 0), tokens: num(tokens) })}</div>
         </>}
-        <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!fixed && !feed && <Button size="sm" variant="outline" onClick={() => { if (details) reset(); setDetails(!details) }}>{details ? uiText('assessUI_collapse') : uiText('assessUI_details')}</Button>}
-          <Button size="sm" variant="outline" disabled={!visible || invalidDates} onClick={() => setDialog('trial')}>{uiText('trialUI_batch')}</Button>
-          <Button size="sm" disabled={!data || !!data.blocked || ['queued', 'running', 'paused'].includes(filter.state) || invalidDates || !total || action.isPending} onClick={() => { action.reset(); setJoint(false); if (selected) setMode(modes[selected] ? selected : 'force'); setDialog('queue') }}>{ids.length ? uiText('assessUI_selected', { n: num(ids.length) }) : uiText('assessUI_start')}</Button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" disabled={!visible || invalidDates} onClick={() => setDialog('trial')}>{uiText('trialUI_batch')}</Button>
+            <Button size="sm" disabled={!data || !!data.blocked || ['queued', 'running', 'paused'].includes(filter.state) || invalidDates || !total || action.isPending} onClick={() => { action.reset(); setJoint(false); if (selected) setMode(modes[selected] ? selected : 'force'); setDialog('queue') }}>{ids.length ? uiText('assessUI_selected', { n: num(ids.length) }) : uiText('assessUI_start')}</Button>
+          </div>
         </div>
         {action.error && !dialog && <p role="alert">{articleAIErrorMessage(action.error)}</p>}
       </div>

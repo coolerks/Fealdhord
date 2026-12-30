@@ -1159,7 +1159,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                   <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
                   <Textarea
                     id="ai-skill-markdown"
-                    className="font-mono text-xs leading-relaxed"
+                    className="min-h-[260px] max-h-[55vh] field-sizing-fixed font-mono text-xs leading-relaxed"
                     rows={12}
                     value={skill.markdown}
                     readOnly={skill.builtin}

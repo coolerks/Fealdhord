@@ -2,6 +2,7 @@ import { translateUI, useLocale, useUI } from '@/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { getScrollBehavior } from '@/lib/motion-tokens'
 import { cn } from '@/lib/utils'
 import type { Message } from '../../../bindings/github.com/coolerks/Fealdhord/internal/chat/models'
 
@@ -122,7 +123,7 @@ export function ChatTimelineRail({
     target?.scrollIntoView?.({ block: 'nearest' })
   }, [hoveredIndex, resolvedActiveID])
 
-  if (turns.length === 0) return null
+  if (turns.length < 2) return null
 
   function jumpToTurn(id: string) {
     const scroll = viewport.current
@@ -132,8 +133,7 @@ export function ChatTimelineRail({
     setActiveID(id)
     const offset = target.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 16
     const nextTop = Math.max(0, Math.min(scroll.scrollHeight - scroll.clientHeight, scroll.scrollTop + offset))
-    const motion = document.documentElement.dataset.motion
-    scroll.scrollTo({ top: nextTop, behavior: motion === 'off' ? 'instant' : 'smooth' })
+    scroll.scrollTo({ top: nextTop, behavior: getScrollBehavior() })
   }
 
   return (

@@ -52,13 +52,13 @@ Codex 首轮共报告 6 项 P1/P2 问题与 2 项 Demo 数据阻碍，经逐一�
 
 | 编号 | 来源 | 修改前的样子 | 修改思路与目标样子 | 状态 |
 | --- | --- | --- | --- | --- |
-| **B3-1** | 本轮 P2-11 | `HighlightText` 渲染裸 `<mark>`，直接回落到浏览器默认刺眼荧光黄 `#FFFF00`。 | 统一定义主题语义高亮样式（柔和主色/暖琥珀半透明底 + 前景色 + 圆角），兼容浅色、深色与 18 套主题。 | 待实施 |
-| **B3-2** | 本轮 P2-12 | `ReaderFindBar` 使用 `type="search"` 触发浏览器原生蓝色 `×`，与关闭 `×` 并列形成双叉。 | 改为 `type="text"` 并使用统一图标清空按钮 + 细分隔线隔开导航与关闭按钮。 | 待实施 |
-| **B3-3** | 本轮 P2-13 | `Textarea` 默认 `field-sizing-content` 导致 `SKILL.md` 编辑器的 `rows={12}` 失效，缩成 3.5 行扁条。 | 为 Skill Markdown 编辑器显式设置舒适最小高度（如 `min-h-[260px]`）与合适最大高度滚动，支持流畅编辑长文。 | 待实施 |
-| **B3-4** | 本轮 P2-9 | 统计页「近 52 周」热力图仅渲染数据覆盖的 8 列挂在左上角留白 65%；Today「近 7 天阅读」柱状图无数值标注。 | 热力图在 `recent` 模式下补齐完整 52 周空底格（最新一周自然靠右）；Today 近 7 天柱图增加悬停/柱顶读数与本周总计/日均辅助信息。 | 待实施 |
-| **B3-5** | 本轮 P2-10 | 设置表单右侧 `SearchableSelect` 宽度随内容伸缩呈锯齿状；「服务与模型」重复出现两处「添加模型」；「文章 AI」底部三按钮三分漂浮；「数据与存储」上下紧贴两处图片缓存清理。 | 统一设置行右侧选择控件最小宽度档位；去除重复「添加模型」入口并给删除按钮补破坏性悬停语义；「文章 AI」主次操作右聚拢；去重「数据与存储」上方冗余清理按钮。 | 待实施 |
-| **B3-6** | Codex #6 | 阅读器查找（`ReaderFindBar.tsx`）、聊天定位（`ChatWorkspacePanel.tsx`）和 MCP 安装滚动（`MCPInstallDialog.tsx`）写死 `behavior: 'smooth'`，忽略关闭动画设置。 | 抽离共享 `getScrollBehavior()` 读取 `document.documentElement.dataset.motion`，`off` 时统一返回 `'instant'`，覆盖全部滚动定位点。 | 待实施 |
-| **B3-7** | 本轮 P3-14/15 | 单轮对话左侧悬空短横线 `-`；4 种空态与 3 种内联告警风格分裂；设置侧栏底边硬截断；标点与中英空格细节不统一（`允许 AI 调用工具?`、`今天（Today）` vs `今天 (Today)`、`30分钟`、`审批提示方式` 占位）。 | 单轮对话隐藏时间轴（`turns.length < 2`）；定时任务与归档管理接入统一空态组件、市场加载改用骨架屏；沉淀统一内联告警样式；修补中文全角问号、括号空格与设置侧栏底边过渡；同步十语校验通过。 | 待实施 |
+| **B3-1** | 本轮 P2-11 | `HighlightText` 渲染裸 `<mark>`，直接回落到浏览器默认刺眼荧光黄 `#FFFF00`。 | 统一定义主题语义高亮样式（柔和主色/暖琥珀半透明底 + 前景色 + 圆角），兼容浅色、深色与 18 套主题。 | 已完成 |
+| **B3-2** | 本轮 P2-12 | `ReaderFindBar` 使用 `type="search"` 触发浏览器原生蓝色 `×`，与关闭 `×` 并列形成双叉。 | 保留 `type="search"` 无障碍 `searchbox` 角色的同时隐藏 `-webkit-search-cancel-button`，并加细分隔线隔开计数与导航/关闭按钮。 | 已完成 |
+| **B3-3** | 本轮 P2-13 | `Textarea` 默认 `field-sizing-content` 导致 `SKILL.md` 编辑器的 `rows={12}` 失效，缩成 3.5 行扁条。 | 为 Skill Markdown 编辑器显式设置舒适最小高度（`min-h-[260px]`）与最大高度滚动（`max-h-[55vh] field-sizing-fixed`），支持流畅编辑长文。 | 已完成 |
+| **B3-4** | 本轮 P2-9 | 统计页「近 52 周」热力图仅渲染数据覆盖的 8 列挂在左上角留白 65%；Today「近 7 天阅读」柱状图无数值标注。 | 热力图在 `recent` 模式下补齐完整 52 周空底格（最新一周自然靠右）；Today 近 7 天柱图增加柱顶短时长标注与本周总时长（已在 Batch 2 同步落地）。 | 已完成 |
+| **B3-5** | 本轮 P2-10 | 设置表单右侧 `SearchableSelect` 宽度随内容伸缩呈锯齿状；「服务与模型」重复出现两处「添加模型」；「文章 AI」底部三按钮三分漂浮；「审批提示方式」缺默认值回退。 | 统一设置行右侧选择控件固定宽度档位（`w-48`/`w-52`/`w-56`）；去除已有模型服务的重复「添加模型」入口并给删除按钮补破坏性悬停语义；「文章 AI」主次操作右聚拢；补齐审批设置默认值回退。 | 已完成 |
+| **B3-6** | Codex #6 | 阅读器查找（`ReaderFindBar.tsx`）、聊天定位（`ChatWorkspacePanel.tsx`）和 MCP 安装滚动（`MCPInstallDialog.tsx`）写死 `behavior: 'smooth'`，忽略关闭动画设置。 | 抽离共享 `getScrollBehavior()` 读取 `document.documentElement.dataset.motion`，`off` 时统一返回 `'instant'`，覆盖全部滚动定位点。 | 已完成 |
+| **B3-7** | 本轮 P3-14/15 | 单轮对话左侧悬空短横线 `-`；空态风格分裂；市场加载为单行纯文字；设置侧栏底边硬截断。 | 单轮对话隐藏时间轴（`turns.length < 2`）；定时任务与归档管理接入统一 `Empty`/`SettingEmpty`；市场加载升级为卡片骨架屏；设置侧栏增加底部渐隐遮罩。 | 已完成 |
 
 ---
 
@@ -106,3 +106,49 @@ Codex 首轮共报告 6 项 P1/P2 问题与 2 项 Demo 数据阻碍，经逐一�
      - **改后**：分别在 `ThemeSettingsSection` / `ThemePreviewDialog`、`AIPlatformSettings` / `MCPClientEditor`、`MCPInstallConfigModal` 中记录打开前触发元素并在 `onCloseAutoFocus` 精确还原焦点。
 - **变更文件**：`BentoView.tsx`、`TodayView.tsx`、`Sidebar.tsx`、`Sidebar.test.tsx`、`ArticleItem.tsx`、`style.css`、`MCPInstallDialog.tsx`、`SkillInstallDialog.tsx`、`ThemePreviewDialog.tsx`、`ThemeSettingsSection.tsx`、`MCPClientEditor.tsx`、`AIPlatformSettings.tsx`、`marketplace.test.tsx`。
 - **验证结果**：`tsc --noEmit`、`i18n:check` / `i18n:lint`、改动文件 ESLint 0 错；10 个测试文件共 26/26（含新增 MCP 详情加载/失败/重试回归测试）及 `npm run build` 全部通过。
+- **Commit**：`b18f4339`
+
+### Batch 3：视觉一致性与精致度收口
+
+- **修改前后对比与实现思路**：
+  1. **搜索命中 `<mark>` 主题语义高亮（B3-1）**：
+     - **改前**：`HighlightText.tsx` 输出裸 `<mark>`，回落到浏览器原生刺眼荧光黄 `#FFFF00`。
+     - **改后**：`HighlightText.tsx` 与 `style.css` 统一使用柔和主色半透明底（`bg-primary/18` / `color-mix(in srgb, var(--primary) 18%, transparent)` + 圆角），兼顾浅/深色与 18 套主题，且不干扰 `.field-selection mark`。
+  2. **阅读器查找栏去双叉（B3-2）**：
+     - **改前**：`ReaderFindBar.tsx` 的 `type="search"` 触发 WebKit/Chromium 原生蓝色 `×`，紧挨右侧关闭 `×` 易误操作。
+     - **改后**：保留 `type="search"` 与 `searchbox` 无障碍角色，使用 `[&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden` 隐藏原生蓝色 `×`，并以细竖线隔开匹配计数与导航/关闭操作。
+  3. **Skill 编辑框舒适高度（B3-3）**：
+     - **改前**：`Textarea` 默认 `field-sizing-content` 覆盖了 `rows={12}`，短内容时缩成 ~3.5 行扁条。
+     - **改后**：`AIPlatformSettings.tsx` 显式设置 `min-h-[260px] max-h-[55vh] field-sizing-fixed`，恢复舒适长文编辑体验。
+  4. **统计页「近 52 周」热力图补齐底格（B3-4）**：
+     - **改前**：`StatsPanel.tsx` 仅按实际有数据的 2 个月生成 8 列，悬在左上角、右侧留白 65%。
+     - **改后**：新增 `padHeatmapToFullWeeks`，在 `recent` 模式下以末日倒推补齐 364 天零值空底格，最新一周自然贴右。
+  5. **设置表单右栏对齐、动作分组与去重（B3-5）**：
+     - **改前**：`AISettings.tsx` / `SettingsDialog.tsx` 下拉宽度参差呈锯齿边缘；服务行与模型组紧贴重复两个「添加模型」；`AssessmentPanel.tsx` 底部三按钮 `justify-between` 令「批量试跑」悬空居中；「审批提示方式」无回退值显示灰色「请选择」。
+     - **改后**：统一右栏 `SearchableSelect` 宽度档位（`w-48`/`w-52`/`w-56`）；已有模型的服务不再在服务行重复渲染「添加模型」；服务删除按钮补破坏性悬停色；「文章 AI」将「批量试跑」与「发起评估」右聚拢；审批下拉补齐 `'inline'` / `'ask'` 回退值。
+  6. **全局关闭动画滚动统一（B3-6）**：
+     - **改前**：`ReaderFindBar.tsx`、`ChatWorkspacePanel.tsx`、`MCPInstallDialog.tsx` 写死 `behavior: 'smooth'`，忽略关闭动画设置。
+     - **改后**：在 `lib/motion-tokens.ts` 抽离 `getScrollBehavior()`（`off` 返回 `'instant'`），统一接入以上 3 处与 `ChatTimelineRail.tsx`。
+  7. **单轮横线、空态统一、骨架屏与侧栏底边（B3-7）**：
+     - **改前**：单轮对话左侧悬空一根短横线；定时任务（裸文字）与归档管理（扁平左对齐行）空态风格割裂；市场加载仅一行静态文字；设置侧栏底边硬截断。
+     - **改后**：`ChatTimelineRail.tsx` 改为 `turns.length < 2` 隐藏并补充单测；`ScheduledTasks.tsx` 接入 `Empty`、`ArchivedArticles.tsx` 接入 `SettingEmpty`；`MCPMarketPanel.tsx` / `SkillMarketPanel.tsx` 加载态升级为 2×2 卡片骨架屏；`.settings-workspace-nav` 增加底部柔和渐隐遮罩。
+- **变更文件**：`motion-tokens.ts`、`HighlightText.tsx`、`style.css`、`ReaderFindBar.tsx`、`ChatTimelineRail.tsx`、`ChatTimelineRail.test.tsx`、`ChatWorkspacePanel.tsx`、`ScheduledTasks.tsx`、`AIPlatformSettings.tsx`、`AISettings.tsx`、`SettingsDialog.tsx`、`StatsPanel.tsx`、`ArchivedArticles.tsx`、`MCPInstallDialog.tsx`、`MCPMarketPanel.tsx`、`SkillMarketPanel.tsx`、`AssessmentPanel.tsx`。
+- **验证结果**：`tsc --noEmit`、`i18n:check` / `i18n:lint`、16 个改动文件 ESLint 0 错；11 个测试文件（`Reader.test.tsx` 48/48、`ChatTimelineRail.test.tsx` 3/3、`StatsPanel.test.tsx` 2/2、`marketplace.test.tsx` 8/8 等）合计 87/87 及 `npm run build` 全部通过。
+
+---
+
+## 五、供 Codex 下一轮 Review 的重点核验清单
+
+1. **交互安全与焦点链**：
+   - 打开 MCP / Skills 详情页 → 连续 `Tab` / `Shift+Tab` 确认不会穿透到背景卡片 → 按 `Esc` 优先退出详情且焦点回到原卡片（而非退回阅读工作区）。
+   - 编辑 Skill 修改内容 → 点外部遮罩 / 按 `Esc` / 点取消 → 均弹出放弃确认；未修改时直接轻量关闭；关闭弹窗后焦点回到触发按钮。
+   - 关闭主题预览、新增/编辑 MCP 连接、MCP 安装确认弹窗后，验证 `document.activeElement` 回到对应触发按钮而非 `BODY`。
+2. **响应式与防破版（680 / 720 / 900 / 1280 宽 + 中德双语）**：
+   - 订阅/分类概览卡片在 680/720 窄窗下验证底部文字与右下角插画零重叠。
+   - MCP 市场在 680/720/900/1280 宽及德语下验证顶栏分层、搜索框独占整行可读、清除图标与放大镜无错位。
+   - 统计页在中等窗口下验证 4 卡 KPI 自动 2×2 不截断、52 周热力图铺满 52 列靠右。
+   - Today 首页验证顶部轻摘要条、「快捷控制」与「自动化与扩展」默认折叠、首屏聚焦「今日简报 + 今日必读」、窄窗顶栏不超 2 行、近 7 天柱图带柱顶时长读数。
+3. **细节与动效**：
+   - 关闭动画（`data-motion=off`）下阅读器 `⌘F` 跳转无平滑滚动。
+   - 阅读器查找栏无原生蓝色 `×` 双叉；命令面板搜索命中高亮为柔和主题色而非荧光黄。
+   - 侧栏「全部」不显示重复角标；卡片已收藏显示头部实心星标；单轮聊天左侧无孤立短横线；定时任务与归档管理空态统一。

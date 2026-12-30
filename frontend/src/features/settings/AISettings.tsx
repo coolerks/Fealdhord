@@ -174,9 +174,11 @@ export function AISettings() {
               {item.baseUrl && <p className="truncate text-xs text-muted-foreground">{item.baseUrl}</p>}
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-1">
-              <Button size="sm" variant="ghost" disabled={busy} onClick={event => openNewModel(item.id, event.currentTarget)}>{uiText('modelUI_addModel')}</Button>
+              {!models.some(m => m.providerId === item.id) && (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={event => openNewModel(item.id, event.currentTarget)}>{uiText('modelUI_addModel')}</Button>
+              )}
               <Button size="sm" variant="ghost" disabled={busy} onClick={event => { editorTrigger.current = event.currentTarget; editProvider(item) }}>{uiText('menu_edit')}</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => { mutation.reset(); setDeletingProvider(item) }}>{uiText('common_delete')}</Button>
+              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" disabled={busy} onClick={() => { mutation.reset(); setDeletingProvider(item) }}>{uiText('common_delete')}</Button>
             </div>
           </SettingRow>
         ))}
@@ -228,7 +230,7 @@ export function AISettings() {
               <SearchableSelect
                 id={`ai-task-${task}`}
                 label={label}
-                className="min-w-48 max-w-[65%]"
+                className="w-56"
                 disabled={busy}
                 value={selected || 'unassigned'}
                 onValueChange={value => {

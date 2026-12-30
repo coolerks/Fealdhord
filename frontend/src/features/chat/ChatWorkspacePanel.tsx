@@ -27,6 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { availableCodeTheme, useScopedCodeTheme } from '@/features/reader/code-themes'
 import type { highlightText } from '@/features/reader/highlight-code'
 import { revealInFileManagerErrorKey, revealInFileManagerKey } from '@/lib/environment'
+import { getScrollBehavior } from '@/lib/motion-tokens'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import {
@@ -737,7 +738,7 @@ function WorkspaceFileViewer({
     if (!target.startLine || !isCodeLike || loading) return
     const el = codeContainerRef.current?.querySelector(`[data-line="${target.startLine}"]`)
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.scrollIntoView({ block: 'center', behavior: getScrollBehavior() })
     }
   }, [target.startLine, target.endLine, isCodeLike, loading, highlightedLines])
 

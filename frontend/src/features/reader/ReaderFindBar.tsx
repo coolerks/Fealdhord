@@ -4,6 +4,7 @@ import type { RefObject } from 'react'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { getScrollBehavior } from '@/lib/motion-tokens'
 
 const HIGHLIGHT_ALL = 'reader-find'
 const HIGHLIGHT_ACTIVE = 'reader-find-active'
@@ -214,6 +215,7 @@ function findTextRanges(root: HTMLElement, query: string): Range[] {
 function scrollRangeIntoView(range: Range, viewport: HTMLElement | null) {
   const element = range.startContainer.parentElement
   if (!element) return
+  const behavior = getScrollBehavior()
   if (viewport) {
     const rangeRect = range.getBoundingClientRect()
     const viewRect = viewport.getBoundingClientRect()
@@ -221,13 +223,13 @@ function scrollRangeIntoView(range: Range, viewport: HTMLElement | null) {
       const topOffset = rangeRect.top - viewRect.top + viewport.scrollTop
       const targetTop = Math.max(0, topOffset - viewRect.height * 0.35)
       if (typeof viewport.scrollTo === 'function') {
-        viewport.scrollTo({ top: targetTop, behavior: 'smooth' })
+        viewport.scrollTo({ top: targetTop, behavior })
         return
       }
     }
   }
   if (typeof element.scrollIntoView === 'function') {
-    element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    element.scrollIntoView({ block: 'center', behavior })
   }
 }
 
@@ -365,16 +367,19 @@ export function ReaderFindBar({
             onClose()
           }
         }}
-        className="h-7 w-48 border-0 bg-transparent px-2 text-xs shadow-none focus-visible:outline-none focus-visible:ring-0"
+        className="h-7 w-44 border-0 bg-transparent px-2 text-xs shadow-none focus-visible:outline-none focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
       {trimmed && (
-        <span
-          role="status"
-          aria-live="polite"
-          className="min-w-12 shrink-0 px-1 text-center text-xs text-muted-foreground tabular-nums"
-        >
-          {matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : t('reader_empty')}
-        </span>
+        <>
+          <span
+            role="status"
+            aria-live="polite"
+            className="min-w-12 shrink-0 px-1 text-center text-xs text-muted-foreground tabular-nums"
+          >
+            {matchCount > 0 ? `${activeIndex + 1} / ${matchCount}` : t('reader_empty')}
+          </span>
+          <span aria-hidden="true" className="h-4 w-px bg-border/80" />
+        </>
       )}
       <Button
         type="button"

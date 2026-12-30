@@ -32,6 +32,7 @@ import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { credentialStoreNameKey } from '@/lib/environment'
 import { native } from '@/lib/native'
+import { getScrollBehavior } from '@/lib/motion-tokens'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
 import { clientConnectionError } from '../AIPlatformSettings'
@@ -306,7 +307,7 @@ function MCPInstallConfigModal({
   function focusInvalidField(key: string) {
     const el = fieldRefs.current[key]
     if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.scrollIntoView({ behavior: getScrollBehavior(), block: 'center' })
     window.setTimeout(() => el.focus({ preventScroll: true }), 80)
   }
 

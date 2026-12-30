@@ -41,6 +41,10 @@ export function readMotionMode(): MotionMode {
   return 'full'
 }
 
+export function getScrollBehavior(): ScrollBehavior {
+  return readMotionMode() === 'off' ? 'instant' : 'smooth'
+}
+
 const motionListeners = new Set<() => void>()
 let motionObserver: MutationObserver | null = null
 

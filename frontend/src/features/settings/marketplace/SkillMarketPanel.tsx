@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BadgeCheck, Blocks, Check, Download, ExternalLink, Loader2, Search, Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { cn } from '@/lib/utils'
@@ -182,9 +183,21 @@ export function SkillMarketPanel({
 
       {/* 结果网格 */}
       {activeQuery.isPending && items.length === 0 ? (
-        <SettingCard divided={false} className="p-8 text-center text-sm text-muted-foreground">
-          {uiText('market_loading')}
-        </SettingCard>
+        <div role="status" aria-label={uiText('market_loading')} className="grid gap-3 @xl:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="space-y-3 rounded-xl border border-border/60 bg-card p-3.5">
+              <div className="flex items-center gap-2.5">
+                <Skeleton className="size-9 rounded-lg" />
+                <div className="flex-1 space-y-1.5">
+                  <Skeleton className="h-3.5 w-28" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+                <Skeleton className="h-6 w-12 rounded-md" />
+              </div>
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          ))}
+        </div>
       ) : activeQuery.isError && items.length === 0 ? (
         <SettingCard divided={false} className="space-y-3 p-6 text-center">
           <p className="text-sm text-muted-foreground">{uiText('market_loadFailed')}</p>

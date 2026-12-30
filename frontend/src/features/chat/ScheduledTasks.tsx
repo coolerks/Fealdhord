@@ -2,10 +2,11 @@ import { effortLabel } from '@/features/settings/effort-label'
 import { useLocale, useUI } from '@/i18n'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
+import { Bell, CalendarClock, ChevronLeft, ChevronRight, Folder, Plus } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -131,7 +132,16 @@ export function ScheduledTasks({
       <div className="mx-auto w-full max-w-[var(--chat-column)]">
         {tasks.isPending && <p role="status" className="text-sm text-muted-foreground">{uiText('scheduled_loading')}</p>}
         {tasks.isError && <p role="alert" className="text-sm text-destructive">{uiText('scheduled_failed')}</p>}
-        {tasks.data?.length === 0 && <p className="text-sm text-muted-foreground">{uiText('scheduled_empty')}</p>}
+        {tasks.data?.length === 0 && (
+          <Empty className="py-16">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CalendarClock className="size-5" aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>{uiText('scheduled_empty')}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        )}
         <ul className="divide-y divide-border">
           {tasks.data?.map(task => {
             const finished = task.enabled && task.next_at === 0

@@ -505,7 +505,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
           <SettingCard>
             <SettingRow settingId="general:language">
               <FieldLabel htmlFor="interface-language" className="font-normal">{t('language')}</FieldLabel>
-              <SearchableSelect id="interface-language" label={t('language')} value={language}
+              <SearchableSelect id="interface-language" label={t('language')} className="w-48" value={language}
                 options={[{ value: 'system', label: t('system'), keywords: ['system', '跟随系统'] }, ...languageOptions]}
                 alwaysShowSearch onValueChange={choose} />
             </SettingRow>
@@ -925,7 +925,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
               <SearchableSelect
                 id="chat-copy-format"
                 label={t('chatPref_copy')}
-                className="min-w-44"
+                className="w-56"
                 value={preferences.chat_copy_format || 'default'}
                 options={[
                   { value: 'default', label: t('layout_keep') },
@@ -938,7 +938,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
             </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="chat-max-retries" className="font-normal">{t('chatPref_retries')}</FieldLabel>
-              <SearchableSelect id="chat-max-retries" label={t('chatPref_retries')} className="min-w-44"
+              <SearchableSelect id="chat-max-retries" label={t('chatPref_retries')} className="w-56"
                 options={chatRetryOptions(t)}
                 value={String(preferences.chat_max_retries ?? 5)}
                 onValueChange={value => set('chat_max_retries', Number(value))} />
@@ -960,14 +960,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
           <SettingCard>
             <SettingRow>
               <FieldLabel htmlFor="chat-approval-presentation" className="font-normal">{t('chatPref_presentation')}</FieldLabel>
-              <SearchableSelect id="chat-approval-presentation" label={t('chatPref_presentation')} className="min-w-44"
-                options={approvalPresentations.map(item => ({ ...item, label:t(`chatPref_${item.value}`) }))} value={preferences.chat_approval_presentation}
+              <SearchableSelect id="chat-approval-presentation" label={t('chatPref_presentation')} className="w-52"
+                options={approvalPresentations.map(item => ({ ...item, label:t(`chatPref_${item.value}`) }))} value={preferences.chat_approval_presentation || 'inline'}
                 onValueChange={value => set('chat_approval_presentation', value)} />
             </SettingRow>
             <SettingRow>
               <FieldLabel htmlFor="chat-approval-mode" className="font-normal">{t('chatPref_mode')}</FieldLabel>
-              <SearchableSelect id="chat-approval-mode" label={t('chatPref_mode')} className="min-w-44"
-                options={localizedApprovals(t)} value={preferences.chat_approval_mode}
+              <SearchableSelect id="chat-approval-mode" label={t('chatPref_mode')} className="w-52"
+                options={localizedApprovals(t)} value={preferences.chat_approval_mode || 'ask'}
                 onValueChange={value => set('chat_approval_mode', value)} />
             </SettingRow>
           </SettingCard>

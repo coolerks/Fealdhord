@@ -91,14 +91,36 @@ function heatCellStyle(level: 0 | 1 | 2 | 3 | 4): React.CSSProperties {
   }
 }
 
-function buildHeatmapColumns(days: ReadingHeatmapDay[], locale: string) {
+function padHeatmapToFullWeeks(days: ReadingHeatmapDay[], minDays = 364): ReadingHeatmapDay[] {
+  if (days.length === 0 || days.length >= minDays) return days
+  const last = new Date(`${days[days.length - 1].day_key}T00:00:00`)
+  if (Number.isNaN(last.getTime())) return days
+  const byKey = new Map(days.map(d => [d.day_key, d]))
+  const out: ReadingHeatmapDay[] = []
+  for (let offset = minDays - 1; offset >= 0; offset--) {
+    const dt = new Date(last)
+    dt.setDate(last.getDate() - offset)
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+    out.push(byKey.get(key) ?? {
+      day_key: key,
+      reading_seconds: 0,
+      articles_read: 0,
+      articles_added: 0,
+      ai_calls: 0,
+    })
+  }
+  return out
+}
+
+function buildHeatmapColumns(days: ReadingHeatmapDay[], locale: string, padTo52Weeks = false) {
   const months = new Intl.DateTimeFormat(locale, { month: 'short' })
   if (days.length === 0) return { columns: [] as Array<Array<ReadingHeatmapDay | null>>, monthLabels: [] as Array<{ col: number; label: string }> }
-  const first = new Date(`${days[0].day_key}T00:00:00`)
+  const normalizedDays = padTo52Weeks ? padHeatmapToFullWeeks(days) : days
+  const first = new Date(`${normalizedDays[0].day_key}T00:00:00`)
   const leadingEmpty = Number.isNaN(first.getTime()) ? 0 : first.getDay()
   const padded: Array<ReadingHeatmapDay | null> = [
     ...Array.from({ length: leadingEmpty }, () => null),
-    ...days,
+    ...normalizedDays,
   ]
   const columns: Array<Array<ReadingHeatmapDay | null>> = []
   for (let i = 0; i < padded.length; i += 7) {
@@ -216,7 +238,10 @@ export function StatsPanel() {
 
   const data = statsQuery.data
   const heatmapDays = useMemo(() => data?.heatmap ?? [], [data?.heatmap])
-  const { columns, monthLabels } = useMemo(() => buildHeatmapColumns(heatmapDays, locale), [heatmapDays, locale])
+  const { columns, monthLabels } = useMemo(
+    () => buildHeatmapColumns(heatmapDays, locale, heatmapYear === 'recent'),
+    [heatmapDays, locale, heatmapYear],
+  )
   const focusableDay = heatmapDays.some(day => day.day_key === focusedDay)
     ? focusedDay
     : heatmapDays.at(-1)?.day_key

@@ -1,10 +1,11 @@
 import { useLocale, useUI } from '@/i18n'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Archive } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FieldError } from '@/components/ui/field'
-import { ConfirmDialog, SettingCard, SettingRow, SettingSection } from './settings-primitives'
+import { ConfirmDialog, SettingCard, SettingEmpty, SettingRow, SettingSection } from './settings-primitives'
 import { invalidateRSS } from '@/lib/refresh'
 import { globalConversationsKey } from '@/features/chat/ConversationMenu'
 import * as libraryAPI from '../../../bindings/github.com/coolerks/Fealdhord/internal/library/service'
@@ -89,7 +90,7 @@ export function ArchivedArticles() {
         {archived.isPending && <SettingRow><span role="status">{t('common_loading')}</span></SettingRow>}
         {archived.isError && <SettingRow><FieldError>{t('archiveList_load')}</FieldError></SettingRow>}
         {archived.isSuccess && items.length === 0 && (
-          <SettingRow><span className="text-muted-foreground">{search.trim() ? t('archiveList_none') : t('archiveList_empty')}</span></SettingRow>
+          <SettingEmpty icon={<Archive className="size-4" />} title={search.trim() ? t('archiveList_none') : t('archiveList_empty')} />
         )}
         {items.map(item => (
           <SettingRow key={item.id}>

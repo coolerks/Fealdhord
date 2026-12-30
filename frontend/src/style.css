@@ -531,7 +531,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
 .settings-obscured { visibility: hidden; }
 .settings-sidebar-host { position: absolute; inset: 0; }
 .settings-workspace-sidebar { height: 100%; }
-.settings-workspace-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+.settings-workspace-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 12px 24px; display: flex; flex-direction: column; gap: 14px; mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent); }
 .settings-nav-group { display: flex; flex-direction: column; gap: 2px; }
 .settings-nav-heading { padding: 2px 8px 4px; font-size: 11px; font-weight: 600; color: var(--muted-foreground); }
 .settings-nav-items { display: flex; flex-direction: column; gap: 2px; }
@@ -1078,7 +1078,8 @@ html[data-motion=subtle] [data-slot=menubar-content],html[data-motion=subtle] [d
 }
 .field-selection[data-single-line=true] { display: flex; align-items: center; white-space: pre; }
 .field-selection[data-single-line=true] > div { min-width: 100%; flex-shrink: 0; }
-.field-selection mark { color: transparent; background: color-mix(in srgb, Highlight 35%, transparent); }
+mark { background: color-mix(in srgb, var(--primary) 18%, transparent); color: inherit; border-radius: 3px; padding-inline: 1px; }
+.field-selection mark { color: transparent; background: color-mix(in srgb, Highlight 35%, transparent); padding-inline: 0; }
 .reader-prose { position: relative; }
 .reader-highlight-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: multiply; }
 .reader-highlight-layer > span { position: absolute; border-radius: 2px; background-color: color-mix(in srgb, var(--hl-color) 62%, transparent); }

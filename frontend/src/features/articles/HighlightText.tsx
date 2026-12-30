@@ -10,7 +10,16 @@ export function HighlightText({ text, ranges }: { text: string; ranges?: readonl
     const start = Math.max(previous, Math.min(range.start, text.length))
     const end = Math.max(start, Math.min(range.end, text.length))
     if (start > previous) parts.push(text.slice(previous, start))
-    if (end > start) parts.push(<mark key={index}>{text.slice(start, end)}</mark>)
+    if (end > start) {
+      parts.push(
+        <mark
+          key={index}
+          className="rounded-[3px] bg-primary/18 px-0.5 font-medium text-foreground"
+        >
+          {text.slice(start, end)}
+        </mark>,
+      )
+    }
     previous = end
   }
   if (previous < text.length) parts.push(text.slice(previous))

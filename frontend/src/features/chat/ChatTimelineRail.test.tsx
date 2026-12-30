@@ -66,3 +66,10 @@ it('悬停刻度展示 HoverCard 预览并形成波浪宽度，点击刻度可�
   await user.click(firstTick)
   expect(scrollTo).toHaveBeenCalledTimes(1)
 })
+
+it('单轮对话不渲染孤立的轮次导航轨', () => {
+  const viewportRef = createRef<HTMLDivElement>()
+  const singleTurn = makeMessages().slice(0, 2)
+  render(<ChatTimelineRail messages={singleTurn} viewport={viewportRef} />)
+  expect(screen.queryByRole('navigation', { name: '对话轮次导航' })).toBeNull()
+})
