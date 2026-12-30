@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
-  ArrowLeft,
   BadgeCheck,
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Copy,
   ExternalLink,
@@ -21,6 +21,7 @@ import {
   Terminal,
   Webhook,
 } from 'lucide-react'
+import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -31,7 +32,7 @@ import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
-import { useSettingsHeader } from '../settings-header-context'
+import { useSettingsOverlay } from '../settings-header-context'
 import { StatusBadge } from '../settings-primitives'
 import { newClientLogAttempt } from '../MCPClientEditor'
 import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
@@ -53,10 +54,10 @@ function formatCompact(n: number, locale: string): string {
   }
 }
 
-function MCPDialogIcon({ icon, name, size = 'lg' }: { icon?: string; name: string; size?: 'sm' | 'lg' }) {
+function MCPDialogIcon({ icon, name, size = 'lg' }: { icon?: string; name: string; size?: 'xs' | 'sm' | 'lg' }) {
   const [failed, setFailed] = useState(false)
-  const boxClass = size === 'sm' ? 'size-9 rounded-xl' : 'size-14 rounded-2xl'
-  const iconClass = size === 'sm' ? 'size-4' : 'size-6'
+  const boxClass = size === 'xs' ? 'size-5 rounded-md' : size === 'sm' ? 'size-9 rounded-xl' : 'size-14 rounded-2xl'
+  const iconClass = size === 'xs' ? 'size-3' : size === 'sm' ? 'size-4' : 'size-6'
   if (!icon || failed) {
     return (
       <span
@@ -79,7 +80,7 @@ function MCPDialogIcon({ icon, name, size = 'lg' }: { icon?: string; name: strin
       onError={() => setFailed(true)}
       className={cn(
         'shrink-0 border border-border/60 bg-background object-contain',
-        size === 'sm' ? 'size-9 rounded-xl p-1.5' : 'size-14 rounded-2xl p-2',
+        size === 'xs' ? 'size-5 rounded-md p-0.5' : size === 'sm' ? 'size-9 rounded-xl p-1.5' : 'size-14 rounded-2xl p-2',
       )}
     />
   )
@@ -665,7 +666,10 @@ export function MCPMarketDetailView({
 }) {
   const uiText = useUI()
   const locale = useLocale()
-  const { hasToolbar, setHeader } = useSettingsHeader()
+  const { overlayHost } = useSettingsOverlay()
+  const [showStickyHero, setShowStickyHero] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLDivElement>(null)
 
   const clientsQuery = useQuery({
     queryKey: ['ai-platform', 'clients'],
@@ -713,28 +717,22 @@ export function MCPMarketDetailView({
     onBack?.()
   }, [onBack])
 
-  // 方案 B：全屏设置模式下将 ← 返回按钮与翻译切换放入最顶部标题栏
-  const hoistToHeader = !inDialog && hasToolbar && Boolean(onBack)
+  const useOverlayShell = !inDialog && Boolean(overlayHost)
+
   useEffect(() => {
-    if (!hoistToHeader) return
-    setHeader({
-      leading: (
-        <SimpleTooltip content={uiText('market_back')}>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label={uiText('market_back')}
-            onClick={handleBack}
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
-        </SimpleTooltip>
-      ),
-      trailing: <MarketTranslationModeSwitch />,
-    })
-    return () => setHeader(null)
-  }, [handleBack, hoistToHeader, setHeader, uiText])
+    const hero = heroRef.current
+    const root = scrollRef.current
+    if (!useOverlayShell || !hero || !root || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) setShowStickyHero(!entry.isIntersecting)
+      },
+      { root, threshold: 0 },
+    )
+    observer.observe(hero)
+    return () => observer.disconnect()
+  }, [useOverlayShell, item?.id])
 
   function handleCopyOption(opt: MCPInstallOption) {
     const text = buildOptionPreviewText(opt)
@@ -750,23 +748,20 @@ export function MCPMarketDetailView({
     .map(t => (t === 'streamable-http' ? 'HTTP' : t))
     .join(' / ')
 
-  return (
+  const installLabel = existingInstances.length > 0 ? uiText('market_addInstance') : uiText('market_install')
+
+  const mainContent = (
     <div className="space-y-5">
-      {/* 弹窗设置模式（无外部顶栏）时在此渲染单行导航栏 */}
-      {!inDialog && !hoistToHeader && (
+      {/* 独立渲染（无覆盖层宿主且非弹窗）时的后备顶栏 */}
+      {!inDialog && !useOverlayShell && (
         <div className="flex items-center justify-between gap-2">
           {onBack ? (
-            <SimpleTooltip content={uiText('market_back')}>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={uiText('market_back')}
-                onClick={handleBack}
-              >
-                <ArrowLeft className="size-4" />
-              </Button>
-            </SimpleTooltip>
+            <SemanticButton
+              icon={ChevronLeft}
+              meaning="chevron-left"
+              label={uiText('market_back')}
+              onClick={handleBack}
+            />
           ) : (
             <span />
           )}
@@ -783,7 +778,7 @@ export function MCPMarketDetailView({
       ) : (
         <>
           {/* App Store 风格 Hero 头区 */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div ref={heroRef} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 flex-1 items-start gap-4">
               <MCPDialogIcon key={item.icon || item.id} icon={item.icon} name={item.name} />
               <div className="min-w-0 flex-1 space-y-1">
@@ -807,7 +802,7 @@ export function MCPMarketDetailView({
               </div>
             </div>
 
-            {/* 右上角主行动区 */}
+            {/* 右上角主行动区（常规按钮形状） */}
             <div className="flex shrink-0 items-center gap-2 sm:pt-0.5">
               {item.repoUrl && (
                 <SimpleTooltip content={uiText('market_openRepo')}>
@@ -825,12 +820,11 @@ export function MCPMarketDetailView({
               <Button
                 type="button"
                 size="sm"
-                className="min-w-24 rounded-full px-4"
                 disabled={!hasSupportedOption}
                 onClick={() => setInstallModalOptId('__default__')}
               >
                 <CheckCircle2 className="size-3.5" />
-                {existingInstances.length > 0 ? uiText('market_addInstance') : uiText('market_install')}
+                {installLabel}
               </Button>
             </div>
           </div>
@@ -1090,6 +1084,64 @@ export function MCPMarketDetailView({
           onBack?.()
         }}
       />
+    </div>
+  )
+
+  if (!useOverlayShell) {
+    return mainContent
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header
+        data-scrolled={showStickyHero}
+        className="workspace-toolbar settings-workspace-heading shrink-0 justify-between border-b border-transparent transition-colors data-[scrolled=true]:border-border/60"
+      >
+        <div className="toolbar-start flex min-w-0 flex-1 items-center gap-1.5">
+          {onBack && (
+            <SemanticButton
+              icon={ChevronLeft}
+              meaning="chevron-left"
+              label={uiText('market_back')}
+              onClick={handleBack}
+            />
+          )}
+          <span
+            className="reader-toolbar-title inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
+            data-visible={showStickyHero}
+            aria-hidden={!showStickyHero || undefined}
+          >
+            <MCPDialogIcon key={`mini-${item?.icon || item?.id || target.serverId}`} icon={item?.icon} name={displayName} size="xs" />
+            <span className="truncate">{displayName}</span>
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center">
+          <MarketTranslationModeSwitch />
+          <div
+            className={cn(
+              'overflow-hidden transition-all duration-150',
+              showStickyHero ? 'ml-2 max-w-40 translate-y-0 opacity-100' : 'pointer-events-none ml-0 max-w-0 translate-y-1 opacity-0',
+            )}
+            aria-hidden={!showStickyHero || undefined}
+          >
+            <Button
+              type="button"
+              size="xs"
+              tabIndex={showStickyHero ? 0 : -1}
+              disabled={!hasSupportedOption}
+              onClick={() => setInstallModalOptId('__default__')}
+            >
+              <CheckCircle2 className="size-3" />
+              {installLabel}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div ref={scrollRef} className="settings-body flex-1 overflow-y-auto">
+        {mainContent}
+      </div>
     </div>
   )
 }

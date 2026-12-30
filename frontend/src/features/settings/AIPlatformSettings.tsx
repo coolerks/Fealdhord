@@ -132,7 +132,6 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   const [marketRefreshSignal, setMarketRefreshSignal] = useState(0)
   const [marketStale, setMarketStale] = useState(false)
   const [marketFetching, setMarketFetching] = useState(false)
-  const [marketDetailOpen, setMarketDetailOpen] = useState(false)
   const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
     complete: { label: uiText('mcpUI_complete'), tone: 'active' },
     failed: { label: uiText('delivery_failed'), tone: 'error' },
@@ -222,58 +221,56 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   }
 
   return <div className="space-y-4">
-    {!(activeTab === 'market' && marketDetailOpen) && (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <ChoiceTabs value={activeTab} onValueChange={v => { setActiveTab(v as 'market' | 'connections' | 'server'); setMarketDetailOpen(false) }}>
-            <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
-            <TabsTrigger value="connections">
-              {uiText('market_mcpConnectionsTab')}
-              {(clients.data?.length ?? 0) > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
-                  {clients.data!.length}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
-          </ChoiceTabs>
-          {activeTab === 'market' && (
-            <MarketSourceHelp
-              staleMessage={marketStale ? uiText('market_staleCache') : undefined}
-              sources={
-                marketProvider === 'featured'
-                  ? [{ label: 'ravitemer/mcp-registry', url: 'https://github.com/ravitemer/mcp-registry' }]
-                  : [{ label: 'registry.modelcontextprotocol.io', url: 'https://registry.modelcontextprotocol.io' }]
-              }
-            />
-          )}
-        </div>
-
-        {activeTab === 'market' && (
-          <div className="flex flex-wrap items-center gap-2">
-            <ChoiceTabs value={marketProvider} onValueChange={v => { setMarketProvider(v as 'featured' | 'official'); setMarketDetailOpen(false) }}>
-              <TabsTrigger value="featured" className="px-2.5 text-xs">{uiText('market_featuredTab')}</TabsTrigger>
-              <TabsTrigger value="official" className="px-2.5 text-xs">{uiText('market_officialTab')}</TabsTrigger>
-            </ChoiceTabs>
-            <MarketTranslationModeSwitch />
-            {marketProvider === 'featured' && (
-              <SimpleTooltip content={uiText('market_refresh')}>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="outline"
-                  aria-label={uiText('market_refresh')}
-                  disabled={marketFetching}
-                  onClick={() => setMarketRefreshSignal(v => v + 1)}
-                >
-                  <RefreshCw className={marketFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
-                </Button>
-              </SimpleTooltip>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5">
+        <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
+          <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
+          <TabsTrigger value="connections">
+            {uiText('market_mcpConnectionsTab')}
+            {(clients.data?.length ?? 0) > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
+                {clients.data!.length}
+              </span>
             )}
-          </div>
+          </TabsTrigger>
+          <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
+        </ChoiceTabs>
+        {activeTab === 'market' && (
+          <MarketSourceHelp
+            staleMessage={marketStale ? uiText('market_staleCache') : undefined}
+            sources={
+              marketProvider === 'featured'
+                ? [{ label: 'ravitemer/mcp-registry', url: 'https://github.com/ravitemer/mcp-registry' }]
+                : [{ label: 'registry.modelcontextprotocol.io', url: 'https://registry.modelcontextprotocol.io' }]
+            }
+          />
         )}
       </div>
-    )}
+
+      {activeTab === 'market' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <ChoiceTabs value={marketProvider} onValueChange={v => setMarketProvider(v as 'featured' | 'official')}>
+            <TabsTrigger value="featured" className="px-2.5 text-xs">{uiText('market_featuredTab')}</TabsTrigger>
+            <TabsTrigger value="official" className="px-2.5 text-xs">{uiText('market_officialTab')}</TabsTrigger>
+          </ChoiceTabs>
+          <MarketTranslationModeSwitch />
+          {marketProvider === 'featured' && (
+            <SimpleTooltip content={uiText('market_refresh')}>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={uiText('market_refresh')}
+                disabled={marketFetching}
+                onClick={() => setMarketRefreshSignal(v => v + 1)}
+              >
+                <RefreshCw className={marketFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
+              </Button>
+            </SimpleTooltip>
+          )}
+        </div>
+      )}
+    </div>
 
     {activeTab === 'market' && (
       <MCPMarketPanel
@@ -282,7 +279,6 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
         refreshSignal={marketRefreshSignal}
         onStaleChange={setMarketStale}
         onFetchingChange={setMarketFetching}
-        onDetailOpenChange={setMarketDetailOpen}
         onEditExisting={clientId => {
           setActiveTab('connections')
           const found = (clients.data ?? []).find(c => c.id === clientId)
@@ -771,7 +767,6 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const uiText = useUI()
   const cache = useQueryClient()
   const [activeTab, setActiveTab] = useState<'market' | 'installed'>(initialTab)
-  const [skillDetailOpen, setSkillDetailOpen] = useState(false)
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
   const [skill, setSkill] = useState<Pick<Skill, 'name' | 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -836,32 +831,28 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   }
 
   return <div className="space-y-4">
-    {!(activeTab === 'market' && skillDetailOpen) && (
-      <div className="flex items-center gap-1.5">
-        <ChoiceTabs value={activeTab} onValueChange={v => { setActiveTab(v as 'market' | 'installed'); setSkillDetailOpen(false) }}>
-          <TabsTrigger value="market">{uiText('market_skillTab')}</TabsTrigger>
-          <TabsTrigger value="installed">
-            {uiText('market_installedTab')}
-            {(skills.data?.length ?? 0) > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
-                {skills.data!.length}
-              </span>
-            )}
-          </TabsTrigger>
-        </ChoiceTabs>
-        {activeTab === 'market' && (
-          <MarketSourceHelp sources={[{ label: 'skills.sh', url: 'https://skills.sh' }]} />
-        )}
-      </div>
-    )}
+    <div className="flex items-center gap-1.5">
+      <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'installed')}>
+        <TabsTrigger value="market">{uiText('market_skillTab')}</TabsTrigger>
+        <TabsTrigger value="installed">
+          {uiText('market_installedTab')}
+          {(skills.data?.length ?? 0) > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
+              {skills.data!.length}
+            </span>
+          )}
+        </TabsTrigger>
+      </ChoiceTabs>
+      {activeTab === 'market' && (
+        <MarketSourceHelp sources={[{ label: 'skills.sh', url: 'https://skills.sh' }]} />
+      )}
+    </div>
 
     {activeTab === 'market' && (
       <SkillMarketPanel
         updatedSourceIds={updatedSourceIds}
-        onDetailOpenChange={setSkillDetailOpen}
         onFallbackImport={() => {
           setActiveTab('installed')
-          setSkillDetailOpen(false)
           mutation.mutate(async () => { setSkill(await api.ImportSkill()) })
         }}
       />

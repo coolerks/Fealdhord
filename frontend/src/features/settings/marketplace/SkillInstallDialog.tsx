@@ -1,10 +1,10 @@
 import { useLocale, useUI } from '@/i18n'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft,
   BadgeCheck,
   CheckCircle2,
+  ChevronLeft,
   ExternalLink,
   FileCode2,
   FolderTree,
@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
+import { SemanticButton } from '@/components/semantic-button'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FieldError } from '@/components/ui/field'
@@ -21,7 +22,7 @@ import { ChatMarkdown } from '@/features/chat/ChatMarkdown'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
-import { useSettingsHeader } from '../settings-header-context'
+import { useSettingsOverlay } from '../settings-header-context'
 import { ConfirmDialog, StatusBadge } from '../settings-primitives'
 import { SkillFileTreeViewer } from './SkillFileTreeViewer'
 import {
@@ -144,9 +145,12 @@ export function SkillMarketDetailView({
   const uiText = useUI()
   const locale = useLocale()
   const cache = useQueryClient()
-  const { hasToolbar, setHeader } = useSettingsHeader()
+  const { overlayHost } = useSettingsOverlay()
   const [activeTab, setActiveTab] = useState<'overview' | 'files'>('overview')
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [showStickyHero, setShowStickyHero] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const heroRef = useRef<HTMLDivElement>(null)
 
   const preview = useQuery({
     queryKey: ['market-skill-preview', target.source, target.skillId],
@@ -196,29 +200,22 @@ export function SkillMarketDetailView({
     onBack?.()
   }, [importId, install, onBack])
 
-  // 方案 B：全屏设置模式下将 ← 返回按钮与翻译切换放入最顶部标题栏
-  const hoistToHeader = !inDialog && hasToolbar && Boolean(onBack)
+  const useOverlayShell = !inDialog && Boolean(overlayHost)
+
   useEffect(() => {
-    if (!hoistToHeader) return
-    setHeader({
-      leading: (
-        <SimpleTooltip content={uiText('market_back')}>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-label={uiText('market_back')}
-            disabled={install.isPending}
-            onClick={handleBack}
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
-        </SimpleTooltip>
-      ),
-      trailing: <MarketTranslationModeSwitch />,
-    })
-    return () => setHeader(null)
-  }, [handleBack, hoistToHeader, install.isPending, setHeader, uiText])
+    const hero = heroRef.current
+    const root = scrollRef.current
+    if (!useOverlayShell || !hero || !root || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      entries => {
+        const entry = entries[0]
+        if (entry) setShowStickyHero(!entry.isIntersecting)
+      },
+      { root, threshold: 0 },
+    )
+    observer.observe(hero)
+    return () => observer.disconnect()
+  }, [useOverlayShell])
 
   const files = useMemo(
     () =>
@@ -252,11 +249,12 @@ export function SkillMarketDetailView({
     [readmeSegments],
   )
 
+  // 优先翻译简介与第三方安全审计摘要，再翻译 SKILL.md 正文，确保首屏侧栏更快出译文
   useMarketAutoTranslate([
     preview.data?.skill.description ?? '',
     ...audits.map(a => a.summary ?? ''),
-    ...(activeTab === 'overview' ? translatableProseBlocks : []),
   ])
+  useMarketAutoTranslate(activeTab === 'overview' ? translatableProseBlocks : [])
 
   const translationLookup = useMarketTranslatedLookup()
   const readmeTranslating =
@@ -278,24 +276,25 @@ export function SkillMarketDetailView({
   const failedAudits = audits.length - passedAudits
   const canInstall = Boolean(preview.data && !preview.data.nameConflict && !install.isPending)
 
-  return (
+  const installLabel = install.isPending
+    ? uiText('market_installing')
+    : preview.data?.isUpdate
+      ? uiText('market_update')
+      : uiText('market_install')
+
+  const mainContent = (
     <div className="space-y-5">
-      {/* 弹窗设置模式（无外部顶栏）时在此渲染单行导航栏 */}
-      {!inDialog && !hoistToHeader && (
+      {/* 独立渲染（无覆盖层宿主且非弹窗）时的后备顶栏 */}
+      {!inDialog && !useOverlayShell && (
         <div className="flex items-center justify-between gap-2">
           {onBack ? (
-            <SimpleTooltip content={uiText('market_back')}>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label={uiText('market_back')}
-                disabled={install.isPending}
-                onClick={handleBack}
-              >
-                <ArrowLeft className="size-4" />
-              </Button>
-            </SimpleTooltip>
+            <SemanticButton
+              icon={ChevronLeft}
+              meaning="chevron-left"
+              label={uiText('market_back')}
+              disabled={install.isPending}
+              onClick={handleBack}
+            />
           ) : (
             <span />
           )}
@@ -304,7 +303,7 @@ export function SkillMarketDetailView({
       )}
 
       {/* App Store 风格 Hero 头区 */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div ref={heroRef} className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <span
             aria-hidden="true"
@@ -344,7 +343,7 @@ export function SkillMarketDetailView({
           </div>
         </div>
 
-        {/* 右上角主行动区 */}
+        {/* 右上角主行动区（常规按钮形状） */}
         <div className="flex shrink-0 items-center gap-2 sm:pt-0.5">
           {repoUrl && (
             <SimpleTooltip content={uiText('market_openRepo')}>
@@ -362,16 +361,11 @@ export function SkillMarketDetailView({
           <Button
             type="button"
             size="sm"
-            className="min-w-24 rounded-full px-4"
             disabled={!canInstall}
             onClick={() => setConfirmOpen(true)}
           >
             <CheckCircle2 className="size-3.5" />
-            {install.isPending
-              ? uiText('market_installing')
-              : preview.data?.isUpdate
-                ? uiText('market_update')
-                : uiText('market_install')}
+            {installLabel}
           </Button>
         </div>
       </div>
@@ -639,6 +633,73 @@ export function SkillMarketDetailView({
         onOpenChange={setConfirmOpen}
         onConfirm={() => install.mutate()}
       />
+    </div>
+  )
+
+  if (!useOverlayShell) {
+    return mainContent
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header
+        data-scrolled={showStickyHero}
+        className="workspace-toolbar settings-workspace-heading shrink-0 justify-between border-b border-transparent transition-colors data-[scrolled=true]:border-border/60"
+      >
+        <div className="toolbar-start flex min-w-0 flex-1 items-center gap-1.5">
+          {onBack && (
+            <SemanticButton
+              icon={ChevronLeft}
+              meaning="chevron-left"
+              label={uiText('market_back')}
+              disabled={install.isPending}
+              onClick={handleBack}
+            />
+          )}
+          <span
+            className="reader-toolbar-title inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
+            data-visible={showStickyHero}
+            aria-hidden={!showStickyHero || undefined}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex size-5 shrink-0 items-center justify-center rounded-md text-[10px] font-semibold',
+                avatarTone(`${target.source}/${target.skillId}`),
+              )}
+            >
+              {letter}
+            </span>
+            <span className="truncate">{displayName}</span>
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center">
+          <MarketTranslationModeSwitch />
+          <div
+            className={cn(
+              'overflow-hidden transition-all duration-150',
+              showStickyHero ? 'ml-2 max-w-40 translate-y-0 opacity-100' : 'pointer-events-none ml-0 max-w-0 translate-y-1 opacity-0',
+            )}
+            aria-hidden={!showStickyHero || undefined}
+          >
+            <Button
+              type="button"
+              size="xs"
+              tabIndex={showStickyHero ? 0 : -1}
+              disabled={!canInstall}
+              onClick={() => setConfirmOpen(true)}
+            >
+              <CheckCircle2 className="size-3" />
+              {installLabel}
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <div ref={scrollRef} className="settings-body flex-1 overflow-y-auto">
+        {mainContent}
+      </div>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { cn } from '@/lib/utils'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
+import { SettingsDetailOverlay } from '../settings-header-context'
 import { SkillMarketDetailView, type SkillInstallTarget } from './SkillInstallDialog'
 import { canInstallMarketSkill } from './skill-source'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
@@ -75,11 +76,9 @@ function WeeklySparkline({ values }: { values?: number[] | null }) {
 export function SkillMarketPanel({
   onFallbackImport,
   updatedSourceIds,
-  onDetailOpenChange,
 }: {
   onFallbackImport: () => void
   updatedSourceIds?: Set<string>
-  onDetailOpenChange?: (open: boolean) => void
 }) {
   const uiText = useUI()
   const locale = useLocale()
@@ -155,20 +154,6 @@ export function SkillMarketPanel({
     return () => observer.disconnect()
   }, [canLoadMore, loadMore])
 
-  if (installTarget) {
-    return (
-      <SkillMarketDetailView
-        key={`${installTarget.source}/${installTarget.skillId}`}
-        target={installTarget}
-        onBack={() => {
-          setInstallTarget(null)
-          onDetailOpenChange?.(false)
-        }}
-        onInstalled={() => void activeQuery.refetch()}
-      />
-    )
-  }
-
   return (
     <div className="space-y-4">
       {/* 干净的单行搜索栏 */}
@@ -235,7 +220,6 @@ export function SkillMarketPanel({
                   installs: item.installs,
                   isOfficial: item.isOfficial,
                 })
-                onDetailOpenChange?.(true)
               }
 
               return (
@@ -350,6 +334,18 @@ export function SkillMarketPanel({
         </>
       )}
 
+      <SettingsDetailOverlay
+        open={Boolean(installTarget)}
+        detailKey={installTarget ? `${installTarget.source}/${installTarget.skillId}` : ''}
+      >
+        {installTarget && (
+          <SkillMarketDetailView
+            target={installTarget}
+            onBack={() => setInstallTarget(null)}
+            onInstalled={() => void activeQuery.refetch()}
+          />
+        )}
+      </SettingsDetailOverlay>
     </div>
   )
 }

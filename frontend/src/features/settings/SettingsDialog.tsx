@@ -68,7 +68,7 @@ import { AboutPanel } from './AboutPanel'
 import { LogSettings } from './LogSettings'
 import { NetworkProxySettings } from './NetworkProxySettings'
 import { BackupRestoreSettings } from './BackupRestoreSettings'
-import { SettingsHeaderContext, type SettingsHeaderOverride } from './settings-header-context'
+import { SettingsOverlayContext } from './settings-header-context'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
@@ -316,17 +316,10 @@ export function SettingsDialog({ sidebar, motionMode }: {
     target?.focus({ preventScroll: true })
     return animateEntry()
   }, [fullscreen, sidebar])
-  const [headerState, setHeaderState] = useState<{ tab: SettingsTab; override: SettingsHeaderOverride } | null>(null)
-  const setHeader = useCallback(
-    (override: SettingsHeaderOverride | null) => {
-      setHeaderState(override ? { tab, override } : null)
-    },
-    [tab],
-  )
-  const headerOverride = fullscreen && headerState?.tab === tab ? headerState.override : null
-  const headerContextValue = useMemo(
-    () => ({ hasToolbar: fullscreen, setHeader }),
-    [fullscreen, setHeader],
+  const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null)
+  const overlayContextValue = useMemo(
+    () => ({ overlayHost, fullscreen }),
+    [overlayHost, fullscreen],
   )
 
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
@@ -982,7 +975,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {reloadError && <p role="alert">{reloadError}</p>}
     </div>
   )
-  return <SettingsHeaderContext.Provider value={headerContextValue}>
+  return <SettingsOverlayContext.Provider value={overlayContextValue}>
     {content}
     {fullscreen ? <>
       {sidebar && createPortal(
@@ -997,20 +990,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
         </aside>,
         sidebar,
       )}
-      <main ref={workspaceMain} className="reading-workspace settings-workspace" aria-label={t('settings')}>
+      <main ref={workspaceMain} className="reading-workspace settings-workspace relative overflow-hidden" aria-label={t('settings')}>
         <header className="workspace-toolbar settings-workspace-heading">
-          {headerOverride ? (
-            <div className="flex w-full items-center justify-between gap-2">
-              {headerOverride.leading ?? <span />}
-              {headerOverride.trailing}
-            </div>
-          ) : (
-            <h1 className="truncate text-sm font-semibold tracking-[-0.01em]">{title}</h1>
-          )}
+          <h1 className="truncate text-sm font-semibold tracking-[-0.01em]">{title}</h1>
         </header>
         <RefreshStatus />
         {body}
         {status}
+        <div ref={setOverlayHost} className="pointer-events-none absolute inset-0 z-20 overflow-hidden" />
       </main>
     </> : (
       <Dialog open onOpenChange={value => { if (!value) close() }}>
@@ -1036,13 +1023,16 @@ export function SettingsDialog({ sidebar, motionMode }: {
                 document.getElementById('settings-sidebar-toggle')?.focus()
               }} />
             </>}
-            {body}
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+              {body}
+              <div ref={setOverlayHost} className="pointer-events-none absolute inset-0 z-20 overflow-hidden" />
+            </div>
           </div>
           {status}
         </DialogContent>
       </Dialog>
     )}
-  </SettingsHeaderContext.Provider>
+  </SettingsOverlayContext.Provider>
 }
 
 function IntegerPreference({ id, label, value, max, onChange }: {
