@@ -45,7 +45,7 @@ import { cacheArticle } from '@/lib/library-query'
 import type { Article } from '@/lib/library'
 import { readerAPI } from '@/lib/reader-api'
 import { applyActiveThemeCSS, themesAPI } from '@/lib/themes'
-import { useMediaQuery } from '@/lib/environment'
+import { desktopPlatform, useMediaQuery } from '@/lib/environment'
 import { APIError } from '@/lib/api'
 import { toastFeedback } from '@/lib/notifications'
 import { effective, landingFor, newTracking, useTracking } from '@/features/categories/tracking'
@@ -130,6 +130,7 @@ export function CommandPalette() {
   const [submenuTransitioning, setSubmenuTransitioning] = useState(false)
 
   const motionMode = useMotionMode()
+  const platform = desktopPlatform()
   const listRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const themePreviewedRef = useRef(false)
@@ -910,7 +911,7 @@ export function CommandPalette() {
     ? false
     : motionMode === 'subtle'
       ? { opacity: 0 }
-      : { opacity: 0, y: -16, scale: 0.94, filter: 'blur(4px)' }
+      : { opacity: 0, y: -16, scale: 0.94 }
   const panelAnimate = motionMode === 'off'
     ? { opacity: 1, transition: { duration: 0 } }
     : motionMode === 'subtle'
@@ -919,12 +920,10 @@ export function CommandPalette() {
           opacity: 1,
           y: 0,
           scale: 1,
-          filter: 'blur(0px)',
           transition: {
             y: { type: 'spring' as const, stiffness: 460, damping: 30, mass: 0.85 },
             scale: { type: 'spring' as const, stiffness: 460, damping: 30, mass: 0.85 },
             opacity: { duration: 0.18, ease: EASE_STANDARD },
-            filter: { duration: 0.18, ease: EASE_STANDARD },
           },
         }
   const panelExit = motionMode === 'off'
@@ -935,7 +934,6 @@ export function CommandPalette() {
           opacity: 0,
           y: -10,
           scale: 0.96,
-          filter: 'blur(2px)',
           transition: { duration: 0.15, ease: [0.32, 0, 0.67, 0] as const },
         }
 
@@ -953,6 +951,7 @@ export function CommandPalette() {
             <DialogPrimitive.Overlay forceMount asChild>
               <motion.div
                 data-slot="dialog-overlay"
+                data-platform={platform}
                 className="command-dialog-overlay fixed inset-0 isolate z-50"
                 initial={overlayInitial}
                 animate={overlayAnimate}
@@ -988,6 +987,7 @@ export function CommandPalette() {
             >
               <motion.div
                 data-slot="dialog-content"
+                data-platform={platform}
                 className="command-dialog fixed inset-x-0 z-50 mx-auto flex flex-col overflow-hidden rounded-2xl text-sm text-popover-foreground outline-none"
                 initial={panelInitial}
                 animate={panelAnimate}

@@ -328,4 +328,13 @@ describe('CommandPalette regressions', () => {
     fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true })
     expect(useChatTarget.getState().pendingPrompt?.text).toBe('主动提问')
   })
+
+  it('在 Portal 节点挂载平台标识且不在面板上残留 filter 内联样式', () => {
+    renderPalette()
+    const overlay = document.querySelector<HTMLElement>('.command-dialog-overlay')
+    const dialog = document.querySelector<HTMLElement>('.command-dialog')
+    expect(overlay).toHaveAttribute('data-platform')
+    expect(dialog).toHaveAttribute('data-platform')
+    expect(dialog?.style.filter ?? '').toBe('')
+  })
 })

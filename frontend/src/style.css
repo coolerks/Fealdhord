@@ -600,7 +600,7 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
   max-height: min(76vh, 600px);
   padding: 0;
   transform-origin: top center;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   background: color-mix(in srgb, var(--popover) 84%, transparent);
   backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
@@ -617,6 +617,40 @@ html[data-motion=subtle] .reader-toolbar-title { transform: none; }
     0 28px 72px -12px rgb(0 0 0 / 0.56),
     0 10px 24px -6px rgb(0 0 0 / 0.34),
     inset 0 1px 0 color-mix(in srgb, var(--glass-highlight) 32%, transparent);
+}
+/* Windows 透明 WebView2 合成模式下 CSS backdrop-filter 不可靠，面板与遮罩回退实色/纯暗幕 */
+.command-dialog-overlay[data-platform=windows] {
+  background: rgb(15 15 18 / 0.24);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.dark .command-dialog-overlay[data-platform=windows] {
+  background: rgb(0 0 0 / 0.44);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.command-dialog[data-platform=windows],
+html[data-window-material="opaque"] .command-dialog {
+  background: var(--popover);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-window-material="opaque"] .command-dialog-overlay {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .command-dialog,
+  .dark .command-dialog {
+    background: var(--popover);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .command-dialog-overlay,
+  .dark .command-dialog-overlay {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 .command-dialog [data-slot="command-item"] {
   transition: background-color 80ms ease;
