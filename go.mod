@@ -15,7 +15,7 @@ require (
 	github.com/larksuite/oapi-sdk-go/v3 v3.13.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/mmcdole/gofeed v1.5.0
-	github.com/modelcontextprotocol/go-sdk v1.7.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/openai/openai-go/v3 v3.61.0
 	github.com/openilink/openilink-sdk-go v0.6.0
 	github.com/pressly/goose/v3 v3.28.0

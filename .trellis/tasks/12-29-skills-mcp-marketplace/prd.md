@@ -38,3 +38,7 @@
 - 初始化、工具发现可触发交互。运行期挑战返回 MCPOAuthRequired，用户重新授权后自行重试，不重放工具。
 - 根资源与路径资源分别验证换码、重启和刷新。错误回调与成功回调使用一致的 issuer 校验，页面不反射上游描述。
 - 保持 Web 限制和市场工具审批。回归见 internal/appagent/client_commit_test.go、client_oauth_test.go 及 frontend/src/App.test.tsx。
+
+## 2026-12-30 MCP Go SDK v1.9.1
+
+保留默认协商。TestMCPClientProtocol、TestMCPHTTP 覆盖四版工具调用与服务端授权，TestMCPOAuthOIDCInsufficientScope 覆盖运行期 403 和 OIDC 元数据回退。仅用本地模拟服务验证。

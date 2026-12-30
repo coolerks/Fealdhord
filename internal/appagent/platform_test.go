@@ -165,7 +165,15 @@ func TestExternalMCPApprovalExpiresWithinRequestWindow(t *testing.T) {
 	})
 }
 
+var compatibilityVersions = []string{"2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"}
+
 func TestMCPHTTP(t *testing.T) {
+	for _, version := range compatibilityVersions {
+		t.Run(version, func(t *testing.T) { testMCPHTTP(t, version) })
+	}
+}
+
+func testMCPHTTP(t *testing.T, version string) {
 	r := NewRegistry()
 	Register(r, "item.read", "read", false, func(_ context.Context, q id) id { return q })
 	Register(r, "internal.read", "internal", false, func(_ context.Context, q id) id { return q })
@@ -191,11 +199,14 @@ func TestMCPHTTP(t *testing.T) {
 	api := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	session, err := api.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: reentrant}, nil)
+	session, err := api.Connect(ctx, &mcp.StreamableClientTransport{Endpoint: server.URL + "/mcp", HTTPClient: reentrant}, &mcp.ClientSessionOptions{ProtocolVersion: version})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer session.Close()
+	if got := session.InitializeResult().ProtocolVersion; got != version {
+		t.Fatalf("negotiated %s, want %s", got, version)
+	}
 	list, err := session.ListTools(ctx, nil)
 	if err != nil || len(list.Tools) != 1 || list.Tools[0].Name != "item_read" {
 		t.Fatalf("unexpected list: %v, %v", list, err)

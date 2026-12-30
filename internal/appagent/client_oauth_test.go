@@ -25,11 +25,15 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		method string
 		root   bool
 	}{{"initialize", false}, {"tools/list", true}, {"tools/call", false}} {
-		t.Run(tc.method, func(t *testing.T) { testMCPOAuthFlow(t, tc.method, tc.root) })
+		t.Run(tc.method, func(t *testing.T) { testMCPOAuthFlow(t, tc.method, tc.root, false) })
 	}
 }
 
-func testMCPOAuthFlow(t *testing.T, method string, root bool) {
+func TestMCPOAuthOIDCInsufficientScope(t *testing.T) {
+	testMCPOAuthFlow(t, "tools/call", false, true)
+}
+
+func testMCPOAuthFlow(t *testing.T, method string, root, oidcStepUp bool) {
 	var (
 		mu               sync.Mutex
 		registeredID     = "dcr-client-1"
@@ -69,7 +73,11 @@ func testMCPOAuthFlow(t *testing.T, method string, root bool) {
 			"authorization_servers": []string{srv.URL},
 		})
 	})
-	mux.HandleFunc("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, _ *http.Request) {
+	metadataPath := "/.well-known/oauth-authorization-server"
+	if oidcStepUp {
+		metadataPath = "/.well-known/openid-configuration"
+	}
+	mux.HandleFunc(metadataPath, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"issuer":                                         srv.URL,
@@ -155,6 +163,11 @@ func testMCPOAuthFlow(t *testing.T, method string, root bool) {
 			calls.Add(1)
 		}
 		if bytes.Contains(body, []byte(method)) && r.Header.Get("Authorization") != "Bearer "+validAccessTok {
+			if oidcStepUp {
+				w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="read", resource_metadata="`+srv.URL+`/.well-known/oauth-protected-resource"`)
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
 			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+srv.URL+`/.well-known/oauth-protected-resource"`)
 			w.WriteHeader(http.StatusUnauthorized)
 			return
