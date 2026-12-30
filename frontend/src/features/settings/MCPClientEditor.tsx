@@ -86,13 +86,14 @@ const levels = (uiText: ReturnType<typeof useUI>) => [
   { value: 'alert', label: uiText('mcpEdit_alert') }, { value: 'emergency', label: uiText('mcpEdit_emergency') },
 ]
 
-export function MCPClientEditor({ initial, editing, busy, error, onConnect, onClose }: {
+export function MCPClientEditor({ initial, editing, busy, error, onConnect, onClose, onCloseAutoFocus }: {
   initial: ClientConfig
   editing: boolean
   busy: boolean
   error?: string
   onConnect: (config: ClientConfig) => void
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const uiText = useUI()
   const [config, setConfig] = useState(initial)
@@ -162,7 +163,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         onChange={event => patch({ [id]: event.target.value === '' ? undefined : Number(event.target.value) })} />
     </Field>
   }
-  return <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+  return <DialogContent aria-describedby={undefined} className="sm:max-w-lg" onCloseAutoFocus={onCloseAutoFocus}>
     <DialogHeader><DialogTitle>{editing ? uiText('mcpEdit_edit') : uiText('mcpEdit_new')}</DialogTitle></DialogHeader>
     <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
       event.preventDefault()

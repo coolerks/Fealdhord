@@ -22,7 +22,9 @@ beforeEach(()=>{
 it('侧栏计数来自全库，展开分类和选择订阅保存正确 scope ID',async()=>{
  render(<QueryClientProvider client={new QueryClient()}><TooltipProvider><Sidebar motionMode="off"/></TooltipProvider></QueryClientProvider>)
  const all=screen.getByRole('button',{name:'全部文章'})
- expect(await within(all).findByText('1500')).toBeInTheDocument()
+ const unread=screen.getByRole('button',{name:'未读'})
+ expect(await within(unread).findByText('1500')).toBeInTheDocument()
+ expect(within(all).queryByText('1500')).not.toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'浏览分类 技术 / Go'})).not.toBeInTheDocument()
  await userEvent.click(await screen.findByRole('button',{name:'展开分类 技术'}))
  await userEvent.click(screen.getByRole('button',{name:'浏览分类 技术 / Go'}))

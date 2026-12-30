@@ -470,7 +470,8 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 .article-flags { display: flex; align-items: center; gap: 6px; color: var(--primary); font-size: 10px; }
 .article-flags svg { width: 12px; height: 12px; }
 .article-row .article-flags { position: absolute; top: 11px; right: 26px; }
-.favorite-indicator { fill: color-mix(in srgb,var(--primary) 25%,transparent); }
+.favorite-indicator { color: var(--primary); }
+.favorite-indicator svg { fill: currentColor; }
 .ai-indicator { display: flex; align-items: center; gap: 4px; }
 .article-quick-actions { position: absolute; right: 8px; bottom: 6px; display: flex; gap: 2px; z-index: 1; opacity: 0; pointer-events: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--theme-radius-lg, 8px); transition: opacity var(--duration-fast); }
 .article-row .article-quick-actions { right: 18px; }

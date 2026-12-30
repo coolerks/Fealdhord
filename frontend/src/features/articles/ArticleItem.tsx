@@ -126,6 +126,11 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       <div className={cn('article-meta', selectionMode && mode === 'masonry' && !showCover && 'pr-8')}>
         <span className="article-source"><FeedIcon data={feedIcon}/><span>{article.feedTitle}</span></span>
         <span className="inline-flex shrink-0 items-center gap-1">
+          {article.isFavorite && (
+            <span role="img" aria-label={t('article_saved')} className="favorite-indicator inline-flex items-center">
+              <Star className="size-3 fill-current" aria-hidden="true" />
+            </span>
+          )}
           {!selectionMode && article.featured && (
             <Dialog>
               <DialogTrigger asChild>
@@ -166,7 +171,7 @@ export const ArticleItem = memo(function ArticleItem({ imagesAllowed=true, showT
       ) : (
         displaySummary && <p className="article-summary">{displaySummary}</p>
       )}
-      <div className="article-flags">{article.isFavorite && <span role="img" aria-label={t('article_saved')} className="favorite-indicator"><AnimatedGlyph icon={Star} meaning="favorite"/></span>}{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
+      <div className="article-flags">{article.aiLabel && <span className="ai-indicator"><AnimatedGlyph icon={Sparkles} meaning="ai"/>{article.aiLabel}</span>}</div>
     </div>
     {mode === 'list' && cover}
     {!selectionMode && <div className="article-quick-actions">

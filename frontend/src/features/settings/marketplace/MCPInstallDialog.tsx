@@ -199,6 +199,13 @@ function MCPInstallConfigModal({
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const logEndRef = useRef<HTMLDivElement>(null)
   const openedAuthURLRef = useRef('')
+  const triggerRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const active = document.activeElement
+    triggerRef.current = active instanceof HTMLElement ? active : null
+  }, [open])
 
   useEffect(() => {
     if (!open || !item) return
@@ -402,7 +409,18 @@ function MCPInstallConfigModal({
   return (
     <Dialog open={open && Boolean(item)} onOpenChange={next => { if (!next) handleClose() }}>
       {open && item && (
-        <DialogContent aria-describedby={undefined} className="sm:max-w-xl">
+        <DialogContent
+          aria-describedby={undefined}
+          className="sm:max-w-xl"
+          onCloseAutoFocus={event => {
+            const trigger = triggerRef.current
+            triggerRef.current = null
+            if (trigger && trigger.isConnected && !trigger.closest('[inert]')) {
+              event.preventDefault()
+              trigger.focus({ preventScroll: true })
+            }
+          }}
+        >
           <DialogHeader>
             <div className="flex items-center gap-3 pr-7">
               <MCPDialogIcon key={item.icon || item.id} icon={item.icon} name={item.name} size="sm" />
@@ -446,42 +464,44 @@ function MCPInstallConfigModal({
                 </div>
               ) : activeOpt ? (
                 <FieldGroup className="gap-3.5">
-                  {/* 实时命令 / 端点预览 */}
-                  <div className="overflow-hidden rounded-lg border border-border/75 bg-muted/25">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5 text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
-                        {activeOpt.transport === 'stdio' ? <Terminal className="size-3.5" /> : <Globe className="size-3.5" />}
-                        {activeOpt.transport === 'stdio'
-                          ? uiText('market_mcpCommandReview')
-                          : uiText('market_mcpEndpointReview')}
-                      </span>
-                      {activeOpt.transport === 'stdio' && activeOpt.runtime && (
-                        <span
-                          className={cn(
-                            'inline-flex items-center gap-1',
-                            activeOpt.runtimeAvailable === false
-                              ? 'text-amber-700 dark:text-amber-300'
-                              : 'text-emerald-700 dark:text-emerald-400',
-                          )}
-                        >
-                          {activeOpt.runtimeAvailable === false ? (
-                            <>
-                              <AlertTriangle className="size-3 shrink-0" />
-                              <span>{uiText('market_mcpRuntimeMissing', { runtime: activeOpt.runtime })}</span>
-                            </>
-                          ) : (
-                            <>
-                              <ShieldCheck className="size-3 shrink-0" />
-                              <span>{uiText('market_mcpRuntimeOk', { runtime: activeOpt.runtime })}</span>
-                            </>
-                          )}
+                  {/* 实时命令 / 端点预览：仅当命令或端点非空时展示，避免渲染空白占位框 */}
+                  {previewText.trim() && (
+                    <div className="overflow-hidden rounded-lg border border-border/75 bg-muted/25">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5 text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                          {activeOpt.transport === 'stdio' ? <Terminal className="size-3.5" /> : <Globe className="size-3.5" />}
+                          {activeOpt.transport === 'stdio'
+                            ? uiText('market_mcpCommandReview')
+                            : uiText('market_mcpEndpointReview')}
                         </span>
-                      )}
+                        {activeOpt.transport === 'stdio' && activeOpt.runtime && (
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1',
+                              activeOpt.runtimeAvailable === false
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-emerald-700 dark:text-emerald-400',
+                            )}
+                          >
+                            {activeOpt.runtimeAvailable === false ? (
+                              <>
+                                <AlertTriangle className="size-3 shrink-0" />
+                                <span>{uiText('market_mcpRuntimeMissing', { runtime: activeOpt.runtime })}</span>
+                              </>
+                            ) : (
+                              <>
+                                <ShieldCheck className="size-3 shrink-0" />
+                                <span>{uiText('market_mcpRuntimeOk', { runtime: activeOpt.runtime })}</span>
+                              </>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                      <pre className="select-text overflow-x-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs text-foreground">
+                        {activeOpt.transport === 'stdio' ? `$ ${previewText}` : previewText}
+                      </pre>
                     </div>
-                    <pre className="select-text overflow-x-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs text-foreground">
-                      {activeOpt.transport === 'stdio' ? `$ ${previewText}` : previewText}
-                    </pre>
-                  </div>
+                  )}
 
                   {/* 连接名称 */}
                   <Field>
@@ -937,225 +957,257 @@ export function MCPMarketDetailView({
             )}
           </div>
 
-          {/* 左右双栏：左侧纯展示接入方式一览 + 右侧精简栏 */}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
-            <section className="min-w-0 space-y-3">
-              <h3 className="text-xs font-semibold text-foreground">{uiText('market_mcpMethodsTitle')}</h3>
-              {installations.length === 0 ? (
-                <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground">
-                  {uiText('market_mcpInvalidTemplate')}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {installations.map(opt => {
-                    const preview = buildOptionPreviewText(opt)
-                    const optParams = opt.parameters ?? []
-                    return (
-                      <div
-                        key={opt.id}
-                        className={cn(
-                          'overflow-hidden rounded-xl border border-border/70 bg-card/60',
-                          !opt.supported && 'opacity-70',
-                        )}
-                      >
-                        {/* 方式头行 */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5">
-                          <div className="flex min-w-0 items-center gap-2">
-                            {opt.transport === 'stdio' ? (
-                              <Terminal className="size-3.5 shrink-0 text-muted-foreground" />
-                            ) : (
-                              <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+          {/* 接入方式一览：仅存在右侧实质内容时启双栏，避免右侧只悬两行免责小字 */}
+          {(() => {
+            const hasSidebarContent =
+              existingInstances.length > 0 ||
+              Boolean(item.repoUrl || item.homepage) ||
+              (item.tags ?? []).length > 0
+            const showPerCardInstallBtn = installations.filter(o => o.supported).length > 1
+            return (
+              <div className={cn('grid gap-6', hasSidebarContent && 'lg:grid-cols-[minmax(0,1fr)_250px]')}>
+                <section className="min-w-0 space-y-3">
+                  <h3 className="text-xs font-semibold text-foreground">{uiText('market_mcpMethodsTitle')}</h3>
+                  {installations.length === 0 ? (
+                    detailQuery.isPending ? (
+                      <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground">
+                        <Loader2 className="size-3.5 animate-spin" />
+                        <span>{uiText('market_loading')}</span>
+                      </div>
+                    ) : detailQuery.isError ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/8 p-4 text-xs text-destructive">
+                        <span>{uiText('market_loadFailed')}</span>
+                        <Button type="button" size="xs" variant="outline" onClick={() => void detailQuery.refetch()}>
+                          {uiText('reader_retry')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground">
+                        {uiText('market_mcpInvalidTemplate')}
+                      </div>
+                    )
+                  ) : (
+                    <div className="space-y-3">
+                      {installations.map(opt => {
+                        const preview = buildOptionPreviewText(opt)
+                        const optParams = opt.parameters ?? []
+                        return (
+                          <div
+                            key={opt.id}
+                            className={cn(
+                              'overflow-hidden rounded-xl border border-border/70 bg-card/60',
+                              !opt.supported && 'opacity-70',
                             )}
-                            <span className="truncate text-xs font-semibold text-foreground">{opt.name}</span>
-                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                              {opt.transport}
-                            </span>
-                            {isOAuthOption(opt) && (
-                              <StatusBadge tone="active">{uiText('market_mcpOAuthBadge')}</StatusBadge>
-                            )}
-                            {opt.recommended && opt.supported && (
-                              <StatusBadge tone="active">{uiText('market_mcpRecommended')}</StatusBadge>
-                            )}
-                          </div>
-                          {opt.supported ? (
-                            <Button
-                              type="button"
-                              size="xs"
-                              variant="outline"
-                              onClick={() => setInstallModalOptId(opt.id)}
-                            >
-                              {uiText('market_mcpInstallWith')}
-                            </Button>
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground">
-                              {unsupportedReasonText(opt.unsupportedReason, uiText)}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="space-y-2.5 px-4 py-3">
-                          {opt.description && (
-                            <TranslatedMarketText
-                              text={opt.description}
-                              className="text-xs leading-relaxed text-muted-foreground"
-                            />
-                          )}
-
-                          {preview && (
-                            <div className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-muted/25 px-3 py-2">
-                              <pre className="select-text min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-foreground">
-                                {opt.transport === 'stdio' ? `$ ${preview}` : preview}
-                              </pre>
-                              <SimpleTooltip content={uiText('files_copy')}>
-                                <Button
-                                  type="button"
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  aria-label={uiText('files_copy')}
-                                  onClick={() => handleCopyOption(opt)}
-                                >
-                                  {copiedOptId === opt.id ? (
-                                    <Check className="size-3 text-emerald-600" />
-                                  ) : (
-                                    <Copy className="size-3" />
-                                  )}
-                                </Button>
-                              </SimpleTooltip>
-                            </div>
-                          )}
-
-                          {/* 运行时状态 + 参数清单摘要 */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {optParams.length === 0 ? (
-                                <span className="text-muted-foreground/80">{uiText('market_mcpNoParams')}</span>
+                          >
+                            {/* 方式头行 */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5">
+                              <div className="flex min-w-0 items-center gap-2">
+                                {opt.transport === 'stdio' ? (
+                                  <Terminal className="size-3.5 shrink-0 text-muted-foreground" />
+                                ) : (
+                                  <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+                                )}
+                                <span className="truncate text-xs font-semibold text-foreground">{opt.name}</span>
+                                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                                  {opt.transport}
+                                </span>
+                                {isOAuthOption(opt) && (
+                                  <StatusBadge tone="active">{uiText('market_mcpOAuthBadge')}</StatusBadge>
+                                )}
+                                {opt.recommended && opt.supported && (
+                                  <StatusBadge tone="active">{uiText('market_mcpRecommended')}</StatusBadge>
+                                )}
+                              </div>
+                              {opt.supported ? (
+                                showPerCardInstallBtn && (
+                                  <Button
+                                    type="button"
+                                    size="xs"
+                                    variant="outline"
+                                    onClick={() => setInstallModalOptId(opt.id)}
+                                  >
+                                    {uiText('market_mcpInstallWith')}
+                                  </Button>
+                                )
                               ) : (
-                                <>
-                                  <span className="text-muted-foreground">{uiText('market_mcpRequiredParams')}:</span>
-                                  {optParams.map(p => {
-                                    const pill = (
-                                      <span
-                                        key={p.key}
-                                        className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85"
-                                      >
-                                        {p.secret && <Lock className="size-2.5 text-muted-foreground" />}
-                                        {p.name || p.key}
-                                        {p.required && <span className="text-destructive">*</span>}
-                                      </span>
-                                    )
-                                    return p.secret ? (
-                                      <SimpleTooltip
-                                        key={p.key}
-                                        content={uiText('market_mcpSecretFieldTooltip', { store: secretStoreName })}
-                                      >
-                                        {pill}
-                                      </SimpleTooltip>
-                                    ) : (
-                                      pill
-                                    )
-                                  })}
-                                </>
+                                <span className="text-[11px] text-muted-foreground">
+                                  {unsupportedReasonText(opt.unsupportedReason, uiText)}
+                                </span>
                               )}
                             </div>
 
-                            {opt.transport === 'stdio' && opt.runtime && (
-                              <span
-                                className={cn(
-                                  'inline-flex items-center gap-1',
-                                  opt.runtimeAvailable === false
-                                    ? 'text-amber-700 dark:text-amber-300'
-                                    : 'text-emerald-700 dark:text-emerald-400',
+                            <div className="space-y-2.5 px-4 py-3">
+                              {opt.description && (
+                                <TranslatedMarketText
+                                  text={opt.description}
+                                  className="text-xs leading-relaxed text-muted-foreground"
+                                />
+                              )}
+
+                              {preview && (
+                                <div className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-muted/25 px-3 py-2">
+                                  <pre className="select-text min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-foreground">
+                                    {opt.transport === 'stdio' ? `$ ${preview}` : preview}
+                                  </pre>
+                                  <SimpleTooltip content={uiText('files_copy')}>
+                                    <Button
+                                      type="button"
+                                      size="icon-xs"
+                                      variant="ghost"
+                                      aria-label={uiText('files_copy')}
+                                      onClick={() => handleCopyOption(opt)}
+                                    >
+                                      {copiedOptId === opt.id ? (
+                                        <Check className="size-3 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="size-3" />
+                                      )}
+                                    </Button>
+                                  </SimpleTooltip>
+                                </div>
+                              )}
+
+                              {/* 运行时状态 + 参数清单摘要 */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {optParams.length === 0 ? (
+                                    <span className="text-muted-foreground/80">{uiText('market_mcpNoParams')}</span>
+                                  ) : (
+                                    <>
+                                      <span className="text-muted-foreground">{uiText('market_mcpRequiredParams')}:</span>
+                                      {optParams.map(p => {
+                                        const pill = (
+                                          <span
+                                            key={p.key}
+                                            className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85"
+                                          >
+                                            {p.secret && <Lock className="size-2.5 text-muted-foreground" />}
+                                            {p.name || p.key}
+                                            {p.required && <span className="text-destructive">*</span>}
+                                          </span>
+                                        )
+                                        return p.secret ? (
+                                          <SimpleTooltip
+                                            key={p.key}
+                                            content={uiText('market_mcpSecretFieldTooltip', { store: secretStoreName })}
+                                          >
+                                            {pill}
+                                          </SimpleTooltip>
+                                        ) : (
+                                          pill
+                                        )
+                                      })}
+                                    </>
+                                  )}
+                                </div>
+
+                                {opt.transport === 'stdio' && opt.runtime && (
+                                  <span
+                                    className={cn(
+                                      'inline-flex items-center gap-1',
+                                      opt.runtimeAvailable === false
+                                        ? 'text-amber-700 dark:text-amber-300'
+                                        : 'text-emerald-700 dark:text-emerald-400',
+                                    )}
+                                  >
+                                    {opt.runtimeAvailable === false ? (
+                                      <>
+                                        <AlertTriangle className="size-3 shrink-0" />
+                                        <span>{uiText('market_mcpRuntimeMissing', { runtime: opt.runtime })}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <ShieldCheck className="size-3 shrink-0" />
+                                        <span>{uiText('market_mcpRuntimeOk', { runtime: opt.runtime })}</span>
+                                      </>
+                                    )}
+                                  </span>
                                 )}
-                              >
-                                {opt.runtimeAvailable === false ? (
-                                  <>
-                                    <AlertTriangle className="size-3 shrink-0" />
-                                    <span>{uiText('market_mcpRuntimeMissing', { runtime: opt.runtime })}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <ShieldCheck className="size-3 shrink-0" />
-                                    <span>{uiText('market_mcpRuntimeOk', { runtime: opt.runtime })}</span>
-                                  </>
-                                )}
-                              </span>
-                            )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                  {!hasSidebarContent && (
+                    <p className="text-[11px] leading-relaxed text-muted-foreground/85">
+                      {uiText('market_mcpPermissionNotice')}
+                    </p>
+                  )}
+                </section>
+
+                {/* 右侧精简栏：仅在有已安装实例、外链或标签时展示 */}
+                {hasSidebarContent && (
+                  <aside className="space-y-4 text-xs">
+                    {existingInstances.length > 0 && (
+                      <section className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
+                        <p className="leading-relaxed text-foreground/90">
+                          {uiText('market_mcpExistingNotice', { n: String(existingInstances.length) })}
+                        </p>
+                        {onEditExisting && (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            onClick={() => {
+                              const firstId = existingInstances[0].id
+                              handleBack()
+                              onEditExisting(firstId)
+                            }}
+                          >
+                            {uiText('market_mcpEditExisting')}
+                          </Button>
+                        )}
+                      </section>
+                    )}
+
+                    {(item.repoUrl || item.homepage) && (
+                      <section className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/60 p-3.5">
+                        {item.repoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => void native.openURL(item.repoUrl!)}
+                            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            <ExternalLink className="size-3.5" />
+                            <span>{uiText('market_openRepo')}</span>
+                          </button>
+                        )}
+                        {item.homepage && (
+                          <button
+                            type="button"
+                            onClick={() => void native.openURL(item.homepage!)}
+                            className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                          >
+                            <Globe className="size-3.5" />
+                            <span>{uiText('market_openHomepage')}</span>
+                          </button>
+                        )}
+                      </section>
+                    )}
+
+                    <p className="text-[11px] leading-relaxed text-muted-foreground/85">
+                      {uiText('market_mcpPermissionNotice')}
+                    </p>
+
+                    {(item.tags ?? []).length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(item.tags ?? []).slice(0, 8).map(tag => (
+                          <span
+                            key={tag}
+                            className="rounded-full bg-muted/70 px-2 py-0.5 text-[10px] text-muted-foreground"
+                          >
+                            {tag}
+                          </span>
+                        ))}
                       </div>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
-
-            {/* 右侧精简栏（去掉与指标条重复的来源/版本/许可证） */}
-            <aside className="space-y-4 text-xs">
-              {existingInstances.length > 0 && (
-                <section className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
-                  <p className="leading-relaxed text-foreground/90">
-                    {uiText('market_mcpExistingNotice', { n: String(existingInstances.length) })}
-                  </p>
-                  {onEditExisting && (
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => {
-                        const firstId = existingInstances[0].id
-                        handleBack()
-                        onEditExisting(firstId)
-                      }}
-                    >
-                      {uiText('market_mcpEditExisting')}
-                    </Button>
-                  )}
-                </section>
-              )}
-
-              {(item.repoUrl || item.homepage) && (
-                <section className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/60 p-3.5">
-                  {item.repoUrl && (
-                    <button
-                      type="button"
-                      onClick={() => void native.openURL(item.repoUrl!)}
-                      className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <ExternalLink className="size-3.5" />
-                      <span>{uiText('market_openRepo')}</span>
-                    </button>
-                  )}
-                  {item.homepage && (
-                    <button
-                      type="button"
-                      onClick={() => void native.openURL(item.homepage!)}
-                      className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                      <Globe className="size-3.5" />
-                      <span>{uiText('market_openHomepage')}</span>
-                    </button>
-                  )}
-                </section>
-              )}
-
-              <p className="text-[11px] leading-relaxed text-muted-foreground/85">
-                {uiText('market_mcpPermissionNotice')}
-              </p>
-
-              {(item.tags ?? []).length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {(item.tags ?? []).slice(0, 8).map(tag => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-muted/70 px-2 py-0.5 text-[10px] text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </aside>
-          </div>
+                    )}
+                  </aside>
+                )}
+              </div>
+            )
+          })()}
         </>
       )}
 
@@ -1186,12 +1238,17 @@ export function MCPMarketDetailView({
       >
         <div className="toolbar-start flex min-w-0 flex-1 items-center gap-1.5">
           {onBack && (
-            <SemanticButton
-              icon={ChevronLeft}
-              meaning="chevron-left"
-              label={uiText('market_back')}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              aria-label={uiText('market_back')}
               onClick={handleBack}
-            />
+            >
+              <ChevronLeft className="size-3.5" />
+              <span>{uiText('market_back')}</span>
+            </Button>
           )}
           <span
             className="reader-toolbar-title inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
@@ -1227,7 +1284,9 @@ export function MCPMarketDetailView({
       </header>
 
       <div ref={scrollRef} className="settings-body flex-1 overflow-y-auto">
-        {mainContent}
+        <div className="mx-auto w-full max-w-[52rem]">
+          {mainContent}
+        </div>
       </div>
     </div>
   )

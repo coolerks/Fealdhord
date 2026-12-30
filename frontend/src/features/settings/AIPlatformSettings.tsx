@@ -2,7 +2,7 @@ import { useLocale, useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
 import { Eye, FolderOpen, Pencil, RefreshCw, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -161,6 +161,7 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   const [revokingGrant, setRevokingGrant] = useState<MCPGrant | null>(null)
   const [rotatingGrant, setRotatingGrant] = useState<MCPGrant | null>(null)
   const [clientEditor, setClientEditor] = useState<ClientDraft | null>(null)
+  const clientEditorTrigger = useRef<HTMLElement | null>(null)
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string>()
   const [forgettingClient, setForgettingClient] = useState<{ id: string; name: string } | null>(null)
@@ -493,7 +494,8 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
     <SettingSection
       title={uiText('mcpUI_connections')}
       actions={
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+        <Button size="sm" variant="outline" disabled={busy} onClick={event => {
+          clientEditorTrigger.current = event.currentTarget
           mutation.reset()
           setClientEditor({ config: newClient, editing: false })
         }}>
@@ -557,7 +559,8 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
                         throw error
                       }
                     })}>{uiText('mcpUI_reconnect')}</Button>}
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => {
+                  <Button size="sm" variant="ghost" disabled={busy} onClick={event => {
+                    clientEditorTrigger.current = event.currentTarget
                     mutation.reset()
                     setClientEditor({
                       config: item.config,
@@ -713,6 +716,14 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
     }}>
       {clientEditor && <MCPClientEditor initial={clientEditor.config} editing={clientEditor.editing}
         busy={busy} error={connectError === undefined ? undefined : clientConnectionError(connectError, uiText)} onClose={closeClientEditor}
+        onCloseAutoFocus={event => {
+          const trigger = clientEditorTrigger.current
+          clientEditorTrigger.current = null
+          if (trigger && trigger.isConnected && !trigger.closest('[inert]')) {
+            event.preventDefault()
+            trigger.focus({ preventScroll: true })
+          }
+        }}
         onConnect={config => { void connectClient(config) }} />}
     </Dialog>
 
@@ -802,6 +813,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const [skill, setSkill] = useState<EditableSkill | null>(null)
   const [skillInitial, setSkillInitial] = useState<{ markdown: string; icon: string; color: string } | null>(null)
   const [confirmDiscardSkill, setConfirmDiscardSkill] = useState(false)
+  const skillEditorTrigger = useRef<HTMLElement | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
@@ -857,7 +869,12 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     ? errorKey ? uiText(errorKey) : uiText('skillUI_error', { reason: skillError || uiText('skillUI_check') })
     : undefined
 
-  function openSkillEditor(next: EditableSkill) {
+  function openSkillEditor(next: EditableSkill, trigger?: HTMLElement | null) {
+    if (trigger) {
+      skillEditorTrigger.current = trigger
+    } else if (document.activeElement instanceof HTMLElement) {
+      skillEditorTrigger.current = document.activeElement
+    }
     setConfirmDiscardSkill(false)
     setSkill(next)
     setSkillInitial({
@@ -933,11 +950,14 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
               {checkingUpdates ? uiText('market_checkingUpdates') : uiText('market_checkUpdates')}
             </Button>
           )}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => mutation.mutate(async () => { openSkillEditor(await api.ImportSkill()) })}>
+          <Button size="sm" variant="outline" disabled={busy} onClick={event => {
+            const trigger = event.currentTarget
+            mutation.mutate(async () => { openSkillEditor(await api.ImportSkill(), trigger) })
+          }}>
             <AnimatedGlyph meaning="upload" />{uiText('skillUI_import')}
           </Button>
           <Button size="sm" variant="outline" disabled={busy || skills.isPending}
-            onClick={() => { mutation.reset(); openSkillEditor(newSkillDraft(skills.data ?? [])) }}>
+            onClick={event => { mutation.reset(); openSkillEditor(newSkillDraft(skills.data ?? []), event.currentTarget) }}>
             <AnimatedGlyph meaning="plus" />{uiText('skillUI_add')}
           </Button>
         </>
@@ -1016,7 +1036,10 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                   variant="ghost"
                   disabled={busy}
                   aria-label={item.builtin ? uiText('feedback_view') : uiText('menu_edit')}
-                  onClick={() => mutation.mutate(async () => openSkillEditor(await api.SkillDetails(item.name)))}
+                  onClick={event => {
+                    const trigger = event.currentTarget
+                    mutation.mutate(async () => openSkillEditor(await api.SkillDetails(item.name), trigger))
+                  }}
                 >
                   {item.builtin ? <Eye className="size-3.5" /> : <Pencil className="size-3.5" />}
                 </Button>
@@ -1068,6 +1091,14 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
         <DialogContent
           aria-describedby={undefined}
           className={skill.resources?.length ? 'sm:max-w-4xl' : 'sm:max-w-2xl'}
+          onCloseAutoFocus={event => {
+            const trigger = skillEditorTrigger.current
+            skillEditorTrigger.current = null
+            if (trigger && trigger.isConnected && !trigger.closest('[inert]')) {
+              event.preventDefault()
+              trigger.focus({ preventScroll: true })
+            }
+          }}
           onPointerDownOutside={event => {
             if (isSkillDirty) {
               event.preventDefault()

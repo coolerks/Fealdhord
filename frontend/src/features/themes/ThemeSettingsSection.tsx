@@ -2,7 +2,7 @@ import { useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Download,
@@ -197,6 +197,7 @@ export function ThemeSettingsSection({
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'style' | 'stealth' | 'custom'>('all')
   const [previewState, setPreviewState] = useState<{ id: string; tab: 'pages' | 'components' | 'readme' } | null>(null)
+  const previewTriggerRef = useRef<HTMLElement | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ThemeSummary | null>(null)
   const [zipConflict, setZipConflict] = useState<{ zipPath: string; conflictId: string; message: string } | null>(null)
   const [cssImport, setCssImport] = useState<{ path: string; name: string; mode: 'light' | 'dark'; author: string; url: string } | null>(null)
@@ -537,7 +538,10 @@ export function ThemeSettingsSection({
                       size="sm"
                       variant="ghost"
                       className="h-7 px-2 text-xs"
-                      onClick={() => setPreviewState({ id: manifest.id, tab: 'pages' })}
+                      onClick={event => {
+                        previewTriggerRef.current = event.currentTarget
+                        setPreviewState({ id: manifest.id, tab: 'pages' })
+                      }}
                     >
                       <Eye className="size-3" />
                       <span>{uiText('theme_preview')}</span>
@@ -547,7 +551,10 @@ export function ThemeSettingsSection({
                         size="sm"
                         variant="ghost"
                         className="h-7 px-2 text-xs"
-                        onClick={() => setPreviewState({ id: manifest.id, tab: 'readme' })}
+                        onClick={event => {
+                          previewTriggerRef.current = event.currentTarget
+                          setPreviewState({ id: manifest.id, tab: 'readme' })
+                        }}
                       >
                         <FileText className="size-3" />
                         <span>{uiText('theme_about')}</span>
@@ -596,6 +603,14 @@ export function ThemeSettingsSection({
         activeDarkThemeId={darkThemeId || DEFAULT_THEME_ID}
         onClose={() => setPreviewState(null)}
         onApply={onSelectThemes}
+        onCloseAutoFocus={event => {
+          const trigger = previewTriggerRef.current
+          previewTriggerRef.current = null
+          if (trigger && trigger.isConnected && !trigger.closest('[inert]')) {
+            event.preventDefault()
+            trigger.focus({ preventScroll: true })
+          }
+        }}
       />
 
       {/* 删除确认弹窗 */}

@@ -430,8 +430,11 @@ export function SkillMarketDetailView({
           {uiText('market_loading')}
         </div>
       ) : preview.isError ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/8 p-4 text-sm text-destructive">
-          {uiText('market_loadFailed')}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/8 p-4 text-sm text-destructive">
+          <span>{uiText('market_loadFailed')}</span>
+          <Button type="button" size="xs" variant="outline" onClick={() => void preview.refetch()}>
+            {uiText('reader_retry')}
+          </Button>
         </div>
       ) : preview.data ? (
         <>
@@ -648,13 +651,18 @@ export function SkillMarketDetailView({
       >
         <div className="toolbar-start flex min-w-0 flex-1 items-center gap-1.5">
           {onBack && (
-            <SemanticButton
-              icon={ChevronLeft}
-              meaning="chevron-left"
-              label={uiText('market_back')}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              aria-label={uiText('market_back')}
               disabled={install.isPending}
               onClick={handleBack}
-            />
+            >
+              <ChevronLeft className="size-3.5" />
+              <span>{uiText('market_back')}</span>
+            </Button>
           )}
           <span
             className="reader-toolbar-title inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"
@@ -698,7 +706,9 @@ export function SkillMarketDetailView({
       </header>
 
       <div ref={scrollRef} className="settings-body flex-1 overflow-y-auto">
-        {mainContent}
+        <div className="mx-auto w-full max-w-[52rem]">
+          {mainContent}
+        </div>
       </div>
     </div>
   )

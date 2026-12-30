@@ -12,6 +12,7 @@ import {
   CalendarClock,
   Check,
   CheckCheck,
+  ChevronDown,
   Clock,
   Command,
   FileText,
@@ -155,6 +156,8 @@ export function BentoView(props: TodayViewSharedProps) {
   const [memoryTab, setMemoryTab] = useState<MemoryTab>('on_this_day')
   const [quickAsk, setQuickAsk] = useState('')
   const [cleaningOld, setCleaningOld] = useState(false)
+  const [controlsOpen, setControlsOpen] = useState(false)
+  const [extensionsOpen, setExtensionsOpen] = useState(false)
 
   const totalFeeds = nav?.feeds?.length ?? 0
   const totalCategories = nav?.categories?.length ?? 0
@@ -259,10 +262,15 @@ export function BentoView(props: TodayViewSharedProps) {
     { label: uiText('data'), icon: HardDrive, onClick: () => showSettings('data') },
   ]
 
+  const activeExtensionCount = connectedMCP.length + enabledSkillsCount + enabledTasks.length + enabledChannels.length
+
   return (
-    <div className="mx-auto max-w-[1360px] space-y-5 pb-10">
-      {/* 一、6 格全景实时状态矩阵 */}
-      <section aria-label={uiText('hub_status')} className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+    <div className="mx-auto max-w-[1360px] space-y-4 pb-10">
+      {/* 一、紧凑轻摘要条：聚焦核心阅读指标，不再堆砌 6 张仪表盘大卡 */}
+      <section
+        aria-label={uiText('hub_status')}
+        className="grid grid-cols-2 divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-card @2xl:grid-cols-4 @2xl:divide-x @2xl:divide-y-0"
+      >
         {/* 1. 今日消化 */}
         <button
           type="button"
@@ -270,56 +278,62 @@ export function BentoView(props: TodayViewSharedProps) {
             setFeedTab('all')
             setOnlyUnread(true)
           }}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
+          className="group flex flex-col justify-center gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/35"
         >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{uiText('hub_progress')}</span>
-            <span className="tabular-nums">{readPct}%</span>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="truncate">{uiText('hub_progress')}</span>
+            <span className="shrink-0 tabular-nums">{readPct}%</span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-1 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            <AnimatedNumber value={snapshot.stats.read_articles} />
-            <span className="text-xs font-normal text-muted-foreground">/ {snapshot.stats.total_articles}</span>
-          </div>
-          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-foreground/80 transition-all duration-300" style={{ width: `${readPct}%` }} />
+          <div className="flex items-center gap-2">
+            <span className="flex items-baseline gap-1 text-sm font-semibold tracking-tight tabular-nums text-foreground">
+              <AnimatedNumber value={snapshot.stats.read_articles} />
+              <span className="text-[11px] font-normal text-muted-foreground">/ {snapshot.stats.total_articles}</span>
+            </span>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-foreground/75 transition-all duration-300" style={{ width: `${readPct}%` }} />
+            </div>
           </div>
         </button>
 
-        {/* 2. 阅读节奏 */}
+        {/* 2. 今日阅读 */}
         <button
           type="button"
           onClick={props.onOpenStats}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
+          className="group flex flex-col justify-center gap-0.5 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/35"
         >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{uiText('press_reading')}</span>
-            <span className="tabular-nums">{uiText('press_streak', { days: snapshot.stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' }) })}</span>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="truncate">{uiText('press_reading')}</span>
+            <span className="shrink-0 tabular-nums">
+              {uiText('press_streak', { days: snapshot.stats.streak_days.toLocaleString(locale, { style: 'unit', unit: 'day' }) })}
+            </span>
           </div>
-          <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            {formatDuration(snapshot.stats.reading_seconds, locale)}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            {uiText('hub_week')} {formatDuration(weekTotalSeconds, locale)}
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="truncate text-sm font-semibold tracking-tight tabular-nums text-foreground">
+              {formatDuration(snapshot.stats.reading_seconds, locale)}
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+              {uiText('hub_week')} {formatDuration(weekTotalSeconds, locale)}
+            </span>
           </div>
         </button>
 
-        {/* 3. 全库资产 */}
+        {/* 3. 全库未读 */}
         <button
           type="button"
           onClick={() => selectScope('unread')}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
+          className="group flex flex-col justify-center gap-0.5 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/35"
         >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{uiText('hub_unread')}</span>
-            <span className="tabular-nums">{totalCategories} {uiText('categories')}</span>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="truncate">{uiText('hub_unread')}</span>
+            <span className="shrink-0 tabular-nums">{totalCategories} {uiText('categories')}</span>
           </div>
-          <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            <AnimatedNumber value={totalUnreadLibrary} />
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums">
-            <span>{uiText('favorites')} {totalFavoritesLibrary}</span>
-            <span>·</span>
-            <span>{uiText('focus_later')} {snapshot.read_later_total}</span>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
+              <AnimatedNumber value={totalUnreadLibrary} />
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+              {uiText('favorites')} {totalFavoritesLibrary} · {uiText('focus_later')} {snapshot.read_later_total}
+            </span>
           </div>
         </button>
 
@@ -327,62 +341,28 @@ export function BentoView(props: TodayViewSharedProps) {
         <button
           type="button"
           onClick={() => (failedCount > 0 ? showSettings('feeds') : props.onRefreshFeeds())}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
+          className="group flex flex-col justify-center gap-0.5 px-3.5 py-2.5 text-left transition-colors hover:bg-muted/35"
         >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{uiText('palette_feed')}</span>
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <span className="truncate">{uiText('palette_feed')}</span>
             {refreshPending ? (
-              <LoaderCircle className="size-3 animate-spin text-primary" />
+              <LoaderCircle className="size-3 shrink-0 animate-spin text-primary" />
             ) : failedCount > 0 ? (
-              <span className="inline-flex items-center gap-0.5 text-destructive">
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-destructive">
                 <AlertCircle className="size-3" />
                 {uiText('hub_errors', { n: String(failedCount) })}
               </span>
             ) : (
-              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
             )}
           </div>
-          <div className="mt-1.5 text-lg font-semibold tracking-tight tabular-nums text-foreground">
-            {totalFeeds} <span className="text-xs font-normal text-muted-foreground">{uiText('feeds')}</span>
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-            {refreshPending ? uiText('hub_refresh') : uiText('hub_sync', { n: String(preferences?.refresh_interval_minutes ?? 30) })}
-          </div>
-        </button>
-
-        {/* 5. 翻译 */}
-        <button
-          type="button"
-          onClick={() => showSettings('article-ai')}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
-        >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>AI / {uiText('translation')}</span>
-            <span className={cn('size-1.5 rounded-full', featuredBadge.active && snapshot.ai_available ? 'bg-emerald-500' : 'bg-amber-500')} />
-          </div>
-          <div className="mt-1.5 truncate text-sm font-semibold text-foreground">
-            {uiText('nav_assess')} · {featuredBadge.text}
-          </div>
-          <div className="mt-1 truncate text-[11px] text-muted-foreground">
-            {providerLabel} · {preferences?.list_show_translated ? uiText('focus_translated') : uiText('layout_source')}
-          </div>
-        </button>
-
-        {/* 6. 自动化与扩展 */}
-        <button
-          type="button"
-          onClick={() => showSettings('mcp')}
-          className="group flex flex-col justify-between rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/25"
-        >
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>{uiText('hub_extensions')}</span>
-            <span className={cn('size-1.5 rounded-full', connectedMCP.length > 0 || enabledTasks.length > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/40')} />
-          </div>
-          <div className="mt-1.5 truncate text-sm font-semibold tabular-nums text-foreground">
-            MCP {connectedMCP.length}/{mcpClients?.length ?? 0} · Skills {enabledSkillsCount}
-          </div>
-          <div className="mt-1 truncate text-[11px] text-muted-foreground tabular-nums">
-            {uiText('common_tasks')} {enabledTasks.length} · {uiText('common_channels')} {enabledChannels.length}
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
+              {totalFeeds} <span className="text-[11px] font-normal text-muted-foreground">{uiText('feeds')}</span>
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+              {refreshPending ? uiText('hub_refresh') : uiText('hub_sync', { n: String(preferences?.refresh_interval_minutes ?? 30) })}
+            </span>
           </div>
         </button>
       </section>
@@ -683,220 +663,20 @@ export function BentoView(props: TodayViewSharedProps) {
           )}
         </div>
 
-        {/* 右侧功能与控制中心（5/12） */}
-        <aside className="space-y-5 lg:col-span-5">
-          {/* 1. 原地控制中心（不跳设置页，直接开关与直接执行） */}
-          <section className="rounded-xl border border-border/75 bg-card p-5 space-y-4">
-            <header className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">{uiText('hub_controls')}</h2>
-              <button
-                type="button"
-                onClick={() => useWorkspace.setState({ paletteOpen: true })}
-                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <Command className="size-3" />
-                {uiText('nav_palette')}
-              </button>
-            </header>
-
-            {/* 即时执行动作按钮组 */}
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="sm" className="h-9 justify-start gap-2 text-xs font-normal" onClick={props.onRefreshFeeds} disabled={refreshPending}>
-                <RefreshCw className={cn('size-3.5 text-muted-foreground', refreshPending && 'animate-spin text-primary')} />
-                {refreshPending ? uiText('hub_refresh') : uiText('today_refreshAll')}
-              </Button>
-              <Button variant="outline" size="sm" className="h-9 justify-start gap-2 text-xs font-normal" onClick={props.onOpenSaveURL}>
-                <Link2 className="size-3.5 text-muted-foreground" />
-                {uiText('common_url')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 justify-start gap-2 text-xs font-normal"
-                onClick={() => openChat({ kind: 'global', id: '', label: uiText('chat') })}
-              >
-                <BotMessageSquare className="size-3.5 text-muted-foreground" />
-                {uiText('cmd_chat')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 justify-start gap-2 text-xs font-normal"
-                disabled={cleaningOld}
-                onClick={() => void handleMarkOlderThan7Days()}
-              >
-                {cleaningOld ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5 text-muted-foreground" />}
-                {uiText('hub_clean')}
-              </Button>
-            </div>
-
-            {/* 原地即时切换控件 */}
-            {preferences && (
-              <div className="divide-y divide-border/50 border-t border-border/50 pt-1 text-xs">
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="text-foreground/90">{uiText('appearance')}</span>
-                  <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
-                    {([
-                      { id: 'light', label: uiText('look_light'), icon: Sun },
-                      { id: 'dark', label: uiText('look_dark'), icon: Moon },
-                      { id: 'system', label: uiText('hub_auto'), icon: Monitor },
-                    ] as const).map(opt => {
-                      const Icon = opt.icon
-                      const active = preferences.theme === opt.id
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => patch({ theme: opt.id })}
-                          className={cn(
-                            'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
-                            active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          <Icon className="size-3" />
-                          {opt.label}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between py-2.5">
-                  <span className="text-foreground/90">{uiText('hub_layout')}</span>
-                  <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
-                    {([
-                      { id: 'drawer', label: uiText('layout_drawer') },
-                      { id: 'fill', label: uiText('layout_fill') },
-                    ] as const).map(opt => {
-                      const active = (preferences.reader_layout === 'fill' ? 'fill' : 'drawer') === opt.id
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => patch({ reader_layout: opt.id })}
-                          className={cn(
-                            'rounded-md px-2.5 py-1 text-[11px] transition-colors',
-                            active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
-                          )}
-                        >
-                          {opt.label}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                <label className="flex cursor-pointer items-center justify-between py-2.5">
-                  <span className="text-foreground/90">{uiText('layout_show')}</span>
-                  <Switch
-                    checked={preferences.list_show_translated}
-                    aria-label={uiText('layout_show')}
-                    onCheckedChange={checked => patch({ list_show_translated: checked })}
-                  />
-                </label>
-
-                <label className="flex cursor-pointer items-center justify-between py-2.5 last:pb-0">
-                  <span className="text-foreground/90">{uiText('hub_read')}</span>
-                  <Switch
-                    checked={preferences.reader_auto_read}
-                    aria-label={uiText('hub_read')}
-                    onCheckedChange={checked => patch({ reader_auto_read: checked })}
-                  />
-                </label>
-              </div>
-            )}
-          </section>
-
-          {/* 2. 自动化、MCP 与技能实时状态 */}
-          <section className="rounded-xl border border-border/75 bg-card p-5 space-y-4">
-            <header className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-foreground">{uiText('hub_extensions')}</h2>
-              <button type="button" onClick={() => showSettings('notifications')} className="text-[11px] text-muted-foreground hover:text-foreground">
-                {uiText('hub_manage')}
-              </button>
-            </header>
-
-            {/* 定时任务实时排程 */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />{uiText('common_tasks')}</span>
-                <span className="tabular-nums">{enabledTasks.length} {uiText('hub_active')}</span>
-              </div>
-              {enabledTasks.length === 0 ? (
-                <div className="text-xs text-muted-foreground">{uiText('hub_noTasks')}</div>
-              ) : (
-                <div className="divide-y divide-border/50">
-                  {enabledTasks.slice(0, 3).map(task => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      onClick={() => showSettings('notifications')}
-                      className="flex w-full items-center justify-between gap-2 py-1.5 text-left text-xs transition-colors hover:text-primary"
-                    >
-                      <span className="truncate font-medium text-foreground/90">{task.name}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{formatNextRun(uiText, locale, task.next_at)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* MCP 与 Skills 与通知渠道状态一行汇总 */}
-            <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-3 text-xs">
-              <button
-                type="button"
-                onClick={() => showSettings('mcp')}
-                className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
-              >
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Webhook className="size-3" />
-                  MCP
-                </div>
-                <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {connectedMCP.length} {uiText('hub_connected')}
-                </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">{mcpToolCount} {uiText('hub_tools')}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => showSettings('skills')}
-                className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
-              >
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Blocks className="size-3" />
-                  Skills
-                </div>
-                <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {enabledSkillsCount} {uiText('palette_enabled')}
-                </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {skills?.length ?? 0}</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => showSettings('notifications')}
-                className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
-              >
-                <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                  <Bell className="size-3" />
-                  {uiText('common_channels')}
-                </div>
-                <div className="mt-1 font-semibold tabular-nums text-foreground">
-                  {enabledChannels.length} {uiText('palette_enabled')}
-                </div>
-                <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {notifyChannels?.length ?? 0}</div>
-              </button>
-            </div>
-          </section>
-
-          {/* 3. 近 7 天阅读趋势 + 订阅源动态 */}
+        {/* 右侧辅助栏：先阅读趋势与沉淀，后可折叠快捷控制与自动化扩展，不喧宾夺主 */}
+        <aside className="space-y-4 lg:col-span-5">
+          {/* 1. 近 7 天阅读趋势 + 订阅源动态 */}
           {(show('reading_pace') || show('feed_pulse')) && (
-            <section className="rounded-xl border border-border/75 bg-card p-5 space-y-4">
+            <section className="space-y-4 rounded-xl border border-border/75 bg-card p-5">
               {show('reading_pace') && snapshot.stats.week_days.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-foreground">{uiText('hub_seven')}</h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-baseline gap-2">
+                      <h2 className="text-sm font-semibold text-foreground">{uiText('hub_seven')}</h2>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {formatDuration(weekTotalSeconds, locale)}
+                      </span>
+                    </div>
                     <button type="button" onClick={props.onOpenStats} className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground hover:text-foreground">
                       <BarChart3 className="size-3" />
                       {uiText('stats')}
@@ -905,9 +685,18 @@ export function BentoView(props: TodayViewSharedProps) {
                   <div className="grid grid-cols-7 gap-2">
                     {snapshot.stats.week_days.map(day => {
                       const h = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
+                      const minutes = Math.round(day.reading_seconds / 60)
+                      const shortValue = day.reading_seconds === 0
+                        ? '—'
+                        : minutes >= 60
+                          ? `${(minutes / 60).toFixed(1).replace(/\.0$/, '')}h`
+                          : minutes >= 1
+                            ? `${minutes}m`
+                            : '<1m'
                       return (
                         <SimpleTooltip key={day.date_key} content={`${formatDayKey(day.date_key, locale)} · ${formatDuration(day.reading_seconds, locale)}`}>
                           <div className="flex flex-col items-center gap-1">
+                            <span className="text-[10px] leading-none text-muted-foreground tabular-nums">{shortValue}</span>
                             <div className="flex h-10 w-full items-end justify-center">
                               <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />
                             </div>
@@ -966,7 +755,7 @@ export function BentoView(props: TodayViewSharedProps) {
             </section>
           )}
 
-          {/* 4. 个人沉淀（历史上的今天 / 今日笔记 / 低频更新） */}
+          {/* 2. 个人沉淀（历史上的今天 / 今日笔记 / 低频更新） */}
           {visibleMemoryTabs.length > 0 && (
             <section className="rounded-xl border border-border/75 bg-card p-5">
               <header className="mb-3 flex items-center gap-4 border-b border-border/60 pb-2.5">
@@ -1055,8 +844,253 @@ export function BentoView(props: TodayViewSharedProps) {
             </section>
           )}
 
+          {/* 3. 快捷控制（默认折叠，保留高频入口与命令面板，按需展开设置开关） */}
+          <section className="rounded-xl border border-border/75 bg-card px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={controlsOpen}
+                onClick={() => setControlsOpen(v => !v)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-semibold text-foreground"
+              >
+                <ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', !controlsOpen && '-rotate-90')} />
+                <span className="truncate">{uiText('hub_controls')}</span>
+              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <SimpleTooltip content={uiText('common_url')}>
+                  <Button variant="ghost" size="icon-xs" aria-label={uiText('common_url')} onClick={props.onOpenSaveURL}>
+                    <Link2 className="size-3.5 text-muted-foreground" />
+                  </Button>
+                </SimpleTooltip>
+                <SimpleTooltip content={uiText('cmd_chat')}>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={uiText('cmd_chat')}
+                    onClick={() => openChat({ kind: 'global', id: '', label: uiText('chat') })}
+                  >
+                    <BotMessageSquare className="size-3.5 text-muted-foreground" />
+                  </Button>
+                </SimpleTooltip>
+                <SimpleTooltip content={uiText('nav_palette')}>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={uiText('nav_palette')}
+                    onClick={() => useWorkspace.setState({ paletteOpen: true })}
+                  >
+                    <Command className="size-3.5 text-muted-foreground" />
+                  </Button>
+                </SimpleTooltip>
+              </div>
+            </div>
+
+            {controlsOpen && (
+              <div className="mt-3 space-y-3 border-t border-border/50 pt-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="outline" size="sm" className="h-8 justify-start gap-2 text-xs font-normal" onClick={props.onRefreshFeeds} disabled={refreshPending}>
+                    <RefreshCw className={cn('size-3.5 text-muted-foreground', refreshPending && 'animate-spin text-primary')} />
+                    {refreshPending ? uiText('hub_refresh') : uiText('today_refreshAll')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 justify-start gap-2 text-xs font-normal"
+                    disabled={cleaningOld}
+                    onClick={() => void handleMarkOlderThan7Days()}
+                  >
+                    {cleaningOld ? <LoaderCircle className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5 text-muted-foreground" />}
+                    {uiText('hub_clean')}
+                  </Button>
+                </div>
+
+                {preferences && (
+                  <div className="divide-y divide-border/50 border-t border-border/50 pt-1 text-xs">
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-foreground/90">{uiText('appearance')}</span>
+                      <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
+                        {([
+                          { id: 'light', label: uiText('look_light'), icon: Sun },
+                          { id: 'dark', label: uiText('look_dark'), icon: Moon },
+                          { id: 'system', label: uiText('hub_auto'), icon: Monitor },
+                        ] as const).map(opt => {
+                          const Icon = opt.icon
+                          const active = preferences.theme === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => patch({ theme: opt.id })}
+                              className={cn(
+                                'inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors',
+                                active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                              )}
+                            >
+                              <Icon className="size-3" />
+                              {opt.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between py-2">
+                      <span className="text-foreground/90">{uiText('hub_layout')}</span>
+                      <div className="inline-flex rounded-lg bg-muted/70 p-0.5">
+                        {([
+                          { id: 'drawer', label: uiText('layout_drawer') },
+                          { id: 'fill', label: uiText('layout_fill') },
+                        ] as const).map(opt => {
+                          const active = (preferences.reader_layout === 'fill' ? 'fill' : 'drawer') === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => patch({ reader_layout: opt.id })}
+                              className={cn(
+                                'rounded-md px-2.5 py-1 text-[11px] transition-colors',
+                                active ? 'bg-background font-medium text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+                              )}
+                            >
+                              {opt.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <label className="flex cursor-pointer items-center justify-between py-2">
+                      <span className="text-foreground/90">{uiText('layout_show')}</span>
+                      <Switch
+                        checked={preferences.list_show_translated}
+                        aria-label={uiText('layout_show')}
+                        onCheckedChange={checked => patch({ list_show_translated: checked })}
+                      />
+                    </label>
+
+                    <label className="flex cursor-pointer items-center justify-between py-2 last:pb-0">
+                      <span className="text-foreground/90">{uiText('hub_read')}</span>
+                      <Switch
+                        checked={preferences.reader_auto_read}
+                        aria-label={uiText('hub_read')}
+                        onCheckedChange={checked => patch({ reader_auto_read: checked })}
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* 4. 自动化与扩展（单一数据源、默认折叠避免零态刷屏，展开可查看排程与子系统状态） */}
+          <section className="rounded-xl border border-border/75 bg-card px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                aria-expanded={extensionsOpen}
+                onClick={() => setExtensionsOpen(v => !v)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-semibold text-foreground"
+              >
+                <ChevronDown className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', !extensionsOpen && '-rotate-90')} />
+                <span className="shrink-0">{uiText('hub_extensions')}</span>
+                <span className="truncate font-normal text-[11px] text-muted-foreground tabular-nums">
+                  MCP {connectedMCP.length}/{mcpClients?.length ?? 0} · Skills {enabledSkillsCount} · {uiText('common_tasks')} {enabledTasks.length}
+                </span>
+              </button>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full',
+                  activeExtensionCount > 0 || (featuredBadge.active && snapshot.ai_available) ? 'bg-emerald-500' : 'bg-muted-foreground/35',
+                )}
+              />
+            </div>
+
+            {extensionsOpen && (
+              <div className="mt-3 space-y-3 border-t border-border/50 pt-3">
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>AI / {uiText('translation')} · {providerLabel} ({featuredBadge.text})</span>
+                  <button type="button" onClick={() => showSettings('article-ai')} className="hover:text-foreground">
+                    {uiText('hub_manage')}
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1"><CalendarClock className="size-3" />{uiText('common_tasks')}</span>
+                    <span className="tabular-nums">{enabledTasks.length} {uiText('hub_active')}</span>
+                  </div>
+                  {enabledTasks.length === 0 ? (
+                    <div className="text-xs text-muted-foreground">{uiText('hub_noTasks')}</div>
+                  ) : (
+                    <div className="divide-y divide-border/50">
+                      {enabledTasks.slice(0, 3).map(task => (
+                        <button
+                          key={task.id}
+                          type="button"
+                          onClick={() => showSettings('notifications')}
+                          className="flex w-full items-center justify-between gap-2 py-1.5 text-left text-xs transition-colors hover:text-primary"
+                        >
+                          <span className="truncate font-medium text-foreground/90">{task.name}</span>
+                          <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{formatNextRun(uiText, locale, task.next_at)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 border-t border-border/50 pt-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => showSettings('mcp')}
+                    className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
+                  >
+                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Webhook className="size-3" />
+                      MCP
+                    </div>
+                    <div className="mt-1 font-semibold tabular-nums text-foreground">
+                      {connectedMCP.length} {uiText('hub_connected')}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground tabular-nums">{mcpToolCount} {uiText('hub_tools')}</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => showSettings('skills')}
+                    className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
+                  >
+                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Blocks className="size-3" />
+                      Skills
+                    </div>
+                    <div className="mt-1 font-semibold tabular-nums text-foreground">
+                      {enabledSkillsCount} {uiText('palette_enabled')}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {skills?.length ?? 0}</div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => showSettings('notifications')}
+                    className="rounded-lg bg-muted/35 p-2.5 text-left transition-colors hover:bg-muted/70"
+                  >
+                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Bell className="size-3" />
+                      {uiText('common_channels')}
+                    </div>
+                    <div className="mt-1 font-semibold tabular-nums text-foreground">
+                      {enabledChannels.length} {uiText('palette_enabled')}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground tabular-nums">{uiText('hub_total')} {notifyChannels?.length ?? 0}</div>
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* 5. 全应用便捷直达 */}
-          <section className="rounded-xl border border-border/75 bg-card p-4">
+          <section className="rounded-xl border border-border/75 bg-card p-3.5">
             <div className="grid grid-cols-4 gap-1.5">
               {shortcuts.map(item => {
                 const Icon = item.icon

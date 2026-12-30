@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MCPSettings, SkillsSettings } from '../AIPlatformSettings'
+import { MCPMarketDetailView } from './MCPInstallDialog'
 import {
   SettingsDetailOverlay,
   SettingsOverlayContext,
@@ -16,6 +17,7 @@ import { TranslatedMarketText, setMarketTranslationMode, useMarketAutoTranslate 
 const mocks = vi.hoisted(() => ({
   notify: vi.fn(),
   list: vi.fn(),
+  getMCPDetail: vi.fn(),
   check: vi.fn(),
   translate: vi.fn(),
   settings: undefined as { translationEngine: string; translationTargetLang: string } | undefined,
@@ -31,6 +33,7 @@ vi.mock('@/features/article-ai/settings-query', () => ({ useArticleAISettings: (
 vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/translation/api', () => ({ TranslateTexts: mocks.translate }))
 vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api', () => ({
   ListMCPMarket: mocks.list,
+  GetMCPMarketServer: mocks.getMCPDetail,
   CheckSkillUpdates: mocks.check,
   Skills: async () => [{ name: 'demo', description: 'sample', markdown: 'x', source: { id: 'a/b/c' }, enabled: true }],
   SkillDetails: async () => ({ name: 'demo', description: 'sample', markdown: '# Original', enabled: true, builtin: false }),
@@ -214,4 +217,55 @@ it('Skill 编辑修改内容后关闭会提示放弃确认，未修改则直接�
   expect(screen.getByLabelText('SKILL.md')).toBeInTheDocument()
   fireEvent.click(screen.getByText('translateUI_discard'))
   await waitFor(() => expect(screen.queryByLabelText('SKILL.md')).toBeNull())
+})
+
+it('MCP 详情加载中或加载失败不误报模板无效，并提供原地重试', async () => {
+  let rejectDetail: ((err: Error) => void) | undefined
+  mocks.getMCPDetail.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+    rejectDetail = reject
+  }))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <MCPMarketDetailView
+          target={{
+            provider: 'featured',
+            serverId: 'review-sample',
+            item: {
+              id: 'review-sample',
+              provider: 'featured',
+              canonicalId: 'review-sample',
+              name: 'Review Sample',
+              description: 'Offline sample',
+              transports: ['stdio'],
+              installations: [],
+            } as never,
+          }}
+        />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  // 加载中显示加载提示而非模板无效
+  expect(screen.getByText('market_loading')).toBeInTheDocument()
+  expect(screen.queryByText('market_mcpInvalidTemplate')).toBeNull()
+
+  // 加载失败显示失败提示与重试按钮，不误报模板无效
+  await act(async () => {
+    rejectDetail?.(new Error('offline'))
+  })
+  expect(await screen.findByText('market_loadFailed')).toBeInTheDocument()
+  expect(screen.queryByText('market_mcpInvalidTemplate')).toBeNull()
+
+  // 重试返回空模板后才提示模板无效
+  mocks.getMCPDetail.mockResolvedValueOnce({
+    id: 'review-sample',
+    provider: 'featured',
+    canonicalId: 'review-sample',
+    name: 'Review Sample',
+    description: 'Offline sample',
+    transports: ['stdio'],
+    installations: [],
+  })
+  fireEvent.click(screen.getByText('reader_retry'))
+  expect(await screen.findByText('market_mcpInvalidTemplate')).toBeInTheDocument()
 })

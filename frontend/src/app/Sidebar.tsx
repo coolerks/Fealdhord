@@ -68,7 +68,7 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
     <nav className="system-nav" aria-label={t('nav_reading')} onKeyDown={moveSidebarFocus}>
     <SidebarAction id="open-command" label={t('nav_palette')} meaning="search" shortcut={native.isMac() ? 'Meta+K' : 'Control+K'} aria-haspopup="dialog" onClick={openCommands} />
     {scopes.map(({ id, title, short, icon: Icon, meaning }) => {
-      const count = id==='all'||id==='unread' ? navigation.data?.totals.unread ?? 0 : id==='favorites' ? navigation.data?.totals.favorites ?? 0 : 0
+      const count = id==='unread' ? navigation.data?.totals.unread ?? 0 : id==='favorites' ? navigation.data?.totals.favorites ?? 0 : 0
       const button = <Button key={id} data-navigation={id} variant={preferences.selected_scope === id ? 'secondary' : 'ghost'} className={cn('nav-item', preferences.selected_scope === id && 'is-current')} aria-current={preferences.selected_scope === id ? 'page' : undefined} aria-label={title} onClick={() => selectScope(id)}>{preferences.selected_scope===id&&<motion.span className="nav-selected-surface" layoutId="active-navigation" transition={motionMode==='full'?SPRING_SNAPPY:{duration:0}}/>}<AnimatedGlyph icon={Icon} meaning={meaning} /><span>{short}</span>{count > 0 && <AnimatedNumber value={count} className="nav-count" />}</Button>
       if (id === 'notes') return button
       const canRefresh = id === 'today' || id === 'all' || id === 'unread'

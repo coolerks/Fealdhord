@@ -310,7 +310,7 @@ export function TodayView({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background"
+      className="@container flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-background"
       inert={inert}
       aria-hidden={inert || undefined}
     >
@@ -437,15 +437,18 @@ export function TodayView({
             <TooltipContent>{t('today_refreshAll')}</TooltipContent>
           </Tooltip>
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 px-2.5 text-xs"
-            onClick={() => setCustomizeOpen(true)}
-          >
-            <SlidersHorizontal className="size-3.5" />
-            {t('today_configure')}
-          </Button>
+          <SimpleTooltip content={t('today_configure')}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 px-2 text-xs @2xl:px-2.5"
+              aria-label={t('today_configure')}
+              onClick={() => setCustomizeOpen(true)}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span className="hidden @2xl:inline">{t('today_configure')}</span>
+            </Button>
+          </SimpleTooltip>
         </div>
       </header>
 

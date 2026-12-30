@@ -7,6 +7,8 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import {
   BookOpen,
+  Check,
+  ChevronDown,
   ExternalLink,
   FileText,
   Layers,
@@ -15,6 +17,7 @@ import {
   Sun,
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -44,6 +47,7 @@ export type ThemePreviewDialogProps = {
   activeDarkThemeId: string
   onClose: () => void
   onApply: (lightId: string, darkId: string) => void
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 export function ThemePreviewDialog({
@@ -54,6 +58,7 @@ export function ThemePreviewDialog({
   activeDarkThemeId,
   onClose,
   onApply,
+  onCloseAutoFocus,
 }: ThemePreviewDialogProps) {
   const uiText = useUI()
   const sampleSelectOptions = [
@@ -143,9 +148,12 @@ export function ThemePreviewDialog({
   return (
     <Dialog open={Boolean(themeId)} onOpenChange={open => { if (!open) onClose() }}>
       <Tabs asChild value={tab} onValueChange={value => setTab(value as PreviewTab)} className="gap-0">
-        <DialogContent className="max-w-[min(1280px,96vw)] sm:max-w-[min(1280px,96vw)] w-[96vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden">
-        <DialogHeader className="px-5 py-3.5 border-b border-border flex-none">
-          <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
+        <DialogContent
+          className="max-w-[min(1280px,96vw)] sm:max-w-[min(1280px,96vw)] w-[96vw] h-[90vh] p-0 flex flex-col gap-0 overflow-hidden"
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+        <DialogHeader className="px-5 py-3 border-b border-border flex-none">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pr-8">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-base truncate">
@@ -167,9 +175,9 @@ export function ThemePreviewDialog({
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
                 {manifest?.author && <span>{uiText('preview_author')} · {manifest.author}</span>}
-                {manifest?.description && <span className="truncate max-w-[420px]">{manifest.description}</span>}
+                {manifest?.description && <span className="hidden truncate max-w-[380px] lg:inline">{manifest.description}</span>}
                 {manifest?.url && (
                   <SimpleTooltip content={manifest.url}>
                     <button
@@ -200,40 +208,66 @@ export function ThemePreviewDialog({
               )}
 
               {summary && manifest && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {summary.hasLight && summary.hasDark && (
+                summary.hasLight && summary.hasDark ? (
+                  <div className="inline-flex items-center">
                     <Button
                       size="sm"
-                      className="tab-row-action"
+                      className="tab-row-action rounded-r-none"
                       onClick={() => onApply(manifest.id, manifest.id)}
                       disabled={activeLightThemeId === manifest.id && activeDarkThemeId === manifest.id}
                     >
                       {uiText('preview_both')}
                     </Button>
-                  )}
-                  {summary.hasLight && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="tab-row-action"
-                      onClick={() => onApply(manifest.id, '')}
-                      disabled={activeLightThemeId === manifest.id}
-                    >
-                      {activeLightThemeId === manifest.id ? uiText('preview_currentLight') : uiText('preview_setLight')}
-                    </Button>
-                  )}
-                  {summary.hasDark && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="tab-row-action"
-                      onClick={() => onApply('', manifest.id)}
-                      disabled={activeDarkThemeId === manifest.id}
-                    >
-                      {activeDarkThemeId === manifest.id ? uiText('preview_currentDark') : uiText('preview_setDark')}
-                    </Button>
-                  )}
-                </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="tab-row-action rounded-l-none border-l border-primary-foreground/20 px-1.5"
+                          aria-label={uiText('theme_modes')}
+                        >
+                          <ChevronDown className="size-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          disabled={activeLightThemeId === manifest.id}
+                          onSelect={() => onApply(manifest.id, '')}
+                        >
+                          <Sun className="size-3.5" />
+                          <span>{activeLightThemeId === manifest.id ? uiText('preview_currentLight') : uiText('preview_setLight')}</span>
+                          {activeLightThemeId === manifest.id && <Check className="ml-auto size-3.5" />}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={activeDarkThemeId === manifest.id}
+                          onSelect={() => onApply('', manifest.id)}
+                        >
+                          <Moon className="size-3.5" />
+                          <span>{activeDarkThemeId === manifest.id ? uiText('preview_currentDark') : uiText('preview_setDark')}</span>
+                          {activeDarkThemeId === manifest.id && <Check className="ml-auto size-3.5" />}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                ) : summary.hasLight ? (
+                  <Button
+                    size="sm"
+                    className="tab-row-action"
+                    onClick={() => onApply(manifest.id, '')}
+                    disabled={activeLightThemeId === manifest.id}
+                  >
+                    {activeLightThemeId === manifest.id ? uiText('preview_currentLight') : uiText('preview_setLight')}
+                  </Button>
+                ) : summary.hasDark ? (
+                  <Button
+                    size="sm"
+                    className="tab-row-action"
+                    onClick={() => onApply('', manifest.id)}
+                    disabled={activeDarkThemeId === manifest.id}
+                  >
+                    {activeDarkThemeId === manifest.id ? uiText('preview_currentDark') : uiText('preview_setDark')}
+                  </Button>
+                ) : null
               )}
             </div>
           </div>
