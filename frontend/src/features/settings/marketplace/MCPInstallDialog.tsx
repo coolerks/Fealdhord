@@ -1239,17 +1239,12 @@ export function MCPMarketDetailView({
       >
         <div className="toolbar-start flex min-w-0 flex-1 items-center gap-1.5">
           {onBack && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-              aria-label={uiText('market_back')}
+            <SemanticButton
+              icon={ChevronLeft}
+              meaning="chevron-left"
+              label={uiText('market_back')}
               onClick={handleBack}
-            >
-              <ChevronLeft className="size-3.5" />
-              <span>{uiText('market_back')}</span>
-            </Button>
+            />
           )}
           <span
             className="reader-toolbar-title inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground"

@@ -174,6 +174,17 @@ Codex 首轮共报告 6 项 P1/P2 问题与 2 项 Demo 数据阻碍，经逐一�
 - **变更文件**：`settings-header-context.tsx`、`AIPlatformSettings.tsx`、`StatsPanel.tsx`、`SettingsDialog.tsx`、`BentoView.tsx`、`TodayView.tsx`、`AssessmentPanel.tsx`、`BackupRestoreSettings.tsx`、`demo-data.ts`、`demo-runtime.ts`、`marketplace.test.tsx`。
 - **验证结果**：`tsc --noEmit`、`i18n:check` / `i18n:lint`（10 语各 3510 键、0 候选中文 JSX）、11 个改动文件 ESLint 0 错；`marketplace.test.tsx`（10/10，含新增保存中禁用+还焦、覆盖层原卡还焦、MCP 来源方向键切换回归）、`StatsPanel.test.tsx`（2/2）、`TodayView`、`article-ai`（17/17）、`BackupRestoreSettings.test.tsx`（1/1）共 8 文件 38/38 全绿；`npm run build` 通过。
 
+### 真机实测补充微调（2026-12-30）
+
+基于 macOS 真机截图反馈，即时收口两项视觉问题：
+
+1. **Today 四张主卡片顶部留白过大**：
+   - **成因**：`BentoView.tsx` 四张主卡片沿用 `p-5`（20px），叠加头部右侧 `h-7`/`py-1` 按钮垂直居中外推与中文字形顶部行距，导致标题上方实测视觉留白达 23.5–29px，与下方收紧后的折叠卡（`px-4 py-3`）落差明显。
+   - **改后**：四张主卡片内边距收紧为 `px-4 pt-3 pb-3.5`，左侧栏卡片间距收紧至 `space-y-4`，头部「生成/刷新」按钮改为 `-my-1 h-6`、「仅未读」改为 `py-0.5`，消除头部高度外推，使顶部视觉留白与左侧 16px 视觉均衡。
+2. **MCP / Skills 详情顶栏重复「返回」文字**：
+   - **成因**：Batch 2 将详情顶栏返回按钮改成 `< 返回` 文字按钮，与左侧设置侧栏的 `< 返回 [Esc]` 并列出现重复文案。
+   - **改后**：`MCPInstallDialog.tsx` 与 `SkillInstallDialog.tsx` 均恢复为纯图标 `<`（`SemanticButton`，保留 `aria-label`、Tooltip、`Esc` 分层退出及原卡焦点恢复），与阅读器顶栏保持一致。
+
 ---
 
 ## 五、供 Codex 下一轮 Review 的重点核验清单

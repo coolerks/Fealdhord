@@ -392,11 +392,11 @@ export function BentoView(props: TodayViewSharedProps) {
       {/* 二、主体双栏：左栏资讯与 AI 续聊（7/12） | 右栏原地控制中心与实时状态（5/12） */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* 左侧主区 */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="space-y-4 lg:col-span-7">
           {/* 今日简报 + 嵌入式提问 + 最近 AI 会话快捷续聊 */}
           {show('briefing') && (
-            <section className="rounded-xl border border-border/75 bg-card p-5">
-              <header className="mb-3 flex items-center justify-between gap-2">
+            <section className="rounded-xl border border-border/75 bg-card px-4 pt-3 pb-3.5">
+              <header className="mb-2.5 flex items-center justify-between gap-2">
                 <div className="flex items-baseline gap-2">
                   <h2 className="text-sm font-semibold text-foreground">{uiText('module_briefing')}</h2>
                   {snapshot.briefing?.generated_at ? (
@@ -411,7 +411,7 @@ export function BentoView(props: TodayViewSharedProps) {
                     variant="ghost"
                     size="sm"
                     disabled={props.briefingPending}
-                    className="h-7 gap-1 px-2 text-xs text-muted-foreground"
+                    className="-my-1 h-6 gap-1 px-2 text-xs text-muted-foreground"
                     onClick={() => props.onGenerateBriefing(Boolean(report))}
                   >
                     {props.briefingPending ? <LoaderCircle className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
@@ -504,8 +504,8 @@ export function BentoView(props: TodayViewSharedProps) {
 
           {/* 核心资讯流 */}
           {visibleFeedTabs.length > 0 && (
-            <section className="rounded-xl border border-border/75 bg-card p-5">
-              <header className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+            <section className="rounded-xl border border-border/75 bg-card px-4 pt-3 pb-3.5">
+              <header className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
                 <div className="flex flex-wrap items-center gap-4">
                   {visibleFeedTabs.map(tab => {
                     const active = activeFeedTab === tab.id
@@ -534,7 +534,7 @@ export function BentoView(props: TodayViewSharedProps) {
                       type="button"
                       onClick={() => setOnlyUnread(v => !v)}
                       className={cn(
-                        'rounded-md px-2 py-1 transition-colors',
+                        'rounded-md px-2 py-0.5 transition-colors',
                         onlyUnread ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -683,7 +683,7 @@ export function BentoView(props: TodayViewSharedProps) {
         <aside className="space-y-4 lg:col-span-5">
           {/* 1. 近 7 天阅读趋势 + 订阅源动态 */}
           {(show('reading_pace') || show('feed_pulse')) && (
-            <section className="space-y-4 rounded-xl border border-border/75 bg-card p-5">
+            <section className="space-y-3.5 rounded-xl border border-border/75 bg-card px-4 pt-3 pb-3.5">
               {show('reading_pace') && snapshot.stats.week_days.length > 0 && (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
@@ -766,8 +766,8 @@ export function BentoView(props: TodayViewSharedProps) {
 
           {/* 2. 个人沉淀（历史上的今天 / 今日笔记 / 低频更新） */}
           {visibleMemoryTabs.length > 0 && (
-            <section className="rounded-xl border border-border/75 bg-card p-5">
-              <header className="mb-3 flex items-center gap-4 border-b border-border/60 pb-2.5">
+            <section className="rounded-xl border border-border/75 bg-card px-4 pt-3 pb-3.5">
+              <header className="mb-2.5 flex items-center gap-4 border-b border-border/60 pb-2">
                 {visibleMemoryTabs.map(tab => {
                   const active = activeMemoryTab === tab.id
                   return (
