@@ -3466,5 +3466,21 @@
   "market_browseOnly": "仅支持外部浏览",
   "tool_marketplace_search": "搜索应用市场",
   "tool_marketplace_install": "安装市场扩展",
-  "market_noticeTitle": "第三方来源说明"
+  "market_noticeTitle": "第三方来源说明",
+  "market_back": "返回",
+  "market_overviewTab": "概览",
+  "market_filesTab": "文件",
+  "market_metricInstalls": "安装量",
+  "market_metricAudit": "安全审计",
+  "market_metricFiles": "文件数",
+  "market_metricSource": "来源",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "下载量",
+  "market_metricTransport": "协议",
+  "market_metricLicense": "许可证",
+  "market_metricVersion": "版本",
+  "market_infoSection": "基本信息",
+  "market_advancedOptions": "高级选项",
+  "market_confirmDialogTitle": "确认安装「{{name}}」？",
+  "market_confirmUpdateDialogTitle": "确认更新「{{name}}」？"
 }

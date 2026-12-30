@@ -3505,5 +3505,21 @@
   "market_browseOnly": "Только просмотр",
   "tool_marketplace_search": "Поиск в каталоге",
   "tool_marketplace_install": "Установить из каталога",
-  "market_noticeTitle": "О сторонних источниках"
+  "market_noticeTitle": "О сторонних источниках",
+  "market_back": "Назад",
+  "market_overviewTab": "Обзор",
+  "market_filesTab": "Файлы",
+  "market_metricInstalls": "Установки",
+  "market_metricAudit": "Аудит безопасности",
+  "market_metricFiles": "Файлы",
+  "market_metricSource": "Источник",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "Загрузки",
+  "market_metricTransport": "Протокол",
+  "market_metricLicense": "Лицензия",
+  "market_metricVersion": "Версия",
+  "market_infoSection": "Информация",
+  "market_advancedOptions": "Дополнительно",
+  "market_confirmDialogTitle": "Установить «{{name}}»?",
+  "market_confirmUpdateDialogTitle": "Обновить «{{name}}»?"
 }

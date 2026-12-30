@@ -3479,5 +3479,21 @@
   "market_browseOnly": "External only",
   "tool_marketplace_search": "Search Marketplace",
   "tool_marketplace_install": "Install from Marketplace",
-  "market_noticeTitle": "Third-Party Source Notice"
+  "market_noticeTitle": "Third-Party Source Notice",
+  "market_back": "Back",
+  "market_overviewTab": "Overview",
+  "market_filesTab": "Files",
+  "market_metricInstalls": "Installs",
+  "market_metricAudit": "Security Audit",
+  "market_metricFiles": "Files",
+  "market_metricSource": "Source",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "Downloads",
+  "market_metricTransport": "Transport",
+  "market_metricLicense": "License",
+  "market_metricVersion": "Version",
+  "market_infoSection": "Information",
+  "market_advancedOptions": "Advanced options",
+  "market_confirmDialogTitle": "Install \"{{name}}\"?",
+  "market_confirmUpdateDialogTitle": "Update \"{{name}}\"?"
 }

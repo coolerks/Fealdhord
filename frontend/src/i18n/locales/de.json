@@ -3479,5 +3479,21 @@
   "market_browseOnly": "Nur extern ansehen",
   "tool_marketplace_search": "Marktplatz durchsuchen",
   "tool_marketplace_install": "Aus Marktplatz installieren",
-  "market_noticeTitle": "Hinweis zu Drittanbieterquellen"
+  "market_noticeTitle": "Hinweis zu Drittanbieterquellen",
+  "market_back": "Zurück",
+  "market_overviewTab": "Übersicht",
+  "market_filesTab": "Dateien",
+  "market_metricInstalls": "Installationen",
+  "market_metricAudit": "Sicherheitsaudit",
+  "market_metricFiles": "Dateien",
+  "market_metricSource": "Quelle",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "Downloads",
+  "market_metricTransport": "Protokoll",
+  "market_metricLicense": "Lizenz",
+  "market_metricVersion": "Version",
+  "market_infoSection": "Informationen",
+  "market_advancedOptions": "Erweiterte Optionen",
+  "market_confirmDialogTitle": "„{{name}}“ installieren?",
+  "market_confirmUpdateDialogTitle": "„{{name}}“ aktualisieren?"
 }

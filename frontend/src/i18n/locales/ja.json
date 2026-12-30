@@ -3466,5 +3466,21 @@
   "market_browseOnly": "外部閲覧のみ",
   "tool_marketplace_search": "マーケットを検索",
   "tool_marketplace_install": "マーケットからインストール",
-  "market_noticeTitle": "サードパーティソースについて"
+  "market_noticeTitle": "サードパーティソースについて",
+  "market_back": "戻る",
+  "market_overviewTab": "概要",
+  "market_filesTab": "ファイル",
+  "market_metricInstalls": "インストール数",
+  "market_metricAudit": "セキュリティ監査",
+  "market_metricFiles": "ファイル数",
+  "market_metricSource": "ソース",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "ダウンロード数",
+  "market_metricTransport": "プロトコル",
+  "market_metricLicense": "ライセンス",
+  "market_metricVersion": "バージョン",
+  "market_infoSection": "基本情報",
+  "market_advancedOptions": "詳細設定",
+  "market_confirmDialogTitle": "「{{name}}」をインストールしますか？",
+  "market_confirmUpdateDialogTitle": "「{{name}}」を更新しますか？"
 }

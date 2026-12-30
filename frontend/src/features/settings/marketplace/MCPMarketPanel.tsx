@@ -9,7 +9,7 @@ import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { cn } from '@/lib/utils'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
-import { MCPInstallDialog, type MCPInstallTarget } from './MCPInstallDialog'
+import { MCPMarketDetailView, type MCPInstallTarget } from './MCPInstallDialog'
 import { TranslatedMarketText, useManualTranslateState, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { MCPMarketItem } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/marketplace/models'
@@ -205,12 +205,14 @@ export function MCPMarketPanel({
   onEditExisting,
   onStaleChange,
   onFetchingChange,
+  onDetailOpenChange,
 }: {
   provider?: 'featured' | 'official'
   refreshSignal?: number
   onEditExisting?: (clientId: string) => void
   onStaleChange?: (stale: boolean) => void
   onFetchingChange?: (fetching: boolean) => void
+  onDetailOpenChange?: (open: boolean) => void
 }) {
   const uiText = useUI()
   const locale = useLocale()
@@ -337,6 +339,21 @@ export function MCPMarketPanel({
     { value: 'updated', label: uiText('market_sortUpdated') },
   ]
 
+  if (installTarget) {
+    return (
+      <MCPMarketDetailView
+        key={`${installTarget.provider}:${installTarget.serverId}`}
+        target={installTarget}
+        onBack={() => {
+          setInstallTarget(null)
+          onDetailOpenChange?.(false)
+        }}
+        onEditExisting={onEditExisting}
+        onInstalled={() => void listQuery.refetch()}
+      />
+    )
+  }
+
   return (
     <div className="space-y-4">
       {/* 搜索与筛选合并为紧凑单行 */}
@@ -421,7 +438,10 @@ export function MCPMarketPanel({
                 key={`${item.provider}:${item.id}`}
                 item={item}
                 locale={locale}
-                onSelect={() => setInstallTarget({ provider: item.provider, serverId: item.id, item })}
+                onSelect={() => {
+                  setInstallTarget({ provider: item.provider, serverId: item.id, item })
+                  onDetailOpenChange?.(true)
+                }}
               />
             ))}
           </div>
@@ -439,12 +459,6 @@ export function MCPMarketPanel({
         </>
       )}
 
-      <MCPInstallDialog
-        target={installTarget}
-        onClose={() => setInstallTarget(null)}
-        onEditExisting={onEditExisting}
-        onInstalled={() => void listQuery.refetch()}
-      />
     </div>
   )
 }

@@ -3466,5 +3466,21 @@
   "market_browseOnly": "僅支援外部瀏覽",
   "tool_marketplace_search": "搜尋應用市場",
   "tool_marketplace_install": "安裝市場擴充",
-  "market_noticeTitle": "第三方來源說明"
+  "market_noticeTitle": "第三方來源說明",
+  "market_back": "返回",
+  "market_overviewTab": "概覽",
+  "market_filesTab": "檔案",
+  "market_metricInstalls": "安裝量",
+  "market_metricAudit": "安全稽核",
+  "market_metricFiles": "檔案數",
+  "market_metricSource": "來源",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "下載量",
+  "market_metricTransport": "協定",
+  "market_metricLicense": "授權條款",
+  "market_metricVersion": "版本",
+  "market_infoSection": "基本資訊",
+  "market_advancedOptions": "進階選項",
+  "market_confirmDialogTitle": "確認安裝「{{name}}」？",
+  "market_confirmUpdateDialogTitle": "確認更新「{{name}}」？"
 }

@@ -132,6 +132,7 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   const [marketRefreshSignal, setMarketRefreshSignal] = useState(0)
   const [marketStale, setMarketStale] = useState(false)
   const [marketFetching, setMarketFetching] = useState(false)
+  const [marketDetailOpen, setMarketDetailOpen] = useState(false)
   const auditStatuses: Record<string, { label: string; tone: 'active' | 'muted' | 'warning' | 'error' }> = {
     complete: { label: uiText('mcpUI_complete'), tone: 'active' },
     failed: { label: uiText('delivery_failed'), tone: 'error' },
@@ -223,7 +224,7 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-1.5">
-        <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
+        <ChoiceTabs value={activeTab} onValueChange={v => { setActiveTab(v as 'market' | 'connections' | 'server'); setMarketDetailOpen(false) }}>
           <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
           <TabsTrigger value="connections">
             {uiText('market_mcpConnectionsTab')}
@@ -247,9 +248,9 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
         )}
       </div>
 
-      {activeTab === 'market' && (
+      {activeTab === 'market' && !marketDetailOpen && (
         <div className="flex flex-wrap items-center gap-2">
-          <ChoiceTabs value={marketProvider} onValueChange={v => setMarketProvider(v as 'featured' | 'official')}>
+          <ChoiceTabs value={marketProvider} onValueChange={v => { setMarketProvider(v as 'featured' | 'official'); setMarketDetailOpen(false) }}>
             <TabsTrigger value="featured" className="px-2.5 text-xs">{uiText('market_featuredTab')}</TabsTrigger>
             <TabsTrigger value="official" className="px-2.5 text-xs">{uiText('market_officialTab')}</TabsTrigger>
           </ChoiceTabs>
@@ -279,6 +280,7 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
         refreshSignal={marketRefreshSignal}
         onStaleChange={setMarketStale}
         onFetchingChange={setMarketFetching}
+        onDetailOpenChange={setMarketDetailOpen}
         onEditExisting={clientId => {
           setActiveTab('connections')
           const found = (clients.data ?? []).find(c => c.id === clientId)

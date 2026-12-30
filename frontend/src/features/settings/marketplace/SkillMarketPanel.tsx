@@ -8,7 +8,7 @@ import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { cn } from '@/lib/utils'
 import { SettingCard, SettingEmpty, StatusBadge } from '../settings-primitives'
-import { SkillInstallDialog, type SkillInstallTarget } from './SkillInstallDialog'
+import { SkillMarketDetailView, type SkillInstallTarget } from './SkillInstallDialog'
 import { canInstallMarketSkill } from './skill-source'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { SkillMarketItem } from '../../../../bindings/github.com/coolerks/Fealdhord/internal/marketplace/models'
@@ -153,6 +153,17 @@ export function SkillMarketPanel({
     return () => observer.disconnect()
   }, [canLoadMore, loadMore])
 
+  if (installTarget) {
+    return (
+      <SkillMarketDetailView
+        key={`${installTarget.source}/${installTarget.skillId}`}
+        target={installTarget}
+        onBack={() => setInstallTarget(null)}
+        onInstalled={() => void activeQuery.refetch()}
+      />
+    )
+  }
+
   return (
     <div className="space-y-4">
       {/* 干净的单行搜索栏 */}
@@ -216,6 +227,8 @@ export function SkillMarketPanel({
                   name: item.name,
                   repoUrl: item.repoUrl,
                   marketUrl: item.marketUrl,
+                  installs: item.installs,
+                  isOfficial: item.isOfficial,
                 })
               }
 
@@ -331,11 +344,6 @@ export function SkillMarketPanel({
         </>
       )}
 
-      <SkillInstallDialog
-        target={installTarget}
-        onClose={() => setInstallTarget(null)}
-        onInstalled={() => void activeQuery.refetch()}
-      />
     </div>
   )
 }

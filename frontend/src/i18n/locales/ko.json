@@ -3466,5 +3466,21 @@
   "market_browseOnly": "외부 보기 전용",
   "tool_marketplace_search": "마켓 검색",
   "tool_marketplace_install": "마켓에서 설치",
-  "market_noticeTitle": "타사 출처 안내"
+  "market_noticeTitle": "타사 출처 안내",
+  "market_back": "뒤로",
+  "market_overviewTab": "개요",
+  "market_filesTab": "파일",
+  "market_metricInstalls": "설치 수",
+  "market_metricAudit": "보안 감사",
+  "market_metricFiles": "파일 수",
+  "market_metricSource": "출처",
+  "market_metricStars": "Stars",
+  "market_metricDownloads": "다운로드",
+  "market_metricTransport": "프로토콜",
+  "market_metricLicense": "라이선스",
+  "market_metricVersion": "버전",
+  "market_infoSection": "기본 정보",
+  "market_advancedOptions": "고급 옵션",
+  "market_confirmDialogTitle": "\"{{name}}\"을(를) 설치할까요?",
+  "market_confirmUpdateDialogTitle": "\"{{name}}\"을(를) 업데이트할까요?"
 }
