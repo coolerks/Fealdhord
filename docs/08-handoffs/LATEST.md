@@ -1,5 +1,11 @@
 # 最近交接
 
+## 2026-12-30 全应用 UI/UX 审查与三批精修
+
+基于基线 `af6f735b` 复核 Codex 报告及 70 张截图，按三批落地全部 21 项改进（`69e2185a` → `b18f4339` → `5dc0750c`），完整修改前后对比、设计思路与 Codex 复核清单见[审查与精修记录](../07-quality/2026-12-30-ui-review-and-remediation.md)。
+
+验证结果：`tsc --noEmit`、`i18n:check`、`i18n:lint`（10 语各 3510 键、0 候选中文 JSX）、改动文件 ESLint 与 `npm run build` 全部通过；全量前端单测 92/93 文件 531/532 通过（唯一失败为既有 `src/demo/demo-render.test.tsx` 对 `tab=mcp` 仍断言旧版 `/启用 MCP 服务/`）。尚未进行桌面实机可视化验收，可直接交由 Codex 对照文档第五节核验清单进行下一轮复核。
+
 ## 2026-12-30 MCP Go SDK v1.9.1
 
 Go 版本与其他依赖未变。appagent、marketplace 和聊天加载 MCP 调用工具定向竞态测试通过，含有状态 HTTP 回退及 OIDC 发现后 403 重新授权。桌面与五目标服务器构建通过，真实供应商及跨系统运行未验收。

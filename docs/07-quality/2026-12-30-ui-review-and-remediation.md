@@ -134,6 +134,13 @@ Codex 首轮共报告 6 项 P1/P2 问题与 2 项 Demo 数据阻碍，经逐一�
      - **改后**：`ChatTimelineRail.tsx` 改为 `turns.length < 2` 隐藏并补充单测；`ScheduledTasks.tsx` 接入 `Empty`、`ArchivedArticles.tsx` 接入 `SettingEmpty`；`MCPMarketPanel.tsx` / `SkillMarketPanel.tsx` 加载态升级为 2×2 卡片骨架屏；`.settings-workspace-nav` 增加底部柔和渐隐遮罩。
 - **变更文件**：`motion-tokens.ts`、`HighlightText.tsx`、`style.css`、`ReaderFindBar.tsx`、`ChatTimelineRail.tsx`、`ChatTimelineRail.test.tsx`、`ChatWorkspacePanel.tsx`、`ScheduledTasks.tsx`、`AIPlatformSettings.tsx`、`AISettings.tsx`、`SettingsDialog.tsx`、`StatsPanel.tsx`、`ArchivedArticles.tsx`、`MCPInstallDialog.tsx`、`MCPMarketPanel.tsx`、`SkillMarketPanel.tsx`、`AssessmentPanel.tsx`。
 - **验证结果**：`tsc --noEmit`、`i18n:check` / `i18n:lint`、16 个改动文件 ESLint 0 错；11 个测试文件（`Reader.test.tsx` 48/48、`ChatTimelineRail.test.tsx` 3/3、`StatsPanel.test.tsx` 2/2、`marketplace.test.tsx` 8/8 等）合计 87/87 及 `npm run build` 全部通过。
+- **Commit**：`5dc0750c`
+
+### 全量前端回归校验（三批合并后）
+
+- 运行 `cd frontend && npm test`（93 个测试文件，共 532 项）：**92 个文件 / 531 项通过，1 项失败**。
+- 唯一失败项为 `src/demo/demo-render.test.tsx:95`（`tab=mcp` 仍断言旧版默认页签文案 `/启用 MCP 服务/`，而 MCP 默认首屏已为「MCP 市场」，属既有演示测试滞后，非本轮回归）。
+- 最终生产构建 `npm run build`、类型检查 `tsc --noEmit`、十语校验 `i18n:check` & `i18n:lint`（10 语各 3510 键、直接中文 JSX 0 行）全部通过。未做原生桌面窗口实机 E2E。
 
 ---
 
