@@ -3526,5 +3526,11 @@
   "market_mcpMethodsTitle": "Способы установки",
   "market_mcpRequiredParams": "Параметры",
   "market_mcpNoParams": "Параметры не требуются",
-  "market_mcpFieldRequired": "Заполните это поле"
+  "market_mcpFieldRequired": "Заполните это поле",
+  "market_secretStore_mac": "Связке ключей macOS",
+  "market_secretStore_windows": "Диспетчере учётных данных Windows",
+  "market_secretStore_linux": "Системном хранилище ключей",
+  "market_secretStore_other": "Системном хранилище учётных данных",
+  "market_mcpSecretHintStore": "Секретные параметры сохраняются в зашифрованном виде в {{store}}",
+  "market_mcpSecretFieldTooltip": "Секретные данные — сохраняются в зашифрованном виде в {{store}}"
 }

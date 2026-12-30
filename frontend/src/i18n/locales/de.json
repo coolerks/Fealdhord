@@ -3500,5 +3500,11 @@
   "market_mcpMethodsTitle": "Installationsmethoden",
   "market_mcpRequiredParams": "Parameter",
   "market_mcpNoParams": "Keine Parameter erforderlich",
-  "market_mcpFieldRequired": "Dieses Feld ist erforderlich"
+  "market_mcpFieldRequired": "Dieses Feld ist erforderlich",
+  "market_secretStore_mac": "macOS-Schlüsselbund",
+  "market_secretStore_windows": "Windows-Anmeldeinformationsverwaltung",
+  "market_secretStore_linux": "System-Schlüsselbund",
+  "market_secretStore_other": "System-Anmeldeinformationsspeicher",
+  "market_mcpSecretHintStore": "Sensible Parameter werden verschlüsselt in {{store}} gespeichert",
+  "market_mcpSecretFieldTooltip": "Sensible Information — wird verschlüsselt in {{store}} gespeichert"
 }

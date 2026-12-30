@@ -29,6 +29,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
+import { credentialStoreNameKey } from '@/lib/environment'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
@@ -250,6 +251,11 @@ function MCPInstallConfigModal({
   const previewText = useMemo(
     () => (activeOpt ? buildOptionPreviewText(activeOpt, mergedParams) : ''),
     [activeOpt, mergedParams],
+  )
+  const secretStoreName = uiText(credentialStoreNameKey())
+  const hasSecretParams = useMemo(
+    () => (activeOpt?.parameters ?? []).some(p => p.secret),
+    [activeOpt?.parameters],
   )
 
   function handleStop() {
@@ -482,18 +488,31 @@ function MCPInstallConfigModal({
                   {/* 动态参数表单 */}
                   {(activeOpt.parameters ?? []).length > 0 && (
                     <div className="space-y-3 rounded-lg border border-border/70 p-3">
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <KeyRound className="size-3.5" />
-                        <span>{uiText('market_mcpSecretHint')}</span>
-                      </div>
+                      {hasSecretParams && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <KeyRound className="size-3.5 shrink-0" />
+                          <span>{uiText('market_mcpSecretHintStore', { store: secretStoreName })}</span>
+                        </div>
+                      )}
                       {(activeOpt.parameters ?? []).map(p => {
                         const revealed = Boolean(revealedSecrets[p.key])
                         const errText = fieldErrors[p.key]
                         return (
                           <Field key={p.key}>
-                            <FieldLabel htmlFor={`market-modal-param-${p.key}`}>
-                              {p.name || p.key}
-                              {p.required && <span className="ml-1 text-destructive">*</span>}
+                            <FieldLabel htmlFor={`market-modal-param-${p.key}`} className="inline-flex items-center gap-1">
+                              <span>{p.name || p.key}</span>
+                              {p.required && <span className="text-destructive">*</span>}
+                              {p.secret && (
+                                <SimpleTooltip content={uiText('market_mcpSecretFieldTooltip', { store: secretStoreName })}>
+                                  <span
+                                    tabIndex={0}
+                                    aria-label={uiText('market_mcpSecretFieldTooltip', { store: secretStoreName })}
+                                    className="inline-flex cursor-help items-center text-muted-foreground hover:text-foreground"
+                                  >
+                                    <Lock className="size-3" />
+                                  </span>
+                                </SimpleTooltip>
+                              )}
                             </FieldLabel>
                             <div className="relative">
                               <Input
@@ -503,7 +522,7 @@ function MCPInstallConfigModal({
                                 autoComplete="off"
                                 aria-invalid={Boolean(errText) || undefined}
                                 disabled={connecting}
-                                className={p.secret ? 'pr-9' : undefined}
+                                className={p.secret ? 'no-native-reveal pr-9' : undefined}
                                 placeholder={p.placeholder || p.default || p.key}
                                 value={params[p.key] ?? ''}
                                 onChange={e => {
@@ -744,6 +763,7 @@ export function MCPMarketDetailView({
   }
 
   const displayName = item?.name || target.serverId
+  const secretStoreName = uiText(credentialStoreNameKey())
   const transportsLabel = (item?.transports ?? [])
     .map(t => (t === 'streamable-http' ? 'HTTP' : t))
     .join(' / ')
@@ -957,16 +977,28 @@ export function MCPMarketDetailView({
                               ) : (
                                 <>
                                   <span className="text-muted-foreground">{uiText('market_mcpRequiredParams')}:</span>
-                                  {optParams.map(p => (
-                                    <span
-                                      key={p.key}
-                                      className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85"
-                                    >
-                                      {p.secret && <Lock className="size-2.5 text-muted-foreground" />}
-                                      {p.name || p.key}
-                                      {p.required && <span className="text-destructive">*</span>}
-                                    </span>
-                                  ))}
+                                  {optParams.map(p => {
+                                    const pill = (
+                                      <span
+                                        key={p.key}
+                                        className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85"
+                                      >
+                                        {p.secret && <Lock className="size-2.5 text-muted-foreground" />}
+                                        {p.name || p.key}
+                                        {p.required && <span className="text-destructive">*</span>}
+                                      </span>
+                                    )
+                                    return p.secret ? (
+                                      <SimpleTooltip
+                                        key={p.key}
+                                        content={uiText('market_mcpSecretFieldTooltip', { store: secretStoreName })}
+                                      >
+                                        {pill}
+                                      </SimpleTooltip>
+                                    ) : (
+                                      pill
+                                    )
+                                  })}
                                 </>
                               )}
                             </div>

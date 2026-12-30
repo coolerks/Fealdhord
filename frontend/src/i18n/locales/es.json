@@ -3500,5 +3500,11 @@
   "market_mcpMethodsTitle": "Métodos de instalación",
   "market_mcpRequiredParams": "Parámetros",
   "market_mcpNoParams": "No requiere parámetros",
-  "market_mcpFieldRequired": "Este campo es obligatorio"
+  "market_mcpFieldRequired": "Este campo es obligatorio",
+  "market_secretStore_mac": "Llavero de macOS",
+  "market_secretStore_windows": "Administrador de credenciales de Windows",
+  "market_secretStore_linux": "Depósito de claves del sistema",
+  "market_secretStore_other": "Almacén de credenciales del sistema",
+  "market_mcpSecretHintStore": "Los parámetros sensibles se guardan cifrados en {{store}}",
+  "market_mcpSecretFieldTooltip": "Información sensible: se guarda cifrada en {{store}}"
 }

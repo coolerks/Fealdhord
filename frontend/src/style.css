@@ -66,6 +66,7 @@
   html, body, #root { width: 100%; height: 100%; margin: 0; }
   body { overflow: hidden; color: var(--foreground); background: transparent; font-size: 13px; -webkit-user-select: none; user-select: none; }
   input, textarea, [contenteditable=true] { -webkit-user-select: text; user-select: text; }
+  .no-native-reveal::-ms-reveal, .no-native-reveal::-ms-clear { display: none; }
   img, a { -webkit-user-drag: none; }
   button { cursor: pointer; font: inherit; }
   button:disabled { cursor: default; }

@@ -3500,5 +3500,11 @@
   "market_mcpMethodsTitle": "Méthodes d’installation",
   "market_mcpRequiredParams": "Paramètres",
   "market_mcpNoParams": "Aucun paramètre requis",
-  "market_mcpFieldRequired": "Ce champ est requis"
+  "market_mcpFieldRequired": "Ce champ est requis",
+  "market_secretStore_mac": "Trousseau macOS",
+  "market_secretStore_windows": "Gestionnaire d’informations d’identification Windows",
+  "market_secretStore_linux": "Trousseau du système",
+  "market_secretStore_other": "Stockage sécurisé du système",
+  "market_mcpSecretHintStore": "Les paramètres sensibles sont chiffrés dans {{store}}",
+  "market_mcpSecretFieldTooltip": "Information sensible — enregistrée chiffrée dans {{store}}"
 }

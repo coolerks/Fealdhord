@@ -3487,5 +3487,11 @@
   "market_mcpMethodsTitle": "支援的接入方式",
   "market_mcpRequiredParams": "需設定參數",
   "market_mcpNoParams": "無需額外設定參數",
-  "market_mcpFieldRequired": "請填寫此項"
+  "market_mcpFieldRequired": "請填寫此項",
+  "market_secretStore_mac": "macOS 鑰匙圈",
+  "market_secretStore_windows": "Windows 認證管理員",
+  "market_secretStore_linux": "系統金鑰圈",
+  "market_secretStore_other": "系統認證儲存空間",
+  "market_mcpSecretHintStore": "敏感參數將加密存入 {{store}}",
+  "market_mcpSecretFieldTooltip": "敏感資訊，將加密存入 {{store}}"
 }

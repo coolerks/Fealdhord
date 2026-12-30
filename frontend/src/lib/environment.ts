@@ -29,6 +29,14 @@ export function revealNamedInFileManagerKey() {
   return 'inlineChat_show' as const
 }
 
+export function credentialStoreNameKey() {
+  const platform = desktopPlatform()
+  if (platform === 'mac') return 'market_secretStore_mac' as const
+  if (platform === 'windows') return 'market_secretStore_windows' as const
+  if (platform === 'linux') return 'market_secretStore_linux' as const
+  return 'market_secretStore_other' as const
+}
+
 export function effectiveMotion(preferences: Preferences, systemReduced: boolean): 'full' | 'subtle' | 'off' {
   if (preferences.animation === 'off') return 'off'
   if (preferences.animation === 'subtle' || (preferences.follow_system_reduce_motion && systemReduced)) return 'subtle'

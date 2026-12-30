@@ -3500,5 +3500,11 @@
   "market_mcpMethodsTitle": "Installation Methods",
   "market_mcpRequiredParams": "Parameters",
   "market_mcpNoParams": "No parameters required",
-  "market_mcpFieldRequired": "This field is required"
+  "market_mcpFieldRequired": "This field is required",
+  "market_secretStore_mac": "macOS Keychain",
+  "market_secretStore_windows": "Windows Credential Manager",
+  "market_secretStore_linux": "System Keyring",
+  "market_secretStore_other": "System Credential Store",
+  "market_mcpSecretHintStore": "Sensitive parameters are stored encrypted in {{store}}",
+  "market_mcpSecretFieldTooltip": "Sensitive information — stored encrypted in {{store}}"
 }

@@ -3487,5 +3487,11 @@
   "market_mcpMethodsTitle": "지원 설치 방식",
   "market_mcpRequiredParams": "필요한 매개변수",
   "market_mcpNoParams": "추가 매개변수 불필요",
-  "market_mcpFieldRequired": "이 항목을 입력해 주세요"
+  "market_mcpFieldRequired": "이 항목을 입력해 주세요",
+  "market_secretStore_mac": "macOS 키체인",
+  "market_secretStore_windows": "Windows 자격 증명 관리자",
+  "market_secretStore_linux": "시스템 키링",
+  "market_secretStore_other": "시스템 자격 증명 저장소",
+  "market_mcpSecretHintStore": "민감한 매개변수는 {{store}}에 암호화되어 저장됩니다",
+  "market_mcpSecretFieldTooltip": "민감한 정보 — {{store}}에 암호화되어 저장됩니다"
 }

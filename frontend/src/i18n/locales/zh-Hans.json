@@ -3487,5 +3487,11 @@
   "market_mcpMethodsTitle": "支持的接入方式",
   "market_mcpRequiredParams": "需配置参数",
   "market_mcpNoParams": "无需额外配置参数",
-  "market_mcpFieldRequired": "请填写此项"
+  "market_mcpFieldRequired": "请填写此项",
+  "market_secretStore_mac": "macOS 钥匙串",
+  "market_secretStore_windows": "Windows 凭据管理器",
+  "market_secretStore_linux": "系统密钥环",
+  "market_secretStore_other": "系统凭据存储",
+  "market_mcpSecretHintStore": "敏感参数将加密存入 {{store}}",
+  "market_mcpSecretFieldTooltip": "敏感信息，将加密存入 {{store}}"
 }
