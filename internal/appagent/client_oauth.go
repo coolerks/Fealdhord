@@ -3,7 +3,7 @@ package appagent
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+
 	"errors"
 	"fmt"
 	"html"
@@ -93,16 +93,21 @@ type mcpOAuthCallbackResult struct {
 	Err   string
 }
 
+type oauthCallback struct {
+	issuer oauthIssuer
+	ch     chan mcpOAuthCallbackResult
+}
+
 type mcpOAuthCoordinator struct {
 	mu        sync.Mutex
 	attempts  map[string]MCPOAuthState
-	callbacks map[string]chan mcpOAuthCallbackResult
+	callbacks map[string]oauthCallback
 }
 
 func newMCPOAuthCoordinator() *mcpOAuthCoordinator {
 	return &mcpOAuthCoordinator{
 		attempts:  make(map[string]MCPOAuthState),
-		callbacks: make(map[string]chan mcpOAuthCallbackResult),
+		callbacks: make(map[string]oauthCallback),
 	}
 }
 
@@ -133,14 +138,14 @@ func (c *mcpOAuthCoordinator) clearAttempt(attemptID string) {
 	c.mu.Unlock()
 }
 
-func (c *mcpOAuthCoordinator) registerState(state string) (<-chan mcpOAuthCallbackResult, func()) {
+func (c *mcpOAuthCoordinator) registerState(state string, issuer oauthIssuer) (<-chan mcpOAuthCallbackResult, func()) {
 	ch := make(chan mcpOAuthCallbackResult, 1)
 	c.mu.Lock()
-	c.callbacks[state] = ch
+	c.callbacks[state] = oauthCallback{issuer, ch}
 	c.mu.Unlock()
 	cleanup := func() {
 		c.mu.Lock()
-		if cur, ok := c.callbacks[state]; ok && cur == ch {
+		if cur, ok := c.callbacks[state]; ok && cur.ch == ch {
 			delete(c.callbacks, state)
 		}
 		c.mu.Unlock()
@@ -150,14 +155,14 @@ func (c *mcpOAuthCoordinator) registerState(state string) (<-chan mcpOAuthCallba
 
 func (c *mcpOAuthCoordinator) resolveState(state string, res mcpOAuthCallbackResult) bool {
 	c.mu.Lock()
-	ch, ok := c.callbacks[state]
-	if ok {
-		delete(c.callbacks, state)
-	}
-	c.mu.Unlock()
-	if !ok {
+	callback, ok := c.callbacks[state]
+	if !ok || !callback.issuer.accepts(res.Iss) {
+		c.mu.Unlock()
 		return false
 	}
+	delete(c.callbacks, state)
+	c.mu.Unlock()
+	ch := callback.ch
 	select {
 	case ch <- res:
 	default:
@@ -186,22 +191,20 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 		return
 	}
 	q := r.URL.Query()
-	state := strings.TrimSpace(q.Get("state"))
+	state := q.Get("state")
 	code := strings.TrimSpace(q.Get("code"))
-	iss := strings.TrimSpace(q.Get("iss"))
-	errCode := strings.TrimSpace(q.Get("error"))
-	errDesc := strings.TrimSpace(q.Get("error_description"))
+	iss := q.Get("iss")
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 
-	if state == "" {
+	if state == "" || len(q["state"]) != 1 || len(q["iss"]) > 1 || (q.Has("iss") && iss == "") {
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
 			false,
-			"缺少授权状态参数（state），请返回折栈重试。",
-			"Missing authorization state parameter. Please return to Fealdhord and try again.",
+			"授权响应无效，请返回折栈重试。",
+			"Invalid authorization response. Please return to Fealdhord and try again.",
 		)))
 		return
 	}
@@ -211,12 +214,8 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 		State: state,
 		Iss:   iss,
 	}
-	if errCode != "" {
-		if errDesc != "" {
-			res.Err = errCode + ": " + errDesc
-		} else {
-			res.Err = errCode
-		}
+	if q.Has("error") {
+		res.Err = "MCPOAuthFailed"
 	} else if code == "" {
 		res.Err = "missing_code"
 	}
@@ -225,8 +224,8 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
 			false,
-			"授权会话已过期或已完成，请返回折栈重新发起连接。",
-			"This authorization session has expired or already completed. Return to Fealdhord to retry.",
+			"授权响应无效或会话已结束，请返回折栈重新发起连接。",
+			"Invalid response or inactive authorization session. Return to Fealdhord to retry.",
 		)))
 		return
 	}
@@ -235,8 +234,8 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
 			false,
-			"授权未完成："+res.Err,
-			"Authorization did not complete: "+res.Err,
+			"请返回折栈查看连接结果。",
+			"Return to Fealdhord to check the connection status.",
 		)))
 		return
 	}
@@ -439,7 +438,7 @@ func (a *Platform) newMCPOAuthHandler(
 	config ClientConfig,
 	secrets *clientSecrets,
 	baseTransport *http.Transport,
-) (auth.OAuthHandler, *oauthRefreshGuard, func(), error) {
+) (*mcpOAuthFlow, *oauthRefreshGuard, func(), error) {
 	endpoint, err := safeEndpoint(config.Endpoint)
 	if err != nil {
 		return nil, nil, nil, err
@@ -458,7 +457,10 @@ func (a *Platform) newMCPOAuthHandler(
 		cleanupFn   = func() {}
 	)
 
-	if redirectBase != "" {
+	if config.AttemptID == "" {
+		// 后台仅复用令牌，SDK 需要有效的回调格式，但禁止进入交互流。
+		redirectURL = "http://127.0.0.1/oauth/callback"
+	} else if redirectBase != "" {
 		redirectURL = redirectBase + "/auth/mcp-oauth/callback"
 	} else {
 		ln, listenErr := net.Listen("tcp", "127.0.0.1:0")
@@ -482,8 +484,9 @@ func (a *Platform) newMCPOAuthHandler(
 		}
 	}
 
+	flow := &mcpOAuthFlow{interactive: config.AttemptID != "", metadata: &oauthMetadataTransport{RoundTripper: baseTransport}}
 	oauthHTTP := &http.Client{
-		Transport: baseTransport,
+		Transport: flow.metadata,
 		Timeout:   30 * time.Second,
 	}
 	resourceURI := endpoint.String()
@@ -572,7 +575,11 @@ func (a *Platform) newMCPOAuthHandler(
 				return nil, errors.New("MCPOAuthFailed")
 			}
 
-			ch, unregister := coordinator.registerState(state)
+			flow.resource = parsed.Query().Get("resource")
+			if flow.resource == "" {
+				return nil, errors.New("MCPOAuthFailed")
+			}
+			ch, unregister := coordinator.registerState(state, flow.metadata.issuer)
 			defer unregister()
 
 			coordinator.setAttempt(config.AttemptID, MCPOAuthState{
@@ -620,7 +627,7 @@ func (a *Platform) newMCPOAuthHandler(
 				AuthStyle:    int(oauthCfg.Endpoint.AuthStyle),
 				Scopes:       append([]string(nil), oauthCfg.Scopes...),
 				RedirectURL:  oauthCfg.RedirectURL,
-				Resource:     resourceURI,
+				Resource:     flow.resource,
 			}
 			onTokenUpdate(&next)
 			if config.AttemptID != "" {
@@ -641,8 +648,9 @@ func (a *Platform) newMCPOAuthHandler(
 		cleanupFn()
 		return nil, nil, nil, fmt.Errorf("MCPOAuthFailed: %w", err)
 	}
-	return handler, guard, cleanupFn, nil
+	flow.OAuthHandler = handler
+	return flow, guard, func() {
+		flow.finishInteraction()
+		cleanupFn()
+	}, nil
 }
-
-// 确保 mcpOAuthSecret 可安全 JSON 序列化，避免未用导入告警。
-var _ = json.Marshal

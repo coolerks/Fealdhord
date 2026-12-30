@@ -1,6 +1,6 @@
 # Skills 与 MCP 市场及 AI 生态集成
 
-状态：二轮修复已完成本地专项验证，待实机联网交互验收（2026-12-29 更新）
+状态：桌面 MCP OAuth 已补并发提交、运行期重新授权、刷新和回调回归，真实供应商未验收（2026-12-30）
 Trellis 任务：[12-29-skills-mcp-marketplace](../../../.trellis/tasks/12-29-skills-mcp-marketplace/prd.md)
 
 ## 交付范围

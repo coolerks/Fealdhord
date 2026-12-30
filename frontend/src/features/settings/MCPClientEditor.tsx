@@ -302,7 +302,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
               ) : (
                 <>
                   <KeyRound className="size-3.5 text-muted-foreground" />
-                  <span>{config.oauthAuthorized ? uiText('market_mcpOAuthAuthorized') : uiText('market_mcpOAuthBadge')}</span>
+                  <span>{config.oauthAuthorized ? uiText('market_mcpOAuthAuthorized') : editing ? uiText('mcpUI_MCPOAuthRequired') : uiText('market_mcpOAuthBadge')}</span>
                 </>
               )}
             </span>

@@ -2734,6 +2734,7 @@
   "mcpUI_InvalidEndpoint": "Enter a valid HTTP or HTTPS address.",
   "mcpUI_InvalidMCPProxy": "Check proxy address, port and login details.",
   "mcpUI_HTTPSRequiredForCredential": "HTTPS is required to send credentials to this address.",
+  "mcpUI_MCPClientConflict": "This connection changed. Reopen it before trying again.",
   "mcpUI_MCPClientNameExists": "Connection name already in use. Choose another.",
   "mcpUI_MCPClientNotFound": "Connection removed. Add it again.",
   "mcpUI_MCPConnectionFailed": "Can’t connect to MCP. Check the connection settings.",

@@ -2760,6 +2760,7 @@
   "mcpUI_InvalidEndpoint": "Введите корректный адрес HTTP или HTTPS.",
   "mcpUI_InvalidMCPProxy": "Проверьте адрес, порт и данные входа прокси.",
   "mcpUI_HTTPSRequiredForCredential": "Для отправки учётных данных на этот адрес требуется HTTPS.",
+  "mcpUI_MCPClientConflict": "Подключение изменилось. Откройте его заново и повторите попытку.",
   "mcpUI_MCPClientNameExists": "Имя подключения занято. Выберите другое.",
   "mcpUI_MCPClientNotFound": "Подключение удалено. Добавьте его снова.",
   "mcpUI_MCPConnectionFailed": "Нет подключения к MCP. Проверьте настройки.",

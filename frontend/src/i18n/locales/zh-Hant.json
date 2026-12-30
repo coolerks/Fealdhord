@@ -2721,6 +2721,7 @@
   "mcpUI_InvalidEndpoint": "請輸入有效的 HTTP 或 HTTPS 網址。",
   "mcpUI_InvalidMCPProxy": "請檢查代理位址、連接埠和登入資訊。",
   "mcpUI_HTTPSRequiredForCredential": "此位址必須使用 HTTPS 才能傳送憑證。",
+  "mcpUI_MCPClientConflict": "連線已變更，請重新開啟後再試。",
   "mcpUI_MCPClientNameExists": "已有同名連線，請更換名稱。",
   "mcpUI_MCPClientNotFound": "此連線已移除，請重新新增。",
   "mcpUI_MCPConnectionFailed": "無法連線至 MCP 服務，請檢查連線設定。",

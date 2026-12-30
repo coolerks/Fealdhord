@@ -48,6 +48,7 @@ type clientConnection struct {
 	status       ClientStatus
 	target       ClientConfig
 	oauthRefresh *oauthRefreshGuard
+	oauthFlow    *mcpOAuthFlow
 }
 
 func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {
@@ -58,14 +59,19 @@ func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientS
 		if a.attemptCancels == nil {
 			a.attemptCancels = make(map[string]context.CancelFunc)
 		}
+		if _, busy := a.attemptCancels[config.AttemptID]; busy {
+			a.mu.Unlock()
+			cancel()
+			return ClientStatus{}, errors.New("MCPClientConflict")
+		}
 		a.attemptCancels[config.AttemptID] = cancel
 		a.mu.Unlock()
 		defer func() {
 			cancel()
+			a.oauthCoordinator().clearAttempt(config.AttemptID)
 			a.mu.Lock()
 			delete(a.attemptCancels, config.AttemptID)
 			a.mu.Unlock()
-			a.oauthCoordinator().clearAttempt(config.AttemptID)
 		}()
 	}
 	config.Paused = false
@@ -77,13 +83,27 @@ func (a *Platform) CancelMCPConnect(attemptID string) bool {
 		return false
 	}
 	a.mu.Lock()
-	cancel, ok := a.attemptCancels[attemptID]
-	a.mu.Unlock()
-	if !ok {
+	cancel := a.attemptCancels[attemptID]
+	if cancel == nil {
+		a.mu.Unlock()
 		return false
 	}
 	cancel()
+	a.mu.Unlock()
 	slog.Info("已手动终止 MCP 连接尝试", "component", "appagent", "attempt_id", attemptID)
+	return true
+}
+
+// 与 CancelMCPConnect 共享互斥边界。进入提交后保留占位直至尝试退出，防止 ID 被复用。
+func (a *Platform) beginClientCommit(ctx context.Context, attemptID string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if ctx.Err() != nil {
+		return false
+	}
+	if attemptID != "" {
+		a.attemptCancels[attemptID] = nil
+	}
 	return true
 }
 
@@ -131,6 +151,7 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 			return ClientStatus{}, errors.New("MCPClientNameExists")
 		}
 	}
+	version := a.clientVersions[config.ID]
 	secrets, err := a.resolveClientSecrets(config, previous)
 	a.clientEdit.Unlock()
 	if err != nil {
@@ -144,46 +165,43 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 		return ClientStatus{}, err
 	}
 
-	// 阶段 3：短持锁重检并发变更并原子落盘配置与凭据。
+	// 失败候选在释放编辑锁后关闭，避免会话清理阻塞其他连接。
+	committed := false
+	defer func() {
+		if !committed {
+			_ = conn.session.Close()
+			if log != nil {
+				log.finish()
+			}
+		}
+	}()
+	// 阶段 3：对同一连接做版本检查，其他连接可独立提交。
 	a.clientEdit.Lock()
 	defer a.clientEdit.Unlock()
 	latest, err := a.savedClients()
 	if err != nil {
-		_ = conn.session.Close()
-		if log != nil {
-			log.finish()
-		}
 		return ClientStatus{}, err
 	}
-	if exists {
-		if _, stillExists := latest[config.ID]; !stillExists {
-			_ = conn.session.Close()
-			if log != nil {
-				log.finish()
-			}
-			return ClientStatus{}, errors.New("MCPClientNotFound")
-		}
-	} else if len(latest) >= 32 {
-		_ = conn.session.Close()
-		if log != nil {
-			log.finish()
-		}
+	if _, present := latest[config.ID]; exists && !present {
+		return ClientStatus{}, errors.New("MCPClientNotFound")
+	} else if present != exists || version != a.clientVersions[config.ID] {
+		slog.WarnContext(ctx, "MCP 连接已变更，放弃旧尝试", "component", "appagent", "connection_id", config.ID, "code", "MCPClientConflict")
+		return ClientStatus{}, errors.New("MCPClientConflict")
+	}
+	if !exists && len(latest) >= 32 {
 		return ClientStatus{}, errors.New("TooManyClients")
 	}
 	for id, saved := range latest {
 		if id != config.ID && strings.EqualFold(saved.Name, config.Name) {
-			_ = conn.session.Close()
-			if log != nil {
-				log.finish()
-			}
 			return ClientStatus{}, errors.New("MCPClientNameExists")
 		}
 	}
 	config.ToolHints = mcpToolHints(conn.status.Tools)
+	if !a.beginClientCommit(ctx, config.AttemptID) {
+		return ClientStatus{}, connectionError(ctx)
+	}
 	if err := a.persistClientSecrets(config, latest, secrets); err != nil {
-		_ = conn.session.Close()
 		if log != nil {
-			log.finish()
 			log.add("client", "error", err.Error())
 		}
 		code, level := "StorageError", slog.LevelError
@@ -196,6 +214,7 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 		slog.Log(ctx, level, "保存 MCP 连接配置失败", "component", "appagent", "connection_id", config.ID, "code", code)
 		return ClientStatus{}, err
 	}
+	committed = true
 	saved := latest[config.ID]
 	conn.oauthRefresh.enable(saved.ID, saved.Endpoint, saved.SecretRef)
 	return a.installClient(ctx, saved, conn, log), nil
@@ -294,7 +313,11 @@ func (a *Platform) MCPClients() ([]ClientStatus, error) {
 		}
 	}
 	for _, conn := range a.clients {
-		values = append(values, conn.status)
+		status := conn.status
+		if conn.oauthFlow != nil && conn.oauthFlow.pendingChallenge() != nil {
+			status.Config.OAuthAuthorized = false
+		}
+		values = append(values, status)
 	}
 	slices.SortFunc(values, func(a, b ClientStatus) int { return strings.Compare(a.Name, b.Name) })
 	return values, nil
@@ -419,6 +442,7 @@ func (a *Platform) persistClientSecrets(config ClientConfig, values map[string]C
 		}
 		return errors.New("StorageError")
 	}
+	a.clientVersions[id]++
 	a.deleteClientSecrets(previous)
 	return nil
 }
@@ -478,6 +502,7 @@ func (a *Platform) ForgetMCP(id string) error {
 	if err := atomicJSON(a.dir, "mcp-clients.json", values); err != nil {
 		return errors.New("StorageError")
 	}
+	delete(a.clientVersions, id)
 	a.disconnectMCP(id)
 	a.mu.Lock()
 	delete(a.clientLogs, id)
@@ -512,6 +537,7 @@ func (a *Platform) DisconnectMCP(id string) error {
 			return errors.New("StorageError")
 		}
 	}
+	a.clientVersions[id]++
 	a.disconnectMCP(id)
 	if changed {
 		slog.Info("已手动断开 MCP 服务", "component", "appagent", "connection_id", id)
@@ -566,6 +592,9 @@ func (c *clientConnection) chatTools() []Tool {
 				defer cancel()
 				result, err := c.session.CallTool(ctx, &mcp.CallToolParams{Name: external.Name, Arguments: args})
 				if err != nil {
+					if errors.Is(err, errMCPOAuthRequired) {
+						return nil, errMCPOAuthRequired
+					}
 					return nil, errors.New("MCPResultUnknown")
 				}
 				if result.NeedsInput() {

@@ -2734,6 +2734,7 @@
   "mcpUI_InvalidEndpoint": "Saisissez une adresse HTTP ou HTTPS valide.",
   "mcpUI_InvalidMCPProxy": "Vérifiez l’adresse, le port et les identifiants du proxy.",
   "mcpUI_HTTPSRequiredForCredential": "HTTPS est requis pour transmettre les identifiants à cette adresse.",
+  "mcpUI_MCPClientConflict": "La connexion a changé. Rouvrez-la et réessayez.",
   "mcpUI_MCPClientNameExists": "Nom déjà utilisé. Choisissez-en un autre.",
   "mcpUI_MCPClientNotFound": "Connexion supprimée. Ajoutez-la à nouveau.",
   "mcpUI_MCPConnectionFailed": "Connexion MCP impossible. Vérifiez les paramètres.",

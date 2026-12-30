@@ -107,6 +107,7 @@ const connectionErrors: Partial<Record<string, Parameters<ReturnType<typeof useU
   InvalidEndpoint: 'mcpUI_InvalidEndpoint',
   InvalidMCPProxy: 'mcpUI_InvalidMCPProxy',
   HTTPSRequiredForCredential: 'mcpUI_HTTPSRequiredForCredential',
+  MCPClientConflict: 'mcpUI_MCPClientConflict',
   MCPClientNameExists: 'mcpUI_MCPClientNameExists',
   MCPClientNotFound: 'mcpUI_MCPClientNotFound',
   MCPConnectionFailed: 'mcpUI_MCPConnectionFailed',

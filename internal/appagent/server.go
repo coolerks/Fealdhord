@@ -107,6 +107,7 @@ type Platform struct {
 	clients        map[string]*clientConnection
 	credentials    aiconfig.CredentialStore
 	clientEdit     sync.Mutex
+	clientVersions map[string]uint64 // 由 clientEdit 保护，仅用于进程内提交冲突检测。
 	permissionEdit sync.Mutex
 	clientLogs     map[string]*clientLogBuffer
 	clientAttempts map[string]*clientLogBuffer
@@ -129,6 +130,7 @@ func newPlatform(registry *Registry, dir string, withMarket bool) *Platform {
 		registry:       registry,
 		dir:            dir,
 		clients:        make(map[string]*clientConnection),
+		clientVersions: make(map[string]uint64),
 		credentials:    aiconfig.SystemCredentials{},
 		attemptCancels: make(map[string]context.CancelFunc),
 		market:         marketplace.NewService(marketplace.Options{CacheDir: dir}),
@@ -185,7 +187,9 @@ func (a *Platform) Shutdown() {
 		a.stopRequests = nil
 	}
 	for id, cancel := range a.attemptCancels {
-		cancel()
+		if cancel != nil {
+			cancel()
+		}
 		delete(a.attemptCancels, id)
 	}
 	if a.server != nil {

@@ -148,9 +148,9 @@ func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secre
 			return nil, err
 		}
 		var oauthGuard *oauthRefreshGuard
+		var oauthHandler *mcpOAuthFlow
 		cleanupOAuth := func() {}
 		if config.AuthMode == "oauth" {
-			var oauthHandler auth.OAuthHandler
 			oauthHandler, oauthGuard, cleanupOAuth, err = a.newMCPOAuthHandler(config, secrets, httpTransport.Transport)
 			if err != nil {
 				cancel()
@@ -158,14 +158,27 @@ func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secre
 				return nil, err
 			}
 			transport.OAuthHandler = oauthHandler
+			if config.OAuthForceLogin && config.AttemptID != "" {
+				if challenge := a.pendingOAuthChallenge(config); challenge != nil {
+					var req *http.Request
+					req, err = http.NewRequestWithContext(attempt, http.MethodPost, transport.Endpoint, nil)
+					if err == nil {
+						err = oauthHandler.Authorize(attempt, req, challenge)
+					}
+				}
+			}
 		}
-		session, err := client.Connect(attempt, transport, nil)
+		var session *mcp.ClientSession
+		if err == nil {
+			session, err = client.Connect(attempt, transport, nil)
+		}
 		if err == nil {
 			conn, discoveryErr := discoverMCPClient(attempt, session, config, nil)
 			cleanupOAuth()
 			cancel()
 			if discoveryErr == nil {
 				conn.oauthRefresh = oauthGuard
+				conn.oauthFlow = oauthHandler
 			}
 			return conn, discoveryErr
 		}
@@ -282,6 +295,9 @@ func (c *clientConnection) discoverTools(ctx context.Context) error {
 		if err != nil {
 			if ctx.Err() != nil {
 				return connectionError(ctx)
+			}
+			if errors.Is(err, errMCPOAuthRequired) {
+				return errMCPOAuthRequired
 			}
 			return errors.New("MCPDiscoveryFailed")
 		}

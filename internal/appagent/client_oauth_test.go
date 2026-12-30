@@ -1,10 +1,13 @@
 package appagent
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,15 +21,24 @@ import (
 )
 
 func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
+	for _, tc := range []struct {
+		method string
+		root   bool
+	}{{"initialize", false}, {"tools/list", true}, {"tools/call", false}} {
+		t.Run(tc.method, func(t *testing.T) { testMCPOAuthFlow(t, tc.method, tc.root) })
+	}
+}
+
+func testMCPOAuthFlow(t *testing.T, method string, root bool) {
 	var (
-		mu              sync.Mutex
-		registeredID    = "dcr-client-1"
-		registeredURI   string
-		issuedCode      = "auth-code-xyz"
-		expectedChlg    string
-		validAccessTok  = "oauth-access-token-1"
-		validRefreshTok = "oauth-refresh-token-1"
-		authCalls       atomic.Int32
+		mu               sync.Mutex
+		registeredID     = "dcr-client-1"
+		registeredURI    string
+		issuedCode       = "auth-code-xyz"
+		expectedChlg     string
+		validAccessTok   = "oauth-access-token-1"
+		validRefreshTok  = "oauth-refresh-token-1"
+		calls, refreshes atomic.Int32
 	)
 
 	mcpSrv := mcp.NewServer(&mcp.Implementation{Name: "MockOAuthMCP", Version: "1.0.0"}, nil)
@@ -36,33 +48,39 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return mcpSrv }, nil)
 
 	var srv *httptest.Server
+	resource := func() string {
+		if root {
+			return srv.URL
+		}
+		return srv.URL + "/mcp"
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/.well-known/oauth-protected-resource", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"resource":              srv.URL + "/mcp",
+			"resource":              resource(),
 			"authorization_servers": []string{srv.URL},
 		})
 	})
 	mux.HandleFunc("/.well-known/oauth-protected-resource/mcp", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"resource":              srv.URL + "/mcp",
+			"resource":              resource(),
 			"authorization_servers": []string{srv.URL},
 		})
 	})
 	mux.HandleFunc("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"issuer":                                srv.URL,
-			"authorization_endpoint":                srv.URL + "/authorize",
-			"token_endpoint":                        srv.URL + "/token",
-			"registration_endpoint":                 srv.URL + "/register",
-			"response_types_supported":              []string{"code"},
-			"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
-			"code_challenge_methods_supported":             []string{"S256"},
-			"scopes_supported":                             []string{"read", "offline_access"},
-			"token_endpoint_auth_methods_supported":        []string{"none"},
+			"issuer":                                         srv.URL,
+			"authorization_endpoint":                         srv.URL + "/authorize",
+			"token_endpoint":                                 srv.URL + "/token",
+			"registration_endpoint":                          srv.URL + "/register",
+			"response_types_supported":                       []string{"code"},
+			"grant_types_supported":                          []string{"authorization_code", "refresh_token"},
+			"code_challenge_methods_supported":               []string{"S256"},
+			"scopes_supported":                               []string{"read", "offline_access"},
+			"token_endpoint_auth_methods_supported":          []string{"none"},
 			"authorization_response_iss_parameter_supported": true,
 		})
 	})
@@ -92,6 +110,17 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		if r.Form.Get("resource") != resource() {
+			t.Errorf("wrong resource for %s", r.Form.Get("grant_type"))
+			w.WriteHeader(400)
+			return
+		}
+		if r.Form.Get("grant_type") == "refresh_token" && r.Form.Get("refresh_token") == validRefreshTok {
+			refreshes.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]any{"access_token": validAccessTok, "refresh_token": "rotated", "expires_in": 3600})
+			return
+		}
 		if r.Form.Get("grant_type") != "authorization_code" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -119,7 +148,13 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		})
 	})
 	mux.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer "+validAccessTok {
+		body, _ := io.ReadAll(r.Body)
+		r.Body.Close()
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		if bytes.Contains(body, []byte("tools/call")) {
+			calls.Add(1)
+		}
+		if bytes.Contains(body, []byte(method)) && r.Header.Get("Authorization") != "Bearer "+validAccessTok {
 			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+srv.URL+`/.well-known/oauth-protected-resource"`)
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -131,8 +166,11 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 	defer srv.Close()
 	defer srv.CloseClientConnections()
 
-	platform := NewPlatform(NewRegistry(), t.TempDir())
-	platform.credentials = mockMCPClientCredentials{}
+	dir := t.TempDir()
+	creds := mockMCPClientCredentials{}
+	platform := NewPlatform(NewRegistry(), dir)
+	platform.credentials = creds
+	defer platform.Shutdown()
 
 	// 1. 首次通过桌面回环回调完成 OAuth 2.1 授权与连接
 	attemptID := "oauth-attempt-1"
@@ -141,16 +179,34 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		err    error
 	}
 	done := make(chan connectRes, 1)
-	go func() {
-		st, err := platform.ConnectMCP(context.Background(), ClientConfig{
-			Name:          "Notion Mock",
-			Endpoint:      srv.URL + "/mcp",
-			AuthMode:      "oauth",
-			AttemptID:     attemptID,
-			NewConnection: true,
-		})
-		done <- connectRes{status: st, err: err}
-	}()
+	cfg := ClientConfig{Name: "Notion Mock", Endpoint: srv.URL + "/mcp", AuthMode: "oauth", AttemptID: attemptID, NewConnection: true}
+	invoke := func(id string) error {
+		platform.mu.Lock()
+		conn := platform.clients[id]
+		platform.mu.Unlock()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		_, err := conn.chatTools()[0].invoke(ctx, json.RawMessage(`{"Text":"mock"}`))
+		return err
+	}
+	if method == "tools/call" {
+		st, err := platform.ConnectMCP(t.Context(), cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := invoke(st.ID); !errors.Is(err, errMCPOAuthRequired) {
+			t.Fatalf("expected interactive challenge, got %v", err)
+		}
+		if platform.MCPOAuthStatus(attemptID).Status != "" {
+			t.Fatal("reused expired login attempt")
+		}
+		cfg.ID = st.ID
+		cfg.NewConnection = false
+		cfg.OAuthForceLogin = true
+		attemptID = "oauth-retry"
+		cfg.AttemptID = attemptID
+	}
+	go func() { st, err := platform.ConnectMCP(t.Context(), cfg); done <- connectRes{st, err} }()
 
 	var authURL string
 	deadline := time.Now().Add(5 * time.Second)
@@ -165,7 +221,6 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 	if authURL == "" {
 		t.Fatalf("expected OAuth AuthURL to be populated")
 	}
-	authCalls.Add(1)
 
 	parsedAuth, err := url.Parse(authURL)
 	if err != nil {
@@ -182,6 +237,21 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		t.Fatalf("unexpected oauth query: state=%q redirect=%q reg=%q", state, redirectURI, gotRegURI)
 	}
 
+	if q.Get("resource") != resource() {
+		t.Fatal("wrong authorization resource")
+	}
+	// 缺失或错误的 issuer 不得消费有效 state，也不得显示第三方错误。
+	for _, issuerParam := range []string{"", "&iss=", "&iss=" + url.QueryEscape(srv.URL+"/other")} {
+		bad, err := http.Get(redirectURI + "?state=" + url.QueryEscape(state) + "&error=access_denied&error_description=untrusted-marker" + issuerParam)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(bad.Body)
+		bad.Body.Close()
+		if bad.StatusCode != 400 || bytes.Contains(body, []byte("untrusted-marker")) {
+			t.Fatal("invalid issuer accepted or untrusted description rendered")
+		}
+	}
 	// 模拟浏览器完成授权后重定向回 127.0.0.1 临时回调端口
 	cbURL := redirectURI + "?code=" + url.QueryEscape(issuedCode) + "&state=" + url.QueryEscape(state) + "&iss=" + url.QueryEscape(srv.URL)
 	resp, err := http.Get(cbURL)
@@ -201,8 +271,37 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		t.Fatalf("unexpected oauth client status: %+v", res.status)
 	}
 
+	if method == "tools/call" {
+		if calls.Load() != 1 {
+			t.Fatal("tool replayed during login")
+		}
+		if err := invoke(res.status.ID); err != nil || calls.Load() != 2 {
+			t.Fatalf("authorized call failed: %v", err)
+		}
+	}
+	// 重启后用实际持久化的资源刷新，拒绝与首次授权不一致的目标。
+	platform.Shutdown()
+	reopened := NewPlatform(NewRegistry(), dir)
+	reopened.credentials = creds
+	defer reopened.Shutdown()
+	saved, err := reopened.savedClients()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := saved[res.status.ID]
+	secrets, err := reopened.loadClientSecrets(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if secrets.OAuth.Resource != resource() {
+		t.Fatal("wrong persisted resource")
+	}
+	secrets.OAuth.Expiry = time.Now().Add(-time.Minute)
+	if err := reopened.persistClientSecrets(old, saved, secrets); err != nil {
+		t.Fatal(err)
+	}
 	// 2. 重连已有 OAuth 连接时应直接复用钥匙串 Token，无需再次拉起浏览器
-	reconnected, err := platform.ConnectMCP(context.Background(), ClientConfig{
+	reconnected, err := reopened.ConnectMCP(context.Background(), ClientConfig{
 		ID:       res.status.ID,
 		Name:     "Notion Mock",
 		Endpoint: srv.URL + "/mcp",
@@ -212,11 +311,36 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		t.Fatalf("expected seamless reconnect with stored OAuth token, got status=%+v err=%v", reconnected, err)
 	}
 
+	if refreshes.Load() != 1 {
+		t.Fatal("refresh missing")
+	}
+	// 迟到的刷新任务不能覆盖新引用或删除后的记录。
+	reopened.persistUpdatedOAuthSecret(&oauthRefreshGuard{}, old.ID, old.Endpoint, old.SecretRef, &mcpOAuthSecret{AccessToken: "stale"})
+	saved, err = reopened.savedClients()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rotated, err := reopened.loadClientSecrets(saved[res.status.ID])
+	if err != nil || rotated.OAuth == nil || rotated.OAuth.RefreshToken != "rotated" {
+		t.Fatal("refresh rotation lost")
+	}
+	if method != "initialize" {
+		latest := saved[res.status.ID]
+		if err := reopened.ForgetMCP(latest.ID); err != nil {
+			t.Fatal(err)
+		}
+		reopened.persistUpdatedOAuthSecret(&oauthRefreshGuard{}, latest.ID, latest.Endpoint, latest.SecretRef, &mcpOAuthSecret{AccessToken: "stale"})
+		remaining, err := reopened.savedClients()
+		if err != nil || len(remaining) != 0 || len(creds) != 0 {
+			t.Fatal("late refresh restored forgotten credentials")
+		}
+		return
+	}
 	// 3. 等待浏览器授权期间调用 CancelMCPConnect 应立即终止
 	cancelAttempt := "oauth-attempt-cancel"
 	cancelDone := make(chan error, 1)
 	go func() {
-		_, err := platform.ConnectMCP(context.Background(), ClientConfig{
+		_, err := reopened.ConnectMCP(context.Background(), ClientConfig{
 			Name:          "Notion Cancel",
 			Endpoint:      srv.URL + "/mcp",
 			AuthMode:      "oauth",
@@ -227,12 +351,12 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 	}()
 	deadline = time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
-		if platform.MCPOAuthStatus(cancelAttempt).Status == "waiting" {
+		if reopened.MCPOAuthStatus(cancelAttempt).Status == "waiting" {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	if !platform.CancelMCPConnect(cancelAttempt) {
+	if !reopened.CancelMCPConnect(cancelAttempt) {
 		t.Fatal("expected CancelMCPConnect to cancel waiting OAuth flow")
 	}
 	if err := <-cancelDone; err == nil || !strings.Contains(err.Error(), "Cancelled") {
@@ -332,14 +456,14 @@ func TestMCPOAuthFailedEditPreservesOriginalTokenAndRefreshIncludesResource(t *t
 	muxB.HandleFunc("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"issuer":                                srvB.URL,
-			"authorization_endpoint":                srvB.URL + "/authorize",
-			"token_endpoint":                        srvB.URL + "/token",
-			"registration_endpoint":                 srvB.URL + "/register",
-			"response_types_supported":              []string{"code"},
-			"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
-			"code_challenge_methods_supported":      []string{"S256"},
-			"token_endpoint_auth_methods_supported": []string{"none"},
+			"issuer":                                         srvB.URL,
+			"authorization_endpoint":                         srvB.URL + "/authorize",
+			"token_endpoint":                                 srvB.URL + "/token",
+			"registration_endpoint":                          srvB.URL + "/register",
+			"response_types_supported":                       []string{"code"},
+			"grant_types_supported":                          []string{"authorization_code", "refresh_token"},
+			"code_challenge_methods_supported":               []string{"S256"},
+			"token_endpoint_auth_methods_supported":          []string{"none"},
 			"authorization_response_iss_parameter_supported": true,
 		})
 	})

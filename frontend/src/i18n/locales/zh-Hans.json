@@ -2721,6 +2721,7 @@
   "mcpUI_InvalidEndpoint": "请输入有效的 HTTP 或 HTTPS 地址。",
   "mcpUI_InvalidMCPProxy": "请检查代理地址、端口和登录信息。",
   "mcpUI_HTTPSRequiredForCredential": "此地址需要使用 HTTPS 才能发送凭据。",
+  "mcpUI_MCPClientConflict": "连接已变更，请重新打开后再试。",
   "mcpUI_MCPClientNameExists": "已有同名连接，请更换名称。",
   "mcpUI_MCPClientNotFound": "此连接已移除，请重新添加。",
   "mcpUI_MCPConnectionFailed": "无法连接 MCP 服务，请检查连接配置。",

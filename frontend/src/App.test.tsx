@@ -93,7 +93,10 @@ const toolPermissions = vi.hoisted(() => ({
   ToolPermissions: vi.fn(), SaveToolPermission: vi.fn(), SaveToolPermissions: vi.fn(),
   ShellSettings: vi.fn(), SaveDefaultShell: vi.fn(), SaveCustomShell: vi.fn(),
 }))
-const mcpConnections = vi.hoisted(() => ({ MCPClients: vi.fn(), ConnectMCP: vi.fn(), MCPClientLogs: vi.fn() }))
+const mcpConnections = vi.hoisted(() => ({
+  MCPClients: vi.fn(), ConnectMCP: vi.fn(), MCPClientLogs: vi.fn(),
+  MCPOAuthStatus: vi.fn(), CancelMCPConnect: vi.fn(),
+}))
 const mcpGrants = vi.hoisted(() => ({
   ToolList: vi.fn().mockResolvedValue([]),
   SaveMCPServer: vi.fn().mockResolvedValue(undefined),
@@ -641,6 +644,31 @@ describe('Phase 1 阅读 Shell', () => {
     await user.click(within(betaControl).getByRole('tab', { name: '拒绝' }))
     await waitFor(() => expect(toolPermissions.SaveToolPermission).toHaveBeenLastCalledWith('mcp:two', 'deny'))
     expect(stored[1].mode).toBe('')
+  })
+
+  it('工具要求重新授权时，编辑器新建交互尝试，终止只针对当前尝试', async () => {
+    const user = userEvent.setup()
+    const config = { id: 'demo', name: 'Demo', endpoint: 'https://mock.invalid/mcp', command: '', args: [], authMode: 'oauth' }
+    mcpConnections.MCPClients.mockResolvedValue([{ id: config.id, name: config.name, connected: true, config }])
+    mcpConnections.MCPOAuthStatus.mockResolvedValue({ status: 'waiting', authUrl: 'https://mock.invalid/authorize' })
+    let stop!: () => void
+    mcpConnections.ConnectMCP.mockImplementationOnce(() => new Promise((_, reject) => {
+      stop = () => reject(new Error('Cancelled'))
+    }))
+    mcpConnections.CancelMCPConnect.mockImplementationOnce(async () => { stop(); return true })
+    renderMCPSettings()
+    await user.click(await screen.findByRole('tab', { name: /外部连接/ }))
+    await user.click(await screen.findByRole('button', { name: '编辑' }))
+    const dialog = within(await screen.findByRole('dialog', { name: '编辑 MCP 连接' }))
+    expect(dialog.getByText('需要重新在浏览器中完成 OAuth 授权。')).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: '重新授权' }))
+    await waitFor(() => expect(host.openURL).toHaveBeenCalledWith('https://mock.invalid/authorize'))
+    const request = mcpConnections.ConnectMCP.mock.lastCall?.[0]
+    expect(request).toMatchObject({ id: 'demo', oauthForceLogin: true, attemptId: expect.stringMatching(/^[a-f0-9]{32}$/) })
+    expect(mcpConnections.MCPOAuthStatus).toHaveBeenCalledWith(request.attemptId)
+    await user.click(dialog.getByRole('button', { name: '终止' }))
+    expect(mcpConnections.CancelMCPConnect).toHaveBeenCalledWith(request.attemptId)
+    expect(await dialog.findByRole('button', { name: '重新授权' })).toBeEnabled()
   })
 
   it('编辑 MCP 请求头、高级连接选项及 STDIO 启动日志', async () => {

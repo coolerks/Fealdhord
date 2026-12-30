@@ -2721,6 +2721,7 @@
   "mcpUI_InvalidEndpoint": "有効な HTTP または HTTPS アドレスを入力してください。",
   "mcpUI_InvalidMCPProxy": "プロキシのアドレス、ポート、ログイン情報を確認してください。",
   "mcpUI_HTTPSRequiredForCredential": "このアドレスに認証情報を送るには HTTPS が必要です。",
+  "mcpUI_MCPClientConflict": "接続が変更されました。開き直してから再試行してください。",
   "mcpUI_MCPClientNameExists": "接続名が既に使用されています。別の名前を選択してください。",
   "mcpUI_MCPClientNotFound": "接続は削除されました。再度追加してください。",
   "mcpUI_MCPConnectionFailed": "MCP に接続できません。接続設定を確認してください。",
