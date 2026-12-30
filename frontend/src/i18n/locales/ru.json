@@ -3521,5 +3521,10 @@
   "market_infoSection": "Информация",
   "market_advancedOptions": "Дополнительно",
   "market_confirmDialogTitle": "Установить «{{name}}»?",
-  "market_confirmUpdateDialogTitle": "Обновить «{{name}}»?"
+  "market_confirmUpdateDialogTitle": "Обновить «{{name}}»?",
+  "market_mcpInstallWith": "Установить так",
+  "market_mcpMethodsTitle": "Способы установки",
+  "market_mcpRequiredParams": "Параметры",
+  "market_mcpNoParams": "Параметры не требуются",
+  "market_mcpFieldRequired": "Заполните это поле"
 }

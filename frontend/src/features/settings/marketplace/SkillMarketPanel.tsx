@@ -75,9 +75,11 @@ function WeeklySparkline({ values }: { values?: number[] | null }) {
 export function SkillMarketPanel({
   onFallbackImport,
   updatedSourceIds,
+  onDetailOpenChange,
 }: {
   onFallbackImport: () => void
   updatedSourceIds?: Set<string>
+  onDetailOpenChange?: (open: boolean) => void
 }) {
   const uiText = useUI()
   const locale = useLocale()
@@ -158,7 +160,10 @@ export function SkillMarketPanel({
       <SkillMarketDetailView
         key={`${installTarget.source}/${installTarget.skillId}`}
         target={installTarget}
-        onBack={() => setInstallTarget(null)}
+        onBack={() => {
+          setInstallTarget(null)
+          onDetailOpenChange?.(false)
+        }}
         onInstalled={() => void activeQuery.refetch()}
       />
     )
@@ -230,6 +235,7 @@ export function SkillMarketPanel({
                   installs: item.installs,
                   isOfficial: item.isOfficial,
                 })
+                onDetailOpenChange?.(true)
               }
 
               return (

@@ -1,5 +1,5 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -15,6 +15,7 @@ import {
   EyeOff,
   Globe,
   KeyRound,
+  Lock,
   ShieldCheck,
   Square,
   Terminal,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { TabsTrigger } from '@/components/ui/tabs'
@@ -30,7 +31,8 @@ import { SimpleTooltip } from '@/components/ui/tooltip'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
-import { ConfirmDialog, StatusBadge } from '../settings-primitives'
+import { useSettingsHeader } from '../settings-header-context'
+import { StatusBadge } from '../settings-primitives'
 import { newClientLogAttempt } from '../MCPClientEditor'
 import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
@@ -51,15 +53,20 @@ function formatCompact(n: number, locale: string): string {
   }
 }
 
-function MCPDialogIcon({ icon, name }: { icon?: string; name: string }) {
+function MCPDialogIcon({ icon, name, size = 'lg' }: { icon?: string; name: string; size?: 'sm' | 'lg' }) {
   const [failed, setFailed] = useState(false)
+  const boxClass = size === 'sm' ? 'size-9 rounded-xl' : 'size-14 rounded-2xl'
+  const iconClass = size === 'sm' ? 'size-4' : 'size-6'
   if (!icon || failed) {
     return (
       <span
         aria-hidden="true"
-        className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-muted/60 text-muted-foreground"
+        className={cn(
+          'flex shrink-0 items-center justify-center border border-border/70 bg-muted/60 text-muted-foreground',
+          boxClass,
+        )}
       >
-        <Webhook className="size-6" />
+        <Webhook className={iconClass} />
       </span>
     )
   }
@@ -70,7 +77,10 @@ function MCPDialogIcon({ icon, name }: { icon?: string; name: string }) {
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="size-14 shrink-0 rounded-2xl border border-border/60 bg-background object-contain p-2"
+      className={cn(
+        'shrink-0 border border-border/60 bg-background object-contain',
+        size === 'sm' ? 'size-9 rounded-xl p-1.5' : 'size-14 rounded-2xl p-2',
+      )}
     />
   )
 }
@@ -116,104 +126,107 @@ function unsupportedReasonText(reason: string | undefined, uiText: ReturnType<ty
   }
 }
 
-export function MCPMarketDetailView({
-  target,
-  onBack,
-  onEditExisting,
+function buildOptionPreviewText(opt: MCPInstallOption, values?: Record<string, string>): string {
+  if (opt.transport === 'stdio') {
+    const cmd = values ? replacePlaceholders(opt.command ?? '', values) : (opt.command ?? '')
+    const args = (opt.args ?? []).map(arg => {
+      if (!values) return arg
+      const hasSecret = (opt.parameters ?? []).some(
+        p => p.secret && (arg.includes(`\${${p.key}}`) || arg.includes(`{${p.key}}`)),
+      )
+      return hasSecret ? arg : replacePlaceholders(arg, values)
+    })
+    return [cmd, ...args].filter(Boolean).join(' ')
+  }
+  const raw = opt.endpoint ?? ''
+  if (!values) return raw
+  const safeValues: Record<string, string> = {}
+  for (const p of opt.parameters ?? []) {
+    const val = p.secret ? `\${${p.key}}` : (values[p.key] ?? '')
+    safeValues[p.key] = val
+    safeValues[p.key.toLowerCase()] = val
+  }
+  return replacePlaceholders(raw, safeValues)
+}
+
+/**
+ * 聚焦的安装配置与确认弹窗（方案 1）：
+ * - 选方式（多方式时）→ 命令/端点实时预览 → 连接名称 & 参数表单 → 折叠高级选项 → 实时安装日志
+ * - 校验失败时字段就地红框报错 + 自动滚到视野中央并聚焦第一个漏填框
+ * - 运行/连接错误固定展示在 Footer 上方，绝不藏在滚动区底部
+ */
+function MCPInstallConfigModal({
+  open,
+  item,
+  initialOptionId,
+  existingNames,
+  onClose,
   onInstalled,
-  inDialog = false,
 }: {
-  target: MCPInstallTarget
-  onBack?: () => void
-  onEditExisting?: (clientId: string) => void
+  open: boolean
+  item: MCPMarketItem | undefined
+  initialOptionId?: string
+  existingNames: Set<string>
+  onClose: () => void
   onInstalled?: (name: string, toolCount: number) => void
-  inDialog?: boolean
 }) {
   const uiText = useUI()
   const locale = useLocale()
   const cache = useQueryClient()
 
-  const clientsQuery = useQuery({
-    queryKey: ['ai-platform', 'clients'],
-    queryFn: () => api.MCPClients(),
-    retry: false,
-  })
-
-  const detailQuery = useQuery({
-    queryKey: ['market-mcp-detail', target.provider, target.serverId],
-    queryFn: () => api.GetMCPMarketServer(target.provider, target.serverId),
-    enabled: Boolean(!target.item || !target.item.installations?.length),
-    retry: false,
-  })
-
-  const item: MCPMarketItem | undefined = detailQuery.data ?? target.item
   const installations = useMemo(() => item?.installations ?? [], [item?.installations])
+  const supportedOptions = useMemo(() => installations.filter(o => o.supported), [installations])
 
   const [selectedOptId, setSelectedOptId] = useState('')
   const [connName, setConnName] = useState('')
   const [params, setParams] = useState<Record<string, string>>({})
   const [revealedSecrets, setRevealedSecrets] = useState<Record<string, boolean>>({})
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [startupTimeout, setStartupTimeout] = useState(300)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [attemptId, setAttemptId] = useState<string | null>(null)
-  const [errorMsg, setErrorMsg] = useState<string>()
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [copiedCmd, setCopiedCmd] = useState(false)
+  const [connectError, setConnectError] = useState<string>()
+
+  const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const logEndRef = useRef<HTMLDivElement>(null)
 
-  const existingNames = useMemo(
-    () => new Set((clientsQuery.data ?? []).map(c => c.name.toLowerCase())),
-    [clientsQuery.data],
-  )
-
-  const existingInstances = useMemo(() => {
-    if (!item) return []
-    const ids = new Set(item.installedIds ?? [])
-    return (clientsQuery.data ?? []).filter(
-      c =>
-        ids.has(c.id) ||
-        (c.config.source?.canonicalId && c.config.source.canonicalId === item.canonicalId) ||
-        (c.config.source?.provider === item.provider && c.config.source?.serverId === item.id),
-    )
-  }, [clientsQuery.data, item])
-
   useEffect(() => {
-    if (!item) return
-    const firstSupported = installations.find(o => o.supported) ?? installations[0]
-    setSelectedOptId(firstSupported?.id ?? '')
+    if (!open || !item) return
+    const preferred =
+      (initialOptionId && installations.find(o => o.id === initialOptionId && o.supported)) ||
+      supportedOptions[0] ||
+      installations[0]
+    setSelectedOptId(preferred?.id ?? '')
     setConnName(suggestUniqueName(item.name, existingNames))
     setStartupTimeout(300)
-    setErrorMsg(undefined)
+    setAdvancedOpen(false)
+    setFieldErrors({})
+    setConnectError(undefined)
     setAttemptId(null)
-  }, [item?.id, item?.provider, installations.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, item?.id, item?.provider, initialOptionId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeOpt: MCPInstallOption | undefined = useMemo(
-    () => installations.find(o => o.id === selectedOptId) ?? installations[0],
-    [installations, selectedOptId],
+    () => installations.find(o => o.id === selectedOptId) ?? supportedOptions[0] ?? installations[0],
+    [installations, selectedOptId, supportedOptions],
   )
 
-  useMarketAutoTranslate([
-    item?.description ?? '',
-    ...installations.map(o => o.description ?? ''),
-    ...(activeOpt?.parameters ?? []).map(p => p.description ?? ''),
-  ])
-
   useEffect(() => {
-    if (!activeOpt) return
+    if (!open || !activeOpt) return
     const initial: Record<string, string> = {}
     for (const p of activeOpt.parameters ?? []) {
       if (p.default) initial[p.key] = p.default
     }
     setParams(initial)
     setRevealedSecrets({})
-    setErrorMsg(undefined)
-  }, [activeOpt?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+    setFieldErrors({})
+    setConnectError(undefined)
+  }, [open, activeOpt?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const liveLogs = useQuery({
     queryKey: ['mcp-market-install-logs', attemptId],
     queryFn: () => api.MCPClientLogs(attemptId!, true),
-    enabled: Boolean(attemptId),
+    enabled: Boolean(open && attemptId),
     refetchInterval: connecting ? 800 : false,
     retry: false,
     gcTime: 0,
@@ -233,64 +246,64 @@ export function MCPMarketDetailView({
     return out
   }, [activeOpt, params])
 
-  const commandPreview = useMemo(() => {
-    if (!activeOpt || activeOpt.transport !== 'stdio') return ''
-    const cmd = replacePlaceholders(activeOpt.command ?? '', mergedParams)
-    const args = (activeOpt.args ?? []).map(arg => {
-      const hasSecret = (activeOpt.parameters ?? []).some(
-        p => p.secret && (arg.includes(`\${${p.key}}`) || arg.includes(`{${p.key}}`)),
-      )
-      if (hasSecret) return arg
-      return replacePlaceholders(arg, mergedParams)
-    })
-    return [cmd, ...args].filter(Boolean).join(' ')
-  }, [activeOpt, mergedParams])
-
-  const endpointPreview = useMemo(() => {
-    if (!activeOpt || activeOpt.transport !== 'streamable-http') return ''
-    const raw = activeOpt.endpoint ?? ''
-    const safeValues: Record<string, string> = {}
-    for (const p of activeOpt.parameters ?? []) {
-      const val = p.secret ? `\${${p.key}}` : (mergedParams[p.key] ?? '')
-      safeValues[p.key] = val
-      safeValues[p.key.toLowerCase()] = val
-    }
-    return replacePlaceholders(raw, safeValues)
-  }, [activeOpt, mergedParams])
+  const previewText = useMemo(
+    () => (activeOpt ? buildOptionPreviewText(activeOpt, mergedParams) : ''),
+    [activeOpt, mergedParams],
+  )
 
   function handleStop() {
     if (!attemptId) return
     void api.CancelMCPConnect(attemptId)
   }
 
-  function handleBack() {
+  function handleClose() {
     if (connecting) return
     setAttemptId(null)
-    setErrorMsg(undefined)
-    onBack?.()
+    setConnectError(undefined)
+    setFieldErrors({})
+    onClose()
   }
 
-  function handleRequestInstall() {
+  function focusInvalidField(key: string) {
+    const el = fieldRefs.current[key]
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    window.setTimeout(() => el.focus({ preventScroll: true }), 80)
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
     if (!item || !activeOpt || !activeOpt.supported || connecting) return
+
+    // 字段级全量校验：标红 + 自动滚动居中 + 聚焦第一个漏填输入框
+    const errors: Record<string, string> = {}
+    let firstInvalidKey: string | null = null
+
+    if (!connName.trim()) {
+      errors.__connName = uiText('market_mcpFieldRequired')
+      firstInvalidKey = '__connName'
+    }
     for (const p of activeOpt.parameters ?? []) {
       const val = (params[p.key] ?? p.default ?? '').trim()
       if (p.required && !val) {
-        setErrorMsg(uiText('market_mcpMissingParam', { name: p.name || p.key }))
-        return
+        errors[p.key] = uiText('market_mcpMissingParam', { name: p.name || p.key })
+        if (!firstInvalidKey) firstInvalidKey = p.key
       }
     }
-    setErrorMsg(undefined)
-    setConfirmOpen(true)
-  }
 
-  async function executeInstall() {
-    if (!item || !activeOpt || !activeOpt.supported) return
-    setConfirmOpen(false)
+    if (firstInvalidKey) {
+      setFieldErrors(errors)
+      setConnectError(undefined)
+      focusInvalidField(firstInvalidKey)
+      return
+    }
+
+    setFieldErrors({})
+    setConnectError(undefined)
 
     const nextAttemptId = newClientLogAttempt()
     setAttemptId(nextAttemptId)
     setConnecting(true)
-    setErrorMsg(undefined)
 
     const config: ClientConfig = {
       name: connName.trim() || sanitizeConnectionName(item.name),
@@ -342,25 +355,393 @@ export function MCPMarketDetailView({
       const toolCount = status.tools?.length ?? 0
       void notify(uiText('market_mcpInstalled', { name: status.name, tools: String(toolCount) }))
       onInstalled?.(status.name, toolCount)
-      onBack?.()
+      onClose()
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
       if (code === 'Cancelled') {
-        setErrorMsg(uiText('market_installCancelled'))
+        setConnectError(uiText('market_installCancelled'))
       } else {
-        setErrorMsg(code || uiText('mcpUI_saveError'))
+        setConnectError(code || uiText('mcpUI_saveError'))
       }
     } finally {
       setConnecting(false)
     }
   }
 
-  function handleCopyPreview() {
-    const text = activeOpt?.transport === 'stdio' ? commandPreview : endpointPreview
+  return (
+    <Dialog open={open && Boolean(item)} onOpenChange={next => { if (!next) handleClose() }}>
+      {open && item && (
+        <DialogContent aria-describedby={undefined} className="sm:max-w-xl">
+          <DialogHeader>
+            <div className="flex items-center gap-3 pr-7">
+              <MCPDialogIcon key={item.icon || item.id} icon={item.icon} name={item.name} size="sm" />
+              <div className="min-w-0">
+                <DialogTitle className="truncate text-base">
+                  {uiText('market_confirmDialogTitle', { name: item.name })}
+                </DialogTitle>
+                {activeOpt && (
+                  <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    {activeOpt.name} · {activeOpt.transport}
+                  </p>
+                )}
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form noValidate className="flex min-h-0 flex-1 flex-col gap-3" onSubmit={event => void handleSubmit(event)}>
+            <DialogBody className="space-y-4">
+              {/* 仅存在多个安装方式时显示切换器 */}
+              {installations.length > 1 && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-foreground">{uiText('market_mcpInstallMethod')}</span>
+                  <ChoiceTabs value={activeOpt?.id ?? ''} onValueChange={setSelectedOptId} disabled={connecting}>
+                    {installations.map(opt => (
+                      <TabsTrigger
+                        key={opt.id}
+                        value={opt.id}
+                        className={cn('px-2.5 text-xs', !opt.supported && 'opacity-60')}
+                      >
+                        {opt.transport === 'stdio' ? <Terminal className="size-3.5" /> : <Globe className="size-3.5" />}
+                        <span>{opt.name}</span>
+                      </TabsTrigger>
+                    ))}
+                  </ChoiceTabs>
+                </div>
+              )}
+
+              {activeOpt && !activeOpt.supported ? (
+                <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                  {unsupportedReasonText(activeOpt.unsupportedReason, uiText)}
+                </div>
+              ) : activeOpt ? (
+                <FieldGroup className="gap-3.5">
+                  {/* 实时命令 / 端点预览 */}
+                  <div className="overflow-hidden rounded-lg border border-border/75 bg-muted/25">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3 py-1.5 text-[11px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground">
+                        {activeOpt.transport === 'stdio' ? <Terminal className="size-3.5" /> : <Globe className="size-3.5" />}
+                        {activeOpt.transport === 'stdio'
+                          ? uiText('market_mcpCommandReview')
+                          : uiText('market_mcpEndpointReview')}
+                      </span>
+                      {activeOpt.transport === 'stdio' && activeOpt.runtime && (
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1',
+                            activeOpt.runtimeAvailable === false
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-emerald-700 dark:text-emerald-400',
+                          )}
+                        >
+                          {activeOpt.runtimeAvailable === false ? (
+                            <>
+                              <AlertTriangle className="size-3 shrink-0" />
+                              <span>{uiText('market_mcpRuntimeMissing', { runtime: activeOpt.runtime })}</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="size-3 shrink-0" />
+                              <span>{uiText('market_mcpRuntimeOk', { runtime: activeOpt.runtime })}</span>
+                            </>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <pre className="select-text overflow-x-auto whitespace-pre-wrap break-all px-3 py-2 font-mono text-xs text-foreground">
+                      {activeOpt.transport === 'stdio' ? `$ ${previewText}` : previewText}
+                    </pre>
+                  </div>
+
+                  {/* 连接名称 */}
+                  <Field>
+                    <FieldLabel htmlFor="market-mcp-modal-name">
+                      {uiText('market_mcpConnectionName')}
+                      <span className="ml-1 text-destructive">*</span>
+                    </FieldLabel>
+                    <Input
+                      ref={el => { fieldRefs.current.__connName = el }}
+                      id="market-mcp-modal-name"
+                      aria-invalid={Boolean(fieldErrors.__connName) || undefined}
+                      disabled={connecting}
+                      value={connName}
+                      onChange={e => {
+                        setConnName(e.target.value)
+                        if (fieldErrors.__connName) {
+                          setFieldErrors(prev => {
+                            const next = { ...prev }
+                            delete next.__connName
+                            return next
+                          })
+                        }
+                      }}
+                    />
+                    {fieldErrors.__connName && <FieldError>{fieldErrors.__connName}</FieldError>}
+                  </Field>
+
+                  {/* 动态参数表单 */}
+                  {(activeOpt.parameters ?? []).length > 0 && (
+                    <div className="space-y-3 rounded-lg border border-border/70 p-3">
+                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <KeyRound className="size-3.5" />
+                        <span>{uiText('market_mcpSecretHint')}</span>
+                      </div>
+                      {(activeOpt.parameters ?? []).map(p => {
+                        const revealed = Boolean(revealedSecrets[p.key])
+                        const errText = fieldErrors[p.key]
+                        return (
+                          <Field key={p.key}>
+                            <FieldLabel htmlFor={`market-modal-param-${p.key}`}>
+                              {p.name || p.key}
+                              {p.required && <span className="ml-1 text-destructive">*</span>}
+                            </FieldLabel>
+                            <div className="relative">
+                              <Input
+                                ref={el => { fieldRefs.current[p.key] = el }}
+                                id={`market-modal-param-${p.key}`}
+                                type={p.secret && !revealed ? 'password' : 'text'}
+                                autoComplete="off"
+                                aria-invalid={Boolean(errText) || undefined}
+                                disabled={connecting}
+                                className={p.secret ? 'pr-9' : undefined}
+                                placeholder={p.placeholder || p.default || p.key}
+                                value={params[p.key] ?? ''}
+                                onChange={e => {
+                                  const nextVal = e.target.value
+                                  setParams(prev => ({ ...prev, [p.key]: nextVal }))
+                                  if (errText) {
+                                    setFieldErrors(prev => {
+                                      const next = { ...prev }
+                                      delete next[p.key]
+                                      return next
+                                    })
+                                  }
+                                }}
+                              />
+                              {p.secret && (
+                                <button
+                                  type="button"
+                                  tabIndex={-1}
+                                  aria-label={revealed ? uiText('market_transHide') : p.name || p.key}
+                                  onClick={() =>
+                                    setRevealedSecrets(prev => ({ ...prev, [p.key]: !prev[p.key] }))
+                                  }
+                                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                >
+                                  {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                                </button>
+                              )}
+                            </div>
+                            {errText && <FieldError>{errText}</FieldError>}
+                            {p.description && (
+                              <FieldDescription>
+                                <TranslatedMarketText text={p.description} className="text-xs text-muted-foreground" />
+                              </FieldDescription>
+                            )}
+                          </Field>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* 折叠的高级选项（启动超时） */}
+                  {activeOpt.transport === 'stdio' && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => setAdvancedOpen(v => !v)}
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        {advancedOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                        <span>{uiText('market_advancedOptions')}</span>
+                      </button>
+                      {advancedOpen && (
+                        <div className="mt-2.5 max-w-44">
+                          <Field>
+                            <FieldLabel htmlFor="market-mcp-modal-timeout">
+                              {uiText('market_mcpStartupTimeout')}
+                            </FieldLabel>
+                            <Input
+                              id="market-mcp-modal-timeout"
+                              type="number"
+                              min={15}
+                              max={3600}
+                              disabled={connecting}
+                              value={startupTimeout}
+                              onChange={e => setStartupTimeout(Number(e.target.value))}
+                            />
+                          </Field>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </FieldGroup>
+              ) : null}
+
+              {/* 实时安装与连接日志 */}
+              {attemptId && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-medium text-foreground">
+                    <span>{uiText('market_mcpLiveLogs')}</span>
+                    {connecting && (
+                      <span className="text-[11px] text-muted-foreground">{uiText('market_installing')}</span>
+                    )}
+                  </div>
+                  <div className="max-h-40 min-h-20 overflow-auto rounded-lg border border-border bg-muted/35 p-2.5">
+                    {liveLogs.data?.length ? (
+                      <pre className="select-text whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-foreground/90">
+                        {liveLogs.data
+                          .map(entry =>
+                            [new Date(entry.time).toLocaleTimeString(locale), entry.source, entry.level, entry.message]
+                              .filter(Boolean)
+                              .join('  '),
+                          )
+                          .join('\n')}
+                      </pre>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        {connecting ? uiText('mcpEdit_loading') : uiText('mcpEdit_none')}
+                      </p>
+                    )}
+                    <div ref={logEndRef} />
+                  </div>
+                </div>
+              )}
+            </DialogBody>
+
+            {/* 连接/运行错误固定贴在 Footer 上方，绝不藏在滚动区底部 */}
+            {connectError && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-xs text-destructive">
+                {connectError}
+              </div>
+            )}
+
+            <DialogFooter className="sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+                <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span className="truncate">{uiText('market_disclaimer')}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {connecting ? (
+                  <Button type="button" size="sm" variant="destructive" onClick={handleStop}>
+                    <Square className="size-3 fill-current" />
+                    {uiText('market_stopInstall')}
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" variant="outline" onClick={handleClose}>
+                    {uiText('list_cancel')}
+                  </Button>
+                )}
+                <Button type="submit" size="sm" disabled={connecting || !activeOpt?.supported}>
+                  <CheckCircle2 className="size-3.5" />
+                  {connecting ? uiText('market_installing') : uiText('market_confirmInstall')}
+                </Button>
+              </div>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      )}
+    </Dialog>
+  )
+}
+
+/**
+ * MCP 应用商店详情页（方案 1：纯浏览与审查，零表单噪音）：
+ * - 顶部返回按钮通过方案 B 放入设置标题栏
+ * - 左侧展示所有支持的接入方式只读卡片（命令/端点预览、运行时检测、所需参数列表、一键用此方式安装）
+ * - 右侧精简展示已安装实例（如有）、外链、权限说明与标签
+ */
+export function MCPMarketDetailView({
+  target,
+  onBack,
+  onEditExisting,
+  onInstalled,
+  inDialog = false,
+}: {
+  target: MCPInstallTarget
+  onBack?: () => void
+  onEditExisting?: (clientId: string) => void
+  onInstalled?: (name: string, toolCount: number) => void
+  inDialog?: boolean
+}) {
+  const uiText = useUI()
+  const locale = useLocale()
+  const { hasToolbar, setHeader } = useSettingsHeader()
+
+  const clientsQuery = useQuery({
+    queryKey: ['ai-platform', 'clients'],
+    queryFn: () => api.MCPClients(),
+    retry: false,
+  })
+
+  const detailQuery = useQuery({
+    queryKey: ['market-mcp-detail', target.provider, target.serverId],
+    queryFn: () => api.GetMCPMarketServer(target.provider, target.serverId),
+    enabled: Boolean(!target.item || !target.item.installations?.length),
+    retry: false,
+  })
+
+  const item: MCPMarketItem | undefined = detailQuery.data ?? target.item
+  const installations = useMemo(() => item?.installations ?? [], [item?.installations])
+  const hasSupportedOption = useMemo(() => installations.some(o => o.supported), [installations])
+
+  const [installModalOptId, setInstallModalOptId] = useState<string | null>(null)
+  const [copiedOptId, setCopiedOptId] = useState<string | null>(null)
+
+  const existingNames = useMemo(
+    () => new Set((clientsQuery.data ?? []).map(c => c.name.toLowerCase())),
+    [clientsQuery.data],
+  )
+
+  const existingInstances = useMemo(() => {
+    if (!item) return []
+    const ids = new Set(item.installedIds ?? [])
+    return (clientsQuery.data ?? []).filter(
+      c =>
+        ids.has(c.id) ||
+        (c.config.source?.canonicalId && c.config.source.canonicalId === item.canonicalId) ||
+        (c.config.source?.provider === item.provider && c.config.source?.serverId === item.id),
+    )
+  }, [clientsQuery.data, item])
+
+  useMarketAutoTranslate([
+    item?.description ?? '',
+    ...installations.map(o => o.description ?? ''),
+    ...installations.flatMap(o => (o.parameters ?? []).map(p => p.description ?? '')),
+  ])
+
+  const handleBack = useCallback(() => {
+    onBack?.()
+  }, [onBack])
+
+  // 方案 B：全屏设置模式下将 ← 返回按钮与翻译切换放入最顶部标题栏
+  const hoistToHeader = !inDialog && hasToolbar && Boolean(onBack)
+  useEffect(() => {
+    if (!hoistToHeader) return
+    setHeader({
+      leading: (
+        <SimpleTooltip content={uiText('market_back')}>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={uiText('market_back')}
+            onClick={handleBack}
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
+        </SimpleTooltip>
+      ),
+      trailing: <MarketTranslationModeSwitch />,
+    })
+    return () => setHeader(null)
+  }, [handleBack, hoistToHeader, setHeader, uiText])
+
+  function handleCopyOption(opt: MCPInstallOption) {
+    const text = buildOptionPreviewText(opt)
     if (!text) return
     void native.copy(text).then(() => {
-      setCopiedCmd(true)
-      window.setTimeout(() => setCopiedCmd(false), 1500)
+      setCopiedOptId(opt.id)
+      window.setTimeout(() => setCopiedOptId(cur => (cur === opt.id ? null : cur)), 1500)
     })
   }
 
@@ -371,8 +752,8 @@ export function MCPMarketDetailView({
 
   return (
     <div className="space-y-5">
-      {/* 顶部极简导航栏：仅图标返回按钮 + 翻译切换 */}
-      {!inDialog && (
+      {/* 弹窗设置模式（无外部顶栏）时在此渲染单行导航栏 */}
+      {!inDialog && !hoistToHeader && (
         <div className="flex items-center justify-between gap-2">
           {onBack ? (
             <SimpleTooltip content={uiText('market_back')}>
@@ -381,7 +762,6 @@ export function MCPMarketDetailView({
                 size="icon-sm"
                 variant="ghost"
                 aria-label={uiText('market_back')}
-                disabled={connecting}
                 onClick={handleBack}
               >
                 <ArrowLeft className="size-4" />
@@ -421,8 +801,7 @@ export function MCPMarketDetailView({
                   <TranslatedMarketText
                     text={item.description}
                     allowManual
-                    className="line-clamp-2 pt-0.5 text-xs leading-relaxed text-muted-foreground"
-                    originalClassName="line-clamp-2"
+                    className="pt-0.5 text-xs leading-relaxed text-muted-foreground"
                   />
                 )}
               </div>
@@ -443,23 +822,16 @@ export function MCPMarketDetailView({
                   </Button>
                 </SimpleTooltip>
               )}
-              {connecting ? (
-                <Button type="button" size="sm" variant="destructive" className="min-w-24 rounded-full px-4" onClick={handleStop}>
-                  <Square className="size-3 fill-current" />
-                  {uiText('market_stopInstall')}
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="min-w-24 rounded-full px-4"
-                  disabled={!activeOpt?.supported}
-                  onClick={handleRequestInstall}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  {existingInstances.length > 0 ? uiText('market_addInstance') : uiText('market_install')}
-                </Button>
-              )}
+              <Button
+                type="button"
+                size="sm"
+                className="min-w-24 rounded-full px-4"
+                disabled={!hasSupportedOption}
+                onClick={() => setInstallModalOptId('__default__')}
+              >
+                <CheckCircle2 className="size-3.5" />
+                {existingInstances.length > 0 ? uiText('market_addInstance') : uiText('market_install')}
+              </Button>
             </div>
           </div>
 
@@ -499,247 +871,145 @@ export function MCPMarketDetailView({
             )}
           </div>
 
-          {/* VS Code / IDEA 风格左右双栏 */}
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_270px]">
-            {/* 左侧主区：配置与实时日志 */}
-            <form
-              className="min-w-0 space-y-4"
-              onSubmit={event => {
-                event.preventDefault()
-                handleRequestInstall()
-              }}
-            >
-              {/* 多种安装方式时才显示分段切换 */}
-              {installations.length > 1 && (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-foreground">{uiText('market_mcpInstallMethod')}</span>
-                    <ChoiceTabs value={activeOpt?.id ?? ''} onValueChange={setSelectedOptId} disabled={connecting}>
-                      {installations.map(opt => (
-                        <TabsTrigger
-                          key={opt.id}
-                          value={opt.id}
-                          className={cn('px-2.5 text-xs', !opt.supported && 'opacity-60')}
-                        >
-                          {opt.transport === 'stdio' ? <Terminal className="size-3.5" /> : <Globe className="size-3.5" />}
-                          <span>{opt.name}</span>
-                          {opt.recommended && opt.supported && (
-                            <span className="rounded bg-primary/12 px-1 py-0.5 text-[10px] font-medium leading-none text-primary">
-                              {uiText('market_mcpRecommended')}
+          {/* 左右双栏：左侧纯展示接入方式一览 + 右侧精简栏 */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
+            <section className="min-w-0 space-y-3">
+              <h3 className="text-xs font-semibold text-foreground">{uiText('market_mcpMethodsTitle')}</h3>
+              {installations.length === 0 ? (
+                <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-xs text-muted-foreground">
+                  {uiText('market_mcpInvalidTemplate')}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {installations.map(opt => {
+                    const preview = buildOptionPreviewText(opt)
+                    const optParams = opt.parameters ?? []
+                    return (
+                      <div
+                        key={opt.id}
+                        className={cn(
+                          'overflow-hidden rounded-xl border border-border/70 bg-card/60',
+                          !opt.supported && 'opacity-70',
+                        )}
+                      >
+                        {/* 方式头行 */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {opt.transport === 'stdio' ? (
+                              <Terminal className="size-3.5 shrink-0 text-muted-foreground" />
+                            ) : (
+                              <Globe className="size-3.5 shrink-0 text-muted-foreground" />
+                            )}
+                            <span className="truncate text-xs font-semibold text-foreground">{opt.name}</span>
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                              {opt.transport}
+                            </span>
+                            {opt.recommended && opt.supported && (
+                              <StatusBadge tone="active">{uiText('market_mcpRecommended')}</StatusBadge>
+                            )}
+                          </div>
+                          {opt.supported ? (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              onClick={() => setInstallModalOptId(opt.id)}
+                            >
+                              {uiText('market_mcpInstallWith')}
+                            </Button>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground">
+                              {unsupportedReasonText(opt.unsupportedReason, uiText)}
                             </span>
                           )}
-                        </TabsTrigger>
-                      ))}
-                    </ChoiceTabs>
-                  </div>
-                  {activeOpt?.description && (
-                    <TranslatedMarketText
-                      text={activeOpt.description}
-                      className="text-xs leading-relaxed text-muted-foreground"
-                    />
-                  )}
-                </div>
-              )}
+                        </div>
 
-              {activeOpt && !activeOpt.supported ? (
-                <div className="rounded-xl border border-border bg-muted/30 p-4 text-xs text-muted-foreground">
-                  {unsupportedReasonText(activeOpt.unsupportedReason, uiText)}
-                </div>
-              ) : activeOpt ? (
-                <FieldGroup className="gap-4">
-                  {/* 紧凑终端 / 端点审查条 */}
-                  <div className="overflow-hidden rounded-xl border border-border/75 bg-muted/25">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 px-3.5 py-2">
-                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                        {activeOpt.transport === 'stdio' ? (
-                          <Terminal className="size-3.5" />
-                        ) : (
-                          <Globe className="size-3.5" />
-                        )}
-                        <span>
-                          {activeOpt.transport === 'stdio'
-                            ? uiText('market_mcpCommandReview')
-                            : uiText('market_mcpEndpointReview')}
-                        </span>
-                        {installations.length === 1 && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground/80">
-                            {activeOpt.name} · {activeOpt.transport}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {activeOpt.transport === 'stdio' && activeOpt.runtime && (
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1 text-[11px]',
-                              activeOpt.runtimeAvailable === false
-                                ? 'text-amber-700 dark:text-amber-300'
-                                : 'text-emerald-700 dark:text-emerald-400',
-                            )}
-                          >
-                            {activeOpt.runtimeAvailable === false ? (
-                              <>
-                                <AlertTriangle className="size-3 shrink-0" />
-                                <span>{uiText('market_mcpRuntimeMissing', { runtime: activeOpt.runtime })}</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShieldCheck className="size-3 shrink-0" />
-                                <span>{uiText('market_mcpRuntimeOk', { runtime: activeOpt.runtime })}</span>
-                              </>
-                            )}
-                          </span>
-                        )}
-                        <SimpleTooltip content={uiText('files_copy')}>
-                          <Button
-                            type="button"
-                            size="icon-xs"
-                            variant="ghost"
-                            aria-label={uiText('files_copy')}
-                            onClick={handleCopyPreview}
-                          >
-                            {copiedCmd ? <Check className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
-                          </Button>
-                        </SimpleTooltip>
-                      </div>
-                    </div>
-                    <pre className="select-text overflow-x-auto whitespace-pre-wrap break-all px-3.5 py-3 font-mono text-xs text-foreground">
-                      {activeOpt.transport === 'stdio' ? `$ ${commandPreview}` : endpointPreview}
-                    </pre>
-                  </div>
+                        <div className="space-y-2.5 px-4 py-3">
+                          {opt.description && (
+                            <TranslatedMarketText
+                              text={opt.description}
+                              className="text-xs leading-relaxed text-muted-foreground"
+                            />
+                          )}
 
-                  {/* 动态参数表单 */}
-                  {(activeOpt.parameters ?? []).length > 0 && (
-                    <div className="space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <KeyRound className="size-3.5" />
-                        <span>{uiText('market_mcpSecretHint')}</span>
-                      </div>
-                      {(activeOpt.parameters ?? []).map(p => {
-                        const revealed = Boolean(revealedSecrets[p.key])
-                        return (
-                          <Field key={p.key}>
-                            <FieldLabel htmlFor={`market-param-${p.key}`}>
-                              {p.name || p.key}
-                              {p.required && <span className="ml-1 text-destructive">*</span>}
-                            </FieldLabel>
-                            <div className="relative">
-                              <Input
-                                id={`market-param-${p.key}`}
-                                type={p.secret && !revealed ? 'password' : 'text'}
-                                autoComplete="off"
-                                required={p.required}
-                                disabled={connecting}
-                                className={p.secret ? 'pr-9' : undefined}
-                                placeholder={p.placeholder || p.default || p.key}
-                                value={params[p.key] ?? ''}
-                                onChange={e => setParams(prev => ({ ...prev, [p.key]: e.target.value }))}
-                              />
-                              {p.secret && (
-                                <button
+                          {preview && (
+                            <div className="flex items-start justify-between gap-2 rounded-lg border border-border/60 bg-muted/25 px-3 py-2">
+                              <pre className="select-text min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs text-foreground">
+                                {opt.transport === 'stdio' ? `$ ${preview}` : preview}
+                              </pre>
+                              <SimpleTooltip content={uiText('files_copy')}>
+                                <Button
                                   type="button"
-                                  tabIndex={-1}
-                                  aria-label={revealed ? uiText('market_transHide') : p.name || p.key}
-                                  onClick={() =>
-                                    setRevealedSecrets(prev => ({ ...prev, [p.key]: !prev[p.key] }))
-                                  }
-                                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  aria-label={uiText('files_copy')}
+                                  onClick={() => handleCopyOption(opt)}
                                 >
-                                  {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                                </button>
+                                  {copiedOptId === opt.id ? (
+                                    <Check className="size-3 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="size-3" />
+                                  )}
+                                </Button>
+                              </SimpleTooltip>
+                            </div>
+                          )}
+
+                          {/* 运行时状态 + 参数清单摘要 */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {optParams.length === 0 ? (
+                                <span className="text-muted-foreground/80">{uiText('market_mcpNoParams')}</span>
+                              ) : (
+                                <>
+                                  <span className="text-muted-foreground">{uiText('market_mcpRequiredParams')}:</span>
+                                  {optParams.map(p => (
+                                    <span
+                                      key={p.key}
+                                      className="inline-flex items-center gap-1 rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] text-foreground/85"
+                                    >
+                                      {p.secret && <Lock className="size-2.5 text-muted-foreground" />}
+                                      {p.name || p.key}
+                                      {p.required && <span className="text-destructive">*</span>}
+                                    </span>
+                                  ))}
+                                </>
                               )}
                             </div>
-                            {p.description && (
-                              <FieldDescription>
-                                <TranslatedMarketText text={p.description} className="text-xs text-muted-foreground" />
-                              </FieldDescription>
+
+                            {opt.transport === 'stdio' && opt.runtime && (
+                              <span
+                                className={cn(
+                                  'inline-flex items-center gap-1',
+                                  opt.runtimeAvailable === false
+                                    ? 'text-amber-700 dark:text-amber-300'
+                                    : 'text-emerald-700 dark:text-emerald-400',
+                                )}
+                              >
+                                {opt.runtimeAvailable === false ? (
+                                  <>
+                                    <AlertTriangle className="size-3 shrink-0" />
+                                    <span>{uiText('market_mcpRuntimeMissing', { runtime: opt.runtime })}</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ShieldCheck className="size-3 shrink-0" />
+                                    <span>{uiText('market_mcpRuntimeOk', { runtime: opt.runtime })}</span>
+                                  </>
+                                )}
+                              </span>
                             )}
-                          </Field>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  {/* 连接名与折叠的高级选项 */}
-                  <div className="space-y-3 rounded-xl border border-border/70 bg-card/60 p-4">
-                    <Field>
-                      <FieldLabel htmlFor="market-mcp-name">{uiText('market_mcpConnectionName')}</FieldLabel>
-                      <Input
-                        id="market-mcp-name"
-                        required
-                        disabled={connecting}
-                        value={connName}
-                        onChange={e => setConnName(e.target.value)}
-                      />
-                    </Field>
-
-                    {activeOpt.transport === 'stdio' && (
-                      <div className="pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setAdvancedOpen(v => !v)}
-                          className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          {advancedOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-                          <span>{uiText('market_advancedOptions')}</span>
-                        </button>
-                        {advancedOpen && (
-                          <div className="mt-3 max-w-44">
-                            <Field>
-                              <FieldLabel htmlFor="market-mcp-timeout">{uiText('market_mcpStartupTimeout')}</FieldLabel>
-                              <Input
-                                id="market-mcp-timeout"
-                                type="number"
-                                min={15}
-                                max={3600}
-                                disabled={connecting}
-                                value={startupTimeout}
-                                onChange={e => setStartupTimeout(Number(e.target.value))}
-                              />
-                            </Field>
                           </div>
-                        )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </FieldGroup>
-              ) : null}
-
-              {/* 实时安装与连接日志 */}
-              {attemptId && (
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium text-foreground">
-                    <span>{uiText('market_mcpLiveLogs')}</span>
-                    {connecting && (
-                      <span className="text-[11px] text-muted-foreground">{uiText('market_installing')}</span>
-                    )}
-                  </div>
-                  <div className="max-h-48 min-h-24 overflow-auto rounded-xl border border-border bg-muted/35 p-3">
-                    {liveLogs.data?.length ? (
-                      <pre className="select-text whitespace-pre-wrap break-all font-mono text-[11px] leading-relaxed text-foreground/90">
-                        {liveLogs.data
-                          .map(entry =>
-                            [new Date(entry.time).toLocaleTimeString(locale), entry.source, entry.level, entry.message]
-                              .filter(Boolean)
-                              .join('  '),
-                          )
-                          .join('\n')}
-                      </pre>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">
-                        {connecting ? uiText('mcpEdit_loading') : uiText('mcpEdit_none')}
-                      </p>
-                    )}
-                    <div ref={logEndRef} />
-                  </div>
+                    )
+                  })}
                 </div>
               )}
+            </section>
 
-              {errorMsg && <FieldError>{errorMsg}</FieldError>}
-            </form>
-
-            {/* 右侧元信息侧栏 */}
-            <aside className="space-y-5 text-xs">
+            {/* 右侧精简栏（去掉与指标条重复的来源/版本/许可证） */}
+            <aside className="space-y-4 text-xs">
               {existingInstances.length > 0 && (
                 <section className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3.5">
                   <p className="leading-relaxed text-foreground/90">
@@ -750,7 +1020,6 @@ export function MCPMarketDetailView({
                       type="button"
                       size="xs"
                       variant="outline"
-                      disabled={connecting}
                       onClick={() => {
                         const firstId = existingInstances[0].id
                         handleBack()
@@ -763,53 +1032,30 @@ export function MCPMarketDetailView({
                 </section>
               )}
 
-              <section className="space-y-2 rounded-xl border border-border/60 bg-card/60 p-3.5">
-                <h3 className="font-semibold text-foreground">{uiText('market_infoSection')}</h3>
-                <dl className="space-y-2 text-[11px]">
-                  {item.author && (
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted-foreground">{uiText('market_metricSource')}</dt>
-                      <dd className="truncate text-foreground">{item.author}</dd>
-                    </div>
+              {(item.repoUrl || item.homepage) && (
+                <section className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/60 p-3.5">
+                  {item.repoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => void native.openURL(item.repoUrl!)}
+                      className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <ExternalLink className="size-3.5" />
+                      <span>{uiText('market_openRepo')}</span>
+                    </button>
                   )}
-                  {item.version && (
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted-foreground">{uiText('market_metricVersion')}</dt>
-                      <dd className="font-mono text-foreground">v{item.version}</dd>
-                    </div>
+                  {item.homepage && (
+                    <button
+                      type="button"
+                      onClick={() => void native.openURL(item.homepage!)}
+                      className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <Globe className="size-3.5" />
+                      <span>{uiText('market_openHomepage')}</span>
+                    </button>
                   )}
-                  {item.license && (
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted-foreground">{uiText('market_metricLicense')}</dt>
-                      <dd className="text-foreground">{item.license}</dd>
-                    </div>
-                  )}
-                </dl>
-                {(item.repoUrl || item.homepage) && (
-                  <div className="flex flex-col gap-1.5 border-t border-border/50 pt-2">
-                    {item.repoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => void native.openURL(item.repoUrl!)}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <ExternalLink className="size-3" />
-                        <span>{uiText('market_openRepo')}</span>
-                      </button>
-                    )}
-                    {item.homepage && (
-                      <button
-                        type="button"
-                        onClick={() => void native.openURL(item.homepage!)}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <Globe className="size-3" />
-                        <span>{uiText('market_openHomepage')}</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </section>
+                </section>
+              )}
 
               <p className="text-[11px] leading-relaxed text-muted-foreground/85">
                 {uiText('market_mcpPermissionNotice')}
@@ -832,25 +1078,26 @@ export function MCPMarketDetailView({
         </>
       )}
 
-      {/* 点击「安装」后的极简二次确认小弹窗 */}
-      <ConfirmDialog
-        open={confirmOpen}
-        title={uiText('market_confirmDialogTitle', { name: connName.trim() || displayName })}
-        description={uiText('market_disclaimer')}
-        confirmLabel={uiText('market_confirmInstall')}
-        destructive={false}
-        busy={connecting}
-        onOpenChange={setConfirmOpen}
-        onConfirm={() => void executeInstall()}
+      {/* 聚焦的安装配置与确认弹窗 */}
+      <MCPInstallConfigModal
+        open={installModalOptId !== null}
+        item={item}
+        initialOptionId={installModalOptId && installModalOptId !== '__default__' ? installModalOptId : undefined}
+        existingNames={existingNames}
+        onClose={() => setInstallModalOptId(null)}
+        onInstalled={(name, count) => {
+          onInstalled?.(name, count)
+          onBack?.()
+        }}
       />
     </div>
   )
 }
 
+/** 聊天页 OpenUI 卡片直接触发的聚焦安装弹窗。 */
 export function MCPInstallDialog({
   target,
   onClose,
-  onEditExisting,
   onInstalled,
 }: {
   target: MCPInstallTarget | null
@@ -858,30 +1105,45 @@ export function MCPInstallDialog({
   onEditExisting?: (clientId: string) => void
   onInstalled?: (name: string, toolCount: number) => void
 }) {
-  const uiText = useUI()
-  return (
-    <Dialog open={Boolean(target)} onOpenChange={open => { if (!open) onClose() }}>
-      {target && (
-        <DialogContent aria-describedby={undefined} className="sm:max-w-4xl">
+  const clientsQuery = useQuery({
+    queryKey: ['ai-platform', 'clients'],
+    queryFn: () => api.MCPClients(),
+    enabled: Boolean(target),
+    retry: false,
+  })
+  const detailQuery = useQuery({
+    queryKey: ['market-mcp-detail', target?.provider, target?.serverId],
+    queryFn: () => api.GetMCPMarketServer(target!.provider, target!.serverId),
+    enabled: Boolean(target && (!target.item || !target.item.installations?.length)),
+    retry: false,
+  })
+  const existingNames = useMemo(
+    () => new Set((clientsQuery.data ?? []).map(c => c.name.toLowerCase())),
+    [clientsQuery.data],
+  )
+  const item = detailQuery.data ?? target?.item
+
+  if (!target) return null
+  if (!item && detailQuery.isPending) {
+    return (
+      <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+        <DialogContent aria-describedby={undefined} className="sm:max-w-md">
           <DialogHeader>
-            <div className="flex items-center justify-between gap-2 pr-7">
-              <DialogTitle className="text-sm font-medium text-muted-foreground">
-                {uiText('market_mcpTab')}
-              </DialogTitle>
-              <MarketTranslationModeSwitch />
-            </div>
+            <DialogTitle className="text-sm">{target.serverId}</DialogTitle>
           </DialogHeader>
-          <DialogBody>
-            <MCPMarketDetailView
-              target={target}
-              onBack={onClose}
-              onEditExisting={onEditExisting}
-              onInstalled={onInstalled}
-              inDialog
-            />
-          </DialogBody>
+          <DialogBody className="py-8 text-center text-sm text-muted-foreground">...</DialogBody>
         </DialogContent>
-      )}
-    </Dialog>
+      </Dialog>
+    )
+  }
+
+  return (
+    <MCPInstallConfigModal
+      open={Boolean(target)}
+      item={item}
+      existingNames={existingNames}
+      onClose={onClose}
+      onInstalled={onInstalled}
+    />
   )
 }

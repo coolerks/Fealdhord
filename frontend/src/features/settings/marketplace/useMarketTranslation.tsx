@@ -56,6 +56,26 @@ export function useMarketTranslationMode(): [MarketTranslationMode, (next: Marke
   return [mode, setMarketTranslationMode]
 }
 
+export function useMarketTranslatedLookup() {
+  const [mode] = useMarketTranslationMode()
+  const { scopeKey, targetLang } = useTranslationScope()
+  useSyncExternalStore(subscribeCache, getCacheVersion, getCacheVersion)
+  return {
+    mode,
+    targetLang,
+    get(text: string): string | undefined {
+      const trimmed = text.trim()
+      if (!trimmed || !targetLang) return undefined
+      return translatedCache.get(cacheKeyFor(scopeKey, trimmed))
+    },
+    isPending(text: string): boolean {
+      const trimmed = text.trim()
+      if (!trimmed || !targetLang) return false
+      return inflightTexts.has(cacheKeyFor(scopeKey, trimmed))
+    },
+  }
+}
+
 function subscribeCache(listener: () => void) {
   cacheListeners.add(listener)
   return () => { cacheListeners.delete(listener) }

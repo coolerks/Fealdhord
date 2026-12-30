@@ -3482,5 +3482,10 @@
   "market_infoSection": "기본 정보",
   "market_advancedOptions": "고급 옵션",
   "market_confirmDialogTitle": "\"{{name}}\"을(를) 설치할까요?",
-  "market_confirmUpdateDialogTitle": "\"{{name}}\"을(를) 업데이트할까요?"
+  "market_confirmUpdateDialogTitle": "\"{{name}}\"을(를) 업데이트할까요?",
+  "market_mcpInstallWith": "이 방식으로 설치",
+  "market_mcpMethodsTitle": "지원 설치 방식",
+  "market_mcpRequiredParams": "필요한 매개변수",
+  "market_mcpNoParams": "추가 매개변수 불필요",
+  "market_mcpFieldRequired": "이 항목을 입력해 주세요"
 }

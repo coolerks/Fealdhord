@@ -3495,5 +3495,10 @@
   "market_infoSection": "Informations",
   "market_advancedOptions": "Options avancées",
   "market_confirmDialogTitle": "Installer « {{name}} » ?",
-  "market_confirmUpdateDialogTitle": "Mettre à jour « {{name}} » ?"
+  "market_confirmUpdateDialogTitle": "Mettre à jour « {{name}} » ?",
+  "market_mcpInstallWith": "Installer ainsi",
+  "market_mcpMethodsTitle": "Méthodes d’installation",
+  "market_mcpRequiredParams": "Paramètres",
+  "market_mcpNoParams": "Aucun paramètre requis",
+  "market_mcpFieldRequired": "Ce champ est requis"
 }

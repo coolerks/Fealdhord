@@ -68,6 +68,7 @@ import { AboutPanel } from './AboutPanel'
 import { LogSettings } from './LogSettings'
 import { NetworkProxySettings } from './NetworkProxySettings'
 import { BackupRestoreSettings } from './BackupRestoreSettings'
+import { SettingsHeaderContext, type SettingsHeaderOverride } from './settings-header-context'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
@@ -315,6 +316,19 @@ export function SettingsDialog({ sidebar, motionMode }: {
     target?.focus({ preventScroll: true })
     return animateEntry()
   }, [fullscreen, sidebar])
+  const [headerState, setHeaderState] = useState<{ tab: SettingsTab; override: SettingsHeaderOverride } | null>(null)
+  const setHeader = useCallback(
+    (override: SettingsHeaderOverride | null) => {
+      setHeaderState(override ? { tab, override } : null)
+    },
+    [tab],
+  )
+  const headerOverride = fullscreen && headerState?.tab === tab ? headerState.override : null
+  const headerContextValue = useMemo(
+    () => ({ hasToolbar: fullscreen, setHeader }),
+    [fullscreen, setHeader],
+  )
+
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const codeThemes = useMemo(
     () => codeThemeOptions.map(option => option.value === defaultCodeTheme ? { ...option, label: t('layout_followApp') } : option),
@@ -968,7 +982,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
       {reloadError && <p role="alert">{reloadError}</p>}
     </div>
   )
-  return <>
+  return <SettingsHeaderContext.Provider value={headerContextValue}>
     {content}
     {fullscreen ? <>
       {sidebar && createPortal(
@@ -985,7 +999,14 @@ export function SettingsDialog({ sidebar, motionMode }: {
       )}
       <main ref={workspaceMain} className="reading-workspace settings-workspace" aria-label={t('settings')}>
         <header className="workspace-toolbar settings-workspace-heading">
-          <h1 className="truncate text-sm font-semibold tracking-[-0.01em]">{title}</h1>
+          {headerOverride ? (
+            <div className="flex w-full items-center justify-between gap-2">
+              {headerOverride.leading ?? <span />}
+              {headerOverride.trailing}
+            </div>
+          ) : (
+            <h1 className="truncate text-sm font-semibold tracking-[-0.01em]">{title}</h1>
+          )}
         </header>
         <RefreshStatus />
         {body}
@@ -1021,7 +1042,7 @@ export function SettingsDialog({ sidebar, motionMode }: {
         </DialogContent>
       </Dialog>
     )}
-  </>
+  </SettingsHeaderContext.Provider>
 }
 
 function IntegerPreference({ id, label, value, max, onChange }: {

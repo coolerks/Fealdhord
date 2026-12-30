@@ -1,5 +1,5 @@
 import { useLocale, useUI } from '@/i18n'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileCode2,
   FolderTree,
+  Loader2,
   ShieldAlert,
   ShieldCheck,
   XCircle,
@@ -20,9 +21,15 @@ import { ChatMarkdown } from '@/features/chat/ChatMarkdown'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
+import { useSettingsHeader } from '../settings-header-context'
 import { ConfirmDialog, StatusBadge } from '../settings-primitives'
 import { SkillFileTreeViewer } from './SkillFileTreeViewer'
-import { MarketTranslationModeSwitch, TranslatedMarketText, useMarketAutoTranslate } from './useMarketTranslation'
+import {
+  MarketTranslationModeSwitch,
+  TranslatedMarketText,
+  useMarketAutoTranslate,
+  useMarketTranslatedLookup,
+} from './useMarketTranslation'
 import * as api from '../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 
 export interface SkillInstallTarget {
@@ -65,6 +72,64 @@ function stripFrontmatter(markdown: string): string {
   return trimmed.slice(match[0].length).trimStart()
 }
 
+interface MarkdownSegment {
+  kind: 'code' | 'prose'
+  text: string
+}
+
+/**
+ * 将 Markdown 按围栏代码块（``` / ~~~）与自然段落拆分，
+ * 翻译时仅翻译自然语言段落，完整保护代码块与命令不被译坏。
+ */
+function splitMarkdownSegments(markdown: string): MarkdownSegment[] {
+  const lines = markdown.split(/\r?\n/)
+  const segments: MarkdownSegment[] = []
+  let inFence = false
+  let fenceMarker = ''
+  let buf: string[] = []
+
+  const flushProse = () => {
+    const raw = buf.join('\n').trim()
+    buf = []
+    if (!raw) return
+    for (const para of raw.split(/\n{2,}/)) {
+      const cleaned = para.trim()
+      if (cleaned) segments.push({ kind: 'prose', text: cleaned })
+    }
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trimStart()
+    if (!inFence) {
+      const open = trimmed.match(/^(`{3,}|~{3,})/)
+      if (open) {
+        flushProse()
+        inFence = true
+        fenceMarker = open[1][0].repeat(open[1].length)
+        buf.push(line)
+      } else {
+        buf.push(line)
+      }
+    } else {
+      buf.push(line)
+      if (trimmed.startsWith(fenceMarker) && trimmed.slice(fenceMarker.length).trim() === '') {
+        segments.push({ kind: 'code', text: buf.join('\n') })
+        buf = []
+        inFence = false
+        fenceMarker = ''
+      }
+    }
+  }
+  if (buf.length > 0) {
+    if (inFence) {
+      segments.push({ kind: 'code', text: buf.join('\n') })
+    } else {
+      flushProse()
+    }
+  }
+  return segments
+}
+
 export function SkillMarketDetailView({
   target,
   onBack,
@@ -79,6 +144,7 @@ export function SkillMarketDetailView({
   const uiText = useUI()
   const locale = useLocale()
   const cache = useQueryClient()
+  const { hasToolbar, setHeader } = useSettingsHeader()
   const [activeTab, setActiveTab] = useState<'overview' | 'files'>('overview')
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -121,14 +187,38 @@ export function SkillMarketDetailView({
     },
   })
 
-  function handleBack() {
+  const handleBack = useCallback(() => {
     if (install.isPending) return
     if (importId && !install.isSuccess) {
       void api.CancelSkillImport(importId)
     }
     install.reset()
     onBack?.()
-  }
+  }, [importId, install, onBack])
+
+  // 方案 B：全屏设置模式下将 ← 返回按钮与翻译切换放入最顶部标题栏
+  const hoistToHeader = !inDialog && hasToolbar && Boolean(onBack)
+  useEffect(() => {
+    if (!hoistToHeader) return
+    setHeader({
+      leading: (
+        <SimpleTooltip content={uiText('market_back')}>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={uiText('market_back')}
+            disabled={install.isPending}
+            onClick={handleBack}
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
+        </SimpleTooltip>
+      ),
+      trailing: <MarketTranslationModeSwitch />,
+    })
+    return () => setHeader(null)
+  }, [handleBack, hoistToHeader, install.isPending, setHeader, uiText])
 
   const files = useMemo(
     () =>
@@ -143,7 +233,6 @@ export function SkillMarketDetailView({
 
   const audits = useMemo(() => {
     const raw = preview.data?.audit?.audits ?? []
-    // 存在风险的审计项优先置顶
     return [...raw].sort((a, b) => {
       const aPass = a.status?.toLowerCase() === 'pass' ? 1 : 0
       const bPass = b.status?.toLowerCase() === 'pass' ? 1 : 0
@@ -151,10 +240,35 @@ export function SkillMarketDetailView({
     })
   }, [preview.data?.audit?.audits])
 
+  const skillMarkdown = preview.data?.skill.markdown ?? ''
+  const readmeBody = useMemo(() => (skillMarkdown ? stripFrontmatter(skillMarkdown) : ''), [skillMarkdown])
+  const readmeSegments = useMemo(() => (readmeBody ? splitMarkdownSegments(readmeBody) : []), [readmeBody])
+  const translatableProseBlocks = useMemo(
+    () =>
+      readmeSegments
+        .filter(seg => seg.kind === 'prose')
+        .map(seg => seg.text)
+        .slice(0, 40),
+    [readmeSegments],
+  )
+
   useMarketAutoTranslate([
     preview.data?.skill.description ?? '',
     ...audits.map(a => a.summary ?? ''),
+    ...(activeTab === 'overview' ? translatableProseBlocks : []),
   ])
+
+  const translationLookup = useMarketTranslatedLookup()
+  const readmeTranslating =
+    translationLookup.mode !== 'off' &&
+    translatableProseBlocks.some(block => translationLookup.isPending(block))
+
+  const translatedMarkdown = useMemo(() => {
+    if (translationLookup.mode !== 'translated') return readmeBody
+    return readmeSegments
+      .map(seg => (seg.kind === 'prose' ? (translationLookup.get(seg.text) ?? seg.text) : seg.text))
+      .join('\n\n')
+  }, [readmeBody, readmeSegments, translationLookup])
 
   const repoUrl = preview.data?.repoUrl || target.repoUrl
   const marketUrl = preview.data?.marketUrl || target.marketUrl
@@ -162,15 +276,12 @@ export function SkillMarketDetailView({
   const letter = (displayName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '')[0] || 'S').toUpperCase()
   const passedAudits = audits.filter(a => a.status?.toLowerCase() === 'pass').length
   const failedAudits = audits.length - passedAudits
-  const skillMarkdown = preview.data?.skill.markdown ?? ''
-  const readmeBody = useMemo(() => (skillMarkdown ? stripFrontmatter(skillMarkdown) : ''), [skillMarkdown])
-
   const canInstall = Boolean(preview.data && !preview.data.nameConflict && !install.isPending)
 
   return (
     <div className="space-y-5">
-      {/* 顶部极简导航栏：仅图标返回按钮 + 翻译切换 */}
-      {!inDialog && (
+      {/* 弹窗设置模式（无外部顶栏）时在此渲染单行导航栏 */}
+      {!inDialog && !hoistToHeader && (
         <div className="flex items-center justify-between gap-2">
           {onBack ? (
             <SimpleTooltip content={uiText('market_back')}>
@@ -344,57 +455,86 @@ export function SkillMarketDetailView({
           )}
 
           {/* VS Code / IDEA 风格下划线 Tab */}
-          <div className="flex items-center gap-5 border-b border-border/65">
-            <button
-              type="button"
-              onClick={() => setActiveTab('overview')}
-              className={cn(
-                'relative inline-flex items-center gap-1.5 pb-2.5 text-xs font-medium transition-colors',
-                activeTab === 'overview'
-                  ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <FileCode2 className="size-3.5" />
-              <span>{uiText('market_overviewTab')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('files')}
-              className={cn(
-                'relative inline-flex items-center gap-1.5 pb-2.5 text-xs font-medium transition-colors',
-                activeTab === 'files'
-                  ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <FolderTree className="size-3.5" />
-              <span>{uiText('market_filesTab')}</span>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[10px] tabular-nums">
-                {files.length}
+          <div className="flex items-center justify-between gap-4 border-b border-border/65">
+            <div className="flex items-center gap-5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={cn(
+                  'relative inline-flex items-center gap-1.5 pb-2.5 text-xs font-medium transition-colors',
+                  activeTab === 'overview'
+                    ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <FileCode2 className="size-3.5" />
+                <span>{uiText('market_overviewTab')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('files')}
+                className={cn(
+                  'relative inline-flex items-center gap-1.5 pb-2.5 text-xs font-medium transition-colors',
+                  activeTab === 'files'
+                    ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <FolderTree className="size-3.5" />
+                <span>{uiText('market_filesTab')}</span>
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[10px] tabular-nums">
+                  {files.length}
+                </span>
+              </button>
+            </div>
+            {activeTab === 'overview' && readmeTranslating && (
+              <span className="inline-flex items-center gap-1.5 pb-2 text-[11px] text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" />
+                {uiText('market_transTranslating')}
               </span>
-            </button>
+            )}
           </div>
 
           {activeTab === 'overview' ? (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_270px]">
-              {/* 左侧主区：Markdown 渲染 SKILL.md 正文 */}
+              {/* 左侧主区：Markdown 渲染 SKILL.md 正文（支持原文 / 译文 / 双语，保护代码块） */}
               <div className="min-w-0 select-text rounded-xl border border-border/60 bg-card/60 p-5">
-                {readmeBody ? (
-                  <ChatMarkdown text={readmeBody} streaming={false} />
-                ) : (
+                {!readmeBody ? (
                   <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-foreground/90">
                     {preview.data.skill.markdown}
                   </pre>
+                ) : translationLookup.mode === 'bilingual' ? (
+                  <div className="space-y-3">
+                    {readmeSegments.map((seg, idx) => {
+                      if (seg.kind === 'code') {
+                        return <ChatMarkdown key={idx} text={seg.text} streaming={false} />
+                      }
+                      const translated = translationLookup.get(seg.text)
+                      const hasDiff = Boolean(translated && translated !== seg.text)
+                      return (
+                        <div key={idx} className="space-y-1.5">
+                          <ChatMarkdown text={hasDiff ? translated! : seg.text} streaming={false} />
+                          {hasDiff && (
+                            <div className="border-l-2 border-border/70 pl-3 opacity-75">
+                              <ChatMarkdown text={seg.text} streaming={false} />
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <ChatMarkdown
+                    text={translationLookup.mode === 'translated' ? translatedMarkdown : readmeBody}
+                    streaming={false}
+                  />
                 )}
               </div>
 
-              {/* 右侧元信息侧栏：安全审计 + 基本信息 */}
+              {/* 右侧元信息侧栏：安全审计 + 精简外链 */}
               <aside className="space-y-5">
                 <section className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-foreground">{uiText('market_auditTitle')}</h3>
-                  </div>
+                  <h3 className="text-xs font-semibold text-foreground">{uiText('market_auditTitle')}</h3>
                   {audits.length === 0 ? (
                     <p className="text-xs text-muted-foreground">{uiText('market_auditEmpty')}</p>
                   ) : (
@@ -445,61 +585,33 @@ export function SkillMarketDetailView({
                   </p>
                 </section>
 
-                <section className="space-y-2 border-t border-border/60 pt-4 text-xs">
-                  <h3 className="font-semibold text-foreground">{uiText('market_infoSection')}</h3>
-                  <dl className="space-y-2 text-[11px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted-foreground">{uiText('market_metricSource')}</dt>
-                      <dd className="truncate font-mono text-foreground">{target.source}</dd>
-                    </div>
-                    {preview.data.hash && (
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Hash</dt>
-                        <dd className="font-mono text-foreground">#{preview.data.hash.slice(0, 12)}</dd>
-                      </div>
+                {(repoUrl || marketUrl) && (
+                  <section className="flex flex-col gap-2 border-t border-border/60 pt-4 text-xs">
+                    {repoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => void native.openURL(repoUrl)}
+                        className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <ExternalLink className="size-3.5" />
+                        <span>{uiText('market_openRepo')}</span>
+                      </button>
                     )}
-                    <div className="flex items-center justify-between gap-2">
-                      <dt className="text-muted-foreground">{uiText('market_metricFiles')}</dt>
-                      <dd>
-                        <button
-                          type="button"
-                          onClick={() => setActiveTab('files')}
-                          className="font-medium text-primary hover:underline tabular-nums"
-                        >
-                          {files.length}
-                        </button>
-                      </dd>
-                    </div>
-                  </dl>
-                  {(repoUrl || marketUrl) && (
-                    <div className="flex flex-col gap-1.5 pt-1">
-                      {repoUrl && (
-                        <button
-                          type="button"
-                          onClick={() => void native.openURL(repoUrl)}
-                          className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <ExternalLink className="size-3" />
-                          <span>{uiText('market_openRepo')}</span>
-                        </button>
-                      )}
-                      {marketUrl && (
-                        <button
-                          type="button"
-                          onClick={() => void native.openURL(marketUrl)}
-                          className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                          <ExternalLink className="size-3" />
-                          <span>{uiText('market_openMarketPage')}</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </section>
+                    {marketUrl && (
+                      <button
+                        type="button"
+                        onClick={() => void native.openURL(marketUrl)}
+                        className="inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <ExternalLink className="size-3.5" />
+                        <span>{uiText('market_openMarketPage')}</span>
+                      </button>
+                    )}
+                  </section>
+                )}
               </aside>
             </div>
           ) : (
-            /* 文件 Tab：独占整页空间的树形目录 + 源码预览 */
             <SkillFileTreeViewer
               key={`${target.source}/${target.skillId}:${importId ?? ''}`}
               files={files}

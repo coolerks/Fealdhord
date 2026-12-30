@@ -3482,5 +3482,10 @@
   "market_infoSection": "基本情報",
   "market_advancedOptions": "詳細設定",
   "market_confirmDialogTitle": "「{{name}}」をインストールしますか？",
-  "market_confirmUpdateDialogTitle": "「{{name}}」を更新しますか？"
+  "market_confirmUpdateDialogTitle": "「{{name}}」を更新しますか？",
+  "market_mcpInstallWith": "この方法でインストール",
+  "market_mcpMethodsTitle": "インストール方法",
+  "market_mcpRequiredParams": "必要なパラメータ",
+  "market_mcpNoParams": "追加パラメータ不要",
+  "market_mcpFieldRequired": "この項目は必須です"
 }

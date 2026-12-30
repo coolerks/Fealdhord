@@ -3482,5 +3482,10 @@
   "market_infoSection": "基本信息",
   "market_advancedOptions": "高级选项",
   "market_confirmDialogTitle": "确认安装「{{name}}」？",
-  "market_confirmUpdateDialogTitle": "确认更新「{{name}}」？"
+  "market_confirmUpdateDialogTitle": "确认更新「{{name}}」？",
+  "market_mcpInstallWith": "使用此方式安装",
+  "market_mcpMethodsTitle": "支持的接入方式",
+  "market_mcpRequiredParams": "需配置参数",
+  "market_mcpNoParams": "无需额外配置参数",
+  "market_mcpFieldRequired": "请填写此项"
 }
