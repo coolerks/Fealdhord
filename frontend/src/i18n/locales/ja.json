@@ -3498,7 +3498,13 @@
   "market_mcpOAuthBrowserHint": "確認するとブラウザが開き、OAuth 2.1 でサインインします。認証情報は {{store}} に暗号化して保存されます。",
   "market_mcpOAuthWaiting": "ブラウザでの認可を待機しています…承認後に自動で接続します。",
   "market_mcpOAuthReopen": "認可ページを再度開く",
-  "market_mcpOAuthWebHttpWarn": "localhost 以外の平文 HTTP でアクセスしています。一部の OAuth 2.1 サービスは非 HTTPS コールバックを拒否する場合があります。",
   "market_mcpOAuthReauthorize": "再認可",
-  "market_mcpOAuthAuthorized": "OAuth 認可済み"
+  "market_mcpOAuthAuthorized": "OAuth 認可済み",
+  "mcpEdit_authMode": "認証方式",
+  "mcpEdit_authStandard": "標準（ヘッダー / 認証なし）",
+  "mcpEdit_authOAuth": "OAuth 2.1（ブラウザサインイン）",
+  "mcpUI_MCPOAuthTimeout": "OAuth 認可がタイムアウトしました。もう一度お試しください。",
+  "mcpUI_MCPOAuthRequired": "ブラウザでの OAuth 認可が必要です。",
+  "mcpUI_MCPOAuthFailed": "OAuth 認可が完了しませんでした。サーバー設定を確認して再試行してください。",
+  "mcpUI_MCPOAuthCallbackListenFailed": "ローカルループバックのコールバックポートを開けませんでした。ファイアウォール設定を確認してください。"
 }

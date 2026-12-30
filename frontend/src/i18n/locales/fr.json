@@ -3511,7 +3511,13 @@
   "market_mcpOAuthBrowserHint": "La confirmation ouvrira votre navigateur pour la connexion OAuth 2.1. Les identifiants sont chiffrés dans {{store}}.",
   "market_mcpOAuthWaiting": "En attente d’autorisation dans le navigateur… la connexion reprendra automatiquement.",
   "market_mcpOAuthReopen": "Rouvrir la page de connexion",
-  "market_mcpOAuthWebHttpWarn": "Vous accédez en HTTP non chiffré hors localhost. Certains fournisseurs OAuth 2.1 refusent les redirections non HTTPS.",
   "market_mcpOAuthReauthorize": "Réautoriser",
-  "market_mcpOAuthAuthorized": "OAuth autorisé"
+  "market_mcpOAuthAuthorized": "OAuth autorisé",
+  "mcpEdit_authMode": "Authentification",
+  "mcpEdit_authStandard": "Standard (En-têtes / Aucune)",
+  "mcpEdit_authOAuth": "OAuth 2.1 (Connexion navigateur)",
+  "mcpUI_MCPOAuthTimeout": "L'autorisation OAuth a expiré. Veuillez réessayer.",
+  "mcpUI_MCPOAuthRequired": "Une autorisation OAuth dans le navigateur est requise.",
+  "mcpUI_MCPOAuthFailed": "L'autorisation OAuth n'a pas abouti. Vérifiez les paramètres du serveur et réessayez.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "Impossible d'ouvrir un port de rappel local. Vérifiez votre pare-feu et réessayez."
 }

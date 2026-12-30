@@ -239,3 +239,201 @@ func TestMCPOAuth21ConnectReconnectAndCancel(t *testing.T) {
 		t.Fatalf("expected Cancelled error, got %v", err)
 	}
 }
+
+func TestMCPOAuthFailedEditPreservesOriginalTokenAndRefreshIncludesResource(t *testing.T) {
+	// 1. 验证从 OAuth HTTP 切换回 stdio 不会触发校验失败，且自动清空 AuthMode
+	switched := ClientConfig{
+		Name:     "Switched",
+		Command:  "npx",
+		AuthMode: "oauth",
+	}
+	if err := switched.validate(); err != nil {
+		t.Fatalf("expected stdio switch validation to succeed, got %v", err)
+	}
+	if switched.AuthMode != "" {
+		t.Fatalf("expected AuthMode to be cleared on stdio, got %q", switched.AuthMode)
+	}
+
+	// 2. 验证刷新 Token 请求携带 RFC 8707 resource 参数
+	var gotResource string
+	var gotGrantType string
+	refreshSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		gotGrantType = r.Form.Get("grant_type")
+		gotResource = r.Form.Get("resource")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"access_token":  "refreshed-access-token",
+			"token_type":    "Bearer",
+			"refresh_token": "refreshed-refresh-token",
+			"expires_in":    3600,
+		})
+	}))
+	defer refreshSrv.Close()
+
+	rt := &oauthResourceRefreshTransport{
+		base:     http.DefaultTransport,
+		tokenURL: refreshSrv.URL + "/token",
+		resource: "https://mcp.example.com/mcp",
+	}
+	form := url.Values{}
+	form.Set("grant_type", "refresh_token")
+	form.Set("refresh_token", "old-refresh")
+	req, err := http.NewRequest(http.MethodPost, refreshSrv.URL+"/token", strings.NewReader(form.Encode()))
+	if err != nil {
+		t.Fatalf("new request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := rt.RoundTrip(req)
+	if err != nil {
+		t.Fatalf("roundtrip refresh: %v", err)
+	}
+	_ = resp.Body.Close()
+	if gotGrantType != "refresh_token" || gotResource != "https://mcp.example.com/mcp" {
+		t.Fatalf("expected refresh_token with resource, got grant_type=%q resource=%q", gotGrantType, gotResource)
+	}
+
+	// 3. 验证编辑已有 OAuth 连接 A -> B（B 换取新 Token 后 MCP 握手失败）时，不会覆写 A 在钥匙串中的原 Token
+	platform := NewPlatform(NewRegistry(), t.TempDir())
+	platform.credentials = mockMCPClientCredentials{}
+
+	// 先在持久化层写入一个已授权的 OAuth 连接 A
+	origEndpoint := "https://a.example.com/mcp"
+	origCfg := ClientConfig{
+		ID:       "mcp-existing-a",
+		Name:     "Server A",
+		Endpoint: origEndpoint,
+		AuthMode: "oauth",
+	}
+	origCfg.defaults()
+	values := map[string]ClientConfig{}
+	if err := platform.persistClientSecrets(origCfg, values, clientSecrets{
+		OAuth: &mcpOAuthSecret{
+			AccessToken:  "token-A",
+			RefreshToken: "refresh-A",
+			TokenURL:     "https://a.example.com/token",
+			ClientID:     "client-A",
+			Resource:     origEndpoint,
+		},
+	}); err != nil {
+		t.Fatalf("persist A: %v", err)
+	}
+
+	// 模拟一个 OAuth 换取 Token 成功、但 MCP /mcp 返回 500 导致握手失败的服务 B
+	var srvB *httptest.Server
+	muxB := http.NewServeMux()
+	muxB.HandleFunc("/.well-known/oauth-protected-resource", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"resource":              srvB.URL + "/mcp",
+			"authorization_servers": []string{srvB.URL},
+		})
+	})
+	muxB.HandleFunc("/.well-known/oauth-authorization-server", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"issuer":                                srvB.URL,
+			"authorization_endpoint":                srvB.URL + "/authorize",
+			"token_endpoint":                        srvB.URL + "/token",
+			"registration_endpoint":                 srvB.URL + "/register",
+			"response_types_supported":              []string{"code"},
+			"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
+			"code_challenge_methods_supported":      []string{"S256"},
+			"token_endpoint_auth_methods_supported": []string{"none"},
+			"authorization_response_iss_parameter_supported": true,
+		})
+	})
+	muxB.HandleFunc("/register", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			RedirectURIs []string `json:"redirect_uris"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"client_id":                  "client-B",
+			"redirect_uris":              req.RedirectURIs,
+			"grant_types":                []string{"authorization_code", "refresh_token"},
+			"response_types":             []string{"code"},
+			"token_endpoint_auth_method": "none",
+		})
+	})
+	muxB.HandleFunc("/token", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"access_token":  "token-B",
+			"token_type":    "Bearer",
+			"refresh_token": "refresh-B",
+			"expires_in":    3600,
+		})
+	})
+	muxB.HandleFunc("/mcp", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer token-B" {
+			w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+srvB.URL+`/.well-known/oauth-protected-resource"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		// 拿到 B 的 Token 后 MCP 握手失败
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	srvB = httptest.NewServer(muxB)
+	defer srvB.Close()
+	defer srvB.CloseClientConnections()
+
+	attemptID := "oauth-edit-fail-b"
+	editDone := make(chan error, 1)
+	go func() {
+		retries := 0
+		_, err := platform.ConnectMCP(context.Background(), ClientConfig{
+			ID:                origCfg.ID,
+			Name:              "Server A",
+			Endpoint:          srvB.URL + "/mcp",
+			AuthMode:          "oauth",
+			AttemptID:         attemptID,
+			ConnectionRetries: &retries,
+		})
+		editDone <- err
+	}()
+
+	var authURL string
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		st := platform.MCPOAuthStatus(attemptID)
+		if st.Status == "waiting" && st.AuthURL != "" {
+			authURL = st.AuthURL
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if authURL == "" {
+		t.Fatal("expected OAuth authURL for server B")
+	}
+	parsed, _ := url.Parse(authURL)
+	cbURL := parsed.Query().Get("redirect_uri") + "?code=code-B&state=" + url.QueryEscape(parsed.Query().Get("state")) + "&iss=" + url.QueryEscape(srvB.URL)
+	cbResp, err := http.Get(cbURL)
+	if err != nil {
+		t.Fatalf("callback B failed: %v", err)
+	}
+	_ = cbResp.Body.Close()
+
+	if err := <-editDone; err == nil {
+		t.Fatal("expected edit to server B to fail after MCP 500")
+	}
+
+	// 验证原连接 A 的配置与钥匙串 Token 未被 B 覆盖
+	savedAfter, err := platform.savedClients()
+	if err != nil {
+		t.Fatalf("savedClients: %v", err)
+	}
+	gotA := savedAfter[origCfg.ID]
+	if gotA.Endpoint != origEndpoint {
+		t.Fatalf("expected endpoint to remain %q, got %q", origEndpoint, gotA.Endpoint)
+	}
+	secretsAfter, err := platform.loadClientSecrets(gotA)
+	if err != nil {
+		t.Fatalf("loadClientSecrets: %v", err)
+	}
+	if secretsAfter.OAuth == nil || secretsAfter.OAuth.AccessToken != "token-A" {
+		t.Fatalf("expected original token-A to be preserved, got %+v", secretsAfter.OAuth)
+	}
+}

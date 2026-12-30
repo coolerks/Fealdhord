@@ -30,11 +30,11 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
-import { webMode } from '@/lib/access'
 import { credentialStoreNameKey } from '@/lib/environment'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
 import { cn } from '@/lib/utils'
+import { clientConnectionError } from '../AIPlatformSettings'
 import { useSettingsOverlay } from '../settings-header-context'
 import { StatusBadge } from '../settings-primitives'
 import { newClientLogAttempt } from '../MCPClientEditor'
@@ -117,18 +117,6 @@ function suggestUniqueName(base: string, existingNames: Set<string>): string {
 
 function isOAuthOption(opt?: MCPInstallOption): boolean {
   return opt?.auth === 'oauth' || opt?.auth === 'oauth2'
-}
-
-function oauthRedirectBaseForCurrentEnv(): string {
-  if (!webMode || typeof window === 'undefined') return ''
-  return window.location.origin
-}
-
-function isNonLocalPlainHTTPWeb(): boolean {
-  if (!webMode || typeof window === 'undefined') return false
-  if (window.location.protocol !== 'http:') return false
-  const host = window.location.hostname.toLowerCase()
-  return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]'
 }
 
 function unsupportedReasonText(reason: string | undefined, uiText: ReturnType<typeof useUI>): string {
@@ -358,7 +346,6 @@ function MCPInstallConfigModal({
       attemptId: nextAttemptId,
       newConnection: true,
       authMode: isOAuth ? 'oauth' : undefined,
-      oauthRedirectBase: isOAuth ? oauthRedirectBaseForCurrentEnv() : undefined,
       source: {
         provider: item.provider,
         serverId: item.id,
@@ -387,6 +374,7 @@ function MCPInstallConfigModal({
       config.endpoint = replacePlaceholders(activeOpt.endpoint ?? '', mergedParams)
       const headerEntries: ClientValue[] = []
       for (const [k, tmpl] of Object.entries(activeOpt.headersTemplate ?? {})) {
+        if (isOAuth && k.trim().toLowerCase() === 'authorization') continue
         const val = replacePlaceholders(tmpl ?? '', mergedParams).trim()
         if (val && val.toLowerCase() !== 'bearer') {
           headerEntries.push({ name: k, value: val })
@@ -405,11 +393,7 @@ function MCPInstallConfigModal({
       onClose()
     } catch (err) {
       const code = err instanceof Error ? err.message : ''
-      if (code === 'Cancelled') {
-        setConnectError(uiText('market_installCancelled'))
-      } else {
-        setConnectError(code || uiText('mcpUI_saveError'))
-      }
+      setConnectError(clientConnectionError(code, uiText))
     } finally {
       setConnecting(false)
     }
@@ -660,12 +644,6 @@ function MCPInstallConfigModal({
                     <div className="flex items-start gap-2 text-foreground/90">
                       <KeyRound className="mt-0.5 size-3.5 shrink-0 text-primary" />
                       <span>{uiText('market_mcpOAuthBrowserHint', { store: secretStoreName })}</span>
-                    </div>
-                  )}
-                  {isNonLocalPlainHTTPWeb() && (
-                    <div className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
-                      <AlertTriangle className="mt-0.5 size-3 shrink-0" />
-                      <span>{uiText('market_mcpOAuthWebHttpWarn')}</span>
                     </div>
                   )}
                 </div>

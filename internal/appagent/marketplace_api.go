@@ -644,6 +644,9 @@ func BuildMCPClientConfig(item marketplace.MCPMarketItem, opt marketplace.MCPIns
 		}
 	} else {
 		cfg.Endpoint = replacePlaceholders(opt.Endpoint)
+		if opt.Auth == "oauth" || opt.Auth == "oauth2" {
+			cfg.AuthMode = "oauth"
+		}
 		headerKeys := make([]string, 0, len(opt.HeadersTemplate))
 		for k := range opt.HeadersTemplate {
 			headerKeys = append(headerKeys, k)

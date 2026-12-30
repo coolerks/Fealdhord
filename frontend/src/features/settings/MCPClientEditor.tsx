@@ -1,7 +1,7 @@
 import { useLocale, useUI } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink, KeyRound, Loader2 } from 'lucide-react'
+import { ExternalLink, KeyRound, Loader2, Square } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { webMode } from '@/lib/access'
 import { native } from '@/lib/native'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { ClientConfig, ClientValue } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
@@ -135,12 +134,21 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
       command: isStdio ? config.command.trim() : '',
       endpoint: isStdio ? '' : config.endpoint.trim(),
       args: isStdio && args ? args.split(/\r?\n/u) : [],
+      headers: isStdio
+        ? undefined
+        : isOAuth
+          ? (config.headers ?? []).filter(row => row.name.trim().toLowerCase() !== 'authorization')
+          : config.headers,
+      authMode: isStdio ? '' : config.authMode,
       injectProxyEnv: isStdio ? Boolean(config.injectProxyEnv) : false,
       skipTLSVerify: !isStdio && !isHTTP && config.skipTLSVerify,
       attemptId,
-      oauthRedirectBase: isOAuth && webMode && typeof window !== 'undefined' ? window.location.origin : undefined,
       oauthForceLogin: isOAuth && forceOAuthLogin,
     })
+  }
+  function handleStop() {
+    if (!attempt) return
+    void api.CancelMCPConnect(attempt)
   }
   function patch(values: Partial<ClientConfig>) {
     setConfig(current => ({ ...current, ...values }))
@@ -170,7 +178,10 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
         <Field>
           <FieldLabel htmlFor="mcp-client-transport">{uiText('mcpEdit_transport')}</FieldLabel>
           <SearchableSelect id="mcp-client-transport" label={uiText('mcpEdit_transport')} className="w-full" value={kind} disabled={busy}
-            onValueChange={value => setKind(value)}
+            onValueChange={value => {
+              setKind(value)
+              if (value === 'stdio') patch({ authMode: '' })
+            }}
             options={[{ value: 'http', label: 'Streamable HTTP' }, { value: 'stdio', label: 'STDIO' }]} />
         </Field>
         {isStdio ? <>
@@ -196,6 +207,25 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
             <FieldLabel htmlFor="mcp-endpoint">URL</FieldLabel>
             <Input id="mcp-endpoint" required placeholder={uiText('mcpEdit_endpoint', { url: 'https://example.com/mcp', variable: '${MCP_URL}' })} disabled={busy}
               value={config.endpoint} onChange={event => patch({ endpoint: event.target.value })} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="mcp-auth-mode">{uiText('mcpEdit_authMode')}</FieldLabel>
+            <SearchableSelect id="mcp-auth-mode" label={uiText('mcpEdit_authMode')} className="w-full"
+              value={config.authMode === 'oauth' ? 'oauth' : 'standard'} disabled={busy}
+              onValueChange={value => {
+                if (value === 'oauth') {
+                  patch({
+                    authMode: 'oauth',
+                    headers: (config.headers ?? []).filter(row => row.name.trim().toLowerCase() !== 'authorization'),
+                  })
+                } else {
+                  patch({ authMode: '' })
+                }
+              }}
+              options={[
+                { value: 'standard', label: uiText('mcpEdit_authStandard') },
+                { value: 'oauth', label: uiText('mcpEdit_authOAuth') },
+              ]} />
           </Field>
           <ClientValues label={uiText('mcpEdit_header')} values={config.headers} disabled={busy} onChange={headers => patch({ headers })} />
         </>}
@@ -297,7 +327,14 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
       </FieldGroup>
       </DialogBody>
       <DialogFooter>
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
+        {busy && attempt ? (
+          <Button type="button" size="sm" variant="destructive" onClick={handleStop}>
+            <Square className="size-3 fill-current" />
+            {uiText('market_stopInstall')}
+          </Button>
+        ) : (
+          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClose}>{uiText('list_cancel')}</Button>
+        )}
         <Button type="submit" size="sm" disabled={busy}>{busy ? uiText('mcpEdit_connecting') : uiText('mcpEdit_connect')}</Button>
       </DialogFooter>
     </form>

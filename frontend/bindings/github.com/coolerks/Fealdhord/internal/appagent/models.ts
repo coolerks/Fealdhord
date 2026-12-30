@@ -71,12 +71,6 @@ export interface MCPClientLog {
     "message": string;
 }
 
-export interface MCPOAuthState {
-    "status": string;
-    "authUrl"?: string;
-    "error"?: string;
-}
-
 export interface MCPClientSource {
     "provider": string;
     "serverId": string;
@@ -92,6 +86,22 @@ export interface MCPGrant {
     "name": string;
     "tools": string[] | null;
     "scope": MCPScope;
+}
+
+/**
+ * MCPOAuthState 描述一次 MCP OAuth 2.1 授权尝试的前端可观测状态（不含任何敏感 Token）。
+ */
+export interface MCPOAuthState {
+    /**
+     * "" | "waiting" | "authorized" | "failed"
+     */
+    "status": string;
+
+    /**
+     * 待在浏览器中打开的授权链接
+     */
+    "authUrl"?: string;
+    "error"?: string;
 }
 
 export interface MCPScope {

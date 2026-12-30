@@ -116,9 +116,14 @@ const connectionErrors: Partial<Record<string, Parameters<ReturnType<typeof useU
   MCPToolCatalogLimit: 'mcpUI_MCPToolCatalogLimit',
   ClientCredentialUnavailable: 'mcpUI_ClientCredentialUnavailable',
   CredentialError: 'mcpUI_CredentialError',
+  Cancelled: 'market_installCancelled',
+  MCPOAuthTimeout: 'mcpUI_MCPOAuthTimeout',
+  MCPOAuthRequired: 'mcpUI_MCPOAuthRequired',
+  MCPOAuthFailed: 'mcpUI_MCPOAuthFailed',
+  MCPOAuthCallbackListenFailed: 'mcpUI_MCPOAuthCallbackListenFailed',
 }
 
-function clientConnectionError(code: string, uiText: ReturnType<typeof useUI>) {
+export function clientConnectionError(code: string, uiText: ReturnType<typeof useUI>) {
   const missing = /^MissingEnvironmentVariable: ([A-Za-z_][A-Za-z0-9_]*)$/u.exec(code)
   return missing ? uiText('mcpUI_missing', { name: missing[1] })
     : uiText(connectionErrors[code] ?? 'mcpUI_saveError')

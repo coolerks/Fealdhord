@@ -3498,7 +3498,13 @@
   "market_mcpOAuthBrowserHint": "点击确认安装后，将自动打开浏览器完成 OAuth 2.1 登录授权，凭据将加密存入 {{store}}。",
   "market_mcpOAuthWaiting": "正在等待浏览器完成授权，授权完成后将自动连接...",
   "market_mcpOAuthReopen": "重新打开授权页",
-  "market_mcpOAuthWebHttpWarn": "当前通过非本机明文 HTTP 访问，部分 OAuth 2.1 服务商可能拒绝非 HTTPS 回调；如授权失败请改用 HTTPS 或桌面端。",
   "market_mcpOAuthReauthorize": "重新授权",
-  "market_mcpOAuthAuthorized": "OAuth 已授权"
+  "market_mcpOAuthAuthorized": "OAuth 已授权",
+  "mcpEdit_authMode": "认证方式",
+  "mcpEdit_authStandard": "标准（请求头 / 无认证）",
+  "mcpEdit_authOAuth": "OAuth 2.1（浏览器登录）",
+  "mcpUI_MCPOAuthTimeout": "OAuth 授权超时，请重试。",
+  "mcpUI_MCPOAuthRequired": "需要重新在浏览器中完成 OAuth 授权。",
+  "mcpUI_MCPOAuthFailed": "OAuth 授权未完成，请检查服务端配置后重试。",
+  "mcpUI_MCPOAuthCallbackListenFailed": "无法监听本地回环回调端口，请检查防火墙设置后重试。"
 }

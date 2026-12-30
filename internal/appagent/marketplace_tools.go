@@ -112,20 +112,35 @@ func registerMarketplaceTools(r *Registry, p *Platform) {
 				return map[string]any{"error": err.Error()}
 			}
 			var chosen *marketplace.MCPInstallOption
+			hasSupportedOAuth := false
 			for i := range item.Installations {
 				opt := &item.Installations[i]
+				oauthOpt := opt.Auth == "oauth" || opt.Auth == "oauth2"
 				if in.InstallOption != "" {
 					if opt.ID == in.InstallOption || strings.EqualFold(opt.Name, in.InstallOption) {
 						chosen = opt
 						break
 					}
 				} else if opt.Supported {
+					if oauthOpt {
+						hasSupportedOAuth = true
+						continue
+					}
 					chosen = opt
 					break
 				}
 			}
-			if chosen == nil || !chosen.Supported {
+			if chosen == nil {
+				if hasSupportedOAuth {
+					return map[string]any{"error": "MCPOAuthInteractiveRequired"}
+				}
 				return map[string]any{"error": "MCPInstallMethodUnsupported"}
+			}
+			if !chosen.Supported {
+				return map[string]any{"error": "MCPInstallMethodUnsupported"}
+			}
+			if chosen.Auth == "oauth" || chosen.Auth == "oauth2" {
+				return map[string]any{"error": "MCPOAuthInteractiveRequired"}
 			}
 
 			connName := strings.TrimSpace(in.Name)

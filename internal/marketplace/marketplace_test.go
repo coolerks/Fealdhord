@@ -214,6 +214,12 @@ func TestRavitemerCacheFilterAndFallback(t *testing.T) {
 							"auth":       "oauth",
 						},
 						{
+							"name":       "OAuth Stdio Invalid",
+							"config":     `{"command":"npx","args":["-y","example-oauth-stdio"]}`,
+							"transports": []string{"stdio"},
+							"auth":       "oauth",
+						},
+						{
 							"name":       "Query Key Remote",
 							"config":     `{"type":"streamable-http","url":"https://mcp.example.com/mcp?apikey=${API_KEY}"}`,
 							"transports": []string{"streamable-http"},
@@ -238,9 +244,10 @@ func TestRavitemerCacheFilterAndFallback(t *testing.T) {
 	if len(res.Items) != 1 || res.Items[0].CanonicalID != "io.github.upstash/context7" || res.Items[0].Stars != 67000 {
 		t.Fatalf("unexpected featured item: %+v", res.Items)
 	}
-	if len(res.Items[0].Installations) != 4 || !res.Items[0].Installations[0].Supported ||
+	if len(res.Items[0].Installations) != 5 || !res.Items[0].Installations[0].Supported ||
 		!res.Items[0].Installations[2].Supported || res.Items[0].Installations[2].Auth != "oauth" ||
-		res.Items[0].Installations[3].UnsupportedReason != "unsupported_secret_location" {
+		res.Items[0].Installations[3].UnsupportedReason != "unsupported_secret_location" ||
+		res.Items[0].Installations[4].Supported || res.Items[0].Installations[4].UnsupportedReason != "unsupported_oauth" {
 		t.Fatalf("unexpected installations: %+v", res.Items[0].Installations)
 	}
 

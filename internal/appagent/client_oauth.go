@@ -1,11 +1,13 @@
 package appagent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -40,6 +42,48 @@ type mcpOAuthSecret struct {
 	AuthStyle    int       `json:"authStyle,omitempty"`
 	Scopes       []string  `json:"scopes,omitempty"`
 	RedirectURL  string    `json:"redirectUrl,omitempty"`
+	Resource     string    `json:"resource,omitempty"`
+}
+
+// oauthRefreshGuard 控制后台 Token 刷新何时允许回写钥匙串，防止未提交或已过期的连接覆写他人凭据。
+type oauthRefreshGuard struct {
+	mu        sync.Mutex
+	enabled   bool
+	clientID  string
+	endpoint  string
+	secretRef string
+}
+
+func (g *oauthRefreshGuard) enable(clientID, endpoint, secretRef string) {
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	g.enabled = clientID != "" && endpoint != ""
+	g.clientID = clientID
+	g.endpoint = endpoint
+	g.secretRef = secretRef
+	g.mu.Unlock()
+}
+
+func (g *oauthRefreshGuard) updateSecretRef(expectedRef, nextRef string) {
+	if g == nil {
+		return
+	}
+	g.mu.Lock()
+	if g.secretRef == expectedRef {
+		g.secretRef = nextRef
+	}
+	g.mu.Unlock()
+}
+
+func (g *oauthRefreshGuard) snapshot() (enabled bool, clientID, endpoint, secretRef string) {
+	if g == nil {
+		return false, "", "", ""
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.enabled, g.clientID, g.endpoint, g.secretRef
 }
 
 type mcpOAuthCallbackResult struct {
@@ -135,7 +179,7 @@ func (a *Platform) MCPOAuthStatus(attemptID string) MCPOAuthState {
 	return a.oauthCoordinator().getAttempt(attemptID)
 }
 
-// HandleMCPOAuthCallback 处理桌面回环或 Web 模式下的 MCP OAuth 2.1 重定向回调。
+// HandleMCPOAuthCallback 处理桌面回环下的 MCP OAuth 2.1 重定向回调。
 func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -154,7 +198,11 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 
 	if state == "" {
 		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(renderOAuthCallbackHTML(false, "缺少授权状态参数（state），请返回折栈重试。")))
+		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
+			false,
+			"缺少授权状态参数（state），请返回折栈重试。",
+			"Missing authorization state parameter. Please return to Fealdhord and try again.",
+		)))
 		return
 	}
 
@@ -175,25 +223,39 @@ func (a *Platform) HandleMCPOAuthCallback(w http.ResponseWriter, r *http.Request
 
 	if !a.oauthCoordinator().resolveState(state, res) {
 		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(renderOAuthCallbackHTML(false, "授权会话已过期或已完成，请返回折栈重新发起连接。")))
+		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
+			false,
+			"授权会话已过期或已完成，请返回折栈重新发起连接。",
+			"This authorization session has expired or already completed. Return to Fealdhord to retry.",
+		)))
 		return
 	}
 
 	if res.Err != "" {
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(renderOAuthCallbackHTML(false, "授权未完成："+res.Err)))
+		_, _ = w.Write([]byte(renderOAuthCallbackHTML(
+			false,
+			"授权未完成："+res.Err,
+			"Authorization did not complete: "+res.Err,
+		)))
 		return
 	}
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write([]byte(renderOAuthCallbackHTML(true, "授权已完成，你可以关闭此标签页并返回折栈。")))
+	_, _ = w.Write([]byte(renderOAuthCallbackHTML(
+		true,
+		"已收到授权响应，请返回折栈查看连接结果。",
+		"Authorization response received. Return to Fealdhord to check the connection status.",
+	)))
 }
 
-func renderOAuthCallbackHTML(ok bool, message string) string {
-	title := "授权成功 · Fealdhord"
+func renderOAuthCallbackHTML(ok bool, zhMessage, enMessage string) string {
+	title := "Authorization Received · Fealdhord"
+	heading := "已收到授权响应 · Authorization Received"
 	accent := "#16a34a"
-	autoClose := "<script>setTimeout(function(){window.close()},1200)</script>"
+	autoClose := "<script>setTimeout(function(){window.close()},1500)</script>"
 	if !ok {
-		title = "授权未完成 · Fealdhord"
+		title = "Authorization Failed · Fealdhord"
+		heading = "授权未完成 · Authorization Incomplete"
 		accent = "#dc2626"
 		autoClose = ""
 	}
@@ -205,17 +267,18 @@ func renderOAuthCallbackHTML(ok bool, message string) string {
 <title>%s</title>
 <style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f7f7f8;color:#18181b;padding:24px}
-.card{max-width:420px;width:100%%;background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:28px 24px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.04)}
+.card{max-width:440px;width:100%%;background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:28px 24px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.04)}
 .dot{width:12px;height:12px;border-radius:999px;background:%s;margin:0 auto 14px}
-h1{margin:0 0 8px;font-size:17px;font-weight:600}
-p{margin:0;font-size:13px;line-height:1.6;color:#52525b;word-break:break-word}
+h1{margin:0 0 10px;font-size:16px;font-weight:600}
+p{margin:0 0 6px;font-size:13px;line-height:1.6;color:#52525b;word-break:break-word}
+p.en{font-size:12px;color:#71717a;margin-bottom:0}
 </style>
 </head>
 <body>
-<div class="card"><div class="dot"></div><h1>%s</h1><p>%s</p></div>
+<div class="card"><div class="dot"></div><h1>%s</h1><p>%s</p><p class="en">%s</p></div>
 %s
 </body>
-</html>`, html.EscapeString(title), accent, html.EscapeString(title), html.EscapeString(message), autoClose)
+</html>`, html.EscapeString(title), accent, html.EscapeString(heading), html.EscapeString(zhMessage), html.EscapeString(enMessage), autoClose)
 }
 
 func validateOAuthRedirectBase(raw string) (string, error) {
@@ -243,6 +306,37 @@ func isLoopbackHost(host string) bool {
 	}
 	ip := net.ParseIP(h)
 	return ip != nil && ip.IsLoopback()
+}
+
+// oauthResourceRefreshTransport 在 refresh_token 刷新请求中按 RFC 8707 补齐 resource 参数。
+type oauthResourceRefreshTransport struct {
+	base     http.RoundTripper
+	tokenURL string
+	resource string
+}
+
+func (t *oauthResourceRefreshTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if t.resource != "" && req.Method == http.MethodPost && req.Body != nil &&
+		(t.tokenURL == "" || req.URL.String() == t.tokenURL) {
+		body, err := io.ReadAll(req.Body)
+		_ = req.Body.Close()
+		if err != nil {
+			return nil, err
+		}
+		if values, parseErr := url.ParseQuery(string(body)); parseErr == nil &&
+			values.Get("grant_type") == "refresh_token" && values.Get("resource") == "" {
+			values.Set("resource", t.resource)
+			body = []byte(values.Encode())
+		}
+		cloned := req.Clone(req.Context())
+		cloned.Body = io.NopCloser(bytes.NewReader(body))
+		cloned.ContentLength = int64(len(body))
+		cloned.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(body)), nil
+		}
+		return t.base.RoundTrip(cloned)
+	}
+	return t.base.RoundTrip(req)
 }
 
 type persistingOAuthTokenSource struct {
@@ -312,7 +406,7 @@ func oauthSecretToConfig(s *mcpOAuthSecret) *oauth2.Config {
 	}
 }
 
-func (a *Platform) persistUpdatedOAuthSecret(clientID string, updated *mcpOAuthSecret) {
+func (a *Platform) persistUpdatedOAuthSecret(guard *oauthRefreshGuard, clientID, expectedEndpoint, expectedSecretRef string, updated *mcpOAuthSecret) {
 	if clientID == "" || updated == nil || updated.AccessToken == "" {
 		return
 	}
@@ -323,7 +417,7 @@ func (a *Platform) persistUpdatedOAuthSecret(clientID string, updated *mcpOAuthS
 		return
 	}
 	cfg, ok := values[clientID]
-	if !ok {
+	if !ok || cfg.AuthMode != "oauth" || cfg.Endpoint != expectedEndpoint || cfg.SecretRef != expectedSecretRef {
 		return
 	}
 	secrets, err := a.loadClientSecrets(cfg)
@@ -334,27 +428,29 @@ func (a *Platform) persistUpdatedOAuthSecret(clientID string, updated *mcpOAuthS
 	secrets.OAuth = &copied
 	if err := a.persistClientSecrets(cfg, values, secrets); err != nil {
 		slog.Warn("刷新 MCP OAuth Token 持久化失败", "component", "appagent", "connection_id", clientID, "error", err)
+		return
 	}
+	guard.updateSecretRef(expectedSecretRef, values[clientID].SecretRef)
 }
 
-// newMCPOAuthHandler 构建基于 MCP OAuth 2.1 规范的授权处理器（支持桌面回环与 Web 回调）。
+// newMCPOAuthHandler 构建基于 MCP OAuth 2.1 规范的授权处理器。
+// 初始连接阶段 refreshGuard 处于关闭态，仅更新候选 secrets.OAuth；连接提交落盘后再启用后台刷新回写。
 func (a *Platform) newMCPOAuthHandler(
 	config ClientConfig,
 	secrets *clientSecrets,
 	baseTransport *http.Transport,
-	allowPersistRefresh bool,
-) (auth.OAuthHandler, func(), error) {
+) (auth.OAuthHandler, *oauthRefreshGuard, func(), error) {
 	endpoint, err := safeEndpoint(config.Endpoint)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if endpoint.Scheme != "https" && !isLoopbackHost(endpoint.Hostname()) {
-		return nil, nil, errors.New("HTTPSRequiredForCredential")
+		return nil, nil, nil, errors.New("HTTPSRequiredForCredential")
 	}
 
 	redirectBase, err := validateOAuthRedirectBase(config.OAuthRedirectBase)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	var (
@@ -367,7 +463,7 @@ func (a *Platform) newMCPOAuthHandler(
 	} else {
 		ln, listenErr := net.Listen("tcp", "127.0.0.1:0")
 		if listenErr != nil {
-			return nil, nil, fmt.Errorf("MCPOAuthCallbackListenFailed: %w", listenErr)
+			return nil, nil, nil, fmt.Errorf("MCPOAuthCallbackListenFailed: %w", listenErr)
 		}
 		addr := ln.Addr().(*net.TCPAddr)
 		redirectURL = fmt.Sprintf("http://127.0.0.1:%d/oauth/callback", addr.Port)
@@ -390,7 +486,22 @@ func (a *Platform) newMCPOAuthHandler(
 		Transport: baseTransport,
 		Timeout:   30 * time.Second,
 	}
+	resourceURI := endpoint.String()
+	newRefreshHTTPClient := func(tokenURL, resource string) *http.Client {
+		if resource == "" {
+			resource = resourceURI
+		}
+		return &http.Client{
+			Transport: &oauthResourceRefreshTransport{
+				base:     baseTransport,
+				tokenURL: tokenURL,
+				resource: resource,
+			},
+			Timeout: 30 * time.Second,
+		}
+	}
 
+	guard := &oauthRefreshGuard{}
 	coordinator := a.oauthCoordinator()
 	var persistMu sync.Mutex
 	onTokenUpdate := func(next *mcpOAuthSecret) {
@@ -398,8 +509,8 @@ func (a *Platform) newMCPOAuthHandler(
 		copied := *next
 		secrets.OAuth = &copied
 		persistMu.Unlock()
-		if allowPersistRefresh && config.ID != "" {
-			go a.persistUpdatedOAuthSecret(config.ID, &copied)
+		if enabled, clientID, ep, secretRef := guard.snapshot(); enabled {
+			go a.persistUpdatedOAuthSecret(guard, clientID, ep, secretRef, &copied)
 		}
 	}
 
@@ -408,10 +519,15 @@ func (a *Platform) newMCPOAuthHandler(
 	if secrets.OAuth != nil {
 		if cfg := oauthSecretToConfig(secrets.OAuth); cfg != nil {
 			if tok := oauthSecretToToken(secrets.OAuth); tok != nil {
-				baseCtx := context.WithValue(context.Background(), oauth2.HTTPClient, oauthHTTP)
+				refreshClient := newRefreshHTTPClient(cfg.Endpoint.TokenURL, secrets.OAuth.Resource)
+				baseCtx := context.WithValue(context.Background(), oauth2.HTTPClient, refreshClient)
+				meta := *secrets.OAuth
+				if meta.Resource == "" {
+					meta.Resource = resourceURI
+				}
 				initialTS = &persistingOAuthTokenSource{
 					base:     cfg.TokenSource(baseCtx, tok),
-					meta:     *secrets.OAuth,
+					meta:     meta,
 					onUpdate: onTokenUpdate,
 				}
 			}
@@ -475,10 +591,9 @@ func (a *Platform) newMCPOAuthHandler(
 			select {
 			case res := <-ch:
 				if res.Err != "" {
-					coordinator.setAttempt(config.AttemptID, MCPOAuthState{Status: "failed", Error: res.Err})
+					coordinator.setAttempt(config.AttemptID, MCPOAuthState{Status: "failed", Error: "MCPOAuthFailed"})
 					return nil, fmt.Errorf("MCPOAuthFailed: %s", res.Err)
 				}
-				coordinator.setAttempt(config.AttemptID, MCPOAuthState{Status: "authorized"})
 				return &auth.AuthorizationResult{
 					Code:  res.Code,
 					State: res.State,
@@ -505,9 +620,14 @@ func (a *Platform) newMCPOAuthHandler(
 				AuthStyle:    int(oauthCfg.Endpoint.AuthStyle),
 				Scopes:       append([]string(nil), oauthCfg.Scopes...),
 				RedirectURL:  oauthCfg.RedirectURL,
+				Resource:     resourceURI,
 			}
 			onTokenUpdate(&next)
-			baseCtx := context.WithValue(context.Background(), oauth2.HTTPClient, oauthHTTP)
+			if config.AttemptID != "" {
+				coordinator.setAttempt(config.AttemptID, MCPOAuthState{Status: "authorized"})
+			}
+			refreshClient := newRefreshHTTPClient(oauthCfg.Endpoint.TokenURL, next.Resource)
+			baseCtx := context.WithValue(context.Background(), oauth2.HTTPClient, refreshClient)
 			return &persistingOAuthTokenSource{
 				base:     oauthCfg.TokenSource(baseCtx, tok),
 				meta:     next,
@@ -519,9 +639,9 @@ func (a *Platform) newMCPOAuthHandler(
 	handler, err := auth.NewAuthorizationCodeHandler(handlerCfg)
 	if err != nil {
 		cleanupFn()
-		return nil, nil, fmt.Errorf("MCPOAuthFailed: %w", err)
+		return nil, nil, nil, fmt.Errorf("MCPOAuthFailed: %w", err)
 	}
-	return handler, cleanupFn, nil
+	return handler, guard, cleanupFn, nil
 }
 
 // 确保 mcpOAuthSecret 可安全 JSON 序列化，避免未用导入告警。

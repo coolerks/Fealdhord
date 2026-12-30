@@ -75,7 +75,9 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets, oauthHandle
 	}
 	headers := make(map[string]string, len(secrets.Headers)+1)
 	maps.Copy(headers, secrets.Headers)
-	if _, explicit := headers["Authorization"]; !explicit && secrets.Bearer != "" {
+	if config.AuthMode == "oauth" {
+		delete(headers, "Authorization")
+	} else if _, explicit := headers["Authorization"]; !explicit && secrets.Bearer != "" {
 		headers["Authorization"] = "Bearer " + secrets.Bearer
 	}
 	httpTransport := &mcpHTTPTransport{Transport: base, headers: headers}
@@ -145,10 +147,11 @@ func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secre
 			cancel()
 			return nil, err
 		}
+		var oauthGuard *oauthRefreshGuard
 		cleanupOAuth := func() {}
 		if config.AuthMode == "oauth" {
 			var oauthHandler auth.OAuthHandler
-			oauthHandler, cleanupOAuth, err = a.newMCPOAuthHandler(config, secrets, httpTransport.Transport, true)
+			oauthHandler, oauthGuard, cleanupOAuth, err = a.newMCPOAuthHandler(config, secrets, httpTransport.Transport)
 			if err != nil {
 				cancel()
 				httpTransport.CloseIdleConnections()
@@ -157,12 +160,16 @@ func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secre
 			transport.OAuthHandler = oauthHandler
 		}
 		session, err := client.Connect(attempt, transport, nil)
-		cleanupOAuth()
 		if err == nil {
 			conn, discoveryErr := discoverMCPClient(attempt, session, config, nil)
+			cleanupOAuth()
 			cancel()
+			if discoveryErr == nil {
+				conn.oauthRefresh = oauthGuard
+			}
 			return conn, discoveryErr
 		}
+		cleanupOAuth()
 		failure := connectionError(attempt)
 		cancel()
 		httpTransport.CloseIdleConnections()
@@ -175,10 +182,10 @@ func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secre
 				return nil, errors.New("MCPOAuthRequired")
 			case strings.Contains(msg, "MCPOAuthTimeout"):
 				return nil, errors.New("MCPOAuthTimeout")
-			case strings.Contains(msg, "MCPOAuthFailed"):
-				return nil, err
-			case interactiveOAuth:
-				return nil, err
+			case strings.Contains(msg, "MCPOAuthCallbackListenFailed"):
+				return nil, errors.New("MCPOAuthCallbackListenFailed")
+			case strings.Contains(msg, "MCPOAuthFailed"), interactiveOAuth:
+				return nil, errors.New("MCPOAuthFailed")
 			}
 		}
 		var network *net.OpError

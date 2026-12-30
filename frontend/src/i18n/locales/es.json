@@ -3511,7 +3511,13 @@
   "market_mcpOAuthBrowserHint": "Al confirmar se abrirá el navegador para iniciar sesión con OAuth 2.1. Las credenciales se cifran en {{store}}.",
   "market_mcpOAuthWaiting": "Esperando autorización en el navegador… se conectará automáticamente al aprobar.",
   "market_mcpOAuthReopen": "Volver a abrir página de inicio de sesión",
-  "market_mcpOAuthWebHttpWarn": "Estás accediendo por HTTP sin cifrar fuera de localhost. Algunos proveedores OAuth 2.1 rechazan callbacks que no sean HTTPS.",
   "market_mcpOAuthReauthorize": "Volver a autorizar",
-  "market_mcpOAuthAuthorized": "OAuth autorizado"
+  "market_mcpOAuthAuthorized": "OAuth autorizado",
+  "mcpEdit_authMode": "Autenticación",
+  "mcpEdit_authStandard": "Estándar (Cabeceras / Ninguna)",
+  "mcpEdit_authOAuth": "OAuth 2.1 (Inicio en navegador)",
+  "mcpUI_MCPOAuthTimeout": "Se agotó el tiempo de autorización OAuth. Inténtalo de nuevo.",
+  "mcpUI_MCPOAuthRequired": "Se requiere completar la autorización OAuth en el navegador.",
+  "mcpUI_MCPOAuthFailed": "La autorización OAuth no se completó. Revisa la configuración del servidor e inténtalo de nuevo.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "No se pudo abrir un puerto local de callback. Revisa la configuración del cortafuegos e inténtalo de nuevo."
 }

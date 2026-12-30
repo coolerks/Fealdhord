@@ -3498,7 +3498,13 @@
   "market_mcpOAuthBrowserHint": "설치를 확인하면 브라우저가 열려 OAuth 2.1 로그인을 진행합니다. 자격 증명은 {{store}}에 암호화되어 저장됩니다.",
   "market_mcpOAuthWaiting": "브라우저 인증을 기다리는 중입니다… 승인 후 자동으로 연결됩니다.",
   "market_mcpOAuthReopen": "인증 페이지 다시 열기",
-  "market_mcpOAuthWebHttpWarn": "localhost가 아닌 일반 HTTP로 접속 중입니다. 일부 OAuth 2.1 서비스는 비-HTTPS 콜백을 거부할 수 있습니다.",
   "market_mcpOAuthReauthorize": "다시 인증",
-  "market_mcpOAuthAuthorized": "OAuth 인증됨"
+  "market_mcpOAuthAuthorized": "OAuth 인증됨",
+  "mcpEdit_authMode": "인증 방식",
+  "mcpEdit_authStandard": "표준(헤더 / 인증 없음)",
+  "mcpEdit_authOAuth": "OAuth 2.1(브라우저 로그인)",
+  "mcpUI_MCPOAuthTimeout": "OAuth 인증 시간이 초과되었습니다. 다시 시도해 주세요.",
+  "mcpUI_MCPOAuthRequired": "브라우저에서 OAuth 인증을 다시 완료해야 합니다.",
+  "mcpUI_MCPOAuthFailed": "OAuth 인증이 완료되지 않았습니다. 서버 설정을 확인한 후 다시 시도해 주세요.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "로컬 루프백 콜백 포트를 열 수 없습니다. 방화벽 설정을 확인한 후 다시 시도해 주세요."
 }

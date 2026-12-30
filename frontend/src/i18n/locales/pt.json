@@ -3511,7 +3511,13 @@
   "market_mcpOAuthBrowserHint": "Ao confirmar, o navegador abrirá para login OAuth 2.1. As credenciais são salvas criptografadas em {{store}}.",
   "market_mcpOAuthWaiting": "Aguardando autorização no navegador… a conexão continuará automaticamente.",
   "market_mcpOAuthReopen": "Reabrir página de login",
-  "market_mcpOAuthWebHttpWarn": "Acesso via HTTP sem criptografia fora de localhost. Alguns provedores OAuth 2.1 recusam callbacks não HTTPS.",
   "market_mcpOAuthReauthorize": "Reautorizar",
-  "market_mcpOAuthAuthorized": "OAuth autorizado"
+  "market_mcpOAuthAuthorized": "OAuth autorizado",
+  "mcpEdit_authMode": "Autenticação",
+  "mcpEdit_authStandard": "Padrão (Cabeçalhos / Nenhuma)",
+  "mcpEdit_authOAuth": "OAuth 2.1 (Login no navegador)",
+  "mcpUI_MCPOAuthTimeout": "A autorização OAuth expirou. Tente novamente.",
+  "mcpUI_MCPOAuthRequired": "É necessário concluir a autorização OAuth no navegador.",
+  "mcpUI_MCPOAuthFailed": "A autorização OAuth não foi concluída. Verifique as configurações do servidor e tente novamente.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "Não foi possível abrir uma porta local de retorno. Verifique o firewall e tente novamente."
 }

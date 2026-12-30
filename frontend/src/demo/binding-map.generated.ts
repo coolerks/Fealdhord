@@ -130,6 +130,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "1799248940": "notification/api.ListInbox",
   "1818819389": "library/service.Query",
   "1819977119": "chat/api.SetPinned",
+  "1820793952": "appagent/api.MCPOAuthStatus",
   "1829003324": "notification/api.ListLocalNotices",
   "1830545519": "app/bootstrapservice.StartProbe",
   "1834298726": "articlesummary/service.Get",

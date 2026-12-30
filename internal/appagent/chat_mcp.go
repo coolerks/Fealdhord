@@ -66,7 +66,7 @@ func (a *Platform) loadSavedMCP(ctx context.Context, id string) (mcpCatalogEntry
 	conn := a.clients[id]
 	a.mu.Unlock()
 	if conn == nil {
-		connection, log, _, err := a.openConfiguredClient(ctx, config, config)
+		connection, log, refreshedSecrets, err := a.openConfiguredClient(ctx, config, config)
 		if err != nil {
 			// The transport can contain endpoints or command output.
 			return mcpCatalogEntry{}, errors.New("MCPConnectionFailed")
@@ -77,6 +77,10 @@ func (a *Platform) loadSavedMCP(ctx context.Context, id string) (mcpCatalogEntry
 				log.finish()
 			}
 			return mcpCatalogEntry{}, err
+		}
+		connection.oauthRefresh.enable(config.ID, config.Endpoint, config.SecretRef)
+		if config.AuthMode == "oauth" && refreshedSecrets.OAuth != nil {
+			go a.persistUpdatedOAuthSecret(connection.oauthRefresh, config.ID, config.Endpoint, config.SecretRef, refreshedSecrets.OAuth)
 		}
 		a.installClient(ctx, config, connection, log)
 		conn = connection

@@ -157,17 +157,6 @@ func (c *ClientConfig) validate() error {
 	if c.LogLevel != "" && !slices.Contains([]string{"debug", "info", "notice", "warning", "error", "critical", "alert", "emergency"}, c.LogLevel) {
 		return errClientConfig
 	}
-	if c.AuthMode != "" && c.AuthMode != "oauth" {
-		return errClientConfig
-	}
-	if c.AuthMode == "oauth" && c.Endpoint == "" {
-		return errClientConfig
-	}
-	if c.OAuthRedirectBase != "" {
-		if _, err := validateOAuthRedirectBase(c.OAuthRedirectBase); err != nil {
-			return errClientConfig
-		}
-	}
 	if c.Command != "" {
 		c.Headers, c.ConnectionRetries = nil, nil
 		c.ConnectionTimeout, c.SkipTLSVerify = 0, false
@@ -176,6 +165,14 @@ func (c *ClientConfig) validate() error {
 	} else {
 		c.Args, c.Environment = nil, nil
 		c.WorkingDirectory, c.StartupTimeout, c.LogLevel, c.InjectProxyEnv = "", 0, "", false
+		if c.AuthMode != "" && c.AuthMode != "oauth" {
+			return errClientConfig
+		}
+		if c.OAuthRedirectBase != "" {
+			if _, err := validateOAuthRedirectBase(c.OAuthRedirectBase); err != nil {
+				return errClientConfig
+			}
+		}
 	}
 	c.defaults()
 	return nil

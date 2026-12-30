@@ -14,6 +14,7 @@ export type {
     MCPClientLog,
     MCPClientSource,
     MCPGrant,
+    MCPOAuthState,
     MCPScope,
     PendingAction,
     PendingPlan,

@@ -3537,7 +3537,13 @@
   "market_mcpOAuthBrowserHint": "После подтверждения откроется браузер для входа через OAuth 2.1. Учётные данные сохраняются в зашифрованном виде в {{store}}.",
   "market_mcpOAuthWaiting": "Ожидание авторизации в браузере… подключение продолжится автоматически.",
   "market_mcpOAuthReopen": "Открыть страницу входа снова",
-  "market_mcpOAuthWebHttpWarn": "Используется незашифрованный HTTP вне localhost. Некоторые сервисы OAuth 2.1 отклоняют callback без HTTPS.",
   "market_mcpOAuthReauthorize": "Повторить авторизацию",
-  "market_mcpOAuthAuthorized": "OAuth авторизован"
+  "market_mcpOAuthAuthorized": "OAuth авторизован",
+  "mcpEdit_authMode": "Аутентификация",
+  "mcpEdit_authStandard": "Стандартная (заголовки / без аутентификации)",
+  "mcpEdit_authOAuth": "OAuth 2.1 (вход через браузер)",
+  "mcpUI_MCPOAuthTimeout": "Время ожидания авторизации OAuth истекло. Попробуйте снова.",
+  "mcpUI_MCPOAuthRequired": "Требуется повторная авторизация OAuth в браузере.",
+  "mcpUI_MCPOAuthFailed": "Авторизация OAuth не завершилась. Проверьте настройки сервера и повторите попытку.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "Не удалось открыть локальный порт обратного вызова. Проверьте настройки брандмауэра и повторите попытку."
 }

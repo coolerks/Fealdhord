@@ -3511,7 +3511,13 @@
   "market_mcpOAuthBrowserHint": "Nach Bestätigung öffnet sich der Browser für die OAuth-2.1-Anmeldung. Zugangsdaten werden verschlüsselt in {{store}} gespeichert.",
   "market_mcpOAuthWaiting": "Warte auf Browser-Autorisierung… Verbindung wird danach automatisch fortgesetzt.",
   "market_mcpOAuthReopen": "Anmeldeseite erneut öffnen",
-  "market_mcpOAuthWebHttpWarn": "Zugriff über unverschlüsseltes HTTP außerhalb von localhost. Manche OAuth-2.1-Anbieter lehnen Nicht-HTTPS-Callbacks ab.",
   "market_mcpOAuthReauthorize": "Erneut autorisieren",
-  "market_mcpOAuthAuthorized": "OAuth autorisiert"
+  "market_mcpOAuthAuthorized": "OAuth autorisiert",
+  "mcpEdit_authMode": "Authentifizierung",
+  "mcpEdit_authStandard": "Standard (Header / Keine)",
+  "mcpEdit_authOAuth": "OAuth 2.1 (Browser-Anmeldung)",
+  "mcpUI_MCPOAuthTimeout": "Zeitüberschreitung bei der OAuth-Autorisierung. Bitte erneut versuchen.",
+  "mcpUI_MCPOAuthRequired": "Eine OAuth-Autorisierung im Browser ist erforderlich.",
+  "mcpUI_MCPOAuthFailed": "Die OAuth-Autorisierung wurde nicht abgeschlossen. Prüfe die Servereinstellungen und versuche es erneut.",
+  "mcpUI_MCPOAuthCallbackListenFailed": "Lokaler Loopback-Callback-Port konnte nicht geöffnet werden. Prüfe die Firewall-Einstellungen und versuche es erneut."
 }

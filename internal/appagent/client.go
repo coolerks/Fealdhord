@@ -18,6 +18,7 @@ import (
 
 	"github.com/coolerks/Fealdhord/internal/agentrun"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/zalando/go-keyring"
 )
 
 const maxMCPClientSettings = 512 << 10
@@ -42,10 +43,11 @@ func (t bearerTransport) RoundTrip(request *http.Request) (*http.Response, error
 }
 
 type clientConnection struct {
-	session *mcp.ClientSession
-	tools   []*mcp.Tool
-	status  ClientStatus
-	target  ClientConfig
+	session      *mcp.ClientSession
+	tools        []*mcp.Tool
+	status       ClientStatus
+	target       ClientConfig
+	oauthRefresh *oauthRefreshGuard
 }
 
 func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientStatus, error) {
@@ -66,8 +68,6 @@ func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientS
 			a.oauthCoordinator().clearAttempt(config.AttemptID)
 		}()
 	}
-	a.clientEdit.Lock()
-	defer a.clientEdit.Unlock()
 	config.Paused = false
 	return a.connectMCP(ctx, config)
 }
@@ -91,8 +91,12 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 	if err := config.validate(); err != nil {
 		return ClientStatus{}, err
 	}
+
+	// 阶段 1：短持锁读取配置快照、校验冲突并解析凭据，避免交互式 OAuth 或慢连接阻塞其它连接操作。
+	a.clientEdit.Lock()
 	values, err := a.savedClients()
 	if err != nil {
+		a.clientEdit.Unlock()
 		return ClientStatus{}, err
 	}
 	// Older desktop callers reconnect by name; newer callers send the stable ID.
@@ -106,6 +110,7 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 		}
 		if config.ID == "" {
 			if len(values) >= 32 {
+				a.clientEdit.Unlock()
 				return ClientStatus{}, errors.New("TooManyClients")
 			}
 			config.ID = "mcp-" + rand.Text()
@@ -113,22 +118,69 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 	}
 	previous, exists := values[config.ID]
 	if requestedID != "" && !exists {
+		a.clientEdit.Unlock()
 		return ClientStatus{}, errors.New("MCPClientNotFound")
 	}
 	if !exists && len(values) >= 32 {
+		a.clientEdit.Unlock()
 		return ClientStatus{}, errors.New("TooManyClients")
 	}
 	for id, saved := range values {
 		if id != config.ID && strings.EqualFold(saved.Name, config.Name) {
+			a.clientEdit.Unlock()
 			return ClientStatus{}, errors.New("MCPClientNameExists")
 		}
 	}
-	conn, log, secrets, err := a.openConfiguredClient(ctx, config, previous)
+	secrets, err := a.resolveClientSecrets(config, previous)
+	a.clientEdit.Unlock()
+	if err != nil {
+		slog.WarnContext(ctx, "读取 MCP 连接凭据失败", "component", "appagent", "connection_id", config.ID, "code", "CredentialError")
+		return ClientStatus{}, err
+	}
+
+	// 阶段 2：无锁执行网络/进程连接与浏览器 OAuth 交互等待。
+	conn, log, secrets, err := a.openConfiguredClientWithSecrets(ctx, config, secrets)
 	if err != nil {
 		return ClientStatus{}, err
 	}
+
+	// 阶段 3：短持锁重检并发变更并原子落盘配置与凭据。
+	a.clientEdit.Lock()
+	defer a.clientEdit.Unlock()
+	latest, err := a.savedClients()
+	if err != nil {
+		_ = conn.session.Close()
+		if log != nil {
+			log.finish()
+		}
+		return ClientStatus{}, err
+	}
+	if exists {
+		if _, stillExists := latest[config.ID]; !stillExists {
+			_ = conn.session.Close()
+			if log != nil {
+				log.finish()
+			}
+			return ClientStatus{}, errors.New("MCPClientNotFound")
+		}
+	} else if len(latest) >= 32 {
+		_ = conn.session.Close()
+		if log != nil {
+			log.finish()
+		}
+		return ClientStatus{}, errors.New("TooManyClients")
+	}
+	for id, saved := range latest {
+		if id != config.ID && strings.EqualFold(saved.Name, config.Name) {
+			_ = conn.session.Close()
+			if log != nil {
+				log.finish()
+			}
+			return ClientStatus{}, errors.New("MCPClientNameExists")
+		}
+	}
 	config.ToolHints = mcpToolHints(conn.status.Tools)
-	if err := a.persistClientSecrets(config, values, secrets); err != nil {
+	if err := a.persistClientSecrets(config, latest, secrets); err != nil {
 		_ = conn.session.Close()
 		if log != nil {
 			log.finish()
@@ -144,16 +196,22 @@ func (a *Platform) connectMCP(ctx context.Context, config ClientConfig) (ClientS
 		slog.Log(ctx, level, "保存 MCP 连接配置失败", "component", "appagent", "connection_id", config.ID, "code", code)
 		return ClientStatus{}, err
 	}
-	return a.installClient(ctx, values[config.ID], conn, log), nil
+	saved := latest[config.ID]
+	conn.oauthRefresh.enable(saved.ID, saved.Endpoint, saved.SecretRef)
+	return a.installClient(ctx, saved, conn, log), nil
 }
 
 func (a *Platform) openConfiguredClient(ctx context.Context, config, previous ClientConfig) (*clientConnection, *clientLogBuffer, clientSecrets, error) {
-	startedAt := time.Now()
 	secrets, err := a.resolveClientSecrets(config, previous)
 	if err != nil {
 		slog.WarnContext(ctx, "读取 MCP 连接凭据失败", "component", "appagent", "connection_id", config.ID, "code", "CredentialError")
 		return nil, nil, clientSecrets{}, err
 	}
+	return a.openConfiguredClientWithSecrets(ctx, config, secrets)
+}
+
+func (a *Platform) openConfiguredClientWithSecrets(ctx context.Context, config ClientConfig, secrets clientSecrets) (*clientConnection, *clientLogBuffer, clientSecrets, error) {
+	startedAt := time.Now()
 	effective, expanded, err := expandClientConfig(config, secrets)
 	if err != nil {
 		slog.WarnContext(ctx, "MCP 连接配置不可用", "component", "appagent", "connection_id", config.ID, "code", "ConfigurationError")
@@ -296,15 +354,21 @@ func (a *Platform) resolveClientSecrets(config, previous ClientConfig) (clientSe
 	if err != nil {
 		return secrets, err
 	}
-	secrets.Bearer = config.Bearer
-	if secrets.Bearer == "" {
-		secrets.Bearer = saved.Bearer
-	}
-	if secrets.Bearer != "" {
-		if _, explicit := secrets.Headers["Authorization"]; !explicit {
-			secrets.Headers["Authorization"] = "Bearer " + secrets.Bearer
-		}
+	if config.AuthMode == "oauth" {
+		// OAuth 2.1 由授权处理器接管 Authorization 请求头，不沿用旧 Bearer 或自定义 Authorization。
+		delete(secrets.Headers, "Authorization")
 		secrets.Bearer = ""
+	} else {
+		secrets.Bearer = config.Bearer
+		if secrets.Bearer == "" {
+			secrets.Bearer = saved.Bearer
+		}
+		if secrets.Bearer != "" {
+			if _, explicit := secrets.Headers["Authorization"]; !explicit {
+				secrets.Headers["Authorization"] = "Bearer " + secrets.Bearer
+			}
+			secrets.Bearer = ""
+		}
 	}
 	secrets.ProxyPassword = config.ProxyPassword
 	if secrets.ProxyPassword == "" && config.ProxyPasswordSet {
@@ -375,10 +439,14 @@ func storedClientValues(values map[string]string) []ClientValue {
 func (a *Platform) deleteClientSecrets(config ClientConfig) {
 	if config.SecretRef != "" {
 		for index := range min(config.SecretParts, maxClientSecretParts) {
-			_ = a.credentials.Delete(clientSecretPart(config.SecretRef, index))
+			if err := a.credentials.Delete(clientSecretPart(config.SecretRef, index)); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+				slog.Warn("清理 MCP 凭据失败", "component", "appagent", "connection_id", config.identity(), "error", err)
+			}
 		}
 	} else if config.Endpoint != "" {
-		_ = a.credentials.Delete(clientCredentialRef(config))
+		if err := a.credentials.Delete(clientCredentialRef(config)); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+			slog.Warn("清理 MCP 凭据失败", "component", "appagent", "connection_id", config.identity(), "error", err)
+		}
 	}
 }
 

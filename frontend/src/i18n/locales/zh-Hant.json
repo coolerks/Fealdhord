@@ -3498,7 +3498,13 @@
   "market_mcpOAuthBrowserHint": "點擊確認安裝後，將自動開啟瀏覽器完成 OAuth 2.1 登入授權，憑證將加密存入 {{store}}。",
   "market_mcpOAuthWaiting": "正在等待瀏覽器完成授權，授權完成後將自動連線...",
   "market_mcpOAuthReopen": "重新開啟授權頁",
-  "market_mcpOAuthWebHttpWarn": "目前透過非本機明文 HTTP 存取，部分 OAuth 2.1 服務商可能拒絕非 HTTPS 回調；若授權失敗請改用 HTTPS 或桌面端。",
   "market_mcpOAuthReauthorize": "重新授權",
-  "market_mcpOAuthAuthorized": "OAuth 已授權"
+  "market_mcpOAuthAuthorized": "OAuth 已授權",
+  "mcpEdit_authMode": "驗證方式",
+  "mcpEdit_authStandard": "標準（標頭 / 無驗證）",
+  "mcpEdit_authOAuth": "OAuth 2.1（瀏覽器登入）",
+  "mcpUI_MCPOAuthTimeout": "OAuth 授權逾時，請重試。",
+  "mcpUI_MCPOAuthRequired": "需要重新在瀏覽器中完成 OAuth 授權。",
+  "mcpUI_MCPOAuthFailed": "OAuth 授權未完成，請檢查伺服器設定後重試。",
+  "mcpUI_MCPOAuthCallbackListenFailed": "無法監聽本機回環回呼連接埠，請檢查防火牆設定後重試。"
 }
