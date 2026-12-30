@@ -192,7 +192,12 @@ it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', (
   expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
   fireEvent.click(openBtn)
   expect(view.getByTestId('underlay')).toHaveAttribute('aria-hidden', 'true')
-  expect(screen.getByText('detail-action')).toBeInTheDocument()
+  const detailAction = screen.getByText('detail-action')
+  expect(detailAction).toBeInTheDocument()
+  // 焦点移入覆盖层容器而非直接聚焦首个按钮，防止顶部图标按钮的 Tooltip 自动弹出
+  expect(document.activeElement).not.toBe(openBtn)
+  expect(document.activeElement).not.toBe(detailAction)
+  expect(document.activeElement?.contains(detailAction)).toBe(true)
   act(() => {
     expect(closeActiveSettingsOverlay()).toBe(true)
   })

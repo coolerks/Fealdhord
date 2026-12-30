@@ -104,10 +104,8 @@ function SlideOverlayLayer({
     if (!active || !element.contains(active)) {
       // 在抢占焦点前先将原触发元素上报给父覆盖层，避免父子 useLayoutEffect 执行顺序导致竞态
       onCaptureTriggerRef.current?.(active)
-      const firstFocusable = element.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )
-      ;(firstFocusable ?? element).focus({ preventScroll: true })
+      // 将初始焦点放到覆盖层容器本身而非首个按钮，避免顶部返回图标按钮的 Tooltip 在打开时自动弹出
+      element.focus({ preventScroll: true })
     }
     return () => clearSelectionWithin(element)
   }, [present])
