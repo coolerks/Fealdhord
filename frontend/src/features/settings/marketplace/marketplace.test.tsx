@@ -1,8 +1,16 @@
+import { useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { MCPSettings, SkillsSettings } from '../AIPlatformSettings'
+import {
+  SettingsDetailOverlay,
+  SettingsOverlayContext,
+  closeActiveSettingsOverlay,
+  createOverlayStackManager,
+  registerGlobalOverlayCloser,
+} from '../settings-header-context'
 import { TranslatedMarketText, setMarketTranslationMode, useMarketAutoTranslate } from './useMarketTranslation'
 
 const mocks = vi.hoisted(() => ({
@@ -25,6 +33,7 @@ vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/ap
   ListMCPMarket: mocks.list,
   CheckSkillUpdates: mocks.check,
   Skills: async () => [{ name: 'demo', description: 'sample', markdown: 'x', source: { id: 'a/b/c' }, enabled: true }],
+  SkillDetails: async () => ({ name: 'demo', description: 'sample', markdown: '# Original', enabled: true, builtin: false }),
   MCPClients: async () => [],
   MCPServer: async () => ({ url: '', config: { port: 8769, tools: [] } }),
   RecentAudit: async () => [],
@@ -144,4 +153,65 @@ it('手动翻译失败允许重试，切换引擎后不沿用已展开的旧译�
   expect(screen.queryByText('manual result')).toBeNull()
   expect(screen.getByText('manual sample')).toBeInTheDocument()
   expect(mocks.translate).toHaveBeenCalledTimes(2)
+})
+
+it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', () => {
+  function Harness() {
+    const [host, setHost] = useState<HTMLDivElement | null>(null)
+    const [count, setCount] = useState(0)
+    const [open, setOpen] = useState(false)
+    const [manager] = useState(() => createOverlayStackManager(setCount))
+    useEffect(() => registerGlobalOverlayCloser(manager.closeTopOverlay), [manager])
+    return (
+      <SettingsOverlayContext.Provider value={{
+        overlayHost: host,
+        fullscreen: true,
+        hasOverlay: count > 0,
+        registerOverlay: manager.registerOverlay,
+        closeTopOverlay: manager.closeTopOverlay,
+      }}>
+        <section data-testid="underlay" inert={count > 0} aria-hidden={count > 0 || undefined}>
+          <button type="button" onClick={() => setOpen(true)}>open-detail</button>
+        </section>
+        <div ref={setHost} />
+        <SettingsDetailOverlay open={open} detailKey="sample" onClose={() => setOpen(false)}>
+          <button type="button">detail-action</button>
+        </SettingsDetailOverlay>
+      </SettingsOverlayContext.Provider>
+    )
+  }
+  const view = render(<Harness />)
+  expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
+  fireEvent.click(screen.getByText('open-detail'))
+  expect(view.getByTestId('underlay')).toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByText('detail-action')).toBeInTheDocument()
+  act(() => {
+    expect(closeActiveSettingsOverlay()).toBe(true)
+  })
+  expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
+  expect(closeActiveSettingsOverlay()).toBe(false)
+})
+
+it('Skill 编辑修改内容后关闭会提示放弃确认，未修改则直接关闭', async () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <SkillsSettings initialTab="installed" />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  const editBtn = await screen.findByRole('button', { name: 'menu_edit' })
+  fireEvent.click(editBtn)
+  await screen.findByLabelText('SKILL.md')
+  fireEvent.click(screen.getByText('list_cancel'))
+  await waitFor(() => expect(screen.queryByLabelText('SKILL.md')).toBeNull())
+
+  fireEvent.click(editBtn)
+  const dirtyTextarea = await screen.findByLabelText('SKILL.md')
+  fireEvent.change(dirtyTextarea, { target: { value: '# Original\nunsaved paragraph' } })
+  fireEvent.click(screen.getByText('list_cancel'))
+  expect(await screen.findByText('skillUI_discardDesc')).toBeInTheDocument()
+  expect(screen.getByLabelText('SKILL.md')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('translateUI_discard'))
+  await waitFor(() => expect(screen.queryByLabelText('SKILL.md')).toBeNull())
 })

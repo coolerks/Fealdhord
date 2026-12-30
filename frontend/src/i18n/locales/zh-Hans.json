@@ -3507,5 +3507,6 @@
   "mcpUI_MCPOAuthTimeout": "OAuth 授权超时，请重试。",
   "mcpUI_MCPOAuthRequired": "需要重新在浏览器中完成 OAuth 授权。",
   "mcpUI_MCPOAuthFailed": "OAuth 授权未完成，请检查服务端配置后重试。",
-  "mcpUI_MCPOAuthCallbackListenFailed": "无法监听本地回环回调端口，请检查防火墙设置后重试。"
+  "mcpUI_MCPOAuthCallbackListenFailed": "无法监听本地回环回调端口，请检查防火墙设置后重试。",
+  "skillUI_discardDesc": "当前 Skill 的编辑内容尚未保存，关闭后将丢失这些修改。"
 }

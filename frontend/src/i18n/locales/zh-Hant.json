@@ -3507,5 +3507,6 @@
   "mcpUI_MCPOAuthTimeout": "OAuth 授權逾時，請重試。",
   "mcpUI_MCPOAuthRequired": "需要重新在瀏覽器中完成 OAuth 授權。",
   "mcpUI_MCPOAuthFailed": "OAuth 授權未完成，請檢查伺服器設定後重試。",
-  "mcpUI_MCPOAuthCallbackListenFailed": "無法監聽本機回環回呼連接埠，請檢查防火牆設定後重試。"
+  "mcpUI_MCPOAuthCallbackListenFailed": "無法監聽本機回環回呼連接埠，請檢查防火牆設定後重試。",
+  "skillUI_discardDesc": "目前 Skill 的編輯內容尚未儲存，關閉後將遺失這些修改。"
 }

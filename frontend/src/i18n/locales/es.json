@@ -3520,5 +3520,6 @@
   "mcpUI_MCPOAuthTimeout": "Se agotó el tiempo de autorización OAuth. Inténtalo de nuevo.",
   "mcpUI_MCPOAuthRequired": "Se requiere completar la autorización OAuth en el navegador.",
   "mcpUI_MCPOAuthFailed": "La autorización OAuth no se completó. Revisa la configuración del servidor e inténtalo de nuevo.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "No se pudo abrir un puerto local de callback. Revisa la configuración del cortafuegos e inténtalo de nuevo."
+  "mcpUI_MCPOAuthCallbackListenFailed": "No se pudo abrir un puerto local de callback. Revisa la configuración del cortafuegos e inténtalo de nuevo.",
+  "skillUI_discardDesc": "Los cambios en este Skill no se han guardado y se perderán si cierras ahora."
 }

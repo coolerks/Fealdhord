@@ -39,6 +39,7 @@ import type { Article } from '@/lib/library'
 import { ArticleViewTransition } from '@/features/articles/ArticleViewTransition'
 import { Reader, ReaderEmpty } from '@/features/reader/Reader'
 import { useWorkspace } from '@/stores/workspace'
+import { closeActiveSettingsOverlay } from '@/features/settings/settings-header-context'
 import { desktopPlatform, effectiveMotion, useMediaQuery } from '@/lib/environment'
 import { animateWorkspaceEntry } from '@/lib/workspace-motion'
 import { DURATION_FAST_EXIT, DURATION_NORMAL, DURATION_NORMAL_EXIT, DURATION_SUBTLE, EASE_EXIT, EASE_EXIT_CSS, EASE_STANDARD, EXIT_RATIO, SPRING_GENTLE, durationMs } from '@/lib/motion-tokens'
@@ -556,7 +557,9 @@ export function Shell() {
         if (settings.settingsPresentation === 'full' && event.key === 'Escape' &&
           !(event.target instanceof Element && event.target.closest('[role=dialog], [role=menu]'))) {
           event.preventDefault()
-          settings.closeSettings()
+          if (!closeActiveSettingsOverlay()) {
+            settings.closeSettings()
+          }
         }
         return
       }

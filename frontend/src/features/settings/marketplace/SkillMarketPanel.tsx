@@ -204,7 +204,7 @@ export function SkillMarketPanel({
         </SettingCard>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @xl:grid-cols-2">
             {items.map(item => {
               const hasUpdate = Boolean(item.hasUpdate || updatedSourceIds?.has(item.id))
               const installable = canInstallMarketSkill(item.source, item.installable)
@@ -337,6 +337,7 @@ export function SkillMarketPanel({
       <SettingsDetailOverlay
         open={Boolean(installTarget)}
         detailKey={installTarget ? `${installTarget.source}/${installTarget.skillId}` : ''}
+        onClose={() => setInstallTarget(null)}
       >
         {installTarget && (
           <SkillMarketDetailView

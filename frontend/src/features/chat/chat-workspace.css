@@ -68,8 +68,8 @@
   --chat-column: 48rem;
   --chat-gutter: clamp(12px, 4cqw, 36px);
   --chat-scrollbar-inset: 0px;
-  --chat-composer-overlap: 18px;
-  --chat-timeline-inset: calc(var(--chat-composer-overlap) + 14px);
+  --chat-composer-overlap: 4px;
+  --chat-timeline-inset: calc(var(--chat-composer-overlap) + 28px);
 }
 
 .chat-session[data-empty=true] {
@@ -102,6 +102,16 @@
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
+}
+
+.chat-session:not([data-empty=true]) .chat-timeline-viewport::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 28px;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(to bottom, transparent, var(--background));
 }
 
 .chat-timeline {

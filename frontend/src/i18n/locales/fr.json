@@ -3520,5 +3520,6 @@
   "mcpUI_MCPOAuthTimeout": "L'autorisation OAuth a expiré. Veuillez réessayer.",
   "mcpUI_MCPOAuthRequired": "Une autorisation OAuth dans le navigateur est requise.",
   "mcpUI_MCPOAuthFailed": "L'autorisation OAuth n'a pas abouti. Vérifiez les paramètres du serveur et réessayez.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "Impossible d'ouvrir un port de rappel local. Vérifiez votre pare-feu et réessayez."
+  "mcpUI_MCPOAuthCallbackListenFailed": "Impossible d'ouvrir un port de rappel local. Vérifiez votre pare-feu et réessayez.",
+  "skillUI_discardDesc": "Vos modifications de ce Skill ne sont pas enregistrées et seront perdues si vous fermez maintenant."
 }

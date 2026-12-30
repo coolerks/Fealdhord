@@ -3507,5 +3507,6 @@
   "mcpUI_MCPOAuthTimeout": "OAuth 認可がタイムアウトしました。もう一度お試しください。",
   "mcpUI_MCPOAuthRequired": "ブラウザでの OAuth 認可が必要です。",
   "mcpUI_MCPOAuthFailed": "OAuth 認可が完了しませんでした。サーバー設定を確認して再試行してください。",
-  "mcpUI_MCPOAuthCallbackListenFailed": "ローカルループバックのコールバックポートを開けませんでした。ファイアウォール設定を確認してください。"
+  "mcpUI_MCPOAuthCallbackListenFailed": "ローカルループバックのコールバックポートを開けませんでした。ファイアウォール設定を確認してください。",
+  "skillUI_discardDesc": "この Skill への変更はまだ保存されていません。閉じると変更は失われます。"
 }

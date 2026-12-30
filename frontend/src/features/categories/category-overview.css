@@ -171,11 +171,12 @@ html[data-motion=subtle] .edition-headline-arrow { transform: none; }
   }
 }
 @container (max-width: 660px) {
-  .edition-content { width: 100%; padding-bottom: 56px; }
+  .edition-content { width: 100%; padding-bottom: 108px; }
   .edition-landscape {
-    width: min(100%, 310px);
-    height: 114px;
-    mask-image: linear-gradient(transparent 10%, black 74%), linear-gradient(to right, transparent, black 60%);
+    width: min(100%, 300px);
+    height: 96px;
+    opacity: 0.9;
+    mask-image: linear-gradient(transparent 12%, black 85%), linear-gradient(to right, transparent 4%, black 52%);
   }
 }
 .edition-bar[data-slot=button] {

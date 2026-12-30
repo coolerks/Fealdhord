@@ -68,7 +68,11 @@ import { AboutPanel } from './AboutPanel'
 import { LogSettings } from './LogSettings'
 import { NetworkProxySettings } from './NetworkProxySettings'
 import { BackupRestoreSettings } from './BackupRestoreSettings'
-import { SettingsOverlayContext } from './settings-header-context'
+import {
+  SettingsOverlayContext,
+  createOverlayStackManager,
+  registerGlobalOverlayCloser,
+} from './settings-header-context'
 
 const NotificationSettings = lazy(() => import('./NotificationSettings').then(module => ({ default: module.NotificationSettings })))
 
@@ -317,9 +321,22 @@ export function SettingsDialog({ sidebar, motionMode }: {
     return animateEntry()
   }, [fullscreen, sidebar])
   const [overlayHost, setOverlayHost] = useState<HTMLDivElement | null>(null)
+  const [overlayCount, setOverlayCount] = useState(0)
+  const overlayManager = useMemo(() => createOverlayStackManager(setOverlayCount), [])
+  useEffect(
+    () => registerGlobalOverlayCloser(overlayManager.closeTopOverlay),
+    [overlayManager],
+  )
+  const hasOverlay = overlayCount > 0
   const overlayContextValue = useMemo(
-    () => ({ overlayHost, fullscreen }),
-    [overlayHost, fullscreen],
+    () => ({
+      overlayHost,
+      fullscreen,
+      hasOverlay,
+      registerOverlay: overlayManager.registerOverlay,
+      closeTopOverlay: overlayManager.closeTopOverlay,
+    }),
+    [overlayHost, fullscreen, hasOverlay, overlayManager],
   )
 
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
@@ -471,9 +488,18 @@ export function SettingsDialog({ sidebar, motionMode }: {
     (preferences.default_theme_density && preferences.default_theme_density !== 'default') ||
     (showWindowMaterialToggle && preferences.window_translucent_material === false)
 
-  const body = <section ref={attachContent} className="settings-body" data-platform={platform} aria-label={title} />
+  const body = (
+    <section
+      ref={attachContent}
+      className="settings-body"
+      data-platform={platform}
+      aria-label={title}
+      inert={hasOverlay}
+      aria-hidden={hasOverlay || undefined}
+    />
+  )
   const content = createPortal(
-    <div className="space-y-6">
+    <div className="@container space-y-6">
       {tab === 'general' && <>
         <SettingSection title={t('general_window')}>
           <SettingCard>
@@ -1001,7 +1027,16 @@ export function SettingsDialog({ sidebar, motionMode }: {
       </main>
     </> : (
       <Dialog open onOpenChange={value => { if (!value) close() }}>
-        <DialogContent aria-describedby={undefined} className="settings-dialog" onCloseAutoFocus={event => event.preventDefault()}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="settings-dialog"
+          onCloseAutoFocus={event => event.preventDefault()}
+          onEscapeKeyDown={event => {
+            if (overlayManager.closeTopOverlay()) {
+              event.preventDefault()
+            }
+          }}
+        >
           <DialogHeader><div className="flex items-center gap-2">{toggle}<DialogTitle>{t('settings')}</DialogTitle></div></DialogHeader>
           <div className="settings-expand">
             <SemanticButton icon={Maximize} meaning="maximize" label={t('general_fullscreen')}

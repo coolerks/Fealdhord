@@ -3520,5 +3520,6 @@
   "mcpUI_MCPOAuthTimeout": "OAuth authorization timed out. Please try again.",
   "mcpUI_MCPOAuthRequired": "Browser OAuth authorization is required.",
   "mcpUI_MCPOAuthFailed": "OAuth authorization did not complete. Check the server settings and try again.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "Could not open a local loopback callback port. Check your firewall settings and try again."
+  "mcpUI_MCPOAuthCallbackListenFailed": "Could not open a local loopback callback port. Check your firewall settings and try again.",
+  "skillUI_discardDesc": "Your changes to this skill have not been saved and will be lost if you close now."
 }

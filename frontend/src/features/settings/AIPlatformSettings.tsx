@@ -227,53 +227,77 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
   }
 
   return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-1.5">
-        <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
-          <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
-          <TabsTrigger value="connections">
-            {uiText('market_mcpConnectionsTab')}
-            {(clients.data?.length ?? 0) > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
-                {clients.data!.length}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
-        </ChoiceTabs>
-        {activeTab === 'market' && (
-          <MarketSourceHelp
-            staleMessage={marketStale ? uiText('market_staleCache') : undefined}
-            sources={
-              marketProvider === 'featured'
-                ? [{ label: 'ravitemer/mcp-registry', url: 'https://github.com/ravitemer/mcp-registry' }]
-                : [{ label: 'registry.modelcontextprotocol.io', url: 'https://registry.modelcontextprotocol.io' }]
-            }
-          />
-        )}
+    <div className="space-y-3">
+      {/* 一级页签与来源提示独立顶行，与 Skills 页保持一致的层级结构 */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <ChoiceTabs value={activeTab} onValueChange={v => setActiveTab(v as 'market' | 'connections' | 'server')}>
+            <TabsTrigger value="market">{uiText('market_mcpTab')}</TabsTrigger>
+            <TabsTrigger value="connections">
+              {uiText('market_mcpConnectionsTab')}
+              {(clients.data?.length ?? 0) > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground/[0.08] px-1 text-[11px] font-medium leading-none tabular-nums">
+                  {clients.data!.length}
+                </span>
+              )}
+            </TabsTrigger>
+            <TabsTrigger value="server">{uiText('market_mcpServerTab')}</TabsTrigger>
+          </ChoiceTabs>
+          {activeTab === 'market' && (
+            <MarketSourceHelp
+              staleMessage={marketStale ? uiText('market_staleCache') : undefined}
+              sources={
+                marketProvider === 'featured'
+                  ? [{ label: 'ravitemer/mcp-registry', url: 'https://github.com/ravitemer/mcp-registry' }]
+                  : [{ label: 'registry.modelcontextprotocol.io', url: 'https://registry.modelcontextprotocol.io' }]
+              }
+            />
+          )}
+        </div>
       </div>
 
+      {/* 市场内次级工具栏：来源切换与翻译/刷新视觉分层，避免三套等权分段条横向挤压 */}
       {activeTab === 'market' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <ChoiceTabs value={marketProvider} onValueChange={v => setMarketProvider(v as 'featured' | 'official')}>
-            <TabsTrigger value="featured" className="px-2.5 text-xs">{uiText('market_featuredTab')}</TabsTrigger>
-            <TabsTrigger value="official" className="px-2.5 text-xs">{uiText('market_officialTab')}</TabsTrigger>
-          </ChoiceTabs>
-          <MarketTranslationModeSwitch />
-          {marketProvider === 'featured' && (
-            <SimpleTooltip content={uiText('market_refresh')}>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="outline"
-                aria-label={uiText('market_refresh')}
-                disabled={marketFetching}
-                onClick={() => setMarketRefreshSignal(v => v + 1)}
-              >
-                <RefreshCw className={marketFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
-              </Button>
-            </SimpleTooltip>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+          <div role="tablist" aria-label={uiText('market_mcpTab')} className="inline-flex items-center gap-1">
+            {(['featured', 'official'] as const).map(id => {
+              const active = marketProvider === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMarketProvider(id)}
+                  className={cn(
+                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-primary/10 text-foreground'
+                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                  )}
+                >
+                  {id === 'featured' ? uiText('market_featuredTab') : uiText('market_officialTab')}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <MarketTranslationModeSwitch />
+            {marketProvider === 'featured' && (
+              <SimpleTooltip content={uiText('market_refresh')}>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="outline"
+                  aria-label={uiText('market_refresh')}
+                  disabled={marketFetching}
+                  onClick={() => setMarketRefreshSignal(v => v + 1)}
+                >
+                  <RefreshCw className={marketFetching ? 'size-3.5 animate-spin' : 'size-3.5'} />
+                </Button>
+              </SimpleTooltip>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -774,7 +798,10 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const cache = useQueryClient()
   const [activeTab, setActiveTab] = useState<'market' | 'installed'>(initialTab)
   const skills = useQuery({ queryKey: skillsKey, queryFn: () => api.Skills(), retry: false })
-  const [skill, setSkill] = useState<Pick<Skill, 'name' | 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'> | null>(null)
+  type EditableSkill = Pick<Skill, 'name' | 'markdown' | 'enabled' | 'resources' | 'importId' | 'revision' | 'icon' | 'color' | 'builtin'>
+  const [skill, setSkill] = useState<EditableSkill | null>(null)
+  const [skillInitial, setSkillInitial] = useState<{ markdown: string; icon: string; color: string } | null>(null)
+  const [confirmDiscardSkill, setConfirmDiscardSkill] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
@@ -830,10 +857,41 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     ? errorKey ? uiText(errorKey) : uiText('skillUI_error', { reason: skillError || uiText('skillUI_check') })
     : undefined
 
+  function openSkillEditor(next: EditableSkill) {
+    setConfirmDiscardSkill(false)
+    setSkill(next)
+    setSkillInitial({
+      markdown: next.markdown,
+      icon: next.icon ?? '',
+      color: next.color ?? '',
+    })
+  }
+
+  const isSkillDirty = Boolean(
+    skill &&
+    !skill.builtin &&
+    skillInitial &&
+    (skill.markdown !== skillInitial.markdown ||
+      (skill.icon ?? '') !== skillInitial.icon ||
+      (skill.color ?? '') !== skillInitial.color ||
+      Boolean(skill.importId)),
+  )
+
   function closeEditor() {
     if (skill?.importId) void api.CancelSkillImport(skill.importId)
+    setConfirmDiscardSkill(false)
     setSkill(null)
+    setSkillInitial(null)
     mutation.reset()
+  }
+
+  function requestCloseEditor() {
+    if (busy) return
+    if (isSkillDirty) {
+      setConfirmDiscardSkill(true)
+      return
+    }
+    closeEditor()
   }
 
   return <div className="space-y-4">
@@ -859,7 +917,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
         updatedSourceIds={updatedSourceIds}
         onFallbackImport={() => {
           setActiveTab('installed')
-          mutation.mutate(async () => { setSkill(await api.ImportSkill()) })
+          mutation.mutate(async () => { openSkillEditor(await api.ImportSkill()) })
         }}
       />
     )}
@@ -875,11 +933,11 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
               {checkingUpdates ? uiText('market_checkingUpdates') : uiText('market_checkUpdates')}
             </Button>
           )}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => mutation.mutate(async () => { setSkill(await api.ImportSkill()) })}>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => mutation.mutate(async () => { openSkillEditor(await api.ImportSkill()) })}>
             <AnimatedGlyph meaning="upload" />{uiText('skillUI_import')}
           </Button>
           <Button size="sm" variant="outline" disabled={busy || skills.isPending}
-            onClick={() => { mutation.reset(); setSkill(newSkillDraft(skills.data ?? [])) }}>
+            onClick={() => { mutation.reset(); openSkillEditor(newSkillDraft(skills.data ?? [])) }}>
             <AnimatedGlyph meaning="plus" />{uiText('skillUI_add')}
           </Button>
         </>
@@ -958,7 +1016,7 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                   variant="ghost"
                   disabled={busy}
                   aria-label={item.builtin ? uiText('feedback_view') : uiText('menu_edit')}
-                  onClick={() => mutation.mutate(async () => setSkill(await api.SkillDetails(item.name)))}
+                  onClick={() => mutation.mutate(async () => openSkillEditor(await api.SkillDetails(item.name)))}
                 >
                   {item.builtin ? <Eye className="size-3.5" /> : <Pencil className="size-3.5" />}
                 </Button>
@@ -1005,9 +1063,24 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
       }}
     />
 
-    <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open && !busy) closeEditor() }}>
+    <Dialog open={Boolean(skill)} onOpenChange={open => { if (!open && !busy) requestCloseEditor() }}>
       {skill && (
-        <DialogContent aria-describedby={undefined} className={skill.resources?.length ? 'sm:max-w-4xl' : 'sm:max-w-2xl'}>
+        <DialogContent
+          aria-describedby={undefined}
+          className={skill.resources?.length ? 'sm:max-w-4xl' : 'sm:max-w-2xl'}
+          onPointerDownOutside={event => {
+            if (isSkillDirty) {
+              event.preventDefault()
+              setConfirmDiscardSkill(true)
+            }
+          }}
+          onEscapeKeyDown={event => {
+            if (isSkillDirty) {
+              event.preventDefault()
+              setConfirmDiscardSkill(true)
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{skill.builtin ? uiText('skillUI_builtin') : uiText('skillUI_edit')}</DialogTitle>
           </DialogHeader>
@@ -1020,7 +1093,9 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
             mutation.mutate(async () => {
               const { markdown, enabled, importId, revision, icon, color } = skill
               await api.SaveSkillPackage({ name: '', description: '', tools: [], markdown, enabled, importId, revision, icon, color })
+              setConfirmDiscardSkill(false)
               setSkill(null)
+              setSkillInitial(null)
             })
           }}>
             <DialogBody>
@@ -1066,13 +1141,22 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
               </FieldGroup>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={closeEditor}>{skill.builtin ? uiText('common_close') : uiText('list_cancel')}</Button>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={requestCloseEditor}>{skill.builtin ? uiText('common_close') : uiText('list_cancel')}</Button>
               {!skill.builtin && <Button type="submit" size="sm" disabled={busy}>{uiText('skillUI_save')}</Button>}
             </DialogFooter>
           </form>
         </DialogContent>
       )}
     </Dialog>
+
+    <ConfirmDialog
+      open={confirmDiscardSkill}
+      title={uiText('font_unsaved')}
+      description={uiText('skillUI_discardDesc')}
+      confirmLabel={uiText('translateUI_discard')}
+      onOpenChange={setConfirmDiscardSkill}
+      onConfirm={closeEditor}
+    />
 
     <ConfirmDialog
       open={Boolean(deleting)}

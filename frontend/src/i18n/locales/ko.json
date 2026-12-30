@@ -3507,5 +3507,6 @@
   "mcpUI_MCPOAuthTimeout": "OAuth 인증 시간이 초과되었습니다. 다시 시도해 주세요.",
   "mcpUI_MCPOAuthRequired": "브라우저에서 OAuth 인증을 다시 완료해야 합니다.",
   "mcpUI_MCPOAuthFailed": "OAuth 인증이 완료되지 않았습니다. 서버 설정을 확인한 후 다시 시도해 주세요.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "로컬 루프백 콜백 포트를 열 수 없습니다. 방화벽 설정을 확인한 후 다시 시도해 주세요."
+  "mcpUI_MCPOAuthCallbackListenFailed": "로컬 루프백 콜백 포트를 열 수 없습니다. 방화벽 설정을 확인한 후 다시 시도해 주세요.",
+  "skillUI_discardDesc": "이 Skill의 변경 내용이 저장되지 않았습니다. 닫으면 수정 사항이 사라집니다."
 }

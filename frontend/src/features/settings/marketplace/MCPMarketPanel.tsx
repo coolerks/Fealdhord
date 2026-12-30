@@ -340,12 +340,12 @@ export function MCPMarketPanel({
 
   return (
     <div className="space-y-4">
-      {/* 搜索与筛选合并为紧凑单行 */}
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="relative">
+      {/* 搜索与筛选按容器宽度自适应：窄/中等容器下搜索框独占一行，筛选组整齐排布在下一行 */}
+      <div className="grid gap-2 @3xl:grid-cols-[minmax(220px,1fr)_auto]">
+        <div className="relative min-w-0">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pr-8 pl-9"
+            className="w-full pr-8 pl-9"
             placeholder={uiText('market_searchMCP')}
             value={searchInput}
             onChange={e => setSearchInput(e.target.value)}
@@ -416,7 +416,7 @@ export function MCPMarketPanel({
         </SettingCard>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @xl:grid-cols-2">
             {items.map(item => (
               <MCPMarketCard
                 key={`${item.provider}:${item.id}`}
@@ -443,6 +443,7 @@ export function MCPMarketPanel({
       <SettingsDetailOverlay
         open={Boolean(installTarget)}
         detailKey={installTarget ? `${installTarget.provider}:${installTarget.serverId}` : ''}
+        onClose={() => setInstallTarget(null)}
       >
         {installTarget && (
           <MCPMarketDetailView

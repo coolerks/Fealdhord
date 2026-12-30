@@ -311,7 +311,7 @@ export function StatsPanel() {
       )}
 
       {/* 核心指标卡 */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
         <MetricCard
           icon={<Clock className="size-3.5" />}
           label={uiText('statsPanel_total')}

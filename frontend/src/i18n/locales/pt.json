@@ -3520,5 +3520,6 @@
   "mcpUI_MCPOAuthTimeout": "A autorização OAuth expirou. Tente novamente.",
   "mcpUI_MCPOAuthRequired": "É necessário concluir a autorização OAuth no navegador.",
   "mcpUI_MCPOAuthFailed": "A autorização OAuth não foi concluída. Verifique as configurações do servidor e tente novamente.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "Não foi possível abrir uma porta local de retorno. Verifique o firewall e tente novamente."
+  "mcpUI_MCPOAuthCallbackListenFailed": "Não foi possível abrir uma porta local de retorno. Verifique o firewall e tente novamente.",
+  "skillUI_discardDesc": "Suas alterações neste Skill não foram salvas e serão perdidas se você fechar agora."
 }

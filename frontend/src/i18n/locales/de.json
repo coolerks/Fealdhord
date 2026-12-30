@@ -3520,5 +3520,6 @@
   "mcpUI_MCPOAuthTimeout": "Zeitüberschreitung bei der OAuth-Autorisierung. Bitte erneut versuchen.",
   "mcpUI_MCPOAuthRequired": "Eine OAuth-Autorisierung im Browser ist erforderlich.",
   "mcpUI_MCPOAuthFailed": "Die OAuth-Autorisierung wurde nicht abgeschlossen. Prüfe die Servereinstellungen und versuche es erneut.",
-  "mcpUI_MCPOAuthCallbackListenFailed": "Lokaler Loopback-Callback-Port konnte nicht geöffnet werden. Prüfe die Firewall-Einstellungen und versuche es erneut."
+  "mcpUI_MCPOAuthCallbackListenFailed": "Lokaler Loopback-Callback-Port konnte nicht geöffnet werden. Prüfe die Firewall-Einstellungen und versuche es erneut.",
+  "skillUI_discardDesc": "Ihre Änderungen an diesem Skill wurden nicht gespeichert und gehen beim Schließen verloren."
 }

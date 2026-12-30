@@ -79,7 +79,7 @@ export function OnboardingDialog() {
           onInteractOutside={event => event.preventDefault()}
         >
           {/* 左侧步骤导航栏 */}
-          <aside className="hidden w-54 shrink-0 flex-col border-r border-border/70 bg-muted/35 sm:flex">
+          <aside className="hidden w-54 shrink-0 flex-col border-r border-border/70 bg-muted/35 md:flex">
             <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
               <img src={appIcon} alt="" className="size-7 rounded-lg shadow-xs" />
               <div className="min-w-0">
