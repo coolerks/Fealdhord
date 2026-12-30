@@ -212,6 +212,7 @@ export function SkillFileTreeViewer({
           <SimpleTooltip content={node.path} side="right">
             <button
               type="button"
+              aria-current={active || undefined}
               onClick={() => void selectFile(node.path)}
               style={{ paddingLeft }}
               className={cn(

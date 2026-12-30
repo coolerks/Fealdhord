@@ -201,7 +201,7 @@ export function SettingsDetailOverlay({
         active === document.body ||
         active === document.documentElement ||
         (overlayHost !== null && overlayHost.contains(active)) ||
-        Boolean(active.closest('[role=dialog]'))
+        active === overlayHost?.closest('[role=dialog]')
       if (shouldRestore) {
         restore.focus({ preventScroll: true })
       }

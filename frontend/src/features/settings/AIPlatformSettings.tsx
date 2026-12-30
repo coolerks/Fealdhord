@@ -816,7 +816,8 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const [confirmDiscardSkill, setConfirmDiscardSkill] = useState(false)
   const skillEditorTrigger = useRef<HTMLElement | null>(null)
   const pendingSkillFocus = useRef<HTMLElement | null>(null)
-  const skillMarkdownRef = useRef<HTMLTextAreaElement | null>(null)
+  const skillFormRef = useRef<HTMLFormElement | null>(null)
+  const editorSession = useRef(0)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
@@ -877,12 +878,16 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
     const target = pendingSkillFocus.current
     if (!target) return
     pendingSkillFocus.current = null
+    const active = document.activeElement
+    if (active && active !== document.body && active !== document.documentElement && !active.matches('[role=dialog]')) return
     if (target.isConnected && !target.closest('[inert]')) {
       target.focus({ preventScroll: true })
     }
   }, [busy, skill])
 
   function openSkillEditor(next: EditableSkill, trigger?: HTMLElement | null) {
+    editorSession.current++
+    pendingSkillFocus.current = null
     if (trigger) {
       skillEditorTrigger.current = trigger
     } else if (document.activeElement instanceof HTMLElement) {
@@ -908,6 +913,8 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   )
 
   function closeEditor() {
+    if (busy) return
+    editorSession.current++
     if (skill?.importId) void api.CancelSkillImport(skill.importId)
     setConfirmDiscardSkill(false)
     setSkill(null)
@@ -1115,31 +1122,25 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
               trigger.focus({ preventScroll: true })
             }
           }}
-          onPointerDownOutside={event => {
-            if (isSkillDirty) {
-              event.preventDefault()
-              setConfirmDiscardSkill(true)
-            }
-          }}
-          onEscapeKeyDown={event => {
-            if (isSkillDirty) {
-              event.preventDefault()
-              setConfirmDiscardSkill(true)
-            }
-          }}
+          showCloseButton={!busy}
+          onPointerDownOutside={event => { if (busy) event.preventDefault() }}
+          onEscapeKeyDown={event => { if (busy) event.preventDefault() }}
         >
           <DialogHeader>
             <DialogTitle>{skill.builtin ? uiText('skillUI_builtin') : uiText('skillUI_edit')}</DialogTitle>
           </DialogHeader>
-          <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
+          <form ref={skillFormRef} className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
             event.preventDefault()
+            if (busy || confirmDiscardSkill) return
             if (skill.builtin) {
               closeEditor()
               return
             }
+            const session = editorSession.current
             mutation.mutate(async () => {
               const { markdown, enabled, importId, revision, icon, color } = skill
               await api.SaveSkillPackage({ name: '', description: '', tools: [], markdown, enabled, importId, revision, icon, color })
+              if (session !== editorSession.current) return
               setConfirmDiscardSkill(false)
               setSkill(null)
               setSkillInitial(null)
@@ -1174,7 +1175,6 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                 <Field>
                   <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
                   <Textarea
-                    ref={skillMarkdownRef}
                     id="ai-skill-markdown"
                     className="min-h-[260px] max-h-[55vh] field-sizing-fixed font-mono text-xs leading-relaxed"
                     rows={12}
@@ -1200,13 +1200,16 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
 
     <ConfirmDialog
       open={confirmDiscardSkill}
+      busy={busy}
       title={uiText('font_unsaved')}
       description={uiText('skillUI_discardDesc')}
       confirmLabel={uiText('translateUI_discard')}
       onOpenChange={setConfirmDiscardSkill}
       onCloseAutoFocus={event => {
         if (!skill) return
-        const target = skillMarkdownRef.current
+        const form = skillFormRef.current
+        const target = form?.querySelector<HTMLElement>('#ai-skill-markdown') ??
+          form?.querySelector<HTMLElement>('[aria-current="true"]')
         if (target && target.isConnected) {
           event.preventDefault()
           target.focus({ preventScroll: true })

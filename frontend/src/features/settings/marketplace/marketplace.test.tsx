@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   getMCPDetail: vi.fn(),
   check: vi.fn(),
   saveSkill: vi.fn(),
+  details: vi.fn(),
   translate: vi.fn(),
   settings: undefined as { translationEngine: string; translationTargetLang: string } | undefined,
 }))
@@ -37,7 +38,7 @@ vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/ap
   GetMCPMarketServer: mocks.getMCPDetail,
   CheckSkillUpdates: mocks.check,
   Skills: async () => [{ name: 'demo', description: 'sample', markdown: 'x', source: { id: 'a/b/c' }, enabled: true }],
-  SkillDetails: async () => ({ name: 'demo', description: 'sample', markdown: '# Original', enabled: true, builtin: false }),
+  SkillDetails: async () => mocks.details() ?? ({ name: 'demo', description: 'sample', markdown: '# Original', enabled: true, builtin: false }),
   SaveSkillPackage: mocks.saveSkill,
   MCPClients: async () => [],
   MCPServer: async () => ({ url: '', config: { port: 8769, tools: [] } }),
@@ -175,6 +176,7 @@ it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', (
         registerOverlay: manager.registerOverlay,
         closeTopOverlay: manager.closeTopOverlay,
       }}>
+        <input aria-label="settings-search" />
         <section data-testid="underlay" inert={count > 0} aria-hidden={count > 0 || undefined}>
           <button type="button" onClick={() => setOpen(true)}>open-detail</button>
         </section>
@@ -185,7 +187,7 @@ it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', (
       </SettingsOverlayContext.Provider>
     )
   }
-  const view = render(<Harness />)
+  const view = render(<div role="dialog"><Harness /></div>)
   const openBtn = screen.getByText('open-detail')
   openBtn.focus()
   expect(document.activeElement).toBe(openBtn)
@@ -204,6 +206,12 @@ it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', (
   expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
   expect(document.activeElement).toBe(openBtn)
   expect(closeActiveSettingsOverlay()).toBe(false)
+
+  fireEvent.click(openBtn)
+  const search = screen.getByLabelText('settings-search')
+  search.focus()
+  act(() => { closeActiveSettingsOverlay() })
+  expect(search).toHaveFocus()
 })
 
 it('Skill 编辑修改内容后关闭会提示放弃确认，未修改则直接关闭', async () => {
@@ -303,6 +311,12 @@ it('Skill 保存期间禁止修改正文，保存成功后自动将焦点归还�
   // 保存期间文本框处于只读禁用态，拒绝后续修改
   await waitFor(() => expect(textarea).toBeDisabled())
   expect(textarea).toHaveAttribute('readonly')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' })
+  expect(screen.queryByText('skillUI_discardDesc')).toBeNull()
+  expect(screen.getByText('list_cancel')).toBeDisabled()
+  expect(editBtn).toBeDisabled()
+  expect(mocks.saveSkill).toHaveBeenCalledTimes(1)
 
   await act(async () => {
     resolveSave?.()
@@ -326,4 +340,47 @@ it('MCP 市场来源标签支持左右方向键切换', async () => {
   expect(featuredTab).toHaveAttribute('aria-selected', 'true')
   fireEvent.keyDown(featuredTab, { key: 'ArrowRight' })
   await waitFor(() => expect(officialTab).toHaveAttribute('aria-selected', 'true'))
+})
+
+it('多文件 Skill 取消放弃后焦点回到正文并保留草稿', async () => {
+  mocks.details.mockReturnValueOnce({
+    name: 'demo', markdown: '# Original', enabled: true, resources: [{ path: 'notes.txt', size: 5 }],
+  })
+  render(<QueryClientProvider client={new QueryClient()}>
+    <TooltipProvider><SkillsSettings initialTab="installed" /></TooltipProvider>
+  </QueryClientProvider>)
+  fireEvent.click(await screen.findByRole('button', { name: 'menu_edit' }))
+  const editor = await screen.findByRole('textbox', { name: 'SKILL.md' })
+  fireEvent.change(editor, { target: { value: '保留这段草稿' } })
+  fireEvent.click(screen.getByText('list_cancel'))
+  await screen.findByText('skillUI_discardDesc')
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await waitFor(() => expect(editor).toHaveFocus())
+  expect(editor).toHaveValue('保留这段草稿')
+})
+
+it('Skill 保存后的列表刷新结束时保留用户已经选择的搜索框', async () => {
+  const client = new QueryClient()
+  render(<QueryClientProvider client={client}>
+    <TooltipProvider>
+      <input aria-label="settings-search" />
+      <SkillsSettings initialTab="installed" />
+    </TooltipProvider>
+  </QueryClientProvider>)
+  const edit = await screen.findByRole('button', { name: 'menu_edit' })
+  fireEvent.click(edit)
+  const editor = await screen.findByLabelText('SKILL.md')
+  await waitFor(() => expect(editor).toBeEnabled())
+  let finishRefresh!: () => void
+  const refresh = new Promise<void>(resolve => { finishRefresh = resolve })
+  vi.spyOn(client, 'invalidateQueries').mockReturnValueOnce(refresh)
+  fireEvent.change(editor, { target: { value: 'draft' } })
+  fireEvent.click(screen.getByText('skillUI_save'))
+  await waitFor(() => expect(editor).not.toBeInTheDocument())
+  expect(edit).toBeDisabled()
+  const search = screen.getByLabelText('settings-search')
+  search.focus()
+  await act(async () => { finishRefresh() })
+  await waitFor(() => expect(edit).toBeEnabled())
+  expect(search).toHaveFocus()
 })
