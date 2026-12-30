@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/coolerks/Fealdhord/internal/netproxy"
+	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -38,7 +39,7 @@ func (t *mcpHTTPTransport) RoundTrip(request *http.Request) (*http.Response, err
 	return response, err
 }
 
-func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.StreamableClientTransport, *mcpHTTPTransport, error) {
+func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets, oauthHandler auth.OAuthHandler) (*mcp.StreamableClientTransport, *mcpHTTPTransport, error) {
 	endpoint, err := safeEndpoint(config.Endpoint)
 	if err != nil {
 		return nil, nil, err
@@ -46,7 +47,7 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.Strea
 	if config.SkipTLSVerify && endpoint.Scheme != "https" {
 		return nil, nil, errClientConfig
 	}
-	hasCredentials := secrets.Bearer != ""
+	hasCredentials := secrets.Bearer != "" || config.AuthMode == "oauth"
 	for _, value := range secrets.Headers {
 		hasCredentials = hasCredentials || value != ""
 	}
@@ -83,7 +84,9 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.Strea
 		retries = -1 // The MCP SDK uses zero for its own default.
 	}
 	return &mcp.StreamableClientTransport{
-		Endpoint: endpoint.String(), MaxRetries: retries,
+		Endpoint:     endpoint.String(),
+		MaxRetries:   retries,
+		OAuthHandler: oauthHandler,
 		HTTPClient: &http.Client{
 			Transport:     httpTransport,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -91,7 +94,7 @@ func newMCPHTTPTransport(config ClientConfig, secrets clientSecrets) (*mcp.Strea
 	}, httpTransport, nil
 }
 
-func openMCPClient(ctx context.Context, config ClientConfig, secrets clientSecrets, log *clientLogBuffer) (*clientConnection, error) {
+func (a *Platform) openMCPClient(ctx context.Context, config ClientConfig, secrets *clientSecrets, log *clientLogBuffer) (*clientConnection, error) {
 	if log != nil {
 		if config.Command == "" {
 			return nil, errClientConfig
@@ -130,14 +133,31 @@ func openMCPClient(ctx context.Context, config ClientConfig, secrets clientSecre
 		return discoverMCPClient(attempt, session, config, log)
 	}
 	client := mcp.NewClient(&mcp.Implementation{Name: "Fealdhord", Version: "1"}, nil)
+	interactiveOAuth := config.AuthMode == "oauth" && config.AttemptID != "" && (secrets.OAuth == nil || config.OAuthForceLogin)
 	for retry := 0; ; retry++ {
-		attempt, cancel := toolDeadline(ctx, config.ConnectionTimeout)
-		transport, httpTransport, err := newMCPHTTPTransport(config, secrets)
+		timeoutSec := config.ConnectionTimeout
+		if interactiveOAuth && timeoutSec < int(mcpOAuthInteractiveTimeout/time.Second) {
+			timeoutSec = int(mcpOAuthInteractiveTimeout / time.Second)
+		}
+		attempt, cancel := toolDeadline(ctx, timeoutSec)
+		transport, httpTransport, err := newMCPHTTPTransport(config, *secrets, nil)
 		if err != nil {
 			cancel()
 			return nil, err
 		}
+		cleanupOAuth := func() {}
+		if config.AuthMode == "oauth" {
+			var oauthHandler auth.OAuthHandler
+			oauthHandler, cleanupOAuth, err = a.newMCPOAuthHandler(config, secrets, httpTransport.Transport, true)
+			if err != nil {
+				cancel()
+				httpTransport.CloseIdleConnections()
+				return nil, err
+			}
+			transport.OAuthHandler = oauthHandler
+		}
 		session, err := client.Connect(attempt, transport, nil)
+		cleanupOAuth()
 		if err == nil {
 			conn, discoveryErr := discoverMCPClient(attempt, session, config, nil)
 			cancel()
@@ -146,6 +166,21 @@ func openMCPClient(ctx context.Context, config ClientConfig, secrets clientSecre
 		failure := connectionError(attempt)
 		cancel()
 		httpTransport.CloseIdleConnections()
+		if config.AuthMode == "oauth" {
+			msg := err.Error()
+			switch {
+			case errors.Is(ctx.Err(), context.Canceled) || strings.Contains(msg, "Cancelled"):
+				return nil, errors.New("Cancelled")
+			case strings.Contains(msg, "MCPOAuthRequired"):
+				return nil, errors.New("MCPOAuthRequired")
+			case strings.Contains(msg, "MCPOAuthTimeout"):
+				return nil, errors.New("MCPOAuthTimeout")
+			case strings.Contains(msg, "MCPOAuthFailed"):
+				return nil, err
+			case interactiveOAuth:
+				return nil, err
+			}
+		}
 		var network *net.OpError
 		var certificate *tls.CertificateVerificationError
 		transient := httpTransport.transient.Load() || errors.As(err, &network) ||

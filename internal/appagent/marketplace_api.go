@@ -719,3 +719,7 @@ func (a *API) GetMCPMarketServer(ctx context.Context, provider, id string) (mark
 func (a *API) CancelMCPConnect(attemptID string) bool {
 	return a.platform.CancelMCPConnect(attemptID)
 }
+
+func (a *API) MCPOAuthStatus(attemptID string) MCPOAuthState {
+	return a.platform.MCPOAuthStatus(attemptID)
+}

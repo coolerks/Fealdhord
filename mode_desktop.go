@@ -13,7 +13,7 @@ import (
 
 const webMode = false
 
-func configureAccess(options *application.Options, g *access.Gate, files *http.Handler) func(*application.App) {
+func configureAccess(options *application.Options, g *access.Gate, files *http.Handler, _ *http.Handler) func(*application.App) {
 	options.Assets.Middleware = func(next http.Handler) http.Handler { return g.Guard(desktop.GuardRuntime(next)) }
 	return func(app *application.App) { app.RegisterService(application.NewService(desktop.NewNotifier())) }
 }

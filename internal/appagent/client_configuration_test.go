@@ -37,7 +37,7 @@ func TestMCPHTTPRequiresHTTPSForCustomCredentials(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			retries := 0
-			transport, _, err := newMCPHTTPTransport(ClientConfig{Endpoint: tc.endpoint, ConnectionRetries: &retries}, tc.secrets)
+			transport, _, err := newMCPHTTPTransport(ClientConfig{Endpoint: tc.endpoint, ConnectionRetries: &retries}, tc.secrets, nil)
 			if tc.wantError {
 				if err == nil || err.Error() != "HTTPSRequiredForCredential" || transport != nil {
 					t.Fatalf("expected HTTPS restriction, got %v", err)

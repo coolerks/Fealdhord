@@ -109,7 +109,8 @@ func main() {
 		}
 	}
 	var files http.Handler
-	install := configureAccess(&options, gate, &files)
+	var mcpOAuth http.Handler
+	install := configureAccess(&options, gate, &files, &mcpOAuth)
 	desktop := application.New(options)
 	install(desktop)
 	var mainWindow *application.WebviewWindow
@@ -491,6 +492,7 @@ func main() {
 		Themes: themeService,
 	})
 	platform := appagent.NewMarketplacePlatform(toolRegistry, platformDirectory)
+	mcpOAuth = http.HandlerFunc(platform.HandleMCPOAuthCallback)
 	if chatService != nil && !webMode {
 		chatService.SetToolSessionSource(platform.RunToolSession)
 		chatService.SetSkillReferences(platform.SkillReferences)

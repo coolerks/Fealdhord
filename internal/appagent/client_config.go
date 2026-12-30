@@ -62,6 +62,10 @@ type ClientConfig struct {
 	SkipTLSVerify     bool             `json:"skipTLSVerify,omitempty"`
 	ConnectionRetries *int             `json:"connectionRetries,omitempty"`
 	Bearer            string           `json:"bearer,omitempty"`
+	AuthMode          string           `json:"authMode,omitempty"`
+	OAuthAuthorized   bool             `json:"oauthAuthorized,omitempty"`
+	OAuthRedirectBase string           `json:"oauthRedirectBase,omitempty"`
+	OAuthForceLogin   bool             `json:"oauthForceLogin,omitempty"`
 	AttemptID         string           `json:"attemptId,omitempty"`
 	NewConnection     bool             `json:"newConnection,omitempty"`
 	Source            *MCPClientSource `json:"source,omitempty"`
@@ -76,6 +80,7 @@ type clientSecrets struct {
 	Headers       map[string]string
 	ProxyPassword string
 	Bearer        string
+	OAuth         *mcpOAuthSecret `json:"oauth,omitempty"`
 }
 
 var (
@@ -95,6 +100,8 @@ func (c ClientConfig) identity() string {
 
 func (c ClientConfig) public() ClientConfig {
 	c.SecretRef, c.AttemptID, c.Bearer, c.ProxyPassword = "", "", "", ""
+	c.OAuthRedirectBase = ""
+	c.OAuthForceLogin = false
 	c.NewConnection = false
 	c.SecretParts, c.logSecrets = 0, nil
 	return c
@@ -150,10 +157,22 @@ func (c *ClientConfig) validate() error {
 	if c.LogLevel != "" && !slices.Contains([]string{"debug", "info", "notice", "warning", "error", "critical", "alert", "emergency"}, c.LogLevel) {
 		return errClientConfig
 	}
+	if c.AuthMode != "" && c.AuthMode != "oauth" {
+		return errClientConfig
+	}
+	if c.AuthMode == "oauth" && c.Endpoint == "" {
+		return errClientConfig
+	}
+	if c.OAuthRedirectBase != "" {
+		if _, err := validateOAuthRedirectBase(c.OAuthRedirectBase); err != nil {
+			return errClientConfig
+		}
+	}
 	if c.Command != "" {
 		c.Headers, c.ConnectionRetries = nil, nil
 		c.ConnectionTimeout, c.SkipTLSVerify = 0, false
-		c.Bearer, c.ProxyHost, c.ProxyPort, c.ProxyUsername, c.ProxyPassword, c.ProxyPasswordSet = "", "", "", "", "", false
+		c.Bearer, c.AuthMode, c.OAuthAuthorized, c.OAuthRedirectBase, c.OAuthForceLogin = "", "", false, "", false
+		c.ProxyHost, c.ProxyPort, c.ProxyUsername, c.ProxyPassword, c.ProxyPasswordSet = "", "", "", "", false
 	} else {
 		c.Args, c.Environment = nil, nil
 		c.WorkingDirectory, c.StartupTimeout, c.LogLevel, c.InjectProxyEnv = "", 0, "", false

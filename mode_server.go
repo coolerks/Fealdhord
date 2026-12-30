@@ -23,7 +23,7 @@ import (
 
 const webMode = true
 
-func configureAccess(options *application.Options, g *access.Gate, files *http.Handler) func(*application.App) {
+func configureAccess(options *application.Options, g *access.Gate, files *http.Handler, mcpOAuth *http.Handler) func(*application.App) {
 	options.Assets.Middleware = nil
 	options.SingleInstance = nil
 
@@ -31,6 +31,13 @@ func configureAccess(options *application.Options, g *access.Gate, files *http.H
 	router := gin.New()
 	router.SetTrustedProxies(nil)
 	router.POST("/files/:action", func(c *gin.Context) { (*files).ServeHTTP(c.Writer, c.Request) })
+	router.GET("/auth/mcp-oauth/callback", func(c *gin.Context) {
+		if mcpOAuth == nil || *mcpOAuth == nil {
+			http.Error(c.Writer, "Not Ready", http.StatusServiceUnavailable)
+			return
+		}
+		(*mcpOAuth).ServeHTTP(c.Writer, c.Request)
+	})
 	router.POST("/auth/:action", gin.WrapF(g.Auth))
 	return func(app *application.App) {
 		installer, ok := any(app).(interface {

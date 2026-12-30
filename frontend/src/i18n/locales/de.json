@@ -3506,5 +3506,12 @@
   "market_secretStore_linux": "System-Schlüsselbund",
   "market_secretStore_other": "System-Anmeldeinformationsspeicher",
   "market_mcpSecretHintStore": "Sensible Parameter werden verschlüsselt in {{store}} gespeichert",
-  "market_mcpSecretFieldTooltip": "Sensible Information — wird verschlüsselt in {{store}} gespeichert"
+  "market_mcpSecretFieldTooltip": "Sensible Information — wird verschlüsselt in {{store}} gespeichert",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "Nach Bestätigung öffnet sich der Browser für die OAuth-2.1-Anmeldung. Zugangsdaten werden verschlüsselt in {{store}} gespeichert.",
+  "market_mcpOAuthWaiting": "Warte auf Browser-Autorisierung… Verbindung wird danach automatisch fortgesetzt.",
+  "market_mcpOAuthReopen": "Anmeldeseite erneut öffnen",
+  "market_mcpOAuthWebHttpWarn": "Zugriff über unverschlüsseltes HTTP außerhalb von localhost. Manche OAuth-2.1-Anbieter lehnen Nicht-HTTPS-Callbacks ab.",
+  "market_mcpOAuthReauthorize": "Erneut autorisieren",
+  "market_mcpOAuthAuthorized": "OAuth autorisiert"
 }

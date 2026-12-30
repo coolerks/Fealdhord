@@ -3493,5 +3493,12 @@
   "market_secretStore_linux": "系统密钥环",
   "market_secretStore_other": "系统凭据存储",
   "market_mcpSecretHintStore": "敏感参数将加密存入 {{store}}",
-  "market_mcpSecretFieldTooltip": "敏感信息，将加密存入 {{store}}"
+  "market_mcpSecretFieldTooltip": "敏感信息，将加密存入 {{store}}",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "点击确认安装后，将自动打开浏览器完成 OAuth 2.1 登录授权，凭据将加密存入 {{store}}。",
+  "market_mcpOAuthWaiting": "正在等待浏览器完成授权，授权完成后将自动连接...",
+  "market_mcpOAuthReopen": "重新打开授权页",
+  "market_mcpOAuthWebHttpWarn": "当前通过非本机明文 HTTP 访问，部分 OAuth 2.1 服务商可能拒绝非 HTTPS 回调；如授权失败请改用 HTTPS 或桌面端。",
+  "market_mcpOAuthReauthorize": "重新授权",
+  "market_mcpOAuthAuthorized": "OAuth 已授权"
 }

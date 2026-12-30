@@ -98,6 +98,7 @@ type Platform struct {
 	shellEdit      sync.Mutex
 	dir            string
 	mu             sync.Mutex
+	oauth          *mcpOAuthCoordinator
 	state          serverSettings
 	server         *http.Server
 	listener       *mcpListener

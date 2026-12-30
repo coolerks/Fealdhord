@@ -15,6 +15,7 @@ import {
   EyeOff,
   Globe,
   KeyRound,
+  Loader2,
   Lock,
   ShieldCheck,
   Square,
@@ -29,6 +30,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input'
 import { TabsTrigger } from '@/components/ui/tabs'
 import { SimpleTooltip } from '@/components/ui/tooltip'
+import { webMode } from '@/lib/access'
 import { credentialStoreNameKey } from '@/lib/environment'
 import { native } from '@/lib/native'
 import { notify } from '@/lib/notifications'
@@ -113,6 +115,22 @@ function suggestUniqueName(base: string, existingNames: Set<string>): string {
   return `${root} ${Date.now() % 1000}`
 }
 
+function isOAuthOption(opt?: MCPInstallOption): boolean {
+  return opt?.auth === 'oauth' || opt?.auth === 'oauth2'
+}
+
+function oauthRedirectBaseForCurrentEnv(): string {
+  if (!webMode || typeof window === 'undefined') return ''
+  return window.location.origin
+}
+
+function isNonLocalPlainHTTPWeb(): boolean {
+  if (!webMode || typeof window === 'undefined') return false
+  if (window.location.protocol !== 'http:') return false
+  const host = window.location.hostname.toLowerCase()
+  return host !== 'localhost' && host !== '127.0.0.1' && host !== '[::1]'
+}
+
 function unsupportedReasonText(reason: string | undefined, uiText: ReturnType<typeof useUI>): string {
   switch (reason) {
     case 'unsupported_oauth':
@@ -192,6 +210,7 @@ function MCPInstallConfigModal({
 
   const fieldRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const logEndRef = useRef<HTMLDivElement>(null)
+  const openedAuthURLRef = useRef('')
 
   useEffect(() => {
     if (!open || !item) return
@@ -206,12 +225,14 @@ function MCPInstallConfigModal({
     setFieldErrors({})
     setConnectError(undefined)
     setAttemptId(null)
+    openedAuthURLRef.current = ''
   }, [open, item?.id, item?.provider, initialOptionId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const activeOpt: MCPInstallOption | undefined = useMemo(
     () => installations.find(o => o.id === selectedOptId) ?? supportedOptions[0] ?? installations[0],
     [installations, selectedOptId, supportedOptions],
   )
+  const isOAuth = isOAuthOption(activeOpt)
 
   useEffect(() => {
     if (!open || !activeOpt) return
@@ -228,11 +249,27 @@ function MCPInstallConfigModal({
   const liveLogs = useQuery({
     queryKey: ['mcp-market-install-logs', attemptId],
     queryFn: () => api.MCPClientLogs(attemptId!, true),
-    enabled: Boolean(open && attemptId),
+    enabled: Boolean(open && attemptId && activeOpt?.transport === 'stdio'),
     refetchInterval: connecting ? 800 : false,
     retry: false,
     gcTime: 0,
   })
+
+  const oauthStatus = useQuery({
+    queryKey: ['mcp-market-oauth-status', attemptId],
+    queryFn: () => api.MCPOAuthStatus(attemptId!),
+    enabled: Boolean(open && attemptId && connecting && isOAuth),
+    refetchInterval: connecting ? 500 : false,
+    retry: false,
+    gcTime: 0,
+  })
+
+  useEffect(() => {
+    const authUrl = oauthStatus.data?.authUrl
+    if (!authUrl || openedAuthURLRef.current === authUrl) return
+    openedAuthURLRef.current = authUrl
+    void native.openURL(authUrl)
+  }, [oauthStatus.data?.authUrl])
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ block: 'end' })
@@ -307,6 +344,7 @@ function MCPInstallConfigModal({
 
     setFieldErrors({})
     setConnectError(undefined)
+    openedAuthURLRef.current = ''
 
     const nextAttemptId = newClientLogAttempt()
     setAttemptId(nextAttemptId)
@@ -319,6 +357,8 @@ function MCPInstallConfigModal({
       args: [],
       attemptId: nextAttemptId,
       newConnection: true,
+      authMode: isOAuth ? 'oauth' : undefined,
+      oauthRedirectBase: isOAuth ? oauthRedirectBaseForCurrentEnv() : undefined,
       source: {
         provider: item.provider,
         serverId: item.id,
@@ -597,8 +637,42 @@ function MCPInstallConfigModal({
                 </FieldGroup>
               ) : null}
 
-              {/* 实时安装与连接日志 */}
-              {attemptId && (
+              {/* OAuth 2.1 浏览器登录提示与授权等待态 */}
+              {isOAuth && (
+                <div className="space-y-2 rounded-lg border border-primary/25 bg-primary/5 p-3 text-xs">
+                  {connecting && oauthStatus.data?.status === 'waiting' && oauthStatus.data.authUrl ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-foreground">
+                        <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
+                        <span>{uiText('market_mcpOAuthWaiting')}</span>
+                      </span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void native.openURL(oauthStatus.data!.authUrl!)}
+                      >
+                        <ExternalLink className="size-3" />
+                        {uiText('market_mcpOAuthReopen')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2 text-foreground/90">
+                      <KeyRound className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span>{uiText('market_mcpOAuthBrowserHint', { store: secretStoreName })}</span>
+                    </div>
+                  )}
+                  {isNonLocalPlainHTTPWeb() && (
+                    <div className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                      <AlertTriangle className="mt-0.5 size-3 shrink-0" />
+                      <span>{uiText('market_mcpOAuthWebHttpWarn')}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 实时安装与连接日志（仅 stdio） */}
+              {attemptId && activeOpt?.transport === 'stdio' && (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs font-medium text-foreground">
                     <span>{uiText('market_mcpLiveLogs')}</span>
@@ -918,6 +992,9 @@ export function MCPMarketDetailView({
                             <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                               {opt.transport}
                             </span>
+                            {isOAuthOption(opt) && (
+                              <StatusBadge tone="active">{uiText('market_mcpOAuthBadge')}</StatusBadge>
+                            )}
                             {opt.recommended && opt.supported && (
                               <StatusBadge tone="active">{uiText('market_mcpRecommended')}</StatusBadge>
                             )}

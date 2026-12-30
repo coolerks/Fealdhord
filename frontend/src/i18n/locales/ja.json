@@ -3493,5 +3493,12 @@
   "market_secretStore_linux": "システムキーリング",
   "market_secretStore_other": "システム資格情報ストア",
   "market_mcpSecretHintStore": "機密パラメータは {{store}} に暗号化して保存されます",
-  "market_mcpSecretFieldTooltip": "機密情報：{{store}} に暗号化して保存されます"
+  "market_mcpSecretFieldTooltip": "機密情報：{{store}} に暗号化して保存されます",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "確認するとブラウザが開き、OAuth 2.1 でサインインします。認証情報は {{store}} に暗号化して保存されます。",
+  "market_mcpOAuthWaiting": "ブラウザでの認可を待機しています…承認後に自動で接続します。",
+  "market_mcpOAuthReopen": "認可ページを再度開く",
+  "market_mcpOAuthWebHttpWarn": "localhost 以外の平文 HTTP でアクセスしています。一部の OAuth 2.1 サービスは非 HTTPS コールバックを拒否する場合があります。",
+  "market_mcpOAuthReauthorize": "再認可",
+  "market_mcpOAuthAuthorized": "OAuth 認可済み"
 }

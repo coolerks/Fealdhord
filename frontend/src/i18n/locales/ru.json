@@ -3532,5 +3532,12 @@
   "market_secretStore_linux": "Системном хранилище ключей",
   "market_secretStore_other": "Системном хранилище учётных данных",
   "market_mcpSecretHintStore": "Секретные параметры сохраняются в зашифрованном виде в {{store}}",
-  "market_mcpSecretFieldTooltip": "Секретные данные — сохраняются в зашифрованном виде в {{store}}"
+  "market_mcpSecretFieldTooltip": "Секретные данные — сохраняются в зашифрованном виде в {{store}}",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "После подтверждения откроется браузер для входа через OAuth 2.1. Учётные данные сохраняются в зашифрованном виде в {{store}}.",
+  "market_mcpOAuthWaiting": "Ожидание авторизации в браузере… подключение продолжится автоматически.",
+  "market_mcpOAuthReopen": "Открыть страницу входа снова",
+  "market_mcpOAuthWebHttpWarn": "Используется незашифрованный HTTP вне localhost. Некоторые сервисы OAuth 2.1 отклоняют callback без HTTPS.",
+  "market_mcpOAuthReauthorize": "Повторить авторизацию",
+  "market_mcpOAuthAuthorized": "OAuth авторизован"
 }

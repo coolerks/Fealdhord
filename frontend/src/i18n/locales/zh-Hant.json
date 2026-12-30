@@ -3493,5 +3493,12 @@
   "market_secretStore_linux": "系統金鑰圈",
   "market_secretStore_other": "系統認證儲存空間",
   "market_mcpSecretHintStore": "敏感參數將加密存入 {{store}}",
-  "market_mcpSecretFieldTooltip": "敏感資訊，將加密存入 {{store}}"
+  "market_mcpSecretFieldTooltip": "敏感資訊，將加密存入 {{store}}",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "點擊確認安裝後，將自動開啟瀏覽器完成 OAuth 2.1 登入授權，憑證將加密存入 {{store}}。",
+  "market_mcpOAuthWaiting": "正在等待瀏覽器完成授權，授權完成後將自動連線...",
+  "market_mcpOAuthReopen": "重新開啟授權頁",
+  "market_mcpOAuthWebHttpWarn": "目前透過非本機明文 HTTP 存取，部分 OAuth 2.1 服務商可能拒絕非 HTTPS 回調；若授權失敗請改用 HTTPS 或桌面端。",
+  "market_mcpOAuthReauthorize": "重新授權",
+  "market_mcpOAuthAuthorized": "OAuth 已授權"
 }

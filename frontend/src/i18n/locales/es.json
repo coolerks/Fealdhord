@@ -3506,5 +3506,12 @@
   "market_secretStore_linux": "Depósito de claves del sistema",
   "market_secretStore_other": "Almacén de credenciales del sistema",
   "market_mcpSecretHintStore": "Los parámetros sensibles se guardan cifrados en {{store}}",
-  "market_mcpSecretFieldTooltip": "Información sensible: se guarda cifrada en {{store}}"
+  "market_mcpSecretFieldTooltip": "Información sensible: se guarda cifrada en {{store}}",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "Al confirmar se abrirá el navegador para iniciar sesión con OAuth 2.1. Las credenciales se cifran en {{store}}.",
+  "market_mcpOAuthWaiting": "Esperando autorización en el navegador… se conectará automáticamente al aprobar.",
+  "market_mcpOAuthReopen": "Volver a abrir página de inicio de sesión",
+  "market_mcpOAuthWebHttpWarn": "Estás accediendo por HTTP sin cifrar fuera de localhost. Algunos proveedores OAuth 2.1 rechazan callbacks que no sean HTTPS.",
+  "market_mcpOAuthReauthorize": "Volver a autorizar",
+  "market_mcpOAuthAuthorized": "OAuth autorizado"
 }

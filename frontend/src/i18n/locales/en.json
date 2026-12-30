@@ -3506,5 +3506,12 @@
   "market_secretStore_linux": "System Keyring",
   "market_secretStore_other": "System Credential Store",
   "market_mcpSecretHintStore": "Sensitive parameters are stored encrypted in {{store}}",
-  "market_mcpSecretFieldTooltip": "Sensitive information — stored encrypted in {{store}}"
+  "market_mcpSecretFieldTooltip": "Sensitive information — stored encrypted in {{store}}",
+  "market_mcpOAuthBadge": "OAuth 2.1",
+  "market_mcpOAuthBrowserHint": "Confirming will open your browser to sign in with OAuth 2.1. Credentials are stored encrypted in {{store}}.",
+  "market_mcpOAuthWaiting": "Waiting for browser authorization… connection will continue automatically once approved.",
+  "market_mcpOAuthReopen": "Reopen sign-in page",
+  "market_mcpOAuthWebHttpWarn": "You are accessing over plain HTTP on a non-localhost address. Some OAuth 2.1 providers reject non-HTTPS callbacks; use HTTPS or the desktop app if authorization fails.",
+  "market_mcpOAuthReauthorize": "Reauthorize",
+  "market_mcpOAuthAuthorized": "OAuth authorized"
 }

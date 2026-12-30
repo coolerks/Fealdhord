@@ -63,6 +63,7 @@ func (a *Platform) ConnectMCP(ctx context.Context, config ClientConfig) (ClientS
 			a.mu.Lock()
 			delete(a.attemptCancels, config.AttemptID)
 			a.mu.Unlock()
+			a.oauthCoordinator().clearAttempt(config.AttemptID)
 		}()
 	}
 	a.clientEdit.Lock()
@@ -163,7 +164,7 @@ func (a *Platform) openConfiguredClient(ctx context.Context, config, previous Cl
 		log = newClientLogBuffer(expanded, effective.logSecrets...)
 		a.registerClientAttempt(config.AttemptID, log)
 	}
-	conn, err := openMCPClient(ctx, effective, expanded, log)
+	conn, err := a.openMCPClient(ctx, effective, &expanded, log)
 	if err != nil {
 		if log != nil {
 			log.finish()
@@ -172,12 +173,15 @@ func (a *Platform) openConfiguredClient(ctx context.Context, config, previous Cl
 		code, level := "MCPConnectionFailed", slog.LevelWarn
 		if errors.Is(ctx.Err(), context.Canceled) || err.Error() == "Cancelled" {
 			code, level = "Cancelled", slog.LevelDebug
-		} else if errors.Is(ctx.Err(), context.DeadlineExceeded) || err.Error() == "MCPConnectionTimeout" {
+		} else if errors.Is(ctx.Err(), context.DeadlineExceeded) || err.Error() == "MCPConnectionTimeout" || err.Error() == "MCPOAuthTimeout" {
 			code = "Timeout"
 		}
 		slog.Log(ctx, level, "MCP 服务连接未完成", "component", "appagent", "connection_id", config.ID,
 			"code", code, "duration_ms", time.Since(startedAt).Milliseconds())
 		return nil, nil, clientSecrets{}, err
+	}
+	if expanded.OAuth != nil {
+		secrets.OAuth = expanded.OAuth
 	}
 	return conn, log, secrets, nil
 }
@@ -309,6 +313,10 @@ func (a *Platform) resolveClientSecrets(config, previous ClientConfig) (clientSe
 		}
 		secrets.ProxyPassword = saved.ProxyPassword
 	}
+	if config.AuthMode == "oauth" && !config.OAuthForceLogin && saved.OAuth != nil {
+		copied := *saved.OAuth
+		secrets.OAuth = &copied
+	}
 	return secrets, nil
 }
 
@@ -319,8 +327,9 @@ func (a *Platform) persistClientSecrets(config ClientConfig, values map[string]C
 	config.Environment = storedClientValues(secrets.Environment)
 	config.Headers = storedClientValues(secrets.Headers)
 	config.ProxyPasswordSet = secrets.ProxyPassword != ""
+	config.OAuthAuthorized = secrets.OAuth != nil && secrets.OAuth.AccessToken != ""
 	var parts []string
-	if len(secrets.Environment)+len(secrets.Headers) > 0 || secrets.ProxyPassword != "" || secrets.Bearer != "" {
+	if len(secrets.Environment)+len(secrets.Headers) > 0 || secrets.ProxyPassword != "" || secrets.Bearer != "" || secrets.OAuth != nil {
 		var err error
 		parts, err = encodeClientSecrets(secrets)
 		if err != nil {

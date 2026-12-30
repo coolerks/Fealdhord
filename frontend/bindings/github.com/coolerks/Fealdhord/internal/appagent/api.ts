@@ -26,6 +26,10 @@ export function CancelMCPConnect(attemptID: string): $CancellablePromise<boolean
     return $Call.ByID(4160652753, attemptID);
 }
 
+export function MCPOAuthStatus(attemptID: string): $CancellablePromise<$models.MCPOAuthState> {
+    return $Call.ByID(1820793952, attemptID);
+}
+
 export function CancelSkillImport(id: string): $CancellablePromise<void> {
     return $Call.ByID(4280134697, id);
 }

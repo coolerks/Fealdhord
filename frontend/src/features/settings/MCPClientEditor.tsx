@@ -1,6 +1,7 @@
 import { useLocale, useUI } from '@/i18n'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { ExternalLink, KeyRound, Loader2 } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -9,6 +10,8 @@ import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { webMode } from '@/lib/access'
+import { native } from '@/lib/native'
 import * as api from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/api'
 import type { ClientConfig, ClientValue } from '../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/models'
 
@@ -99,8 +102,46 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
   const [advanced, setAdvanced] = useState(false)
   const [attempt, setAttempt] = useState('')
   const [showLogs, setShowLogs] = useState(false)
+  const openedAuthURLRef = useRef('')
   const isStdio = kind === 'stdio'
+  const isOAuth = !isStdio && config.authMode === 'oauth'
   const isHTTP = /^http:\/\//iu.test(config.endpoint.trim())
+
+  const oauthStatus = useQuery({
+    queryKey: ['mcp-editor-oauth-status', attempt],
+    queryFn: () => api.MCPOAuthStatus(attempt),
+    enabled: Boolean(busy && isOAuth && attempt),
+    refetchInterval: busy ? 500 : false,
+    retry: false,
+    gcTime: 0,
+  })
+
+  useEffect(() => {
+    const authUrl = oauthStatus.data?.authUrl
+    if (!authUrl || openedAuthURLRef.current === authUrl) return
+    openedAuthURLRef.current = authUrl
+    void native.openURL(authUrl)
+  }, [oauthStatus.data?.authUrl])
+
+  function submitConfig(forceOAuthLogin = false) {
+    const attemptId = isStdio || isOAuth ? newClientLogAttempt() : ''
+    setAttempt(attemptId)
+    setShowLogs(false)
+    openedAuthURLRef.current = ''
+    onConnect({
+      ...config,
+      name: config.name.trim(),
+      newConnection: !editing,
+      command: isStdio ? config.command.trim() : '',
+      endpoint: isStdio ? '' : config.endpoint.trim(),
+      args: isStdio && args ? args.split(/\r?\n/u) : [],
+      injectProxyEnv: isStdio ? Boolean(config.injectProxyEnv) : false,
+      skipTLSVerify: !isStdio && !isHTTP && config.skipTLSVerify,
+      attemptId,
+      oauthRedirectBase: isOAuth && webMode && typeof window !== 'undefined' ? window.location.origin : undefined,
+      oauthForceLogin: isOAuth && forceOAuthLogin,
+    })
+  }
   function patch(values: Partial<ClientConfig>) {
     setConfig(current => ({ ...current, ...values }))
   }
@@ -117,16 +158,7 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
     <DialogHeader><DialogTitle>{editing ? uiText('mcpEdit_edit') : uiText('mcpEdit_new')}</DialogTitle></DialogHeader>
     <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
       event.preventDefault()
-      const attemptId = isStdio ? newClientLogAttempt() : ''
-      setAttempt(attemptId)
-      setShowLogs(false)
-      onConnect({
-        ...config, name: config.name.trim(), newConnection: !editing,
-        command: isStdio ? config.command.trim() : '', endpoint: isStdio ? '' : config.endpoint.trim(),
-        args: isStdio && args ? args.split(/\r?\n/u) : [],
-        injectProxyEnv: isStdio ? Boolean(config.injectProxyEnv) : false,
-        skipTLSVerify: !isStdio && !isHTTP && config.skipTLSVerify, attemptId,
-      })
+      submitConfig(false)
     }}>
       <DialogBody>
       <FieldGroup>
@@ -229,6 +261,33 @@ export function MCPClientEditor({ initial, editing, busy, error, onConnect, onCl
             </>}
           </FieldGroup>
         </div>
+        {isOAuth && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/25 px-3 py-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 text-foreground/90">
+              {busy && oauthStatus.data?.status === 'waiting' ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin text-primary" />
+                  <span>{uiText('market_mcpOAuthWaiting')}</span>
+                </>
+              ) : (
+                <>
+                  <KeyRound className="size-3.5 text-muted-foreground" />
+                  <span>{config.oauthAuthorized ? uiText('market_mcpOAuthAuthorized') : uiText('market_mcpOAuthBadge')}</span>
+                </>
+              )}
+            </span>
+            {busy && oauthStatus.data?.authUrl ? (
+              <Button type="button" size="xs" variant="outline" onClick={() => void native.openURL(oauthStatus.data!.authUrl!)}>
+                <ExternalLink className="size-3" />
+                {uiText('market_mcpOAuthReopen')}
+              </Button>
+            ) : (
+              <Button type="button" size="xs" variant="outline" disabled={busy} onClick={() => submitConfig(true)}>
+                {uiText('market_mcpOAuthReauthorize')}
+              </Button>
+            )}
+          </div>
+        )}
         {error && <FieldError>{error}</FieldError>}
         {isStdio && attempt && (busy || error) && <>
           <Button type="button" size="sm" variant="outline" className="w-fit" aria-expanded={showLogs}

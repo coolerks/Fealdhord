@@ -37,6 +37,10 @@ export interface ClientConfig {
     "skipTLSVerify"?: boolean;
     "connectionRetries"?: number | null;
     "bearer"?: string;
+    "authMode"?: string;
+    "oauthAuthorized"?: boolean;
+    "oauthRedirectBase"?: string;
+    "oauthForceLogin"?: boolean;
     "attemptId"?: string;
     "newConnection"?: boolean;
     "source"?: MCPClientSource | null;
@@ -65,6 +69,12 @@ export interface MCPClientLog {
     "source": string;
     "level"?: string;
     "message": string;
+}
+
+export interface MCPOAuthState {
+    "status": string;
+    "authUrl"?: string;
+    "error"?: string;
 }
 
 export interface MCPClientSource {

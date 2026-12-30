@@ -337,9 +337,6 @@ func parseRavitemerInstallation(index int, inst rawRavitemerInstallation) MCPIns
 	case opt.Transport == "sse" || opt.Transport == "unknown":
 		opt.Supported = false
 		opt.UnsupportedReason = "unsupported_transport"
-	case opt.Auth == "oauth" || opt.Auth == "oauth2":
-		opt.Supported = false
-		opt.UnsupportedReason = "unsupported_oauth"
 	case opt.Transport == "stdio" && opt.Command == "":
 		opt.Supported = false
 		opt.UnsupportedReason = "invalid_template"

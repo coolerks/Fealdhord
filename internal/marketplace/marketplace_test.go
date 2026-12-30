@@ -239,7 +239,7 @@ func TestRavitemerCacheFilterAndFallback(t *testing.T) {
 		t.Fatalf("unexpected featured item: %+v", res.Items)
 	}
 	if len(res.Items[0].Installations) != 4 || !res.Items[0].Installations[0].Supported ||
-		res.Items[0].Installations[2].UnsupportedReason != "unsupported_oauth" ||
+		!res.Items[0].Installations[2].Supported || res.Items[0].Installations[2].Auth != "oauth" ||
 		res.Items[0].Installations[3].UnsupportedReason != "unsupported_secret_location" {
 		t.Fatalf("unexpected installations: %+v", res.Items[0].Installations)
 	}
