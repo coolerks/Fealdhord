@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
 import { clearSelectionWithin } from '@/app/TextSelection'
@@ -77,14 +77,21 @@ export function createOverlayStackManager(onCountChange: (count: number) => void
 
 function SlideOverlayLayer({
   className,
+  onCaptureTrigger,
   children,
 }: {
   className?: string
+  onCaptureTrigger?: (active: Element | null) => void
   children: ReactNode
 }) {
   const mode = useMotionMode()
   const present = useIsPresent()
   const layer = useRef<HTMLDivElement>(null)
+  const onCaptureTriggerRef = useRef(onCaptureTrigger)
+
+  useEffect(() => {
+    onCaptureTriggerRef.current = onCaptureTrigger
+  }, [onCaptureTrigger])
 
   useLayoutEffect(() => {
     const element = layer.current
@@ -95,6 +102,8 @@ function SlideOverlayLayer({
     }
     const active = document.activeElement
     if (!active || !element.contains(active)) {
+      // 在抢占焦点前先将原触发元素上报给父覆盖层，避免父子 useLayoutEffect 执行顺序导致竞态
+      onCaptureTriggerRef.current?.(active)
       const firstFocusable = element.querySelector<HTMLElement>(
         'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       )
@@ -148,36 +157,61 @@ export function SettingsDetailOverlay({
   onClose?: () => void
   children: ReactNode
 }) {
-  const { overlayHost, registerOverlay } = useSettingsOverlay()
+  const { overlayHost, hasOverlay, registerOverlay } = useSettingsOverlay()
   const onCloseRef = useRef(onClose)
   const triggerRef = useRef<HTMLElement | null>(null)
-  const wasOpenRef = useRef(false)
+  const pendingRestoreRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
 
-  useLayoutEffect(() => {
-    if (open && !wasOpenRef.current) {
-      const active = document.activeElement
-      triggerRef.current = active instanceof HTMLElement ? active : null
+  const captureTrigger = useCallback((active: Element | null) => {
+    if (triggerRef.current) return
+    if (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      active !== document.documentElement &&
+      (!overlayHost || !overlayHost.contains(active))
+    ) {
+      triggerRef.current = active
     }
-    wasOpenRef.current = open
+  }, [overlayHost])
+
+  useLayoutEffect(() => {
     if (!open) return
+    pendingRestoreRef.current = null
     const unregister = registerOverlay(() => onCloseRef.current?.())
     return () => {
-      unregister()
-      const restore = triggerRef.current
+      pendingRestoreRef.current = triggerRef.current
       triggerRef.current = null
-      if (restore) {
-        requestAnimationFrame(() => {
-          if (restore.isConnected && !restore.closest('[inert]')) {
-            restore.focus({ preventScroll: true })
-          }
-        })
-      }
+      unregister()
     }
   }, [open, registerOverlay])
+
+  // 等底层解除 inert（hasOverlay 变为 false）后，若用户未主动聚焦到侧栏等新目标，精准还焦至原触发元素
+  useEffect(() => {
+    if (open || hasOverlay) return
+    const restore = pendingRestoreRef.current
+    if (!restore) return
+    pendingRestoreRef.current = null
+    const applyFocus = () => {
+      if (!restore.isConnected || restore.closest('[inert]')) return
+      const active = document.activeElement
+      const shouldRestore =
+        !active ||
+        active === document.body ||
+        active === document.documentElement ||
+        (overlayHost !== null && overlayHost.contains(active)) ||
+        Boolean(active.closest('[role=dialog]'))
+      if (shouldRestore) {
+        restore.focus({ preventScroll: true })
+      }
+    }
+    applyFocus()
+    const raf = requestAnimationFrame(applyFocus)
+    return () => cancelAnimationFrame(raf)
+  }, [open, hasOverlay, overlayHost])
 
   if (!overlayHost) {
     return open ? <>{children}</> : null
@@ -185,7 +219,7 @@ export function SettingsDetailOverlay({
   return createPortal(
     <AnimatePresence initial={false}>
       {open && (
-        <SlideOverlayLayer key={detailKey}>
+        <SlideOverlayLayer key={detailKey} onCaptureTrigger={captureTrigger}>
           {children}
         </SlideOverlayLayer>
       )}

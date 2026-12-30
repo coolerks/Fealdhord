@@ -377,7 +377,9 @@ export function BackupRestoreSettings() {
     }
   }
 
-  const restoreBackups: RestoreBackupItem[] = restoreBackupsQuery.data ?? []
+  const restoreBackups: RestoreBackupItem[] = Array.isArray(restoreBackupsQuery.data)
+    ? restoreBackupsQuery.data
+    : []
   const status = cfg?.status
 
   return (

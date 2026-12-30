@@ -1,10 +1,10 @@
 # 最近交接
 
-## 2026-12-30 全应用 UI/UX 审查与三批精修
+## 2026-12-30 全应用 UI/UX 审查与四批精修（含 Codex 二次复核收口）
 
-基于基线 `af6f735b` 复核 Codex 报告及 70 张截图，按三批落地全部 21 项改进（`69e2185a` → `b18f4339` → `5dc0750c`），完整修改前后对比、设计思路与 Codex 复核清单见[审查与精修记录](../07-quality/2026-12-30-ui-review-and-remediation.md)。
+在三批精修（`69e2185a` → `b18f4339` → `5dc0750c`）后，已按 Codex 二次双引擎复核报告完成 Batch 4 收口：封堵 Skill 保存中编辑丢稿并修复保存/取消还焦、消除详情覆盖层父子 `useLayoutEffect` 焦点竞态、统计热力图默认滚至最新一周且占位格改纯装饰 `aria-hidden`、MCP 来源标签换回 Radix `Tabs` 恢复左右方向键、审批提示方式归一化为 `'composer' | 'dialog'`、优化 Today 窄窗主数字与本地化短时长、并补齐 Demo「文章 AI」与「备份恢复」零白屏契约。完整记录见[审查与精修记录](../07-quality/2026-12-30-ui-review-and-remediation.md)。
 
-验证结果：`tsc --noEmit`、`i18n:check`、`i18n:lint`（10 语各 3510 键、0 候选中文 JSX）、改动文件 ESLint 与 `npm run build` 全部通过；全量前端单测 92/93 文件 531/532 通过（唯一失败为既有 `src/demo/demo-render.test.tsx` 对 `tab=mcp` 仍断言旧版 `/启用 MCP 服务/`）。尚未进行桌面实机可视化验收，可直接交由 Codex 对照文档第五节核验清单进行下一轮复核。
+验证结果：`tsc --noEmit`、`i18n:check`、`i18n:lint`（10 语各 3510 键、0 候选中文 JSX）、11 个改动文件 ESLint、8 个相关测试文件 38/38 及 `npm run build` 全部通过；原生桌面窗口实机 E2E 未运行。
 
 ## 2026-12-30 MCP Go SDK v1.9.1
 

@@ -74,7 +74,7 @@ export function createInitialDemoPreferences(): Preferences {
     chat_files_panel_width: 320,
     chat_model_id: 'demo-gpt-5',
     chat_approval_mode: 'ask',
-    chat_approval_presentation: 'inline',
+    chat_approval_presentation: 'composer',
     chat_busy_send_mode: 'queue',
     chat_max_retries: 2,
     chat_max_model_rounds: 200,

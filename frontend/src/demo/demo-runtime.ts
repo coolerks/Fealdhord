@@ -858,16 +858,56 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
       }
     case 'articleai/api.Settings':
       return {
-        auto_summary_on_open: true,
-        auto_translate_on_open: false,
-        translation_method: 'ai',
-        target_language: 'zh-CN',
-        summary_language: 'zh-CN',
-        scoring_preset: 'balanced',
+        classification: false,
+        featured: true,
+        prompt: '',
+        revision: 1,
+        requestsPerHour: 10,
+        tokensPerHour: 5000,
+        minimumImportance: 7,
+        minimumRelevance: 7,
+        autoTranslate: false,
+        autoTranslateScope: 'title_summary',
+        translateOnOpen: false,
+        translationTargetLang: 'zh-CN',
+        translationPrompt: '',
+        translationBatchKiB: null,
+        translationEngine: 'ai',
+        summary: {
+          onOpen: false,
+          hanLimit: 600,
+          englishLimit: 350,
+        },
       }
     case 'articleai/api.AssessmentOverview':
-      return { status: 'idle', evaluated: 6, pending: 0, featured: 4 }
+      return { status: 'idle', evaluated: 6, pending: 0, featured: 4, counts: {}, requests: 0, tokens: 0, items: [], batches: [], feeds: {} }
     case 'articleai/api.AssessmentRules':
+      return { preference: { inclusion: '' }, categories: [] }
+
+    // --- backup ---
+    case 'backup/service.GetConfig':
+      return {
+        device_id: 'demo-device',
+        device_name: 'Fealdhord Demo',
+        local_restore_keep_count: 3,
+        s3: {
+          enabled: false,
+          endpoint: '',
+          bucket: '',
+          prefix: '',
+          region: 'auto',
+          access_key_id: '',
+          path_style: false,
+          schedule_time: '03:00',
+          keep_count: 7,
+          include_media: false,
+        },
+        has_s3_secret: false,
+        has_backup_password: false,
+        keyring_available: false,
+        status: {},
+      }
+    case 'backup/service.ListRestoreBackups':
       return []
 
     // --- appagent / mcp / skills ---

@@ -60,7 +60,7 @@ function RulesEditor({ rules, preference, close }: { rules: Rule[], preference: 
 export function AssessmentPanel({ requests, tokens, fixed, feed }: { requests: number, tokens: number, fixed?: string[], feed?: string }) {
   const locale = useLocale()
   const uiText = useUI()
-  const num = (value: number) => value.toLocaleString(locale)
+  const num = (value: number | undefined | null) => (Number.isFinite(value) ? Number(value) : 0).toLocaleString(locale)
   const states: Record<string, string> = {
     missing: uiText('trialUI_unevaluated'), queued: uiText('assessUI_queued'), running: uiText('assessUI_running'), done: uiText('brief_done'), stale: uiText('assessUI_stale'), failed: uiText('delivery_failed'), paused: uiText('palette_paused'), cancelled: uiText('delivery_cancelled'),
   }

@@ -2,7 +2,7 @@ import { useLocale, useUI } from '@/i18n'
 import { IconAppearanceFields } from '@/components/icon-appearance-fields'
 import { SkillIcon } from '@/components/skill-mark'
 import { Eye, FolderOpen, Pencil, RefreshCw, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { Switch } from '@/components/ui/switch'
-import { TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { revealInFileManagerErrorKey, revealInFileManagerKey } from '@/lib/environment'
 import { native } from '@/lib/native'
@@ -257,31 +257,32 @@ export function MCPSettings({ initialTab = 'market' }: { initialTab?: 'market' |
         </div>
       </div>
 
-      {/* 市场内次级工具栏：来源切换与翻译/刷新视觉分层，避免三套等权分段条横向挤压 */}
+      {/* 市场内次级工具栏：使用 Radix Tabs 保持左右方向键切换，同时与一级页签视觉分层 */}
       {activeTab === 'market' && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
-          <div role="tablist" aria-label={uiText('market_mcpTab')} className="inline-flex items-center gap-1">
-            {(['featured', 'official'] as const).map(id => {
-              const active = marketProvider === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setMarketProvider(id)}
-                  className={cn(
-                    'rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
-                    active
-                      ? 'bg-primary/10 text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                  )}
-                >
-                  {id === 'featured' ? uiText('market_featuredTab') : uiText('market_officialTab')}
-                </button>
-              )
-            })}
-          </div>
+          <Tabs
+            value={marketProvider}
+            onValueChange={v => setMarketProvider(v as 'featured' | 'official')}
+            className="gap-0"
+          >
+            <TabsList
+              aria-label={uiText('market_mcpTab')}
+              className="h-auto gap-1 rounded-none bg-transparent p-0"
+            >
+              <TabsTrigger
+                value="featured"
+                className="h-7 rounded-md border-0 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground data-[state=active]:bg-primary/10 data-[state=active]:text-foreground data-[state=active]:shadow-none"
+              >
+                {uiText('market_featuredTab')}
+              </TabsTrigger>
+              <TabsTrigger
+                value="official"
+                className="h-7 rounded-md border-0 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-none hover:bg-muted/70 hover:text-foreground data-[state=active]:bg-primary/10 data-[state=active]:text-foreground data-[state=active]:shadow-none"
+              >
+                {uiText('market_officialTab')}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
           <div className="flex flex-wrap items-center gap-1.5">
             <MarketTranslationModeSwitch />
             {marketProvider === 'featured' && (
@@ -814,6 +815,8 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const [skillInitial, setSkillInitial] = useState<{ markdown: string; icon: string; color: string } | null>(null)
   const [confirmDiscardSkill, setConfirmDiscardSkill] = useState(false)
   const skillEditorTrigger = useRef<HTMLElement | null>(null)
+  const pendingSkillFocus = useRef<HTMLElement | null>(null)
+  const skillMarkdownRef = useRef<HTMLTextAreaElement | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checkingUpdates, setCheckingUpdates] = useState(false)
   const [updatesByName, setUpdatesByName] = useState<Record<string, SkillUpdateStatus>>({})
@@ -868,6 +871,16 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
   const mutationError = mutation.isError && skillError !== 'Cancelled'
     ? errorKey ? uiText(errorKey) : uiText('skillUI_error', { reason: skillError || uiText('skillUI_check') })
     : undefined
+
+  useEffect(() => {
+    if (busy || skill) return
+    const target = pendingSkillFocus.current
+    if (!target) return
+    pendingSkillFocus.current = null
+    if (target.isConnected && !target.closest('[inert]')) {
+      target.focus({ preventScroll: true })
+    }
+  }, [busy, skill])
 
   function openSkillEditor(next: EditableSkill, trigger?: HTMLElement | null) {
     if (trigger) {
@@ -1094,8 +1107,11 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
           onCloseAutoFocus={event => {
             const trigger = skillEditorTrigger.current
             skillEditorTrigger.current = null
-            if (trigger && trigger.isConnected && !trigger.closest('[inert]')) {
-              event.preventDefault()
+            if (!trigger || !trigger.isConnected || trigger.closest('[inert]')) return
+            event.preventDefault()
+            if ((trigger as HTMLButtonElement).disabled || busy) {
+              pendingSkillFocus.current = trigger
+            } else {
               trigger.focus({ preventScroll: true })
             }
           }}
@@ -1143,8 +1159,8 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                     ...skill.resources.map(r => ({ path: r.path, size: r.size })),
                   ]}
                   markdown={skill.markdown}
-                  editable={!skill.builtin}
-                  onMarkdownChange={markdown => setSkill({ ...skill, markdown })}
+                  editable={!skill.builtin && !busy}
+                  onMarkdownChange={markdown => { if (!skill.builtin && !busy) setSkill({ ...skill, markdown }) }}
                   loadFile={
                     skill.importId
                       ? path => api.ReadSkillImportFile(skill.importId!, path)
@@ -1158,13 +1174,15 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
                 <Field>
                   <FieldLabel htmlFor="ai-skill-markdown">SKILL.md</FieldLabel>
                   <Textarea
+                    ref={skillMarkdownRef}
                     id="ai-skill-markdown"
                     className="min-h-[260px] max-h-[55vh] field-sizing-fixed font-mono text-xs leading-relaxed"
                     rows={12}
                     value={skill.markdown}
-                    readOnly={skill.builtin}
+                    readOnly={skill.builtin || busy}
+                    disabled={busy}
                     required
-                    onChange={event => { if (!skill.builtin) setSkill({ ...skill, markdown: event.target.value }) }}
+                    onChange={event => { if (!skill.builtin && !busy) setSkill({ ...skill, markdown: event.target.value }) }}
                   />
                 </Field>
               )}
@@ -1186,6 +1204,14 @@ export function SkillsSettings({ initialTab = 'market' }: { initialTab?: 'market
       description={uiText('skillUI_discardDesc')}
       confirmLabel={uiText('translateUI_discard')}
       onOpenChange={setConfirmDiscardSkill}
+      onCloseAutoFocus={event => {
+        if (!skill) return
+        const target = skillMarkdownRef.current
+        if (target && target.isConnected) {
+          event.preventDefault()
+          target.focus({ preventScroll: true })
+        }
+      }}
       onConfirm={closeEditor}
     />
 

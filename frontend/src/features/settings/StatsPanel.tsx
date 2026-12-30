@@ -1,6 +1,6 @@
 import { useLocale, useUI } from '@/i18n'
 import { ChoiceTabs } from '@/components/ui/choice-tabs'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Clock, ExternalLink, RefreshCw, Repeat2, Sparkles, Trash2, X } from 'lucide-react'
@@ -91,12 +91,14 @@ function heatCellStyle(level: 0 | 1 | 2 | 3 | 4): React.CSSProperties {
   }
 }
 
-function padHeatmapToFullWeeks(days: ReadingHeatmapDay[], minDays = 364): ReadingHeatmapDay[] {
+type HeatmapGridCell = ReadingHeatmapDay & { placeholder?: boolean }
+
+function padHeatmapToFullWeeks(days: ReadingHeatmapDay[], minDays = 364): HeatmapGridCell[] {
   if (days.length === 0 || days.length >= minDays) return days
   const last = new Date(`${days[days.length - 1].day_key}T00:00:00`)
   if (Number.isNaN(last.getTime())) return days
   const byKey = new Map(days.map(d => [d.day_key, d]))
-  const out: ReadingHeatmapDay[] = []
+  const out: HeatmapGridCell[] = []
   for (let offset = minDays - 1; offset >= 0; offset--) {
     const dt = new Date(last)
     dt.setDate(last.getDate() - offset)
@@ -107,6 +109,7 @@ function padHeatmapToFullWeeks(days: ReadingHeatmapDay[], minDays = 364): Readin
       articles_read: 0,
       articles_added: 0,
       ai_calls: 0,
+      placeholder: true,
     })
   }
   return out
@@ -114,15 +117,20 @@ function padHeatmapToFullWeeks(days: ReadingHeatmapDay[], minDays = 364): Readin
 
 function buildHeatmapColumns(days: ReadingHeatmapDay[], locale: string, padTo52Weeks = false) {
   const months = new Intl.DateTimeFormat(locale, { month: 'short' })
-  if (days.length === 0) return { columns: [] as Array<Array<ReadingHeatmapDay | null>>, monthLabels: [] as Array<{ col: number; label: string }> }
-  const normalizedDays = padTo52Weeks ? padHeatmapToFullWeeks(days) : days
+  if (days.length === 0) {
+    return {
+      columns: [] as Array<Array<HeatmapGridCell | null>>,
+      monthLabels: [] as Array<{ col: number; label: string }>,
+    }
+  }
+  const normalizedDays: HeatmapGridCell[] = padTo52Weeks ? padHeatmapToFullWeeks(days) : days
   const first = new Date(`${normalizedDays[0].day_key}T00:00:00`)
   const leadingEmpty = Number.isNaN(first.getTime()) ? 0 : first.getDay()
-  const padded: Array<ReadingHeatmapDay | null> = [
+  const padded: Array<HeatmapGridCell | null> = [
     ...Array.from({ length: leadingEmpty }, () => null),
     ...normalizedDays,
   ]
-  const columns: Array<Array<ReadingHeatmapDay | null>> = []
+  const columns: Array<Array<HeatmapGridCell | null>> = []
   for (let i = 0; i < padded.length; i += 7) {
     const col = padded.slice(i, i + 7)
     while (col.length < 7) col.push(null)
@@ -132,7 +140,7 @@ function buildHeatmapColumns(days: ReadingHeatmapDay[], locale: string, padTo52W
   const monthLabels: Array<{ col: number; label: string }> = []
   let lastMonth = -1
   columns.forEach((col, colIndex) => {
-    const firstValid = col.find((cell): cell is ReadingHeatmapDay => cell !== null)
+    const firstValid = col.find((cell): cell is HeatmapGridCell => cell !== null)
     if (!firstValid) return
     const month = Number(firstValid.day_key.slice(5, 7)) - 1
     if (month !== lastMonth && month >= 0 && month < 12) {
@@ -236,6 +244,7 @@ export function StatsPanel() {
     })
   }
 
+  const heatmapScrollRef = useRef<HTMLDivElement>(null)
   const data = statsQuery.data
   const heatmapDays = useMemo(() => data?.heatmap ?? [], [data?.heatmap])
   const { columns, monthLabels } = useMemo(
@@ -246,14 +255,16 @@ export function StatsPanel() {
     ? focusedDay
     : heatmapDays.at(-1)?.day_key
   const moveHeatmapFocus = (event: KeyboardEvent<HTMLButtonElement>, column: number, row: number) => {
-    let target: ReadingHeatmapDay | null | undefined
+    const isReal = (cell: HeatmapGridCell | null | undefined): cell is HeatmapGridCell =>
+      Boolean(cell && !cell.placeholder)
+    let target: HeatmapGridCell | null | undefined
     switch (event.key) {
-      case 'ArrowLeft': target = columns[column - 1]?.[row]; break
-      case 'ArrowRight': target = columns[column + 1]?.[row]; break
-      case 'ArrowUp': target = columns[column]?.[row - 1]; break
-      case 'ArrowDown': target = columns[column]?.[row + 1]; break
-      case 'Home': target = event.ctrlKey ? heatmapDays[0] : columns.find(week => week[row])?.[row]; break
-      case 'End': target = event.ctrlKey ? heatmapDays.at(-1) : [...columns].reverse().find(week => week[row])?.[row]; break
+      case 'ArrowLeft': target = isReal(columns[column - 1]?.[row]) ? columns[column - 1]?.[row] : undefined; break
+      case 'ArrowRight': target = isReal(columns[column + 1]?.[row]) ? columns[column + 1]?.[row] : undefined; break
+      case 'ArrowUp': target = isReal(columns[column]?.[row - 1]) ? columns[column]?.[row - 1] : undefined; break
+      case 'ArrowDown': target = isReal(columns[column]?.[row + 1]) ? columns[column]?.[row + 1] : undefined; break
+      case 'Home': target = event.ctrlKey ? heatmapDays[0] : columns.find(week => isReal(week[row]))?.[row]; break
+      case 'End': target = event.ctrlKey ? heatmapDays.at(-1) : [...columns].reverse().find(week => isReal(week[row]))?.[row]; break
       default: return
     }
     event.preventDefault()
@@ -278,6 +289,14 @@ export function StatsPanel() {
     }
     return list
   }, [data?.available_years, locale, uiText])
+
+  const lastHeatmapDayKey = heatmapDays.at(-1)?.day_key ?? ''
+  useLayoutEffect(() => {
+    if (heatmapYear !== 'recent' || statsQuery.isPending || columns.length === 0) return
+    const el = heatmapScrollRef.current
+    if (!el) return
+    el.scrollLeft = el.scrollWidth
+  }, [heatmapYear, statsQuery.isPending, columns.length, lastHeatmapDayKey])
 
   const totalTokens = (data?.ai.input_tokens ?? 0) + (data?.ai.output_tokens ?? 0)
   const maxCategorySeconds = Math.max(1, ...(data?.categories.map(c => c.reading_seconds) ?? [0]))
@@ -400,7 +419,7 @@ export function StatsPanel() {
             {statsQuery.isPending ? (
               <Skeleton className="h-[126px] w-full rounded-lg" />
             ) : (
-              <div className="overflow-x-auto pb-1">
+              <div ref={heatmapScrollRef} className="overflow-x-auto pb-1">
                 <div className="inline-flex flex-col gap-1.5">
                   {/* 月份行 */}
                   <div className="relative ml-7 h-4 text-[10px] text-muted-foreground">
@@ -432,6 +451,16 @@ export function StatsPanel() {
                             const cell = column[rowIndex]
                             if (!cell) {
                               return <span key={colIndex} className="size-[11px]" aria-hidden="true" />
+                            }
+                            if (cell.placeholder) {
+                              return (
+                                <span
+                                  key={cell.day_key}
+                                  className="size-[11px] rounded-[2.5px]"
+                                  style={heatCellStyle(0)}
+                                  aria-hidden="true"
+                                />
+                              )
                             }
                             const value = metricValue(cell, heatmapTab)
                             const level = heatLevel(value, heatmapMax)

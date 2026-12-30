@@ -58,6 +58,22 @@ import { formatFrequency, formatDayKey, formatPeriod, formatDuration, formatTime
 type FeedViewTab = 'picks' | 'all' | 'read_later' | 'topics'
 type MemoryTab = 'on_this_day' | 'notes' | 'rare'
 
+function formatCompactBarDuration(seconds: number, locale: string): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s === 0) return '—'
+  const fmt = (value: number, unit: 'second' | 'minute' | 'hour', maxFrac = 0) =>
+    new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'narrow',
+      maximumFractionDigits: maxFrac,
+    }).format(value)
+  if (s < 60) return fmt(s, 'second')
+  const minutes = Math.round(s / 60)
+  if (minutes < 60) return fmt(minutes, 'minute')
+  return fmt(Number((minutes / 60).toFixed(1)), 'hour', 1)
+}
+
 function formatNextRun(uiText: ReturnType<typeof useUI>, locale: string, ms?: number): string {
   if (!ms || ms <= 0) return uiText('hub_unscheduled')
   const diff = ms - Date.now()
@@ -308,10 +324,10 @@ export function BentoView(props: TodayViewSharedProps) {
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold tracking-tight tabular-nums text-foreground">
+            <span className="shrink-0 text-sm font-semibold tracking-tight tabular-nums text-foreground">
               {formatDuration(snapshot.stats.reading_seconds, locale)}
             </span>
-            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+            <span className="min-w-0 truncate text-[11px] text-muted-foreground tabular-nums">
               {uiText('hub_week')} {formatDuration(weekTotalSeconds, locale)}
             </span>
           </div>
@@ -328,10 +344,10 @@ export function BentoView(props: TodayViewSharedProps) {
             <span className="shrink-0 tabular-nums">{totalCategories} {uiText('categories')}</span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
+            <span className="shrink-0 text-sm font-semibold tracking-tight tabular-nums text-foreground">
               <AnimatedNumber value={totalUnreadLibrary} />
             </span>
-            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+            <span className="min-w-0 truncate text-[11px] text-muted-foreground tabular-nums">
               {uiText('favorites')} {totalFavoritesLibrary} · {uiText('focus_later')} {snapshot.read_later_total}
             </span>
           </div>
@@ -357,10 +373,10 @@ export function BentoView(props: TodayViewSharedProps) {
             )}
           </div>
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold tracking-tight tabular-nums text-foreground">
+            <span className="shrink-0 text-sm font-semibold tracking-tight tabular-nums text-foreground">
               {totalFeeds} <span className="text-[11px] font-normal text-muted-foreground">{uiText('feeds')}</span>
             </span>
-            <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+            <span className="min-w-0 truncate text-[11px] text-muted-foreground tabular-nums">
               {refreshPending ? uiText('hub_refresh') : uiText('hub_sync', { n: String(preferences?.refresh_interval_minutes ?? 30) })}
             </span>
           </div>
@@ -685,18 +701,11 @@ export function BentoView(props: TodayViewSharedProps) {
                   <div className="grid grid-cols-7 gap-2">
                     {snapshot.stats.week_days.map(day => {
                       const h = day.reading_seconds > 0 ? Math.max(18, Math.round((day.reading_seconds / maxWeekSec) * 100)) : 8
-                      const minutes = Math.round(day.reading_seconds / 60)
-                      const shortValue = day.reading_seconds === 0
-                        ? '—'
-                        : minutes >= 60
-                          ? `${(minutes / 60).toFixed(1).replace(/\.0$/, '')}h`
-                          : minutes >= 1
-                            ? `${minutes}m`
-                            : '<1m'
+                      const shortValue = formatCompactBarDuration(day.reading_seconds, locale)
                       return (
                         <SimpleTooltip key={day.date_key} content={`${formatDayKey(day.date_key, locale)} · ${formatDuration(day.reading_seconds, locale)}`}>
                           <div className="flex flex-col items-center gap-1">
-                            <span className="text-[10px] leading-none text-muted-foreground tabular-nums">{shortValue}</span>
+                            <span className="max-w-full truncate text-[10px] leading-none text-muted-foreground tabular-nums">{shortValue}</span>
                             <div className="flex h-10 w-full items-end justify-center">
                               <div className={cn('w-2.5 rounded-xs transition-all', day.active ? 'bg-foreground/80' : 'bg-muted')} style={{ height: `${h}%` }} />
                             </div>

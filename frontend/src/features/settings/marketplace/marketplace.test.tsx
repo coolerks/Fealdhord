@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   getMCPDetail: vi.fn(),
   check: vi.fn(),
+  saveSkill: vi.fn(),
   translate: vi.fn(),
   settings: undefined as { translationEngine: string; translationTargetLang: string } | undefined,
 }))
@@ -37,6 +38,7 @@ vi.mock('../../../../bindings/github.com/coolerks/Fealdhord/internal/appagent/ap
   CheckSkillUpdates: mocks.check,
   Skills: async () => [{ name: 'demo', description: 'sample', markdown: 'x', source: { id: 'a/b/c' }, enabled: true }],
   SkillDetails: async () => ({ name: 'demo', description: 'sample', markdown: '# Original', enabled: true, builtin: false }),
+  SaveSkillPackage: mocks.saveSkill,
   MCPClients: async () => [],
   MCPServer: async () => ({ url: '', config: { port: 8769, tools: [] } }),
   RecentAudit: async () => [],
@@ -184,14 +186,18 @@ it('详情覆盖层激活期间锁定底层并在关闭时优先消费返回', (
     )
   }
   const view = render(<Harness />)
+  const openBtn = screen.getByText('open-detail')
+  openBtn.focus()
+  expect(document.activeElement).toBe(openBtn)
   expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
-  fireEvent.click(screen.getByText('open-detail'))
+  fireEvent.click(openBtn)
   expect(view.getByTestId('underlay')).toHaveAttribute('aria-hidden', 'true')
   expect(screen.getByText('detail-action')).toBeInTheDocument()
   act(() => {
     expect(closeActiveSettingsOverlay()).toBe(true)
   })
   expect(view.getByTestId('underlay')).not.toHaveAttribute('aria-hidden')
+  expect(document.activeElement).toBe(openBtn)
   expect(closeActiveSettingsOverlay()).toBe(false)
 })
 
@@ -268,4 +274,51 @@ it('MCP 详情加载中或加载失败不误报模板无效，并提供原地重
   })
   fireEvent.click(screen.getByText('reader_retry'))
   expect(await screen.findByText('market_mcpInvalidTemplate')).toBeInTheDocument()
+})
+
+it('Skill 保存期间禁止修改正文，保存成功后自动将焦点归还触发按钮', async () => {
+  let resolveSave: (() => void) | undefined
+  mocks.saveSkill.mockImplementationOnce(() => new Promise<void>(resolve => {
+    resolveSave = resolve
+  }))
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <SkillsSettings initialTab="installed" />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  const editBtn = await screen.findByRole('button', { name: 'menu_edit' })
+  editBtn.focus()
+  fireEvent.click(editBtn)
+  const textarea = await screen.findByLabelText('SKILL.md')
+  fireEvent.change(textarea, { target: { value: 'DRAFT ONE' } })
+  fireEvent.click(screen.getByText('skillUI_save'))
+
+  // 保存期间文本框处于只读禁用态，拒绝后续修改
+  await waitFor(() => expect(textarea).toBeDisabled())
+  expect(textarea).toHaveAttribute('readonly')
+
+  await act(async () => {
+    resolveSave?.()
+  })
+  await waitFor(() => expect(screen.queryByLabelText('SKILL.md')).toBeNull())
+  await waitFor(() => expect(document.activeElement).toBe(editBtn))
+})
+
+it('MCP 市场来源标签支持左右方向键切换', async () => {
+  mocks.list.mockResolvedValue({ items: [], nextCursor: '' })
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <TooltipProvider>
+        <MCPSettings />
+      </TooltipProvider>
+    </QueryClientProvider>,
+  )
+  const featuredTab = await screen.findByRole('tab', { name: 'market_featuredTab' })
+  const officialTab = screen.getByRole('tab', { name: 'market_officialTab' })
+  featuredTab.focus()
+  expect(featuredTab).toHaveAttribute('aria-selected', 'true')
+  fireEvent.keyDown(featuredTab, { key: 'ArrowRight' })
+  await waitFor(() => expect(officialTab).toHaveAttribute('aria-selected', 'true'))
 })

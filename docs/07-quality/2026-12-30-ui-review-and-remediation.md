@@ -142,6 +142,38 @@ Codex 首轮共报告 6 项 P1/P2 问题与 2 项 Demo 数据阻碍，经逐一�
 - 唯一失败项为 `src/demo/demo-render.test.tsx:95`（`tab=mcp` 仍断言旧版默认页签文案 `/启用 MCP 服务/`，而 MCP 默认首屏已为「MCP 市场」，属既有演示测试滞后，非本轮回归）。
 - 最终生产构建 `npm run build`、类型检查 `tsc --noEmit`、十语校验 `i18n:check` & `i18n:lint`（10 语各 3510 键、直接中文 JSX 0 行）全部通过。未做原生桌面窗口实机 E2E。
 
+### Batch 4：Codex 二次复核问题全量收口
+
+基于 Codex 对 `3f4abc61` 的双引擎（Chromium + WebKit）二次复核报告，逐项修复其检出的 6 项真实交互/布局缺陷并顺手补齐 2 项打磨：
+
+1. **Skill 保存期间锁定编辑（P1，原有并发窗口）**：
+   - **改前**：`AIPlatformSettings.tsx` 保存中仅禁用了按钮与图标颜色，普通 `Textarea` 仅检查 `readOnly={skill.builtin}`、多文件 `SkillFileTreeViewer` 仅检查 `editable={!skill.builtin}`，慢响应时用户继续输入会被成功后的 `setSkill(null)` 静默丢弃。
+   - **改后**：普通 `Textarea` 增加 `readOnly={skill.builtin || busy}`、`disabled={busy}` 与 `onChange` 守卫，`SkillFileTreeViewer` 改为 `editable={!skill.builtin && !busy}`，彻底封堵保存期间丢稿路径。
+2. **市场详情退出精准恢复原卡片焦点（P2）**：
+   - **改前**：`SettingsDetailOverlay` 在父组件 `useLayoutEffect` 中捕获 `document.activeElement`，但 React 先执行子组件 `SlideOverlayLayer` 的 `useLayoutEffect` 并已将焦点移入详情，导致父层记下的是前景元素，退出卸载后焦点落回 `BODY`。
+   - **改后**：由 `SlideOverlayLayer` 在抢占焦点前通过 `onCaptureTrigger` 上报原触发元素，并在底层解除 `inert`（`hasOverlay === false`）且用户未主动移焦至侧栏新目标时，精准还焦至原卡片。
+3. **Skill 保存成功后与取消放弃确认后的焦点恢复（P2）**：
+   - **改前**：保存关闭瞬间触发按钮尚处于 `disabled`，`onCloseAutoFocus` 调 `focus()` 被忽略且清空引用；放弃确认弹窗点取消/按 `Esc` 后焦点落回 `BODY`。
+   - **改后**：引入 `pendingSkillFocus`（对齐 `AISettings.tsx` 策略），在 `!busy && !skill` 后自动还焦给触发按钮；放弃确认取消关闭时在 `onCloseAutoFocus` 精准还焦至 `SKILL.md` 编辑区。
+4. **统计页 52 周热力图默认对齐最新一周且占位格不伪造零值（P2）**：
+   - **改前**：补齐 52 周后总宽超出容器，横向滚动默认停在最左侧（1 月空白格），最新的 12 月记录藏在视口外；且补齐格渲染为带 0 分钟提示的可聚焦按钮。
+   - **改后**：给横向滚动容器挂 `heatmapScrollRef`，在 `recent` 模式下 `useLayoutEffect` 自动设置 `scrollLeft = scrollWidth` 默认展示最新记录（保留用户向左滚动历史）；补齐的占位日渲染为纯装饰性 `aria-hidden="true"` 浅底格，键盘漫游与 `Ctrl+Home`/`Ctrl+End` 严格锚定真实数据。
+5. **MCP 来源标签恢复左右方向键切换（P2）**：
+   - **改前**：`AIPlatformSettings.tsx` 用原生 `<button role="tab">` 替换 `ChoiceTabs`，丢失左右方向键漫游。
+   - **改后**：保留轻量分层视觉样式，底层换回 Radix `Tabs` / `TabsList` / `TabsTrigger`，恢复完整的 `ArrowLeft`/`ArrowRight` 键盘切换。
+6. **审批提示方式枚举值归一化（P2）**：
+   - **改前**：`SettingsDialog.tsx` 回退错写为 `'inline'`，与 `demo-data.ts:77` 一样不在合法选项 `'composer' | 'dialog'` 内，导致仍显示灰色「请选择」。
+   - **改后**：`SettingsDialog.tsx` 按 `=== 'dialog' ? 'dialog' : 'composer'` 归一化，同步修正 `demo-data.ts:77` 为 `'composer'`。
+7. **Today 窄窗主数字保护、柱顶本地化短时长与德语顶栏紧凑化**：
+   - **改前**：Today 2×2 摘要条窄窗下主数字 `38 分钟` 被次要 `本周累计` 挤成 `38 ...`；近 7 天柱顶硬编码英文 `h`/`m`/`<1m`；德语 680px 顶栏自定义按钮掉至第 3 行。
+   - **改后**：`BentoView.tsx` 主数字加 `shrink-0`、副文案 `min-w-0 truncate`；柱顶时长改用 `Intl.NumberFormat` `unitDisplay: 'narrow'` 按界面语言格式化；`TodayView.tsx` 窄容器下收紧样式 Tab 内边距与工具组间距。
+8. **Demo 模式「文章 AI」与「备份恢复」零白屏修复**：
+   - **改前**：`demo-runtime.ts` 中 `articleai/api.Settings` 字段名过时、`backup/service.ListRestoreBackups` 未处理返回对象而非数组，导致两页白屏。
+   - **改后**：`demo-runtime.ts` 补齐 `articleai/api.Settings`、`AssessmentOverview`、`AssessmentRules`、`backup/service.GetConfig` 与 `backup/service.ListRestoreBackups` 合法形状；同时在 `AssessmentPanel.tsx` 与 `BackupRestoreSettings.tsx` 增加空值/数组防御兜底。
+
+- **变更文件**：`settings-header-context.tsx`、`AIPlatformSettings.tsx`、`StatsPanel.tsx`、`SettingsDialog.tsx`、`BentoView.tsx`、`TodayView.tsx`、`AssessmentPanel.tsx`、`BackupRestoreSettings.tsx`、`demo-data.ts`、`demo-runtime.ts`、`marketplace.test.tsx`。
+- **验证结果**：`tsc --noEmit`、`i18n:check` / `i18n:lint`（10 语各 3510 键、0 候选中文 JSX）、11 个改动文件 ESLint 0 错；`marketplace.test.tsx`（10/10，含新增保存中禁用+还焦、覆盖层原卡还焦、MCP 来源方向键切换回归）、`StatsPanel.test.tsx`（2/2）、`TodayView`、`article-ai`（17/17）、`BackupRestoreSettings.test.tsx`（1/1）共 8 文件 38/38 全绿；`npm run build` 通过。
+
 ---
 
 ## 五、供 Codex 下一轮 Review 的重点核验清单

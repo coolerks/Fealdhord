@@ -388,7 +388,7 @@ export function TodayView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 @xl:gap-2">
           {/* 4 套风格一键实时切换 */}
           <ChoiceTabs
             aria-label={t('today_styles')}
@@ -397,7 +397,7 @@ export function TodayView({
           >
             {TODAY_STYLES.map(s => (
               <SimpleTooltip key={s.id} content={t(`font_${s.id}`)}>
-                <TabsTrigger value={s.id}>
+                <TabsTrigger value={s.id} className="px-2 @xl:px-2.5">
                   {t(`layout_${s.id}`)}
                 </TabsTrigger>
               </SimpleTooltip>
@@ -406,7 +406,7 @@ export function TodayView({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8" aria-label={t('today_ask')} onClick={() => handleAskAI()}>
+              <Button variant="ghost" size="icon" className="size-7 @xl:size-8" aria-label={t('today_ask')} onClick={() => handleAskAI()}>
                 <Sparkles className="size-4" />
               </Button>
             </TooltipTrigger>
@@ -415,7 +415,7 @@ export function TodayView({
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8" aria-label={t('today_export')} onClick={() => void handleExportMarkdown()}>
+              <Button variant="ghost" size="icon" className="size-7 @xl:size-8" aria-label={t('today_export')} onClick={() => void handleExportMarkdown()}>
                 <Download className="size-4" />
               </Button>
             </TooltipTrigger>
@@ -427,7 +427,7 @@ export function TodayView({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8"
+                className="size-7 @xl:size-8"
                 aria-label={t('cmd_refresh')}
                 onClick={handleRefreshFeeds}
               >
@@ -441,7 +441,7 @@ export function TodayView({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 px-2 text-xs @2xl:px-2.5"
+              className="h-7 gap-1.5 px-2 text-xs @xl:h-8 @2xl:px-2.5"
               aria-label={t('today_configure')}
               onClick={() => setCustomizeOpen(true)}
             >

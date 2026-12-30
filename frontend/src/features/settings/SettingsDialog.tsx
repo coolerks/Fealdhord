@@ -961,7 +961,8 @@ export function SettingsDialog({ sidebar, motionMode }: {
             <SettingRow>
               <FieldLabel htmlFor="chat-approval-presentation" className="font-normal">{t('chatPref_presentation')}</FieldLabel>
               <SearchableSelect id="chat-approval-presentation" label={t('chatPref_presentation')} className="w-52"
-                options={approvalPresentations.map(item => ({ ...item, label:t(`chatPref_${item.value}`) }))} value={preferences.chat_approval_presentation || 'inline'}
+                options={approvalPresentations.map(item => ({ ...item, label:t(`chatPref_${item.value}`) }))}
+                value={preferences.chat_approval_presentation === 'dialog' ? 'dialog' : 'composer'}
                 onValueChange={value => set('chat_approval_presentation', value)} />
             </SettingRow>
             <SettingRow>
