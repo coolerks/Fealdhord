@@ -13,6 +13,7 @@ export type {
     DiscoverResult,
     Feed,
     IDRequest,
+    IconProgress,
     ListRequest,
     ListResult,
     Page,

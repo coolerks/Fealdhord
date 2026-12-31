@@ -24,6 +24,7 @@ type Repository interface {
 	Categories(context.Context) ([]database.CategorySummary, error)
 }
 type Service struct {
+	icons        *iconWorker
 	repository   Repository
 	fetcher      netpolicy.Fetcher
 	now          func() time.Time
@@ -267,7 +268,7 @@ func (s *Service) PreviewIcon(ctx context.Context, request URLRequest) string {
 	if err != nil {
 		return ""
 	}
-	return s.favicon(ctx, document.SiteURL, response.URL)
+	return s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, map[string]string{})
 }
 
 func FetchDocument(ctx context.Context, fetcher netpolicy.Fetcher, raw string, options netpolicy.Request) (*Document, netpolicy.Response, error) {
@@ -307,6 +308,7 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 		title = document.Title
 	}
 	icon, customURL := "", ""
+	var iconData *string
 	if request.CustomIconURL != "" {
 		customURL, icon, err = s.customIcon(ctx, request.CustomIconURL)
 		if err != nil {
@@ -325,10 +327,13 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 			icon += "|" + request.IconColor
 		}
 	} else if !request.UseDefaultIcon {
-		icon = s.favicon(ctx, document.SiteURL, response.URL)
+		icon = s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, map[string]string{})
 	}
 	now := s.now().UTC().UnixMilli()
-	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: &icon, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
+	if request.UseDefaultIcon || icon != "" || s.iconsAllowed(ctx) {
+		iconData = &icon
+	}
+	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: iconData, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
 		result := Result{RequestID: rand.Text(), Error: DataError(err)}
 		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)

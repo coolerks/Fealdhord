@@ -79,6 +79,7 @@ type run struct {
 	next, workers int
 }
 type Service struct {
+	iconHook               func(database.Subscription, *feed.Document)
 	mu                     sync.Mutex
 	publishMu              sync.Mutex
 	lastPublished          time.Time
@@ -111,6 +112,8 @@ func NewService(ctx context.Context, repository Repository, fetcher netpolicy.Fe
 func (s *Service) SetAfterCommit(hook func(context.Context, string, *feed.Document, []string)) {
 	s.afterCommit = hook
 }
+
+func (s *Service) SetIconHook(hook func(database.Subscription, *feed.Document)) { s.iconHook = hook }
 
 // SetIntervalProvider 在启动调度前装配，用于读取当前已保存的刷新间隔。
 func (s *Service) SetIntervalProvider(provider func(context.Context) time.Duration) {
@@ -427,6 +430,9 @@ func (s *Service) refresh(ctx context.Context, id, batchID string) FeedResult {
 	out.Status = "completed"
 	if s.changed != nil {
 		s.changed()
+	}
+	if s.iconHook != nil && ctx.Err() == nil {
+		s.iconHook(row, document)
 	}
 	if document != nil && s.afterCommit != nil {
 		s.afterCommit(s.ctx, id, document, ids)

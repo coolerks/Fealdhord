@@ -307,6 +307,8 @@ func main() {
 		}
 		desktop.Event.Emit(refresh.EventName, event)
 	}, nil)
+	queueIcon, stopIcons := feed.StartIconWorker(feedService, changed)
+	refreshService.SetIconHook(queueIcon)
 	refreshService.SetIntervalProvider(func(ctx context.Context) time.Duration {
 		result := settingsService.Get(ctx)
 		if result.OK && result.Data != nil {
@@ -642,6 +644,7 @@ func main() {
 				platform.Shutdown()
 				transferService.Close()
 				refreshService.Close()
+				stopIcons()
 				stopAutoRead()
 				stopNotifications()
 				if mediaService != nil {
@@ -718,6 +721,7 @@ func main() {
 		transferService.Close()
 		stop()
 		refreshService.Close()
+		stopIcons()
 		stopAutoRead()
 		stopNotifications()
 		if mediaService != nil {

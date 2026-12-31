@@ -206,7 +206,7 @@ func setCategories(ctx context.Context, q *sqlc.Queries, id string, categories [
 	}
 	return nil
 }
-func saveDetails(ctx context.Context, q *sqlc.Queries, id string, revision int64, input SubscriptionInput) error {
+func saveDetails(ctx context.Context, tx *sql.Tx, q *sqlc.Queries, id string, revision int64, input SubscriptionInput) error {
 	var icon sql.NullString
 	if input.IconData != nil {
 		icon = sql.NullString{String: *input.IconData, Valid: true}
@@ -221,6 +221,11 @@ func saveDetails(ctx context.Context, q *sqlc.Queries, id string, revision int64
 	}
 	if rows != 1 {
 		return ErrConflict
+	}
+	if input.IconData != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO feed_icon_attempts(feed_id) VALUES(?)", id); err != nil {
+			return err
+		}
 	}
 	return setCategories(ctx, q, id, input.CategoryIDs)
 }
@@ -307,7 +312,7 @@ func (s *Store) AddSubscription(ctx context.Context, input SubscriptionInput, it
 			if err := q.CreateFeed(ctx, sqlc.CreateFeedParams{ID: id, Title: input.Title, Url: input.URL, NormalizedUrl: input.URL, CreatedAt: check.At, UpdatedAt: check.At}); err != nil {
 				return err
 			}
-			if err := saveDetails(ctx, q, id, 0, input); err != nil {
+			if err := saveDetails(ctx, tx, q, id, 0, input); err != nil {
 				return err
 			}
 		} else {
@@ -361,7 +366,7 @@ func (s *Store) UpdateSubscription(ctx context.Context, id string, revision int6
 				}
 			}
 		}
-		if err := saveDetails(ctx, q, id, revision, input); err != nil {
+		if err := saveDetails(ctx, tx, q, id, revision, input); err != nil {
 			return err
 		}
 		if old.Title != input.Title {

@@ -1,3 +1,4 @@
+import { RefreshIconsButton } from './RefreshIconsButton'
 import { useLocale, useUI } from '@/i18n'
 import { TrackingFields } from '../categories/TrackingFields'
 import { newTracking, useTracking } from '../categories/tracking'
@@ -320,6 +321,7 @@ export function FeedSettings() {
       title={uiText('feed_subscribed')}
       actions={
         <div className="flex flex-wrap items-center gap-3">
+          <RefreshIconsButton disabled={busy || !allowIcons} />
           {(hasErrors || statusFilter === 'error') && (
             <ChoiceTabs
               aria-label={uiText('feed_status')}

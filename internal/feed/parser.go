@@ -21,6 +21,7 @@ import (
 	"github.com/coolerks/Fealdhord/internal/netpolicy"
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/atom"
 	jsonfeed "github.com/mmcdole/gofeed/json"
 	"golang.org/x/net/html/charset"
 )
@@ -45,6 +46,7 @@ type Item struct {
 	ExplicitContent                               bool
 }
 type Document struct {
+	IconURLs                         []string
 	Title, URL, SiteURL, Description string
 	Items                            []Item
 }
@@ -204,6 +206,24 @@ func parse(ctx context.Context, data []byte, base string) (*Document, error) {
 		if document.Title == "" {
 			u, _ := url.Parse(base)
 			document.Title = u.Hostname()
+		}
+	}
+	var icons []string
+	switch original := parsed.OriginalFeed().(type) {
+	case *atom.Feed:
+		icons = []string{original.Icon, original.Logo}
+	case *jsonfeed.Feed:
+		icons = []string{original.Favicon, original.Icon}
+	default:
+		if parsed.Image != nil {
+			icons = []string{parsed.Image.URL}
+		}
+	}
+	for _, raw := range icons {
+		if strings.TrimSpace(raw) != "" {
+			if u := ResolveURL(raw, base); u != "" {
+				document.IconURLs = append(document.IconURLs, u)
+			}
 		}
 	}
 	bases := xmlSourceBases(data, base)

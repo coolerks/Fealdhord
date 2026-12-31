@@ -11,6 +11,7 @@ export type { Feed, Candidate, Page, UpdateRequest } from '../../bindings/github
 export type { Snapshot } from '../../bindings/github.com/coolerks/Fealdhord/internal/refresh/models'
 export const feedsQueryKey = ['rss', 'feeds'] as const
 export const rssAPI = {
+  refreshIcons: (action: "start" | "cancel" | "status") => FeedService.RefreshIcons(action),
   async list() { return unwrap(await FeedService.List({include_archived:true})) },
   async discover(url:string) { return unwrap(await FeedService.Discover({url})).candidates ?? [] },
   async previewIcon(url:string, signal:AbortSignal) {

@@ -278,6 +278,7 @@ export const BINDING_ID_MAP: Record<number, string> = {
   "3787425299": "feed/service.Add",
   "3788464445": "library/service.CompactDatabase",
   "3802819707": "appagent/api.ToolList",
+  "3814961883": "feed/service.RefreshIcons",
   "3827367767": "updater/service.Check",
   "3847763346": "chat/api.OpenGroupFolder",
   "3860188038": "notification/api.RetryDelivery",

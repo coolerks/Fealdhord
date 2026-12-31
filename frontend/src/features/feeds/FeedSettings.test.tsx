@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { preferencesFixture } from '@/test/fixtures'
 import { useWorkspace } from '@/stores/workspace'
 import type { Feed } from '@/lib/rss-api'
-const api=vi.hoisted(()=>({list:vi.fn(),discover:vi.fn(),previewIcon:vi.fn(),add:vi.fn(),update:vi.fn(),archive:vi.fn(),restore:vi.fn(),clearCache:vi.fn(),start:vi.fn()}))
+const api=vi.hoisted(()=>({refreshIcons:vi.fn(),list:vi.fn(),discover:vi.fn(),previewIcon:vi.fn(),add:vi.fn(),update:vi.fn(),archive:vi.fn(),restore:vi.fn(),clearCache:vi.fn(),start:vi.fn()}))
 vi.mock('@/lib/rss-api',()=>({rssAPI:api,feedsQueryKey:['rss','feeds']}))
 vi.mock('@/lib/preferences',()=>({preferencesAPI:{update:vi.fn()}}))
 vi.mock('@/lib/navigation-api',()=>({navigationQueryKey:['navigation'],navigationAPI:{list:vi.fn(async()=>({feeds:[],categories:[],totals:{total:0,unread:0,favorites:0}}))}}))
@@ -14,6 +14,7 @@ const feed:Feed={id:'one',title:'测试源',url:'https://example.test/feed',revi
 function setup() { return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><FeedSettings/></QueryClientProvider>) }
 beforeEach(()=>{
   vi.resetAllMocks();useWorkspace.setState({preferences:preferencesFixture()})
+  api.refreshIcons.mockResolvedValue({running:false,total:0,updated:0,kept:0})
   api.list.mockResolvedValue({items:[feed],categories:[]})
   api.previewIcon.mockResolvedValue('')
 })
@@ -103,4 +104,23 @@ it('编辑时回填自定义图标网址并提交更新后的地址',async()=>{
     expect.objectContaining({custom_icon_url:'https://cdn.example.test/new.png',revision:4}),
     expect.any(AbortSignal),
   ))
+})
+
+it('确认刷新所有订阅图标，轮询结束后显示新图标和保留数', async () => {
+  const data = 'data:image/png;base64,AA=='
+  let started = false
+  api.refreshIcons.mockImplementation(async command => {
+    if (command === 'start') {
+      started = true
+      return { running: true, total: 2, updated: 0, kept: 0 }
+    }
+    if (started) api.list.mockResolvedValue({ items: [{ ...feed, icon_data: data }], categories: [] })
+    return { running: false, total: started ? 2 : 0, updated: +started, kept: +started }
+  })
+  const view = setup()
+  await userEvent.click(await screen.findByRole('button', { name: '刷新图标' }))
+  expect(started).toBe(false)
+  await userEvent.click((await screen.findAllByRole('button', { name: '刷新图标' })).at(-1)!)
+  await screen.findByText(/2\/2 .*已更新 1 .*已保留 1/, {}, { timeout: 3000 })
+  await waitFor(() => expect(view.container.querySelector('img.feed-icon')?.getAttribute('src')).toBe(data))
 })

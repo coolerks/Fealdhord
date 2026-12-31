@@ -424,6 +424,7 @@ export async function dispatchDemoCall(id: number, ...args: unknown[]): Promise<
           unread: articles.filter((a) => a.feed_id === f.id && !a.is_read).length,
         })),
       })
+    case 'feed/service.RefreshIcons': return { running: false, cancelled: false, failed: false, total: 0, updated: 0, kept: 0 }
     case 'feed/service.PreviewIcon':
       return '' satisfies Awaited<ReturnType<typeof PreviewIcon>>
     case 'feed/service.List':

@@ -32,6 +32,10 @@ export function PreviewIcon(request: $models.URLRequest): $CancellablePromise<st
     return $Call.ByID(80144213, request);
 }
 
+export function RefreshIcons(action: string): $CancellablePromise<$models.IconProgress> {
+    return $Call.ByID(3814961883, action);
+}
+
 export function Remove(request: $models.RevisionRequest): $CancellablePromise<$models.Result> {
     return $Call.ByID(3500121592, request);
 }

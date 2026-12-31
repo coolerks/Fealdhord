@@ -67,6 +67,15 @@ export interface IDRequest {
     "id": string;
 }
 
+export interface IconProgress {
+    "running": boolean;
+    "cancelled": boolean;
+    "failed": boolean;
+    "total": number;
+    "updated": number;
+    "kept": number;
+}
+
 export interface ListRequest {
     "include_archived": boolean;
 }
