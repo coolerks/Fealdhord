@@ -69,6 +69,7 @@ export const SETTINGS_REGISTRY: SettingRegistryItem[] = [
 
   // ── 数据与系统 ──
   { id: 'tab:data', tab: 'data', tabTitle: '数据与存储', groupLabel: '数据与系统', label: '数据与存储（OPML / 媒体缓存 / 空间清理）', keywords: ['opml', 'cache', 'vacuum', 'storage', '导入', '导出', '清理', '搜索索引'], isSection: true },
+  { id: 'data:opml', tab: 'data', tabTitle: '数据与存储', groupLabel: '数据与系统', label: 'OPML 导入与导出', matchText: 'OPML', keywords: ['opml', 'import', 'export', 'rss', '导入', '导出', '迁移'] },
   { id: 'tab:backup', tab: 'backup', tabTitle: '备份与恢复', groupLabel: '数据与系统', label: '备份与恢复（本地 .fhbak / S3 云备份）', keywords: ['backup', 'restore', 's3', 'fhbak', '导出备份', '云端备份', '加密密码'], isSection: true },
   { id: 'tab:archives', tab: 'archives', tabTitle: '归档管理', groupLabel: '数据与系统', label: '归档管理（文章 / 会话 / 分组）', keywords: ['archive', '归档', '回收', '恢复', '永久删除'], isSection: true },
   { id: 'tab:stats', tab: 'stats', tabTitle: '统计', groupLabel: '数据与系统', label: '阅读与 AI 使用统计', keywords: ['stats', 'heatmap', 'token', '热力图', '阅读时长', '用量'], isSection: true },

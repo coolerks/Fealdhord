@@ -5,7 +5,8 @@
 - 识别能力：补齐网站首页 HTML `<link rel="icon" / "apple-touch-icon">` 解析（同批缓存）、512KB / 2048px 大图自动缩放到 64×64 PNG、安全校验 SVG 支持与 5s 超时。
 - 自动策略：迁移 59 增加 `attempted_at` 与 `pinned`，自动补齐对缺失图标在 7 天冷却后重试，严格忽略已有网站图标、内置图标、自定义图标及用户主动选择的默认空图标。
 - 交互体验：重构设置页「刷新图标」至搜索框右侧等高工具条，弹窗支持模式选择（仅补全缺失 / 全部订阅 + 默认保留自定义和内置图标），列表顶部独立 `AnimatedCollapse` + `<Progress />` 进度条支持当前订阅名显示、边刷边更新列表、自动/手动收起结果条，以及编辑弹窗单源「重新获取」网站图标；订阅与分类拖拽排序统一改用共享 Pointer Events Hook（`usePointerReorder`），修复 Windows WebView2 Composition Hosting 下无法拖动的问题并完整保留分类平级排序与子分类嵌套。
-- 验证：`internal/feed` 与 `internal/transfer` 竞态测试、`go vet`、`go build ./...`、前端类型、十语（3530 键）、ESLint、16 项定向单测与生产构建通过。
+- 任务流与跳转体验：菜单/命令面板触发「导入/导出 OPML」不再强行打开设置页，改为由全局 `OPMLTransferHost` 在选完文件后直接弹出「OPML 导入预览」弹窗，导出无感完成并弹 Toast；侧栏「分类 / 订阅」`+` 按钮直接弹出新建分类 / 添加订阅弹窗；设置页懒加载定位升级为 `MutationObserver` + 1.5s 超时并补充 `data:opml` 直达项。
+- 验证：`internal/feed` 与 `internal/transfer` 竞态测试、`go vet`、`go build ./...`、前端类型、十语（3530 键）、ESLint、23 项定向单测与生产构建通过。
 
 ## 2026-12-31 订阅图标补齐
 

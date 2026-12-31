@@ -1641,7 +1641,7 @@ describe('Phase 1 阅读 Shell', () => {
     expect(screen.getByRole('navigation', { name: '阅读视图' })).toBeInTheDocument()
     expect(screen.getByRole('complementary',{name:'阅读面板'})).toHaveTextContent('选择文章')
     expect(screen.getByRole('heading',{name:'订阅'})).toBeInTheDocument()
-    expect(screen.getByRole('button',{name:'管理订阅'})).toBeInTheDocument()
+    expect(screen.getByRole('button',{name:'添加订阅'})).toBeInTheDocument()
     expect(screen.queryByText('测试文章 0')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: '瀑布流视图' }))
     expect(screen.getByRole('tab',{name:'瀑布流视图'})).toHaveAttribute('aria-selected','true')

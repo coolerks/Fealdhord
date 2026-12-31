@@ -12,7 +12,8 @@ import { EASE_MOVE, SPRING_SNAPPY } from '@/lib/motion-tokens'
 import { AnimatedNumber } from '@/components/animated-number'
 import { Circle, CircleCheck, Highlighter, LibraryBig, Pencil, Plus, Settings, Sparkles, Star, Sun } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
-import { CategoryEditDialog } from '@/features/categories/CategoryManager'
+import { CategoryCreateDialog, CategoryEditDialog } from '@/features/categories/CategoryManager'
+import { AddFeedDialog } from '@/features/feeds/AddFeedDialog'
 import { FeedEditDialog } from '@/features/feeds/FeedSettings'
 import { markQueryReadWithUndo } from '@/lib/batch-read'
 import { useQueryClient } from '@tanstack/react-query'
@@ -39,14 +40,15 @@ export function getScopes(t: ReturnType<typeof useUI>) {
 ]
   return scopes
 }
-function Section({ title, onAdd,children }: { title: string; onAdd: () => void;children?:ReactNode }) {
-  const t = useUI()
-  return <section className="nav-section"><div className="nav-section-heading"><h2>{title}</h2><SemanticButton icon={Plus} label={t('nav_manage', {title})} meaning="add" onClick={onAdd} /></div>{children}</section>
+function Section({ title, addLabel, onAdd, children }: { title: string; addLabel: string; onAdd: () => void; children?: ReactNode }) {
+  return <section className="nav-section"><div className="nav-section-heading"><h2>{title}</h2><SemanticButton icon={Plus} label={addLabel} meaning="add" onClick={onAdd} /></div>{children}</section>
 }
 export function Sidebar({ motionMode, inChat = false, suspended = false }: { motionMode: 'full' | 'subtle' | 'off'; inChat?: boolean; suspended?: boolean }) {
   const t = useUI()
   const scopes = getScopes(t)
   const [assessmentFeed, setAssessmentFeed] = useState('')
+  const [creatingCategory, setCreatingCategory] = useState(false)
+  const [creatingFeed, setCreatingFeed] = useState(false)
   const [editingCategory, setEditingCategory] = useState<CategoryInfo | null>(null)
   const [editingFeedId, setEditingFeedId] = useState<string | null>(null)
   const client = useQueryClient()
@@ -90,10 +92,10 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
     })}</nav>
     <div className="sidebar-organize-wrap" data-scrolled={organizeScrolled}>
       <div className="sidebar-organize" onScroll={event => setOrganizeScrolled(event.currentTarget.scrollTop > 0)}>
-        <Section title={t('categories')} onAdd={() => showSettings('categories')}>
+        <Section title={t('categories')} addLabel={t('cat_create')} onAdd={() => setCreatingCategory(true)}>
           <nav aria-label={t('nav_categoryNav')} onKeyDown={moveSidebarFocus}>{tree('', 0)}</nav>
         </Section>
-        <Section title={t('feeds')} onAdd={() => showSettings('feeds')}>
+        <Section title={t('feeds')} addLabel={t('common_subscribe')} onAdd={() => setCreatingFeed(true)}>
           <nav className="feed-nav" aria-label={t('nav_feedNav')} onKeyDown={moveSidebarFocus}>
             {navigation.data?.feeds?.map(feed => {
               const active = preferences.selected_scope === 'feed' && preferences.selected_scope_id === feed.id
@@ -125,6 +127,8 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
       </div>
     </div>
     {assessmentFeed && <AssessmentDialog feed={assessmentFeed} close={() => setAssessmentFeed('')} />}
+    {creatingCategory && <CategoryCreateDialog open={creatingCategory} onClose={() => setCreatingCategory(false)} />}
+    {creatingFeed && <AddFeedDialog open={creatingFeed} initial={{ url: '' }} onOpenChange={setCreatingFeed} />}
     {editingCategory && <CategoryEditDialog category={editingCategory} onClose={() => setEditingCategory(null)} />}
     {editingFeedId && <FeedEditDialog feedId={editingFeedId} onClose={() => setEditingFeedId(null)} />}
     {navigation.isError && <Button variant="ghost" onClick={()=>{void navigation.refetch()}}>{t('nav_retry')}</Button>}

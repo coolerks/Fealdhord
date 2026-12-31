@@ -233,65 +233,93 @@ export function SettingsDialog({ sidebar, motionMode }: {
     }
   }, [])
 
-  // 选中具体设置项后自动滚动并短暂高亮定位（异步子页最多重试 6 帧）
+  // 选中具体设置项后自动滚动并短暂高亮定位（通过 MutationObserver 覆盖异步懒加载子页，1.5s 兜底超时）
   useEffect(() => {
     if (!settingsHighlight || settingsHighlight.tab !== tab) return
     let cancelled = false
-    let rafId = 0
-    let attempts = 0
-    const maxAttempts = 6
+    let observer: MutationObserver | null = null
+    let timeoutId = 0
 
-    const locate = () => {
-      if (cancelled) return
+    const findTarget = (): HTMLElement | null => {
       const container = bodySectionRef.current
-      let targetEl: HTMLElement | null = null
-      if (container) {
-        if (settingsHighlight.settingId) {
-          targetEl = container.querySelector<HTMLElement>(`[data-setting-id="${CSS.escape(settingsHighlight.settingId)}"]`)
-        }
-        if (!targetEl && settingsHighlight.matchText) {
-          const needle = settingsHighlight.matchText.toLowerCase()
-          const candidates = container.querySelectorAll<HTMLElement>('h2, h3, label, [data-slot="field-label"], span, p')
-          for (const el of candidates) {
-            if (el.textContent?.trim().toLowerCase().includes(needle)) {
-              targetEl = el.closest<HTMLElement>('[data-setting-row], section') ?? el
-              break
-            }
+      if (!container) return null
+      if (settingsHighlight.settingId) {
+        const byId = container.querySelector<HTMLElement>(`[data-setting-id="${CSS.escape(settingsHighlight.settingId)}"]`)
+        if (byId) return byId
+      }
+      if (settingsHighlight.matchText) {
+        const needle = settingsHighlight.matchText.toLowerCase()
+        const candidates = container.querySelectorAll<HTMLElement>('h2, h3, label, [data-slot="field-label"], span, p')
+        for (const el of candidates) {
+          if (el.textContent?.trim().toLowerCase().includes(needle)) {
+            return el.closest<HTMLElement>('[data-setting-row], section') ?? el
           }
         }
       }
-      if (!targetEl && attempts < maxAttempts) {
-        attempts += 1
-        rafId = requestAnimationFrame(locate)
-        return
-      }
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: motionMode === 'off' ? 'auto' : 'smooth', block: 'center' })
-        if (motionMode !== 'off') {
-          const prev = flashStateRef.current
-          if (prev.timer) window.clearTimeout(prev.timer)
-          prev.el?.classList.remove('setting-search-flash')
-
-          targetEl.classList.remove('setting-search-flash')
-          void targetEl.offsetWidth
-          targetEl.classList.add('setting-search-flash')
-          prev.el = targetEl
-          prev.timer = window.setTimeout(() => {
-            if (prev.el === targetEl) {
-              targetEl.classList.remove('setting-search-flash')
-              prev.el = null
-              prev.timer = undefined
-            }
-          }, 1350)
-        }
-      }
-      clearSettingsHighlight()
+      return null
     }
 
-    rafId = requestAnimationFrame(locate)
+    const focusTarget = (targetEl: HTMLElement) => {
+      targetEl.scrollIntoView({ behavior: motionMode === 'off' ? 'auto' : 'smooth', block: 'center' })
+      if (motionMode !== 'off') {
+        const prev = flashStateRef.current
+        if (prev.timer) window.clearTimeout(prev.timer)
+        prev.el?.classList.remove('setting-search-flash')
+
+        targetEl.classList.remove('setting-search-flash')
+        void targetEl.offsetWidth
+        targetEl.classList.add('setting-search-flash')
+        prev.el = targetEl
+        prev.timer = window.setTimeout(() => {
+          if (prev.el === targetEl) {
+            targetEl.classList.remove('setting-search-flash')
+            prev.el = null
+            prev.timer = undefined
+          }
+        }, 1350)
+      }
+    }
+
+    const stopWatching = () => {
+      observer?.disconnect()
+      observer = null
+      if (timeoutId) {
+        window.clearTimeout(timeoutId)
+        timeoutId = 0
+      }
+    }
+
+    const tryLocate = () => {
+      if (cancelled) return true
+      const targetEl = findTarget()
+      if (!targetEl) return false
+      stopWatching()
+      focusTarget(targetEl)
+      clearSettingsHighlight()
+      return true
+    }
+
+    const rafId = requestAnimationFrame(() => {
+      if (tryLocate()) return
+      const container = bodySectionRef.current
+      if (!container) {
+        clearSettingsHighlight()
+        return
+      }
+      observer = new MutationObserver(() => {
+        tryLocate()
+      })
+      observer.observe(container, { childList: true, subtree: true })
+      timeoutId = window.setTimeout(() => {
+        stopWatching()
+        if (!cancelled) clearSettingsHighlight()
+      }, 1500)
+    })
+
     return () => {
       cancelled = true
       cancelAnimationFrame(rafId)
+      stopWatching()
     }
   }, [settingsHighlight, tab, motionMode, clearSettingsHighlight])
   useLayoutEffect(() => {

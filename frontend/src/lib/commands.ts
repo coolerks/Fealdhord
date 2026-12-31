@@ -25,7 +25,7 @@ export function runCommand(id: CommandID, client: QueryClient, articleID?: strin
  if (!prefs) return
  const patch=state.patch
  switch(id) {
- case 'import-opml':case 'export-opml':state.showSettings('data');useWorkspace.setState({transferIntent:id==='import-opml'?'import':'export'});break
+ case 'import-opml':case 'export-opml':useWorkspace.setState({transferIntent:id==='import-opml'?'import':'export'});break
  case 'save-url':state.openSaveURL('');break
  case 'categories':state.showSettings('categories');break
  case 'reader-mode':if(articleID||prefs.selected_article_id){patch({reader_open:true});useWorkspace.setState({readerModeRequestID:articleID??prefs.selected_article_id})}break

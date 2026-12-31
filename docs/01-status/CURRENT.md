@@ -6,7 +6,8 @@
 - 自动冷却重试（方案 A，不新增设置开关）：迁移 59 为 `feed_icon_attempts` 增加 `attempted_at` 与 `pinned`；已有网站图标、内置图标、自定义地址及主动选择默认空图标（`pinned=1`）均不自动覆盖；自动查找未命中后记录时间戳，7 天冷却期后在后续成功刷新中自动重试一次。详见 [RSS 规格](../04-specs/rss.md)。
 - 手动刷新体验重构：将「刷新图标」移至搜索框右侧组成等高工具条（标题栏仅保留筛选控件，远程图片禁用时配 Tooltip 解释），运行与结果状态独立为列表顶部 `AnimatedCollapse` + `<Progress />` 卡片条（显示当前订阅名、零抖动进度计数与取消/关闭按钮，完成 8s 自动收起，重进设置页不常驻旧结果），运行中按 800ms 节流渐进刷新列表图标；弹窗支持「仅补全缺失」与「全部订阅（默认勾选保留自定义和内置图标）」模式选择；编辑单个订阅弹窗支持「重新获取」实时预览网站图标并通过 `refresh_site_icon` 落库。
 - 跨平台拖拽排序修复：新增共享 Pointer Events 排序 Hook（`usePointerReorder` + `ReorderGhost`），替换订阅列表与分类管理（含平级排序与拖入成为子分类）的原生 HTML5 `draggable`，修复 Windows WebView2 Composition Hosting 下无法拖动排序的问题，同时补齐边缘自动滚动与 `Escape` 取消。
-- 验证：`go test -race ./internal/feed ./internal/transfer`、`go test -race ./internal/database -run "TestMigration|TestTranslation"`、`go vet`、`go build ./...`、前端 `tsc`、十语校验（10 语各 3530 键、0 候选中文 JSX）、ESLint、`use-pointer-reorder.test.tsx` + `FeedSettings.test.tsx` + `CategoryManager.test.tsx` 共 16/16 与 Vite 生产构建通过（未做原生桌面窗口实机 E2E）。
+- OPML 独立任务流与快捷入口优化：菜单与命令面板触发「导入/导出 OPML」不再强行打开「设置 → 数据与存储」页；导入在选完文件后由全局 `OPMLTransferHost` 直接在当前界面弹出专注的「OPML 导入预览」弹窗，导出直接完成并提示通知（设置页内「导入 OPML」复用同一预览弹窗并补充 `data:opml` 注册定位）；侧栏「分类 / 订阅」`+` 按钮改为直接打开新建分类 / 添加订阅弹窗；设置页定位滚动从 6 帧重试升级为 `MutationObserver` + 1.5s 超时，确保懒加载设置子页精准滚入视野并高亮。
+- 验证：`go test -race ./internal/feed ./internal/transfer`、`go test -race ./internal/database -run "TestMigration|TestTranslation"`、`go vet`、`go build ./...`、前端 `tsc`、十语校验（10 语各 3530 键、0 候选中文 JSX）、ESLint、`TransferPanel.test.tsx` (7/7) + `use-pointer-reorder.test.tsx` (4/4) + `FeedSettings.test.tsx` (8/8) + `CategoryManager.test.tsx` (4/4) 与 Vite 生产构建通过（未做原生桌面窗口实机 E2E）。
 
 ## 2026-12-31 订阅图标补齐
 

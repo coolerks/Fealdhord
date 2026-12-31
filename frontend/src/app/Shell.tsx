@@ -9,6 +9,7 @@ import { notify } from '@/lib/notifications'
 import { toast } from '@/components/ui/toast-manager'
 import { NotificationBell, useInboxMonitor } from '@/features/notifications/NotificationCenter'
 import { UpdateReadyDialog, useUpdaterMonitor } from './UpdateMonitor'
+import { OPMLTransferHost } from '@/features/transfer/TransferPanel'
 import { ShortcutKeys } from '@/components/shortcut-keys'
 import { openChat, requestChatFind, syncInlineContext, useChatTarget } from '@/features/chat/chat-scope'
 import { useChatActivityTracker } from '@/features/chat/useChatActivityTracker'
@@ -975,6 +976,7 @@ export function Shell() {
       <div className="sr-only" aria-live="polite">{preferences.article_view_mode === 'masonry' ? uiText('shell_masonry') : uiText('shell_rows')}</div>
       <ThemeRuntime motionMode={mode} />
       <UpdateReadyDialog monitor={updaterMonitor} />
+      <OPMLTransferHost />
       <SelectionToolbar />
       <Dialog open={diagnosticsOpen} onOpenChange={open => useWorkspace.setState({ diagnosticsOpen: open })}>
         <DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>{uiText('common_diagnostics')}</DialogTitle></DialogHeader>

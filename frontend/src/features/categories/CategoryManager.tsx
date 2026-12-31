@@ -375,7 +375,7 @@ export function CategoryManager() {
   </div>
 }
 
-function CategoryEditDialogBody({ category, onClose }: { category: CategoryInfo; onClose: () => void }) {
+function CategoryEditDialogBody({ category, isNew = false, onClose }: { category: CategoryInput; isNew?: boolean; onClose: () => void }) {
   const uiText = useUI()
   const colorPresets = [
     { value: '#64748b', label: uiText('cat_slate') },
@@ -390,7 +390,7 @@ function CategoryEditDialogBody({ category, onClose }: { category: CategoryInfo;
   const query = useNavigation()
   const client = useQueryClient()
   const [draft, setDraft] = useState<CategoryInput>(() => ({ ...category }))
-  const [tracking, setTracking] = useState(() => useTracking.getState().entries[category.id] ?? newTracking)
+  const [tracking, setTracking] = useState(() => (category.id ? useTracking.getState().entries[category.id] : undefined) ?? newTracking)
   const action = useMutation({
     mutationFn: async () => {
       const saved = await navigationAPI.save(draft)
@@ -410,7 +410,7 @@ function CategoryEditDialogBody({ category, onClose }: { category: CategoryInfo;
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{uiText('cat_edit')}</DialogTitle>
+          <DialogTitle>{isNew ? uiText('cat_create') : uiText('cat_edit')}</DialogTitle>
         </DialogHeader>
         <form className="flex min-h-0 flex-1 flex-col gap-4" onSubmit={event => {
           event.preventDefault()
@@ -485,4 +485,11 @@ function CategoryEditDialogBody({ category, onClose }: { category: CategoryInfo;
 export function CategoryEditDialog({ category, onClose }: { category: CategoryInfo | null; onClose: () => void }) {
   if (!category) return null
   return <CategoryEditDialogBody key={category.id} category={category} onClose={onClose} />
+}
+
+export function CategoryCreateDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const query = useNavigation()
+  if (!open) return null
+  const rootCount = (query.data?.categories ?? []).filter(item => !item.parent_id).length
+  return <CategoryEditDialogBody key="new-category" category={{ ...empty, sort_position: rootCount }} isNew onClose={onClose} />
 }
