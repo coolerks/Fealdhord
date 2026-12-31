@@ -7,17 +7,32 @@ import (
 	"github.com/coolerks/Fealdhord/internal/database/sqlc"
 )
 
-func (s *Store) NeedsFeedIcon(ctx context.Context, id string) (bool, error) {
+// NeedsFeedIcon 判断订阅是否需要自动补齐图标：无图标且未尝试，或上次自动尝试失败已过冷却期。
+// 用户主动选择的默认空图标（pinned=1）、内置图标、自定义图标与已有网站图标均会被跳过。
+func (s *Store) NeedsFeedIcon(ctx context.Context, id string, retryBeforeMs int64) (bool, error) {
 	var needed bool
-	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM feeds WHERE id=? AND archived_at IS NULL AND system_kind='' AND icon_url='' AND custom_icon_url='' AND NOT EXISTS(SELECT 1 FROM feed_icon_attempts WHERE feed_id=feeds.id))`, id).Scan(&needed)
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS(
+		SELECT 1 FROM feeds
+		WHERE id=? AND archived_at IS NULL AND system_kind='' AND icon_url='' AND custom_icon_url=''
+		AND (
+			NOT EXISTS(SELECT 1 FROM feed_icon_attempts WHERE feed_id=feeds.id)
+			OR EXISTS(SELECT 1 FROM feed_icon_attempts WHERE feed_id=feeds.id AND pinned=0 AND attempted_at<=?)
+		)
+	)`, id, retryBeforeMs).Scan(&needed)
 	return needed, err
 }
 
-// CompleteFeedIcon 仅提交仍属于本次快照的结果。未找到图标时不改原值。
-func (s *Store) CompleteFeedIcon(ctx context.Context, id string, revision int64, data string, manual bool) (bool, error) {
+// CompleteFeedIcon 仅提交仍属于本次快照的结果。未找到图标时不改原值，但记录尝试时间用于冷却重试。
+func (s *Store) CompleteFeedIcon(ctx context.Context, id string, revision int64, data string, manual bool, attemptedAtMs int64) (bool, error) {
 	updated := false
 	err := s.withWriteTx(ctx, func(_ *sqlc.Queries, tx *sql.Tx) error {
-		result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO feed_icon_attempts(feed_id) SELECT id FROM feeds WHERE id=? AND revision=? AND archived_at IS NULL AND system_kind='' AND (? OR (icon_url='' AND custom_icon_url=''))`, id, revision, manual)
+		result, err := tx.ExecContext(ctx, `INSERT INTO feed_icon_attempts(feed_id, attempted_at, pinned)
+			SELECT id, ?, 0 FROM feeds
+			WHERE id=? AND revision=? AND archived_at IS NULL AND system_kind='' AND (? OR (icon_url='' AND custom_icon_url=''))
+			ON CONFLICT(feed_id) DO UPDATE SET
+				attempted_at = excluded.attempted_at,
+				pinned = CASE WHEN ? THEN 0 ELSE feed_icon_attempts.pinned END`,
+			attemptedAtMs, id, revision, manual, manual)
 		if err != nil {
 			return err
 		}
@@ -36,10 +51,18 @@ func (s *Store) CompleteFeedIcon(ctx context.Context, id string, revision int64,
 	return updated && err == nil, err
 }
 
-// IconTargets 只读批量查找所需的快照，不加载图片正文及分类关联。
-func (s *Store) IconTargets(ctx context.Context) ([]Subscription, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,normalized_url,site_url,revision FROM feeds
- WHERE archived_at IS NULL AND system_kind='' ORDER BY sort_position,id`)
+// IconTargets 只读批量查找所需的快照，按模式过滤，不加载图片正文及分类关联。
+// mode: "missing" 仅缺失图标；"all_keep_custom" 全部但保留自定义网址与内置图标；其余为全部未归档普通订阅。
+func (s *Store) IconTargets(ctx context.Context, mode string) ([]Subscription, error) {
+	query := `SELECT id,title,normalized_url,site_url,revision FROM feeds WHERE archived_at IS NULL AND system_kind=''`
+	switch mode {
+	case "missing":
+		query += ` AND icon_url='' AND custom_icon_url=''`
+	case "all_keep_custom":
+		query += ` AND custom_icon_url='' AND icon_url NOT LIKE 'icon:%'`
+	}
+	query += ` ORDER BY sort_position,id`
+	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +70,7 @@ func (s *Store) IconTargets(ctx context.Context) ([]Subscription, error) {
 	var out []Subscription
 	for rows.Next() {
 		var r Subscription
-		if err := rows.Scan(&r.ID, &r.URL, &r.SiteURL, &r.Revision); err != nil {
+		if err := rows.Scan(&r.ID, &r.Title, &r.URL, &r.SiteURL, &r.Revision); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

@@ -103,6 +103,7 @@ type UpdateRequest struct {
 	Icon                  string   `json:"icon,omitempty"`
 	IconColor             string   `json:"icon_color,omitempty"`
 	UseDefaultIcon        *bool    `json:"use_default_icon,omitempty"`
+	RefreshSiteIcon       bool     `json:"refresh_site_icon,omitempty"`
 	ApplyExisting         *bool    `json:"apply_existing,omitempty"`
 	ReaderOpenMode        string   `json:"reader_open_mode,omitempty"`
 	AutoTranslateMode     string   `json:"auto_translate_mode,omitempty"`
@@ -268,7 +269,7 @@ func (s *Service) PreviewIcon(ctx context.Context, request URLRequest) string {
 	if err != nil {
 		return ""
 	}
-	return s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, map[string]string{})
+	return s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, newIconLookupCache())
 }
 
 func FetchDocument(ctx context.Context, fetcher netpolicy.Fetcher, raw string, options netpolicy.Request) (*Document, netpolicy.Response, error) {
@@ -327,13 +328,14 @@ func (s *Service) Add(ctx context.Context, request AddRequest) Result {
 			icon += "|" + request.IconColor
 		}
 	} else if !request.UseDefaultIcon {
-		icon = s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, map[string]string{})
+		icon = s.findIcon(ctx, iconJob{site: document.SiteURL, url: response.URL, candidates: document.IconURLs}, newIconLookupCache())
 	}
 	now := s.now().UTC().UnixMilli()
 	if request.UseDefaultIcon || icon != "" || s.iconsAllowed(ctx) {
 		iconData = &icon
 	}
-	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: iconData, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
+	pinEmpty := request.UseDefaultIcon && request.Icon == "" && request.IconColor == ""
+	id, err := s.repository.AddSubscription(ctx, database.SubscriptionInput{URL: canonical, Title: title, SiteURL: document.SiteURL, IconData: iconData, PinEmptyIcon: pinEmpty, CustomIconURL: customURL, ReaderOpenMode: request.ReaderOpenMode, AutoTranslateMode: request.AutoTranslateMode, AutoReadMode: request.AutoReadMode, AutoReadDays: request.AutoReadDays, AutoReadBasis: request.AutoReadBasis, AutoReadSkipFavorites: request.AutoReadSkipFavorites, Description: document.Description, CategoryIDs: request.CategoryIDs}, ArticleInputs(document), database.FeedCheck{At: now, Next: now + int64(30*time.Minute/time.Millisecond), ETag: response.Header.Get("ETag"), LastModified: response.Header.Get("Last-Modified")})
 	if err != nil {
 		result := Result{RequestID: rand.Text(), Error: DataError(err)}
 		slog.ErrorContext(ctx, "保存新订阅失败", "component", "feed", "operation_id", result.RequestID, "code", result.Error.Code)
@@ -392,6 +394,7 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 		}
 	}
 	iconBase := old.URL
+	var iconCandidates []string
 	if input.URL != old.URL {
 		if s.fetcher == nil {
 			return Result{RequestID: rand.Text(), Error: SafeError(database.ErrInvalidInput)}
@@ -405,6 +408,7 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 		input.SiteURL = document.SiteURL
 		input.Description = document.Description
 		iconBase = response.URL
+		iconCandidates = document.IconURLs
 	}
 	if request.CustomIconURL != "" {
 		if request.CustomIconURL != old.CustomIconURL || old.IconData == "" {
@@ -427,16 +431,32 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 			icon += "|" + request.IconColor
 		}
 		input.IconData = &icon
-	} else if request.UseDefaultIcon != nil || (input.URL != old.URL && old.CustomIconURL == "") {
+	} else if request.RefreshSiteIcon || request.UseDefaultIcon != nil || (input.URL != old.URL && old.CustomIconURL == "") {
 		icon := old.IconData
 		switch {
 		case request.UseDefaultIcon != nil && *request.UseDefaultIcon:
 			icon = ""
+			input.PinEmptyIcon = true
+		case request.RefreshSiteIcon:
+			if len(iconCandidates) == 0 && s.fetcher != nil && s.iconsAllowed(ctx) {
+				if doc, resp, err := FetchDocument(ctx, s.fetcher, input.URL, netpolicy.Request{Subscription: true, Timeout: 5 * time.Second}); err == nil {
+					iconCandidates = doc.IconURLs
+					if doc.SiteURL != "" {
+						input.SiteURL = doc.SiteURL
+					}
+					if resp.URL != "" {
+						iconBase = resp.URL
+					}
+				}
+			}
+			if found := s.findIcon(ctx, iconJob{site: input.SiteURL, url: iconBase, candidates: iconCandidates}, newIconLookupCache()); found != "" {
+				icon = found
+			}
 		case request.UseDefaultIcon == nil:
 			// For old callers, changing the address clears an icon from the old site.
 			icon = ""
 		case icon == "" || strings.HasPrefix(icon, "icon:") || input.URL != old.URL || old.CustomIconURL != "":
-			icon = s.favicon(ctx, input.SiteURL, iconBase)
+			icon = s.findIcon(ctx, iconJob{site: input.SiteURL, url: iconBase, candidates: iconCandidates}, newIconLookupCache())
 		}
 		input.IconData = &icon
 	}

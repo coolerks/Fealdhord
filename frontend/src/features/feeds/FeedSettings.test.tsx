@@ -106,21 +106,50 @@ it('编辑时回填自定义图标网址并提交更新后的地址',async()=>{
   ))
 })
 
-it('确认刷新所有订阅图标，轮询结束后显示新图标和保留数', async () => {
+it('打开时不常驻历史结果；选择模式刷新图标后实时更新列表并可关闭结果条', async () => {
   const data = 'data:image/png;base64,AA=='
-  let started = false
+  let startedCommand = ''
   api.refreshIcons.mockImplementation(async command => {
-    if (command === 'start') {
-      started = true
-      return { running: true, total: 2, updated: 0, kept: 0 }
+    if (command.startsWith('start:')) {
+      startedCommand = command
+      return { run_id: 2, mode: 'missing', current_title: '测试源', running: true, cancelled: false, failed: false, total: 2, updated: 0, kept: 0 }
     }
-    if (started) api.list.mockResolvedValue({ items: [{ ...feed, icon_data: data }], categories: [] })
-    return { running: false, total: started ? 2 : 0, updated: +started, kept: +started }
+    if (startedCommand) {
+      api.list.mockResolvedValue({ items: [{ ...feed, icon_data: data }], categories: [] })
+      return { run_id: 2, mode: 'missing', running: false, cancelled: false, failed: false, total: 2, updated: 1, kept: 1 }
+    }
+    // 模拟之前已结束的历史记录，初次进入页面不应显示
+    return { run_id: 1, running: false, cancelled: false, failed: false, total: 5, updated: 3, kept: 2 }
   })
   const view = setup()
-  await userEvent.click(await screen.findByRole('button', { name: '刷新图标' }))
-  expect(started).toBe(false)
-  await userEvent.click((await screen.findAllByRole('button', { name: '刷新图标' })).at(-1)!)
-  await screen.findByText(/2\/2 .*已更新 1 .*已保留 1/, {}, { timeout: 3000 })
+  await screen.findByText('测试源')
+  expect(screen.queryByText(/图标刷新完成/)).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: '刷新图标' }))
+  const dialog = await screen.findByRole('dialog', { name: '刷新图标' })
+  expect(within(dialog).getByRole('tab', { name: /仅补全缺失 \(1\)/ })).toHaveAttribute('aria-selected', 'true')
+  await userEvent.click(within(dialog).getByRole('button', { name: '开始刷新' }))
+
+  expect(startedCommand).toBe('start:missing')
+  await screen.findByText(/图标刷新完成 · 已更新 1，保留 1/, {}, { timeout: 3000 })
   await waitFor(() => expect(view.container.querySelector('img.feed-icon')?.getAttribute('src')).toBe(data))
+  await userEvent.click(screen.getByRole('button', { name: '关闭' }))
+  await waitFor(() => expect(screen.queryByText(/图标刷新完成/)).not.toBeInTheDocument())
+})
+
+it('编辑订阅支持单源重新获取网站图标并提交 refresh_site_icon', async () => {
+  const freshSVG = 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='
+  api.list.mockResolvedValue({ items: [{ ...feed, icon_data: 'data:image/png;base64,OLD==' }], categories: [] })
+  api.previewIcon.mockResolvedValue(freshSVG)
+  api.update.mockResolvedValue({ ...feed, icon_data: freshSVG })
+  setup()
+  await userEvent.click(await screen.findByRole('button', { name: '编辑 测试源' }))
+  const dialog = within(screen.getByRole('dialog', { name: '编辑订阅' }))
+  await userEvent.click(dialog.getByRole('button', { name: '重新获取' }))
+  await dialog.findByText('已获取最新网站图标，保存后生效。')
+  await userEvent.click(dialog.getByRole('button', { name: '保存订阅' }))
+  await waitFor(() => expect(api.update).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'one', revision: 4, refresh_site_icon: true, use_default_icon: false }),
+    expect.any(AbortSignal),
+  ))
 })

@@ -1,4 +1,4 @@
-import { RefreshIconsButton } from './RefreshIconsButton'
+import { RefreshIconsBanner, RefreshIconsButton, useIconRefresh } from './RefreshIconsButton'
 import { useLocale, useUI } from '@/i18n'
 import { TrackingFields } from '../categories/TrackingFields'
 import { newTracking, useTracking } from '../categories/tracking'
@@ -136,8 +136,13 @@ export function FeedSettings() {
   const [autoTranslateMode, setAutoTranslateMode] = useState<FeedAutoTranslateMode>('global')
   const [tracking, setTracking] = useState(newTracking)
   const [editing, setEditing] = useState<UpdateRequest | null>(null)
+  const [refreshedSiteIcon, setRefreshedSiteIcon] = useState<string | undefined>()
+  const [refreshingSiteIcon, setRefreshingSiteIcon] = useState(false)
+  const [siteIconNote, setSiteIconNote] = useState<string | undefined>()
+  const siteIconController = useRef<AbortController | null>(null)
   const [dragFeedId, setDragFeedId] = useState<string | null>(null)
   const [dropFeed, setDropFeed] = useState<{ id: string; position: 'before' | 'after' } | null>(null)
+  const iconRefresh = useIconRefresh()
   const prefs = useWorkspace(state => state.preferences)!
   const originalFeed = query.data?.items?.find(feed => feed.id === editing?.id)
   const editURLChanged = Boolean(editing && originalFeed && editing.url !== originalFeed.url)
@@ -191,6 +196,49 @@ export function FeedSettings() {
     setSelected('')
     action.reset()
     discovery.mutate(url.trim())
+  }
+
+  function closeEditDialog() {
+    siteIconController.current?.abort()
+    siteIconController.current = null
+    setRefreshingSiteIcon(false)
+    setRefreshedSiteIcon(undefined)
+    setSiteIconNote(undefined)
+    setEditing(null)
+  }
+
+  async function refetchEditingSiteIcon() {
+    if (!editing || !allowIcons || refreshingSiteIcon) return
+    siteIconController.current?.abort()
+    const controller = new AbortController()
+    siteIconController.current = controller
+    setRefreshingSiteIcon(true)
+    setSiteIconNote(undefined)
+    try {
+      const icon = await rssAPI.previewIcon(editing.url, controller.signal)
+      if (controller.signal.aborted) return
+      if (icon) {
+        setRefreshedSiteIcon(icon)
+        setEditing(curr => curr ? {
+          ...curr,
+          refresh_site_icon: true,
+          use_default_icon: false,
+          custom_icon_url: undefined,
+          icon: '',
+          icon_color: '',
+        } : null)
+        setSiteIconNote(uiText('feed_refetchIconSuccess'))
+      } else {
+        setSiteIconNote(uiText('feed_refetchIconEmpty'))
+      }
+    } catch {
+      if (!controller.signal.aborted) setSiteIconNote(uiText('feed_refetchIconEmpty'))
+    } finally {
+      if (siteIconController.current === controller) {
+        siteIconController.current = null
+        setRefreshingSiteIcon(false)
+      }
+    }
   }
 
   return <div className="space-y-6">
@@ -321,7 +369,12 @@ export function FeedSettings() {
       title={uiText('feed_subscribed')}
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <RefreshIconsButton disabled={busy || !allowIcons} />
+          <RefreshIconsButton
+            controller={iconRefresh}
+            feeds={allItems}
+            disabled={busy}
+            iconsBlocked={!allowIcons}
+          />
           {(hasErrors || statusFilter === 'error') && (
             <ChoiceTabs
               aria-label={uiText('feed_status')}
@@ -339,6 +392,7 @@ export function FeedSettings() {
         </div>
       }
     >
+      <RefreshIconsBanner controller={iconRefresh} />
       {allItems.length > 0 && (
         <InputGroup data-animated-trigger>
           <InputGroupAddon><AnimatedGlyph meaning="search" className="size-3.5 [&_svg]:size-3.5" /></InputGroupAddon>
@@ -463,6 +517,10 @@ export function FeedSettings() {
                         </Button>
                         <Button size="sm" variant="ghost" disabled={busy} aria-label={uiText('feed_editName', { name: feed.title })} onClick={() => {
                           action.reset()
+                          siteIconController.current?.abort()
+                          setRefreshedSiteIcon(undefined)
+                          setRefreshingSiteIcon(false)
+                          setSiteIconNote(undefined)
                           setTracking(useTracking.getState().entries['feed:' + feed.id] ?? newTracking)
                           setInitialCategories(feed.category_ids ?? [])
                           const builtinIcon = parseFeedBuiltinIcon(feed.icon_data)
@@ -501,7 +559,7 @@ export function FeedSettings() {
       </SettingCard>
     </SettingSection>
 
-    <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open && !action.isPending) setEditing(null) }}>
+    <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open && !action.isPending) closeEditDialog() }}>
       {editing && (
         <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
           <DialogHeader>
@@ -519,7 +577,7 @@ export function FeedSettings() {
                   editController.current.signal,
                 )
                 useTracking.getState().save('feed:' + editing.id, tracking)
-                setEditing(null)
+                closeEditDialog()
               } catch (error) {
                 invalidateRSS(client)
                 throw error
@@ -538,22 +596,29 @@ export function FeedSettings() {
               <Field>
                 <FieldLabel htmlFor="edit-feed-url">{uiText('feed_url')}</FieldLabel>
                 <Input id="edit-feed-url" type="url" required maxLength={4096} value={editing.url} disabled={busy}
-                  onChange={event => setEditing({ ...editing, url: event.target.value })} />
+                  onChange={event => {
+                    setRefreshedSiteIcon(undefined)
+                    setSiteIconNote(undefined)
+                    setEditing({ ...editing, url: event.target.value, refresh_site_icon: false })
+                  }} />
               </Field>
               <FeedIconField
-                data={allowIcons && !editURLChanged ? storedIcon || previewIcon : undefined}
-                useDefault={!allowIcons || (editing.use_default_icon ?? !storedIcon)}
-                siteAvailable={allowIcons && Boolean(storedIcon || previewIcon || editURLChanged)}
+                data={allowIcons ? (refreshedSiteIcon ?? (!editURLChanged ? storedIcon || previewIcon : undefined)) : undefined}
+                useDefault={!allowIcons || (editing.use_default_icon ?? !(refreshedSiteIcon || storedIcon))}
+                siteAvailable={allowIcons && Boolean(refreshedSiteIcon || storedIcon || previewIcon || editURLChanged)}
                 disabled={busy}
-                onChange={use_default_icon => setEditing({ ...editing, use_default_icon, custom_icon_url: undefined, icon: use_default_icon ? editing.icon : '', icon_color: use_default_icon ? editing.icon_color : '' })}
+                onChange={use_default_icon => setEditing({ ...editing, use_default_icon, refresh_site_icon: use_default_icon ? false : editing.refresh_site_icon, custom_icon_url: undefined, icon: use_default_icon ? editing.icon : '', icon_color: use_default_icon ? editing.icon_color : '' })}
                 customAllowed={allowIcons}
                 customURL={editing.custom_icon_url}
                 customData={allowIcons && editing.custom_icon_url === originalFeed?.custom_icon_url && originalFeed?.custom_icon_url ? originalFeed.icon_data : undefined}
-                onCustomURLChange={custom_icon_url => setEditing({ ...editing, custom_icon_url, use_default_icon: undefined, icon: '', icon_color: '' })}
+                onCustomURLChange={custom_icon_url => setEditing({ ...editing, custom_icon_url, use_default_icon: undefined, refresh_site_icon: false, icon: '', icon_color: '' })}
                 icon={editing.icon ?? ''}
-                onIconChange={icon => setEditing({ ...editing, icon, use_default_icon: true, custom_icon_url: undefined })}
+                onIconChange={icon => setEditing({ ...editing, icon, use_default_icon: true, refresh_site_icon: false, custom_icon_url: undefined })}
                 iconColor={editing.icon_color ?? ''}
-                onIconColorChange={icon_color => setEditing({ ...editing, icon_color, use_default_icon: true, custom_icon_url: undefined })}
+                onIconColorChange={icon_color => setEditing({ ...editing, icon_color, use_default_icon: true, refresh_site_icon: false, custom_icon_url: undefined })}
+                onRefreshSiteIcon={() => { void refetchEditingSiteIcon() }}
+                refreshingSiteIcon={refreshingSiteIcon}
+                siteRefreshNote={siteIconNote}
               />
               <FeedReaderOpenModeField
                 value={normalizeFeedReaderOpenMode(editing.reader_open_mode)}
@@ -592,7 +657,7 @@ export function FeedSettings() {
               {action.isPending && editController.current && (
                 <Button type="button" size="sm" variant="ghost" onClick={() => editController.current?.abort()}>{uiText('feed_cancelSave')}</Button>
               )}
-              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={() => setEditing(null)}>{uiText('list_cancel')}</Button>
+              <Button disabled={busy} size="sm" type="button" variant="outline" onClick={closeEditDialog}>{uiText('list_cancel')}</Button>
               <Button disabled={busy} size="sm" type="submit">{uiText('feed_save')}</Button>
             </DialogFooter>
           </form>
@@ -658,6 +723,10 @@ function FeedEditDialogBody({
   const editController = useRef<AbortController | null>(null)
   const initialCategories = useMemo(() => feed.category_ids ?? [], [feed.category_ids])
   const [editing, setEditing] = useState<UpdateRequest>(() => feedToUpdateRequest(feed))
+  const [refreshedSiteIcon, setRefreshedSiteIcon] = useState<string | undefined>()
+  const [refreshingSiteIcon, setRefreshingSiteIcon] = useState(false)
+  const [siteIconNote, setSiteIconNote] = useState<string | undefined>()
+  const siteIconController = useRef<AbortController | null>(null)
   const [tracking, setTracking] = useState(() => useTracking.getState().entries['feed:' + feed.id] ?? newTracking)
   const editURLChanged = editing.url !== feed.url
   const storedIcon = feed.custom_icon_url || parseFeedBuiltinIcon(feed.icon_data) ? undefined : feed.icon_data
@@ -696,6 +765,40 @@ function FeedEditDialogBody({
   })
   const busy = action.isPending
 
+  async function refetchSiteIcon() {
+    if (!allowIcons || refreshingSiteIcon) return
+    siteIconController.current?.abort()
+    const controller = new AbortController()
+    siteIconController.current = controller
+    setRefreshingSiteIcon(true)
+    setSiteIconNote(undefined)
+    try {
+      const icon = await rssAPI.previewIcon(editing.url, controller.signal)
+      if (controller.signal.aborted) return
+      if (icon) {
+        setRefreshedSiteIcon(icon)
+        setEditing(curr => ({
+          ...curr,
+          refresh_site_icon: true,
+          use_default_icon: false,
+          custom_icon_url: undefined,
+          icon: '',
+          icon_color: '',
+        }))
+        setSiteIconNote(uiText('feed_refetchIconSuccess'))
+      } else {
+        setSiteIconNote(uiText('feed_refetchIconEmpty'))
+      }
+    } catch {
+      if (!controller.signal.aborted) setSiteIconNote(uiText('feed_refetchIconEmpty'))
+    } finally {
+      if (siteIconController.current === controller) {
+        siteIconController.current = null
+        setRefreshingSiteIcon(false)
+      }
+    }
+  }
+
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
@@ -716,22 +819,29 @@ function FeedEditDialogBody({
               <Field>
                 <FieldLabel htmlFor="sidebar-edit-feed-url">{uiText('feed_url')}</FieldLabel>
                 <Input id="sidebar-edit-feed-url" type="url" required maxLength={4096} value={editing.url} disabled={busy}
-                  onChange={event => setEditing({ ...editing, url: event.target.value })} />
+                  onChange={event => {
+                    setRefreshedSiteIcon(undefined)
+                    setSiteIconNote(undefined)
+                    setEditing({ ...editing, url: event.target.value, refresh_site_icon: false })
+                  }} />
               </Field>
               <FeedIconField
-                data={allowIcons && !editURLChanged ? storedIcon || previewIcon : undefined}
-                useDefault={!allowIcons || (editing.use_default_icon ?? !storedIcon)}
-                siteAvailable={allowIcons && Boolean(storedIcon || previewIcon || editURLChanged)}
+                data={allowIcons ? (refreshedSiteIcon ?? (!editURLChanged ? storedIcon || previewIcon : undefined)) : undefined}
+                useDefault={!allowIcons || (editing.use_default_icon ?? !(refreshedSiteIcon || storedIcon))}
+                siteAvailable={allowIcons && Boolean(refreshedSiteIcon || storedIcon || previewIcon || editURLChanged)}
                 disabled={busy}
-                onChange={use_default_icon => setEditing({ ...editing, use_default_icon, custom_icon_url: undefined, icon: use_default_icon ? editing.icon : '', icon_color: use_default_icon ? editing.icon_color : '' })}
+                onChange={use_default_icon => setEditing({ ...editing, use_default_icon, refresh_site_icon: use_default_icon ? false : editing.refresh_site_icon, custom_icon_url: undefined, icon: use_default_icon ? editing.icon : '', icon_color: use_default_icon ? editing.icon_color : '' })}
                 customAllowed={allowIcons}
                 customURL={editing.custom_icon_url}
                 customData={allowIcons && editing.custom_icon_url === feed.custom_icon_url && feed.custom_icon_url ? feed.icon_data : undefined}
-                onCustomURLChange={custom_icon_url => setEditing({ ...editing, custom_icon_url, use_default_icon: undefined, icon: '', icon_color: '' })}
+                onCustomURLChange={custom_icon_url => setEditing({ ...editing, custom_icon_url, use_default_icon: undefined, refresh_site_icon: false, icon: '', icon_color: '' })}
                 icon={editing.icon ?? ''}
-                onIconChange={icon => setEditing({ ...editing, icon, use_default_icon: true, custom_icon_url: undefined })}
+                onIconChange={icon => setEditing({ ...editing, icon, use_default_icon: true, refresh_site_icon: false, custom_icon_url: undefined })}
                 iconColor={editing.icon_color ?? ''}
-                onIconColorChange={icon_color => setEditing({ ...editing, icon_color, use_default_icon: true, custom_icon_url: undefined })}
+                onIconColorChange={icon_color => setEditing({ ...editing, icon_color, use_default_icon: true, refresh_site_icon: false, custom_icon_url: undefined })}
+                onRefreshSiteIcon={() => { void refetchSiteIcon() }}
+                refreshingSiteIcon={refreshingSiteIcon}
+                siteRefreshNote={siteIconNote}
               />
               <FeedReaderOpenModeField
                 value={normalizeFeedReaderOpenMode(editing.reader_open_mode)}

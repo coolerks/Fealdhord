@@ -68,6 +68,9 @@ export interface IDRequest {
 }
 
 export interface IconProgress {
+    "run_id": number;
+    "mode"?: string;
+    "current_title"?: string;
     "running": boolean;
     "cancelled": boolean;
     "failed": boolean;
@@ -123,6 +126,7 @@ export interface UpdateRequest {
     "icon"?: string;
     "icon_color"?: string;
     "use_default_icon"?: boolean | null;
+    "refresh_site_icon"?: boolean;
     "apply_existing"?: boolean | null;
     "reader_open_mode"?: string;
     "auto_translate_mode"?: string;

@@ -110,7 +110,7 @@ func (f *faviconFetcher) Fetch(_ context.Context, url string, options netpolicy.
 	response := netpolicy.Response{URL: url, Status: http.StatusOK}
 	if strings.HasSuffix(url, ".ico") {
 		f.iconRequests++
-		if (url != "https://site.test/favicon.ico" && url != "https://cdn.test/brand.ico") || options.MaxBytes != faviconLimit {
+		if (url != "https://site.test/favicon.ico" && url != "https://cdn.test/brand.ico") || options.MaxBytes != faviconFetchLimit {
 			return netpolicy.Response{}, netpolicy.ErrBlocked
 		}
 		if f.missing {

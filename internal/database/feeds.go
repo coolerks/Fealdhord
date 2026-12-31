@@ -25,6 +25,7 @@ type Subscription struct {
 type SubscriptionInput struct {
 	ApplyExisting                                    *bool
 	IconData                                         *string
+	PinEmptyIcon                                     bool
 	CustomIconURL, ReaderOpenMode, AutoTranslateMode string
 	AutoReadMode, AutoReadBasis                      string
 	AutoReadDays                                     *int64
@@ -223,7 +224,13 @@ func saveDetails(ctx context.Context, tx *sql.Tx, q *sqlc.Queries, id string, re
 		return ErrConflict
 	}
 	if input.IconData != nil {
-		if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO feed_icon_attempts(feed_id) VALUES(?)", id); err != nil {
+		pinned := 0
+		if input.PinEmptyIcon && *input.IconData == "" && input.CustomIconURL == "" {
+			pinned = 1
+		}
+		nowMs := time.Now().UTC().UnixMilli()
+		if _, err := tx.ExecContext(ctx, `INSERT INTO feed_icon_attempts(feed_id, attempted_at, pinned) VALUES(?, ?, ?)
+			ON CONFLICT(feed_id) DO UPDATE SET attempted_at = excluded.attempted_at, pinned = excluded.pinned`, id, nowMs, pinned); err != nil {
 			return err
 		}
 	}

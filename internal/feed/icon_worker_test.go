@@ -1,7 +1,13 @@
 package feed
 
 import (
+	"bytes"
 	"context"
+	"image"
+	"image/color"
+	"image/png"
+	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,8 +25,8 @@ func TestIconAttemptLifecycle(t *testing.T) {
 	allowed := false
 	f := &faviconFetcher{missing: true}
 	s := NewService(db, f, nil, nil, func(context.Context) bool { return allowed })
-	add := func(name string, icon *string) database.Subscription {
-		id, e := db.AddSubscription(ctx, database.SubscriptionInput{Title: name, URL: "https://site.test/" + name, IconData: icon}, nil, database.FeedCheck{At: 1})
+	add := func(name string, icon *string, pinEmpty bool) database.Subscription {
+		id, e := db.AddSubscription(ctx, database.SubscriptionInput{Title: name, URL: "https://site.test/" + name, IconData: icon, PinEmptyIcon: pinEmpty}, nil, database.FeedCheck{At: 1})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -31,10 +37,10 @@ func TestIconAttemptLifecycle(t *testing.T) {
 		return r
 	}
 	blank, builtin := "", "icon:star"
-	a, b, c := add("unset", nil), add("generic", &blank), add("existing", &builtin)
+	a, b, c := add("unset", nil, false), add("generic", &blank, true), add("existing", &builtin, false)
 	w := iconWorker{service: s, store: db}
 	auto := func(r database.Subscription) bool {
-		ok, _ := w.process(ctx, newIconJob(r, &Document{}), false, map[string]string{})
+		ok, _ := w.process(ctx, newIconJob(r, &Document{}), false, newIconLookupCache())
 		return ok
 	}
 	if auto(a) || f.iconRequests != 0 {
@@ -55,18 +61,18 @@ func TestIconAttemptLifecycle(t *testing.T) {
 	if auto(a) || f.iconRequests != 1 {
 		t.Fatal("重启后重试")
 	}
-	d := add("fresh", nil)
+	d := add("fresh", nil, false)
 	f.missing = false
 	if !auto(d) || auto(d) || f.iconRequests != 2 {
 		t.Fatal("自动更新未去重")
 	}
-	if err := db.UpdateSubscription(ctx, c.ID, c.Revision, database.SubscriptionInput{URL: c.URL, Title: c.Title, IconData: &blank}); err != nil {
+	if err := db.UpdateSubscription(ctx, c.ID, c.Revision, database.SubscriptionInput{URL: c.URL, Title: c.Title, IconData: &blank, PinEmptyIcon: true}); err != nil {
 		t.Fatal(err)
 	}
-	if ok, err := w.process(ctx, newIconJob(c, nil), true, map[string]string{}); ok || err != nil {
+	if ok, err := w.process(ctx, newIconJob(c, nil), true, newIconLookupCache()); ok || err != nil {
 		t.Fatal("迟到响应覆盖主动选择", err)
 	}
-	e := add("custom", &builtin)
+	e := add("custom", &builtin, false)
 	_, stop := StartIconWorker(s, nil)
 	defer stop()
 	run := func() IconProgress {
@@ -164,9 +170,137 @@ func TestCancelAndConcurrentIconEdit(t *testing.T) {
 			p = s.RefreshIcons(ctx, "status")
 		}
 		got, err := db.GetSubscription(ctx, id)
-		needed, e := db.NeedsFeedIcon(ctx, id)
+		needed, e := db.NeedsFeedIcon(ctx, id, time.Now().Add(-iconRetryCooldown).UnixMilli())
 		if p.Running || p.Cancelled != cancel || p.Updated != 0 || err != nil || e != nil || needed != cancel || (!cancel && got.IconData != "icon:star") {
 			t.Fatal(p, got.IconData, needed, err, e)
 		}
+	}
+}
+
+func TestIconCooldownRetryAndModes(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, t.TempDir()+"/modes.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	f := &faviconFetcher{missing: true}
+	s := NewService(db, f, nil, nil, func(context.Context) bool { return true })
+	s.now = func() time.Time { return now }
+	w := iconWorker{service: s, store: db}
+
+	blank, builtin, siteIcon := "", "icon:star", "data:image/png;base64,old"
+	missingID, _ := db.AddSubscription(ctx, database.SubscriptionInput{Title: "Missing", URL: "https://site.test/m"}, nil, database.FeedCheck{At: 1})
+	pinnedID, _ := db.AddSubscription(ctx, database.SubscriptionInput{Title: "Pinned", URL: "https://site.test/p", IconData: &blank, PinEmptyIcon: true}, nil, database.FeedCheck{At: 1})
+	builtinID, _ := db.AddSubscription(ctx, database.SubscriptionInput{Title: "Builtin", URL: "https://site.test/b", IconData: &builtin}, nil, database.FeedCheck{At: 1})
+	customID, _ := db.AddSubscription(ctx, database.SubscriptionInput{Title: "Custom", URL: "https://site.test/c", IconData: &siteIcon, CustomIconURL: "https://cdn.test/brand.ico"}, nil, database.FeedCheck{At: 1})
+	siteID, _ := db.AddSubscription(ctx, database.SubscriptionInput{Title: "Site", URL: "https://site.test/s", IconData: &siteIcon}, nil, database.FeedCheck{At: 1})
+
+	missingRow, _ := db.GetSubscription(ctx, missingID)
+	pinnedRow, _ := db.GetSubscription(ctx, pinnedID)
+
+	// 首次自动尝试失败后，冷却期内不重试；7 天后自动重试成功，而 pinned 默认空图标始终跳过。
+	if ok, _ := w.process(ctx, newIconJob(missingRow, &Document{}), false, newIconLookupCache()); ok {
+		t.Fatal("缺失应失败")
+	}
+	f.missing = false
+	now = now.Add(6 * 24 * time.Hour)
+	if ok, _ := w.process(ctx, newIconJob(missingRow, &Document{}), false, newIconLookupCache()); ok {
+		t.Fatal("冷却期内不应重试")
+	}
+	now = now.Add(2 * 24 * time.Hour)
+	if ok, _ := w.process(ctx, newIconJob(pinnedRow, &Document{}), false, newIconLookupCache()); ok {
+		t.Fatal("用户主动选择的默认空图标不应自动补齐")
+	}
+	if ok, _ := w.process(ctx, newIconJob(missingRow, &Document{}), false, newIconLookupCache()); !ok {
+		t.Fatal("冷却期后应自动补齐缺失图标")
+	}
+
+	// 验证手动批量模式：start:missing 仅处理空图标，start:all_keep_custom 保留内置与自定义图标。
+	_, stop := StartIconWorker(s, nil)
+	defer stop()
+	runMode := func(action string) IconProgress {
+		p := s.RefreshIcons(ctx, action)
+		for until := time.Now().Add(3 * time.Second); p.Running && time.Now().Before(until); {
+			time.Sleep(time.Millisecond)
+			p = s.RefreshIcons(ctx, "status")
+		}
+		if p.Running || p.Failed {
+			t.Fatalf("mode=%s progress=%+v", action, p)
+		}
+		return p
+	}
+	if p := runMode("start:missing"); p.Total != 1 || p.Updated != 1 {
+		t.Fatalf("仅补全缺失应只更新 pinnedID(当前为空), got %+v", p)
+	}
+	if p := runMode("start:all_keep_custom"); p.Total != 3 || p.Updated != 3 {
+		t.Fatalf("保留自定义与内置应更新 3 项, got %+v", p)
+	}
+	if row, _ := db.GetSubscription(ctx, builtinID); row.IconData != builtin {
+		t.Fatalf("内置图标被误覆盖: %s", row.IconData)
+	}
+	if row, _ := db.GetSubscription(ctx, customID); row.CustomIconURL != "https://cdn.test/brand.ico" {
+		t.Fatalf("自定义图标被误覆盖: %s", row.CustomIconURL)
+	}
+	if row, _ := db.GetSubscription(ctx, siteID); row.IconData == siteIcon || row.IconData == "" {
+		t.Fatalf("普通网站图标应已刷新: %s", row.IconData)
+	}
+}
+
+type htmlAndMediaFetcher struct {
+	pages map[string]string
+	files map[string][]byte
+}
+
+func (f htmlAndMediaFetcher) Fetch(_ context.Context, u string, _ netpolicy.Request) (netpolicy.Response, error) {
+	if htmlBody, ok := f.pages[u]; ok {
+		return netpolicy.Response{URL: u, Status: http.StatusOK, Body: []byte(htmlBody)}, nil
+	}
+	if data, ok := f.files[u]; ok {
+		return netpolicy.Response{URL: u, Status: http.StatusOK, Body: data}, nil
+	}
+	return netpolicy.Response{URL: u, Status: http.StatusNotFound}, nil
+}
+
+func TestIconDiscoveryHTMLResizeAndSVG(t *testing.T) {
+	// 生成 128x128 PNG 验证自动缩放到 64x64。
+	img := image.NewRGBA(image.Rect(0, 0, 128, 128))
+	for y := 0; y < 128; y++ {
+		for x := 0; x < 128; x++ {
+			img.Set(x, y, color.RGBA{R: 30, G: 120, B: 220, A: 255})
+		}
+	}
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, img); err != nil {
+		t.Fatal(err)
+	}
+	safeSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/></svg>`)
+	badSVG := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`)
+
+	if isSafeSVG(badSVG) || !isSafeSVG(safeSVG) {
+		t.Fatal("SVG 安全校验异常")
+	}
+	kind, out := normalizeFavicon(pngBuf.Bytes())
+	if kind != "image/png" || len(out) == 0 {
+		t.Fatalf("大图缩放失败: kind=%s len=%d", kind, len(out))
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(out))
+	if err != nil || cfg.Width != faviconTargetPx || cfg.Height != faviconTargetPx {
+		t.Fatalf("缩放尺寸应为 64x64, got %dx%d err=%v", cfg.Width, cfg.Height, err)
+	}
+
+	fetcher := htmlAndMediaFetcher{
+		pages: map[string]string{
+			"https://blog.test": `<html><head><link rel="apple-touch-icon" href="/apple.png"><link rel="icon" href="/assets/logo.svg"></head><body></body></html>`,
+		},
+		files: map[string][]byte{
+			"https://blog.test/assets/logo.svg": safeSVG,
+		},
+	}
+	svc := NewService(nil, fetcher, nil, nil, func(context.Context) bool { return true })
+	got := svc.findIcon(t.Context(), iconJob{site: "https://blog.test", url: "https://blog.test/rss.xml"}, newIconLookupCache())
+	if !strings.HasPrefix(got, "data:image/svg+xml;base64,") {
+		t.Fatalf("应通过 HTML <link rel=\"icon\"> 命中安全 SVG, got=%q", got)
 	}
 }
