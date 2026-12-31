@@ -106,4 +106,9 @@ it('订阅搜索支持实时过滤与无匹配提示', async () => {
   await user.clear(input)
   await user.type(input, '不存在的源')
   expect(screen.getByText('没有匹配的订阅')).toBeInTheDocument()
+
+  // 收起订阅区块时，一并收起并清空搜索框
+  await user.click(screen.getByRole('button', { name: '订阅' }))
+  expect(screen.getByRole('button', { name: '订阅' })).toHaveAttribute('aria-expanded', 'false')
+  await waitFor(() => expect(screen.queryByRole('searchbox', { name: '搜索订阅' })).not.toBeInTheDocument())
 })

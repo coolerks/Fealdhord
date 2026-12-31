@@ -299,6 +299,16 @@ export function Sidebar({ motionMode, inChat = false, suspended = false }: { mot
   const feedsOpen = !sectionCollapsed.feeds
 
   function toggleSection(key: 'categories' | 'feeds') {
+    const willCollapse = !sectionCollapsed[key]
+    if (willCollapse) {
+      if (key === 'categories') {
+        setCategorySearchOpen(false)
+        setCategoryQuery('')
+      } else {
+        setFeedSearchOpen(false)
+        setFeedQuery('')
+      }
+    }
     setSectionCollapsed(prev => {
       const next = { ...prev, [key]: !prev[key] }
       writeSectionCollapsed(next)
