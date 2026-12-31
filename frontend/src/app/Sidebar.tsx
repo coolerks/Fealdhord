@@ -142,7 +142,7 @@ function Section({
             meaning="search"
             active={searchOpen || Boolean(searchValue.trim())}
             aria-pressed={searchOpen}
-            className="text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
+            className="text-muted-foreground hover:text-foreground"
             onClick={onToggleSearch}
           />
           <SemanticButton
@@ -150,7 +150,7 @@ function Section({
             icon={Plus}
             label={addLabel}
             meaning="add"
-            className="text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
+            className="text-muted-foreground hover:text-foreground"
             onClick={onAdd}
           />
         </div>

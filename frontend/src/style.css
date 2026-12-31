@@ -343,6 +343,16 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
   padding: 0;
   color: inherit;
 }
+.nav-section-heading .animated-glyph,
+.nav-section-heading .animated-glyph svg {
+  width: 14px;
+  height: 14px;
+}
+.nav-section-heading .meaning-search .animated-glyph,
+.nav-section-heading .meaning-search .animated-glyph svg {
+  width: 13px;
+  height: 13px;
+}
 .icon-hit-area { display: inline-flex; flex-shrink: 0; }
 .semantic-button { transition: background var(--duration-fast), color var(--duration-fast); }
 .semantic-button svg { transition: transform var(--duration-fast) var(--ease-standard), fill var(--duration-fast), opacity var(--duration-fast); }
