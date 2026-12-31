@@ -19,6 +19,7 @@ import { articleQueryKey } from '@/lib/library'
 import { navigationAPI, navigationQueryKey } from '@/lib/navigation-api'
 import type { CategoryDeletion, CategoryInfo, CategoryInput, CategoryOrderItem } from '@/lib/navigation-api'
 import { feedsQueryKey } from '@/lib/rss-api'
+import { ReorderGhost, usePointerReorder } from '@/lib/use-pointer-reorder'
 import { cn } from '@/lib/utils'
 import { useWorkspace } from '@/stores/workspace'
 import { categoryPath } from './category-path'
@@ -29,7 +30,6 @@ const empty: CategoryInput = { id: '', revision: 0, name: '', parent_id: '', ico
 const hexPattern = /^#([a-f0-9]{6}|[a-f0-9]{8})$/i
 
 type DropPosition = 'before' | 'inside' | 'after'
-type DropTarget = { id: string; position: DropPosition }
 
 function isDescendant(list: CategoryInfo[], ancestorId: string, candidateId: string): boolean {
   let current = list.find(item => item.id === candidateId)
@@ -120,8 +120,6 @@ export function CategoryManager() {
   const [tracking, setTracking] = useState(newTracking)
   const [draft, setDraft] = useState<CategoryInput | null>(null)
   const [deletion, setDeletion] = useState<CategoryDeletion | null>(null)
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const action = useMutation({
     mutationFn: async (run: () => Promise<unknown>) => run(),
     onSuccess: () => {
@@ -159,15 +157,30 @@ export function CategoryManager() {
     return rows
   }, [categories])
 
-  function handleDrop(targetId: string, position: DropPosition) {
-    if (!dragId || busy) return
-    const updates = buildReorderedCategories(categories, dragId, targetId, position)
-    setDragId(null)
-    setDropTarget(null)
-    if (!updates) return
-    action.reset()
-    action.mutate(() => navigationAPI.reorder(updates))
-  }
+  const {
+    setListElement: setCategoryListElement,
+    dragId: dragCategoryId,
+    dropTarget: dropCategoryTarget,
+    ghost: categoryGhost,
+    onItemPointerDown: onCategoryPointerDown,
+  } = usePointerReorder<DropPosition>({
+    enabled: !busy && orderedCategories.length > 1,
+    resolvePosition: (draggedId, targetId, ratio) => {
+      if (isDescendant(categories, draggedId, targetId)) return null
+      let position: DropPosition = ratio < 0.28 ? 'before' : ratio > 0.72 ? 'after' : 'inside'
+      if (position === 'inside' && nodeDepth(categories, targetId) + 1 + subtreeHeight(categories, draggedId) > 5) {
+        position = ratio < 0.5 ? 'before' : 'after'
+      }
+      return position
+    },
+    onCommit: (draggedId, targetId, position) => {
+      if (busy) return
+      const updates = buildReorderedCategories(categories, draggedId, targetId, position)
+      if (!updates) return
+      action.reset()
+      action.mutate(() => navigationAPI.reorder(updates))
+    },
+  })
 
   return <div className="space-y-6">
     <SettingSection title={uiText('cat_overview')}><SettingCard><CategoryDefault /></SettingCard></SettingSection>
@@ -197,52 +210,16 @@ export function CategoryManager() {
           <SettingEmpty icon={<AnimatedGlyph meaning="folder-tree" />} title={uiText('cat_none')} />
         )}
         {orderedCategories.length > 0 && (
-          <ul className="divide-y divide-border">
+          <ul ref={setCategoryListElement} className="divide-y divide-border">
             {orderedCategories.map(({ category, depth, path }) => {
               const color = hexPattern.test(category.color) ? category.color : undefined
-              const isDragging = dragId === category.id
-              const indicator = dropTarget?.id === category.id ? dropTarget.position : null
+              const isDragging = dragCategoryId === category.id
+              const indicator = dropCategoryTarget?.id === category.id ? dropCategoryTarget.position : null
               return (
                 <li
                   key={category.id}
-                  draggable={!busy}
-                  onDragStart={event => {
-                    if (busy) return
-                    setDragId(category.id)
-                    event.dataTransfer.effectAllowed = 'move'
-                    event.dataTransfer.setData('text/plain', category.id)
-                  }}
-                  onDragOver={event => {
-                    if (!dragId || dragId === category.id || busy) return
-                    if (isDescendant(categories, dragId, category.id)) return
-                    const rect = event.currentTarget.getBoundingClientRect()
-                    const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5
-                    let position: DropPosition = ratio < 0.28 ? 'before' : ratio > 0.72 ? 'after' : 'inside'
-                    if (position === 'inside' && nodeDepth(categories, category.id) + 1 + subtreeHeight(categories, dragId) > 5) {
-                      position = ratio < 0.5 ? 'before' : 'after'
-                    }
-                    event.preventDefault()
-                    event.dataTransfer.dropEffect = 'move'
-                    setDropTarget(current => (current?.id === category.id && current.position === position ? current : { id: category.id, position }))
-                  }}
-                  onDragLeave={event => {
-                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                      setDropTarget(current => (current?.id === category.id ? null : current))
-                    }
-                  }}
-                  onDrop={event => {
-                    event.preventDefault()
-                    if (dropTarget?.id === category.id) {
-                      handleDrop(category.id, dropTarget.position)
-                    } else {
-                      setDragId(null)
-                      setDropTarget(null)
-                    }
-                  }}
-                  onDragEnd={() => {
-                    setDragId(null)
-                    setDropTarget(null)
-                  }}
+                  data-reorder-id={category.id}
+                  onPointerDown={!busy && orderedCategories.length > 1 ? onCategoryPointerDown(category.id, category.name) : undefined}
                   className={cn(
                     'relative flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 transition-colors',
                     isDragging && 'opacity-40',
@@ -252,7 +229,7 @@ export function CategoryManager() {
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2" style={{ paddingInlineStart: depth * 18 }} data-animated-trigger>
-                    <span className="inline-flex shrink-0 cursor-grab text-muted-foreground/60 hover:text-muted-foreground active:cursor-grabbing" aria-hidden="true">
+                    <span className="inline-flex shrink-0 cursor-grab touch-none text-muted-foreground/60 hover:text-muted-foreground active:cursor-grabbing" aria-hidden="true">
                       <GripVertical className="size-4" />
                     </span>
                     <span className="inline-flex shrink-0 text-muted-foreground" style={{ color }}>
@@ -282,6 +259,7 @@ export function CategoryManager() {
           </ul>
         )}
       </SettingCard>
+      <ReorderGhost ghost={categoryGhost} />
     </SettingSection>
 
     <Dialog open={Boolean(draft)} onOpenChange={open => { if (!open && !busy) setDraft(null) }}>

@@ -189,7 +189,7 @@ export function RefreshIconsButton({
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size="default"
       disabled={buttonDisabled}
       onClick={openDialog}
     >

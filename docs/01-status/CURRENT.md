@@ -4,8 +4,9 @@
 
 - 识别覆盖度升级：在 Feed 声明图标与 `/favicon.ico` 未命中时回退解析网站首页 HTML `<link rel="icon" / "shortcut icon" / "apple-touch-icon" / "mask-icon">`（同批按主页缓存）；放宽位图下载上限至 512KB / 2048px 并自动等比缩放到 64×64 PNG 入库；新增安全校验后的 SVG（`image/svg+xml`）支持；超时放宽至 5s。
 - 自动冷却重试（方案 A，不新增设置开关）：迁移 59 为 `feed_icon_attempts` 增加 `attempted_at` 与 `pinned`；已有网站图标、内置图标、自定义地址及主动选择默认空图标（`pinned=1`）均不自动覆盖；自动查找未命中后记录时间戳，7 天冷却期后在后续成功刷新中自动重试一次。详见 [RSS 规格](../04-specs/rss.md)。
-- 手动刷新体验重构：标题栏仅保留带图标的紧凑按钮（远程图片禁用时配 Tooltip 解释），运行与结果状态独立为列表顶部 `AnimatedCollapse` + `<Progress />` 卡片条（显示当前订阅名、零抖动进度计数与取消/关闭按钮，完成 8s 自动收起，重进设置页不常驻旧结果），运行中按 800ms 节流渐进刷新列表图标；弹窗支持「仅补全缺失」与「全部订阅（默认勾选保留自定义和内置图标）」模式选择；编辑单个订阅弹窗支持「重新获取」实时预览网站图标并通过 `refresh_site_icon` 落库。
-- 验证：`go test -race ./internal/feed ./internal/transfer`、`go vet`、`go build ./...`、前端 `tsc`、十语校验（10 语各 3530 键、0 候选中文 JSX）、ESLint、`FeedSettings.test.tsx` 8/8 与 Vite 生产构建通过（`internal/database` 全量中 `TestAIRepairRestoresChatAndArticleEvaluationOnVersion21Database` 在沙箱内受限未复测，未做原生桌面窗口实机 E2E）。
+- 手动刷新体验重构：将「刷新图标」移至搜索框右侧组成等高工具条（标题栏仅保留筛选控件，远程图片禁用时配 Tooltip 解释），运行与结果状态独立为列表顶部 `AnimatedCollapse` + `<Progress />` 卡片条（显示当前订阅名、零抖动进度计数与取消/关闭按钮，完成 8s 自动收起，重进设置页不常驻旧结果），运行中按 800ms 节流渐进刷新列表图标；弹窗支持「仅补全缺失」与「全部订阅（默认勾选保留自定义和内置图标）」模式选择；编辑单个订阅弹窗支持「重新获取」实时预览网站图标并通过 `refresh_site_icon` 落库。
+- 跨平台拖拽排序修复：新增共享 Pointer Events 排序 Hook（`usePointerReorder` + `ReorderGhost`），替换订阅列表与分类管理（含平级排序与拖入成为子分类）的原生 HTML5 `draggable`，修复 Windows WebView2 Composition Hosting 下无法拖动排序的问题，同时补齐边缘自动滚动与 `Escape` 取消。
+- 验证：`go test -race ./internal/feed ./internal/transfer`、`go test -race ./internal/database -run "TestMigration|TestTranslation"`、`go vet`、`go build ./...`、前端 `tsc`、十语校验（10 语各 3530 键、0 候选中文 JSX）、ESLint、`use-pointer-reorder.test.tsx` + `FeedSettings.test.tsx` + `CategoryManager.test.tsx` 共 16/16 与 Vite 生产构建通过（未做原生桌面窗口实机 E2E）。
 
 ## 2026-12-31 订阅图标补齐
 

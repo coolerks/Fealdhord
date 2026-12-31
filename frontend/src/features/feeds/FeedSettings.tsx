@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GripVertical } from 'lucide-react'
 import { AnimatedGlyph } from '@/components/animated-glyph'
 import { parseFeedBuiltinIcon } from '@/components/custom-icon'
+import { ReorderGhost, usePointerReorder } from '@/lib/use-pointer-reorder'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -140,8 +141,6 @@ export function FeedSettings() {
   const [refreshingSiteIcon, setRefreshingSiteIcon] = useState(false)
   const [siteIconNote, setSiteIconNote] = useState<string | undefined>()
   const siteIconController = useRef<AbortController | null>(null)
-  const [dragFeedId, setDragFeedId] = useState<string | null>(null)
-  const [dropFeed, setDropFeed] = useState<{ id: string; position: 'before' | 'after' } | null>(null)
   const iconRefresh = useIconRefresh()
   const prefs = useWorkspace(state => state.preferences)!
   const originalFeed = query.data?.items?.find(feed => feed.id === editing?.id)
@@ -180,6 +179,31 @@ export function FeedSettings() {
       return feed.title.toLowerCase().includes(term) || feed.url.toLowerCase().includes(term)
     })
   }, [allItems, archived, statusFilter, filter])
+  const canReorder = !archived && statusFilter === 'all' && !filter.trim() && visibleFeeds.length > 1
+  const {
+    setListElement: setFeedListElement,
+    dragId: dragFeedId,
+    dropTarget: dropFeedTarget,
+    ghost: feedGhost,
+    onItemPointerDown: onFeedPointerDown,
+  } = usePointerReorder<'before' | 'after'>({
+    enabled: canReorder && !busy,
+    resolvePosition: (_dragId, _targetId, ratio) => (ratio < 0.5 ? 'before' : 'after'),
+    onCommit: (draggedId, targetId, position) => {
+      if (draggedId === targetId || busy) return
+      const activeIds = allItems.filter(item => !item.archived).map(item => item.id)
+      const fromIndex = activeIds.indexOf(draggedId)
+      const toIndex = activeIds.indexOf(targetId)
+      if (fromIndex === -1 || toIndex === -1) return
+      const nextIds = [...activeIds]
+      nextIds.splice(fromIndex, 1)
+      const insertAt = nextIds.indexOf(targetId) + (position === 'after' ? 1 : 0)
+      nextIds.splice(insertAt, 0, draggedId)
+      if (nextIds.every((id, index) => id === activeIds[index])) return
+      action.reset()
+      action.mutate(() => rssAPI.reorder(nextIds))
+    },
+  })
 
   function selectCandidate(value: string) {
     setCustomIconURL(undefined)
@@ -369,12 +393,6 @@ export function FeedSettings() {
       title={uiText('feed_subscribed')}
       actions={
         <div className="flex flex-wrap items-center gap-3">
-          <RefreshIconsButton
-            controller={iconRefresh}
-            feeds={allItems}
-            disabled={busy}
-            iconsBlocked={!allowIcons}
-          />
           {(hasErrors || statusFilter === 'error') && (
             <ChoiceTabs
               aria-label={uiText('feed_status')}
@@ -392,18 +410,26 @@ export function FeedSettings() {
         </div>
       }
     >
-      <RefreshIconsBanner controller={iconRefresh} />
       {allItems.length > 0 && (
-        <InputGroup data-animated-trigger>
-          <InputGroupAddon><AnimatedGlyph meaning="search" className="size-3.5 [&_svg]:size-3.5" /></InputGroupAddon>
-          <InputGroupInput
-            aria-label={uiText('feed_filter')}
-            placeholder={uiText('feed_search')}
-            value={filter}
-            onChange={event => setFilter(event.target.value)}
+        <div className="flex items-center gap-2">
+          <InputGroup data-animated-trigger className="min-w-0 flex-1">
+            <InputGroupAddon><AnimatedGlyph meaning="search" className="size-3.5 [&_svg]:size-3.5" /></InputGroupAddon>
+            <InputGroupInput
+              aria-label={uiText('feed_filter')}
+              placeholder={uiText('feed_search')}
+              value={filter}
+              onChange={event => setFilter(event.target.value)}
+            />
+          </InputGroup>
+          <RefreshIconsButton
+            controller={iconRefresh}
+            feeds={allItems}
+            disabled={busy}
+            iconsBlocked={!allowIcons}
           />
-        </InputGroup>
+        </div>
       )}
+      <RefreshIconsBanner controller={iconRefresh} />
 
       {action.error && !candidates.length && !editing && !removing && <FieldError>{action.error.message}</FieldError>}
 
@@ -421,58 +447,16 @@ export function FeedSettings() {
             title={filter.trim() || statusFilter === 'error' ? uiText('feed_unmatched') : uiText('feed_none')}
           />
         )}
-        {visibleFeeds.length > 0 && (() => {
-          const canReorder = !archived && statusFilter === 'all' && !filter.trim() && visibleFeeds.length > 1
-          function handleFeedDrop(targetId: string, position: 'before' | 'after') {
-            if (!dragFeedId || dragFeedId === targetId || busy) return
-            const activeIds = allItems.filter(item => !item.archived).map(item => item.id)
-            const fromIndex = activeIds.indexOf(dragFeedId)
-            const toIndex = activeIds.indexOf(targetId)
-            setDragFeedId(null)
-            setDropFeed(null)
-            if (fromIndex === -1 || toIndex === -1) return
-            const nextIds = [...activeIds]
-            nextIds.splice(fromIndex, 1)
-            const insertAt = nextIds.indexOf(targetId) + (position === 'after' ? 1 : 0)
-            nextIds.splice(insertAt, 0, dragFeedId)
-            if (nextIds.every((id, index) => id === activeIds[index])) return
-            action.reset()
-            action.mutate(() => rssAPI.reorder(nextIds))
-          }
-          return (
-          <ul className="divide-y divide-border">
+        {visibleFeeds.length > 0 && (
+          <ul ref={setFeedListElement} className="divide-y divide-border">
             {visibleFeeds.map(feed => {
               const isDragging = dragFeedId === feed.id
-              const indicator = dropFeed?.id === feed.id ? dropFeed.position : null
+              const indicator = dropFeedTarget?.id === feed.id ? dropFeedTarget.position : null
               return (
               <li
                 key={feed.id}
-                draggable={canReorder && !busy}
-                onDragStart={event => {
-                  if (!canReorder || busy) return
-                  setDragFeedId(feed.id)
-                  event.dataTransfer.effectAllowed = 'move'
-                  event.dataTransfer.setData('text/plain', feed.id)
-                }}
-                onDragOver={event => {
-                  if (!canReorder || !dragFeedId || dragFeedId === feed.id || busy) return
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  const position: 'before' | 'after' = event.clientY - rect.top < rect.height / 2 ? 'before' : 'after'
-                  event.preventDefault()
-                  event.dataTransfer.dropEffect = 'move'
-                  setDropFeed(current => (current?.id === feed.id && current.position === position ? current : { id: feed.id, position }))
-                }}
-                onDragLeave={event => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                    setDropFeed(current => (current?.id === feed.id ? null : current))
-                  }
-                }}
-                onDrop={event => {
-                  event.preventDefault()
-                  if (dropFeed?.id === feed.id) handleFeedDrop(feed.id, dropFeed.position)
-                  else { setDragFeedId(null); setDropFeed(null) }
-                }}
-                onDragEnd={() => { setDragFeedId(null); setDropFeed(null) }}
+                data-reorder-id={feed.id}
+                onPointerDown={canReorder && !busy ? onFeedPointerDown(feed.id, feed.title) : undefined}
                 className={cn(
                   'relative px-3.5 py-2.5 transition-colors',
                   isDragging && 'opacity-40',
@@ -483,7 +467,7 @@ export function FeedSettings() {
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2" data-animated-trigger>
                     {canReorder && (
-                      <span className="inline-flex shrink-0 cursor-grab text-muted-foreground/60 hover:text-muted-foreground active:cursor-grabbing" aria-hidden="true">
+                      <span className="inline-flex shrink-0 cursor-grab touch-none text-muted-foreground/60 hover:text-muted-foreground active:cursor-grabbing" aria-hidden="true">
                         <GripVertical className="size-4" />
                       </span>
                     )}
@@ -554,9 +538,9 @@ export function FeedSettings() {
               )
             })}
           </ul>
-          )
-        })()}
+        )}
       </SettingCard>
+      <ReorderGhost ghost={feedGhost} />
     </SettingSection>
 
     <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open && !action.isPending) closeEditDialog() }}>
