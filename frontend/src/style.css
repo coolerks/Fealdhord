@@ -317,7 +317,32 @@ html[data-motion=subtle] .workspace-tab-list::before { transition: none; }
 }
 .sidebar-organize-wrap[data-scrolled=true]::before { opacity: 1; }
 .nav-section { margin-bottom: 20px; }
-.nav-section-heading { display: flex; align-items: center; justify-content: space-between; }
+.nav-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.nav-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--nav-radius, 8px);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: background var(--duration-fast), color var(--duration-fast);
+}
+.nav-section-toggle:hover {
+  background: var(--theme-sidebar-hover, var(--accent));
+  color: var(--foreground);
+}
+.nav-section-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.nav-section-heading .nav-section-toggle h2 {
+  padding: 0;
+  color: inherit;
+}
 .icon-hit-area { display: inline-flex; flex-shrink: 0; }
 .semantic-button { transition: background var(--duration-fast), color var(--duration-fast); }
 .semantic-button svg { transition: transform var(--duration-fast) var(--ease-standard), fill var(--duration-fast), opacity var(--duration-fast); }
