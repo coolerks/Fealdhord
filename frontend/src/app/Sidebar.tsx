@@ -136,19 +136,21 @@ function Section({
         <div className="flex shrink-0 items-center gap-0.5">
           <SemanticButton
             ref={searchButtonRef}
+            size="icon-xs"
             icon={Search}
             label={searchLabel}
             meaning="search"
             active={searchOpen || Boolean(searchValue.trim())}
             aria-pressed={searchOpen}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
             onClick={onToggleSearch}
           />
           <SemanticButton
+            size="icon-xs"
             icon={Plus}
             label={addLabel}
             meaning="add"
-            className="text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
             onClick={onAdd}
           />
         </div>
@@ -156,7 +158,7 @@ function Section({
 
       <AnimatedCollapse open={searchOpen}>
         {searchOpen && (
-          <div className="px-1.5 pb-1.5">
+          <div className="pb-1.5">
             <InputGroup className="h-7 bg-background/70">
               <InputGroupAddon className="pl-2">
                 <Search className="size-3.5 text-muted-foreground" aria-hidden="true" />
