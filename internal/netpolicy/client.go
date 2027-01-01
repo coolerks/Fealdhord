@@ -2,6 +2,7 @@
 package netpolicy
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -29,6 +30,7 @@ var (
 )
 
 type Request struct {
+	HTMLHeadOnly               bool // 图标发现只消费有限的 HTML 前缀，其他请求仍严格校验全长。
 	Subscription               bool // RSS 查找与同步使用系统可访问的 HTTP(S) 地址。
 	MaxBytes                   int64
 	Timeout                    time.Duration
@@ -318,7 +320,7 @@ func (c *Client) Fetch(ctx context.Context, raw string, options Request) (Respon
 	if response.StatusCode == http.StatusNotModified {
 		return result, nil
 	}
-	if response.ContentLength > limit {
+	if !options.HTMLHeadOnly && response.ContentLength > limit {
 		return Response{}, ErrTooLarge
 	}
 	compressed := &budgetReader{reader: response.Body, remaining: limit}
@@ -334,6 +336,10 @@ func (c *Client) Fetch(ctx context.Context, raw string, options Request) (Respon
 		body = reader
 	default:
 		return Response{}, ErrEncoding
+	}
+	if options.HTMLHeadOnly {
+		result.Body, err = readHTMLHead(body, limit)
+		return result, err
 	}
 	result.Body, err = io.ReadAll(io.LimitReader(body, limit+1))
 	if err != nil {
@@ -360,4 +366,21 @@ func (r *budgetReader) Read(p []byte) (int, error) {
 		return n, ErrTooLarge
 	}
 	return n, err
+}
+
+func readHTMLHead(body io.Reader, limit int64) ([]byte, error) {
+	r := io.LimitReader(body, limit)
+	buf := make([]byte, 4096)
+	var data []byte
+	for {
+		n, err := r.Read(buf)
+		start := max(0, len(data)-7)
+		data = append(data, buf[:n]...)
+		if bytes.Contains(bytes.ToLower(data[start:]), []byte("</head>")) || err == io.EOF || err == ErrTooLarge {
+			return data, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 }

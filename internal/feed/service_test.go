@@ -118,7 +118,10 @@ func (f *faviconFetcher) Fetch(_ context.Context, url string, options netpolicy.
 			return response, nil
 		}
 		// ICO with one bounded directory entry.
-		response.Body = []byte{0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 1, 0, 0, 0, 22, 0, 0, 0, 1}
+		response.Body = []byte{0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 32, 0, 48, 0, 0, 0, 22, 0, 0, 0}
+		frame := make([]byte, 48)
+		frame[0], frame[4], frame[8], frame[12], frame[14], frame[43] = 40, 1, 2, 1, 32, 255
+		response.Body = append(response.Body, frame...)
 		return response, nil
 	}
 	response.Body = []byte(`<rss version="2.0"><channel><title>订阅</title><link>https://site.test/blog</link></channel></rss>`)

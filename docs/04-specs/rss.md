@@ -45,6 +45,13 @@
 
 ## 订阅图标查找
 
-- 允许远程图片时，未归档的普通订阅首次成功刷新（含 304）后，若无图标且未主动选择默认空图标，独立串行队列查找一次。候选顺序为：Feed 声明图标（RSS channel image、Atom icon/logo、JSON Feed favicon/icon）→ 网站根目录 `/favicon.ico` → 网站首页 HTML `<link rel="icon" / "shortcut icon" / "apple-touch-icon" / "mask-icon">`。无文档时优先利用已知主页，必要时重读源元数据；同批相同图标地址与主页 HTML 复用缓存。支持安全校验后的 SVG（`image/svg+xml`）及最大 512KB / 2048px 的位图（超 64px 自动等比缩放到 64×64 PNG 入库）。
+- 允许远程图片时，未归档的普通订阅首次成功刷新（含 304）后，若无图标且未主动选择默认空图标，独立队列查找图标。候选顺序为 Feed 声明图标（RSS channel image、Atom icon/logo、JSON Feed favicon/icon）→ 网站根目录 `/favicon.ico` → 网站首页 HTML `<link rel="icon" / "shortcut icon" / "apple-touch-icon" / "mask-icon">`。无文档时（含 304 和手动批量）按需重读源元数据，失败则使用已知主页。同批相同图标地址与主页 HTML 复用缓存。支持安全校验后的 SVG（`image/svg+xml`）及最大 512KB / 2048px 的位图（超 64px 自动等比缩放到 64×64 PNG 入库）。
 - 迁移 58/59 的 `feed_icon_attempts` 记录 `attempted_at` 与 `pinned` 并随 SQLite 备份恢复。已有网站图标、内置图标、自定义地址及主动选择默认空图标（`pinned=1`）均不自动覆盖；自动查找未命中时记录尝试时间，7 天冷却期后在后续成功刷新中自动重试一次。提交检查订阅版本，避免覆盖后来的编辑。
 - 设置 → 订阅管理的「刷新图标」提供模式选择：**仅补全缺失**（`start:missing`）或**全部订阅**（默认勾选保留自定义与内置图标 `start:all_keep_custom`，取消勾选则全量覆盖 `start:all`）。运行中在列表顶部展开独立进度条（显示当前订阅名、进度与取消按钮）并节流渐进刷新列表图标，结束后展示可关闭/自动收起的结果条，不再在重新进入设置页时常驻历史状态。编辑单个订阅弹窗支持「重新获取」一键重抓网站图标（保存时通过 `refresh_site_icon` 落库）。桌面和 Web 共用 `feed.Service.RefreshIcons`，参数支持 `status`、`cancel`、`start`、`start:all`、`start:missing`、`start:all_keep_custom`。
+
+### 订阅图标刷新边界
+
+- 自动和手动批量共用后台执行器，最多同时处理 4 个订阅，每个订阅的网络查找预算为 15 秒。按初始 URL 的主机名串行请求。查找首页时读取到 head 结束标签所在数据块或 128 KiB，按优先级最多尝试 4 个 HTML 候选。普通订阅和图片仍执行完整响应大小限制。
+- PNG、JPEG、GIF、WebP 完成解码后才可保存。ICO 检查目录、嵌入 PNG 或 DIB 像素区。SVG 校验 XML 结构、根元素、命名空间及受限内容。候选无效时继续尝试。
+- 订阅接口可选字段 `icon_pinned` 表示用户主动选择默认空图标。仅补缺和保留自定义两种模式均跳过它。只有显式全量覆盖成功才解除此保护，失败不改变原设置。
+- 订阅管理和侧栏编辑共用图标预览逻辑。编辑地址或手动改选图标时取消旧预览。保存时由后端重新校验网站图标，失败返回 `IconLoadError` 并中止本次保存，保留原图和自定义地址。

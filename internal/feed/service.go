@@ -38,6 +38,7 @@ func NewService(repository Repository, fetcher netpolicy.Fetcher, onChange func(
 }
 
 type Feed struct {
+	IconPinned            bool     `json:"icon_pinned,omitempty"`
 	CustomIconURL         string   `json:"custom_icon_url,omitempty"`
 	ReaderOpenMode        string   `json:"reader_open_mode,omitempty"`
 	AutoTranslateMode     string   `json:"auto_translate_mode,omitempty"`
@@ -182,7 +183,7 @@ func wire(row database.Subscription) Feed {
 	if translateMode == "" {
 		translateMode = "global"
 	}
-	result := Feed{ID: row.ID, Title: row.Title, URL: row.URL, SiteURL: row.SiteURL, IconData: row.IconData, CustomIconURL: row.CustomIconURL, ReaderOpenMode: mode, AutoTranslateMode: translateMode, AutoReadMode: row.AutoReadMode, AutoReadDays: row.AutoReadDays, AutoReadBasis: row.AutoReadBasis, AutoReadSkipFavorites: row.AutoReadSkipFavorites, SystemKind: row.SystemKind, Description: row.Description, Revision: row.Revision, Archived: row.Archived, LastError: row.LastError, CategoryIDs: row.CategoryIDs}
+	result := Feed{IconPinned: row.IconPinned, ID: row.ID, Title: row.Title, URL: row.URL, SiteURL: row.SiteURL, IconData: row.IconData, CustomIconURL: row.CustomIconURL, ReaderOpenMode: mode, AutoTranslateMode: translateMode, AutoReadMode: row.AutoReadMode, AutoReadDays: row.AutoReadDays, AutoReadBasis: row.AutoReadBasis, AutoReadSkipFavorites: row.AutoReadSkipFavorites, SystemKind: row.SystemKind, Description: row.Description, Revision: row.Revision, Archived: row.Archived, LastError: row.LastError, CategoryIDs: row.CategoryIDs}
 	if row.NextCheckAt != nil {
 		value := time.UnixMilli(*row.NextCheckAt).UTC().Format(time.RFC3339Nano)
 		result.NextCheckAt = &value
@@ -451,6 +452,8 @@ func (s *Service) Update(ctx context.Context, request UpdateRequest) Result {
 			}
 			if found := s.findIcon(ctx, iconJob{site: input.SiteURL, url: iconBase, candidates: iconCandidates}, newIconLookupCache()); found != "" {
 				icon = found
+			} else {
+				return Result{RequestID: rand.Text(), Error: SafeError(errCustomIcon)}
 			}
 		case request.UseDefaultIcon == nil:
 			// For old callers, changing the address clears an icon from the old site.

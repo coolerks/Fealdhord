@@ -1,9 +1,11 @@
 package transfer
 
 import (
+	"bytes"
 	"context"
-	"encoding/base64"
 	"fmt"
+	"image"
+	"image/png"
 	"os"
 	"sync/atomic"
 	"testing"
@@ -25,7 +27,11 @@ func (f *sharedIconSite) Fetch(_ context.Context, u string, r netpolicy.Request)
 			x.Status = 404
 			return x, nil
 		}
-		x.Body, _ = base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=")
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 16, 16))); err != nil {
+			return x, err
+		}
+		x.Body = buf.Bytes()
 	} else {
 		x.Body = []byte(`<rss version="2.0"><channel><title>News</title><link>https://site.example.com</link><item><title>item</title><link>` + u + `/article</link></item></channel></rss>`)
 	}

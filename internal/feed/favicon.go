@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/xml"
 	"errors"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
 	"image/png"
+	"io"
 	"net/http"
 	"regexp"
 	"sort"
@@ -88,10 +90,7 @@ func (s *Service) fetchIcon(ctx context.Context, target string) string {
 }
 
 func normalizeFavicon(body []byte) (string, []byte) {
-	if isValidICO(body) {
-		if len(body) > faviconICOLimit {
-			return "", nil
-		}
+	if len(body) <= faviconICOLimit && isValidICO(body) {
 		return "image/x-icon", body
 	}
 	if isSafeSVG(body) {
@@ -104,10 +103,14 @@ func normalizeFavicon(body []byte) (string, []byte) {
 		if err != nil || config.Width <= 0 || config.Height <= 0 || config.Width > faviconMaxDecodePx || config.Height > faviconMaxDecodePx {
 			return "", nil
 		}
+		src, _, err := image.Decode(bytes.NewReader(body))
+		if err != nil {
+			return "", nil
+		}
 		if config.Width <= faviconTargetPx && config.Height <= faviconTargetPx && len(body) <= faviconStoredLimit {
 			return kind, body
 		}
-		resized := resizeFaviconPNG(body, config.Width, config.Height)
+		resized := resizeFaviconPNG(src, config.Width, config.Height)
 		if len(resized) > 0 && len(resized) <= faviconStoredLimit {
 			return "image/png", resized
 		}
@@ -120,11 +123,7 @@ func normalizeFavicon(body []byte) (string, []byte) {
 	}
 }
 
-func resizeFaviconPNG(body []byte, width, height int) []byte {
-	src, _, err := image.Decode(bytes.NewReader(body))
-	if err != nil {
-		return nil
-	}
+func resizeFaviconPNG(src image.Image, width, height int) []byte {
 	dstW, dstH := width, height
 	if dstW > faviconTargetPx || dstH > faviconTargetPx {
 		if dstW >= dstH {
@@ -150,7 +149,7 @@ func isValidICO(body []byte) bool {
 	}
 	count := int(binary.LittleEndian.Uint16(body[4:6]))
 	directoryEnd := 6 + count*16
-	if count == 0 || directoryEnd > len(body) {
+	if count == 0 || count > 64 || directoryEnd > len(body) {
 		return false
 	}
 	for pos := 6; pos < directoryEnd; pos += 16 {
@@ -159,6 +158,42 @@ func isValidICO(body []byte) bool {
 		if size == 0 || offset < uint32(directoryEnd) || uint64(offset)+uint64(size) > uint64(len(body)) {
 			return false
 		}
+		// ICO 目录本身不能证明图像完整。校验嵌入 PNG 或常见 Windows DIB 的像素区。
+		frame := body[offset : offset+size]
+		if bytes.HasPrefix(frame, []byte("\x89PNG")) {
+			cfg, err := png.DecodeConfig(bytes.NewReader(frame))
+			if err != nil || cfg.Width > 256 || cfg.Height > 256 {
+				return false
+			}
+			if _, err := png.Decode(bytes.NewReader(frame)); err != nil {
+				return false
+			}
+			continue
+		}
+		if len(frame) < 40 {
+			return false
+		}
+		header := binary.LittleEndian.Uint32(frame)
+		width := binary.LittleEndian.Uint32(frame[4:])
+		height := binary.LittleEndian.Uint32(frame[8:])
+		bits := uint32(binary.LittleEndian.Uint16(frame[14:]))
+		if header < 40 || header > size || width == 0 || width > 256 || height == 0 || height > 512 || height%2 != 0 {
+			return false
+		}
+		switch bits {
+		case 1, 4, 8, 16, 24, 32:
+		default:
+			return false
+		}
+		palette := binary.LittleEndian.Uint32(frame[32:])
+		if palette == 0 && bits <= 8 {
+			palette = 1 << bits
+		}
+		stride := ((width*bits + 31) / 32) * 4
+		if palette > 256 || header+palette*4+stride*(height/2) > size {
+			return false
+		}
+
 	}
 	return true
 }
@@ -172,7 +207,7 @@ func isSafeSVG(body []byte) bool {
 		return false
 	}
 	lower := strings.ToLower(string(trimmed))
-	if !strings.Contains(lower, "<svg") || !strings.Contains(lower, "</svg>") {
+	if !strings.Contains(lower, "<svg") {
 		return false
 	}
 	for _, forbidden := range []string{"<script", "javascript:", "vbscript:", "<foreignobject", "<iframe", "<object", "<embed"} {
@@ -183,7 +218,46 @@ func isSafeSVG(body []byte) bool {
 	if svgEventAttrPattern.MatchString(lower) || svgExtRefPattern.MatchString(lower) {
 		return false
 	}
-	return true
+	decoder := xml.NewDecoder(bytes.NewReader(trimmed))
+	depth := 0
+	root := false
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return root && depth == 0
+		}
+		if err != nil {
+			return false
+		}
+		switch node := token.(type) {
+		case xml.StartElement:
+			if depth == 0 {
+				if root || node.Name.Local != "svg" || node.Name.Space != "http://www.w3.org/2000/svg" {
+					return false
+				}
+				root = true
+			}
+			depth++
+			switch strings.ToLower(node.Name.Local) {
+			case "script", "foreignobject", "iframe", "object", "embed":
+				return false
+			}
+			for _, a := range node.Attr {
+				name := strings.ToLower(a.Name.Local)
+				if strings.HasPrefix(name, "on") || (name == "href" && !strings.HasPrefix(strings.TrimSpace(a.Value), "#")) {
+					return false
+				}
+			}
+		case xml.EndElement:
+			depth--
+		case xml.Directive:
+			return false
+		case xml.CharData:
+			if depth == 0 && len(bytes.TrimSpace(node)) != 0 {
+				return false
+			}
+		}
+	}
 }
 
 type htmlIconCandidate struct {
@@ -198,7 +272,7 @@ func (s *Service) discoverHTMLIcons(ctx context.Context, pageURL string) []strin
 		return nil
 	}
 	response, err := s.fetcher.Fetch(ctx, pageURL, netpolicy.Request{
-		Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", MaxBytes: faviconHTMLMaxByte, Timeout: faviconTimeout,
+		HTMLHeadOnly: true, Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", MaxBytes: faviconHTMLMaxByte, Timeout: faviconTimeout,
 	})
 	if err != nil || response.Status != http.StatusOK || len(response.Body) == 0 {
 		return nil
@@ -353,6 +427,7 @@ func sortHTMLIconCandidates(items []htmlIconCandidate) []string {
 		}
 		return items[i].sizeDiff < items[j].sizeDiff
 	})
+	items = items[:min(4, len(items))]
 	out := make([]string, 0, len(items))
 	for _, item := range items {
 		out = append(out, item.url)

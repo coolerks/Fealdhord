@@ -202,3 +202,19 @@ func TestPublicDialFailureDoesNotFallBackToPrivateDNS(t *testing.T) {
 		t.Fatalf("应保留公网连接错误：%v", err)
 	}
 }
+
+func TestHTMLHeadLargePage(t *testing.T) {
+	c, _ := localClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "262144")
+		head := "<head><link rel='icon' href='/i.png'></head>"
+		_, _ = io.WriteString(w, head+strings.Repeat("x", 262144-len(head)))
+	})
+	const u = "http://example.com/"
+	r, err := c.Fetch(t.Context(), u, Request{HTMLHeadOnly: true, MaxBytes: 128 << 10})
+	if err != nil || !bytes.Contains(r.Body, []byte("/i.png")) || len(r.Body) > 4096 {
+		t.Fatal(len(r.Body), err)
+	}
+	if _, err = c.Fetch(t.Context(), u, Request{MaxBytes: 128 << 10}); !errors.Is(err, ErrTooLarge) {
+		t.Fatal(err)
+	}
+}

@@ -32,6 +32,7 @@ export function computeIconRefreshStats(feeds: Feed[]): IconRefreshStats {
   for (const feed of feeds) {
     if (feed.archived || feed.system_kind) continue
     total++
+    if (feed.icon_pinned) continue
     if (!feed.icon_data && !feed.custom_icon_url) {
       missing++
     }

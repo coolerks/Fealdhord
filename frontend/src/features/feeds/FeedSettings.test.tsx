@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { preferencesFixture } from '@/test/fixtures'
@@ -10,6 +10,7 @@ vi.mock('@/lib/rss-api',()=>({rssAPI:api,feedsQueryKey:['rss','feeds']}))
 vi.mock('@/lib/preferences',()=>({preferencesAPI:{update:vi.fn()}}))
 vi.mock('@/lib/navigation-api',()=>({navigationQueryKey:['navigation'],navigationAPI:{list:vi.fn(async()=>({feeds:[],categories:[],totals:{total:0,unread:0,favorites:0}}))}}))
 import { FeedSettings } from './FeedSettings'
+import { computeIconRefreshStats } from './RefreshIconsButton'
 const feed:Feed={id:'one',title:'测试源',url:'https://example.test/feed',revision:4,archived:false,site_url:'',description:'',last_error:'',category_ids:[],auto_read_skip_favorites:true}
 function setup() { return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}})}><FeedSettings/></QueryClientProvider>) }
 beforeEach(()=>{
@@ -152,4 +153,25 @@ it('编辑订阅支持单源重新获取网站图标并提交 refresh_site_icon'
     expect.objectContaining({ id: 'one', revision: 4, refresh_site_icon: true, use_default_icon: false }),
     expect.any(AbortSignal),
   ))
+})
+
+it('重新获取响应迟到时不覆盖后来选择的内置图标', async () => {
+  let finish!: (value: string) => void
+  api.list.mockResolvedValue({ items: [{ ...feed, icon_data: 'data:image/png;base64,OLD==' }], categories: [] })
+  api.previewIcon.mockImplementation(() => new Promise<string>(resolve => { finish = resolve }))
+  setup()
+  await userEvent.click(await screen.findByRole('button', { name: '编辑 测试源' }))
+  const dialog = within(screen.getByRole('dialog', { name: '编辑订阅' }))
+  await userEvent.click(dialog.getByRole('button', { name: '重新获取' }))
+  const builtin = dialog.getByRole('tab', { name: '内置图标' })
+  await userEvent.click(builtin)
+  expect(builtin.getAttribute('aria-selected')).toBe('true')
+  await act(async () => finish('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='))
+  expect(dialog.queryByText('已获取最新网站图标，保存后生效。')).toBeNull()
+  expect(builtin.getAttribute('aria-selected')).toBe('true')
+})
+
+it('批量刷新计数仅在明确全量覆盖时包含主动选择默认图标的源', () => {
+  expect(computeIconRefreshStats([feed, { ...feed, id: 'two', icon_pinned: true }]))
+    .toEqual({ total: 2, missing: 1, keepCustom: 1 })
 })

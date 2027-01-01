@@ -11,6 +11,7 @@ import (
 )
 
 type Subscription struct {
+	IconPinned                                                                         bool
 	ID, Title, URL, SiteURL, Description, ETag, LastModified, LastError, LastErrorCode string
 	IconData, CustomIconURL, ReaderOpenMode, AutoTranslateMode                         string
 	SystemKind                                                                         string
@@ -115,6 +116,11 @@ func (s *Store) GetSubscription(ctx context.Context, id string) (Subscription, e
 		return Subscription{}, err
 	}
 	result := subscription(row)
+	if result.IconData == "" && result.CustomIconURL == "" {
+		if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM feed_icon_attempts WHERE feed_id=? AND pinned=1)", id).Scan(&result.IconPinned); err != nil {
+			return Subscription{}, err
+		}
+	}
 	result.CategoryIDs, err = s.queries.ListFeedCategories(ctx, id)
 	if result.CategoryIDs == nil {
 		result.CategoryIDs = []string{}
@@ -126,12 +132,17 @@ func (s *Store) Subscriptions(ctx context.Context, includeArchived bool) ([]Subs
 	if err != nil {
 		return nil, err
 	}
+	pinned, err := s.pinnedIcons(ctx)
+	if err != nil {
+		return nil, err
+	}
 	result := []Subscription{}
 	for _, row := range rows {
 		if !includeArchived && row.ArchivedAt.Valid {
 			continue
 		}
 		item := subscription(row)
+		item.IconPinned = pinned[row.ID]
 		item.CategoryIDs, err = s.queries.ListFeedCategories(ctx, row.ID)
 		if err != nil {
 			return nil, err

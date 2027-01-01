@@ -42,6 +42,7 @@ export interface DiscoverResult {
 }
 
 export interface Feed {
+    "icon_pinned"?: boolean;
     "custom_icon_url"?: string;
     "reader_open_mode"?: string;
     "auto_translate_mode"?: string;

@@ -3,6 +3,8 @@ package feed
 import (
 	"context"
 	"log/slog"
+	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -68,24 +70,78 @@ type iconWorker struct {
 	cancel   context.CancelFunc
 }
 
+const iconParallelism = 4
+const iconLookupTimeout = 15 * time.Second
+
 type iconLookupCache struct {
+	mu    sync.Mutex
+	hosts map[string]chan struct{}
 	icons map[string]string
 	pages map[string][]string
 }
 
 func newIconLookupCache() *iconLookupCache {
 	return &iconLookupCache{
+		hosts: map[string]chan struct{}{},
 		icons: map[string]string{},
 		pages: map[string][]string{},
 	}
 }
 
 func (c *iconLookupCache) clear() {
+	clear(c.hosts)
 	clear(c.icons)
 	clear(c.pages)
 }
 
-// StartIconWorker 使用单独的串行队列，不占用刷新并发额度或保留文章正文。
+// 同一主机只发一个在途请求。等待者取得令牌后重新检查缓存。
+func (c *iconLookupCache) acquire(ctx context.Context, raw string) (func(), bool) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, false
+	}
+	host := strings.ToLower(u.Hostname())
+	c.mu.Lock()
+	gate := c.hosts[host]
+	if gate == nil {
+		gate = make(chan struct{}, 1)
+		c.hosts[host] = gate
+	}
+	c.mu.Unlock()
+	select {
+	case gate <- struct{}{}:
+		return func() { <-gate }, true
+	case <-ctx.Done():
+		return nil, false
+	}
+}
+
+func lookupCached[T any](ctx context.Context, c *iconLookupCache, items map[string]T, key string, limit int, load func() T) T {
+	release, ok := c.acquire(ctx, key)
+	if !ok {
+		var zero T
+		return zero
+	}
+	defer release()
+	c.mu.Lock()
+	v, found := items[key]
+	c.mu.Unlock()
+	if found {
+		return v
+	}
+	v = load()
+	if ctx.Err() == nil {
+		c.mu.Lock()
+		if len(items) >= limit {
+			clear(items)
+		}
+		items[key] = v
+		c.mu.Unlock()
+	}
+	return v
+}
+
+// StartIconWorker 使用独立的有限并发队列，不占用刷新并发额度或保留文章正文。
 func StartIconWorker(s *Service, changed func()) (func(database.Subscription, *Document), func()) {
 	store, ok := s.repository.(iconStore)
 	if !ok {
@@ -97,7 +153,7 @@ func StartIconWorker(s *Service, changed func()) (func(database.Subscription, *D
 	done := make(chan struct{})
 	go func() { defer close(done); w.run() }()
 	return func(r database.Subscription, d *Document) {
-		if r.Archived || r.SystemKind != "" || r.IconData != "" || r.CustomIconURL != "" {
+		if r.IconPinned || r.Archived || r.SystemKind != "" || r.IconData != "" || r.CustomIconURL != "" {
 			return
 		}
 		select {
@@ -181,22 +237,45 @@ func (w *iconWorker) run() {
 		}
 		dirty = false
 	}
+	type result struct {
+		id      string
+		updated bool
+	}
+	done := make(chan result, iconParallelism)
+	pending := map[string]bool{}
+	finish := func(r result) { delete(pending, r.id); dirty = dirty || r.updated; lastJob = time.Now() }
+	drain := func() {
+		for len(pending) > 0 {
+			finish(<-done)
+		}
+	}
+	defer drain()
 	for w.ctx.Err() == nil {
+		var input <-chan iconJob
+		if len(pending) < iconParallelism {
+			input = w.auto
+		}
 		select {
 		case <-w.ctx.Done():
 			return
 		case <-ticker.C:
 			flush()
-			if (len(cache.icons) > 0 || len(cache.pages) > 0) && time.Since(lastJob) > time.Minute {
+			if len(pending) == 0 && time.Since(lastJob) > time.Minute {
 				cache.clear()
 			}
 		case b := <-w.manual:
+			drain()
+			flush()
 			w.processBatch(b)
 			cache.clear()
-		case j := <-w.auto:
-			updated, _ := w.process(w.ctx, j, false, cache)
-			lastJob = time.Now()
-			dirty = dirty || updated
+		case r := <-done:
+			finish(r)
+		case j := <-input:
+			if pending[j.id] {
+				continue
+			}
+			pending[j.id] = true
+			go func() { updated, _ := w.process(w.ctx, j, false, cache); done <- result{j.id, updated} }()
 		}
 	}
 }
@@ -205,36 +284,52 @@ func (w *iconWorker) processBatch(b iconBatch) {
 	start := time.Now()
 	cache := newIconLookupCache()
 	lastNotify := time.Time{}
-	dirty := false
+	var workers sync.WaitGroup
+	jobs := make(chan iconJob)
+	ctx, cancel := context.WithCancel(b.ctx)
+	defer cancel()
+	for range min(iconParallelism, len(b.jobs)) {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			for j := range jobs {
+				w.mu.Lock()
+				w.progress.CurrentTitle = j.title
+				w.mu.Unlock()
+				updated, err := w.process(ctx, j, true, cache)
+				w.mu.Lock()
+				notify := false
+				if updated {
+					w.progress.Updated++
+					if time.Since(lastNotify) >= time.Second {
+						lastNotify = time.Now()
+						notify = true
+					}
+				} else if ctx.Err() == nil {
+					if err != nil {
+						w.progress.Failed = true
+						cancel()
+					} else {
+						w.progress.Kept++
+					}
+				}
+				w.mu.Unlock()
+				if notify && w.changed != nil && w.ctx.Err() == nil {
+					w.changed()
+				}
+			}
+		}()
+	}
+dispatch:
 	for _, j := range b.jobs {
-		w.mu.Lock()
-		w.progress.CurrentTitle = j.title
-		w.mu.Unlock()
-
-		updated, err := w.process(b.ctx, j, true, cache)
-		if b.ctx.Err() != nil && !updated {
-			break
-		}
-		w.mu.Lock()
-		if err != nil {
-			w.progress.Failed = true
-			w.mu.Unlock()
-			break
-		}
-		if updated {
-			w.progress.Updated++
-			dirty = true
-		} else {
-			w.progress.Kept++
-		}
-		w.mu.Unlock()
-
-		if dirty && w.changed != nil && w.ctx.Err() == nil && time.Since(lastNotify) >= time.Second {
-			w.changed()
-			lastNotify = time.Now()
-			dirty = false
+		select {
+		case jobs <- j:
+		case <-ctx.Done():
+			break dispatch
 		}
 	}
+	close(jobs)
+	workers.Wait()
 	w.mu.Lock()
 	w.progress.CurrentTitle = ""
 	w.progress.Cancelled = b.ctx.Err() != nil
@@ -244,7 +339,7 @@ func (w *iconWorker) processBatch(b iconBatch) {
 	w.cancel = nil
 	w.mu.Unlock()
 	slog.Info("批量刷新订阅图标结束", "component", "feed", "run_id", p.RunID, "mode", b.mode, "updated", p.Updated, "kept", p.Kept, "cancelled", p.Cancelled, "duration_ms", time.Since(start).Milliseconds())
-	if (dirty || p.Updated > 0) && w.changed != nil && w.ctx.Err() == nil {
+	if p.Updated > 0 && w.changed != nil && w.ctx.Err() == nil {
 		w.changed()
 	}
 }
@@ -263,20 +358,24 @@ func (w *iconWorker) process(ctx context.Context, j iconJob, manual bool, cache 
 	if ctx.Err() != nil || !s.iconsAllowed(ctx) {
 		return false, context.Canceled
 	}
-	// 304 和手动批次没有正文，先利用已知主页，必要时才重新读取源元数据。
-	var data string
-	if j.metadata || j.site != "" {
-		data = s.findIcon(ctx, j, cache)
-	}
-	if data == "" && !j.metadata && ctx.Err() == nil && s.iconsAllowed(ctx) {
-		if d, _, err := FetchDocument(ctx, s.fetcher, j.url, netpolicy.Request{Subscription: true, Timeout: 5 * time.Second}); err == nil {
-			j.candidates = d.IconURLs[:len(d.IconURLs):len(d.IconURLs)]
-			if d.SiteURL != "" {
-				j.site = d.SiteURL
+	// 各入口统一先读取源声明，失败才回退到已知主页。
+	lookup, stop := context.WithTimeout(ctx, iconLookupTimeout)
+	defer stop()
+	if !j.metadata {
+		if release, ok := cache.acquire(lookup, j.url); ok {
+			d, _, err := FetchDocument(lookup, s.fetcher, j.url, netpolicy.Request{Subscription: true, Timeout: 5 * time.Second})
+			release()
+			if err == nil {
+				j.candidates = d.IconURLs
+				if d.SiteURL != "" {
+					j.site = d.SiteURL
+				}
 			}
+		} else {
+			return false, ctx.Err()
 		}
-		data = s.findIcon(ctx, j, cache)
 	}
+	data := s.findIcon(lookup, j, cache)
 	if ctx.Err() != nil || !s.iconsAllowed(ctx) {
 		return false, context.Canceled
 	}
@@ -288,6 +387,8 @@ func (w *iconWorker) process(ctx context.Context, j iconJob, manual bool, cache 
 }
 
 func (s *Service) findIcon(ctx context.Context, j iconJob, cache *iconLookupCache) string {
+	ctx, cancel := context.WithTimeout(ctx, iconLookupTimeout)
+	defer cancel()
 	if cache == nil {
 		cache = newIconLookupCache()
 	}
@@ -296,19 +397,10 @@ func (s *Service) findIcon(ctx context.Context, j iconJob, cache *iconLookupCach
 			if u == "" {
 				continue
 			}
-			data, found := cache.icons[u]
-			if !found {
-				if ctx.Err() != nil || !s.iconsAllowed(ctx) {
-					return ""
-				}
-				data = s.fetchIcon(ctx, u)
-				if len(cache.icons) >= 1024 {
-					clear(cache.icons)
-				}
-				if ctx.Err() == nil {
-					cache.icons[u] = data
-				}
+			if ctx.Err() != nil || !s.iconsAllowed(ctx) {
+				return ""
 			}
+			data := lookupCached(ctx, cache, cache.icons, u, 1024, func() string { return s.fetchIcon(ctx, u) })
 			if data != "" {
 				return data
 			}
@@ -335,15 +427,6 @@ func (s *Service) findIcon(ctx context.Context, j iconJob, cache *iconLookupCach
 	if pageURL == "" {
 		return ""
 	}
-	htmlIcons, cached := cache.pages[pageURL]
-	if !cached {
-		htmlIcons = s.discoverHTMLIcons(ctx, pageURL)
-		if len(cache.pages) >= 512 {
-			clear(cache.pages)
-		}
-		if ctx.Err() == nil {
-			cache.pages[pageURL] = htmlIcons
-		}
-	}
+	htmlIcons := lookupCached(ctx, cache, cache.pages, pageURL, 512, func() []string { return s.discoverHTMLIcons(ctx, pageURL) })
 	return tryURLs(htmlIcons)
 }

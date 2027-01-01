@@ -3,11 +3,14 @@ package feed
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -121,6 +124,9 @@ type blockingIconFetcher struct {
 }
 
 func (f blockingIconFetcher) Fetch(ctx context.Context, u string, r netpolicy.Request) (netpolicy.Response, error) {
+	if r.Accept != "image/*" {
+		return new(faviconFetcher).Fetch(ctx, u, r)
+	}
 	close(f.started)
 	select {
 	case <-ctx.Done():
@@ -231,11 +237,11 @@ func TestIconCooldownRetryAndModes(t *testing.T) {
 		}
 		return p
 	}
-	if p := runMode("start:missing"); p.Total != 1 || p.Updated != 1 {
-		t.Fatalf("仅补全缺失应只更新 pinnedID(当前为空), got %+v", p)
+	if p := runMode("start:missing"); p.Total != 0 || p.Updated != 0 {
+		t.Fatalf("仅补全缺失应跳过主动设置的默认图标, got %+v", p)
 	}
-	if p := runMode("start:all_keep_custom"); p.Total != 3 || p.Updated != 3 {
-		t.Fatalf("保留自定义与内置应更新 3 项, got %+v", p)
+	if p := runMode("start:all_keep_custom"); p.Total != 2 || p.Updated != 2 {
+		t.Fatalf("保留自定义与内置应更新 2 项, got %+v", p)
 	}
 	if row, _ := db.GetSubscription(ctx, builtinID); row.IconData != builtin {
 		t.Fatalf("内置图标被误覆盖: %s", row.IconData)
@@ -302,5 +308,136 @@ func TestIconDiscoveryHTMLResizeAndSVG(t *testing.T) {
 	got := svc.findIcon(t.Context(), iconJob{site: "https://blog.test", url: "https://blog.test/rss.xml"}, newIconLookupCache())
 	if !strings.HasPrefix(got, "data:image/svg+xml;base64,") {
 		t.Fatalf("应通过 HTML <link rel=\"icon\"> 命中安全 SVG, got=%q", got)
+	}
+}
+
+func TestRejectedIconKeepsUserChoice(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, t.TempDir()+"/protect.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	f := &faviconFetcher{}
+	s := NewService(db, f, nil, nil, func(context.Context) bool { return true })
+	a := s.Add(ctx, AddRequest{URL: "https://feeds.test/rss", CustomIconURL: "https://cdn.test/brand.ico"})
+	if !a.OK || s.PreviewIcon(ctx, URLRequest{URL: a.Data.URL}) == "" {
+		t.Fatal("预览失败")
+	}
+	f.missing = true
+	b := s.Update(ctx, UpdateRequest{ID: a.Data.ID, Revision: a.Data.Revision, Title: "Test", RefreshSiteIcon: true})
+	row, err := db.GetSubscription(ctx, a.Data.ID)
+	if b.OK || err != nil || row.CustomIconURL != a.Data.CustomIconURL || row.IconData != a.Data.IconData {
+		t.Fatal("重新获取失败后丢失原图标", err)
+	}
+	x := s.Add(ctx, AddRequest{URL: "https://feeds.test/other", UseDefaultIcon: true})
+	if !x.OK {
+		t.Fatal(x.Error)
+	}
+	if !x.Data.IconPinned {
+		t.Fatal("未返回默认图标保护状态")
+	}
+	_, err = db.CompleteFeedIcon(ctx, x.Data.ID, x.Data.Revision, "", true, time.Now().UnixMilli())
+	if err != nil {
+		t.Fatal(err)
+	}
+	needed, err := db.NeedsFeedIcon(ctx, x.Data.ID, time.Now().Add(8*24*time.Hour).UnixMilli())
+	if err != nil || needed {
+		t.Fatal("失败后解除保护", err)
+	}
+}
+
+func TestMalformedIconsAndCandidateLimit(t *testing.T) {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewRGBA(image.Rect(0, 0, 16, 16))); err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range [][]byte{buf.Bytes()[:33], []byte("<html><body><svg></svg></body></html>"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"><g></svg>`)} {
+		if kind, _ := normalizeFavicon(b); kind != "" {
+			t.Fatal(kind)
+		}
+	}
+	raw := ""
+	for _, v := range []string{"a", "b", "c", "d", "e", "f"} {
+		raw += "<link rel='icon' href='/" + v + "'>"
+	}
+	if n := len(extractHTMLIconURLs([]byte(raw), "https://site.test")); n != 4 {
+		t.Fatal(n)
+	}
+}
+
+type parallelIconFetcher struct {
+	mu                   sync.Mutex
+	peak, active, images int
+	hosts                map[string]bool
+	overlap              bool
+}
+
+func (f *parallelIconFetcher) Fetch(ctx context.Context, u string, r netpolicy.Request) (netpolicy.Response, error) {
+	parsed, _ := url.Parse(u)
+	host := parsed.Hostname()
+	f.mu.Lock()
+	if f.hosts[host] {
+		f.overlap = true
+	}
+	f.hosts[host] = true
+	f.active++
+	f.peak = max(f.active, f.peak)
+	if r.Accept == "image/*" {
+		f.images++
+	}
+	f.mu.Unlock()
+	defer func() { f.mu.Lock(); f.active--; delete(f.hosts, host); f.mu.Unlock() }()
+	select {
+	case <-time.After(5 * time.Millisecond):
+	case <-ctx.Done():
+		return netpolicy.Response{}, ctx.Err()
+	}
+	data := `<rss version="2.0"><channel><title>Test</title><link>https://site.test</link><image><url>https://cdn.test/show.svg</url></image></channel></rss>`
+	if r.Accept == "image/*" {
+		data = `<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>`
+		if u != "https://cdn.test/show.svg" {
+			return new(faviconFetcher).Fetch(ctx, u, r)
+		}
+	}
+	return netpolicy.Response{URL: u, Status: 200, Body: []byte(data)}, nil
+}
+
+func TestParallelIconsPreferDeclaredImage(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, t.TempDir()+"/parallel.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	f := &parallelIconFetcher{hosts: map[string]bool{}}
+	s := NewService(db, f, nil, nil, func(context.Context) bool { return true })
+	for i := range 16 {
+		_, err := db.AddSubscription(ctx, database.SubscriptionInput{URL: fmt.Sprintf("https://h%d.test/%d", i%4, i), SiteURL: "https://site.test", Title: fmt.Sprint(i)}, nil, database.FeedCheck{At: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, stop := StartIconWorker(s, nil)
+	defer stop()
+	p := s.RefreshIcons(ctx, "start:missing")
+	for until := time.Now().Add(5 * time.Second); p.Running && time.Now().Before(until); {
+		time.Sleep(time.Millisecond)
+		p = s.RefreshIcons(ctx, "status")
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	t.Log("最大并发", f.peak, "图片请求", f.images, "同主机重叠", f.overlap)
+	if p.Updated != 16 || f.peak < 2 || f.peak > 4 || f.images != 1 || f.overlap {
+		t.Fatal(p)
+	}
+	rows, err := db.Subscriptions(ctx, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
+		if !strings.HasPrefix(r.IconData, "data:image/svg+xml;") {
+			t.Fatal("未优先采用声明图标")
+		}
 	}
 }

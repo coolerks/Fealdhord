@@ -27,7 +27,17 @@ export const rssAPI = {
     const call=FeedService.Update(request),cancel=()=>call.cancel()
     if(signal?.aborted) call.cancel()
     signal?.addEventListener('abort',cancel,{once:true})
-    try{return unwrap(await call)}catch(error){if(signal?.aborted)throw new Error(translateUI('runtime_save'));throw error}finally{signal?.removeEventListener('abort',cancel)}
+    try {
+      return unwrap(await call)
+    } catch (error) {
+      if (signal?.aborted) throw new Error(translateUI('runtime_save'))
+      if (request.refresh_site_icon && error instanceof APIError && error.code === 'IconLoadError') {
+        error.message = translateUI('feed_refetchIconEmpty')
+      }
+      throw error
+    } finally {
+      signal?.removeEventListener('abort', cancel)
+    }
   },
   async archive(request:RevisionRequest) { return unwrap(await FeedService.Remove(request)) },
   async restore(request:RevisionRequest) { return unwrap(await FeedService.Restore(request)) },

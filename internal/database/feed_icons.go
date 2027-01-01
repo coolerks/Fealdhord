@@ -32,7 +32,7 @@ func (s *Store) CompleteFeedIcon(ctx context.Context, id string, revision int64,
 			ON CONFLICT(feed_id) DO UPDATE SET
 				attempted_at = excluded.attempted_at,
 				pinned = CASE WHEN ? THEN 0 ELSE feed_icon_attempts.pinned END`,
-			attemptedAtMs, id, revision, manual, manual)
+			attemptedAtMs, id, revision, manual, manual && data != "")
 		if err != nil {
 			return err
 		}
@@ -61,6 +61,9 @@ func (s *Store) IconTargets(ctx context.Context, mode string) ([]Subscription, e
 	case "all_keep_custom":
 		query += ` AND custom_icon_url='' AND icon_url NOT LIKE 'icon:%'`
 	}
+	if mode == "missing" || mode == "all_keep_custom" {
+		query += ` AND NOT EXISTS(SELECT 1 FROM feed_icon_attempts WHERE feed_id=feeds.id AND pinned=1)`
+	}
 	query += ` ORDER BY sort_position,id`
 	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
@@ -76,4 +79,21 @@ func (s *Store) IconTargets(ctx context.Context, mode string) ([]Subscription, e
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+func (s *Store) pinnedIcons(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT feed_id FROM feed_icon_attempts WHERE pinned=1")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	pins := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		pins[id] = true
+	}
+	return pins, rows.Err()
 }
