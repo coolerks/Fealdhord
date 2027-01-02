@@ -169,3 +169,36 @@ func TestFormatSQLiteFileDSNNormalizesWindowsPaths(t *testing.T) {
 		t.Fatalf("formatSQLiteFileDSN unix = %q, want %q", unixGot, unixWant)
 	}
 }
+
+func TestStartupRetriesAfterBlockedBackup(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "startup.db")
+	old, err := openWithMigrations(t.Context(), file, oldMigrations(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	blocked := file + ".backups"
+	if err := os.WriteFile(blocked, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if store, err := OpenStartup(file); store != nil || !errors.Is(err, ErrUpgradeBackup) {
+		t.Fatalf("备份受阻仍继续迁移或错误分类不符: %v", err)
+	}
+	if err := os.Remove(blocked); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStartup(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	backups, err := filepath.Glob(blocked + "/before-v1-*.db")
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("重试应从旧版重新备份: %v %v", backups, err)
+	}
+	if _, err := store.LoadPreferences(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}

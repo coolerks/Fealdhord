@@ -1,5 +1,11 @@
 # 领域数据基础实现契约
 
+## 启动与升级
+
+启动使用 OpenStartup，允许同步备份、迁移和检查超过 15 秒。普通 Open 仍遵守调用方上下文。升级前快照失败必须中止，释放锁，下一次从原版本重试。日志记录备份、迁移与启动检查耗时。
+
+桌面数据库未打开时，设置 Get 返回 StartupLocked、StartupNewer、StartupBackup、StartupMigration、StartupIntegrity 或 StartupOpen。只有此时注册 fealdhord:retry-startup，复用备份恢复的重启流程重建服务。安排重启失败发送 fealdhord:retry-startup-failed。普通设置查询失败仍允许直接重新读取。
+
 ## 1. 范围
 
 Phase 2 从最小 app_settings 扩展到核心阅读领域。保留 00001，00002 创建 Feed／Article／Identity／Category／多来源成员／Read／Favorite／Media／ReaderContent 与约束，00003 建外部内容 FTS5 及触发器。AI／对话／MCP 表仍按后续阶段交付。

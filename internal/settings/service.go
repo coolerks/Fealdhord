@@ -40,6 +40,7 @@ type Service struct {
 }
 
 type Hooks struct {
+	StartupCode          string
 	MediaChanged         func(context.Context, Preferences)
 	DeveloperModeChanged func(enabled bool, revision int64)
 	WindowCloseSaved     func(quit bool, revision int64)
@@ -61,6 +62,9 @@ func failure(code, message string, retryable bool) Result {
 
 func (s *Service) Get(ctx context.Context) Result {
 	if s.repository == nil {
+		if s.hooks.StartupCode != "" {
+			return failure(s.hooks.StartupCode, "数据库初始化失败，请重新启动。", false)
+		}
 		return failure("DatabaseError", "本地设置暂时无法读取，请检查数据目录权限后重新启动。", true)
 	}
 	record, err := s.repository.LoadPreferences(ctx)
@@ -71,8 +75,8 @@ func (s *Service) Get(ctx context.Context) Result {
 		return failure("ConfigurationError", "设置来自较新的应用版本，请更新应用。", false)
 	}
 	prefs := Defaults()
-	prefs.ReaderLayout = ""           // 区分旧偏好缺字段与明确选择铺满。
-	prefs.SystemNotificationMode = "" // 区分旧偏好缺字段与新安装默认值。
+	prefs.ReaderLayout = ""                         // 区分旧偏好缺字段与明确选择铺满。
+	prefs.SystemNotificationMode = ""               // 区分旧偏好缺字段与新安装默认值。
 	prefs.OnboardingCompleted = record.Revision > 0 // 旧版已保存过偏好的用户升级后默认视作已完成引导，避免打扰。
 	if err := json.Unmarshal([]byte(record.JSON), &prefs); err != nil {
 		return failure("ConfigurationError", "本地设置格式损坏，请恢复备份。", false)

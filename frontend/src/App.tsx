@@ -31,6 +31,31 @@ function IconMotionProvider({children}:{children:React.ReactNode}) {
   return <IconMotionContext.Provider value={preferences?effectiveMotion(preferences,reduced):'off'}>{children}</IconMotionContext.Provider>
 }
 
+const startupMessages = new Map<string, Parameters<ReturnType<typeof useUI>>[0]>([
+  ['StartupLocked', 'startupLocked'],
+  ['StartupNewer', 'startupNewer'],
+  ['StartupBackup', 'startupBackup'],
+  ['StartupMigration', 'startupMigration'],
+  ['StartupIntegrity', 'startupIntegrity'],
+  ['StartupOpen', 'startupOpen'],
+] as const)
+
+function StartupRetry() {
+  const t = useUI()
+  const [state, setState] = useState<'idle' | 'pending' | 'failed'>('idle')
+  useEffect(() => {
+    if (state !== 'pending') return
+    const off = Events.On('fealdhord:retry-startup-failed', () => setState('failed'))
+    const timeout = window.setTimeout(() => setState('failed'), 10000)
+    void Events.Emit('fealdhord:retry-startup').catch(() => setState('failed'))
+    return () => { off(); window.clearTimeout(timeout) }
+  }, [state])
+  return <>
+    <Button variant="outline" disabled={state === 'pending'} onClick={() => setState('pending')}>{t('startupRestart')}</Button>
+    {state === 'failed' && <p role="alert">{t('backupUI_manualRestart')}</p>}
+  </>
+}
+
 function PreferencesGate() {
   const uiText = useUI()
   const locale = useLocale()
@@ -68,7 +93,20 @@ function PreferencesGate() {
     return () => { off() }
   }, [uiText])
   useEffect(() => { if (!preferences?.developer_mode) unmountOpenUIDevtools() }, [preferences?.developer_mode])
-  if (query.isError) return <main className="app-loading"><Empty><EmptyHeader><EmptyMedia variant="icon"><AnimatedGlyph icon={AlertCircle} meaning="badge-alert"/></EmptyMedia><EmptyTitle>{uiText('shell_settings')}</EmptyTitle><EmptyDescription>{uiText('shell_permissions')}</EmptyDescription></EmptyHeader><EmptyContent><Button variant="outline" onClick={() => { void query.refetch() }}>{uiText('font_reload')}</Button></EmptyContent></Empty></main>
+  if (query.isError) {
+    const code = query.error && 'code' in query.error ? query.error.code : undefined
+    const message = typeof code === 'string' && !webMode ? startupMessages.get(code) : undefined
+    return <main className="app-loading"><Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><AnimatedGlyph icon={AlertCircle} meaning="badge-alert"/></EmptyMedia>
+        <EmptyTitle>{uiText('shell_settings')}</EmptyTitle>
+        <EmptyDescription>{uiText(message ?? 'shell_permissions')}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {message ? <StartupRetry /> : <Button variant="outline" onClick={() => { void query.refetch() }}>{uiText('font_reload')}</Button>}
+      </EmptyContent>
+    </Empty></main>
+  }
   if (!preferences) return <main className="app-loading" aria-label={uiText('shell_loading')}><Skeleton className="size-10" /><Skeleton className="h-4 w-36" /><span>{uiText('shell_loading')}…</span></main>
   if (isDemoMode()) {
     const widget = readDemoParams().widget

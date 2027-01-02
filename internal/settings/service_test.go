@@ -134,6 +134,9 @@ func TestInvalidInputsAndUnavailableStoreDoNotWrite(t *testing.T) {
 	if got := s.Get(ctx); got.Data.Revision != 0 {
 		t.Fatal("非法更新产生写入")
 	}
+	if got := NewService(nil, Hooks{StartupCode: "StartupBackup"}).Get(ctx); got.OK || got.Error == nil || got.Error.Code != "StartupBackup" || got.Error.Retryable {
+		t.Fatal("启动错误应保留失败阶段，重复读取设置无法恢复")
+	}
 	if got := NewService(nil).Get(ctx); got.OK || got.Data != nil || got.Error.Code != "DatabaseError" {
 		t.Fatal("仓储失败应返回安全错误")
 	}

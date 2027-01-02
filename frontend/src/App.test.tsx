@@ -2706,9 +2706,11 @@ describe('Phase 1 阅读 Shell', () => {
     expect(settingsCommand.querySelector('[data-meaning="check"]')).toBeNull()
 
     await userEvent.click(screen.getByRole('option',{name:'订阅管理…'}))
-    expect(await screen.findByRole('textbox',{name:'订阅或网页地址'})).toBeInTheDocument()
+    const settingsDialog = within(await screen.findByRole('dialog', { name: '设置' }))
+    expect(await settingsDialog.findByRole('textbox', { name: '订阅或网页地址' })).toBeInTheDocument()
     expect(screen.queryByText(/RSS 阶段/)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button',{name:/^关闭$/}))
+    // 刷新状态也可能有同名关闭按钮，定位 Dialog 自带的关闭文本。
+    await userEvent.click(settingsDialog.getByText('关闭', { selector: 'button > .sr-only' }))
     await waitFor(()=>expect(screen.getByRole('button',{name:'打开设置'})).toHaveFocus())
   })
 
@@ -2788,6 +2790,19 @@ describe('Phase 1 阅读 Shell', () => {
     await screen.findByRole('heading',{name:'全部文章'})
     act(()=>useWorkspace.setState({saveStatus:'error',saveError:'保存失败'}))
     expect(await screen.findByText('偏好保存失败')).toBeInTheDocument()
+  })
+
+  it('启动备份失败时显示原因，重启应用而非重复查询设置', async () => {
+    const { Events } = await import('@wailsio/runtime')
+    const emit = vi.mocked(Events.Emit).mockResolvedValue(true)
+    api.get.mockRejectedValueOnce(Object.assign(new Error('Database error'), { code: 'StartupBackup' }))
+    setup()
+    expect(await screen.findByText('升级前备份失败，请检查可用磁盘空间和写入权限。')).toBeInTheDocument()
+    const retry = screen.getByRole('button', { name: '重启并重试' })
+    await userEvent.click(retry)
+    expect(emit).toHaveBeenCalledWith('fealdhord:retry-startup')
+    expect(retry).toBeDisabled()
+    expect(api.get).toHaveBeenCalledTimes(1)
   })
 
   it('设置载入失败显示重试，不能冒充已恢复成功', async () => {

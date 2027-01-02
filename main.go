@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -117,6 +118,7 @@ func main() {
 		desktop.Event.Emit(fealdhord.EventName, event)
 	})
 	var settingsRepository settings.Repository
+	var startupCode string
 	var libraryRepository library.Repository
 	var navigationRepository navigation.Repository
 	var readerRepository reader.Repository
@@ -177,15 +179,26 @@ func main() {
 		QuitFunc: desktop.Quit,
 	})
 	if pathErr == nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		store, err := database.Open(ctx, filepath.Join(dataDir, "fealdhord.db"))
-		cancel()
+		started := time.Now()
+		store, err := database.OpenStartup(filepath.Join(dataDir, "fealdhord.db"))
 		if err != nil {
-			slog.Error("本地设置初始化失败", "error", err)
+			startupCode = startupErrorCode(err)
+			slog.Error("本地设置初始化失败", "component", "startup", "code", startupCode, "duration_ms", time.Since(started).Milliseconds(), "error", err)
 			if webMode {
 				os.Exit(1)
 			}
+			var restarting atomic.Bool
+			desktop.Event.On("fealdhord:retry-startup", func(*application.CustomEvent) {
+				if !restarting.CompareAndSwap(false, true) {
+					return
+				}
+				if err := backup.RelaunchCurrentApp(desktop.Quit); err != nil {
+					restarting.Store(false)
+					desktop.Event.Emit("fealdhord:retry-startup-failed")
+				}
+			})
 		} else {
+			slog.Info("数据库启动检查完成", "component", "startup", "duration_ms", time.Since(started).Milliseconds())
 			toolStore = store
 			settingsRepository = store
 			libraryRepository = store
@@ -238,7 +251,7 @@ func main() {
 		default:
 		}
 	}
-	settingsService := settings.NewService(settingsRepository, settings.Hooks{MediaChanged: func(ctx context.Context, prefs settings.Preferences) {
+	settingsService := settings.NewService(settingsRepository, settings.Hooks{StartupCode: startupCode, MediaChanged: func(ctx context.Context, prefs settings.Preferences) {
 		if mediaService != nil {
 			if err := mediaService.PolicyChanged(ctx, media.Policy{RemoteImages: prefs.RemoteImages, CacheEnabled: prefs.MediaCacheEnabled, WebFallback: prefs.WebImageFallback}); err != nil {
 				slog.Warn("媒体偏好已保存，但缓存状态更新失败")
@@ -795,5 +808,23 @@ func main() {
 		stop()
 		slog.Error("桌面应用启动失败", "error", err)
 		os.Exit(1)
+	}
+}
+
+// 启动失败时各服务尚未绑定数据库，需重新启动以重建整个服务集合。
+func startupErrorCode(err error) string {
+	switch {
+	case errors.Is(err, database.ErrDatabaseInUse):
+		return "StartupLocked"
+	case errors.Is(err, database.ErrNewerSchema):
+		return "StartupNewer"
+	case errors.Is(err, database.ErrUpgradeBackup):
+		return "StartupBackup"
+	case errors.Is(err, database.ErrMigration):
+		return "StartupMigration"
+	case errors.Is(err, database.ErrIntegrity):
+		return "StartupIntegrity"
+	default:
+		return "StartupOpen"
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -39,6 +40,19 @@ type Store struct {
 
 var ErrDatabaseInUse = errors.New("数据库正在被另一个实例使用")
 
+var (
+	ErrUpgradeBackup = errors.New("升级前备份失败")
+	ErrMigration     = errors.New("迁移数据库失败")
+	ErrIntegrity     = errors.New("数据库检查失败")
+	ErrNewerSchema   = errors.New("数据库版本过高")
+)
+
+// OpenStartup 在创建服务前同步完成一致快照、迁移与校验。耗时随库大小增长，
+// 不套用请求超时。SQLite 锁等待仍受 busy_timeout 约束。
+func OpenStartup(filename string) (*Store, error) {
+	return Open(context.Background(), filename)
+}
+
 func Open(ctx context.Context, filename string) (*Store, error) {
 	return openWithMigrations(ctx, filename, migrations.Files, goose.WithGoMigrations(
 		goose.NewGoMigration(21, &goose.GoFunc{RunTx: repairNotificationSchema}, nil),
@@ -65,7 +79,10 @@ func openWithMigrations(ctx context.Context, filename string, files fs.FS, optio
 	locked, lockErr := lock.TryLock()
 	if lockErr != nil || !locked {
 		_ = lock.Close()
-		return nil, errors.Join(ErrDatabaseInUse, lockErr)
+		if lockErr != nil {
+			return nil, lockErr
+		}
+		return nil, ErrDatabaseInUse
 	}
 	defer func() {
 		if err != nil {
@@ -93,27 +110,34 @@ func openWithMigrations(ctx context.Context, filename string, files fs.FS, optio
 		return nil, fmt.Errorf("读取数据库版本: %w", err)
 	}
 	if current > target {
-		return nil, fmt.Errorf("数据库版本 %d 高于应用支持的 %d", current, target)
+		return nil, fmt.Errorf("%w: %d > %d", ErrNewerSchema, current, target)
 	}
 	pending, err := provider.HasPending(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if existed && pending {
+		started := time.Now()
+		slog.InfoContext(ctx, "开始升级前备份", "component", "database", "from", current, "to", target, "size_bytes", info.Size())
 		backupDir := filename + ".backups"
 		if err := os.MkdirAll(backupDir, 0o700); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %w", ErrUpgradeBackup, err)
 		}
 		backup := filepath.Join(backupDir, fmt.Sprintf("before-v%d-%s.db", current, time.Now().UTC().Format("20060102T150405.000000000")))
 		if err := snapshot(ctx, db, backup); err != nil {
-			return nil, fmt.Errorf("升级前备份失败: %w", err)
+			return nil, fmt.Errorf("%w: %w", ErrUpgradeBackup, err)
 		}
+		slog.InfoContext(ctx, "升级前备份完成", "component", "database", "duration_ms", time.Since(started).Milliseconds())
 	}
+	started := time.Now()
 	if _, err := provider.Up(ctx); err != nil {
-		return nil, fmt.Errorf("迁移数据库: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrMigration, err)
+	}
+	if pending {
+		slog.InfoContext(ctx, "数据库迁移完成", "component", "database", "to", target, "duration_ms", time.Since(started).Milliseconds())
 	}
 	if err := checkDatabase(ctx, db); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrIntegrity, err)
 	}
 	return &Store{path: filename, db: db, queries: sqlc.New(db), lock: lock}, nil
 }
