@@ -30,6 +30,7 @@ type PreferenceRecord struct {
 type Store struct {
 	path         string
 	searchRanks  searchRankCache
+	stopCheck    func()
 	cursorOnce   sync.Once
 	cursorSecret string
 	db           *sql.DB
@@ -47,22 +48,30 @@ var (
 	ErrNewerSchema   = errors.New("数据库版本过高")
 )
 
-// OpenStartup 在创建服务前同步完成一致快照、迁移与校验。耗时随库大小增长，
-// 不套用请求超时。SQLite 锁等待仍受 busy_timeout 约束。
+// OpenStartup 仅对无待执行迁移的现有库延后全库扫描。
+// 升级前快照与迁移后检查仍同步完成，耗时随数据量增长，不设统一超时。
 func OpenStartup(filename string) (*Store, error) {
-	return Open(context.Background(), filename)
+	return openDatabase(context.Background(), filename, true, migrations.Files, goMigrations())
 }
 
 func Open(ctx context.Context, filename string) (*Store, error) {
-	return openWithMigrations(ctx, filename, migrations.Files, goose.WithGoMigrations(
+	return openDatabase(ctx, filename, false, migrations.Files, goMigrations())
+}
+
+func goMigrations() goose.ProviderOption {
+	return goose.WithGoMigrations(
 		goose.NewGoMigration(21, &goose.GoFunc{RunTx: repairNotificationSchema}, nil),
 		goose.NewGoMigration(22, &goose.GoFunc{RunTx: repairAISchema}, nil),
 		goose.NewGoMigration(47, &goose.GoFunc{RunTx: migrateArticleAIProfiles}, nil),
 		goose.NewGoMigration(57, &goose.GoFunc{RunTx: backfillArticleSearchExtra}, nil),
-	))
+	)
 }
 
 func openWithMigrations(ctx context.Context, filename string, files fs.FS, options ...goose.ProviderOption) (_ *Store, err error) {
+	return openDatabase(ctx, filename, false, files, options...)
+}
+
+func openDatabase(ctx context.Context, filename string, startup bool, files fs.FS, options ...goose.ProviderOption) (_ *Store, err error) {
 	if err := os.MkdirAll(filepath.Dir(filename), 0o700); err != nil {
 		return nil, fmt.Errorf("创建数据目录: %w", err)
 	}
@@ -136,13 +145,54 @@ func openWithMigrations(ctx context.Context, filename string, files fs.FS, optio
 	if pending {
 		slog.InfoContext(ctx, "数据库迁移完成", "component", "database", "to", target, "duration_ms", time.Since(started).Milliseconds())
 	}
-	if err := checkDatabase(ctx, db); err != nil {
+	store := &Store{path: filename, db: db, queries: sqlc.New(db), lock: lock}
+	if startup && existed && !pending {
+		// 先确认启动所需的设置表可读，避免启动时遍历所有正文和搜索索引。
+		if _, err := store.LoadPreferences(ctx); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrIntegrity, err)
+		}
+		store.stopCheck = scheduleIntegrityCheck(path, 30*time.Second)
+	} else if err := checkDatabase(ctx, db); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrIntegrity, err)
 	}
-	return &Store{path: filename, db: db, queries: sqlc.New(db), lock: lock}, nil
+	return store, nil
 }
 
-func (s *Store) Close() error { return errors.Join(s.db.Close(), s.lock.Close()) }
+// 独立只读连接避免占用唯一业务连接。关闭或恢复换库前等待检查退出。
+func scheduleIntegrityCheck(path string, delay time.Duration) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(delay):
+		}
+		started := time.Now()
+		db, err := openSnapshot(path)
+		if err == nil {
+			defer db.Close()
+			err = checkDatabase(ctx, db)
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			slog.Error("后台数据库检查失败", "component", "database", "code", "StartupIntegrity", "duration_ms", time.Since(started).Milliseconds(), "error", err)
+			return
+		}
+		slog.Debug("后台数据库检查完成", "component", "database", "duration_ms", time.Since(started).Milliseconds())
+	}()
+	return func() { cancel(); <-done }
+}
+
+func (s *Store) Close() error {
+	if s.stopCheck != nil {
+		s.stopCheck()
+	}
+	return errors.Join(s.db.Close(), s.lock.Close())
+}
 
 func (s *Store) LoadPreferences(ctx context.Context) (PreferenceRecord, error) {
 	row, err := s.queries.GetPreferences(ctx)

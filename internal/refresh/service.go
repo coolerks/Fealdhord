@@ -456,6 +456,11 @@ func retryAfter(raw string, now time.Time) time.Duration {
 	return 0
 }
 func (s *Service) StartScheduler() <-chan struct{} {
+	return StartSchedulerAfter(s, 0)
+}
+
+// StartSchedulerAfter 仅延后首次到期扫描，手动刷新和后续调度不受首屏等待影响。
+func StartSchedulerAfter(s *Service, delay time.Duration) <-chan struct{} {
 	ready := make(chan struct{})
 	s.mu.Lock()
 	if s.closed || s.scheduled {
@@ -468,6 +473,15 @@ func (s *Service) StartScheduler() <-chan struct{} {
 	s.mu.Unlock()
 	go func() {
 		defer s.wg.Done()
+		if delay > 0 {
+			slog.DebugContext(s.ctx, "首屏加载期间延后自动刷新", "component", "refresh", "delay_ms", delay.Milliseconds())
+			select {
+			case <-s.ctx.Done():
+				close(ready)
+				return
+			case <-time.After(delay):
+			}
+		}
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
 		if initial := s.refreshDue(); initial != nil {

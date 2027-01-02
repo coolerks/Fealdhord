@@ -202,3 +202,38 @@ func TestStartupRetriesAfterBlockedBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStartupOnlyDefersChecksOnCurrentSchema(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "startup.db")
+	fresh, err := OpenStartup(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fresh.stopCheck != nil {
+		t.Fatal("首次迁移必须同步检查")
+	}
+	if err := fresh.Close(); err != nil {
+		t.Fatal(err)
+	}
+	current, err := OpenStartup(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if current.stopCheck == nil {
+		t.Fatal("同版本启动应延后扫描")
+	}
+	if _, err := current.LoadPreferences(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := current.Close(); err != nil {
+		t.Fatal(err)
+	}
+	strict, err := Open(t.Context(), file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer strict.Close()
+	if strict.stopCheck != nil {
+		t.Fatal("显式打开必须同步校验")
+	}
+}

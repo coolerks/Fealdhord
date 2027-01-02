@@ -258,3 +258,19 @@ func TestBoundedProgressEventsKeepFullResultAPI(t *testing.T) {
 		t.Fatal("终态或累计失败计数丢失", events)
 	}
 }
+
+func TestCloseDuringStartupDelay(t *testing.T) {
+	s := NewService(t.Context(), refreshStore(t), nil, nil, nil)
+	var scans atomic.Int32
+	s.SetIntervalProvider(func(context.Context) time.Duration { scans.Add(1); return time.Minute })
+	ready := StartSchedulerAfter(s, time.Hour)
+	s.Close()
+	select {
+	case <-ready:
+	default:
+		t.Fatal("退出时通知服务仍在等待首次刷新")
+	}
+	if scans.Load() != 0 {
+		t.Fatal("退出后仍触发首次扫描")
+	}
+}

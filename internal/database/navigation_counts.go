@@ -31,20 +31,28 @@ func prepareNavigationCounts(ctx context.Context, tx *sql.Tx) error {
 	if valid {
 		return nil
 	}
+	// 从覆盖索引读取文章标识和订阅，避免为每篇文章读取含正文的大行。
+	// rowid 非空，排除归档记录后只保留本次统计所需的已读标记。
 	started := time.Now()
 	if _, err := tx.ExecContext(ctx, `
  DELETE FROM nav_ready;
  DELETE FROM nav_feeds;
  DELETE FROM nav_categories;
+ CREATE TEMP TABLE nav_active(id TEXT PRIMARY KEY,feed_id TEXT,unread INTEGER) WITHOUT ROWID;
+ INSERT INTO nav_active
+ SELECT a.id,a.feed_id,1-coalesce(r.is_read,0)
+ FROM articles a INDEXED BY articles_feed_sort
+ JOIN feeds f ON f.id=a.feed_id
+ LEFT JOIN reading_states r ON r.article_id=a.id
+ WHERE f.archived_at IS NULL AND a.rowid NOT IN
+ (SELECT rowid FROM articles INDEXED BY idx_articles_archived_at WHERE archived_at IS NOT NULL);
  INSERT INTO nav_feeds
- SELECT a.feed_id,count(*),sum(1-coalesce(r.is_read,0))
- FROM articles a LEFT JOIN reading_states r ON r.article_id=a.id
- WHERE a.archived_at IS NULL GROUP BY a.feed_id;
+ SELECT feed_id,count(*),sum(unread) FROM nav_active GROUP BY feed_id;
  INSERT INTO nav_categories
- SELECT ec.category_id,count(*),sum(1-coalesce(r.is_read,0))
- FROM effective_article_categories ec JOIN articles a ON a.id=ec.article_id
- JOIN feeds f ON f.id=a.feed_id LEFT JOIN reading_states r ON r.article_id=a.id
- WHERE f.archived_at IS NULL AND a.archived_at IS NULL GROUP BY ec.category_id;
+ SELECT ec.category_id,count(*),sum(n.unread)
+ FROM effective_article_categories ec JOIN nav_active n ON n.id=ec.article_id
+ GROUP BY ec.category_id;
+ DROP TABLE nav_active;
  INSERT INTO nav_ready SELECT ?,count(*) FROM favorites fav CROSS JOIN articles a ON a.id=fav.article_id WHERE a.archived_at IS NULL;`, version); err != nil {
 		return err
 	}

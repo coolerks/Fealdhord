@@ -264,7 +264,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 	if query.Search != "" && match == "" {
 		return out, nil
 	}
-	conditions := []string{"a.rowid<=?", "birth.generation<=?", "a.archived_at IS NULL"}
+	conditions := []string{"a.rowid<=?", "birth.generation<=?"}
 	args := []any{cursor.Upper, cursor.Generation}
 	if query.Scope.Kind != "favorites" {
 		conditions = append(conditions, "f.archived_at IS NULL")
@@ -278,6 +278,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		conditions = append(conditions, "a.id IN (SELECT ec.article_id FROM effective_article_categories ec WHERE ec.category_id=?)")
 		args = append(args, query.Scope.ID)
 	}
+	conditions = append(conditions, "a.archived_at IS NULL")
 	if sinceMS, ok, _ := parseArticleTimeBound(query.Since, false); ok {
 		conditions = append(conditions, "a.sort_at>=?")
 		args = append(args, sinceMS)
@@ -314,7 +315,7 @@ func (s *Store) QueryArticles(ctx context.Context, raw ArticleQuery) (QueryPage,
 		extraCols = ",a.content_text,a.search_translated_text,a.search_feed_title"
 		out.MatchSnippets = make(map[string]*SearchSnippet)
 	}
-	if match == "" && (query.Scope.Kind == "all" || query.Scope.Kind == "unread") && query.Favorite == nil {
+	if match == "" && (query.Scope.Kind == "all" || query.Scope.Kind == "unread" || query.Scope.Kind == "category") && query.Favorite == nil {
 		// 不依赖统计信息也能按时间顺序读取当前页，避免归档索引回表后全量排序。
 		from = "articles a INDEXED BY articles_sort"
 	}

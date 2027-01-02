@@ -198,7 +198,7 @@ func main() {
 				}
 			})
 		} else {
-			slog.Info("数据库启动检查完成", "component", "startup", "duration_ms", time.Since(started).Milliseconds())
+			slog.Info("启动数据库已就绪", "component", "startup", "duration_ms", time.Since(started).Milliseconds())
 			toolStore = store
 			settingsRepository = store
 			libraryRepository = store
@@ -746,7 +746,11 @@ func main() {
 	if err := notifications.Prepare(context.Background()); err != nil {
 		slog.Warn("本地通知恢复标记不可用")
 	}
-	stopNotifications = notifications.Start(context.Background(), refreshService.StartScheduler())
+	var refreshDelay time.Duration
+	if !webMode {
+		refreshDelay = 5 * time.Second
+	}
+	stopNotifications = notifications.Start(context.Background(), refresh.StartSchedulerAfter(refreshService, refreshDelay))
 	if articleAIService != nil {
 		defer articleAIService.Start(context.Background())()
 	}
